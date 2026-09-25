@@ -1,0 +1,91 @@
+# data/ingest/
+
+Raw-layer ingest for Claim Ledger: pulls SEC filings into GCS as the immutable base for
+everything downstream (claim extraction, XBRL-based resolution, training data).
+
+## Scope
+
+**Sources (for now):** SEC EDGAR only — 10-K, 10-Q, and 8-K filings with Item 2.02 (earnings
+results). Forward-looking guidance is extracted from the 8-K press release (Exhibit 99.1) and
+from MD&A sections in the 10-K/10-Q. Fulfillment is later judged against actual reported
+numbers from the XBRL `companyfacts` API. Earnings calls and podcasts are out of scope for now —
+mainly licensing risk, and free transcript sources don't allow scraping/redistribution.
+
+**Companies:** the 50 largest Nasdaq-listed US companies by market cap as of 2015-12-31.
+- Chosen as of the *start* of the window, not today — a list picked by current market cap would
+  select on outcome (companies that beat their guidance are more likely to still be big today),
+  which would bias every fulfillment-rate number upward. So companies later acquired, merged, or
+  delisted are kept in the universe.
+- Foreign-incorporated companies are skipped and the ranking moves down to the next eligible one,
+  since EDGAR's 10-K/10-Q/8-K regime doesn't apply to 20-F/40-F filers.
+
+**Time window:** 2016-01-01 to present.
+
+## Storage layout
+
+Everything lives in one GCS bucket, `claimledger`, split by prefix (this is a lightweight
+medallion layout — bronze/silver/gold under different names):
+
+| Prefix | Contents | Write rule |
+|---|---|---|
+| `raw/` | Filings and index/XBRL snapshots exactly as fetched from SEC | Append-only — create-only upload (`if_generation_match=0`), an object is never overwritten. This is the one thing in the whole pipeline that can't be regenerated if lost. |
+| `processed/` | Derived tables (claims, XBRL facts, coverage stats) | Generated entirely by code from `raw/` + `annotations/`. Never hand-edited — if something's wrong, fix the code and rerun. No DB yet; this stage is currently just files (see below). |
+| `annotations/` | Human-labeled data exports | Append-only, timestamped exports. This is the one other thing that can't be regenerated. |
+| `runs/` | JSON run reports from each ingest run | One file per run, auto-uploaded by the ingest script. |
+
+No database yet — data volume is small enough (order $10^5$ rows) that recomputing
+`processed/` from scratch is cheap, so Parquet + DVC stands in for a DB for now. If we outgrow
+that (start needing real joins/queries instead of reading a whole file into pandas), migrate
+`processed/` to Postgres. HuggingFace is deferred to the end of the semester, for publishing a
+public derived dataset (not raw filings, which may carry redistribution restrictions).
+
+## Raw-layer object paths
+
+```
+raw/edgar-index/submissions/{cik10}/{YYYY-MM-DD}/{name}.json   # submissions snapshot (defines what SHOULD exist)
+raw/edgar-xbrl/companyfacts/{cik10}/{YYYY-MM-DD}.json          # XBRL companyfacts snapshot (live view, so dated)
+raw/edgar/{cik10}/{accession}/{primaryDocument}                # 10-K / 10-Q primary doc (contains MD&A)
+raw/edgar/{cik10}/{accession}/{accession}.txt                  # 8-K full submission (contains EX-99.1 guidance)
+raw/universe/...                                                # sources used to build the company list
+```
+
+Every object carries metadata: `source_type`, `source_url`, `cik`, `ticker`, `accession`,
+`published_at` (SEC acceptance timestamp — this is $t_0$ for claims, not the filing date),
+`sha256`, `retrieved_at`, `fetcher` (script version), `license`. The bucket is self-describing:
+`rebuild_manifest.py` reconstructs a full manifest from object metadata alone, no external
+record needed.
+
+## Scripts
+
+- `ingest_edgar.py` — the fetcher. Takes a company list (`--tickers`, `--tickers-file`, or
+  `--universe-csv` for CIK-based input, needed for delisted companies not in SEC's current
+  ticker map), pulls submissions + companyfacts + filings, writes to `raw/` under
+  create-only semantics. Idempotent — rerunning skips anything already stored, so an
+  interrupted run just needs to be restarted. Respects SEC fair-access limits (default 5
+  req/s). `--dry-run` plans without writing.
+- `rebuild_manifest.py` — read-only. Walks the bucket, checks every object has required
+  metadata, and writes a manifest CSV. Used both to verify the raw layer and as the input to
+  building `processed/` and coverage stats.
+
+## Setup
+
+- GCP project: `<PROJECT_ID>` — set with `gcloud config set project <PROJECT_ID>`
+- Bucket: `claimledger` (single bucket, layered by prefix — see Storage layout above)
+- Auth: `gcloud auth application-default login` (needed for the Python GCS client;
+  separate from `gcloud auth login`, which is for the CLI itself)
+
+## Status
+
+- Ingest script pilot-tested (dry-run) on 5 companies (AAPL, MSFT, NVDA, META, GOOGL) —
+  passed, expected filing counts matched EDGAR.
+- Scripts are on GitHub.
+- Next: build the 50-company universe list (2015-12-31 Nasdaq top 50), verify it, then run the
+  full ingest into `raw/` for 2016-01-01–present.
+
+## Constraints to keep in mind
+
+- SEC fair access: max 10 req/s (we default to 5), always send a real contact User-Agent.
+- Never hand-edit anything under `processed/`; never overwrite or delete anything under `raw/`
+  or `annotations/`.
+- Universe selection must stay ex-ante (as of 2015-12-31) — don't swap in a current-day list for
+  convenience later.
