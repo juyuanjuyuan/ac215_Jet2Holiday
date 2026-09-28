@@ -1,109 +1,20 @@
-# data/ingest/
+# data/universe/
 
-Raw-layer ingest for Claim Ledger: pulls SEC filings into GCS as the immutable base for
-everything downstream (claim extraction, XBRL-based resolution, training data).
-
-## Scope
-
-**Sources (for now):** SEC EDGAR only — 10-K, 10-Q, and 8-K filings with Item 2.02 (earnings
-results). Forward-looking guidance is extracted from the 8-K press release (Exhibit 99.1) and
-from MD&A sections in the 10-K/10-Q. Fulfillment is later judged against actual reported
-numbers from the XBRL `companyfacts` API. Earnings calls and podcasts are out of scope for now —
-mainly licensing risk, and free transcript sources don't allow scraping/redistribution.
-
-**Companies:** the 50 largest Nasdaq-listed US companies by market cap as of 2015-12-31.
-- Chosen as of the *start* of the window, not today — a list picked by current market cap would
-  select on outcome (companies that beat their guidance are more likely to still be big today),
-  which would bias every fulfillment-rate number upward. So companies later acquired, merged, or
-  delisted are kept in the universe.
-- Foreign-incorporated companies are skipped and the ranking moves down to the next eligible one,
-  since EDGAR's 10-K/10-Q/8-K regime doesn't apply to 20-F/40-F filers.
-
-**Time window:** 2016-01-01 to present.
-
-## Storage layout
-
-Everything lives in one GCS bucket, `claimledger`, split by prefix (this is a lightweight
-medallion layout — bronze/silver/gold under different names):
-
-| Prefix | Contents | Write rule |
-|---|---|---|
-| `raw/` | Filings and index/XBRL snapshots exactly as fetched from SEC | Append-only — create-only upload (`if_generation_match=0`), an object is never overwritten. This is the one thing in the whole pipeline that can't be regenerated if lost. |
-| `processed/` | Derived tables (claims, XBRL facts, coverage stats) | Generated entirely by code from `raw/` + `annotations/`. Never hand-edited — if something's wrong, fix the code and rerun. No DB yet; this stage is currently just files (see below). |
-| `annotations/` | Human-labeled data exports | Append-only, timestamped exports. This is the one other thing that can't be regenerated. |
-| `runs/` | JSON run reports from each ingest run | One file per run, auto-uploaded by the ingest script. |
-
-No database yet — data volume is small enough (order $10^5$ rows) that recomputing
-`processed/` from scratch is cheap, so Parquet + DVC stands in for a DB for now. If we outgrow
-that (start needing real joins/queries instead of reading a whole file into pandas), migrate
-`processed/` to Postgres. HuggingFace is deferred to the end of the semester, for publishing a
-public derived dataset (not raw filings, which may carry redistribution restrictions).
-
-## Raw-layer object paths
-
-```
-raw/edgar-index/submissions/{cik10}/{YYYY-MM-DD}/{name}.json   # submissions snapshot (defines what SHOULD exist)
-raw/edgar-xbrl/companyfacts/{cik10}/{YYYY-MM-DD}.json          # XBRL companyfacts snapshot (live view, so dated)
-raw/edgar/{cik10}/{accession}/{primaryDocument}                # 10-K / 10-Q primary doc (contains MD&A)
-raw/edgar/{cik10}/{accession}/{accession}.txt                  # 8-K full submission (contains EX-99.1 guidance)
-raw/universe/...                                                # sources used to build the company list
-```
-
-Every object carries metadata: `source_type`, `source_url`, `cik`, `ticker`, `accession`,
-`published_at` (SEC acceptance timestamp — this is $t_0$ for claims, not the filing date),
-`sha256`, `retrieved_at`, `fetcher` (script version), `license`. The bucket is self-describing:
-`rebuild_manifest.py` reconstructs a full manifest from object metadata alone, no external
-record needed.
-
-## Scripts
-
-- `ingest_edgar.py` — the fetcher. Takes a company list (`--tickers`, `--tickers-file`, or
-  `--universe-csv` for CIK-based input, needed for delisted companies not in SEC's current
-  ticker map), pulls submissions + companyfacts + filings, writes to `raw/` under
-  create-only semantics. Idempotent — rerunning skips anything already stored, so an
-  interrupted run just needs to be restarted. Respects SEC fair-access limits (default 5
-  req/s). `--dry-run` plans without writing.
-- `rebuild_manifest.py` — read-only. Walks the bucket, checks every object has required
-  metadata, and writes a manifest CSV. Used both to verify the raw layer and as the input to
-  building `processed/` and coverage stats.
-
-## Setup
-
-- GCP project: `<PROJECT_ID>` — set with `gcloud config set project <PROJECT_ID>`
-- Bucket: `claimledger` (single bucket, layered by prefix — see Storage layout above)
-- Auth: `gcloud auth application-default login` (needed for the Python GCS client;
-  separate from `gcloud auth login`, which is for the CLI itself)
-
-## Status
-
-- Ingest script pilot-tested (dry-run) on 5 companies (AAPL, MSFT, NVDA, META, GOOGL) —
-  passed, expected filing counts matched EDGAR.
-- Scripts are on GitHub.
-- Next: build the 50-company universe list (2015-12-31 Nasdaq top 50), verify it, then run the
-  full ingest into `raw/` for 2016-01-01–present.
-
-## Constraints to keep in mind
-
-- SEC fair access: max 10 req/s (we default to 5), always send a real contact User-Agent.
-- Never hand-edit anything under `processed/`; never overwrite or delete anything under `raw/`
-  or `annotations/`.
-- Universe selection must stay ex-ante (as of 2015-12-31) — don't swap in a current-day list for
-  convenience later.
-
-## Universe
+The company universe for Claim Ledger: the 50 largest Nasdaq-listed US companies by market cap
+as of 2015-12-31. `universe_ingest.csv` is the input list for the ingest in `src/ingest/`.
 
 Output: `universe.csv` (135 companies examined, one row per CIK) and `universe_ingest.csv`
 (`cik,ticker`, the 50 included companies; `cik` is zero-padded to 10 digits; `ticker` is the
 2015 label only). Built 2026-09-25 (final run 22:20 UTC). Nothing else was saved: every source
 below was read into memory and is recorded here.
 
-### Method deviation (approved)
+## Method deviation (approved)
 No archived Nasdaq company-list CSV exists within ±15 days of 2015-12-31. The closest are
 2015-12-09 (−22 d) and 2016-01-29 (+29 d). We were asked before any fallback was used and chose the
 **2015-12-09 snapshot as the primary ranking**. The 2016-01-29 snapshot is a sensitivity check,
 and the boundary recompute (SEC shares × 2015-12-31 close) resolves the cutoff.
 
-### Sources
+## Sources
 | Source | URL | Capture / retrieval | Days from 2015-12-31 |
 |---|---|---|---|
 | Nasdaq company list, primary ranking | https://web.archive.org/web/20151209183746/http://www.nasdaq.com:80/screening/companies-by-name.aspx?exchange=NASDAQ&render=download | captured 2015-12-09 18:37:46 GMT (13:37 ET, so LastSale is an intraday price); 3,110 rows | −22 |
@@ -120,7 +31,7 @@ and the boundary recompute (SEC shares × 2015-12-31 close) resolves the cutoff.
 | 2015-12-31 closes, delisted tickers | EA https://web.archive.org/web/20160117041221/http://www.nasdaq.com:80/symbol/ea/historical ; CERN https://web.archive.org/web/20160201001833/http://www.nasdaq.com:80/symbol/cern/historical ; VIAB https://web.archive.org/web/20160313141212/http://www.nasdaq.com/symbol/viab/historical ; DISH https://web.archive.org/web/20160401075251/http://www.nasdaq.com/symbol/dish/historical | captures 2016-01-17 … 2016-04-01 | 0 (price date) |
 | 2015-12-31 closes, QVCA/QVCB/LVNTA/LVNTB | Liberty Interactive DEF 14A (filed 2016-07-08) https://www.sec.gov/Archives/edgar/data/1355096/000104746916014238/a2229131zdef14a.htm ($27.32 / $27.16 / $45.11 / $45.31) | retrieved 2026-09-25 | 0 (price date) |
 
-### Counts (135 companies examined, snapshot company ranks 1–135, down to about $8.7B)
+## Counts (135 companies examined, snapshot company ranks 1–135, down to about $8.7B)
 - **Included: 50.** The 50th included company (INCY) is at snapshot rank 66.
 - `below_cutoff`: 56. These are eligible US companies ranked below the 50th, not exclusions. This value is not in the specified reason list; it was added to tell these rows apart.
 - `no_10k_10q_in_2016`: 19.
@@ -135,7 +46,7 @@ State of incorporation comes from the SEC header of each company's first 2016 10
 2016 10-K cover page was read instead where the header was blank, where it disagreed with the
 current record, or where it held an implausible code.
 
-### CIK mapping
+## CIK mapping
 - **Mapped via `company_tickers.json` (`ticker_map`):** candidates were accepted only if the 2015-era SEC name (`formerNames` in effect on 2015-12-09) matched the snapshot name.
 - **Mapped via `cik-lookup-data.txt` name search (`name_match`):** used for the rest. Ties were broken by which candidate filed periodic reports in 2015 and 2016.
 - **Ticker reuse caught this way:**
@@ -147,7 +58,7 @@ current record, or where it held an implausible code.
   - TW now belongs to Tradeweb.
   - MYL, ERIC and TROW had sibling or predecessor CIKs that were rejected.
 
-### Share-class merges
+## Share-class merges
 The snapshot's `MarketCap` for multi-class issuers is **not** a class-level figure. It is roughly
 each class's price times the company's total shares, so it repeats a company-level number across
 tickers: GOOGL $533.1B vs GOOG $524.3B, the LBTYA/B/K ≈ $36B trio, and QVCA/QVCB ≈ $17.3B each.
@@ -170,13 +81,13 @@ is the higher-cap class.
 
 Single-listed companies with an unlisted class (e.g. DISH) keep the snapshot figure.
 
-### Nasdaq-100 cross-check
+## Nasdaq-100 cross-check
 - The Wikipedia revision lists 106 securities from 100 issuers.
 - All 7 additions in Nasdaq's 2015-12-11 release are present (CTRP, ENDP, EXPE, MXIM, NCLH, TMUS, ULTA). None of the 9 removed securities is (CHRW, EXPD, GMCR, GRMN, SPLS, VIP, WYNN, LILA, LILAK). The two sources agree.
 - All 100 issuers are in the 2015-12-09 snapshot. Every US-incorporated member ranks within the top 150 of the full company-level snapshot ranking; the lowest is MAT at #140, and nothing needs explaining.
 - 49 of our 50 are Nasdaq-100 members. The exception is CME, which is a financial and so ineligible for the NDX by construction.
 
-### Boundary check (eligible ranks 40–60)
+## Boundary check (eligible ranks 40–60)
 Recomputed = SEC `dei:EntityCommonStockSharesOutstanding` nearest 2015-12-31 (all classes) × the
 2015-12-31 close.
 
@@ -207,7 +118,7 @@ Recomputed = SEC `dei:EntityCommonStockSharesOutstanding` nearest 2015-12-31 (al
 - **Flips: INCY (in on the snapshot, out on the recomputed figure) ↔ ISRG (out → in).** The 2016-01-29 snapshot gives the same swap. No other company's inclusion depends on the measure. The primary snapshot ranking is kept, so **INCY is included and ISRG is not**. Reviewer decision (2026-09-27): keep INCY. At the cutoff, CERN, ISRG, FISV and INCY are within 0.8% of each other on the recomputed figure (20.46 / 20.42 / 20.39 / 20.30 $B). Using 2015-12-31 balance-sheet share counts instead gives ISRG 20.43 vs INCY 20.24.
 - **IBKR:** the snapshot figure appears to count the IBG LLC interests held by insiders. Only about 64M class A shares are public. IBKR is out either way.
 
-### Coarse industry (current SEC SIC) of the 50
+## Coarse industry (current SEC SIC) of the 50
 | Group | Count | Companies |
 |---|---|---|
 | Software & internet services (737x) | 10 | GOOG, MSFT, FB, ADBE, ADP, CTSH, ATVI, INTU, EA, CERN |
@@ -224,7 +135,7 @@ Recomputed = SEC `dei:EntityCommonStockSharesOutstanding` nearest 2015-12-31 (al
 | Finance (exchange) | 1 | CME |
 | No SIC in current record | 1 | YHOO (now Altaba, a registered investment company) |
 
-### Incorporation differences among the 50 (2015/2016 value used)
+## Incorporation differences among the 50 (2015/2016 value used)
 - **Current SEC record differs from the 2016 10-K cover:**
   - CSCO: California in 2016, Delaware now.
   - TSLA: Delaware in 2016, Texas now.
@@ -233,7 +144,7 @@ Recomputed = SEC `dei:EntityCommonStockSharesOutstanding` nearest 2015-12-31 (al
 - **Current SEC record is blank; the 2016 cover was used:** FOXA, CTSH, MNST, ORLY (Missouri), SIRI, PYPL, CHTR.
 - **Eligibility:** none of these changes affect it. All 50 were US-incorporated in 2016.
 
-### Delisting and deregistration (the 50)
+## Delisting and deregistration (the 50)
 - **Method:**
   - Delisting uses SEC Form 25 / 25-NSE filed on or after 2016-01-01 whose text names Nasdaq and the common stock. The date is the Form 25 **filing** date; a Form 25 takes effect 10 days later. For voluntary exchange transfers (FISV, KHC), the date is instead the last Nasdaq trading day given in the company's 8-K.
   - Otherwise delisting falls back to the current `exchanges` field in the submissions JSON.
@@ -259,18 +170,18 @@ Recomputed = SEC `dei:EntityCommonStockSharesOutstanding` nearest 2015-12-31 (al
 - **Dates differ by more than ~30 days (the unusual cases): YHOO, DISH, FISV, KHC.**
 - **Not flagged:** SIRI shows a 15-12G on 2024-09-10. It is the predecessor's deregistration in the Liberty Sirius XM merger. The successor files under the same CIK (8-K12B, same file number) and SIRI never left Nasdaq, so SIRI is counted as neither delisted nor stopped.
 
-### Checks actually run
+## Checks actually run
 - **CSV structure:** 135 rows in `universe.csv`, CIKs unique; `universe_ingest.csv` has 50 rows, 50 unique CIKs, identical to the `included=true` rows in the same order.
 - **Mapping and eligibility:** every included company has an SEC name match for 2015, a 2016 10-K/10-Q, and a US state from its 2016 filing.
 - **Nasdaq-100 consistency:** the announcement and the Wikipedia list agree.
 - **Sensitivity:** Jan-29 re-ranking and boundary recompute, as above.
 
-### Open issues / uncertainties
+## Open issues / uncertainties
 1. **The ranking date is 2015-12-09, 22 days early, and the prices are intraday.** The only inclusion that depends on the date or measure is **INCY vs ISRG** (see above).
 2. **Three US companies are excluded only because a pending acquisition closed before they filed a 2016 10-K/10-Q:** BRCM ($35.1B, rank 39), ALTR and TW. This follows the definition, and they have no 2016+ filings to study anyway. The universe therefore under-represents targets of deals pending at year-end 2015.
 3. **The VIA (Viacom class A) 2015-12-31 close is an estimate** (VIAB close × the Dec-9 VIA/VIAB price ratio). It does not change any inclusion.
 4. **Recomputed shares are the nearest cover-page count,** which can be up to about 7 weeks from 12-31. ILMN's count is rounded (147.0M).
 5. **CIK continuity spans successor issuers in at least two cases: CHTR (8-K12B 2016-05-20, New Charter after the TWC merger) and SIRI (2024).** Downstream, filings under one CIK may come from a legal successor.
 6. **Ticker labels are 2015 tickers, not lookup keys.** FOXA now maps to Fox Corp in SEC's ticker map, and FB, PCLN, WBA, CELG, ESRX, ALXN, YHOO, ATVI, DISH, EA and CERN are no longer in it. The ingest must key on `cik`.
-7. **`ingest_edgar.py` currently accepts only `--tickers` / `--tickers-file`.** The `--universe-csv` option described above in this README does not exist yet. Its default `--start` is 2018-01-01, but the study window starts 2016-01-01.
+7. **`src/ingest/ingest_edgar.py` currently accepts only `--tickers` / `--tickers-file`.** The `--universe-csv` option described in `src/ingest/README.md` does not exist yet. Its default `--start` is 2018-01-01, but the study window starts 2016-01-01.
 8. **SIC codes and descriptions are the *current* SEC record,** not 2015. For example, YHOO's is blank because Altaba is now an investment company.
