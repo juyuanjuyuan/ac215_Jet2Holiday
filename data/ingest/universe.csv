@@ -1,0 +1,136 @@
+rank,ticker_2015,other_classes,cik,cik_source,snapshot_name,sec_name,market_cap_usd,market_cap_recomputed,state_of_incorporation,sic,sicDescription,fiscalYearEnd,first_10k_10q_since_2016,last_10k_10q,current_sec_ticker,included,exclusion_reason,delisted_from_nasdaq,delisted_from_nasdaq_date,stopped_sec_reporting,stopped_sec_reporting_date
+1,AAPL,NA,0000320193,ticker_map,Apple Inc.,Apple Inc.,659170000000,NA,CA,3571,Electronic Computers,0926,2016-01-27,2026-07-31,AAPL,true,NA,false,NA,false,NA
+2,GOOG,GOOGL,0001652044,ticker_map,Alphabet Inc.,Alphabet Inc.,528021289042,NA,DE,7370,"Services-Computer Programming, Data Processing, Etc.",1231,2016-02-11,2026-07-23,GOOGL;GOOG;GOOGM;GOOGN,true,NA,false,NA,false,NA
+3,MSFT,NA,0000789019,ticker_map,Microsoft Corporation,MICROSOFT CORP,445650000000,NA,WA,7372,Services-Prepackaged Software,0630,2016-01-28,2026-07-29,MSFT,true,NA,false,NA,false,NA
+4,AMZN,NA,0001018724,ticker_map,"Amazon.com, Inc.",AMAZON COM INC,317510000000,NA,DE,5961,Retail-Catalog & Mail-Order Houses,1231,2016-01-29,2026-07-31,AMZN,true,NA,false,NA,false,NA
+5,FB,NA,0001326801,name_match,"Facebook, Inc.","Meta Platforms, Inc.",301150000000,NA,DE,7370,"Services-Computer Programming, Data Processing, Etc.",1231,2016-01-28,2026-07-30,META,true,NA,false,NA,false,NA
+6,INTC,NA,0000050863,ticker_map,Intel Corporation,INTEL CORP,163990000000,NA,DE,3674,Semiconductors & Related Devices,1227,2016-02-12,2026-07-24,INTC,true,NA,false,NA,false,NA
+7,GILD,NA,0000882095,ticker_map,"Gilead Sciences, Inc.","GILEAD SCIENCES, INC.",149210000000,NA,DE,2836,"Biological Products, (No Diagnostic Substances)",1231,2016-02-24,2026-08-06,GILD,true,NA,false,NA,false,NA
+8,CMCSA,CMCSK,0001166691,name_match,Comcast Corporation,COMCAST CORP,146324285401,NA,PA,4841,Cable & Other Pay Television Services,1231,2016-02-05,2026-07-23,CMCSA;CCZ,true,NA,false,NA,false,NA
+9,CSCO,NA,0000858877,ticker_map,"Cisco Systems, Inc.","CISCO SYSTEMS, INC.",137820000000,NA,CA,3576,Computer Communications Equipment,0725,2016-02-18,2026-09-02,CSCO,true,NA,false,NA,false,NA
+10,AMGN,NA,0000318154,ticker_map,Amgen Inc.,AMGEN INC,120200000000,NA,DE,2836,"Biological Products, (No Diagnostic Substances)",1231,2016-02-16,2026-08-05,AMGN,true,NA,false,NA,false,NA
+11,SBUX,NA,0000829224,ticker_map,Starbucks Corporation,STARBUCKS CORP,92300000000,NA,WA,5810,Retail-Eating & Drinking Places,0928,2016-01-26,2026-07-29,SBUX,true,NA,false,NA,false,NA
+12,WBA,NA,0001618921,name_match,"Walgreens Boots Alliance, Inc.","Walgreens Boots Alliance, Inc.",91090000000,NA,DE,5912,Retail-Drug Stores and Proprietary Stores,0831,2016-01-07,2025-06-26,NA,true,NA,true,2025-08-28,true,2025-09-08
+13,CELG,NA,0000816284,name_match,Celgene Corporation,CELGENE CORP /DE/,88030000000,NA,DE,2834,Pharmaceutical Preparations,1231,2016-02-11,2019-10-31,NA,true,NA,true,2019-11-20,true,2019-12-13
+14,KHC,NA,0001637459,ticker_map,The Kraft Heinz Company,Kraft Heinz Co,86800000000,NA,DE,2030,"Canned, Frozen & Preservd Fruit, Veg & Food Specialties",1226,2016-03-03,2026-08-05,KHC,true,NA,true,2026-09-11,false,NA
+15,VOD,NA,0000839923,ticker_map,Vodafone Group Plc,VODAFONE GROUP PUBLIC LTD CO,86270000000,NA,NA,4812,Radiotelephone Communications,0331,NA,NA,VOD;VODPF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+16,QCOM,NA,0000804328,ticker_map,QUALCOMM Incorporated,QUALCOMM INC/DE,74370000000,NA,DE,3663,Radio & Tv Broadcasting & Communications Equipment,0927,2016-01-27,2026-07-29,QCOM,true,NA,false,NA,false,NA
+17,COST,NA,0000909832,ticker_map,Costco Wholesale Corporation,COSTCO WHOLESALE CORP /NEW,73870000000,NA,WA,5331,Retail-Variety Stores,0830,2016-03-09,2026-06-03,COST,true,NA,false,NA,false,NA
+18,BIDU,NA,0001329099,ticker_map,"Baidu, Inc.","Baidu, Inc.",70860000000,NA,E9,7370,"Services-Computer Programming, Data Processing, Etc.",1231,NA,NA,BIDU;BAIDF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+19,MDLZ,NA,0001103982,ticker_map,"Mondelez International, Inc.","Mondelez International, Inc.",69920000000,NA,VA,2000,Food and Kindred Products,1231,2016-02-19,2026-07-28,MDLZ,true,NA,false,NA,false,NA
+20,PCLN,NA,0001075531,name_match,The Priceline Group Inc.,Booking Holdings Inc.,64920000000,NA,DE,4700,Transportation Services,1231,2016-02-17,2026-08-04,BKNG,true,NA,false,NA,false,NA
+21,BIIB,NA,0000875045,ticker_map,Biogen Inc.,BIOGEN INC.,64300000000,NA,DE,2836,"Biological Products, (No Diagnostic Substances)",1231,2016-02-03,2026-07-29,BIIB,true,NA,false,NA,false,NA
+22,TXN,NA,0000097476,ticker_map,Texas Instruments Incorporated,TEXAS INSTRUMENTS INC,58500000000,NA,DE,3674,Semiconductors & Related Devices,1231,2016-02-24,2026-07-24,TXN,true,NA,false,NA,false,NA
+23,ESRX,NA,0001532063,name_match,Express Scripts Holding Company,Express Scripts Holding Co.,58430000000,NA,DE,5912,Retail-Drug Stores and Proprietary Stores,1231,2016-02-16,2018-10-31,NA,true,NA,true,2018-12-21,true,2018-12-31
+24,REGN,NA,0000872589,ticker_map,"Regeneron Pharmaceuticals, Inc.","REGENERON PHARMACEUTICALS, INC.",57890000000,NA,NY,2834,Pharmaceutical Preparations,1231,2016-02-11,2026-07-30,REGN,true,NA,false,NA,false,NA
+25,FOXA,FOX,0001308161,name_match,"Twenty-First Century Fox, Inc.","TWENTY-FIRST CENTURY FOX, INC.",57192071407,NA,DE,4841,Cable & Other Pay Television Services,0630,2016-02-09,2019-02-06,NA,true,NA,true,2019-03-20,true,2019-04-01
+26,NFLX,NA,0001065280,ticker_map,"Netflix, Inc.",NETFLIX INC,54270000000,NA,DE,7841,Services-Video Tape Rental,1231,2016-01-28,2026-07-17,NFLX,true,NA,false,NA,false,NA
+27,AMOV,NA,0001129137,name_match,"America Movil, S.A.B. de C.V.",AMERICA MOVIL SAB DE CV/,49250000000,NA,O5,4813,Telephone Communications (No Radiotelephone),1231,NA,NA,AMX;AMXOF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+28,ADBE,NA,0000796343,ticker_map,Adobe Systems Incorporated,ADOBE INC.,45750000000,NA,DE,7372,Services-Prepackaged Software,1127,2016-01-19,2026-09-22,ADBE,true,NA,false,NA,false,NA
+29,JD,NA,0001549802,ticker_map,"JD.com, Inc.","JD.com, Inc.",43630000000,NA,E9,5990,"Retail-Retail Stores, NEC",1231,NA,NA,JD;JDCMF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+30,PYPL,NA,0001633917,ticker_map,"PayPal Holdings, Inc.","PayPal Holdings, Inc.",43490000000,NA,DE,7389,"Services-Business Services, NEC",1231,2016-02-11,2026-07-28,PYPL,true,NA,false,NA,false,NA
+31,ALXN,NA,0000899866,name_match,"Alexion Pharmaceuticals, Inc.","ALEXION PHARMACEUTICALS, INC.",42520000000,NA,DE,2834,Pharmaceutical Preparations,1231,2016-02-08,2021-04-30,NA,true,NA,true,2021-07-21,true,2021-08-02
+32,QQQ,NA,0001067839,name_match,"PowerShares QQQ Trust, Series 1","INVESCO QQQ TRUST, SERIES 1",41040000000,NA,NA,NA,NA,0930,NA,NA,QQQ,false,no_10k_10q_in_2016,NA,NA,NA,NA
+33,AVGO,NA,0001441634,name_match,Avago Technologies Limited,Avago Technologies LTD,40690000000,NA,NA,3674,Semiconductors & Related Devices,1031,NA,2015-12-17,NA,false,no_10k_10q_in_2016,NA,NA,NA,NA
+34,SHPG,NA,0000936402,name_match,Shire plc,Shire plc,40350000000,NA,Y9,2834,Pharmaceutical Preparations,1231,2016-02-23,2018-11-01,NA,false,foreign_incorporated,NA,NA,NA,NA
+35,ADP,NA,0000008670,ticker_map,"Automatic Data Processing, Inc.",AUTOMATIC DATA PROCESSING INC,39810000000,NA,DE,7374,Services-Computer Processing & Data Preparation,0630,2016-02-03,2026-08-05,ADP,true,NA,false,NA,false,NA
+36,ASML,NA,0000937966,ticker_map,ASML Holding N.V.,ASML HOLDING NV,38980000000,NA,NA,3559,"Special Industry Machinery, NEC",1231,NA,NA,ASML;ASMLF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+37,CTSH,NA,0001058290,ticker_map,Cognizant Technology Solutions Corporation,COGNIZANT TECHNOLOGY SOLUTIONS CORP,37710000000,NA,DE,7371,Services-Computer Programming Services,1231,2016-02-25,2026-07-29,CTSH,true,NA,false,NA,false,NA
+38,LBTYK,LBTYB;LBTYA;LILAK;LILA,0001570585,ticker_map,Liberty Global plc,Liberty Global Ltd.,36809164157,NA,X0,4841,Cable & Other Pay Television Services,1231,2016-02-16,2026-07-24,LBTYA;LBTYB;LBTYK,false,foreign_incorporated,NA,NA,NA,NA
+39,BRCM,NA,0001054374,name_match,Broadcom Corporation,BROADCOM CORP,35070000000,NA,CA,3674,Semiconductors & Related Devices,1030,NA,2015-10-26,NA,false,no_10k_10q_in_2016,NA,NA,NA,NA
+40,EBAY,NA,0001065088,ticker_map,eBay Inc.,EBAY INC,34560000000,NA,DE,7389,"Services-Business Services, NEC",1231,2016-02-01,2026-08-06,EBAY,true,NA,false,NA,false,NA
+41,CME,NA,0001156375,ticker_map,CME Group Inc.,CME GROUP INC.,33080000000,NA,DE,6200,"Security & Commodity Brokers, Dealers, Exchanges & Services",1231,2016-02-26,2026-07-24,CME,true,NA,false,NA,false,NA
+42,YHOO,NA,0001011006,name_match,Yahoo! Inc.,ALTABA INC.,32910000000,NA,DE,NA,NA,1231,2016-02-29,2017-05-09,NA,true,NA,true,2019-10-07,true,2017-05-09
+43,MNST,NA,0000865752,ticker_map,Monster Beverage Corporation,Monster Beverage Corp,31730000000,NA,DE,2086,Bottled & Canned Soft Drinks & Carbonated Waters,1231,2016-02-29,2026-08-07,MNST,true,NA,false,NA,false,NA
+44,ERIC,NA,0000717826,ticker_map,Ericsson,ERICSSON LM TELEPHONE CO,30800000000,NA,V7,3663,Radio & Tv Broadcasting & Communications Equipment,1231,NA,NA,ERIC;ERIXF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+45,VRTX,NA,0000875320,ticker_map,Vertex Pharmaceuticals Incorporated,VERTEX PHARMACEUTICALS INC / MA,30290000000,NA,MA,2834,Pharmaceutical Preparations,1231,2016-02-16,2026-08-04,VRTX,true,NA,false,NA,false,NA
+46,WPPGY,NA,0000806968,name_match,WPP plc,WPP plc,30190000000,NA,NA,7311,Services-Advertising Agencies,1231,NA,NA,WPP;WPPGF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+47,TMUS,NA,0001283699,ticker_map,"T-Mobile US, Inc.","T-Mobile US, Inc.",30100000000,NA,DE,4812,Radiotelephone Communications,1231,2016-02-17,2026-07-23,TMUS;TMUSI;TMUSL;TMUSZ,true,NA,false,NA,false,NA
+48,TSLA,NA,0001318605,ticker_map,"Tesla Motors, Inc.","Tesla, Inc.",29690000000,NA,DE,3711,Motor Vehicles & Passenger Car Bodies,1231,2016-02-24,2026-07-23,TSLA,true,NA,false,NA,false,NA
+49,ATVI,NA,0000718877,name_match,"Activision Blizzard, Inc","Activision Blizzard, Inc.",28780000000,NA,DE,7372,Services-Prepackaged Software,1231,2016-02-29,2023-07-31,NA,true,NA,true,2023-10-13,true,2023-10-23
+50,AAL,NA,0000006201,ticker_map,"American Airlines Group, Inc.",American Airlines Group Inc.,28080000000,NA,DE,4512,"Air Transportation, Scheduled",1231,2016-02-24,2026-07-23,AAL,true,NA,false,NA,false,NA
+51,DISH,NA,0001001082,name_match,DISH Network Corporation,DISH Network CORP,28000000000,NA,NV,4841,Cable & Other Pay Television Services,1231,2016-02-18,2025-11-14,NA,true,NA,true,2023-12-29,true,2026-03-31
+52,ILMN,NA,0001110803,ticker_map,"Illumina, Inc.","ILLUMINA, INC.",26610000000,28216650000,DE,3826,Laboratory Analytical Instruments,0103,2016-03-02,2026-07-31,ILMN,true,NA,false,NA,false,NA
+53,INTU,NA,0000896878,ticker_map,Intuit Inc.,INTUIT INC.,25960000000,25476417845,DE,7372,Services-Prepackaged Software,0731,2016-02-25,2026-09-09,INTU,true,NA,false,NA,false,NA
+54,ORLY,NA,0000898173,ticker_map,"O'Reilly Automotive, Inc.",O REILLY AUTOMOTIVE INC,25520000000,24629742056,MO,5531,Retail-Auto & Home Supply Stores,1231,2016-02-26,2026-08-07,ORLY,true,NA,false,NA,false,NA
+55,MYL,NA,0001623613,name_match,Mylan N.V.,Mylan II B.V.,25210000000,NA,P7,2834,Pharmaceutical Preparations,1231,2016-02-16,2020-11-06,NA,false,foreign_incorporated,NA,NA,NA,NA
+56,NTES,NA,0001110646,ticker_map,"NetEase, Inc.","NetEase, Inc.",23600000000,NA,E9,7372,Services-Prepackaged Software,NA,NA,NA,NTES;NETTF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+57,ARMH,NA,0001057997,name_match,ARM Holdings plc,ARM HOLDINGS PLC,23230000000,NA,NA,3674,Semiconductors & Related Devices,1231,NA,NA,NA,false,no_10k_10q_in_2016,NA,NA,NA,NA
+58,AMAT,NA,0000006951,ticker_map,"Applied Materials, Inc.",APPLIED MATERIALS INC /DE,22750000000,21454320373,DE,3674,Semiconductors & Related Devices,1026,2016-02-25,2026-08-20,AMAT,true,NA,false,NA,false,NA
+59,ROST,NA,0000745732,ticker_map,"Ross Stores, Inc.","ROSS STORES, INC.",22230000000,21793321310,DE,5651,Retail-Family Clothing Stores,0201,2016-03-29,2026-09-01,ROST,true,NA,false,NA,false,NA
+60,EA,NA,0000712515,name_match,Electronic Arts Inc.,ELECTRONIC ARTS INC.,22060000000,21255746778,DE,7372,Services-Prepackaged Software,0331,2016-02-08,2026-08-03,EA,true,NA,true,2026-08-04,true,2026-08-14
+61,RYAAY,NA,0001038683,ticker_map,Ryanair Holdings plc,RYANAIR HOLDINGS PLC,21810000000,NA,NA,4512,"Air Transportation, Scheduled",0331,NA,NA,RYAAY;RYAOF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+62,FISV,NA,0000798354,ticker_map,"Fiserv, Inc.",FISERV INC,21640000000,20389845549,WI,7389,"Services-Business Services, NEC",1231,2016-02-19,2026-08-07,FISV,true,NA,true,2023-06-06,false,NA
+63,CHTR,NA,0001091667,ticker_map,"Charter Communications, Inc.","CHARTER COMMUNICATIONS, INC. /MO/",20940000000,20587549407,DE,4841,Cable & Other Pay Television Services,1231,2016-02-10,2026-07-24,CHTR;CHTRP,true,NA,false,NA,false,NA
+64,SIRI,NA,0000908937,ticker_map,Sirius XM Holdings Inc.,SIRIUS XM HOLDINGS INC.,20850000000,20740698722,DE,4832,Radio Broadcasting Stations,1231,2016-02-02,2026-07-30,SIRI,true,NA,false,NA,false,NA
+65,CERN,NA,0000804753,name_match,Cerner Corporation,CERNER Corp,20620000000,20458813925,DE,7373,Services-Computer Integrated Systems Design,1231,2016-02-17,2022-05-03,NA,true,NA,true,2022-06-08,true,2022-06-23
+66,INCY,NA,0000879169,ticker_map,Incyte Corporation,INCYTE CORP,20480000000,20301814080,DE,8731,Services-Commercial Physical & Biological Research,1231,2016-02-12,2026-07-28,INCY,true,NA,false,NA,false,NA
+67,NXPI,NA,0001413447,ticker_map,NXP Semiconductors N.V.,NXP Semiconductors N.V.,20340000000,NA,NA,3674,Semiconductors & Related Devices,1231,2019-10-29,2026-07-28,NXPI,false,no_10k_10q_in_2016,NA,NA,NA,NA
+68,QVCA,LVNTB;LVNTA;QVCB,0001355096,name_match,Liberty Interactive Corporation,"Old QVC Group, Inc.",19581232838,19724374755,DE,5961,Retail-Catalog & Mail-Order Houses,1231,2016-02-26,2026-08-04,QVCAQ,false,below_cutoff,NA,NA,NA,NA
+69,PAYX,NA,0000723531,ticker_map,"Paychex, Inc.",PAYCHEX INC,19280000000,19090445206,DE,8700,"Services-Engineering, Accounting, Research, Management",0531,2016-03-30,2026-09-24,PAYX,false,below_cutoff,NA,NA,NA,NA
+70,ISRG,NA,0001035267,ticker_map,"Intuitive Surgical, Inc.",INTUITIVE SURGICAL INC,19170000000,20415613179,DE,3842,"Orthopedic, Prosthetic & Surgical Appliances & Supplies",1231,2016-02-02,2026-07-21,ISRG,false,below_cutoff,NA,NA,NA,NA
+71,DLTR,NA,0000935703,ticker_map,"Dollar Tree, Inc.","DOLLAR TREE, INC.",18660000000,18130943027,VA,5331,Retail-Variety Stores,0130,2016-03-28,2026-08-27,DLTR,false,below_cutoff,NA,NA,NA,NA
+72,TROW,NA,0001113169,ticker_map,"T. Rowe Price Group, Inc.",PRICE T ROWE GROUP INC,18610000000,17742332581,MD,6282,Investment Advice,1231,2016-02-05,2026-07-31,TROW,false,below_cutoff,NA,NA,NA,NA
+73,ADI,NA,0000006281,ticker_map,"Analog Devices, Inc.",ANALOG DEVICES INC,18110000000,17150257829,MA,3674,Semiconductors & Related Devices,1031,2016-02-17,2026-08-19,ADI,false,below_cutoff,NA,NA,NA,NA
+74,NVDA,NA,0001045810,ticker_map,NVIDIA Corporation,NVIDIA CORP,18060000000,17747315889,DE,3674,Semiconductors & Related Devices,0131,2016-03-17,2026-08-26,NVDA,false,below_cutoff,NA,NA,NA,NA
+75,IBKR,NA,0001381197,ticker_map,"Interactive Brokers Group, Inc.","Interactive Brokers Group, Inc.",17910000000,2789764966,DE,6211,"Security Brokers, Dealers & Flotation Companies",1231,2016-02-29,2026-08-06,IBKR,false,below_cutoff,NA,NA,NA,NA
+76,MAR,NA,0001048286,ticker_map,Marriott International,MARRIOTT INTERNATIONAL INC /MD/,17890000000,16993428922,DE,7011,Hotels & Motels,1231,2016-02-18,2026-08-03,MAR,false,below_cutoff,NA,NA,NA,NA
+77,VIAB,VIA,0001339947,name_match,Viacom Inc.,Viacom Inc.,17849695642,16401147980,DE,4841,Cable & Other Pay Television Services,0930,2016-02-09,2019-11-14,NA,false,below_cutoff,NA,NA,NA,NA
+78,NTRS,NA,0000073124,ticker_map,Northern Trust Corporation,NORTHERN TRUST CORP,17180000000,NA,DE,6022,State Commercial Banks,1231,2016-02-29,2026-07-30,NTRS;NTRSO,false,below_cutoff,NA,NA,NA,NA
+79,PCAR,NA,0000075362,ticker_map,PACCAR Inc.,PACCAR INC,17120000000,NA,DE,3711,Motor Vehicles & Passenger Car Bodies,1231,2016-02-16,2026-07-29,PCAR,false,below_cutoff,NA,NA,NA,NA
+80,EQIX,NA,0001101239,ticker_map,"Equinix, Inc.",EQUINIX INC,17080000000,NA,DE,6798,Real Estate Investment Trusts,1231,2016-02-26,2026-07-29,EQIX,false,below_cutoff,NA,NA,NA,NA
+81,SWKS,NA,0000004127,ticker_map,"Skyworks Solutions, Inc.","SKYWORKS SOLUTIONS, INC.",16650000000,NA,DE,3674,Semiconductors & Related Devices,1002,2016-02-01,2026-07-28,SWKS,false,below_cutoff,NA,NA,NA,NA
+82,EXPE,NA,0001324424,ticker_map,"Expedia, Inc.","Expedia Group, Inc.",16310000000,NA,DE,4700,Transportation Services,1231,2016-02-11,2026-08-06,EXPE,false,below_cutoff,NA,NA,NA,NA
+83,ALTR,NA,0000768251,name_match,Altera Corporation,ALTERA CORP,16110000000,NA,DE,3674,Semiconductors & Related Devices,1231,NA,2015-10-22,NA,false,no_10k_10q_in_2016,NA,NA,NA,NA
+84,CHKP,NA,0001015922,ticker_map,Check Point Software Technologies Ltd.,CHECK POINT SOFTWARE TECHNOLOGIES LTD,15920000000,NA,NA,7372,Services-Prepackaged Software,1231,NA,NA,CHKP,false,no_10k_10q_in_2016,NA,NA,NA,NA
+85,FITB,NA,0000035527,ticker_map,Fifth Third Bancorp,FIFTH THIRD BANCORP,15910000000,NA,OH,6022,State Commercial Banks,1231,2016-02-25,2026-08-04,FITB;FITB-PA;FITB-PI;FITB-PK;FITB-PM,false,below_cutoff,NA,NA,NA,NA
+86,MU,NA,0000723125,ticker_map,"Micron Technology, Inc.",MICRON TECHNOLOGY INC,15850000000,NA,DE,3674,Semiconductors & Related Devices,0903,2016-01-08,2026-06-25,MU,false,below_cutoff,NA,NA,NA,NA
+87,BMRN,NA,0001048477,ticker_map,BioMarin Pharmaceutical Inc.,BIOMARIN PHARMACEUTICAL INC,15400000000,NA,DE,2834,Pharmaceutical Preparations,1231,2016-02-29,2026-08-06,BMRN,false,below_cutoff,NA,NA,NA,NA
+88,SNDK,NA,0001000180,name_match,SanDisk Corporation,SANDISK CORP,15120000000,NA,DE,3572,Computer Storage Devices,1229,2016-02-12,2016-05-02,NA,false,below_cutoff,NA,NA,NA,NA
+89,CTRP,NA,0001269238,name_match,"Ctrip.com International, Ltd.",Trip.com Group Ltd,14900000000,NA,E9,7389,"Services-Business Services, NEC",1231,NA,NA,TCOM;TRPCF,false,no_10k_10q_in_2016,NA,NA,NA,NA
+90,WDC,NA,0000106040,ticker_map,Western Digital Corporation,WESTERN DIGITAL CORP,14830000000,NA,DE,3572,Computer Storage Devices,0703,2016-02-10,2026-08-14,WDC,false,below_cutoff,NA,NA,NA,NA
+91,ADSK,NA,0000769397,ticker_map,"Autodesk, Inc.","Autodesk, Inc.",14470000000,NA,DE,7372,Services-Prepackaged Software,0131,2016-03-23,2026-08-28,ADSK,false,below_cutoff,NA,NA,NA,NA
+92,SYMC,NA,0000849399,name_match,Symantec Corporation,Gen Digital Inc.,13650000000,NA,DE,7372,Services-Prepackaged Software,0328,2016-02-04,2026-08-07,GEN;GENVR,false,below_cutoff,NA,NA,NA,NA
+93,SBAC,NA,0001034054,ticker_map,SBA Communications Corporation,SBA COMMUNICATIONS CORP,13610000000,NA,FL,6798,Real Estate Investment Trusts,1231,2016-02-26,2026-08-06,SBAC,false,below_cutoff,NA,NA,NA,NA
+94,NCLH,NA,0001513761,ticker_map,Norwegian Cruise Line Holdings Ltd.,Norwegian Cruise Line Holdings Ltd.,13450000000,NA,D0,4400,Water Transportation,1231,2016-02-29,2026-08-03,NCLH,false,foreign_incorporated,NA,NA,NA,NA
+95,ENDP,NA,0001593034,name_match,Endo International plc,Endo International plc,13410000000,NA,L2,2834,Pharmaceutical Preparations,1231,2016-02-29,2024-03-06,NA,false,foreign_incorporated,NA,NA,NA,NA
+96,GMCR,NA,0000909954,name_match,"Keurig Green Mountain, Inc.","KEURIG GREEN MOUNTAIN, INC.",13350000000,NA,DE,2090,Miscellaneous Food Preparations & Kindred Products,0926,2016-01-22,2016-02-01,NA,false,below_cutoff,NA,NA,NA,NA
+97,HSIC,NA,0001000228,ticker_map,"Henry Schein, Inc.",HENRY SCHEIN INC,13080000000,NA,DE,5047,"Wholesale-Medical, Dental & Hospital Equipment & Supplies",1226,2016-02-10,2026-08-04,HSIC,false,below_cutoff,NA,NA,NA,NA
+98,VRSK,NA,0001442145,ticker_map,"Verisk Analytics, Inc.","Verisk Analytics, Inc.",12980000000,NA,DE,7374,Services-Computer Processing & Data Preparation,1231,2016-02-24,2026-07-29,VRSK,false,below_cutoff,NA,NA,NA,NA
+99,LMCK,LMCB;LMCA,0001560385,name_match,Liberty Media Corporation,Liberty Media Corp,12809296535,NA,DE,4833,Television Broadcasting Stations,1231,2016-02-26,2026-08-06,FWONA;FWONK;FWONB,false,below_cutoff,NA,NA,NA,NA
+100,LRCX,NA,0000707549,ticker_map,Lam Research Corporation,LAM RESEARCH CORP,12730000000,NA,DE,3559,"Special Industry Machinery, NEC",0628,2016-02-03,2026-08-07,LRCX,false,below_cutoff,NA,NA,NA,NA
+101,XLNX,NA,0000743988,name_match,"Xilinx, Inc.",XILINX INC,12420000000,NA,DE,3674,Semiconductors & Related Devices,0402,2016-01-29,2022-01-27,NA,false,below_cutoff,NA,NA,NA,NA
+102,DISCK,DISCB;DISCA,0001437107,name_match,"Discovery Communications, Inc.","Warner Bros. Discovery, Inc.",12326978963,NA,DE,4841,Cable & Other Pay Television Services,1231,2016-02-18,2026-08-06,WBD,false,below_cutoff,NA,NA,NA,NA
+103,CA,NA,0000356028,name_match,CA Inc.,"CA, INC.",12260000000,NA,DE,7372,Services-Prepackaged Software,0331,2016-01-27,2018-11-07,NA,false,below_cutoff,NA,NA,NA,NA
+104,TSCO,NA,0000916365,ticker_map,Tractor Supply Company,TRACTOR SUPPLY CO /DE/,12090000000,NA,DE,5200,"Retail-Building Materials, Hardware, Garden Supply",1228,2016-02-23,2026-08-06,TSCO,false,below_cutoff,NA,NA,NA,NA
+105,CTXS,NA,0000877890,name_match,"Citrix Systems, Inc.",CITRIX SYSTEMS INC,12080000000,NA,DE,7372,Services-Prepackaged Software,1231,2016-02-18,2022-07-26,NA,false,below_cutoff,NA,NA,NA,NA
+106,TRIP,NA,0001526520,ticker_map,"TripAdvisor, Inc.","TripAdvisor, Inc.",12000000000,NA,DE,7370,"Services-Computer Programming, Data Processing, Etc.",1231,2016-02-18,2026-08-06,TRIP,false,below_cutoff,NA,NA,NA,NA
+107,ULTA,NA,0001403568,ticker_map,"Ulta Salon, Cosmetics & Fragrance, Inc.","Ulta Beauty, Inc.",11790000000,NA,DE,5990,"Retail-Retail Stores, NEC",0130,2016-03-30,2026-08-27,ULTA,false,below_cutoff,NA,NA,NA,NA
+108,GRFS,NA,0001438569,ticker_map,"Grifols, S.A.",Grifols SA,11750000000,NA,NA,2834,Pharmaceutical Preparations,NA,NA,NA,GRFS;GIFLF;GIFOF;GIKLY,false,no_10k_10q_in_2016,NA,NA,NA,NA
+109,FAST,NA,0000815556,ticker_map,Fastenal Company,FASTENAL CO,11650000000,NA,MN,5200,"Retail-Building Materials, Hardware, Garden Supply",1231,2016-02-05,2026-07-16,FAST,false,below_cutoff,NA,NA,NA,NA
+110,ALKS,NA,0001520262,ticker_map,Alkermes plc,Alkermes plc.,11040000000,NA,L2,2834,Pharmaceutical Preparations,1231,2016-02-25,2026-07-28,ALKS,false,foreign_incorporated,NA,NA,NA,NA
+111,HOLX,NA,0000859737,name_match,"Hologic, Inc.",HOLOGIC INC,10990000000,NA,DE,3844,X-Ray Apparatus & Tubes & Related Irradiation Apparatus,0928,2016-01-27,2026-01-29,NA,false,below_cutoff,NA,NA,NA,NA
+112,KLAC,NA,0000319201,ticker_map,KLA-Tencor Corporation,KLA CORP,10720000000,NA,DE,3827,Optical Instruments & Lenses,0630,2016-01-28,2026-08-06,KLAC,false,below_cutoff,NA,NA,NA,NA
+113,LLTC,NA,0000791907,name_match,Linear Technology Corporation,LINEAR TECHNOLOGY CORP /CA/,10620000000,NA,DE,3674,Semiconductors & Related Devices,0703,2016-02-11,2017-01-31,NA,false,below_cutoff,NA,NA,NA,NA
+114,STX,NA,0001137789,ticker_map,Seagate Technology.,Seagate Technology Holdings plc,10590000000,NA,L2,3572,Computer Storage Devices,0627,2016-01-29,2026-08-04,STX,false,foreign_incorporated,NA,NA,NA,NA
+115,VCSH,NA,NA,NA,Vanguard Short-Term Corporate Bond ETF,NA,10440000000,NA,NA,NA,NA,NA,NA,NA,NA,false,no_cik,NA,NA,NA,NA
+116,MXIM,NA,0000743316,name_match,"Maxim Integrated Products, Inc.",MAXIM INTEGRATED PRODUCTS INC,10400000000,NA,DE,3674,Semiconductors & Related Devices,0626,2016-01-22,2021-09-07,NA,false,below_cutoff,NA,NA,NA,NA
+117,VRSN,NA,0001014473,ticker_map,"VeriSign, Inc.",VERISIGN INC/CA,10320000000,NA,DE,7371,Services-Computer Programming Services,1231,2016-02-19,2026-07-23,VRSN,false,below_cutoff,NA,NA,NA,NA
+118,WFM,NA,0000865436,name_match,"Whole Foods Market, Inc.",WHOLE FOODS MARKET INC,10310000000,NA,TX,5411,Retail-Grocery Stores,0928,2016-02-26,2017-11-17,NA,false,below_cutoff,NA,NA,NA,NA
+119,CINF,NA,0000020286,ticker_map,Cincinnati Financial Corporation,CINCINNATI FINANCIAL CORP,10000000000,NA,OH,6331,"Fire, Marine & Casualty Insurance",1231,2016-02-26,2026-07-27,CINF,false,below_cutoff,NA,NA,NA,NA
+120,CTAS,NA,0000723254,ticker_map,Cintas Corporation,CINTAS CORP,9990000000,NA,WA,2320,"Men's & Boys' Furnishgs, Work Clothg, & Allied Garments",0531,2016-01-08,2026-07-29,CTAS,false,below_cutoff,NA,NA,NA,NA
+121,SRCL,NA,0000861878,name_match,"Stericycle, Inc.",STERICYCLE INC,9850000000,NA,DE,4955,Hazardous Waste Management,1231,2016-03-15,2024-11-01,NA,false,below_cutoff,NA,NA,NA,NA
+122,AKAM,NA,0001086222,ticker_map,"Akamai Technologies, Inc.",AKAMAI TECHNOLOGIES INC,9800000000,NA,DE,7389,"Services-Business Services, NEC",1231,2016-02-29,2026-08-07,AKAM,false,below_cutoff,NA,NA,NA,NA
+123,NDAQ,NA,0001120193,ticker_map,"Nasdaq, Inc.","NASDAQ, INC.",9510000000,NA,DE,6200,"Security & Commodity Brokers, Dealers, Exchanges & Services",1231,2016-02-26,2026-07-23,NDAQ,false,below_cutoff,NA,NA,NA,NA
+124,MCHP,NA,0000827054,ticker_map,Microchip Technology Incorporated,MICROCHIP TECHNOLOGY INC,9390000000,NA,DE,3674,Semiconductors & Related Devices,0331,2016-02-05,2026-08-06,MCHP;MCHPP,false,below_cutoff,NA,NA,NA,NA
+125,GT,NA,0000042582,ticker_map,The Goodyear Tire & Rubber Company,GOODYEAR TIRE & RUBBER CO /OH/,9220000000,NA,OH,3011,Tires & Inner Tubes,1231,2016-02-09,2026-08-06,GT,false,below_cutoff,NA,NA,NA,NA
+126,NTAP,NA,0001002047,ticker_map,"NetApp, Inc.","NetApp, Inc.",9090000000,NA,CA,3572,Computer Storage Devices,0424,2016-03-07,2026-09-02,NTAP,false,below_cutoff,NA,NA,NA,NA
+127,TW,NA,0001470215,name_match,Towers Watson & Co.,Towers Watson & Co.,9000000000,NA,DE,8742,Services-Management Consulting Services,1231,NA,2015-11-09,NA,false,no_10k_10q_in_2016,NA,NA,NA,NA
+128,BBBY,NA,0000886158,name_match,Bed Bath & Beyond Inc.,"20230930-DK-Butterfly-1, Inc.",8990000000,NA,NY,5700,"Retail-Home Furniture, Furnishings & Equipment Stores",0228,2016-01-07,2023-06-14,NA,false,below_cutoff,NA,NA,NA,NA
+129,LKQ,NA,0001065696,ticker_map,LKQ Corporation,LKQ CORP,8970000000,NA,DE,5010,Wholesale-Motor Vehicles & Motor Vehicle Parts & Supplies,1231,2016-02-25,2026-07-30,LKQ,false,below_cutoff,NA,NA,NA,NA
+130,HBAN,NA,0000049196,ticker_map,Huntington Bancshares Incorporated,HUNTINGTON BANCSHARES INC /MD/,8950000000,NA,MD,6021,National Commercial Banks,1231,2016-02-17,2026-07-28,HBAN;HBANL;HBANM;HBANP;HBANZ,false,below_cutoff,NA,NA,NA,NA
+131,ACGL,NA,0000947484,ticker_map,Arch Capital Group Ltd.,ARCH CAPITAL GROUP LTD.,8900000000,NA,D0,6331,"Fire, Marine & Casualty Insurance",1231,2016-02-26,2026-08-04,ACGL;ACGLN;ACGLO,false,foreign_incorporated,NA,NA,NA,NA
+132,IEP,NA,0000813762,ticker_map,Icahn Enterprises L.P.,ICAHN ENTERPRISES L.P.,8890000000,NA,DE,2911,Petroleum Refining,1231,2016-02-29,2026-08-05,IEP,false,below_cutoff,NA,NA,NA,NA
+133,ETFC,NA,0001015780,name_match,E*TRADE Financial Corporation,E TRADE FINANCIAL CORP,8780000000,NA,DE,6035,"Savings Institution, Federally Chartered",1231,2016-02-24,2020-08-05,NA,false,below_cutoff,NA,NA,NA,NA
+134,SEIC,NA,0000350894,ticker_map,SEI Investments Company,SEI INVESTMENTS CO,8780000000,NA,PA,6211,"Security Brokers, Dealers & Flotation Companies",1231,2016-02-22,2026-07-27,SEIC,false,below_cutoff,NA,NA,NA,NA
+135,JAZZ,NA,0001232524,ticker_map,Jazz Pharmaceuticals plc,Jazz Pharmaceuticals plc,8720000000,NA,L2,2834,Pharmaceutical Preparations,1231,2016-02-23,2026-08-03,JAZZ,false,foreign_incorporated,NA,NA,NA,NA
