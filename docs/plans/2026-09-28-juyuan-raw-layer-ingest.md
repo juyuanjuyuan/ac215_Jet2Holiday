@@ -4,7 +4,7 @@ owner: juyuan
 agent: claude-code
 stage: ingest
 status: done
-branch: (work done in the working tree of universe-2015-nasdaq-top50; the code change is still uncommitted)
+branch: juyuan/infra-publish-unpushed-work (PR #2)
 created: 2026-09-28
 updated: 2026-10-03
 retroactive: true
@@ -65,6 +65,7 @@ Results as reported at the time:
 - 2026-09-28  Environment checks; pilot dry run, run, rerun (23:27-23:34 UTC).
 - 2026-09-29  Full dry run, run (00:01-00:48 UTC), rerun; verification; Phase 3 statistics; report written.
 - 2026-10-03  This retroactive record.
+- 2026-10-03  Published the v0.3 ingest change in PR #2. Local verification: loading `data/universe/universe_ingest.csv` produced 50 unique CIK/ticker pairs with 10-digit CIKs; `ingest_edgar.py --help` lists `--universe-csv`. No GCS calls were made for this publication.
 
 ## Outcome
 `gs://claimledger/raw/` holds 4,192 objects (7.81 GB) in three prefixes: `raw/edgar/` (4,059 filings), `raw/edgar-index/` (83 submissions pages), `raw/edgar-xbrl/` (50 companyfacts), all created by fetcher `edgar-v0.3`, each with
@@ -79,7 +80,7 @@ Not verified here: the content of 10-K/10-Q primary documents (the audit did tha
 
 ## Handoff
 - First read `docs/STATUS.md` (caveats 1-8), then `docs/plans/2026-09-29-juyuan-raw-layer-audit.md`.
-- **Commit `src/ingest/ingest_edgar.py`.** Until then the committed script (v0.2) cannot reproduce `raw/` and cannot ingest this universe.
+- The v0.3 `src/ingest/ingest_edgar.py` change is included in PR #2; until it merges, `main` still has v0.2 and cannot reproduce `raw/` or ingest this universe.
 - Reproduce or extend (a **[SIDE EFFECT]**; ask first, see AGENTS.md section 6): `uv run --project src/ingest python src/ingest/ingest_edgar.py --bucket claimledger --prefix raw/ --universe-csv data/universe/universe_ingest.csv --start 2016-01-01 --user-agent "<project name and a real contact email>" --dry-run`, then without `--dry-run`. Keep `--max-rps` at or below 5 per process (SEC limit is 10 across everything).
 - Widening scope (the audit's fix for the missed earnings releases) means a re-ingest and a new processed run.
 - The full ingest report with per-company tables is `ingest_outputs/ingest_report.md`, with its scripts in `ingest_outputs/scripts/`; both are shared through git by the 2026-10-03 whitelist. The `full/` and `pilot/` scratch tables stay local.
