@@ -1,0 +1,22 @@
+# Hedge / booster cues for hedge_proxy (B3).
+#   hedge_proxy = H / (H + B + 1)   where H = number of hedge hits, B = number of booster hits (hits, not
+#   distinct words; every occurrence counts once). 0 means no hedging evidence (not "confident"); the +1
+#   keeps the ratio in [0, 1) and defined when both are zero. It is a proxy, NOT a measured hedge strength.
+version: "1.0.0"
+hedge:
+  - '\b(?:may|might|could|can)\b'
+  - '\b(?:approximately|about|around|roughly|nearly|almost|circa)\b'
+  - '\b(?:perhaps|possibly|possible|potentially|potential|probably|probable|likely|unlikely)\b'
+  - '\b(?:appear|appears|appeared|seem|seems|suggest|suggests|suggested|indicate|indicates)\b'
+  - '\b(?:uncertain|uncertainty|uncertainties|unpredictable|volatile|volatility)\b'
+  - '\b(?:generally|typically|usually|often|sometimes|somewhat|slightly|modestly|relatively)\b'
+  - '\b(?:believe|believes|assume|assumes|assuming|estimate|estimates|estimated)\b'
+  - '\b(?:some|certain|various|several)\b'
+  - '\bin the range of\b|\bor so\b|\bapproximate\b'
+booster:
+  - '\bwill\b'
+  - '\b(?:confident|confidence|certain(?:ly)?|definitely|clearly|undoubtedly|surely|assure[sd]?|ensure[sd]?)\b'
+  - '\b(?:strong|stronger|strongest|strongly|robust|significant|significantly|substantial|substantially)\b'
+  - '\b(?:committed|commitment|determined|dedicated|remain\s+focused|on track)\b'
+  - '\b(?:must|always|never|every|all of our)\b'
+  - '\b(?:record|exceptional|outstanding|tremendous)\b'

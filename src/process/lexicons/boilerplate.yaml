@@ -1,0 +1,19 @@
+# Safe-harbor / forward-looking-statement boilerplate markers (B3 boilerplate_score, section assignment).
+#   boilerplate_score = min(1, (number of DISTINCT markers matched) / 3)
+# A paragraph is safe_harbor when it matches >= 2 distinct markers (score >= 0.67), or when it follows a
+# safe-harbor heading and matches >= 1 marker (sections.py). Sentences inherit the paragraph's flag.
+version: "1.0.0"
+headings: '^(?:special\s+note\s+regarding\s+|note\s+regarding\s+|cautionary\s+(?:note|statement|language)s?\s+(?:regarding|concerning|on)\s+)?(?:forward[- ]looking\s+statements?|safe\s+harbor(?:\s+statement)?|cautionary\s+(?:note|statement|language)s?(?:\s+.*)?)\W*$'
+markers:
+  fls_phrase: 'forward[- ]looking\s+(?:statements?|information)'
+  pslra: 'private\s+securities\s+litigation\s+reform\s+act'
+  safe_harbor: 'safe\s+harbor'
+  sections: 'section\s+(?:27a|21e)'
+  differ: '(?:actual|future)\s+(?:results|events|performance|outcomes)\s+(?:may|could|might|will|to)?\s*(?:differ|vary)|differ\s+materially|materially\s+(?:different|from\s+those)'
+  risks: 'risks?(?:,)?\s+(?:and\s+)?uncertaint(?:y|ies)|uncertainties\s+and\s+risks'
+  undue: 'undue\s+reliance'
+  speak_only: 'speak\s+only\s+as\s+of|as\s+of\s+the\s+date\s+(?:of\s+this|hereof)'
+  no_obligation: '(?:no|any)\s+(?:obligation|duty)\s+to\s+(?:publicly\s+)?(?:update|revise|release)|undertakes?\s+no\s+obligation|does\s+not\s+(?:undertake|intend)\s+to\s+(?:update|revise)'
+  cautionary: 'cautionary\s+(?:note|statement|language)|readers\s+are\s+cautioned|(?:we|you)\s+(?:caution|are\s+cautioned)'
+  factors: 'factors\s+(?:that\s+)?(?:could|may|might)\s+cause|important\s+factors|risk\s+factors'
+  identify: 'words\s+such\s+as|identified\s+by\s+(?:the\s+use\s+of\s+)?(?:words|terms)|such\s+as\s+["“]?(?:expects?|anticipates?|believes?)'

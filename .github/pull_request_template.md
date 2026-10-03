@@ -1,0 +1,26 @@
+## Plan
+<!-- Required. Path of the plan file in this PR, e.g. docs/plans/2026-10-03-yourhandle-some-task.md -->
+`docs/plans/`
+
+Stage: <!-- ingest | process | extract | resolve | predict | selection | eval | api | web | mlops | docs | infra -->
+
+## What changed
+<!-- Files, tables, GCS paths, run ids. Say what is new and what is replaced. -->
+
+## Verification
+<!-- Exact commands and real results, e.g. "uv run --project src/process pytest tests/process -q: 68 passed, 0 skipped".
+     Report skipped tests and anything NOT run or NOT verified (image not built, data-level checks skipped, ...). -->
+
+## Side effects outside git
+<!-- GCS objects written or deleted (paths, run id), cloud/GPU jobs and cost, API calls in bulk. Write "none" if none. -->
+
+## Contracts and shared record
+- [ ] No stage contract changed, or the producer README, `docs/architecture.md` and an ADR are updated and the consumer's owner is tagged
+- [ ] `docs/STATUS.md` updated (stage row, data caveats, open decisions, reproducibility gaps)
+- [ ] Plan status is `done` with Outcome and Handoff filled, or this PR is a draft and the Progress log is current
+
+## Ask-first items touched
+<!-- Scope, destructive actions, spend, new heavy dependencies, held-out test set, credentials. Link the approval. Write "none" if none. -->
+
+## Risks and handoff
+<!-- What the next person should know before building on this. -->

@@ -1,0 +1,20 @@
+# t0 (A3): CIKs whose `published_at` in raw/ is US-Eastern wall-clock time wrongly labelled `Z` (audit F1).
+# For these, the date is the date part of `published_at` as written (strip the Z, do NOT convert);
+# for every other CIK `published_at` is a true UTC instant and is converted to America/New_York first.
+#
+# Provenance: resolved from data/universe/universe.csv by ticker_2015 (CIK is the key, the ticker is only
+# a label here) and cross-checked against ingest_outputs/audit/c2_published_at_classification.csv:
+# the CIKs of all 457 rows in class "(b) ET wall-clock labelled Z" are exactly this set. The pipeline
+# re-checks both on every run and stops if they disagree (src/process/t0.py::check_overrides).
+version: 1
+rule: et_labeled_z
+ciks:
+  - {cik: "0000899866", ticker: ALXN}
+  - {cik: "0000718877", ticker: ATVI}
+  - {cik: "0000816284", ticker: CELG}
+  - {cik: "0000804753", ticker: CERN}
+  - {cik: "0001001082", ticker: DISH}
+  - {cik: "0001532063", ticker: ESRX}
+  - {cik: "0001308161", ticker: FOXA}
+  - {cik: "0000908937", ticker: SIRI}
+  - {cik: "0001618921", ticker: WBA}

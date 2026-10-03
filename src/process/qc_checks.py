@@ -1,0 +1,345 @@
+"""Stage D: automated QC. Every check records a gate (pass/fail with expected vs actual) in qc/gates.json and writes
+its evidence (CSV/markdown) under qc/. Nothing here changes data or relaxes a threshold: expectations come from
+config/expectations.yaml, i.e. from the task statement and the independent audit.
+"""
+from __future__ import annotations
+
+import csv
+import datetime as dt
+import json
+import random
+import re
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+import yaml
+
+from . import gcs, t0 as t0mod
+from .clean import stripped_content
+from .common import AUDIT_FILES, CACHE, INVENTORY, SEED, RunDir, sha256_bytes
+from .gates import Gates
+from .sgml import CDN_SCRIPT_RE
+
+CONFIG = Path(__file__).parent / "config"
+
+
+def expectations() -> dict:
+    return yaml.safe_load((CONFIG / "expectations.yaml").read_text())
+
+
+def _csv(path: Path, rows: list[dict], fields: list[str] | None = None) -> None:
+    fields = fields or (list(rows[0].keys()) if rows else ["empty"])
+    with open(path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=fields)
+        w.writeheader()
+        w.writerows(rows)
+
+
+# --------------------------------------------------------------------------------------------------------- D1
+
+def d1_reconcile(run: RunDir, gates: Gates, f: pd.DataFrame, inventory: list[dict], exp: dict) -> dict:
+    rej = pd.read_csv(run.root / "rejects.csv")
+    raw_objs = {r["name"] for r in inventory if r["name"].startswith("raw/edgar/")}
+    unexplained = sorted(raw_objs - set(f.raw_object) - set(rej.object))
+    by_form = f.groupby("form").size().to_dict()
+    gates.record("D1.filings_rows", len(f) == exp["filings_total"], exp["filings_total"], len(f))
+    gates.record("D1.filings_by_form", by_form == exp["filings_by_form"], exp["filings_by_form"], by_form)
+    gates.record("D1.periodic_rows", int((f.form != "8-K").sum()) == exp["periodic_total"], exp["periodic_total"], int((f.form != "8-K").sum()))
+    gates.record("D1.raw_files_unexplained", len(unexplained) == 0, 0, len(unexplained), detail="; ".join(unexplained[:5]))
+    gates.record("D1.rejects_have_reason", bool(rej.reason.notna().all()) if len(rej) else True, "all rejects carry a reason", f"{len(rej)} rejects")
+    gates.record("D1.n_companies", f.cik.nunique() == exp["n_companies"], exp["n_companies"], f.cik.nunique())
+    gates.record("D1.accession_unique", f.accession.is_unique, True, bool(f.accession.is_unique))
+    return {"n_rejects": int(len(rej))}
+
+
+# --------------------------------------------------------------------------------------------------------- D2
+
+def _scan_text_for_injection(run: RunDir, f: pd.DataFrame) -> list[str]:
+    bad = []
+    for p in f.text_path:
+        t = (run.root / p).read_text(encoding="utf-8")
+        if "<script" in t.lower() or CDN_SCRIPT_RE.search(t) or re.search(r'src="/[A-Za-z0-9_/=\-]{30,}"', t):
+            bad.append(p)
+    return bad
+
+
+def d2_f7_and_pilot(run: RunDir, gates: Gates, f: pd.DataFrame, exp: dict, workers: int = 8, log=print) -> dict:
+    per = f[f.form != "8-K"]
+    n_resid = int(per.n_residual_cdn_scripts.fillna(0).sum())
+    n_stripped = int(per.script_stripped.fillna(False).astype(bool).sum())
+    gates.record("D2.f7_residual_cdn_script_in_cleaned_html", n_resid == 0, 0, n_resid)
+    gates.record("D2.f7_every_periodic_doc_had_one", n_stripped == len(per), len(per), n_stripped,
+                 detail="the audit found exactly one injected script in each of the 1,968 10-K/10-Q")
+    bad = _scan_text_for_injection(run, f)
+    gates.record("D2.f7_files_with_injected_script", len(bad) == 0, 0, len(bad), detail="; ".join(bad[:5]))
+    gates.record("D2.sgml_shell_docs", int(per.has_sgml_shell.fillna(False).astype(bool).sum()) == exp["sgml_shell_docs"], exp["sgml_shell_docs"],
+                 int(per.has_sgml_shell.fillna(False).astype(bool).sum()))
+
+    # pilot/ vs raw/: same relative path, 10-K/10-Q, cleaned_sha256 must be identical
+    out = {"pilot_pairs": None}
+    try:
+        pil = gcs.list_objects("pilot/")
+        raw_by_rel = {o: h for o, h in zip(per.raw_object.str.replace("^raw/", "", regex=True), per.cleaned_sha256)}
+        pairs = [r for r in pil if r["metadata"].get("source_type") in ("10-K", "10-Q") and r["name"][len("pilot/"):] in raw_by_rel]
+        log(f"D2: {len(pairs)} pilot/raw 10-K/10-Q pairs; downloading pilot side ({sum(r['size'] for r in pairs)/1e6:.0f} MB)")
+        gcs.download_all(pairs, kind="pilot", workers=workers, log=log)
+        rows, n_eq = [], 0
+        for r in sorted(pairs, key=lambda r: r["name"]):
+            s, shell, ncdn = stripped_content((CACHE / r["name"]).read_bytes())
+            h = sha256_bytes(s.encode("utf-8"))
+            rel = r["name"][len("pilot/"):]
+            eq = h == raw_by_rel[rel]
+            n_eq += eq
+            rows.append({"object": r["name"], "pilot_cleaned_sha256": h, "raw_cleaned_sha256": raw_by_rel[rel], "equal": eq,
+                         "pilot_cdn_scripts": ncdn, "pilot_sgml_shell": shell})
+        _csv(run.qc / "d2_pilot_raw_pairs.csv", rows)
+        gates.record("D2.pilot_raw_pairs_count", len(pairs) == exp["pilot_pairs"], exp["pilot_pairs"], len(pairs))
+        gates.record("D2.pilot_raw_cleaned_sha256_equal", n_eq == len(pairs) and len(pairs) > 0, f"{len(pairs)} of {len(pairs)}", f"{n_eq} of {len(pairs)}")
+        out["pilot_pairs"] = len(pairs)
+    except SystemExit:
+        raise
+    except Exception as e:  # noqa: BLE001 - auth problems must be visible, never silently skipped
+        gates.record("D2.pilot_raw_cleaned_sha256_equal", False, "172 of 172 pairs equal", f"not verified: {type(e).__name__}: {e}",
+                     detail="pilot/ could not be read (authentication?); this gate is NOT verified")
+    return out
+
+
+# --------------------------------------------------------------------------------------------------------- D3
+
+def d3_t0(run: RunDir, gates: Gates, f: pd.DataFrame) -> dict:
+    overrides = t0mod.load_overrides()
+    rows = []
+    for r in f.itertuples():
+        et, _rule = t0mod.et_naive(r.published_at_raw, r.cik, overrides)
+        rows.append(et)
+    f = f.assign(acc_et=rows)
+    diff = f[f.t0_date != f.filing_date].copy()
+    diff["days"] = [(t - fd).days for t, fd in zip(diff.t0_date, diff.filing_date)]
+    diff["after_cutoff"] = [a.time() >= dt.time(17, 30) for a in diff.acc_et]
+    # a 17:30 ET cut-off assigns the next *business* day; a Friday-evening filing is dated Monday (-3)
+    unexpl = diff[~diff.after_cutoff | (diff.days > 0)]
+    dist = Counter(diff.days)
+    by_form = diff.groupby("form").size().to_dict()
+    _csv(run.qc / "d3_t0_ne_filing_date.csv",
+         [{"cik": r.cik, "accession": r.accession, "form": r.form, "filing_date": r.filing_date, "t0_date": r.t0_date, "days": r.days,
+           "acceptance_et": r.acc_et.isoformat(), "after_1730_et": r.after_cutoff, "t0_rule": r.t0_rule} for r in diff.itertuples()])
+    gates.record("D3.t0_ne_filing_date_explained_by_cutoff", len(unexpl) == 0, "all differences are after-17:30-ET acceptances",
+                 f"{len(unexpl)} unexplained of {len(diff)}", detail="; ".join(unexpl.accession.head(10)))
+    return {"t0_ne_filing_date": int(len(diff)), "distribution_days": {int(k): int(v) for k, v in sorted(dist.items())},
+            "by_form": by_form, "unexplained": int(len(unexpl)),
+            "t0_rule_counts": dict(Counter(f.t0_rule))}
+
+
+# --------------------------------------------------------------------------------------------------------- D4
+
+def d4_mdna(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, exp: dict) -> dict:
+    per = f[f.form != "8-K"].copy()
+    failed = per[per.mdna_method == "FAILED"]
+    gates.record("D4.mdna_failed", len(failed) == 0, 0, len(failed), detail="; ".join(failed.accession.head(10)))
+    tick = dict(zip(d.cik, d.ticker_2015))
+    per["ticker"] = per.cik.map(tick)
+    # regression set: the 97 documents the audit found a naive splitter fails on
+    with open(AUDIT_FILES["outliers"], newline="") as fh:
+        outl = list(csv.DictReader(fh))
+    names = [r["name"].strip() for r in outl]
+    reg = per[per.raw_object.isin(names)]
+    gates.record("D4.regression_set_found", len(reg) == exp["mdna_regression_total"] == len(names), exp["mdna_regression_total"], len(reg))
+    by_t = reg.groupby("ticker").size().to_dict()
+    gates.record("D4.regression_by_ticker", by_t == exp["mdna_regression_by_ticker"], exp["mdna_regression_by_ticker"], by_t)
+    reg_failed = reg[reg.mdna_method == "FAILED"]
+    gates.record("D4.regression_failed", len(reg_failed) == 0, 0, len(reg_failed))
+    bad_method = reg[[exp["mdna_regression_expected_method"].get(t) not in (None, m) for t, m in zip(reg.ticker, reg.mdna_method)]]
+    gates.record("D4.regression_expected_method", len(bad_method) == 0, exp["mdna_regression_expected_method"],
+                 f"{len(bad_method)} mismatches", detail="; ".join(bad_method.accession.head(5)))
+    dish = per[per.mdna_method == "narrative_analysis"]
+    gates.record("D4.reduced_format_flagged", bool((dish.mdna_flag == "reduced_disclosure_format").all()) and len(dish) == exp["mdna_regression_by_ticker"]["DISH"],
+                 f"{exp['mdna_regression_by_ticker']['DISH']} narrative-analysis docs, all flagged", f"{len(dish)} docs, {(dish.mdna_flag == 'reduced_disclosure_format').sum()} flagged")
+    # readable excerpts: 2 per company (fixed seed), full start of the MD&A and the tail
+    rng = random.Random(SEED)
+    sdir = run.qc / "mdna_samples"
+    sdir.mkdir(exist_ok=True)
+    n_written = 0
+    for cik, g in per.sort_values(["cik", "filing_date"]).groupby("cik"):
+        ok = g[g.mdna_method != "FAILED"]
+        pick = ok.iloc[sorted(rng.sample(range(len(ok)), min(exp["mdna_samples_per_company"], len(ok))))]
+        for r in pick.itertuples():
+            text = (run.root / r.text_path).read_text(encoding="utf-8")
+            seg = text[int(r.mdna_char_start):int(r.mdna_char_end)]
+            head = seg[:2500]
+            tail = seg[-800:] if len(seg) > 3300 else ""
+            hdr = (f"{tick[cik]} (CIK {cik}) {r.form} filed {r.filing_date} period {r.report_date}\naccession {r.accession}\n"
+                   f"mdna_method={r.mdna_method} flag={r.mdna_flag} chars {int(r.mdna_char_start)}..{int(r.mdna_char_end)} (len {int(r.mdna_char_len)})\n"
+                   f"{'=' * 78}\n")
+            (sdir / f"{tick[cik]}_{r.form}_{r.filing_date}.txt").write_text(hdr + head + ("\n\n[... " + str(len(seg) - 3300) + " chars omitted ...]\n\n" + tail if tail else ""), encoding="utf-8")
+            n_written += 1
+    gates.record("D4.mdna_samples_written", n_written >= exp["n_companies"], f">= {exp['n_companies']}", n_written, kind="evidence")
+    meth = per.mdna_method.value_counts().to_dict()
+    ln = per.mdna_char_len.astype(float)
+    reg_len = reg.mdna_char_len.astype(float)
+    return {"mdna_method": meth, "flags": per.mdna_flag.fillna("").value_counts().to_dict(),
+            "mdna_len_quantiles": {k: float(ln.quantile(q)) for k, q in (("min", 0), ("p5", .05), ("median", .5), ("p95", .95), ("max", 1))},
+            "regression_min_len": float(reg_len.min()), "regression_median_len": float(reg_len.median()),
+            "cover_reduced_disclosure_docs": int(per.cover_reduced_disclosure.fillna(False).astype(bool).sum()),
+            "samples_written": n_written}
+
+
+# --------------------------------------------------------------------------------------------------------- D5
+
+def d5_8k(run: RunDir, gates: Gates, f: pd.DataFrame, exp: dict) -> dict:
+    k8 = f[f.form == "8-K"]
+    gates.record("D5.every_8k_has_source_used", bool(k8.source_used.notna().all()), "all", f"{int(k8.source_used.isna().sum())} missing")
+    cnt = k8.source_used.value_counts().to_dict()
+    gates.record("D5.source_used_counts_vs_audit", cnt == exp["source_used"], exp["source_used"], cnt)
+    # accession-level reconciliation with the audit's exhibit table
+    with open(AUDIT_FILES["exhibits_8k"], newline="") as fh:
+        aud = {r["accession"]: r["types"].split("|") for r in csv.DictReader(fh)}
+
+    def audit_source(types: list[str]) -> str:
+        if any(t.upper().startswith("EX-99") for t in types):
+            return "ex99"
+        if any(re.fullmatch(r"EX-1(\.\d+)?", t, re.I) for t in types):
+            return "ex1"
+        return "body_only"
+
+    mism = [(a, s, audit_source(aud[a])) for a, s in zip(k8.accession, k8.source_used) if a in aud and audit_source(aud[a]) != s]
+    missing = [a for a in k8.accession if a not in aud]
+    _csv(run.qc / "d5_source_used_vs_audit.csv", [{"accession": a, "ours": s, "audit": t} for a, s, t in mism] or [{"accession": "", "ours": "", "audit": ""}])
+    gates.record("D5.source_used_per_accession_vs_audit", not mism and not missing, "0 differences", f"{len(mism)} differences, {len(missing)} not in audit table")
+    return {"source_used": cnt, "differences_vs_audit": len(mism)}
+
+
+# --------------------------------------------------------------------------------------------------------- D6
+
+def d6_sentences(run: RunDir, gates: Gates, f: pd.DataFrame, exp: dict) -> dict:
+    t = pq.read_table(run.table("sentences"), columns=["sent_id", "cik", "accession", "char_start", "char_end", "text", "section", "form", "block_type",
+                                                       "is_candidate_fls", "pre_tier"]).to_pandas()
+    n_bad, n_checked = 0, 0
+    bad_examples = []
+    text_path = dict(zip(f.accession, f.text_path))
+    for acc, g in t.groupby("accession", sort=False):
+        full = (run.root / text_path[acc]).read_text(encoding="utf-8")
+        for cs, ce, tx in zip(g.char_start.tolist(), g.char_end.tolist(), g.text.tolist()):
+            n_checked += 1
+            if full[cs:ce] != tx:
+                n_bad += 1
+                if len(bad_examples) < 5:
+                    bad_examples.append(f"{acc}:{cs}-{ce}")
+    gates.record("D6.offsets_roundtrip", n_bad == 0 and n_checked == len(t), f"{len(t)} of {len(t)}", f"{n_checked - n_bad} of {n_checked}", detail="; ".join(bad_examples))
+    gates.record("D6.sent_id_unique", bool(t.sent_id.is_unique), True, bool(t.sent_id.is_unique))
+    # 200 readable sentences (fixed seed), stratified lightly by section so tables / outlook are visible
+    rng = np.random.RandomState(SEED)
+    parts = []
+    per = max(1, exp["sentence_sample_size"] // t.section.nunique())
+    for sec, g in t.groupby("section"):
+        parts.append(g.sample(min(per, len(g)), random_state=rng))
+    smp = pd.concat(parts)
+    if len(smp) < exp["sentence_sample_size"]:
+        rest = t.drop(smp.index)
+        smp = pd.concat([smp, rest.sample(exp["sentence_sample_size"] - len(smp), random_state=rng)])
+    smp = smp.head(exp["sentence_sample_size"]).sort_values(["accession", "char_start"])
+    smp[["sent_id", "cik", "accession", "form", "section", "block_type", "pre_tier", "is_candidate_fls", "char_start", "char_end", "text"]].to_csv(
+        run.qc / "d6_sentence_sample_200.csv", index=False)
+    return {"n_sentences": int(len(t)), "offsets_checked": n_checked, "offsets_bad": n_bad}
+
+
+# --------------------------------------------------------------------------------------------------------- D7
+
+def d7_xbrl(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, fin: pd.DataFrame, ctx: pd.DataFrame, exp: dict) -> dict:
+    tick = dict(zip(d.cik, d.ticker_2015))
+    fin = fin.assign(ticker=fin.cik.map(tick))
+    win = dt.date(2016, 1, 1)
+    ok = fin[fin.period_status == "ok"].copy()
+    ok["in_window"] = [x >= win for x in ok.revenue_first_filed_date]
+    tol = exp["sum_check_tolerance"]
+    rows = []
+    for (cik, fy), g in ok[ok.period_type != "FY"].groupby(["cik", "fiscal_year"]):
+        dd = {(r.period_type, r.fiscal_quarter): r for r in g.itertuples()}
+        for target, tq, parts in (("H1_YTD", 2, [1, 2]), ("M9_YTD", 3, [1, 2, 3])):
+            t = dd.get((target, tq))
+            if t is None or any(("Q", p) not in dd for p in parts):
+                continue
+            s = sum(dd[("Q", p)].revenue_first_reported for p in parts)
+            rel = abs(s - t.revenue_first_reported) / abs(t.revenue_first_reported) if t.revenue_first_reported else np.nan
+            restated = bool(t.restated_flag or any(dd[("Q", p)].restated_flag for p in parts))
+            rows.append({"ticker": tick[cik], "cik": cik, "fiscal_year": int(fy), "check": f"{'+'.join('Q'+str(p) for p in parts)} vs {target}",
+                         "sum_of_quarters": s, "ytd_first_reported": t.revenue_first_reported, "rel_diff": rel, "exceeds_tol": bool(rel > tol),
+                         "any_component_restated": restated, "in_window": bool(t.revenue_first_filed_date >= win),
+                         "suspect_concept": bool(t.revenue_concept_suspect or any(dd[("Q", p)].revenue_concept_suspect for p in parts))})
+    chk = pd.DataFrame(rows)
+    exc = chk[chk.exceeds_tol]
+    _csv(run.qc / "d7_sum_check_exceedances.csv", exc.sort_values("rel_diff", ascending=False).to_dict("records") or [{"ticker": ""}])
+    in_win_unrestated = exc[exc.in_window & ~exc.any_component_restated]
+    gates.record("D7.sum_checks_in_window_unrestated_exceedances", len(in_win_unrestated) == 0, 0, len(in_win_unrestated),
+                 detail=f"{len(chk)} checks; {len(exc)} exceed {tol:.1%}; {int((exc.any_component_restated).sum())} of them restated; "
+                        f"{int((~exc.in_window).sum())} are pre-2016 history (informational, listed in d7_sum_check_exceedances.csv)")
+    gm_bad = ok[(ok.gross_margin < -1) | (ok.gross_margin > 1)]
+    _csv(run.qc / "d7_gross_margin_out_of_range.csv", gm_bad[["ticker", "period_type", "period_end", "revenue_concept", "revenue_first_reported", "gp_first_reported", "gross_margin", "in_window"]].to_dict("records") or [{"ticker": ""}])
+    gates.record("D7.gross_margin_in_range_in_window", int(gm_bad.in_window.sum()) == 0, 0, int(gm_bad.in_window.sum()),
+                 detail=f"{len(gm_bad)} out-of-range row(s) in total; pre-2016 ones listed in d7_gross_margin_out_of_range.csv")
+    yoy = ok[ok.revenue_yoy.abs() > exp["yoy_review_threshold"]]
+    _csv(run.qc / "d7_revenue_yoy_gt_200pct_review.csv",
+         yoy[["ticker", "period_type", "period_end", "derived", "revenue_concept", "revenue_first_reported", "revenue_yoy", "revenue_concept_suspect", "in_window"]]
+         .sort_values(["in_window", "ticker", "period_end"], ascending=[False, True, True]).to_dict("records") or [{"ticker": ""}])
+    # point-in-time: nothing in filing_context may be newer than the filing's own t0
+    ctx2 = ctx[ctx.asof_max_known_date.notna()]
+    future = ctx2[[k > t for k, t in zip(ctx2.asof_max_known_date, ctx2.t0_date)]]
+    gates.record("D7.filing_context_no_future_rows", len(future) == 0, 0, len(future), detail="; ".join(future.accession.head(5)))
+    susp = ok[ok.revenue_concept_suspect]
+    return {"sum_checks": int(len(chk)), "sum_exceed": int(len(exc)), "sum_exceed_restated": int(exc.any_component_restated.sum()),
+            "sum_exceed_in_window": int(exc.in_window.sum()), "sum_exceed_in_window_unrestated": int(len(in_win_unrestated)),
+            "gm_out_of_range_total": int(len(gm_bad)), "gm_out_of_range_in_window": int(gm_bad.in_window.sum()),
+            "yoy_gt_200_total": int(len(yoy)), "yoy_gt_200_in_window": int(yoy.in_window.sum()),
+            "revenue_concept_suspect_rows": int(len(susp)), "suspect_ciks": sorted(set(susp.ticker)),
+            "period_status": fin.period_status.value_counts().to_dict(), "derived_q4_rows": int(fin.derived.sum())}
+
+
+# --------------------------------------------------------------------------------------------------------- D9
+
+def d9_known_gaps(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, fin: pd.DataFrame, exp: dict, scope: dict) -> dict:
+    tick = dict(zip(d.cik, d.ticker_2015))
+    rows = []
+    have = set(f.accession)
+    for e in scope["f2_missing_earnings_8k"]:
+        rows.append({"gap_id": "F2", "category": "earnings_8k_not_in_raw", "cik": e["cik"], "ticker_2015": tick.get(e["cik"]), "accession": e["accession"],
+                     "detail": e["note"], "in_raw": e["accession"] in have, "source": "audit F2 (items other than 2.02)"})
+    gates.record("D9.f2_accessions", len(scope["f2_missing_earnings_8k"]) == exp["f2_accessions"] and not any(r["in_raw"] for r in rows),
+                 f"{exp['f2_accessions']} accessions, none in raw/", f"{len(rows)} listed, {sum(r['in_raw'] for r in rows)} present in raw/")
+    dish = d[d.ticker_2015 == "DISH"].iloc[0]
+    rows.append({"gap_id": "F2-DISH", "category": "no_earnings_8k", "cik": dish.cik, "ticker_2015": "DISH", "accession": "",
+                 "detail": f"earnings_8k_available=False; {int(dish.n_8k)} 8-K-2.02 in raw/ in ten years (audit F2)", "in_raw": False, "source": "audit F2"})
+    with open(AUDIT_FILES["f2_sweep"], newline="") as fh:
+        sweep = list(csv.DictReader(fh))
+    aal = [r for r in sweep if r["ticker"] == "AAL" and re.search(r"investor relations update|investor update", r["opening_text"], re.I)]
+    for r in sorted(aal, key=lambda r: r["filing_date"]):
+        rows.append({"gap_id": "F2-AAL", "category": "ir_update_8k_not_in_raw", "cik": "0000006201", "ticker_2015": "AAL", "accession": r["accession"],
+                     "detail": f"Item {r['items']} Investor Relations Update filed {r['filing_date']} (guidance, not an earnings release)",
+                     "in_raw": r["accession"] in have, "source": "audit F2 sweep"})
+    gates.record("D9.aal_ir_updates", len(aal) == exp["aal_ir_update_8ks"] and not any(r["accession"] in have for r in aal), f"{exp['aal_ir_update_8ks']}, none in raw/", f"{len(aal)} found")
+    out = f[(~f.in_scope)]
+    for r in out.itertuples():
+        rows.append({"gap_id": "F6-YHOO", "category": "yhoo_truncation", "cik": r.cik, "ticker_2015": "YHOO", "accession": r.accession,
+                     "detail": f"{r.form} filed {r.filing_date} is after valid_until 2017-04-18 (Altaba); in_scope=false, kept in filings, excluded from stage B",
+                     "in_raw": True, "source": "audit F6"})
+    q = fin[(fin.period_type == "Q") & (fin.period_status == "ok") & (fin.revenue_first_filed_date >= dt.date(2016, 1, 1))]
+    unres = d[d.gm_unresolvable_overall.fillna(False).astype(bool)]
+    for r in unres.sort_values("ticker_2015").itertuples():
+        g = q[q.cik == r.cik]
+        rs = g.gm_reason.dropna().value_counts().to_dict()
+        rows.append({"gap_id": "F3", "category": "gross_margin_unresolvable", "cik": r.cik, "ticker_2015": r.ticker_2015, "accession": "",
+                     "detail": f"gm_resolvable={r.gm_resolvable:.3f} of {len(g)} quarters; reasons {json.dumps(rs, sort_keys=True)}", "in_raw": True, "source": "stage C"})
+    exp_set = set(scope["expected_gm_unresolvable_overall"])
+    got = set(unres.ticker_2015)
+    diff = {"expected_not_found": sorted(exp_set - got), "found_not_expected": sorted(got - exp_set)}
+    for t_ in diff["expected_not_found"] + diff["found_not_expected"]:
+        r = d[d.ticker_2015 == t_].iloc[0]
+        rows.append({"gap_id": "F3-DIFF", "category": "gm_unresolvable_set_differs_from_audit", "cik": r.cik, "ticker_2015": t_, "accession": "",
+                     "detail": f"audit list says {'unresolvable' if t_ in exp_set else 'resolvable'}; stage C gm_resolvable={r.gm_resolvable:.3f}", "in_raw": True, "source": "stage C vs audit F3"})
+    for r in fin[fin.revenue_concept_suspect].itertuples():
+        rows.append({"gap_id": "C1-SUSPECT", "category": "revenue_priority_rule_picked_partial_concept", "cik": r.cik, "ticker_2015": tick[r.cik], "accession": r.revenue_first_accn,
+                     "detail": f"{r.period_type} {r.period_end}: chosen {r.revenue_concept}={r.revenue_first_reported:,.0f}; another revenue concept in the same accession is {r.revenue_alt_ratio:.1f}x larger; row excluded from as_of()",
+                     "in_raw": True, "source": "stage C"})
+    _csv(run.qc / "known_gaps.csv", rows)
+    return {"known_gaps_rows": len(rows), "gm_set_difference": diff, "n_gm_unresolvable": int(len(unres))}

@@ -3,3 +3,32 @@
 run_report_*.json
 __pycache__/
 *.pyc
+
+# ingest_outputs/ is shared selectively. Tracked: the reports, the scripts behind them, and the six audit files
+# src/process reads (see AUDIT_FILES in src/process/common.py). Everything else stays local: raw_cache/ (8 GB, rebuilt by
+# `python -m src.process.fetch_raw`), processed_local/ (2.5 GB, rebuilt by src.process.run), full/ and pilot/ scratch
+# (full/ has third-party email addresses), and the bulky audit evidence. To share another file, add it here in a PR with a plan.
+ingest_outputs/*
+!ingest_outputs/*.md
+!ingest_outputs/ingest_edgar_v0.3.diff
+!ingest_outputs/scripts/
+!ingest_outputs/audit/
+ingest_outputs/audit/*
+!ingest_outputs/audit/audit_report.md
+!ingest_outputs/audit/audit_report_zh.md
+!ingest_outputs/audit/scripts/
+!ingest_outputs/audit/c2_published_at_classification.csv
+!ingest_outputs/audit/8k_exhibits.csv
+!ingest_outputs/audit/d1_outliers_perdoc.csv
+!ingest_outputs/audit/f2_sweep_results.csv
+!ingest_outputs/audit/companyfacts_per_filing.csv
+
+# secrets and per-machine agent config: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+*credentials*.json
+.claude/settings.local.json

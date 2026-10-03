@@ -1,0 +1,27 @@
+# Horizon phrases that need no date arithmetic (horizon.py handles the dated / arithmetic ones in code).
+version: "1.0.0"
+vague:
+  - 'going\s+forward'
+  - 'in\s+the\s+future'
+  - 'future\s+(?:periods?|quarters?|years?|results)'
+  - '(?:long|near|medium)[- ]term'
+  - 'over\s+the\s+long\s+(?:term|run)'
+  - 'for\s+the\s+foreseeable\s+future'
+  - 'over\s+time'
+  - 'in\s+the\s+coming\s+(?:years|periods|quarters|months)'
+  - 'eventually|ultimately|in\s+due\s+course'
+  - 'in\s+the\s+near\s+future'
+  - 'beyond'
+relative:
+  # (pattern, quarters ahead of the reference period end; None = needs fiscal-year arithmetic)
+  next_quarter: ['next\s+(?:fiscal\s+)?quarter', 1]
+  current_quarter: ['(?:the\s+)?(?:current|this)\s+(?:fiscal\s+)?quarter', null]
+  next_12_months: ['(?:over\s+)?the\s+next\s+(?:twelve|12)\s+months', 4]
+  next_24_months: ['(?:over\s+)?the\s+next\s+(?:twenty[- ]four|24)\s+months', 8]
+  next_two_years: ['(?:over\s+)?the\s+next\s+(?:two|2)\s+years', 8]
+  next_three_years: ['(?:over\s+)?the\s+next\s+(?:three|3)\s+years', 12]
+  next_few_quarters: ['(?:in\s+|over\s+)?the\s+(?:next|coming)\s+(?:few|several|couple\s+of)\s+quarters', 2]
+  next_year: ['next\s+(?:fiscal\s+)?year', null]
+  this_year: ['(?:this|the\s+current)\s+(?:fiscal\s+)?year|full[- ]year(?!\s*20\d\d)|for\s+the\s+year(?!\s+ended)', null]
+  remainder: ['(?:the\s+)?(?:remainder|rest)\s+of\s+(?:the\s+|this\s+|our\s+|fiscal\s+)*(?:fiscal\s+)?(?:year|20\d\d)', null]
+  year_end: ['by\s+(?:the\s+)?(?:end\s+of\s+(?:the\s+)?(?:fiscal\s+)?year|year[- ]end)', null]
