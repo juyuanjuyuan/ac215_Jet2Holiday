@@ -1,0 +1,28 @@
+# Counts the QC gates compare against. They come from the task statement and the independent audit
+# (ingest_outputs/audit/audit_report.md). When raw/ legitimately grows, change this file, not the code.
+version: 1
+filings_total: 4059
+filings_by_form: {"10-K": 498, "10-Q": 1470, "8-K": 2091}
+periodic_total: 1968
+n_companies: 50
+sgml_shell_docs: 667
+# D5: audit counts of 8-K release sources (EX-99.* / EX-1 / body only)
+source_used: {ex99: 2064, ex1: 3, body_only: 24}
+# D4: documents where a naive "Item 7" splitter fails (audit F4), by ticker label
+mdna_regression_total: 97
+mdna_regression_by_ticker: {INTC: 35, ILMN: 27, TSLA: 17, DISH: 7, TXN: 3, CHTR: 3, MNST: 2, MSFT: 1, MDLZ: 1, CMCSA: 1}
+mdna_regression_expected_method: {INTC: crossref_index, ILMN: crossref_index, DISH: narrative_analysis, TSLA: item_heading}
+mdna_samples_per_company: 2
+# D2: pilot/ and raw/ objects with the same relative path (10-K/10-Q only; the 8-Ks are byte-identical)
+pilot_pairs: 172
+# D6
+sentence_sample_size: 200
+# D7
+sum_check_tolerance: 0.005
+yoy_review_threshold: 2.0
+# D9
+aal_ir_update_8ks: 18
+f2_accessions: 7
+gm_unresolvable_expected: 16
+# B / seed
+seed_max_sentences: 500

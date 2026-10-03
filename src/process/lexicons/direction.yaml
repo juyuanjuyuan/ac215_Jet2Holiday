@@ -1,0 +1,37 @@
+# Direction cues (B3). direction_cue = the single direction with hits; when several directions occur, the one
+# whose nearest hit is closest to the first metric hit wins, ties by earlier position (features.py).
+version: "1.0.0"
+increase:
+  - '\bincreas(?:e|es|ed|ing)\b'
+  - '\bgrow(?:s|n|th|ing)?\b'
+  - '\b(?:rise|rises|rising|rose|risen)\b'
+  - '\bhigher\b'
+  - '\bup\b(?!\s+to\b)'
+  - '\bimprov(?:e|es|ed|ement|ements|ing)\b'
+  - '\bexpand(?:s|ed|ing)?\b|\bexpansion\b'
+  - '\baccelerat(?:e|es|ed|ing|ion)\b'
+  - '\bexceed(?:s|ed|ing)?\b'
+  - '\bstrengthen(?:s|ed|ing)?\b'
+  - '\b(?:gain|gains|gained)\b'
+  - '\b(?:surge|surges|surged|climb|climbs|climbed|outpac(?:e|es|ed|ing))\b'
+  - '\bgreater\b|\bmore than\b'
+decrease:
+  - '\bdecreas(?:e|es|ed|ing)\b'
+  - '\bdeclin(?:e|es|ed|ing)\b'
+  - '\blower\b'
+  - '\b(?:fall|falls|falling|fell|fallen)\b'
+  - '\bdrop(?:s|ped|ping)?\b'
+  - '\bdown\b'
+  - '\breduc(?:e|es|ed|ing|tion|tions)\b'
+  - '\bcontract(?:s|ed|ing|ion)\b'
+  - '\bdecelerat(?:e|es|ed|ing|ion)\b'
+  - '\b(?:weaker|weaken|weakens|weakened|weakening|softer|soften|softens|softened|softening)\b'
+  - '\b(?:diminish|diminishes|diminished|diminishing|shrink|shrinks|shrank|shrunk|erod(?:e|es|ed|ing))\b'
+  - '\bless than\b|\bslower\b'
+flat:
+  - '\bflat\b'
+  - '\bunchanged\b'
+  - '\b(?:stable|stabiliz(?:e|es|ed|ing)|steady|steadily)\b'
+  - '\bin line with\b|\bconsistent with\b|\bsimilar to\b|\bcomparable to\b'
+  - '\b(?:about|approximately|roughly)\s+the\s+same\b'
+  - '\bno\s+(?:significant\s+|material\s+)?change\b'

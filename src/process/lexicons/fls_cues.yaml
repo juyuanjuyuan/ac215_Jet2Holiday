@@ -1,0 +1,23 @@
+# Forward-looking-statement cues (B3 fls_cues). Matched case-insensitively on a quote/dash-normalised copy.
+# Each key is a cue family; the reported hit is the matched text. Precision is deliberately traded for recall:
+# `will`, `estimate`, `project` also occur in non-forward uses. Tiering and the adjudicator filter later.
+version: "1.0.1"
+patterns:
+  expect: '\bexpect(?:s|ed|ing|ation|ations)?\b'
+  anticipate: '\banticipat(?:e|es|ed|ing|ion|ions)\b'
+  guidance: '\bguidance\b'
+  outlook: '\boutlook\b'
+  forecast: '\bforecast(?:s|ed|ing)?\b'
+  project: '\bprojec(?:t|ts|ted|ting|tion|tions)\b'
+  target: '\btarget(?:s|ed|ing)?\b'
+  plan: '\bplan(?:s|ned|ning)?\s+(?:to|for|on)\b|\bplanned\b'
+  intend: '\bintend(?:s|ed|ing)?\b'
+  believe: '\b(?:we|company|management|it|they)\s+believes?\b'
+  estimate: '\bestimate(?:s|d)?\b'
+  will: '\bwill\b'
+  going_forward: '\bgoing forward\b'
+  likely_to: '\b(?:likely|poised|slated|scheduled|on track)\s+to\b'
+  aim: '\b(?:aim|aims|aimed|aiming|seek|seeks|sought|seeking|strive|strives)\s+to\b'
+  commit: '\bcommit(?:s|ted)?\s+to\b'
+  look_forward: '\blook(?:s|ing)?\s+forward\b'
+  expect_range: '\b(?:in the range of|between)\s+(?:\$\s?\d|\d[\d.,]*\s?%)'

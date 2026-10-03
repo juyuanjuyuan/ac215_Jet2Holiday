@@ -1,0 +1,18 @@
+# Conditionality cues (B3 conditional_cues / is_conditional_heuristic = any hit).
+version: "1.0.0"
+patterns:
+  if: '\bif\b'
+  unless: '\bunless\b'
+  provided: '\bprovided\s+(?:that|however)\b'
+  subject_to: '\bsubject\s+to\b'
+  assuming: '\bassum(?:ing|es|e|ption|ptions)\b'
+  depends: '\b(?:depend|depends|depending|dependent|contingent)\s+(?:on|upon)?\b'
+  in_event: '\bin\s+the\s+event\b'
+  to_extent: '\bto\s+the\s+extent\b'
+  as_long_as: '\bas\s+long\s+as\b|\bso\s+long\s+as\b'
+  only_if: '\bonly\s+if\b|\bonly\s+when\b'
+  barring: '\b(?:barring|absent)\b'
+  should_inv: '\bshould\b'
+  whether: '\bwhether\b'
+  based_on: '\bbased\s+on\s+(?:current|our|the)\s+(?:assumptions|expectations|estimates)\b'
+  excluding: '\b(?:excluding|excludes|exclusive\s+of)\b'

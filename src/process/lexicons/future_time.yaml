@@ -1,0 +1,20 @@
+# Phrases that point forward in time (B3 future_time_cue). Years later than the filing's t0 year are added in code
+# as `year>YYYY` hits; the parsed horizon (horizon.py) adds `horizon` when it ends after the reference period.
+version: "1.0.0"
+patterns:
+  next: '\bnext\s+(?:fiscal\s+)?(?:quarter|quarters|year|years|month|months|period|periods|several|twelve|12|two|three|four|five)\b'
+  upcoming: '\bupcoming\b'
+  coming: '\bcoming\s+(?:fiscal\s+)?(?:quarter|quarters|year|years|month|months|period|periods|weeks)\b'
+  going_forward: '\bgoing forward\b'
+  future: '\b(?:in the |for the |into the )?future\b'
+  remainder: '\b(?:remainder|rest)\s+of\s+(?:the\s+|this\s+|our\s+|fiscal\s+)*(?:fiscal\s+)?(?:year|quarter|20\d\d)\b'
+  by_end: '\bby\s+(?:the\s+)?end\s+of\b'
+  over_next: '\bover\s+the\s+next\b'
+  through: '\bthrough\s+(?:the\s+end\s+of\s+)?(?:fiscal\s+)?20\d\d\b'
+  full_year: '\bfull[- ]year\b'
+  second_half: '\b(?:second|first)\s+half\b'
+  long_term: '\b(?:long|near|medium)[- ]term\b'
+  subsequent: '\bsubsequent\s+(?:quarter|period|year)s?\b'
+  year_end: '\bby\s+year[- ]end\b'
+  fiscal_future: '\b(?:fiscal|calendar)\s+(?:year\s+)?20\d\d\b'
+  this_year: '\b(?:this|current)\s+(?:fiscal\s+)?(?:year|quarter)\b'

@@ -1,0 +1,57 @@
+"""CLI:  python -m src.process.run --stage {clean,text,xbrl,qc,all} --run-id <id>   (from the repo root)
+
+Stages (each reads what the previous ones left in ingest_outputs/processed_local/<run-id>/):
+  clean  A  raw -> cleaned text, filings.parquet, dim_company.parquet, rejects.csv
+  text   B  sentences.parquet (+ seed_candidates.jsonl)
+  xbrl   C  fin_periods.parquet, filing_context.parquet (+ gm_resolvable back-filled into dim_company)
+  qc     D  automated QC gates, coverage_report.md, known_gaps.csv, manifest.json
+  all       the four above in order; stops at the first stage with a failed gate
+Upload to gs://claimledger/processed/<run-id>/ is a separate, explicit step:  --stage upload
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+
+from . import common
+from .gates import Gates
+
+
+def main(argv=None) -> None:
+    ap = argparse.ArgumentParser(prog="python -m src.process.run")
+    ap.add_argument("--stage", required=True, choices=["clean", "text", "xbrl", "qc", "all", "upload"])
+    ap.add_argument("--run-id", required=True)
+    ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--compare-with", help="qc: run id of an earlier run on the same input; every table and text file must be byte-identical")
+    args = ap.parse_args(argv)
+
+    common.need_inputs()
+    run = common.RunDir(args.run_id)
+    gates = Gates(run.qc / "gates.json")
+    stages = ["clean", "text", "xbrl", "qc"] if args.stage == "all" else [args.stage]
+    for st in stages:
+        t = time.time()
+        print(f"== stage {st} (run {args.run_id})", flush=True)
+        if st == "clean":
+            from .stage_clean import stage_clean
+            stage_clean(run, gates, args.workers)
+        elif st == "text":
+            from .stage_text import stage_text
+            stage_text(run, gates, args.workers)
+        elif st == "xbrl":
+            from .stage_xbrl import stage_xbrl
+            stage_xbrl(run, gates)
+        elif st == "qc":
+            from .stage_qc import stage_qc
+            stage_qc(run, gates, args.workers, args.compare_with)
+        elif st == "upload":
+            from .upload import stage_upload
+            stage_upload(run, gates)
+        print(f"== stage {st} done in {time.time()-t:.0f}s", flush=True)
+        gates.raise_if_failed()
+
+
+if __name__ == "__main__":
+    main()

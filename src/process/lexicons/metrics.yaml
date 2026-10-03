@@ -1,0 +1,21 @@
+# Financial-metric families (B3 metric_candidates). A sentence can hit several families; each hit is recorded.
+# `in_scope_metric` is derived in features.py: gross_margin family -> 'gross_margin'; revenue family together
+# with a direction cue, a growth word or a numeric magnitude -> 'revenue_growth'; otherwise 'none'. The project
+# currently adjudicates only these two; the other families are recorded for later phases.
+version: "1.0.0"
+families:
+  revenue: '(?<!cost of )(?<!cost of net )(?<!cost of total )\b(?:net\s+|total\s+|product\s+|service[s]?\s+)?(?:revenues?|net sales|top[- ]line|turnover)\b|(?<!cost of )\bsales\b(?!\s+(?:and|&)\s+marketing)(?!\s+tax)(?!\s+(?:and|&)\s+use)'
+  gross_margin: '\bgross\s+(?:profit\s+)?margins?\b|\bgross\s+profit\b|\bgross\s+margin\s+percent(?:age)?\b'
+  operating_margin: '\boperating\s+(?:income\s+|profit\s+)?margins?\b|\bebit(?:da)?\s+margins?\b|\bmargin\s+(?:on|from)\s+operations\b'
+  operating_income: '\boperating\s+(?:income|profit|loss|earnings)\b|\bincome\s+from\s+operations\b|\bebitda\b|\bebit\b'
+  net_income: '\bnet\s+(?:income|earnings|profit|loss)\b'
+  eps: '\bearnings\s+per\s+(?:diluted\s+|basic\s+)?(?:common\s+)?share\b|\beps\b|\bper[- ]share\s+(?:earnings|profit|results)\b|\bdiluted\s+(?:earnings|eps)\b'
+  capex: '\bcapital\s+(?:expenditures?|spending|investments?)\b|\bcapex\b'
+  opex: '\boperating\s+expenses?\b|\bopex\b|\bselling,?\s+general,?\s+and\s+administrative\b|\bsg&a\b|\bresearch\s+and\s+development\b|\br&d\b|\bmarketing\s+(?:expenses?|costs?)\b|\bcost\s+of\s+(?:revenues?|sales|goods\s+sold)\b'
+  cash_flow: '\b(?:free\s+|operating\s+)?cash\s+flows?\b|\bcash\s+(?:from|provided\s+by)\s+operat\w+\b|\bfree\s+cash\b'
+  tax_rate: '\b(?:effective\s+)?tax\s+rate\b'
+  margin_other: '\bmargins?\b'
+  capital_return: '\b(?:share\s+repurchases?|buybacks?|dividends?|repurchase\s+program)\b'
+  operating_kpi: '\b(?:trasm|casm|rasm|load\s+factor|capacity|subscribers?|users?|bookings|backlog|deliveries|same[- ]store\s+sales|comparable\s+sales|comps?|room\s+nights|units\s+shipped|arpu|churn)\b'
+  debt: '\b(?:debt|leverage|interest\s+expense)\b'
+  growth_word: '\bgrowth\b|\bgrow(?:s|n|ing)?\b'

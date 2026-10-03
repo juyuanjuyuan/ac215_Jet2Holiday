@@ -1,0 +1,35 @@
+# Per-company scope facts that are decisions or audit findings, not derivable from raw/ alone.
+version: 1
+
+# What data/universe/universe.csv says about the universe, stated by the task. The pipeline records
+# the universe.csv facts verbatim in manifest.json and lists differences from this statement in the report.
+task_description_of_universe:
+  text: "top 50 by market cap of the Nasdaq-100 constituents as of 2015-12-09, window from 2015"
+  n_companies: 50
+
+# YHOO (CIK 1011006) became Altaba (an investment company) on 2017-06-15. Claims are only valid up to the
+# last Yahoo earnings 8-K; later filings are kept in filings.parquet with in_scope=false and never enter stage B.
+valid_until:
+  "0001011006": "2017-04-18"
+
+# DISH has exactly one 8-K with Item 2.02 in ten years and no earnings releases (audit F2).
+earnings_8k_available:
+  "0001001082": false
+
+# Companies that label fiscal years by the calendar year in which they START (retailers with a January year
+# end), used only when parsing "fiscal 2018" in text for the horizon heuristic.
+fiscal_label_start_year:
+  - "0000745732"   # ROST: "fiscal 2018" ends 2019-02-02
+
+# Audit F3: companies whose gross margin cannot be resolved from companyfacts (checked against stage C output).
+expected_gm_unresolvable_overall: [AAL, ATVI, CHTR, CMCSA, CME, CTSH, FISV, FOXA, INTU, PCLN, PYPL, REGN, SBUX, SIRI, TMUS, YHOO]
+
+# Audit F2: real earnings releases filed under Items other than 2.02, therefore absent from raw/.
+f2_missing_earnings_8k:
+  - {cik: "0000908937", accession: "0000908937-21-000019", note: "SIRI Q1'21, items 9.01"}
+  - {cik: "0000908937", accession: "0000908937-21-000027", note: "SIRI Q2'21, items 9.01"}
+  - {cik: "0000908937", accession: "0000908937-21-000033", note: "SIRI Q3'21, items 9.01"}
+  - {cik: "0000875045", accession: "0000875045-19-000038", note: "BIIB Q3'19, items 9.01"}
+  - {cik: "0001166691", accession: "0001104659-18-047181", note: "CMCSA Q2'18, items 9.01"}
+  - {cik: "0000898173", accession: "0000898173-19-000146", note: "ORLY Q3'19, items 8.01,9.01"}
+  - {cik: "0000006951", accession: "0000006951-24-000017", note: "AMAT Q2'24, items 2.01,9.01"}
