@@ -4,7 +4,7 @@ owner: juyuan
 agent: claude-code
 stage: infra
 status: done
-branch: (not created; changes left uncommitted in the working tree on universe-2015-nasdaq-top50)
+branch: juyuan/infra-publish-unpushed-work (PR #2)
 created: 2026-10-03
 updated: 2026-10-03
 related: []
@@ -71,7 +71,7 @@ writing a plan file in `docs/plans/`, which is kept as the record of that task.
 - 2026-10-03  Correction while recording the unpushed work (`2026-10-03-juyuan-record-unpushed-work.md`): the "main is 2 commits behind" statement was about the stale local `main`; `origin/main` is current. Context read and Handoff item 2 fixed.
 
 ## Outcome
-Created (all uncommitted, in the working tree of `universe-2015-nasdaq-top50`):
+Created (committed in PR #2, commit `6a3310c`; not yet merged into `main`):
 - `AGENTS.md`, `CLAUDE.md` (imports AGENTS.md).
 - `skills/1-plan-first.md`, `2-data-stage.md`, `3-model-experiment.md`, `4-service-and-deploy.md`, `5-verify.md`, `6-handoff-and-pr.md`.
 - `docs/README.md`, `docs/STATUS.md`, `docs/architecture.md`, `docs/plans/TEMPLATE.md`, this plan, `docs/decisions/TEMPLATE.md`,
@@ -91,13 +91,10 @@ NOT verified or not done:
 - The workflow has never run on GitHub (it only runs on a PR once pushed). Its `git diff origin/<base>...HEAD` logic was only exercised locally.
 - No other person's agent has tried to follow AGENTS.md yet.
 - `docs/STATUS.md` data-layer counts and caveats were copied from the owner's local notes of 2026-09-29 and 2026-10-02; I did not re-query the bucket (`gcloud`) today.
-- Nothing committed or pushed; no GitHub settings changed.
+- At the original plan close, nothing was committed or pushed; this publication task added the framework and records in PR #2. No GitHub settings changed.
 
 ## Handoff
-Read first: `AGENTS.md`, then `docs/STATUS.md`. Actions for the owner, in order:
-1. Review, then commit. Keep two commits apart: the framework (`AGENTS.md CLAUDE.md skills docs .github scripts tests/scripts README.md .gitignore`)
-   and the process-layer work that was already uncommitted (`src/process`, `tests/process`, `src/ingest/ingest_edgar.py`). Committing `ingest_edgar.py`
-   closes the v0.3 provenance gap listed in STATUS; then update that STATUS row and the "not committed" notes.
+Read first: `AGENTS.md`, then `docs/STATUS.md`. The framework is committed in PR #2 (`6a3310c`); process code and ingest v0.3 are separate commits in the same PR (`68e8e5c`, `ed9a9b8`). Review and merge only after teammate review and the plan-check workflow pass.
 2. ~~`main` is 2 commits behind `universe-2015-nasdaq-top50`; merge it through a PR.~~ **Wrong, corrected 2026-10-03:** `origin/main` already equals this branch (`f206be6`); only the owner's local `main` is stale.
    Do not `git switch main` with uncommitted changes (the stale local `main` has a different `src/ingest` layout). Branch from the current `HEAD`, which equals `origin/main`
    (for example `git switch -c juyuan/infra-agent-workflow`), and fast-forward the local `main` separately with `git fetch origin main:main`.

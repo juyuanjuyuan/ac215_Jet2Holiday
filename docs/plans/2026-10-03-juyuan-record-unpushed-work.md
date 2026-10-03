@@ -4,7 +4,7 @@ owner: juyuan
 agent: claude-code
 stage: docs
 status: done
-branch: (not created; documentation only, uncommitted on universe-2015-nasdaq-top50)
+branch: juyuan/infra-publish-unpushed-work (PR #2)
 created: 2026-10-03
 updated: 2026-10-03
 related: [docs/plans/2026-10-03-juyuan-agent-workflow-framework.md]
@@ -74,6 +74,7 @@ Not verified: the records' numbers were not re-derived from the bucket or the ra
 
 ## Handoff
 - Read `docs/STATUS.md`, section "Unpushed work", then the three retroactive plans.
-- Owner actions: commit in separate commits (framework and records; `src/process` + `tests/process`; `src/ingest/ingest_edgar.py`), branching from the current `HEAD` (it equals `origin/main`), then open a PR.
+- The framework and records, `src/process/` + `tests/process/`, and `src/ingest/ingest_edgar.py` are committed as separate changes in PR #2. Review the PR and its CI before merging.
 - Team decisions raised: ~~where the full reports and the audit artifacts live~~ (decided: tracked in `ingest_outputs/` via the whitelist); align the proposal wording with the actual universe; the five processed-layer decisions (ADRs).
 - Not written: ADR drafts for the five open decisions; they are listed in the processed-layer plan with evidence and proposed fixes.
+- 2026-10-03 publication update: the work listed above is now on `juyuan/infra-publish-unpushed-work` (PR #2). Selected `ingest_outputs/` artifacts are still awaiting the owner's privacy choice before they can be added.

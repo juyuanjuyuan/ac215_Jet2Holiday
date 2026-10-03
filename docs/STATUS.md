@@ -2,7 +2,7 @@
 
 The shared board. **Read it at the start of every task; update your rows in the same PR that changes them.**
 Facts carry an "as of" date. Bucket counts can go stale: verify with `gcloud storage ls gs://claimledger/...` before relying on them.
-Seeded 2026-10-03 from the repo and from the owner's local audit notes (the full reports are in `ingest_outputs/`, shared through git once the `.gitignore` whitelist change is committed).
+Seeded 2026-10-03 from the repo and the owner's local audit notes. Selected `ingest_outputs/` artifacts are awaiting a privacy decision before inclusion in PR #2.
 
 ## Stages
 
@@ -11,9 +11,9 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | Stage | Where | Owner | State (as of 2026-10-03) | Latest plan |
 |---|---|---|---|---|
 | universe | `data/universe/` | juyuan | done 2026-09-25: 50 companies included, 135 examined (see caveat 9 on how it differs from the proposal wording) | |
-| ingest (`raw/`) | `src/ingest/` | juyuan | done 2026-09-29: 4,192 objects, 0 failures. **The v0.3 script that produced it is uncommitted** | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
-| raw audit | `ingest_outputs/audit/` (report, scripts and 6 inputs shared via git once committed; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/plans/2026-09-29-juyuan-raw-layer-audit.md` |
-| process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. **Code not yet committed to git** | `docs/plans/2026-10-02-juyuan-processed-layer.md` |
+| ingest (`raw/`) | `src/ingest/` | juyuan | done 2026-09-29: 4,192 objects, 0 failures. v0.3 source is in draft PR #2; `main` still has v0.2 until merge | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
+| raw audit | `ingest_outputs/audit/` (selected report, scripts and 6 inputs pending privacy decision; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/plans/2026-09-29-juyuan-raw-layer-audit.md` |
+| process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. Code and tests are in draft PR #2; `main` still lacks them until merge | `docs/plans/2026-10-02-juyuan-processed-layer.md` |
 | seed annotation | `gs://claimledger/annotations/seed_v0/` | TBD | 500 candidate sentences published, labels empty, nobody has labelled | |
 | extract (span tagger, LoRA proposition generator) | `src/extract/` (proposed) | TBD | not started | |
 | resolve (XBRL verdicts, tiers) | `src/resolve/` (proposed) | TBD | not started | |
@@ -45,21 +45,20 @@ Source: `ingest_outputs/audit/audit_report.md` (2026-09-29) and `ingest_outputs/
 9. **The universe is not literally "Nasdaq-100 constituents".** Both proposals say "the 50 largest US companies among Nasdaq-100 constituents as of December 2015". `data/universe/` is the 50 largest **Nasdaq-listed US companies** from the 2015-12-09 Nasdaq list (not limited to the Nasdaq-100; 49 of the 50 are Nasdaq-100 members, CME is not), with a boundary recompute at 2015-12-31 (INCY kept over ISRG). Window starts 2016-01-01, not 2015. Align the proposal wording or the universe; do not change the universe silently (AGENTS.md section 6).
 10. **Sentence features are heuristics with no human evaluation.** `pre_tier`, direction, horizon and FLS cues in `processed/` are rule-based; tier 1 contains many non-guidance "estimate/will" sentences. 8-K release text is all `EX-99.*` merged (slides and supplement tables included). Treat them as candidate generators, not labels.
 
-## Unpushed work (as of 2026-10-03)
+## Work pending review (as of 2026-10-03)
 
-The local branch `universe-2015-nasdaq-top50` equals `origin/universe-2015-nasdaq-top50`: there are **no unpushed commits**. The unpushed work is uncommitted in the working tree:
+PR #2 (`juyuan/infra-publish-unpushed-work` → `main`) contains the collaboration framework and records (`6a3310c`), the process layer and tests (`68e8e5c`), and ingest v0.3 (`ed9a9b8`). It is a draft and has not merged. The selected report bundle remains local pending the owner's privacy choice.
 
 | Item | State | Why it matters | Record |
 |---|---|---|---|
-| `src/ingest/ingest_edgar.py` | modified: v0.2 to v0.3 (`--universe-csv`, `load_universe`) | `raw/` was produced by v0.3; the committed v0.2 cannot ingest this universe | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
-| `src/process/` (about 45 files) and `tests/process/` | untracked | the whole processed layer; `proc_20261002_r2` was built from this code (working-tree sha256 `c862c099...`, git base `f206be6`) | `docs/plans/2026-10-02-juyuan-processed-layer.md` |
-| `.gitignore` | modified: whitelist for `ingest_outputs/` (reports, scripts, 6 audit inputs), secret patterns | | `docs/plans/2026-10-03-juyuan-agent-workflow-framework.md` |
-| `AGENTS.md`, `CLAUDE.md`, `skills/`, `docs/`, `.github/`, `scripts/`, `tests/scripts/`, `README.md` | new or modified | the collaboration framework and these records | `docs/plans/2026-10-03-juyuan-agent-workflow-framework.md`, `docs/plans/2026-10-03-juyuan-record-unpushed-work.md` |
+| `src/ingest/ingest_edgar.py` | v0.3 is in PR #2; not merged | `raw/` was produced by v0.3; `main` cannot reproduce it until merge | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
+| `src/process/` and `tests/process/` | in PR #2; not merged | `proc_20261002_r2` was built from this code (working-tree sha256 `c862c099...`, git base `f206be6`) | `docs/plans/2026-10-02-juyuan-processed-layer.md` |
+| `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `skills/`, `docs/`, `.github/`, `scripts/`, `tests/scripts/`, `README.md` | in PR #2; not merged | collaboration framework, plan records, and plan-check CI | `docs/plans/2026-10-03-juyuan-agent-workflow-framework.md`, `docs/plans/2026-10-03-juyuan-record-unpushed-work.md` |
 | GCS-only work with no git footprint | done | raw ingest (2026-09-29), `processed/proc_20261002_r1` and `r2`, `annotations/seed_v0/` | the three retroactive plans above |
-| Reports and scripts in `ingest_outputs/` (57 files, 2.2 MB: ingest, audit and process reports, their scripts, the 6 audit inputs `src/process` reads) | untracked until committed (the whitelist is in the uncommitted `.gitignore`) | teammates can read the evidence and rerun `src/process` | `docs/plans/2026-10-03-juyuan-share-ingest-outputs.md` |
+| Selected reports and scripts in `ingest_outputs/` (57 files, about 2.2 MB) | excluded from PR #2 pending the owner's privacy choice about the SEC User-Agent contact in 8 files | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/plans/2026-10-03-juyuan-share-ingest-outputs.md` |
 | Local-only data in `ingest_outputs/` | stays ignored | `raw_cache/` 8 GB and `processed_local/` 2.5 GB (rebuilt by code), `full/` and `pilot/` scratch, 12 MB of bulky audit evidence | |
 
-`origin/main` is already at `f206be6`, the same commit as this branch, so the ingest/universe layout is on GitHub's `main`. Only the **local** `main` on the owner's machine is stale (2 behind `origin/main`). Do not switch to it with uncommitted changes (its `src/ingest` layout differs); branch from the current `HEAD` instead, and fast-forward local `main` separately with `git fetch origin main:main`.
+PR #2 targets `main` from current base `f206be6`. Do not push directly to `main`; review and merge the draft PR after checks pass and a teammate or the owner reviews it. The local `main` is still two commits behind `origin/main`.
 
 ## Open decisions (need a team or human decision; record each as an ADR)
 
@@ -74,10 +73,9 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 
-- `src/process/` and `tests/` are untracked in git (as of 2026-10-03).
-- `raw/` was produced by fetcher `edgar-v0.3` (`--universe-csv`), but the committed `src/ingest/ingest_edgar.py` is still `edgar-v0.2`; the v0.3 change is uncommitted.
-- `src/process` needs six audit files (`AUDIT_FILES` in `src/process/common.py`; shared through git once the whitelist is committed) and `ingest_outputs/raw_cache/` (gitignored by design; rebuild with `python -m src.process.fetch_raw`, about 7.8 GB, needs bucket access).
+- `src/process/`, `tests/process/`, and ingest v0.3 are available in draft PR #2 but not on `main` until it merges.
+- `src/process` needs six audit files (`AUDIT_FILES` in `src/process/common.py`; currently held from PR #2 pending the privacy decision) and `ingest_outputs/raw_cache/` (gitignored by design; rebuild with `python -m src.process.fetch_raw`, about 7.8 GB, needs bucket access).
 - Not shared and staying local: `full/` (it holds third-party email addresses scraped from press releases; keep it out of git), `pilot/`, and the rest of `audit/`.
-- Shared scripts and reports contain the owner's SEC User-Agent contact (`ingest_outputs/audit/scripts/common.py` hard-codes it). A teammate running them would send requests under that contact; make it an environment variable in a separate task.
+- The local selected scripts and reports include the owner's SEC User-Agent contact in 8 files. They are excluded from PR #2 pending the owner's choice; if shared after redaction, scripts should read a real contact from the environment rather than embedding the owner's address.
 - DVC is not configured. No Docker image has been built (the process `Dockerfile` has never been run). No human evaluation of the heuristic sentence features exists.
 - Tests: on a machine without a local processed run, `tests/process/test_run_outputs.py` skips, so the data-level checks do not execute there.

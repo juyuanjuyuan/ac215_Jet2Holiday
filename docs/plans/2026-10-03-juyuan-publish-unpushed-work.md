@@ -47,6 +47,7 @@ Publish the accumulated, currently uncommitted repository work on a task branch 
 ## Progress log
 - 2026-10-03  Synced remotes, reviewed `docs/STATUS.md`, relevant stage READMEs and prior plans; found no open PRs or competing remote branches. Identified the uncommitted work groups and a privacy decision needed before adding selected outputs.
 - 2026-10-03  Committed the plan alone as `fdd9059`, pushed `juyuan/infra-publish-unpushed-work`, and opened draft PR #2 into `main` with only the plan. `python3 scripts/check_plan.py --files docs/plans/*.md`: passed. Initial plain `pytest` was unavailable and default `uv` cache was not writable; with `UV_CACHE_DIR=/private/tmp/codex-uv-cache`, `uv run --project src/process pytest tests -q`: 89 passed, 0 skipped; `uv run --project src/process pytest tests/scripts -q`: 21 passed.
+- 2026-10-03  Added framework/docs as commit `6a3310c`, process code/tests as `68e8e5c`, and ingest v0.3 as `ed9a9b8`; all are pushed to PR #2. Ingest fixture check and `--help` passed. Selected output artifacts remain out of the PR pending the owner's privacy decision.
 
 ## Outcome
 _TBD_

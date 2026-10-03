@@ -4,7 +4,7 @@ owner: juyuan
 agent: claude-code
 stage: process
 status: done
-branch: (work done in the working tree of universe-2015-nasdaq-top50; src/process and tests/process are untracked)
+branch: juyuan/infra-publish-unpushed-work (PR #2)
 created: 2026-10-02
 updated: 2026-10-03
 retroactive: true
@@ -66,6 +66,7 @@ The gcloud CLI login was expired during the work; all GCS access used the Python
 ## Progress log
 - 2026-10-02  Raw cache pulled and verified; stages A-D implemented; run `proc_20261002_r1` published; period-merge bug found; fixed; `proc_20261002_r2` published; reports written (local file times: 17:00).
 - 2026-10-03  This retroactive record.
+- 2026-10-03  Added `src/process/` and `tests/process/` to PR #2 in commit `68e8e5c`; `UV_CACHE_DIR=/private/tmp/codex-uv-cache uv run --project src/process pytest tests -q`: 89 passed, 0 skipped. No GCS writes were made for this publication.
 
 ## Outcome
 Published `gs://claimledger/processed/proc_20261002_r2/` (4,193 objects, create-only), the **current** run, and `gs://claimledger/annotations/seed_v0/seed_candidates.jsonl` (500 sentences, labels empty).
@@ -89,7 +90,7 @@ Known gaps written to `known_gaps.csv`: C1-SUSPECT 8 rows, F2 7 (earnings 8-Ks n
 
 ## Handoff
 - Read `src/process/README.md` (the contract: stages, columns, feature definitions, t0 and XBRL rules), then `docs/STATUS.md`. Use r2, never r1.
-- **Commit `src/process/` and `tests/process/`** (both untracked), together with `src/ingest/ingest_edgar.py` if the owner agrees; then update the STATUS notes about uncommitted code.
+- `src/process/` and `tests/process/` are committed in PR #2 (`68e8e5c`). Until PR #2 merges, `main` does not yet contain this code.
 - Reproduce (the first two are local, the third is a **[SIDE EFFECT]** and an "ask first"): `uv run --project src/process python -m src.process.fetch_raw`; `uv run --project src/process python -m src.process.run --stage all --run-id <new id>`; `... --stage upload --run-id <new id>` only when every gate passes.
   The process stage needs the six audit files in `ingest_outputs/audit/` (shared through git by the 2026-10-03 whitelist) and `ingest_outputs/raw_cache/` (gitignored by design; `fetch_raw` rebuilds it).
 - Next stages that consume this layer: annotation of the 500-sentence seed set (double annotation and kappa are in the proposal; nobody has labelled yet), then span extraction and the resolver. The resolver must use `xbrl.as_of(...)` and first-reported values.
