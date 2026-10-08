@@ -3,7 +3,7 @@ title: Publish the completed revenue-concept audit changes for review
 owner: juyuan
 agent: codex
 stage: process
-status: draft
+status: in-progress
 branch: juyuan/process-publish-revenue-audit
 created: 2026-10-08
 updated: 2026-10-08
@@ -45,6 +45,8 @@ Publish the completed revenue-concept audit code, tests, and shared findings on 
 
 ## Progress log
 - 2026-10-08  Owner requested publication. Synced remotes, confirmed PR #2 was merged, current local branch has no commits ahead of `main`, and found no competing open process PR. Existing audit plan and implementation were already complete locally; preparing a plan-first PR from current `origin/main`.
+- 2026-10-08  Created branch `juyuan/process-publish-revenue-audit` from `origin/main` (`5a9a655`), committed this plan alone as `ff9c33d`, pushed it, and opened draft PR #3. The previous 57-file `ingest_outputs/` bundle is excluded.
+- 2026-10-08  Verification before publishing the implementation: `UV_CACHE_DIR=/private/tmp/codex-uv-cache uv run --project src/process pytest tests/process -q`: 89 passed, 1 xfailed, 0 skipped; `python3 scripts/check_plan.py --files docs/plans/*.md`: passed; `git diff --check`: passed.
 
 ## Outcome
 _TBD_

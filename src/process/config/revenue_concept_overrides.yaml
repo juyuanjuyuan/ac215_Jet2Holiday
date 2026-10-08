@@ -1,0 +1,32 @@
+# DRAFT, NOT READ BY THE PIPELINE. stage C always uses `revenue_rules.PRODUCTION` (currently the baseline).
+# Purpose: record the revenue-concept selection rules that were simulated in docs/plans/2026-10-08-juyuan-revenue-concept-audit.md so that
+# "stage 2" (owner decision, docs/STATUS.md open decision 1) can pick one and wire it in with a one-line change of `revenue_rules.PRODUCTION`.
+# Loaded for comparison only by `revenue_rules.load_candidate_rules()` (tests/process/test_revenue_rules.py checks it matches the simulated rules).
+#
+# Rule schema (see revenue_rules.rule_from_dict):
+#   priority:           ordered concept list; null = xbrl.REVENUE_CONCEPTS order
+#   guard.ratio:        if the selected value < ratio * the largest `guard.concepts` value of the SAME accession and period, use that largest concept
+#   guard.concepts:     concepts the guard may pick; null = the priority list. Never the broad Revenue/Sales name set (rule R2b): it scored
+#                       141/151 on the adjudicated labels because pro forma and equity-method investee revenue are larger than reported revenue.
+#   company_overrides:  CIK -> priority list replacing `priority` for that company only
+status: draft
+selected: null            # stage 2 sets this to one of the names below
+candidates:
+  R1_revenues_first:
+    description: Global reorder, `Revenues` before everything else. 254 periods change in r2 (245 of them by <= 0.1%, rounding-level; 8 CHTR periods by > 4800%).
+    priority: [Revenues, RevenueFromContractWithCustomerExcludingAssessedTax, RevenueFromContractWithCustomerIncludingAssessedTax, SalesRevenueNet, SalesRevenueGoodsNet, SalesRevenueServicesNet]
+  R2_guard90_priority:
+    description: Keep today's order, but when the chosen priority concept is below 90% of the largest priority concept of the same accession and period, use the largest. 8 periods change in r2, all CHTR FY2022-25 (4 FY + 4 derived Q4).
+    guard:
+      ratio: 0.9
+      concepts: null
+  R3_company_overrides:
+    description: Today's order plus a per-company table derived from the adjudicated evidence. Only CHTR needs an entry (FY2022-25 10-Ks report a ~$1B subtotal under RevenueFromContractWithCustomerIncludingAssessedTax next to Revenues ~$54B).
+    company_overrides:
+      "0001091667":
+        priority: [Revenues, RevenueFromContractWithCustomerExcludingAssessedTax, RevenueFromContractWithCustomerIncludingAssessedTax, SalesRevenueNet, SalesRevenueGoodsNet, SalesRevenueServicesNet]
+        reason: "10-K accessions 0001091667-23-000024, -24-000028, -25-000034, -26-000017: the chosen concept is a partial subtotal (ratio 0.016-0.020)"
+        evidence_cards: [rc_82afe589fd, rc_5c07012722, rc_46754c090d, rc_fd58471391]
+known_issues_not_fixed_by_any_candidate:
+  - "MDLZ FY2012 derived Q4 is negative (-4.27B): FY and 9M YTD are on different bases (not a concept-choice error; first filed before the 2016 window, no cleaned text, not adjudicated)."
+  - "CELG 10-Q 0000816284-18-000011 (Q1 2018): RevenueFromContractWithCustomerExcludingAssessedTax = 3,531M is net product sales; total revenue (Revenues) is 3,538M (0.2% lower). Only R1 picks the total."

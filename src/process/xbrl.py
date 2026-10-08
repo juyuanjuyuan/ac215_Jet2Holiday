@@ -25,7 +25,7 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
-from . import fiscal
+from . import fiscal, revenue_rules
 from .common import CACHE
 
 REVENUE_CONCEPTS = [
@@ -126,21 +126,27 @@ def _pick(g: pd.DataFrame) -> tuple:
     return g.iloc[0], g.iloc[-1], len(g)
 
 
-def build_company(cik: str, fye_m: int | None, ticker: str | None = None) -> tuple[pd.DataFrame, dict]:
-    """Rows of fin_periods for one company plus diagnostics (per-accession revenue concept, gm reason inputs)."""
-    cf = load_companyfacts(cik)
-    df = facts_frame(cf)
+def prepare_facts(cik: str) -> pd.DataFrame:
+    """Duration facts of one company with a duration class, equivalent periods merged (empty frame when the company has none)."""
+    df = facts_frame(load_companyfacts(cik))
     if df.empty:
-        return pd.DataFrame(), {"rev_concept_by_accn": {}}
+        return df
     df["ptype"] = [classify_duration(s, e) for s, e in zip(df.start, df.end)]
     df = df[df.ptype.notna()].copy()
-    df = merge_equivalent_periods(df)
+    return merge_equivalent_periods(df)
 
-    rev_concept = _rev_concept_by_accession(df)
+
+def build_company(cik: str, fye_m: int | None, ticker: str | None = None,
+                  revenue_rule: revenue_rules.RevenueRule | None = None) -> tuple[pd.DataFrame, dict]:
+    """Rows of fin_periods for one company plus diagnostics (per-accession revenue concept, gm reason inputs).
+    `revenue_rule` selects the revenue concept; None = the production rule (revenue_rules.PRODUCTION), which is what stage C always uses."""
+    df = prepare_facts(cik)
+    if df.empty:
+        return pd.DataFrame(), {"rev_concept_by_accn": {}}
+
+    rev, rev_concept = revenue_rules.select_revenue(df, revenue_rule or revenue_rules.PRODUCTION, cik, REVENUE_CONCEPTS)
     rev_all = df[df.concept.isin(REVENUE_CONCEPTS)]
     alt_max = rev_all.groupby(["accn", "start", "end"]).val.max().to_dict()  # diagnostics only, never used for the value
-    rev = df[df.concept.isin(REVENUE_CONCEPTS)].copy()
-    rev = rev[[rev_concept.get(a) == c for a, c in zip(rev.accn, rev.concept)]]  # keep only the accession's chosen concept
     gp = df[df.concept == GP_CONCEPT]
     cost = df[df.concept.isin(COST_TOTAL)]
     partial_concepts = sorted(set(df.concept) - WANTED)
