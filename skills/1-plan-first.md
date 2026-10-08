@@ -12,7 +12,8 @@ you did and why; your own agent reads it to resume after a crash. **Write it bef
 
 1. **Sync.** `git fetch --all --prune`. Branch from up-to-date `main` unless you are deliberately stacking on another branch
    (say which in the plan).
-2. **Orient.** Read `docs/STATUS.md` (stage board, data caveats, open decisions), the README of every stage you will touch,
+2. **Orient.** Read `docs/STATUS.md` (stage board, data caveats, open decisions), the roadmap `docs/plans/README.md` and the milestone
+   plan for your stage (`docs/plans/milestoneN/`; cite its task id, for example `M3-02.4`, in your plan's `related:`), the README of every stage you will touch,
    and ADRs in `docs/decisions/` that mention it. List `docs/plans/` newest first and read plans for the same stage.
 3. **Check overlap.** Look at open branches and PRs for the same stage or the same files (`git branch -r`,
    `git log origin/<branch> --oneline -5`, `gh pr list` if available). Someone else's plan in the same area means

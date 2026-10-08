@@ -1,0 +1,77 @@
+---
+title: React frontend with the five screens, usable states and its own tests
+plan_id: M4-06
+milestone: 4
+stage: web
+status: proposed
+owner: TBD
+reviewers: []
+internal_due: 2026-11-26
+depends_on: [M4-05]
+course_reqs: [C4.2]
+proposal_refs: ["team proposal MS4: React frontend", "detailed proposal: Application Mock Design, demo script"]
+created: 2026-10-08
+updated: 2026-10-08
+---
+
+# M4-06 Frontend
+
+> Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+A React application in its own container, reachable at `http://localhost:3000`, talking to the API at `http://localhost:9000` through a configuration value, showing the five screens with loading, empty and error states, the required wording, and one interactive flow where a user submits a claim and the model answers.
+
+## Requirement trace
+- C4.2: frontend connects to the API and runs locally; clean desktop layout (mobile optional); loading indicators for long calls; visible error and empty states; screenshot or short demo; containerized with the API and earlier services; documented URLs.
+- C4.4 encourages frontend tests (not required for the coverage threshold); C4.3 expects linting such as ESLint in CI.
+- `skills/4-service-and-deploy.md` 4.2 and AGENTS.md section 5 "Product and wording": never a single company-level trust score; company x metric family x horizon next to the peer base rate with n and an uncertainty range; source text one click away; not investment advice; a miss is not an accusation of bad faith.
+
+## Current state (as of 2026-10-08)
+- No frontend. MS2 creates a static page and the five wireframes (M2-07); MS3 points the static page at the Cloud Run URL.
+- Technology: the team proposal says React; the course says "simple or React-based". Choice of build tool and chart library is open.
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M4-06.1 | Scaffold: React + TypeScript with Vite (or the choice recorded in the audit), ESLint and Prettier, Vitest + Testing Library, API client generated or typed from `docs/api/openapi.yaml`; `src/frontend/` with its own `package.json` and lockfile; base URL from an environment variable with a working default for compose | `src/frontend/` | none | todo |
+| M4-06.2 | Screen 1 Company ledger: company picker, timeline of claims coloured by verdict (grey for indeterminate / unscorable), filters for metric family and horizon, the peer base rate next to the company's rate with n and interval; no single score anywhere | page + tests | none | todo |
+| M4-06.3 | Screen 2 Claim detail: source sentence with context and a link to the filing, structured proposition, later-reported figure and fact, verdict and reason, tier, data and model versions | page + tests | none | todo |
+| M4-06.4 | Screen 3 Live claim: choose an open claim or enter one through a structured form (company, metric family, direction, threshold, target period) and call `POST /v1/predict`; show the interval against the threshold, the implied probability or "insufficient support", a loading indicator, and the family's calibration summary beside it. Optional: free-text sentence input if the extractor is exposed (it is not planned) | page + tests | none | todo |
+| M4-06.5 | Screen 4 Calibration: reliability diagram, model vs base rate, coverage by year; screen 5 Resolvability ladder: fulfillment by tier, share not falsifiable, selection-corrected table with the assumption text | pages + tests | none | todo |
+| M4-06.6 | Cross-cutting states: skeleton / spinner for calls over about 300 ms; empty state with an explanation (for example "no scored claims in this family yet"); error state with retry and the request id; 404 route; keyboard focus and contrast checks; footer and page-level disclaimers | components + tests | none | todo |
+| M4-06.7 | Container: multi-stage build (node build, nginx serve) on port 3000 in compose; `docker compose up` brings frontend and API up together with no manual configuration; health check | Dockerfile + compose service | none | todo |
+| M4-06.8 | Demo recording or screenshots of the primary flow: ledger -> a red claim -> an open claim -> calibration -> ladder (the detailed proposal's demo script) | `docs/evidence/ms4/` | none | todo |
+| M4-06.9 | Wording review against AGENTS.md section 5 by someone who did not write the text; the check is a list in `docs/design/wording.md` that the tests grep for (for example, no element labelled "trust score") | checklist + a test | none | todo |
+
+## Acceptance
+- `make run` on a clean clone: `http://localhost:3000` shows the ledger for a sample company; the live-claim form returns a result; killing the API container shows the error state rather than a blank page.
+- `npm run lint` and `npm test` pass in CI (M4-07); counts quoted.
+- Screenshots show loading, empty and error states for at least one screen each.
+- No rendered text claims more than the data supports: every rate shows n and an interval.
+
+## Assumptions to verify
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | Node is acceptable in the repo (the stack is otherwise Python/uv) | course page requires containers only; audit decision |
+| 2 | The frozen API contract (M4-05.2) provides every field | build the client from the OpenAPI file; a missing field is a bug report to M4-05 |
+| 3 | The live-claim form satisfies "end-to-end interaction with the model" | ask the TF (M4-09.1) |
+| 4 | Chart needs are covered by a small library | prototype the reliability diagram early |
+
+## Decisions for the auditor
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Framework | React + Vite + TypeScript; plain JS; Next.js | React + Vite + TypeScript | Next.js adds server concerns we do not need |
+| Chart library | Recharts; visx; plain SVG | Recharts for speed | accessibility of charts needs table fallbacks |
+| Mobile | desktop only; responsive | desktop only (the course makes mobile optional); revisit for the showcase QR (phones) in M5-06 | visitors scanning a QR code will use phones: plan a minimal responsive layout in MS5 |
+| Free-text claim input | out of scope; in scope | out of scope | the extractor stays offline |
+
+## Risks and fallbacks
+- Frontend time is the largest in MS4 for a team with little React experience: build screens 1-3 first (course minimum), then 4-5; pre-compute everything on the API side.
+- Late contract changes: after 11-17 only additive changes; the client is typed so breakage shows at build time.
+- Disclaimer fatigue: put the standing disclaimer once in the footer and the sample-size / interval next to each number.
+
+## Audit log
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| | | | |

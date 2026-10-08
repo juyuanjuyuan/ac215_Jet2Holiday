@@ -47,6 +47,7 @@ related: [docs/plans/2026-10-03-juyuan-record-unpushed-work.md, docs/plans/2026-
 ## Progress log
 - 2026-10-03  Measured sizes, scanned content, owner chose tier A; plan written.
 - 2026-10-03  `.gitignore` whitelist written and verified; docs updated; plan closed.
+- 2026-10-08  Addendum: the owner explicitly approved sharing the selected bundle with the existing SEC User-Agent contact unchanged in the private repository. ADR-0001 records D9; the 58 whitelist-eligible files are included in PR #4. Ignored caches, scratch, `full/`, and `pilot/` remain excluded.
 
 ## Outcome
 `.gitignore` now ignores everything under `ingest_outputs/` except a whitelist (lines 5-23 of the file). `git ls-files --others --exclude-standard ingest_outputs` lists exactly **57 files, 2.16 MB, largest 0.69 MB** (`audit/8k_exhibits.csv`):
@@ -63,9 +64,11 @@ Verified: `python3 scripts/check_plan.py --files docs/plans/*.md` and `uv run --
 `inventory` for `src/process` comes from `raw_cache/_inventory_raw.jsonl`, built by `fetch_raw`, which needs bucket access.
 
 ## Handoff
-- **Before `git add`:** the shared set contains the owner's Harvard email (SEC User-Agent and account name) in 8 files: `ingest_report.md`, `audit/audit_report.md`, `audit/audit_report_zh.md`, `audit/scripts/common.py`, `audit/scripts/make_report.py`,
+- **Historical note (2026-10-03):** the shared set contains the owner's Harvard email (SEC User-Agent and account name) in 8 files: `ingest_report.md`, `audit/audit_report.md`, `audit/audit_report_zh.md`, `audit/scripts/common.py`, `audit/scripts/make_report.py`,
   `scripts/build_report.py`, `scripts/explain_8k_deviations.py`, `scripts/launch_full.sh` (`ingest_edgar_v0.3.diff` only has the placeholder `you@...`). Contents were not altered. The repo is private, but git history is hard to rewrite: redact first or accept it.
-  Check with: `grep -rlE "juyuanhuang@" ingest_outputs/scripts ingest_outputs/audit/scripts ingest_outputs/*.md ingest_outputs/audit/*.md`.
-- `git add -A` would now pick up these 57 files. To stage only the framework: `git add AGENTS.md CLAUDE.md skills docs .github scripts tests/scripts README.md .gitignore`; stage `ingest_outputs` as its own commit after deciding about the email.
+- It was recorded as unresolved at plan closure. On 2026-10-08 the owner explicitly accepted sharing this existing bundle unchanged in the private repository (ADR-0001); PR #4 proposes the 58 whitelist-eligible files. Do not treat the historical warning as a pending decision.
+- To check the contact-bearing files without printing the address: `rg -l 'juyuanhuang@' ingest_outputs/scripts ingest_outputs/audit/scripts ingest_outputs/*.md ingest_outputs/audit/*.md`.
+- The current whitelist stages 58 files (2,272,815 bytes). Ignored caches, `full/`, `pilot/`, and other audit evidence remain excluded.
 - Follow-up task, not done: make the SEC User-Agent in `ingest_outputs/audit/scripts/common.py` and the other scripts an environment variable so teammates do not use the owner's contact.
 - To share one more file later: add a `!` line to the whitelist in `.gitignore` in a PR with a plan; keep files small and free of third-party personal data.
+- 2026-10-08 update: the privacy choice above was resolved by the owner for this existing selected bundle. It does not authorize embedding the contact in new scripts; use an environment variable for future SEC requests. See ADR-0001.

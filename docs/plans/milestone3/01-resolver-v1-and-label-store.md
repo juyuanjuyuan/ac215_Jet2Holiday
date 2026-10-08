@@ -1,0 +1,82 @@
+---
+title: Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit
+plan_id: M3-01
+milestone: 3
+stage: resolve
+status: proposed
+owner: TBD
+reviewers: []
+internal_due: 2026-11-03
+depends_on: [M2-06]
+course_reqs: []
+proposal_refs: ["detailed proposal MS3: resolver with point-in-time facts and tiered verdicts; first labeled history", "team proposal MS3: check the remaining metrics", "detailed proposal: resolvability ladder, common directional predicate, purging"]
+created: 2026-10-08
+updated: 2026-10-08
+---
+
+# M3-01 Resolver v1 and label store
+
+> Part of Milestone 3 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+A published, versioned **label store**: one row per claim with tier, metric family, horizon, verdict, reason, realized and threshold values, `t0`, `resolved_at`, links to the source sentence and the XBRL fact, and the data versions used. Alongside it, the single shared implementation of the development / held-out split and purge, tested. Agreement with a stratified human audit is reported by tier.
+
+## Requirement trace
+- Project (no course item): Layer 1 of the architecture (`docs/architecture.md`); detailed proposal MS3. Feeds M3-04 (labels), M4-02 (held-out), M4-03 (selection correction: needs the tier ladder).
+- AGENTS.md section 5: split by claim issue date (development before 2025-01-01, held-out from 2025-01-01); purge any development claim whose outcome was reported on or after the first test issue date; verdicts `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`.
+
+## Current state (as of 2026-10-08)
+- Resolver v0 (M2-06) covers revenue tier 3 only; `withdrawn` is not detected. Nothing publishes labels.
+- `processed/` open decisions that change what the resolver can see: revenue-concept rule (D7), `level_guidance_flag` (STATUS open decision 3: 2,051 range / level guidance sentences are tier 0 under the literal rule, which are exactly the "revenue of $A-$B" claims), YHOO scope (decision 5), D7 checks window (decision 4), gross-margin unresolvable set (decision 2). Any change to `src/process` needs a **new run id**.
+- Known data gaps that bias coverage: earnings 8-Ks outside Item 2.02 are missing for at least 7 accessions plus AAL's 18 IR-update 8-Ks (`docs/STATUS.md` caveat 2, D14); YHOO becomes Altaba in 2017; DISH has one 2.02 8-K.
+- Counts from M2-06.1 will replace the estimates below. Sentences, not claims: tier 2 = 2,072, tier 3 = 2,210 candidate sentences over all metrics.
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M3-01.1 | Bundle the pending `processed/` decisions (D7, `level_guidance_flag`, capex lexicon if D6 chose capex, STATUS decisions 2, 4, 5) into **one** new run `proc_<date>_r3`, so downstream is built once on one data version: decide each in an ADR, change `src/process` and its tests, `--compare-with` the previous run for the unchanged tables, publish create-only. Skip this task and keep r2 only if D7 and D6 are "no change" | ADRs; `proc_<date>_r3` or an explicit "r2 stays" note in `data_versions.yaml` | **[SIDE EFFECT]** bucket write under `processed/`; owner of `src/process` approves | todo |
+| M3-01.2 | Claim identity and lineage: `claim_id` = hash of (cik, accession, character span, canonical proposition); `lineage_id` groups repeated guidance for the same cik + metric + target period (initial, raised, lowered, reiterated); each claim is resolved on its own `t0`; the label store keeps all of them | `src/resolve/lineage.py` + tests | none | todo |
+| M3-01.3 | Tiers on the **common directional predicate**: tier 3 (direction + magnitude + explicit horizon) is also scored on the directional predicate so tiers are comparable (detailed proposal); tier 2 (direction only) and tier 1 (vague horizon, scored over a declared window, suggested 4 quarters, stated in the ADR); tier 0 is never scored, only counted | `src/resolve/tiers.py` + tests | none | todo |
+| M3-01.4 | Metric families per D6: revenue (done in v0), the chosen second family, and gross margin as direction-only if D6 says so. Non-GAAP and operational claims are logged with `unscorable_reason`, not scored | resolver update + tests | none | todo |
+| M3-01.5 | `withdrawn` detection: lexicon over later 8-K / 10-Q text for explicit withdrawal or suspension of guidance for the target period; anything not matching stays `indeterminate`. An update ("now expects") is a new claim in the lineage, not a withdrawal | `src/resolve/withdrawn.py` + lexicon YAML (versioned, hashed in the manifest) + tests | none | todo |
+| M3-01.6 | Split and purge in one place: `src/resolve/split.py` returns `development` / `heldout` / `live` per claim by issue date (live = issued in 2026 with the horizon not yet passed), applies the purge using `resolved_at`, and refuses to return held-out rows unless called with an explicit `final_evaluation=True` that logs the call. Tests: boundary dates, purge case (2024 claim resolving in late 2025), live claims excluded, attempted access raises | `split.py` + `tests/resolve/test_split.py` | none | todo |
+| M3-01.7 | Label store schema (frozen by ADR): claim_id, lineage_id, cik, form, accession, sent_id, char offsets, t0_date, metric_family, tier, horizon_quarters, direction, threshold, comparison, verdict, reason, realized, resolved_at, fact accession and filed date, split, processed run id, annotation export id, resolver code commit. Publish create-only to the prefix chosen in D17, e.g. `gs://claimledger/labels/<run_id>/` | `labels.parquet`, `manifest.json`, README | **[SIDE EFFECT]** bucket write; approval = bucket owner | todo |
+| M3-01.8 | Coverage tables for the ladder screen: claims by metric x year x tier; verdict by reason; share of guidance that cannot be falsified (tier 0 and unscorable) per company | `docs/experiments/ms3-label-coverage.md` | none | todo |
+| M3-01.9 | Stratified human audit, 100 verdicts, 25 per stratum (tier 3 fulfilled, tier 3 not fulfilled, tier 2, indeterminate), two independent checkers on 20 of them to estimate checker agreement; report agreement by tier with Wilson intervals and a failure taxonomy | `docs/evidence/ms3/resolver_audit.md` | none | todo |
+
+## Acceptance
+- `uv run --project src/resolve pytest tests/resolve -q` passes offline; quote counts and skips.
+- Label store published; `gcloud storage ls gs://claimledger/<prefix>/<run_id>/` listing recorded; reading it back reproduces the row count and a content hash.
+- Split tests pass; `grep -rn "final_evaluation" src/` shows only the evaluation entry points (M4-02, M5-05).
+- Audit report has agreement with intervals by tier; any stratum with agreement below the team's bar is fixed or the tier is flagged unreliable in the label store.
+- Table of claim counts by split: development, held-out (issued 2025-01-01 to the data cut-off), live.
+
+## Assumptions to verify
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | Repeated guidance for the same period is common enough that lineage matters | group tier-3 revenue claims by (cik, target period) in M2-06.1 |
+| 2 | A wide-window rule for tier 1 does not collapse into "everything is fulfilled" | compute the tier-1 verdict rate under 2 window lengths |
+| 3 | Withdrawals are rare and lexically detectable | grep the cleaned 8-K text for "withdraw", "suspend", "no longer provide" near "guidance" and count (read-only) |
+| 4 | Adding capex requires a lexicon and `in_scope_metric` change in `processed/` | `src/process/lexicons/`, `features.py` |
+| 5 | A new run id r3 can be built and compared in an afternoon | the r2 run took about 100 s plus upload (`docs/plans/2026-10-02-juyuan-processed-layer.md`) |
+
+## Decisions for the auditor
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| D17 prefix for derived layers | `labels/`, `models/`, `predictions/` as new top-level prefixes; one `derived/` prefix; keep inside `processed/` | separate top-level prefixes, each create-only and code-generated | changes the GCS layout in `AGENTS.md`/`docs/architecture.md`: ADR and owner approval |
+| One bundled processed r3 vs several | bundle; piecemeal | bundle | fewer data versions to carry through MS3-MS5 |
+| Tier-1 window | 2, 4 or 8 quarters | 4 | changes tier-1 rates; the ladder screen shows the window |
+| Count lineage revisions as separate claims in track records | yes; latest only | yes, all, shown with their `t0` | track record counts depend on it; state in the UI |
+| Dedup press-release vs 10-Q repetition | keep first by `t0`; keep all | keep first, mark the others as `duplicate_of` | avoids double counting |
+
+## Risks and fallbacks
+- Few claims in development per family: pool across companies (declared), report sample sizes always.
+- Audit disagreement concentrated in one tier: do not average it away; show the tier-specific agreement.
+- Bundling delays everything if D7 stalls: decide by 10-27 or keep r2 and carry the CHTR exception forward as documented `indeterminate` rows.
+- Any claim with a `resolved_at` after the data cut-off must be `open`/live, never forced into a verdict.
+
+## Audit log
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| | | | |

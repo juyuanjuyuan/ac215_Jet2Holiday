@@ -2,7 +2,7 @@
 
 The shared board. **Read it at the start of every task; update your rows in the same PR that changes them.**
 Facts carry an "as of" date. Bucket counts can go stale: verify with `gcloud storage ls gs://claimledger/...` before relying on them.
-Seeded 2026-10-03 from the repo and the owner's local audit notes. Selected `ingest_outputs/` artifacts remain local pending the owner's privacy decision.
+Seeded 2026-10-03 from the repo and the owner's local audit notes. As of 2026-10-08, the owner approved sharing the selected `ingest_outputs/` bundle including the SEC User-Agent contact in private-repository PR #4; ignored local data remains local.
 
 ## Stages
 
@@ -12,7 +12,7 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 |---|---|---|---|---|
 | universe | `data/universe/` | juyuan | done 2026-09-25: 50 companies included, 135 examined (see caveat 9 on how it differs from the proposal wording) | |
 | ingest (`raw/`) | `src/ingest/` | juyuan | done 2026-09-29: 4,192 objects, 0 failures. v0.3 source merged to `main` in PR #2 | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
-| raw audit | `ingest_outputs/audit/` (selected report, scripts and 6 inputs pending privacy decision; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/plans/2026-09-29-juyuan-raw-layer-audit.md` |
+| raw audit | `ingest_outputs/audit/` (selected reports, scripts and 6 inputs proposed in PR #4 under ADR-0001; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/plans/2026-09-29-juyuan-raw-layer-audit.md` |
 | process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. Code/tests merged to `main` in PR #2. 2026-10-08 revenue-concept audit is in PR #3; production selection remains unchanged | `docs/plans/2026-10-02-juyuan-processed-layer.md`, `docs/plans/2026-10-08-juyuan-revenue-concept-audit.md` |
 | seed annotation | `gs://claimledger/annotations/seed_v0/` | TBD | 500 candidate sentences published, labels empty, nobody has labelled | |
 | extract (span tagger, LoRA proposition generator) | `src/extract/` (proposed) | TBD | not started | |
@@ -22,6 +22,12 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | trading test | proposed | TBD | not started (core in one proposal version, extension goal in the other) | |
 | api / frontend | `src/api/`, frontend (proposed) | TBD | not started | |
 | MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `plan-check` workflow exists (added by juyuan); DVC not configured; no image built | `docs/plans/2026-10-03-juyuan-agent-workflow-framework.md` |
+
+## Course milestones and plans (as of 2026-10-08)
+
+The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (31 plan files, all `proposed`, none audited yet).
+Rule: roadmap and detailed plans change together (AGENTS.md section 9). Course dates from the course pages: MS2 2026-10-20, MS3 2026-11-12, MS4 2026-12-01, MS5 showcase 2026-12-10 and due 2026-12-11 (10:00 PM ET).
+Decisions the plans wait on, with dates, are in the roadmap's decision register (D1-D17); the first ones are due 2026-10-10 (track, data versioning, sample strategy, audit-file sharing, repo layout).
 
 ## Data layers in `gs://claimledger/`
 
@@ -47,15 +53,15 @@ Source: `ingest_outputs/audit/audit_report.md` (2026-09-29) and `ingest_outputs/
 
 ## Work pending review (as of 2026-10-08)
 
-PR #2 (`juyuan/infra-publish-unpushed-work`) merged into `main` in `86f79b7`; a subsequent commit removed `CLAUDE.md`. PR #3 (`juyuan/process-publish-revenue-audit` → `main`) contains the completed revenue-concept audit implementation and records. It keeps the production rule and published `proc_20261002_r2` unchanged. The selected report bundle remains local pending the owner's privacy choice.
+PR #2 (`juyuan/infra-publish-unpushed-work`) merged into `main` in `86f79b7`; PR #3 (`juyuan/process-publish-revenue-audit`) merged into `main` in `728c856`. The revenue-concept audit keeps the production rule and published `proc_20261002_r2` unchanged. The selected report bundle is proposed for sharing in PR #4 after the owner approved inclusion of the SEC User-Agent contact in this private repository.
 
 | Item | State | Why it matters | Record |
 |---|---|---|---|
-| Revenue-concept audit changes | in PR #3; not yet merged | audit found four wrong periods, all CHTR FY2022-25; no production rule selected | `docs/plans/2026-10-08-juyuan-revenue-concept-audit.md` |
-| Selected reports and scripts in `ingest_outputs/` (57 files, 2.16 MiB) | local only, pending the owner's privacy choice about the SEC User-Agent contact in 8 files | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/plans/2026-10-03-juyuan-share-ingest-outputs.md` |
+| Revenue-concept audit changes | merged in PR #3 (`728c856`) | audit found four wrong periods, all CHTR FY2022-25; no production rule selected | `docs/plans/2026-10-08-juyuan-revenue-concept-audit.md` |
+| Selected reports and scripts in `ingest_outputs/` (58 files, 2.17 MB) | proposed in PR #4; owner approved sharing the SEC User-Agent contact in 8 files in this private repository | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/plans/2026-10-03-juyuan-share-ingest-outputs.md`, ADR-0001 |
 | Local-only data in `ingest_outputs/` | stays ignored | `raw_cache/` 8 GB and `processed_local/` 2.5 GB (rebuilt by code), `full/` and `pilot/` scratch, 12 MB of bulky audit evidence | |
 
-PR #3 targets `main` from current base `5a9a655`. Do not push directly to `main`; review and merge after checks pass and a teammate or the owner reviews it.
+PR #4 targets `main` from `728c856`. Do not push directly to `main`; review and merge after checks pass and a teammate or the owner reviews it.
 
 ## Open decisions (need a team or human decision; record each as an ADR)
 
@@ -70,8 +76,8 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 
-- The selected six audit files (`AUDIT_FILES` in `src/process/common.py`) are not tracked in `main`, pending the privacy decision; `ingest_outputs/raw_cache/` is gitignored by design and can be rebuilt with `python -m src.process.fetch_raw` (about 7.8 GB, needs bucket access).
+- The selected six audit files (`AUDIT_FILES` in `src/process/common.py`) are proposed for `main` in PR #4 under the owner's D9 approval (ADR-0001); until merge, `ingest_outputs/raw_cache/` remains gitignored and can be rebuilt with `python -m src.process.fetch_raw` (about 7.8 GB, needs bucket access).
 - Not shared and staying local: `full/` (it holds third-party email addresses scraped from press releases; keep it out of git), `pilot/`, and the rest of `audit/`.
-- The local selected scripts and reports include the owner's SEC User-Agent contact in 8 files. They are not on `main` pending the owner's choice; if shared after redaction, scripts should read a real contact from the environment rather than embedding the owner's address.
+- The selected scripts and reports include the owner's SEC User-Agent contact in 8 files; the owner approved sharing these existing files in the private repository (ADR-0001). New scripts must read the contact from an environment variable rather than embedding it.
 - DVC is not configured. No Docker image has been built (the process `Dockerfile` has never been run). No human evaluation of the heuristic sentence features exists.
 - Tests: on a machine without a local processed run, `tests/process/test_run_outputs.py` skips, so the data-level checks do not execute there.

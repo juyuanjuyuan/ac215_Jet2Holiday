@@ -41,6 +41,22 @@ Resolved claims flow two ways: into the track records users see, and back into t
 
 When you create or change a contract: document it in the producer's README (or a schema file next to it), write an ADR if consumers exist, and update this table.
 
+## Where each stage lands by course milestone
+
+Dates and tasks: the roadmap `docs/plans/README.md` and `docs/plans/milestoneN/` (keep this table in sync with them: AGENTS.md section 9).
+
+| Stage / piece | MS2 (2026-10-20) | MS3 (2026-11-12) | MS4 (2026-12-01) | MS5 (2026-12-11) |
+|---|---|---|---|---|
+| ingest, process | containers, data versions, sample slice | processed r3 if D6/D7 change it | - | incremental ingest, new run, append-only test |
+| annotate | seed labels, kappa, recall probe | - | held-out gold sample after freeze | - |
+| extract | baselines, proposition schema v0 | LoRA runs vs baselines, batch extraction | full grid, ablations, frozen candidate | extraction of new filings only |
+| resolve | revenue resolver v0 | tiers, lineage, label store, split and purge | - | rescoring |
+| predict | - | predictor v0 and conformal | text-aware variant (stretch) | retrain and promotion gate |
+| selection, eval | - | - | held-out evaluation, selection correction, trading test (stretch) | final evaluation on the prospective set |
+| api | skeleton | v1 on Cloud Run, logging | v2 contract, tests | on GKE, deploy on merge |
+| frontend | static page, wireframes | - | React, five screens | phone-ready key screens, booth |
+| MLOps | compose, uv per stage, VM | W&B, Vertex job and pipeline | GitHub Actions CI, 50% coverage | GKE, CI/CD, 70% coverage, gates |
+
 ## GCS layout (`gs://claimledger/`)
 
 `raw/` (write-once), `processed/<run_id>/` (code-generated, create-only, new run id per publish), `annotations/` (append-only), `runs/` (run reports). Details and write rules: `skills/2-data-stage.md`, `src/ingest/README.md`.

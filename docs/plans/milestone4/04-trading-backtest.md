@@ -1,0 +1,73 @@
+---
+title: Trading-strategy test - does the predicted probability add information beyond prices (go / no-go)
+plan_id: M4-04
+milestone: 4
+stage: eval
+status: proposed
+owner: TBD
+reviewers: []
+internal_due: 2026-11-28
+depends_on: [M4-02]
+course_reqs: []
+proposal_refs: ["detailed proposal: Trading-strategy test (Test 1 reaction at resolution, Test 2 long-short portfolio) - core, MS4", "team proposal: Objective 6 and also an Extension Goal"]
+created: 2026-10-08
+updated: 2026-10-08
+---
+
+# M4-04 Trading-strategy test (stretch, decision D12)
+
+> Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+Only if D12 is "go": answer, with intervals and without overselling, whether the model's point-in-time probability that revenue guidance is met predicts (1) the abnormal return around the resolving earnings release, and (2) the return of a long-short portfolio, beyond firm characteristics and standard factors. A null result is a finding.
+
+## Requirement trace
+- Project (no course item). The proposals disagree: core objective (detailed) vs extension goal (team). Decision D12 settles it on 2026-11-17.
+- Detailed proposal rules: entry no earlier than the trading day after the filing's acceptance time; probabilities strictly point-in-time; only claims issued from 2025 count as out-of-sample evidence; every strategy variant tried is reported; costs and factor-adjusted alpha reported; confidence intervals because the number of events is small.
+- AGENTS.md section 6 items 1 and 7: adding a data source (prices, factors) and anything licensing-related are ask-first.
+
+## Current state (as of 2026-10-08)
+- No price or factor data in the repo or the bucket; the proposals say daily returns and Fama-French factors are added "in MS4". Nothing about their license or source is recorded.
+- Event count: on the order of 100-190 tier-3 revenue sentences issued from 2025 before de-duplication and before requiring an outcome; with 50 firms the test can detect only a large effect (the detailed proposal says the same).
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M4-04.1 | Go / no-go note on 2026-11-17: go only if M4-01 is on schedule, M4-02's protocol is committed, a price source with acceptable terms is identified, and an owner has 4 working days. Default if any is missing: no-go, and the roadmap row is marked `dropped` with the reason | decision in the roadmap register + ADR | none | todo |
+| M4-04.2 | Data source decision (ask first): factors from the free Ken French data library; daily returns from a source whose terms allow our use, or a licensed source the university provides. The result must not republish third-party price data; publish derived statistics only. Record source, license, access date, version | `docs/decisions/NNNN-price-data.md` | download of third-party data (state size and source before downloading) | todo |
+| M4-04.3 | Pre-register the variants before the held-out probabilities are joined to returns, inside the M4-02.1 protocol: the event window, controls Z, the sort rule (terciles), holding rule, cost model; any later variant is added to the list, not substituted | section in `docs/experiments/ms4-heldout-protocol.md` | none | todo |
+| M4-04.4 | Event table: for each held-out claim with a resolving release, the acceptance time, the first tradable day after it, the three-day window, the model probability computed with information up to the claim's `t0` only; exchange calendar handled explicitly | `events.parquet` (derived, no third-party prices stored in git) | none | todo |
+| M4-04.5 | Test 1: regress the three-day abnormal return on the probability with controls (guidance direction and size, firm characteristics); company-clustered errors | table | none | todo |
+| M4-04.6 | Test 2: tercile long-short portfolio at each guidance release held until the resolving release; factor-adjusted alpha, turnover, returns net of transaction costs under a stated cost model; confidence intervals | table + figure | none | todo |
+| M4-04.7 | Leakage and timing tests: no feature or probability timestamp after the entry date; entry is strictly after acceptance; claims issued before 2025 are excluded from evidence rows | `tests/eval/test_trading_timing.py` | none | todo |
+| M4-04.8 | Write-up with every variant, the null-result interpretation, and the disclaimer: not investment advice | `docs/experiments/ms4-trading.md` | none | todo |
+
+## Acceptance
+- If go: tables for both tests with n, intervals and the full list of variants; tests pass offline; the data source and license are recorded; no third-party price data is committed.
+- If no-go: the ADR records why and what would change the answer; the roadmap and milestone index show the plan as `dropped`.
+
+## Assumptions to verify
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | A permissible price source exists within the budget | ask the TF / library; D12 note |
+| 2 | Resolving releases map cleanly to a trading day (after-hours releases, acceptance time vs filing date) | `t0` rules in `src/process/README.md`; test on 20 events |
+| 3 | The probability for each event was computed from information up to its `t0` | the label-store and predictor leakage tests |
+| 4 | Enough events remain after requiring an outcome | M4-02.2 manifest |
+
+## Decisions for the auditor
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| D12 | go / no-go on 11-17 | no-go unless the conditions in M4-04.1 hold | frees about 4 person-days for M4-06/M4-07 |
+| Terciles vs quintiles | terciles | terciles (few events) | proposal says thirds |
+| Cost model | flat bps; spread-based | flat, stated | affects net returns |
+
+## Risks and fallbacks
+- Look-ahead via adjusted prices or survivorship in the price source: the universe includes delisted firms; if the source lacks them, say the test is biased and by how much.
+- Reading a noisy t-statistic as an edge: the write-up opens with the interval and the number of events.
+- Cut first when time is short (see the milestone index).
+
+## Audit log
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| | | | |

@@ -1,0 +1,79 @@
+---
+title: Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals
+plan_id: M5-06
+milestone: 5
+stage: web/mlops
+status: proposed
+owner: TBD
+reviewers: []
+internal_due: 2026-12-09
+depends_on: [M5-01, M5-05]
+course_reqs: [C5.8]
+proposal_refs: ["detailed proposal: demo script for MS3 and MS5"]
+created: 2026-10-08
+updated: 2026-10-08
+---
+
+# M5-06 Showcase
+
+> Part of Milestone 5 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+On Thursday 2026-12-10, visitors can use the fully functional application at a public URL on GCP (scanned from a QR code on their own phones), a team member can walk anyone through the story in two minutes or go deep for ten, and a failure of the network, the cluster or a laptop does not end the demo.
+
+## Requirement trace
+- C5.8: 1-hour booth slot (visitors come and go; not a presentation); app fully functional and hosted on GCP or AWS with a public URL; QR code linking to the application; monitors are provided to most teams, teams arrange any other equipment. Best of Show: innovation and impact, technical complexity and robustness, clarity of presentation. The showcase is 5 of 26 points.
+- Product wording rules (AGENTS.md section 5) apply to everything on display: no single trust score, sample sizes and intervals visible, not investment advice, a miss is not an accusation of bad faith.
+
+## Current state (as of 2026-10-08)
+- No public URL beyond what M3-05 (Cloud Run) will provide; the frontend is desktop-only by MS4 decision. Visitors scanning a QR code use phones, so a minimal responsive layout for the ledger and claim detail screens is needed.
+- Slot time, location, power, Wi-Fi quality and available equipment are unknown (the course page gives none).
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M5-06.1 | Ask the course staff: slot time, location, monitor type and connector, table size, power, Wi-Fi, poster rules, setup time before the slot | logistics note in the Audit log | none | todo |
+| M5-06.2 | Public URL: use the stable HTTPS address from M5-01.4 (certificate tested 2026-12-02); keep the Cloud Run service from M3-05 as an HTTPS mirror; both URLs written on the booth card; uptime check (a simple external probe) from 12-08 | URLs + probe | **[SIDE EFFECT]** uptime check resource | todo |
+| M5-06.3 | Phone-ready minimum: a responsive layout for the ledger and claim detail screens (single column, readable at 375 px); tested in the browser's device emulation and on two real phones (one iOS, one Android) on mobile data | frontend change (MS5 PR) + screenshots | none | todo |
+| M5-06.4 | QR code: generated from the final URL (not through a link shortener), printed at A4 and shown on screen, tested by scanning from two phones at 1 m and 2 m; a plain-text URL below it | `docs/showcase/qr.png` + print file | none | todo |
+| M5-06.5 | Load readiness: the expected simultaneous visitors (assume 20); run the load script at that level against the public URL; raise the minimum replicas for 12-09 to 12-10 (suggested 2 for the API and the frontend) and scale back after; record latency | evidence + note | small spend | todo |
+| M5-06.6 | Demo script: the two-minute visitor path (pick a company, open a red claim and its source sentence, open an open claim and its interval, glance at calibration and the ladder), and the ten-minute technical path (pipeline, data versions, CI/CD to GKE, scaling, the promotion gate); three guiding questions on a card for visitors who arrive alone | `docs/showcase/script.md` | none | todo |
+| M5-06.7 | Roles for the hour (greeter, demo driver, technical deep dive, floater) and a rotation so each member presents; every member can answer on every part (the same rule as the TF sessions); an FAQ card (why no trust score, how selection bias is handled, how leakage is avoided, what the model can't do) | script section | none | todo |
+| M5-06.8 | Poster / one-page: architecture diagram, three key results with intervals, the disclaimer, the QR code; numbers only from `docs/report/numbers.md` | print file | printing cost | todo |
+| M5-06.9 | Booth kit checklist: laptop(s), chargers, power strip, display adapters, a phone hotspot, printed poster and cards, tape, a backup copy of the recorded demo on a USB stick and on the laptop; nothing depends on one device | checklist | none | todo |
+| M5-06.10 | Fallbacks, each tested: (a) the recorded demo plays offline; (b) the local compose stack runs on the laptop with the `sample` profile; (c) the Cloud Run mirror URL; (d) a short written outage procedure (who decides to switch, in how many seconds) | `docs/showcase/fallbacks.md` | none | todo |
+| M5-06.11 | Monitoring at the booth: the dashboard open on a second screen (requests, errors, pods) so an outage is seen before a visitor reports it | dashboard link | none | todo |
+| M5-06.12 | Rehearsals on 12-08 and 12-09 with a failure drill (kill a pod; turn off Wi-Fi; close the laptop); timed two-minute path; fix what failed | rehearsal notes | none | todo |
+| M5-06.13 | After the event: scale down, record visitor questions, write what to put into the README's known issues, hand over the teardown list (M5-01.7) | notes | cloud changes | todo |
+
+## Acceptance
+- From a phone on mobile data, scanning the printed QR code opens the application and a ledger loads within a few seconds.
+- The two fallbacks that do not need the cloud (recorded demo, local stack) were run offline once.
+- Two rehearsals done; the two-minute path is under 2:30; every member has driven the demo once.
+- The booth poster's numbers match `docs/report/numbers.md`.
+
+## Assumptions to verify
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | The venue has usable Wi-Fi, or a phone hotspot is enough for visitors' phones to reach us (visitors use their own data) and for us to reach the cluster | ask staff; test the hotspot |
+| 2 | A monitor and a connector are provided | M5-06.1 |
+| 3 | Visitors' phones can load the page quickly | test on two phones, 4G |
+| 4 | Certificate and DNS are stable by 12-09 | the probe from 12-08 |
+
+## Decisions for the auditor
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Which URL goes on the QR code | GKE ingress HTTPS; Cloud Run HTTPS | the GKE URL if the certificate works by 12-02, else Cloud Run | whichever is more reliable wins; the course requires "GCP or AWS", not Kubernetes, for the booth |
+| Mobile layout scope | ledger + claim detail only; everything | those two screens | time |
+| Presenting live vs recorded | live with a recorded fallback | live | judges value robustness and clarity |
+
+## Risks and fallbacks
+- A late code change breaks the demo: freeze merges to `main` after 12-09 evening (M5-02 risk); a hotfix needs a second person and a cold check.
+- An outage during the hour: the fallback procedure and the rehearsal.
+- Overclaiming at the booth: the FAQ card and the poster carry the limitations; no one says "predicts the stock market".
+
+## Audit log
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| | | | |

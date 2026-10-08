@@ -26,12 +26,13 @@ and the detailed plans are updated together. A teammate can open one plan file, 
 - Measured on the local copy of `proc_20261002_r2` (not re-read from the bucket): 1,673,158 sentences, 145,546 candidate-FLS; candidates by `pre_tier` 0/1/2/3 = 127,662 / 13,602 / 2,072 / 2,210;
   tier-3 `revenue_growth` sentences 1,065 (879 with t0 before 2025, 186 from 2025), present in 242 of 505 company-years; tier-3 `gross_margin` only 41 sentences in 16 company-years. These are sentences, not de-duplicated claims.
 - Overlap check: `git branch -r` shows `brianfan`, `universe-2015-nasdaq-top50`, `juyuan/infra-publish-unpushed-work`, `juyuan/process-publish-revenue-audit`; none touches `docs/plans/milestone*`. `gh` is not installed, so open PRs were not listed.
-- **Docs vs. repo conflict, not fixed here:** `docs/STATUS.md` says PR #3 is "not yet merged", but `origin/main` HEAD `728c856` is "Merge pull request #3". The STATUS owner should correct it.
+- **Docs vs. repo conflict, corrected in this PR:** `docs/STATUS.md` said PR #3 was "not yet merged", but `origin/main` HEAD `728c856` is "Merge pull request #3". The STATUS entry now records the merge.
 
 ## Scope and non-goals
-- In scope: documents only (`docs/plans/**`, `AGENTS.md`, pointers in `docs/README.md`, `docs/STATUS.md`, `docs/architecture.md`, root `README.md`, `skills/1`, `skills/6`).
+- In scope: the roadmap and milestone-plan documents (`docs/plans/**`, `AGENTS.md`, pointers in `docs/README.md`, `docs/STATUS.md`, `docs/architecture.md`, root `README.md`, `skills/1`, `skills/6`), plus publishing the 58 whitelist-eligible `ingest_outputs/` files after the owner's D9 privacy decision (ADR-0001).
 - Not doing: any code, Dockerfile, workflow, GCS write or cloud spend. The plans propose those; each one needs its own task plan, branch and (where marked) approval.
 - Not doing: assigning owners. Every `owner` is `TBD` except where `docs/STATUS.md` already names one.
+- Not doing: tracking `ingest_outputs/raw_cache/`, `processed_local/`, `full/`, `pilot/`, scratch, or the other ignored audit evidence.
 - Not doing: editing `docs/requirements/` (source of truth by team agreement). Differences from the proposals are listed in `docs/plans/README.md` for the team to resolve.
 
 ## Plan
@@ -57,32 +58,39 @@ and the detailed plans are updated together. A teammate can open one plan file, 
 - 2026-10-08  Fetched the four course pages, read repo docs and code, measured candidate counts, created the branch, wrote this plan.
 - 2026-10-08  Wrote the roadmap (`docs/plans/README.md`), four milestone indexes and 31 plan files (MS2: 8, MS3: 6, MS4: 9, MS5: 8); added AGENTS.md section 9 and pointers in `docs/README.md`, `docs/STATUS.md`, `docs/architecture.md`, root `README.md`, `skills/1`, `skills/6`, and a PR-template checkbox.
 - 2026-10-08  Verification found and fixed: a pipe inside a table cell (M2-05), four index rows that said "all" instead of the plan header's dependency list, an M5-01/M5-02 date inversion, an MS5 day count (63 -> 64) and an MS4 schedule length (18 -> 19), a roadmap scope-tier table that still put a LoRA smoke run in MS2, and "increment" vs "prospective set" defined twice (merged into one definition, D13).
-- 2026-10-08  Nothing is committed, pushed or opened as a PR: the branch exists locally with uncommitted changes. Next: the team audits the plans (roadmap section 12), then the owner opens the PR.
+- 2026-10-08  Before owner approval, nothing was committed or pushed; the branch held uncommitted changes.
 - 2026-10-08  Owner requested publication. The git-eligible untracked set is 95 files (2,562,004 bytes); gitignored local data remains excluded. Preparing the plan-first commit and PR.
+- 2026-10-08  Owner explicitly approved sharing the selected report bundle including its SEC User-Agent contact in this private repository. D9 is recorded as decided in ADR-0001; the 58 whitelist-eligible `ingest_outputs/` files (2,272,815 bytes) are included. The 11 GB ignored local cache/scratch set stays excluded.
+- 2026-10-08  Draft PR #4 was opened with the plan-only commit, as required by the plan-first workflow. The remaining requested updates are being added to the same PR.
+- 2026-10-08  D9 was recorded in ADR-0001; updated the roadmap, affected milestone plans, `docs/STATUS.md`, process README, and prior share-plan handoff to match. Rerun the plan gate on the final staged set before commit.
 
 ## Outcome
 Provisional (status stays `in-progress` until the PR is merged).
 
-What changed (all Markdown):
+What changed:
 - New: `docs/plans/README.md` (roadmap, calendar, starting state with measured numbers, decision register D1-D17, differences from the proposals, plan format, audit protocol, change log); `docs/plans/milestone{2,3,4,5}/README.md` (course-requirement traceability matrix C2.x-C5.x, schedule, scope tiers with a cut order, exit checklist); 31 plan files `milestoneN/NN-<slug>.md`, all `status: proposed`, each with tasks (ids like `M3-02.4`), acceptance, assumptions to verify, decisions for the auditor, risks and an empty Audit log.
 - Edited: `AGENTS.md` (loop steps 1-2, exemption wording, repo map, definition of done, new section 9 = the two-way sync rule), `docs/README.md`, `docs/STATUS.md` (new "Course milestones and plans" section), `docs/architecture.md` (stage-by-milestone table), root `README.md`, `skills/1-plan-first.md`, `skills/6-handoff-and-pr.md`, `.github/pull_request_template.md`.
+- Added: 58 whitelist-eligible files from `ingest_outputs/` (2,272,815 bytes), including the six required audit inputs. The owner approved sharing the existing SEC User-Agent contact in eight files in this private repository; ADR-0001 records the decision. The ignored 11 GB cache and scratch data are excluded.
+- Updated: D9 in the roadmap and affected milestone plans; `docs/STATUS.md` and `src/process/README.md` now describe PR #4 and the post-merge input availability.
 
 Verified (commands and results):
 - Scratch checker (kept out of the repo; `check_milestones.py` in the session scratchpad): 31 plans, 0 errors, 0 warnings. It checks front matter keys, heading order, task-id sequence, table cell counts, relative links, depends_on / course_reqs / D-id references, that each plan header equals its milestone-index row and its roadmap row (status, owner, stage, due date, dependencies, course ids), task-id references in the tier lists, and weekday names for 2026 dates. Mutation test on a scratch copy: 8 injected defects (status drift, broken link, unknown D-id, wrong weekday, extra table cell, task-id gap, nonexistent task reference, unknown dependency) were all reported.
 - `xargs python3 scripts/check_plan.py --files <45 changed files>`: `plan-check ok (plan present; 45 changed files)`. Negative control (`src/x.py` without a plan): `plan-check FAILED`, exit 1. (An earlier run with an unquoted zsh variable evaluated one blob and is not counted.)
+- Publication gate before the final D9 follow-up edits: `git diff --cached --name-only -z | xargs -0 python3 scripts/check_plan.py --files` passed (`plan-check ok`, 106 changed files). Rerun after the final edits before commit.
+- `git diff --cached --check` reported trailing whitespace in existing audit CSV fields and the preserved ingest patch. These source artifacts are included unchanged under ADR-0001, so they were not normalized.
 - `uv run --with pytest python -m pytest tests/scripts -q`: 21 passed, 0 skipped.
 - Numbers in the plans: sentence and tier counts were computed from the local `proc_20261002_r2` with pandas on 2026-10-08; day counts and weekdays computed with Python.
 
 Not done / not verified:
 - The course pages were read through the fetch tool's summarizer, not verbatim: dates, deliverables and weights should be re-read by a teammate while auditing (the plans cite the fetch date). The pages give no rubric for MS2-MS4 and no template repository link; both are listed as questions for the TF.
-- The plans are proposals. No owner is assigned, no decision in the register is made, no ADR is written, no cost or GPU-hour estimate was verified, no model id (FinBERT-FLS, base models) was checked on its model card, and no command inside a plan was executed.
+- The plans are proposals. No owner is assigned; D9 is decided in ADR-0001, while the other decision-register items remain open. No cost or GPU-hour estimate was verified, no model id (FinBERT-FLS, base models) was checked on its model card, and no command inside a milestone plan was executed.
 - The numbers are from the owner's local copy of the run, not re-read from the bucket. They count sentences, not de-duplicated claims.
 - The sync rule is a written rule plus a PR-template checkbox; no CI check enforces it. Turning the scratch checker into `scripts/check_milestones.py` with tests and a workflow step is a code change and needs its own task plan (suggested as a follow-up).
-- `docs/STATUS.md` still says PR #3 is not merged although `main` contains its merge commit `728c856`; left for its owner to correct.
+- The docs now record PR #3 as merged at `728c856`.
 
 ## Handoff
 - First file to read: `docs/plans/README.md`, then `docs/plans/milestone2/README.md`.
-- Next step: an audit meeting (roadmap section 12): assign owners, decide D1, D2, D3, D9, D15 by 2026-10-10 and D5 by 10-12, ask the TF the questions listed in M2-08.1, then open the PR from `juyuan/docs-milestone-plans` (docs-only; needs a reviewer other than the author, AGENTS.md section 9).
-- Waiting on a human: every row of the decision register; the owner's decision on the privacy of the six audit files (D9) blocks the MS2 sample run in CI; the billing owner for D10.
+- Next step: review PR #4 and audit the milestone plans (roadmap section 12); assign owners, decide D1, D2, D3, D15 by 2026-10-10 and D5 by 10-12, and ask the TF the questions listed in M2-08.1.
+- Waiting on a human: a reviewer other than the author for PR #4, the remaining decision-register items, and the billing owner for D10. D9 is decided in ADR-0001; the six audit inputs become available to teammates when PR #4 merges.
 - Created in GCS or cloud: nothing.
 - Lead-time items to start immediately regardless of the audit: GPU quota request (M2-03.5), annotator scheduling (M2-04.6), TF questions (M2-08.1), the revenue-concept decision D7.

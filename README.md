@@ -11,7 +11,8 @@ skills/              task playbooks: plan-first, data stage, model experiment, s
 docs/                shared project memory
   STATUS.md          stage board, data-layer state, known data caveats, open decisions
   architecture.md    pipeline map and stage contracts
-  plans/             one file per task, written before the work (the execution record)
+  plans/             README.md = roadmap for course milestones MS2-MS5; milestone2/ ... milestone5/ = detailed plans;
+                     flat YYYY-MM-DD-*.md = one file per task, written before the work (the execution record)
   decisions/         ADRs
   requirements/      the project proposals
 src/                 code, one directory per pipeline stage
@@ -31,7 +32,7 @@ Filings themselves live in GCS (`claimledger` bucket), not in this repo; see `sr
 ## Working on this repo (people and agents)
 
 Several people work on different stages from different machines, each with their own AI agent. The repo is the only shared memory.
-Read `AGENTS.md` first. In short: read `docs/STATUS.md`, write a plan in `docs/plans/` **before** changing anything outside `docs/`,
+Read `AGENTS.md` first. In short: read `docs/STATUS.md` and the roadmap `docs/plans/README.md`, write a plan in `docs/plans/` **before** changing anything outside `docs/`,
 work on a branch `<handle>/<stage>-<slug>`, verify, close the plan with its Outcome and Handoff, and open a PR.
 The `plan-check` workflow fails a PR that changes code, config or data without a valid plan file. Run it locally with
 `python scripts/check_plan.py --base origin/main`.

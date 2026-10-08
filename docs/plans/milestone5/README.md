@@ -1,0 +1,88 @@
+# Milestone 5 — deployment and final delivery (showcase Thu 2026-12-10; due Fri 2026-12-11, 10:00 PM ET)
+
+Index of the MS5 plans. Roadmap: [`../README.md`](../README.md). Course page: https://harvard-iacs.github.io/2026-AC215/milestone5/ (fetched 2026-10-08).
+**Sync rule:** a change here and a change in the roadmap or in a plan file go in the same PR (AGENTS.md section 9).
+
+Course goal: production-ready deployment on Kubernetes and public communication of results through a live showcase. Late submissions are not accepted. Submit through the course portal: the GitHub repository link (`main`), the video file, the blog post link and the self / peer review forms.
+Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims that resolved during the semester; GKE with CI/CD that deploys on merge (>= 70% coverage); scheduled retraining that ships a new model only if it beats the current one; video, blog, showcase.
+
+## Grading weights (course page)
+
+| Component | Points | Where the plans put the effort |
+|---|---|---|
+| GitHub repository | 10 (about 38%): technical depth, final code quality, 70% test coverage, ML workflow validation, coding style, repository structure | M5-01, M5-02, M5-03, M5-08 (+ M5-04, M5-05 for depth) |
+| Video presentation | 7 (about 27%): clarity, technical depth, demo quality, challenges and solutions | M5-07 |
+| Blog post | 4 (about 15%): writing quality, accessibility, visuals, value | M5-07 |
+| Showcase | 5 (about 19%): live demo, booth presentation, visitor engagement, clarity; Best of Show on innovation and impact, technical complexity and robustness, clarity of presentation | M5-06 |
+
+## Course requirements and where each is covered
+
+| Id | Course requirement (page text, shortened) | Covered by | Evidence at submission |
+|---|---|---|---|
+| C5.1 | Deploy to a Kubernetes cluster; demonstrate scaling by manually increasing and decreasing load or replica counts; document commands with screenshots or logs | M5-01 | `docs/deployment.md`, `docs/evidence/ms5/scaling/` |
+| C5.2 | GitHub Actions: unit tests across every container; integration tests against the exposed API on every pull request; deploy to the cluster when changes merge to `main`; at least 70% line coverage for API and backend code; document which functions and modules lack tests | M5-02 | workflow runs, `docs/testing-gaps.md` |
+| C5.3 | ML workflow: preprocessing, training and evaluation in the pipeline; automated retraining and deployment from new data or code updates; models validated against performance thresholds so only qualifying models deploy; thresholds defined and documented with values | M5-03 (+ M5-04 for new data) | pipeline runs showing one promotion and one rejection, ADR with thresholds |
+| C5.4 | Repository: well-structured, modular; README with prerequisites and setup, deployment instructions, usage with examples, known issues and limitations; submit `main` | M5-08 | root `README.md`, tag `v1.0-final` |
+| C5.5 | 6-minute video: problem and solution, technical architecture and key components, live demo, challenges and solutions; MP4, at least 720p | M5-07 | the MP4 |
+| C5.6 | Blog post of 600-800 words on Medium for a general audience: problem, solution, technical approach, impact; visuals | M5-07 | the link |
+| C5.7 | Self and peer review forms | M5-07 | submitted forms |
+| C5.8 | Showcase: 1-hour booth; fully functional app hosted on GCP or AWS with a public URL; QR code; teams bring any equipment beyond the monitor | M5-06 | URL, QR, booth kit checklist |
+
+## Plans
+
+| Plan | File | Stage | Owner | Internal due | Depends on | Status |
+|---|---|---|---|---|---|---|
+| M5-01 GKE deployment and scaling | [`01-gke-deployment-and-scaling.md`](01-gke-deployment-and-scaling.md) | mlops | TBD | 2026-12-04 | M4-07, M4-09, D10, D11 | proposed |
+| M5-02 CI/CD and 70% coverage | [`02-cicd-and-coverage.md`](02-cicd-and-coverage.md) | mlops | TBD | 2026-12-04 (merge-deploy proof by 12-03) | M4-07, M5-01 | proposed |
+| M5-03 ML workflow: retraining and promotion gates | [`03-ml-workflow-retrain-and-gates.md`](03-ml-workflow-retrain-and-gates.md) | mlops | TBD | 2026-12-04 | M3-03, M5-02, M5-04 | proposed |
+| M5-04 Incremental ingest and rescoring | [`04-incremental-ingest-and-rescoring.md`](04-incremental-ingest-and-rescoring.md) | ingest/process | TBD | 2026-12-04 (first run window 11-16 to 11-20) | M3-01, M3-03, D10, D14 | proposed |
+| M5-05 Final evaluation and report | [`05-final-evaluation-and-report.md`](05-final-evaluation-and-report.md) | eval | TBD | 2026-12-06 | M4-02, M4-03, M5-04, D13 | proposed |
+| M5-06 Showcase booth and public URL | [`06-showcase.md`](06-showcase.md) | web/mlops | TBD | 2026-12-09 | M5-01, M5-05 | proposed |
+| M5-07 Video, blog and peer review | [`07-video-blog-peer-review.md`](07-video-blog-peer-review.md) | docs | TBD | 2026-12-09 | M5-05, M5-06 | proposed |
+| M5-08 Release gate and final repository | [`08-release-gate-and-final-repo.md`](08-release-gate-and-final-repo.md) | docs | TBD | 2026-12-09 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | proposed |
+
+## Proposed schedule (it overlaps MS4 on purpose)
+
+| Date | What must be true |
+|---|---|
+| Tue 11-17 | Audit the MS5 plans together with D12/D13. **D10 GKE approval and D11 decided** (cluster creation has lead time). D14 (backfill of missed 8-Ks) decided by Tue 11-10 if possible. |
+| Mon 11-16 - Fri 11-20 | **First incremental ingest** after most Q3 10-Qs are filed (M5-04.2); new `processed/` run; frozen extractor run on the new filings. GKE cluster and manifests started (M5-01.1-.2) if MS4 is on track. |
+| Wed 12-02 | MS4 retrospective. Test the public HTTPS URL and certificate on GKE (M5-01.4): this is where unknowns hide. |
+| Thu 12-03 | CI/CD deploy-on-merge proven by a merge (M5-02.6). |
+| **Fri 12-04, 12:00 ET** | **Data cut-off.** Final incremental ingest and rescoring. Promotion thresholds were fixed earlier (M5-03.1); one promotion and one rejection demonstrated. |
+| Sat 12-05 - Sun 12-06 | Final evaluation on the increment (M5-05), final report and the single table of numbers used everywhere else. Scaling demo evidence collected. |
+| **Mon 12-07** | **Code freeze.** Release gate run (M5-08.3). Video script and blog draft ready. |
+| Tue 12-08 | Video recorded. Booth rehearsal 1 including a failure drill. |
+| Wed 12-09 | Cold run on a clean cluster / machine. Video and blog final. Booth rehearsal 2. QR codes tested on phones. Forms completed. Upload test of the submission files. |
+| **Thu 12-10** | Showcase (1-hour slot; confirm the time). Scale up before, scale down after. |
+| Fri 12-11 | Submit by 12:00 ET (deadline 10:00 PM ET, no late submissions). |
+
+## Scope tiers (cut from the bottom)
+
+| Tier | Tasks |
+|---|---|
+| Course minimum (never cut) | M5-01.1-.5, .8; M5-02.1, .2, .3, .4, .6; M5-03.1-.4, .6, .7 (thresholds documented; a promotion and a rejection demonstrated; a promoted model reaches the API); M5-06 (public URL, QR code, fallback); M5-07; M5-08 |
+| Project schedule | M5-04 (incremental ingest, rescoring, prospective set); M5-05 (final evaluation, report); M5-03 scheduled trigger (.5) |
+| Stretch | HPA autoscaling demonstration; canary rollout; a daily scheduler in production; extension goals of the team proposal (not planned) |
+
+Cut order: stretch, then the scheduled trigger (manual `workflow_dispatch` is enough for the course), then the prospective-set evaluation (report the held-out result of M4-02 and explain), then the final-report polish; never the release gate, the video, the blog or the booth.
+Rule that never bends: the held-out data is not used to choose or tune anything; every promotion decision uses development folds only.
+
+## Exit checklist
+
+- [ ] `main` is green in CI, protected, and tagged `v1.0-final`; README has prerequisites and setup, deployment, usage with examples, known issues and limitations.
+- [ ] A merge to `main` deployed to GKE through GitHub Actions, shown by the run link and by `/v1/version` returning the merged commit.
+- [ ] Integration tests ran against the exposed API on a pull request; coverage >= 70% on the gated set; `docs/testing-gaps.md` lists what is untested.
+- [ ] Scaling demo: commands, screenshots and logs for scale-up and scale-down are in the evidence folder.
+- [ ] ML workflow: thresholds and their values documented; one promoted and one rejected candidate on record; no held-out access.
+- [ ] Final report with every number used in the video and the blog; the null results (if any) are stated.
+- [ ] Video: MP4, at least 720p, 6 minutes at most (checked with `ffprobe`); blog: 600-800 words, published, general audience, visuals; self and peer review forms done.
+- [ ] Showcase: public URL on GCP answers from a phone on mobile data; QR code scanned on two phones; fallbacks tested; two rehearsals done.
+- [ ] Release gate A-D recorded; anything not run is marked "not released"; `docs/STATUS.md` final; cloud teardown plan with owners.
+
+## Audit status
+
+| Item | State |
+|---|---|
+| All eight plans | `proposed`, not yet audited |
+| Decisions needed early | D10 (GKE) and D11 by 11-17; D14 by 11-10; D13 by 11-17 |
