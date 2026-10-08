@@ -1,4 +1,4 @@
-# ac215_Jet2Holidy
+# ac215_Jet2Holiday
 
 Claim Ledger (Harvard AC215): extract forward-looking statements from SEC filings and resolve
 them against XBRL facts.
