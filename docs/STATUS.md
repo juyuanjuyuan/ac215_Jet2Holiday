@@ -2,7 +2,7 @@
 
 The shared board. **Read it at the start of every task; update your rows in the same PR that changes them.**
 Facts carry an "as of" date. Bucket counts can go stale: verify with `gcloud storage ls gs://claimledger/...` before relying on them.
-Seeded 2026-10-03 from the repo and the owner's local audit notes. Selected `ingest_outputs/` artifacts are awaiting a privacy decision before inclusion in PR #2.
+Seeded 2026-10-03 from the repo and the owner's local audit notes. Selected `ingest_outputs/` artifacts remain local pending the owner's privacy decision.
 
 ## Stages
 
@@ -11,9 +11,9 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | Stage | Where | Owner | State (as of 2026-10-03) | Latest plan |
 |---|---|---|---|---|
 | universe | `data/universe/` | juyuan | done 2026-09-25: 50 companies included, 135 examined (see caveat 9 on how it differs from the proposal wording) | |
-| ingest (`raw/`) | `src/ingest/` | juyuan | done 2026-09-29: 4,192 objects, 0 failures. v0.3 source is in draft PR #2; `main` still has v0.2 until merge | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
+| ingest (`raw/`) | `src/ingest/` | juyuan | done 2026-09-29: 4,192 objects, 0 failures. v0.3 source merged to `main` in PR #2 | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
 | raw audit | `ingest_outputs/audit/` (selected report, scripts and 6 inputs pending privacy decision; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/plans/2026-09-29-juyuan-raw-layer-audit.md` |
-| process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. Code and tests are in draft PR #2; `main` still lacks them until merge | `docs/plans/2026-10-02-juyuan-processed-layer.md` |
+| process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. Code/tests merged to `main` in PR #2. 2026-10-08 revenue-concept audit is in PR #3; production selection remains unchanged | `docs/plans/2026-10-02-juyuan-processed-layer.md`, `docs/plans/2026-10-08-juyuan-revenue-concept-audit.md` |
 | seed annotation | `gs://claimledger/annotations/seed_v0/` | TBD | 500 candidate sentences published, labels empty, nobody has labelled | |
 | extract (span tagger, LoRA proposition generator) | `src/extract/` (proposed) | TBD | not started | |
 | resolve (XBRL verdicts, tiers) | `src/resolve/` (proposed) | TBD | not started | |
@@ -41,30 +41,27 @@ Source: `ingest_outputs/audit/audit_report.md` (2026-09-29) and `ingest_outputs/
 5. **Exhibit types vary.** Earnings exhibits are not always `EX-99.1` (`EX-99`, `EX-99.01`, `EX-1`, `EX-95.1`); 27 8-K 2.02 have no exhibit. Do not match on the string `EX-99.1`.
 6. **Injected script and SGML wrappers.** Every 10-K/10-Q primary document has an SEC-CDN `<script>` before `</body>` (daily-rotating path), so the same filing hashes differently by fetch day; 667 pre-2019 documents are wrapped in SGML `<DOCUMENT>`. Both are stripped in `processed/`.
 7. **Gross margin** cannot be resolved from companyfacts for 16 companies (AAL ATVI CHTR CMCSA CME CTSH FISV FOXA INTU PCLN PYPL REGN SBUX SIRI TMUS YHOO). `processed/` finds 15 of 16 overall-unresolvable (SIRI resolvable from 2019, DISH not).
-8. **Revenue concept** switches at the 2018 standard for 31 companies. MD&A uses non-"Item 7" layouts for INTC, ILMN, TSLA, DISH.
+8. **Revenue concept** switches at the 2018 standard for 31 companies. A second, unrelated cause of a negative derived Q4 exists: MDLZ FY2012 (-$4.27B) subtracts a pre-spin-off 9M YTD from a recast FY (first-reported values on different bases; pre-window, not adjudicated). MD&A uses non-"Item 7" layouts for INTC, ILMN, TSLA, DISH.
 9. **The universe is not literally "Nasdaq-100 constituents".** Both proposals say "the 50 largest US companies among Nasdaq-100 constituents as of December 2015". `data/universe/` is the 50 largest **Nasdaq-listed US companies** from the 2015-12-09 Nasdaq list (not limited to the Nasdaq-100; 49 of the 50 are Nasdaq-100 members, CME is not), with a boundary recompute at 2015-12-31 (INCY kept over ISRG). Window starts 2016-01-01, not 2015. Align the proposal wording or the universe; do not change the universe silently (AGENTS.md section 6).
 10. **Sentence features are heuristics with no human evaluation.** `pre_tier`, direction, horizon and FLS cues in `processed/` are rule-based; tier 1 contains many non-guidance "estimate/will" sentences. 8-K release text is all `EX-99.*` merged (slides and supplement tables included). Treat them as candidate generators, not labels.
 
-## Work pending review (as of 2026-10-03)
+## Work pending review (as of 2026-10-08)
 
-PR #2 (`juyuan/infra-publish-unpushed-work` → `main`) contains the collaboration framework and records (`6a3310c`), the process layer and tests (`68e8e5c`), and ingest v0.3 (`ed9a9b8`). It is a draft and has not merged. The selected report bundle remains local pending the owner's privacy choice.
+PR #2 (`juyuan/infra-publish-unpushed-work`) merged into `main` in `86f79b7`; a subsequent commit removed `CLAUDE.md`. PR #3 (`juyuan/process-publish-revenue-audit` → `main`) contains the completed revenue-concept audit implementation and records. It keeps the production rule and published `proc_20261002_r2` unchanged. The selected report bundle remains local pending the owner's privacy choice.
 
 | Item | State | Why it matters | Record |
 |---|---|---|---|
-| `src/ingest/ingest_edgar.py` | v0.3 is in PR #2; not merged | `raw/` was produced by v0.3; `main` cannot reproduce it until merge | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
-| `src/process/` and `tests/process/` | in PR #2; not merged | `proc_20261002_r2` was built from this code (working-tree sha256 `c862c099...`, git base `f206be6`) | `docs/plans/2026-10-02-juyuan-processed-layer.md` |
-| `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `skills/`, `docs/`, `.github/`, `scripts/`, `tests/scripts/`, `README.md` | in PR #2; not merged | collaboration framework, plan records, and plan-check CI | `docs/plans/2026-10-03-juyuan-agent-workflow-framework.md`, `docs/plans/2026-10-03-juyuan-record-unpushed-work.md` |
-| GCS-only work with no git footprint | done | raw ingest (2026-09-29), `processed/proc_20261002_r1` and `r2`, `annotations/seed_v0/` | the three retroactive plans above |
-| Selected reports and scripts in `ingest_outputs/` (57 files, about 2.2 MB) | excluded from PR #2 pending the owner's privacy choice about the SEC User-Agent contact in 8 files | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/plans/2026-10-03-juyuan-share-ingest-outputs.md` |
+| Revenue-concept audit changes | in PR #3; not yet merged | audit found four wrong periods, all CHTR FY2022-25; no production rule selected | `docs/plans/2026-10-08-juyuan-revenue-concept-audit.md` |
+| Selected reports and scripts in `ingest_outputs/` (57 files, 2.16 MiB) | local only, pending the owner's privacy choice about the SEC User-Agent contact in 8 files | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/plans/2026-10-03-juyuan-share-ingest-outputs.md` |
 | Local-only data in `ingest_outputs/` | stays ignored | `raw_cache/` 8 GB and `processed_local/` 2.5 GB (rebuilt by code), `full/` and `pilot/` scratch, 12 MB of bulky audit evidence | |
 
-PR #2 targets `main` from current base `f206be6`. Do not push directly to `main`; review and merge the draft PR after checks pass and a teammate or the owner reviews it. The local `main` is still two commits behind `origin/main`.
+PR #3 targets `main` from current base `5a9a655`. Do not push directly to `main`; review and merge after checks pass and a teammate or the owner reviews it.
 
 ## Open decisions (need a team or human decision; record each as an ADR)
 
 Left open by the owner on 2026-10-02; the code follows the literal rules for now. Evidence and proposed fixes for 1-5 are in `docs/plans/2026-10-02-juyuan-processed-layer.md`.
 
-1. Revenue-concept priority order picks a partial concept for CHTR FY2022-25 10-Ks. Currently flagged `revenue_concept_suspect` and kept out of `as_of`.
+1. Revenue-concept priority order picks a partial concept for CHTR FY2022-25 10-Ks. Currently flagged `revenue_concept_suspect` and kept out of `as_of`. **Audit 2026-10-08** (`docs/plans/2026-10-08-juyuan-revenue-concept-audit.md`): of 129 flagged periods, 51 could be read against the filing text and 4 are wrong, all these CHTR 10-Ks; 0 wrong in 100 random non-flagged controls (95% upper bound 3.7%); one 0.2% near-miss (CELG Q1 2018, net product sales instead of total revenue); 78 flagged periods (77 first reported before 2016, 1 unreadable) could not be adjudicated. Candidate rules simulated on all of r2: a guard that uses the largest *priority* concept when the chosen one is < 90% of it, or a CHTR-only override, change exactly the 8 CHTR rows; a global `Revenues`-first order changes 254 periods (245 by <= 0.1%); a guard over the broad Revenue/Sales name set is worse than nothing. No rule adopted. Stage 2 = change `revenue_rules.PRODUCTION`, then remove the `xfail` in `tests/process/test_revenue_rules.py`; a new run id is needed to publish.
 2. Gross-margin "overall unresolvable" set (15 of 16, SIRI resolvable, DISH not). Confirm.
 3. `level_guidance_flag`: numeric range or level guidance without a direction word is `pre_tier` 0 (2,051 sentences). Confirm or add a rule.
 4. D7 checks gate only periods first reported on or after 2016-01-01. Confirm.
@@ -73,9 +70,8 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 
-- `src/process/`, `tests/process/`, and ingest v0.3 are available in draft PR #2 but not on `main` until it merges.
-- `src/process` needs six audit files (`AUDIT_FILES` in `src/process/common.py`; currently held from PR #2 pending the privacy decision) and `ingest_outputs/raw_cache/` (gitignored by design; rebuild with `python -m src.process.fetch_raw`, about 7.8 GB, needs bucket access).
+- The selected six audit files (`AUDIT_FILES` in `src/process/common.py`) are not tracked in `main`, pending the privacy decision; `ingest_outputs/raw_cache/` is gitignored by design and can be rebuilt with `python -m src.process.fetch_raw` (about 7.8 GB, needs bucket access).
 - Not shared and staying local: `full/` (it holds third-party email addresses scraped from press releases; keep it out of git), `pilot/`, and the rest of `audit/`.
-- The local selected scripts and reports include the owner's SEC User-Agent contact in 8 files. They are excluded from PR #2 pending the owner's choice; if shared after redaction, scripts should read a real contact from the environment rather than embedding the owner's address.
+- The local selected scripts and reports include the owner's SEC User-Agent contact in 8 files. They are not on `main` pending the owner's choice; if shared after redaction, scripts should read a real contact from the environment rather than embedding the owner's address.
 - DVC is not configured. No Docker image has been built (the process `Dockerfile` has never been run). No human evaluation of the heuristic sentence features exists.
 - Tests: on a machine without a local processed run, `tests/process/test_run_outputs.py` skips, so the data-level checks do not execute there.

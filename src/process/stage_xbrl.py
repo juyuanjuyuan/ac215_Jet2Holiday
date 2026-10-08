@@ -24,11 +24,11 @@ FIN_COLS = [
 ]
 
 
-def build_fin_periods(dim: pd.DataFrame, log=print) -> tuple[pd.DataFrame, dict]:
+def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None) -> tuple[pd.DataFrame, dict]:
     frames, diags = [], {}
     for r in dim.itertuples():
         fye_m = None if pd.isna(r.fye_month) else int(r.fye_month)
-        fp, diag = xbrl.build_company(r.cik, fye_m, r.ticker_2015)
+        fp, diag = xbrl.build_company(r.cik, fye_m, r.ticker_2015, revenue_rule)
         if fp.empty:
             diags[r.cik] = diag
             continue

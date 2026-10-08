@@ -10,7 +10,7 @@ Run from the repo root with the project environment: `uv run --project src/proce
 One-time prerequisite: `uv run --project src/process python -m src.process.fetch_raw` pulls raw/ once (≈7.8 GB, sha256-checked
 per object) into `ingest_outputs/raw_cache/` and records every byte read in `_read_meter.json`.
 Inputs that must exist (the pipeline stops, it does not regenerate them): the six files listed as `AUDIT_FILES` in `common.py` under
-`ingest_outputs/audit/` (shared through git), `data/universe/universe.csv` (tracked), and `ingest_outputs/raw_cache/` (gitignored, 8 GB, built by `fetch_raw`).
+`ingest_outputs/audit/` (currently local-only pending the privacy decision), `data/universe/universe.csv` (tracked), and `ingest_outputs/raw_cache/` (gitignored, 8 GB, built by `fetch_raw`).
 
 | stage | reads | writes (in `ingest_outputs/processed_local/<run_id>/`) |
 |---|---|---|
@@ -72,6 +72,8 @@ Feature definitions
 ## XBRL (C)
 * Revenue concept is chosen **per accession**: the first of RevenueFromContractWithCustomerExcludingAssessedTax, …IncludingAssessedTax, Revenues, SalesRevenueNet, SalesRevenueGoodsNet, SalesRevenueServicesNet that has a value in that accession.
   `revenue_concept_suspect` is set when another revenue concept in the same accession is > 1.5× larger (the rule picked a partial concept); such rows are never returned by `as_of`.
+  The selection lives in `revenue_rules.py` (a frozen `RevenueRule`; `revenue_rules.PRODUCTION` is the rule stage C uses and is currently the baseline above). Candidate fixes (global reorder, a guard against the largest priority concept, per-company priority) can be simulated by passing `revenue_rule=` to `xbrl.build_company`, but none is wired in: choosing one is the owner's decision (STATUS open decision 1). A draft of the candidates is `config/revenue_concept_overrides.yaml` (not read by the pipeline).
+  `qc_revenue_audit.py` is an offline QC tool, not a pipeline stage: `python -m src.process.qc_revenue_audit --step {a1,a2,show,a4,a5}` audits the selected concept against all name-matched revenue candidates, builds evidence cards from the cleaned text, reconciles a manual adjudication and simulates the rules. It writes to `ingest_outputs/qc/`, never into a run's `qc/` (the upload step publishes every file there). `tests/process/fixtures/revenue_adjudicated.csv` holds the 151 high-confidence readings (total revenue read from the filing text) as a regression fixture.
 * Gross profit: `GrossProfit`, else revenue − (CostOfRevenue | CostOfGoodsAndServicesSold) from the same accession; else `gm_status = unresolvable` with `gm_reason` ∈ no_cost_concept | partial_cost_only | concept_discontinued_after_YYYY (+ gap_within_resolvable_range). No imputation.
 * Periods come from the facts' start/end dates (Q 84–98 days, 6M YTD 176–191, 9M YTD 266–283, FY 363–372), never from companyfacts `fy`/`fp`. Q4 = FY − 9M YTD (`derived = true`); a directly reported Q4 fact is replaced by the derived row. Fiscal year is the calendar year in which the fiscal year ends. Unaligned periods → `period_status = ambiguous`.
 * `*_first_reported` = value in the earliest-filed filing; `*_latest` and `restated_flag` (> 0.5 %) are diagnostics only.
