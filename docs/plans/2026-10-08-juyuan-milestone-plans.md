@@ -62,7 +62,8 @@ and the detailed plans are updated together. A teammate can open one plan file, 
 - 2026-10-08  Owner requested publication. The git-eligible untracked set is 95 files (2,562,004 bytes); gitignored local data remains excluded. Preparing the plan-first commit and PR.
 - 2026-10-08  Owner explicitly approved sharing the selected report bundle including its SEC User-Agent contact in this private repository. D9 is recorded as decided in ADR-0001; the 58 whitelist-eligible `ingest_outputs/` files (2,272,815 bytes) are included. The 11 GB ignored local cache/scratch set stays excluded.
 - 2026-10-08  Draft PR #4 was opened with the plan-only commit, as required by the plan-first workflow. The remaining requested updates are being added to the same PR.
-- 2026-10-08  D9 was recorded in ADR-0001; updated the roadmap, affected milestone plans, `docs/STATUS.md`, process README, and prior share-plan handoff to match. Rerun the plan gate on the final staged set before commit.
+- 2026-10-08  D9 was recorded in ADR-0001; updated the roadmap, affected milestone plans, `docs/STATUS.md`, process README, and prior share-plan handoff to match.
+- 2026-10-08  Committed and pushed the full set as `3d5d80d`; PR #4 was updated and marked ready for review.
 
 ## Outcome
 Provisional (status stays `in-progress` until the PR is merged).
@@ -76,6 +77,8 @@ What changed:
 Verified (commands and results):
 - Scratch checker (kept out of the repo; `check_milestones.py` in the session scratchpad): 31 plans, 0 errors, 0 warnings. It checks front matter keys, heading order, task-id sequence, table cell counts, relative links, depends_on / course_reqs / D-id references, that each plan header equals its milestone-index row and its roadmap row (status, owner, stage, due date, dependencies, course ids), task-id references in the tier lists, and weekday names for 2026 dates. Mutation test on a scratch copy: 8 injected defects (status drift, broken link, unknown D-id, wrong weekday, extra table cell, task-id gap, nonexistent task reference, unknown dependency) were all reported.
 - `xargs python3 scripts/check_plan.py --files <45 changed files>`: `plan-check ok (plan present; 45 changed files)`. Negative control (`src/x.py` without a plan): `plan-check FAILED`, exit 1. (An earlier run with an unquoted zsh variable evaluated one blob and is not counted.)
+- Final publication gate: `python3 scripts/check_plan.py --base origin/main` passed (`plan-check ok (plan present; 106 changed files)`). The six `AUDIT_FILES` were present in the staged set, and none of `raw_cache/`, `processed_local/`, `full/`, or `pilot/` was staged.
+- `git diff --cached --check` reported trailing whitespace in existing audit CSV fields and the preserved ingest patch. These source artifacts were included unchanged under ADR-0001.
 - Publication gate before the final D9 follow-up edits: `git diff --cached --name-only -z | xargs -0 python3 scripts/check_plan.py --files` passed (`plan-check ok`, 106 changed files). Rerun after the final edits before commit.
 - `git diff --cached --check` reported trailing whitespace in existing audit CSV fields and the preserved ingest patch. These source artifacts are included unchanged under ADR-0001, so they were not normalized.
 - `uv run --with pytest python -m pytest tests/scripts -q`: 21 passed, 0 skipped.
