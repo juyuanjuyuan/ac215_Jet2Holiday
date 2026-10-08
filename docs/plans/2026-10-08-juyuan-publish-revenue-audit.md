@@ -48,13 +48,14 @@ Publish the completed revenue-concept audit code, tests, and shared findings on 
 - 2026-10-08  Created branch `juyuan/process-publish-revenue-audit` from `origin/main` (`5a9a655`), committed this plan alone as `ff9c33d`, pushed it, and opened draft PR #3. The previous 57-file `ingest_outputs/` bundle is excluded.
 - 2026-10-08  Verification before publishing the implementation: `UV_CACHE_DIR=/private/tmp/codex-uv-cache uv run --project src/process pytest tests/process -q`: 89 passed, 1 xfailed, 0 skipped; `python3 scripts/check_plan.py --files docs/plans/*.md`: passed; `git diff --check`: passed.
 - 2026-10-08  Committed the scoped implementation and record updates as `a2be65e`, pushed to PR #3, and kept `ingest_outputs/` untracked and excluded.
+- 2026-10-08  PR #3 marked ready for review. GitHub `plan-check` run `37787997375` completed successfully.
 
 ## Outcome
 Published the revenue-concept audit implementation, regression fixture/tests, stage documentation, and current shared status to `juyuan/process-publish-revenue-audit` in PR #3. The branch is based on `origin/main` at `5a9a655`; commits are `ff9c33d` (plan) and `a2be65e` (implementation). The production rule remains the baseline, `proc_20261002_r2` was not changed, and no GCS write or pipeline rerun was performed for this publication.
 
 Verified: `UV_CACHE_DIR=/private/tmp/codex-uv-cache uv run --project src/process pytest tests/process -q` → 89 passed, 1 xfailed, 0 skipped; `python3 scripts/check_plan.py --files docs/plans/*.md` → passed; `git diff --check` → passed. The earlier audit plan records the full-run comparison and its results.
 
-Not included: the 57 local `ingest_outputs/` files (2.16 MiB), which remain pending the owner's privacy decision about the SEC User-Agent contact in 8 files. No PR CI run was visible when checked; the PR must remain under review until the plan-check workflow reports its result.
+Not included: the 57 local `ingest_outputs/` files (2.16 MiB), which remain pending the owner's privacy decision about the SEC User-Agent contact in 8 files. GitHub `plan-check` run `37787997375` completed successfully; the PR is ready for teammate review.
 
 ## Handoff
 Read `docs/plans/2026-10-08-juyuan-revenue-concept-audit.md` and review PR #3. The production choice is still open: the owner should choose R1/R2/R3 or another rule in a separate decision, then write an ADR, remove the expected-failure marker when the chosen rule fixes the four CHTR periods, and use a new run id before any upload. Do not include the privacy-gated `ingest_outputs/` bundle without resolving the owner's prior question.
