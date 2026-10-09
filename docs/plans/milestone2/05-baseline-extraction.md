@@ -3,15 +3,15 @@ title: Baseline extractors (rules, FinBERT-FLS, zero-shot LLM) measured against 
 plan_id: M2-05
 milestone: 2
 stage: extract
-status: proposed
-owner: TBD
+status: in-progress
+owner: longtimenos
 reviewers: []
 internal_due: 2026-10-16
 depends_on: [M2-04]
 course_reqs: [C2.5]
 proposal_refs: ["team proposal MS2: rule-based and zero-shot extraction baselines", "detailed proposal: required baselines (FinBERT-FLS + rules; zero-shot frontier LLM with the same schema)", "architecture.md: proposition record to be frozen as an ADR plus schema file when extract starts"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M2-05 Baseline extraction
@@ -30,18 +30,19 @@ updated: 2026-10-08
 - Rule features already exist in `processed/` (`is_candidate_fls`, `in_scope_metric`, `pre_tier`, `direction_cue`, `horizon_kind`, `horizon_quarters_heuristic`, `numbers`, `hedge_proxy`). `docs/STATUS.md` caveat 10: heuristics, no human evaluation yet, "candidate generators, not labels".
 - Gold labels: none yet (M2-04). The seed is rule-flagged only (see M2-04: recall cannot be estimated from it).
 - Nothing in the repo uses a GPU, a transformer or an LLM API.
+- Update 2026-10-09 (longtimenos): `src/extract/` exists. B0 and B1 run on the 500 seed sentences, 500/500 schema-valid each. B1 calls 260 of the 500 rule-flagged candidates forward-looking (52% agreement with B0) and rejects 71% of press-release sentences. Schema v0 and ADR-0004 are drafted. FinBERT-FLS has no license on its model card; the authors' repository is Apache-2.0. Nothing is scored yet (no gold).
 - FinBERT-FLS is a public sentence classifier (specific FLS / non-specific FLS / not FLS) cited in the detailed proposal. Exact model id, licence and revision are not recorded: verify on the model card before use.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M2-05.1 | Evaluation protocol, written first. Tasks: T1 FLS vs not; T2 metric family; T3 direction. Metrics: precision / F1 per class, accuracy, schema validity rate. Pooled numbers are **re-weighted by stratum population** (weights from `seed_strata.json`); per-stratum numbers are also shown. 95% bootstrap intervals, resampling by accession. Baselines are never trained on the sentences they are scored on: anything fitted uses 5-fold CV grouped by accession | `docs/experiments/ms2-baselines.md` (protocol section) | none | todo |
-| M2-05.2 | Proposition schema v0 (JSON Schema) with the fields of the detailed proposal: cik, source, raw_span, metric, direction, target_period, comparison (type + base period), magnitude (op, value, unit, source stated/imputed), conditionality, hedge_strength, resolvability_tier, basis. Draft ADR "freeze proposition schema v0" | `src/extract/schema/proposition.schema.json`, `docs/decisions/ADR-NNNN-proposition-schema.md` (draft) | none; contract: consumers are resolve and predict, tag their owners | todo |
-| M2-05.3 | B0 and B1. B0 maps the existing `processed/` fields to the schema (the rule-based parser). B1 runs FinBERT-FLS on the same sentences as the FLS detector and uses the rule parser for the remaining fields ("FinBERT-FLS + rule-based proposition parsing"). Pin model id and revision; weights downloaded at build time or mounted, not committed | `src/extract/baselines/{rules,finbert_fls}.py` + tests with a 20-row fixture | model download (public, read-only) | todo |
+| M2-05.1 | Evaluation protocol, written first. Tasks: T1 FLS vs not; T2 metric family; T3 direction. Metrics: precision / F1 per class, accuracy, schema validity rate. Pooled numbers are **re-weighted by stratum population** (weights from `seed_strata.json`); per-stratum numbers are also shown. 95% bootstrap intervals, resampling by accession. Baselines are never trained on the sentences they are scored on: anything fitted uses 5-fold CV grouped by accession | `docs/experiments/ms2-baselines.md` (protocol section) | none | done 2026-10-09: protocol in [`docs/experiments/ms2-baselines.md`](../../experiments/ms2-baselines.md) section 1, implemented in `src/extract/evaluate.py` (tested on synthetic labels); [`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md) |
+| M2-05.2 | Proposition schema v0 (JSON Schema) with the fields of the detailed proposal: cik, source, raw_span, metric, direction, target_period, comparison (type + base period), magnitude (op, value, unit, source stated/imputed), conditionality, hedge_strength, resolvability_tier, basis. Draft ADR "freeze proposition schema v0" | `src/extract/schema/proposition.schema.json`, `docs/decisions/ADR-NNNN-proposition-schema.md` (draft) | none; contract: consumers are resolve and predict, tag their owners | done 2026-10-09 (draft): `src/extract/schema/proposition.schema.json` v0, [ADR-0004](../../decisions/ADR-0004-proposition-schema-v0.md) `proposed`; consumers (resolve, predict) have no owner yet: the team agrees in the PR; [`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md) |
+| M2-05.3 | B0 and B1. B0 maps the existing `processed/` fields to the schema (the rule-based parser). B1 runs FinBERT-FLS on the same sentences as the FLS detector and uses the rule parser for the remaining fields ("FinBERT-FLS + rule-based proposition parsing"). Pin model id and revision; weights downloaded at build time or mounted, not committed | `src/extract/baselines/{rules,finbert_fls}.py` + tests with a 20-row fixture | model download (public, read-only) | done 2026-10-09: `src/extract/baselines/{rules,finbert_fls}.py`, model `yiyanghkust/finbert-fls` @ `443586dc`, tests on a 20-row fixture (`tests/extract/fixtures/seed_rows_20.jsonl`); [`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md) |
 | M2-05.4 | B2 zero-shot LLM: one prompt, the same schema via structured output, temperature 0, one call per sentence with the previous / next sentence as context, on the gold sentences (about 500). Record provider, model id, date, prompt hash, tokens, cost, and the rate of schema-valid outputs. **[SIDE EFFECT]** paid API calls; ask first (D5) with a stated cap | `src/extract/baselines/zeroshot_llm.py`, raw outputs cached by sentence id | API spend | todo |
-| M2-05.5 | Run all baselines inside the `extract` container on the gold sentences; write `runs/<id>/predictions.jsonl` and `metrics.json`; every run records config, seed, data versions (processed run id, annotation export id), code commit, model versions, wall time | container + logs; the run record is part of `metrics.json` | none | todo |
-| M2-05.6 | Experiment log: one row per run (id, method, data versions, n, metrics with CIs, cost, date, commit); a separate "planned next iteration" section | `docs/experiments/ms2-baselines.md` | none | todo |
+| M2-05.5 | Run all baselines inside the `extract` container on the gold sentences; write `runs/<id>/predictions.jsonl` and `metrics.json`; every run records config, seed, data versions (processed run id, annotation export id), code commit, model versions, wall time | container + logs; the run record is part of `metrics.json` | none | in progress: `src/extract` container built and run on the 500 seed sentences 2026-10-09 (run `ext_20261009_docker`, 500/500 schema-valid); scoring waits for the M2-04 gold; compose wiring with M2-01; [`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md) |
+| M2-05.6 | Experiment log: one row per run (id, method, data versions, n, metrics with CIs, cost, date, commit); a separate "planned next iteration" section | `docs/experiments/ms2-baselines.md` | none | in progress: run log with 4 runs (counts and validity, no scores yet) in [`docs/experiments/ms2-baselines.md`](../../experiments/ms2-baselines.md); [`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md) |
 | M2-05.7 | Adapt a baseline: fine-tune the FinBERT-FLS head (or a small classifier on frozen embeddings) on the gold labels for T1 and T2, 5-fold CV grouped by accession, seeds fixed; document dataset, hyperparameters, model version. CPU-only is acceptable at this size | `src/extract/baselines/adapt_finbert.py`; rows in the log | none | todo |
 | M2-05.8 | Error analysis: the five largest failure classes with 3 examples each (for example "range guidance without a direction word", `level_guidance_flag`: 2,051 sentences are tier 0 by the literal rule; non-GAAP; implicit horizons such as "second half"). For each: which component should fix it in M3-02 | section in the log; input to M3-02 | none | todo |
 
@@ -77,4 +78,5 @@ updated: 2026-10-08
 ## Audit log
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-10-09 | longtimenos (owner) | modify | Claimed and started. Changes vs the plan: (1) B0's `is_forward_looking` is the rule flag, so on the rule-flagged seed set B0 says "yes" for every sentence; its T1 precision is the share of true FLS among candidates. (2) T2/T3 are scored on gold-forward-looking sentences only. (3) `torch`/`transformers` are an optional extra with CPU-only torch on Linux, so `make run` without B1 stays light. (4) B2 code is not written before D5. The image with the extra is 2.89 GB: keep `extract` out of the default `sample` profile (M2-01 risk), as this plan's fallback says. |
 | | | | |

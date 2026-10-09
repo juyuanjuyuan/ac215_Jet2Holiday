@@ -35,7 +35,7 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 | M2-02 Data versioning | [`02-data-versioning.md`](02-data-versioning.md) | mlops | juyuan | 2026-10-13 |  | proposed |
 | M2-03 Environment and setup | [`03-environment-and-setup.md`](03-environment-and-setup.md) | infra | juyuan | 2026-10-12 |  | in-progress |
 | M2-04 Seed annotation | [`04-seed-annotation.md`](04-seed-annotation.md) | annotate | TBD | 2026-10-14 | | proposed |
-| M2-05 Baseline extraction | [`05-baseline-extraction.md`](05-baseline-extraction.md) | extract | TBD | 2026-10-16 | M2-04, D1, D5 | proposed |
+| M2-05 Baseline extraction | [`05-baseline-extraction.md`](05-baseline-extraction.md) | extract | longtimenos | 2026-10-16 | M2-04, D1, D5 | in-progress |
 | M2-06 Resolver v0 (revenue) | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | TBD | 2026-10-16 | D7 | proposed |
 | M2-07 App skeleton and wireframes | [`07-app-skeleton.md`](07-app-skeleton.md) | api/web | TBD | 2026-10-16 | M2-06 (sample output) | proposed |
 | M2-08 Delivery and presentation | [`08-delivery-and-presentation.md`](08-delivery-and-presentation.md) | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07 | proposed |

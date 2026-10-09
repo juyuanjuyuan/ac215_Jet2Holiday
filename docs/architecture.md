@@ -7,7 +7,7 @@ A map of the pipeline and where each piece lives. It indexes contracts; it does 
 flowchart LR
   A["EDGAR filings<br/>src/ingest"] --> B["raw/ (GCS, write-once)"]
   B --> C["processed/ text, sentences, XBRL periods<br/>src/process"]
-  C --> D["FLS span extraction<br/>src/extract (proposed)"]
+  C --> D["FLS span extraction<br/>src/extract (MS2 baselines)"]
   D --> E["Proposition generator, LoRA<br/>src/extract (proposed)"]
   E --> F["Resolver vs XBRL facts<br/>src/resolve (proposed)"]
   F --> G["Label store: resolved claims"]
@@ -35,7 +35,7 @@ Resolved claims flow two ways: into the track records users see, and back into t
 | `raw/` objects and metadata | `src/ingest` | `src/process` | `src/ingest/README.md` |
 | `processed/<run_id>/` tables (`filings`, `sentences`, `fin_periods`, `filing_context`, `dim_company`), manifest | `src/process` | extract, resolve, predict | `src/process/README.md` |
 | `annotations/` exports | annotation task | extract training, evaluation | not yet written (annotator owns it) |
-| Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | example record in the detailed proposal; freeze it as an ADR plus a schema file when extract starts |
+| Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | `src/extract/schema/proposition.schema.json` (v0) and ADR-0004 (proposed 2026-10-09); `src/extract/README.md` |
 | Verdicts (`fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`) and the label store | resolve | predict, track records, API | not yet written (resolve owner) |
 | Prediction output (conformal interval, implied probability, "insufficient support") | predict | API | not yet written (predict owner) |
 
