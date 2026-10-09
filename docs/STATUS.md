@@ -21,11 +21,11 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | selection correction (IPW, bounds) | proposed | TBD | not started | |
 | trading test | proposed | TBD | not started (core in one proposal version, extension goal in the other) | |
 | api / frontend | `src/api/`, frontend (proposed) | TBD | not started | |
-| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not configured; no image built | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework` |
+| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not configured; no image built. Docker Desktop 4.90.0 engine runs on the owner's Mac (verified 2026-10-09), setup guide: `docs/setup.md`; a second machine has not run the check yet | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework`, `docs/worklog/juyuan/1009.md#m2-03-local-docker-environment-setup-documentation-second-docker-host` |
 
 ## Course milestones and plans (as of 2026-10-08)
 
-The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (31 plan files, all `proposed`, none audited yet).
+The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (31 plan files; M2-03 is `in-progress` since 2026-10-09, the other 30 are `proposed`; only M2-03 has been audited, by the owner).
 Rule: roadmap and detailed plans change together (AGENTS.md section 9). Course dates from the course pages: MS2 2026-10-20, MS3 2026-11-12, MS4 2026-12-01, MS5 showcase 2026-12-10 and due 2026-12-11 (10:00 PM ET).
 Decisions the plans wait on, with dates, are in the roadmap's decision register (D1-D17); the first ones are due 2026-10-10 (track, repo layout). Data versioning and the sample strategy are decided in ADR-0002, audit-file sharing in ADR-0001.
 

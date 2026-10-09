@@ -4,14 +4,14 @@ plan_id: M2-02
 milestone: 2
 stage: mlops
 status: proposed
-owner: TBD
+owner: juyuan
 reviewers: []
 internal_due: 2026-10-13
 depends_on: []
 course_reqs: [C2.4]
 proposal_refs: ["detailed proposal: processed layers versioned with DVC", "team proposal MS2: data versioning, tool not named"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M2-02 Data versioning

@@ -1,0 +1,115 @@
+# Setup: a local container environment on a Mac
+
+How to get this repository running on your own machine, what to check, and what to do when it fails.
+Course item: C2.1 (environment that supports containers, setup documentation, screenshot of running instances). Plan: `docs/plans/milestone2/03-environment-and-setup.md`.
+
+**Scope (ADR-0002, D10):** for Milestone 2 the container host is **Docker Desktop on your own Mac**. There is no cloud VM and no cloud spend in MS2.
+A GCP server is planned for later; it needs its own approval and plan, and nothing below depends on it (see section 8 for the one thing to keep in mind).
+
+**What works today (as of 2026-10-09):** the Docker engine, the Python stages without Docker, and bucket access are verified on the owner's Mac (section 7).
+**What does not exist yet:** `make run`, the compose file and every project image. They arrive with M2-01. Section 5 says so again so nobody waits for output that cannot appear.
+
+## 1. What you need
+
+Versions are those verified on the owner's Mac on 2026-10-09 (macOS 26.6.2, Apple Silicon, `arm64`). Newer is normally fine; if something breaks on a different version, say so in your work log entry.
+
+| Tool | Verified version | Needed for | Install |
+|---|---|---|---|
+| Docker Desktop | 4.90.0 (Engine 29.7.2, Compose v5.5.1, buildx v0.36.1) | building and running the containers | https://docs.docker.com/desktop/setup/install/mac-install/ |
+| Rosetta 2 | present (`oahd` running) | Docker Desktop's engine on Apple Silicon, and `linux/amd64` images (section 8) | `sudo softwareupdate --install-rosetta --agree-to-license` (administrator) |
+| `uv` | 0.12.5 (the stage Dockerfiles pin the same version) | Python environments per stage (`uv sync --frozen`, `uv run --project src/<stage> ...`) | https://docs.astral.sh/uv/getting-started/installation/ |
+| `gcloud` | Google Cloud SDK 586.0.0 | access to `gs://claimledger` | https://cloud.google.com/sdk/docs/install |
+| `make` | GNU Make 3.81 (the one macOS ships with the Command Line Tools) | `make run` (from M2-01) | `xcode-select --install` |
+| `git` | 2.50.1 (Apple Git) | clone, branches | with the Command Line Tools |
+
+You do not install Python yourself: `uv` creates each stage's environment from its `pyproject.toml` and `uv.lock` (not verified on a machine that has no Python).
+`gh` (the GitHub CLI) is not installed on the owner's Mac and is not required; open pull requests on github.com.
+
+Docker Desktop's virtual machine gets 8 GB of memory by default (7.75 GiB measured on the owner's Mac). Whether that is enough for the `process` stage in a container is **not measured yet**;
+if a container dies with exit code 137 raise it in Docker Desktop > Settings > Resources.
+
+## 2. Google Cloud access (bucket `gs://claimledger`)
+
+Access is granted **per Google account** by the bucket owner (AGENTS.md section 3). The owner granted read access to the teammates (section 6). Nobody gets a key file; you log in with your own account:
+
+```bash
+gcloud auth login                         # the CLI (gcloud storage ls ...)
+gcloud auth application-default login     # "ADC": what Python code and containers use
+gcloud auth list                           # the account marked * must be the one that was granted access
+gcloud storage ls gs://claimledger/        # expect: annotations/ pilot/ processed/ raw/ runs/
+```
+
+The two logins are separate and expire separately: on the owner's Mac the CLI has said `Reauthentication failed` while ADC still worked, so a Python script can run when `gcloud storage ls` cannot. If you have several Google accounts, check which one is marked `*`; the wrong one gives `403`.
+
+**If you get `403` or `Reauthentication failed` after logging in with the right account: stop and ask the bucket owner.** Do not look for a workaround, do not ask anyone for a key file (AGENTS.md section 3).
+Never copy `~/.config/gcloud`, a key, a token or an `.env` into the repository or into an image; containers get ADC by mounting it read-only at run time.
+
+Reading is enough for everything in MS2. Writes to `gs://claimledger` (publishing a layer) are the owner's decision and are never part of setup or of `make run`.
+
+## 3. Clone and check the Python side
+
+```bash
+git clone https://github.com/juyuanjuyuan/ac215_Jet2Holidy.git
+cd ac215_Jet2Holidy
+uv run --project src/process pytest tests/process -q -rs
+```
+
+Expected on the owner's Mac (2026-10-09, `main` at `58a302c`): `89 passed, 1 xfailed`, no skipped test. The data-level checks in `tests/process/test_run_outputs.py` **skip** on a machine that has no local processed run
+(`ingest_outputs/processed_local/`, gitignored, owner's machine only): a clean clone will show skipped tests, and "skipped" is not "passed" (AGENTS.md section 4); report the skipped count.
+
+## 4. Check that Docker works on your machine
+
+```bash
+docker version            # must print a "Server:" section. Only "Client:" means the engine is not running
+docker compose version    # must print a version (compose v2 or newer)
+docker ps                 # an empty table is fine
+```
+
+This proves the engine is up. It does **not** prove that a project image builds or runs (nothing has been built yet; see section 5).
+
+## 5. Run the pipeline (not available yet)
+
+`make run` and `docker-compose.yml` do not exist yet; they are M2-01.5. The `process` Dockerfile (`src/process/Dockerfile`) is written but has **never been built**, and `ingest` has no Dockerfile.
+Until M2-01 lands, run a stage without Docker from the repository root, for example `uv run --project src/process python -m src.process.run ...` (see `src/process/README.md`); the `process` stage needs the 7.8 GB raw cache that only the owner has locally.
+M2-01 replaces this section with the real command and creates `docs/pipeline.md` with the image tags and the date and commit each image was built.
+
+## 6. Who has access and whose Docker is verified
+
+By GitHub handle; no e-mail addresses in the repository. "Granted" is the owner's statement (the bucket's permissions are not stored in git). "Verified" means the person ran the section 2 and 4 commands and the output is in a work log entry.
+
+| Handle | Bucket read | Docker engine on their machine |
+|---|---|---|
+| `juyuan` (owner) | owner | verified 2026-10-09: Docker Desktop 4.90.0, `Server:` section, engine `linux/arm64`; see `docs/worklog/juyuan/1009.md` |
+| teammates (one teammate's Mac is the planned second Docker host) | granted by the owner (2026-10-08 per the plan; reconfirmed in chat 2026-10-09) | **not verified yet**; each person adds a row (their handle and the date) in a PR after running section 4 |
+
+## 7. What was run on the owner's Mac (2026-10-09)
+
+Read-only checks, nothing pulled or built: `docker version` (Server: Docker Desktop 4.90.0, Engine 29.7.2, `linux/arm64`), `docker compose version` (v5.5.1), `docker ps` (no containers, no images),
+`arch -x86_64 /usr/bin/true` (exit 0, so Rosetta works), `gcloud storage ls gs://claimledger/` (the five prefixes above) and the test command in section 3. The log lines are in `docs/worklog/juyuan/1009.md`.
+Not run: any `docker run` or `docker build` (that needs a base-image download and belongs to M2-01.6).
+
+## 8. Apple Silicon now, probably amd64 later
+
+Every Mac used by the team is Apple Silicon, so images built locally are `linux/arm64`. Most Google Compute Engine machine types are x86-64 (`linux/amd64`; Arm types exist but are not the default).
+An `arm64` image will not start on an `amd64` host. Before anything is deployed, build with `docker buildx build --platform linux/amd64 ...` (slower under emulation) and run it once.
+This is **not tested yet**; M2-01 checks it (assumption 4 of the M2-01 plan) so the first cloud deployment does not find out.
+
+## 9. Troubleshooting
+
+**`docker version` shows only `Client:` / "Cannot connect to the Docker daemon".**
+Look at `~/Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log`. If it says `installing Rosetta ... Failed to install Rosetta`, and `arch -x86_64 /usr/bin/true` prints `Bad CPU type in executable`, Rosetta 2 is missing:
+
+```bash
+sudo softwareupdate --install-rosetta --agree-to-license     # needs an administrator account
+```
+
+Then quit Docker Desktop (menu bar > Quit), make sure no `com.docker.backend` process is left (`pgrep -fl com.docker.backend`; `pkill -f com.docker.backend` if one is), and open Docker Desktop again.
+This was the failure on the owner's Mac on 2026-10-08. On 2026-10-09 the engine runs and Rosetta is present; the exact steps the owner took in between are not recorded, so this procedure is the documented fix, not a measured one.
+
+**`403` / `Reauthentication failed` from gcloud or Python.** Section 2: check the `*` account, log in again, and if it persists stop and ask the bucket owner.
+
+**`make: *** No rule to make target 'run'`.** Expected until M2-01 adds the Makefile (section 5).
+
+**A container is killed with exit code 137.** Out of memory in Docker Desktop's VM (section 1).
+
+**Another problem.** Add what you saw and what fixed it to this section in your PR, so the next person does not repeat it.
