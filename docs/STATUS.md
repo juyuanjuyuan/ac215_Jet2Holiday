@@ -55,6 +55,9 @@ Source: `ingest_outputs/audit/audit_report.md` (2026-09-29) and `ingest_outputs/
 10. **Sentence features are heuristics with no human evaluation.** `pre_tier`, direction, horizon and FLS cues in `processed/` are rule-based; tier 1 contains many non-guidance "estimate/will" sentences. 8-K release text is all `EX-99.*` merged (slides and supplement tables included). Treat them as candidate generators, not labels.
 
 11. **Market and industry data (ADR-0003).**
+   - PR #13 follow-up (2026-10-09, `market-v0.2`): CRSP links preserve disjoint validity intervals; only overlapping/adjacent segments merge.
+     Reviews are matched by CIK, PERMNO and both interval dates. Regenerate any `market-v0.1` link table and review newly split rows before fetching.
+     Raw stock histories still require downstream filtering by accepted intervals. WRDS has not been exercised; blank-row approvals remain a separate known issue.
    - CRSP rows are licensed (Harvard WRDS). Keep them out of git, images, public artifacts and the app; publish derived statistics only.
    - Ken French files are revised in place, so cite the snapshot date.
    - Current SEC SIC maps 49 of 50 companies to an FF12/FF49 industry. YHOO's CIK (now Altaba) has no SIC; use CRSP's historical SIC once fetched. SIC from SEC submissions is the current code, not the 2016 one.

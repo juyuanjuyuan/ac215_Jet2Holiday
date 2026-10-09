@@ -1,4 +1,5 @@
 """Offline tests for src/ingest/ingest_market.py (ADR-0003). No network, no GCS, no WRDS: fakes stand in for all three."""
+import csv
 import datetime as dt
 import decimal
 import io
@@ -170,6 +171,60 @@ def test_select_links_flags_what_needs_review():
     assert len(none) == 1 and none[0]["status"] == "no_link" and none[0]["permno"] == ""
 
 
+def test_select_links_preserves_gaps_and_segment_metadata():
+    links = [link(90319, D(2004, 8, 19), D(2014, 12, 31)),
+             link(90319, D(2020, 1, 1), None, prim="J", gvkey="999999")]
+    secinfo = {90319: [sec(D(2004, 8, 19), None, "GOOGL")]}
+    rows = im.select_links(GOOG, links, secinfo, D(2016, 1, 1))
+    assert [(r["link_start"], r["link_end"], r["gvkey"], r["primary"]) for r in rows] == [
+        ("2004-08-19", "2014-12-31", "160329", "true"),
+        ("2020-01-01", "", "999999", "false"),
+    ]
+    assert rows == im.select_links(GOOG, list(reversed(links)), secinfo, D(2016, 1, 1))
+
+
+@pytest.mark.parametrize("periods,expected", [
+    ([(D(2015, 1, 1), D(2017, 1, 1)), (D(2016, 1, 1), D(2019, 1, 1))], [("2015-01-01", "2019-01-01")]),
+    ([(D(2015, 1, 1), D(2019, 1, 1)), (D(2016, 1, 1), D(2017, 1, 1))], [("2015-01-01", "2019-01-01")]),
+    ([(D(2015, 1, 1), D(2016, 12, 31)), (D(2017, 1, 1), None)], [("2015-01-01", "")]),
+    ([(D(2015, 1, 1), D(2016, 12, 31)), (D(2017, 1, 2), None)], [("2015-01-01", "2016-12-31"), ("2017-01-02", "")]),
+    ([(None, D(2016, 12, 31)), (D(2016, 1, 1), None)], [("", "")]),
+    ([(D(2015, 1, 1), D.max), (D.max, D.max)], [("2015-01-01", "9999-12-31")]),
+])
+def test_select_links_interval_boundaries(periods, expected):
+    links = [link(90319, start, end) for start, end in periods]
+    rows = im.select_links(GOOG, list(reversed(links)), {90319: [sec(None, None, "GOOGL")]}, D(2016, 1, 1))
+    assert [(r["link_start"], r["link_end"]) for r in rows] == expected
+
+
+def interval_rows():
+    base = im._blank_link(GOOG) | {"permno": "90319", "status": "ok"}
+    return [base | {"link_start": "2004-08-19", "link_end": "2016-12-31"},
+            base | {"link_start": "2020-01-01", "link_end": ""}]
+
+
+def test_merge_reviews_keeps_each_interval_review_separately():
+    new = interval_rows()
+    old = [new[0] | {"reviewed": "yes", "review_note": "first interval checked"},
+           new[1] | {"reviewed": "no", "review_note": "later interval excluded"}]
+    merged = im.merge_reviews(new, list(reversed(old)))
+    assert [(r["reviewed"], r["review_note"]) for r in merged] == [
+        ("yes", "first interval checked"), ("no", "later interval excluded")]
+    changed = [new[0] | {"link_end": "2017-01-01"}, new[1]]
+    merged = im.merge_reviews(changed, old)
+    assert [r["reviewed"] for r in merged] == ["", "no"]
+    broad_old = [new[0] | {"link_end": "", "reviewed": "yes", "review_note": "old collapsed interval"}]
+    assert all(r["reviewed"] == "" for r in im.merge_reviews(new, broad_old))
+
+
+def test_links_csv_orders_and_round_trips_disjoint_intervals(tmp_path):
+    rows = interval_rows()
+    assert im.links_csv(rows) == im.links_csv(list(reversed(rows)))
+    path = tmp_path / "links.csv"
+    path.write_bytes(im.links_csv(rows))
+    assert im.read_links(path) == rows
+
+
 def test_merge_reviews_keeps_review_only_for_unchanged_links():
     new = im.select_links(GOOG, [link(90319, D(2004, 8, 19), None)], {90319: [sec(D(2004, 8, 19), None, "GOOGL")]}, D(2016, 1, 1))
     old = [dict(new[0], reviewed="yes", review_note="checked")]
@@ -265,6 +320,8 @@ def test_cmd_crsp_fetch_end_to_end_with_fake_wrds(tmp_path, fake_client, monkeyp
             {"cik10": "0001652044", "ticker_2015": "GOOG", "permno": "90319", "status": "ok", "reviewed": "yes"},
             {"cik10": "0001652044", "ticker_2015": "GOOG", "permno": "14542", "status": "ok", "reviewed": "yes"},
             {"cik10": "0001652044", "ticker_2015": "GOOG", "permno": "99999", "status": "ticker_mismatch", "reviewed": "no"}]
+    rows[1] |= {"link_start": "2004-08-19", "link_end": "2016-12-31"}
+    rows.append(rows[1] | {"link_start": "2020-01-01", "link_end": ""})
     links_path.write_bytes(im.links_csv(rows))
     conn = FakeConn()
     monkeypatch.setattr(im, "wrds_connect", lambda *a: conn)
@@ -284,6 +341,9 @@ def test_cmd_crsp_fetch_end_to_end_with_fake_wrds(tmp_path, fake_client, monkeyp
     assert "99999" not in objs["raw/crsp/0001652044/2026-10-09/daily.csv"].data.decode()  # reviewed=no is not fetched
     assert objs["raw/crsp/0000320193/2026-10-09/delist.csv"].data == b"permno,delactiontype\n"
     assert objs["raw/crsp/_links/2026-10-09/crsp_links.csv"].metadata["source_type"] == "crsp-links"
+    link_export = list(csv.DictReader(io.StringIO(objs["raw/crsp/_links/2026-10-09/crsp_links.csv"].data.decode())))
+    assert [(r["link_start"], r["link_end"]) for r in link_export if r["permno"] == "90319"] == [
+        ("2004-08-19", "2016-12-31"), ("2020-01-01", "")]
     assert all("order by" in s for s in conn.sql if "select *" in s)
 
 

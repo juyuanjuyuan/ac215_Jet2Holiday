@@ -112,6 +112,7 @@ Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ..
 - Metadata on every object: `source_type` (`kenfrench-siccodes`, `kenfrench-factors-daily`, `crsp-daily`, `crsp-secinfo`, `crsp-delist`, `crsp-links`),
   `source_url`, `license`, `sha256`, `retrieved_at`, `fetcher` (`market-v0.1`). Ken French objects add `http_last_modified` and `zip_members`.
   CRSP objects add `cik`, `ticker` (2015 label), `permnos`, `rows`, `date_min`/`date_max`, `crsp_daily_max_date` and `query_sha256`.
+  The interval-gap fix uses fetcher `market-v0.2`; the 6 Ken French objects already stored on 2026-10-09 remain labelled `market-v0.1`.
   `rebuild_manifest.py` requires `cik` on everything except `kenfrench-*` and `crsp-links`.
 - **CRSP is licensed** (Harvard's WRDS subscription): never copy CRSP rows into git, a Docker image, a public artifact, HuggingFace or the app. Publish derived statistics only.
 - WRDS login: username from `--wrds-user` or `$WRDS_USERNAME`; password from `~/.pgpass`, which libpq reads. Create it once with
@@ -122,7 +123,7 @@ Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ..
 1. `crsp-probe --out probe.json`. Check that `crsp.dsf_v2`, `crsp.stksecurityinfohist`, `crsp.stkdelists`, `crsp.ccmxpf_lnkhist` and `comp.company` are readable,
    and how far `daily_date_range` reaches. An annual-only subscription has the tables under `crsp_a_stock`, ending at the last year end.
    Fix `config/market.yaml` if names differ, and record the probe in your work log.
-2. `crsp-link`. Every company gets one row per linked PERMNO, with a status:
+2. `crsp-link`. Every company gets one row per connected validity interval of each linked PERMNO, with a status:
    - `ok`: the CRSP ticker at 2015-12-31 is a 2015 ticker of the company;
    - `ticker_mismatch`, `no_secinfo_at_asof` or `no_link`: needs a look.
 
@@ -132,9 +133,17 @@ Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ..
    - FISV -> FI (moved exchange in 2023);
    - DISH merged into EchoStar (2023-12-31).
 
-   Rerunning `crsp-link` keeps reviews of rows that did not change.
+   Link dates are inclusive. Overlapping or immediately adjacent segments merge; gaps stay separate, even if the PERMNO is the same.
+   For example, 2004-08-19–2016-12-31 and 2020-01-01–present produce two rows, with no valid link for 2017–2019.
+   A blank start is unbounded in the past; a blank end is still open. All historical segments of a PERMNO selected into the claim window are retained.
+
+   Rerunning `crsp-link` keeps reviews only for unchanged rows keyed by `(cik10, permno, link_start, link_end)`.
+   Each interval has its own review. Regenerate a table produced by `market-v0.1` before fetching; an old approval of a collapsed interval is not
+   transferred to newly split intervals. CSV columns and object paths are unchanged.
 3. `crsp-fetch --dry-run`, then `crsp-fetch`. It refuses to run unless every company has at least one `reviewed=yes` row.
    Record the per-company row counts, date ranges and `crsp_daily_max_date` from the report.
+   Repeated PERMNOs are fetched only once per company, while the reviewed intervals remain separate in `crsp_links.csv`.
+   The raw stock files contain the full downloaded history; downstream joins must use the accepted link intervals to filter by date.
 
 **Industry.** The SEC SIC code is in `raw/edgar-index/submissions/` and in `data/universe/universe.csv` (current SIC; YHOO's CIK, now Altaba, has none).
 Mapped with `Siccodes12`/`Siccodes49` on 2026-10-09, it gives 49 of 50 companies an FF industry: FF12 BusEq 17, Shops 7, Hlth 7, Other 7, Telcm 6, NoDur 3, Durbl 1, Money 1.

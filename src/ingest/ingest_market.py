@@ -48,7 +48,7 @@ import yaml
 
 from ingest_edgar import RawStore
 
-FETCHER_VERSION = "market-v0.1"
+FETCHER_VERSION = "market-v0.2"
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 DEFAULT_CONFIG = HERE / "config" / "market.yaml"
@@ -219,33 +219,53 @@ def _at(rows: list[dict], day: dt.date) -> dict | None:
     return None
 
 
+def _merge_link_segments(rows: list[dict], primary_flags: tuple[str, ...]) -> list[dict]:
+    """Union overlapping/adjacent inclusive intervals; keep gaps and per-segment metadata.
+
+    A missing start is unbounded in the past; a missing end is still open.
+    """
+    segments = []
+    ordered = sorted(rows, key=lambda r: (r["linkdt"] is not None, r["linkdt"] or dt.date.min,
+                                          r["linkenddt"] or dt.date.max, str(r["gvkey"]),
+                                          r["lpermco"] or 0, r.get("linkprim") or ""))
+    for r in ordered:
+        start, end = r["linkdt"], r["linkenddt"]
+        if segments and (segments[-1]["end"] is None or start is None
+                         or (start - segments[-1]["end"]).days <= 1):
+            p = segments[-1]
+            p["end"] = None if p["end"] is None or end is None else max(p["end"], end)
+        else:
+            p = {"start": start, "end": end, "gvkeys": set(), "permco": r["lpermco"], "primary": False}
+            segments.append(p)
+        p["gvkeys"].add(str(r["gvkey"]))
+        p["primary"] |= (r.get("linkprim") or "") in primary_flags
+    return segments
+
+
 def select_links(company: dict, link_rows: list[dict], secinfo: dict[int, list[dict]], claim_start: dt.date,
                  primary_flags: tuple[str, ...] = ("P", "C"), asof: dt.date = TICKER_ASOF) -> list[dict]:
     """CIK -> PERMNO rows for one universe company.
 
     link_rows: CCM link rows of this CIK (gvkey, lpermno, lpermco, linkprim, linkdt, linkenddt; linkenddt None = still open).
     secinfo:   permno -> [{start, end, ticker, name, sic}] (CRSP security-info history).
-    Every PERMNO whose link reaches into the claim window is kept (all share classes, e.g. GOOG and GOOGL). status:
+    Every PERMNO whose link reaches into the claim window is kept (all share classes, e.g. GOOG and GOOGL).
+    One row per connected validity interval; overlapping/adjacent segments merge, gaps stay separate. status:
       ok                  the CRSP ticker at 2015-12-31 is one of the company's 2015 tickers
       ticker_mismatch     CRSP has another ticker at 2015-12-31 (review: ticker change, or a wrong link)
       no_secinfo_at_asof  the security did not trade at 2015-12-31 (review: e.g. issued later)
       no_link             nothing links this CIK into the window (review: fall back to a manual PERMNO)
     """
-    # The claim window decides which PERMNOs are kept; link_start/link_end then span all of that PERMNO's link segments.
+    # The claim window selects PERMNOs. Keep their full link history, including earlier segments, without filling gaps.
     keep = {int(r["lpermno"]) for r in link_rows if r["lpermno"] is not None and _overlaps(r["linkdt"], r["linkenddt"], claim_start)}
-    by_permno: dict[int, dict] = {}
-    for r in sorted(link_rows, key=lambda r: (r["lpermno"] or 0, r["linkdt"] or dt.date.min)):
+    by_permno: dict[int, list[dict]] = {}
+    for r in link_rows:
         if r["lpermno"] is None or int(r["lpermno"]) not in keep:
             continue
-        p = by_permno.setdefault(int(r["lpermno"]), {"gvkeys": set(), "permco": r["lpermco"], "starts": [], "ends": [], "primary": False})
-        p["gvkeys"].add(str(r["gvkey"]))
-        p["starts"].append(r["linkdt"])
-        p["ends"].append(r["linkenddt"])
-        p["primary"] |= (r.get("linkprim") or "") in primary_flags
+        by_permno.setdefault(int(r["lpermno"]), []).append(r)
     if not by_permno:
         return [{**_blank_link(company), "status": "no_link"}]
     out = []
-    for permno, p in sorted(by_permno.items()):
+    for permno, segments in sorted(by_permno.items()):
         hit = _at(secinfo.get(permno, []), asof)
         if hit is None:
             status = "no_secinfo_at_asof"
@@ -253,13 +273,12 @@ def select_links(company: dict, link_rows: list[dict], secinfo: dict[int, list[d
             status = "ok"
         else:
             status = "ticker_mismatch"
-        starts = [s for s in p["starts"] if s is not None]
-        out.append({**_blank_link(company), "gvkey": ";".join(sorted(p["gvkeys"])), "permno": str(permno),
-                    "permco": fmt_value(p["permco"]), "primary": "true" if p["primary"] else "false",
-                    "link_start": fmt_value(min(starts)) if starts else "",
-                    "link_end": "" if any(e is None for e in p["ends"]) else fmt_value(max(p["ends"])),
-                    "crsp_ticker_2015_12_31": fmt_value(hit and hit["ticker"]), "crsp_name_2015_12_31": fmt_value(hit and hit["name"]),
-                    "crsp_siccd_2015_12_31": fmt_value(hit and hit["sic"]), "status": status})
+        for p in _merge_link_segments(segments, primary_flags):
+            out.append({**_blank_link(company), "gvkey": ";".join(sorted(p["gvkeys"])), "permno": str(permno),
+                        "permco": fmt_value(p["permco"]), "primary": "true" if p["primary"] else "false",
+                        "link_start": fmt_value(p["start"]), "link_end": fmt_value(p["end"]),
+                        "crsp_ticker_2015_12_31": fmt_value(hit and hit["ticker"]), "crsp_name_2015_12_31": fmt_value(hit and hit["name"]),
+                        "crsp_siccd_2015_12_31": fmt_value(hit and hit["sic"]), "status": status})
     return out
 
 
@@ -269,10 +288,13 @@ def _blank_link(company: dict) -> dict:
 
 def merge_reviews(new_rows: list[dict], old_rows: list[dict]) -> list[dict]:
     """Keep a human's review (reviewed, review_note) when crsp-link is rerun and the row's link is unchanged."""
-    old = {(r["cik10"], r["permno"]): r for r in old_rows}
+    def key(r):
+        return r["cik10"], r["permno"], r.get("link_start", ""), r.get("link_end", "")
+
+    old = {key(r): r for r in old_rows}
     out = []
     for r in new_rows:
-        o = old.get((r["cik10"], r["permno"]))
+        o = old.get(key(r))
         same = o is not None and all(o.get(k, "") == r[k] for k in LINK_COLUMNS if k not in ("reviewed", "review_note"))
         out.append(r | ({"reviewed": o.get("reviewed", ""), "review_note": o.get("review_note", "")} if same else {}))
     return out
@@ -289,7 +311,8 @@ def links_csv(rows: list[dict]) -> bytes:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=LINK_COLUMNS, lineterminator="\n")
     w.writeheader()
-    for r in sorted(rows, key=lambda r: (r["cik10"], int(r["permno"]) if r["permno"] else -1)):
+    for r in sorted(rows, key=lambda r: (r["cik10"], int(r["permno"]) if r["permno"] else -1,
+                                        r.get("link_start", ""), r.get("link_end", "") or "9999-12-31")):
         w.writerow({k: r.get(k, "") for k in LINK_COLUMNS})
     return buf.getvalue().encode("utf-8")
 

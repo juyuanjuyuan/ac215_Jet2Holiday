@@ -47,6 +47,8 @@ So a free source would leave about 20% of the universe without prices, and two c
   If that is wrong, the library's answer overrides this ADR.
 - CIK -> PERMNO links come from the CRSP/Compustat link table, are checked against the 2015 ticker at 2015-12-31, and are written to
   `src/ingest/config/crsp_links.csv` for human review before any price is fetched. PERMNO is an identifier, not price data, so it can be in git.
+  Link validity is recorded per connected interval (inclusive dates): overlapping/adjacent segments merge, disjoint segments remain separate rows.
+  Reviews identify `(cik10, permno, link_start, link_end)`; downstream joins must respect the accepted intervals rather than treating a PERMNO as always linked.
 
 ## Consequences
 - Easier: industry peer groups (M3-05) and the industry covariate (M4-03) can be built now from SIC + FF12/48. The price part of M4-04.2 is unblocked once WRDS
