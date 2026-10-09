@@ -1,6 +1,6 @@
-## Plan
-<!-- Required. Path of the plan file in this PR, e.g. docs/plans/2026-10-03-yourhandle-some-task.md -->
-`docs/plans/`
+## Work log entry
+<!-- Required for code changes. The day file in your own directory and the entry title, e.g. docs/worklog/yourhandle/1009.md "Fix t0 for one CIK". Milestone task ids go in the entry's refs. -->
+`docs/worklog/<handle>/MMDD.md`
 
 Stage: <!-- ingest | process | extract | resolve | predict | selection | eval | api | web | mlops | docs | infra -->
 
@@ -17,7 +17,7 @@ Stage: <!-- ingest | process | extract | resolve | predict | selection | eval | 
 ## Contracts and shared record
 - [ ] No stage contract changed, or the producer README, `docs/architecture.md` and an ADR are updated and the consumer's owner is tagged
 - [ ] `docs/STATUS.md` updated (stage row, data caveats, open decisions, reproducibility gaps)
-- [ ] Plan status is `done` with Outcome and Handoff filled, or this PR is a draft and the Progress log is current
+- [ ] The entry's status is `done` with Outcome and Handoff filled, or this PR is a draft and the entry's Log is current
 - [ ] Roadmap and milestone plans: the task row / plan header / index / roadmap row were updated together (AGENTS.md section 9), or this PR touches none of them
 
 ## Ask-first items touched

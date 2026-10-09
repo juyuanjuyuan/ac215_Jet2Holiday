@@ -40,7 +40,7 @@ For every container, the repo states which data version it reads and writes, the
 | M2-02.4 | Time-boxed spike (max 1 day): `dvc init`, then pointer files for the sample and, read-only, for `gs://claimledger/processed/proc_20261002_r2/manifest.json` via `dvc import-url --no-download` (verify the flag in the installed DVC version). No `dvc push` to the bucket | spike notes in this file's Audit log; `.dvc` files only if it works | none if no push; any push is a bucket write and needs approval | todo |
 | M2-02.5 | Offline test: `data_versions.yaml` parses; every container in `docker-compose.yml` has an entry; every referenced run id has the expected format `proc_YYYYMMDD_rN` | `tests/scripts/` or `tests/common/` | none | todo |
 | M2-02.6 | Table "container -> data version it uses" in `docs/pipeline.md` (this is the course-minimum deliverable) | doc | none | todo |
-| M2-02.7 | ADR for D2 with the rejected options | `docs/decisions/NNNN-data-versioning.md` | none | todo |
+| M2-02.7 | ADR for D2 with the rejected options | `docs/decisions/ADR-NNNN-data-versioning.md` | none | todo |
 
 ## Acceptance
 - `docs/pipeline.md` has the table; each row's version exists (`gcloud storage ls gs://claimledger/processed/<run_id>/manifest.json` for the full profile; the tree hash for the sample).

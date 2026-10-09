@@ -1,13 +1,13 @@
 <!--
 Copy to docs/decisions/ADR-NNNN-<slug>.md (next free number, four digits). Write one when a choice is contested, expensive to
 reverse, changes a stage contract, was changed twice, or was rejected by the team (record rejections too, so nobody re-proposes them).
-Link it from the plan that raised it. Statuses: proposed | accepted | superseded by ADR-NNNN | rejected.
+Link it from the work log entry (or milestone plan) that raised it. Statuses: proposed | accepted | superseded by ADR-NNNN | rejected.
 -->
 # ADR-NNNN: <decision in a few words>
 
 - Status: proposed
 - Date: YYYY-MM-DD
-- Raised by: <handle>, in <plan file>
+- Raised by: <handle>, in <work log entry or milestone plan>
 - Decided by: <who agreed, e.g. team sync date or PR link>
 
 ## Context

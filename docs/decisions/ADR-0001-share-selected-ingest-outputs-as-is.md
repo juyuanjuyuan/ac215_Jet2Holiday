@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-10-08
-- Raised by: juyuan, in `docs/plans/2026-10-03-juyuan-share-ingest-outputs.md` and D9 in `docs/plans/README.md`
+- Raised by: juyuan, in `docs/worklog/juyuan/1003.md#share-selected-ingest_outputs-files-through-git` and D9 in `docs/plans/README.md`
 - Decided by: repository owner, explicit publication instruction on 2026-10-08 (PR #4)
 
 ## Context

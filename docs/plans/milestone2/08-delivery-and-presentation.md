@@ -53,7 +53,7 @@ The `milestone2` branch points at a verified commit, the full hash is on Canvas 
 |---|---|---|
 | 1 | The TF accepts a `milestone2` branch that is a snapshot of `main` | M2-08.1 |
 | 2 | The course accepts our directory layout without the template repo | M2-08.1; if the template appears, map the layout in a PR |
-| 3 | CI `plan-check` does not block the evidence-only PRs | `docs/`-only changes need no plan (`scripts/check_plan.py`) |
+| 3 | CI `worklog-check` does not block the evidence-only PRs | `docs/`-only changes need no work log entry (`scripts/check_worklog.py`) |
 
 ## Decisions for the auditor
 | Decision | Options | Default | Consequence |

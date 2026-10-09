@@ -61,7 +61,7 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 
 ## Risks and fallbacks
 - The cold run finds broken instructions on the last day: schedule it on 11-10, not 11-12.
-- Cost surprise: the cost table is part of the evidence, and the cap is enforced in the task plans.
+- Cost surprise: the cost table is part of the evidence, and the cap is enforced in the work log entries.
 
 ## Audit log
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |

@@ -1,5 +1,5 @@
 # DRAFT, NOT READ BY THE PIPELINE. stage C always uses `revenue_rules.PRODUCTION` (currently the baseline).
-# Purpose: record the revenue-concept selection rules that were simulated in docs/plans/2026-10-08-juyuan-revenue-concept-audit.md so that
+# Purpose: record the revenue-concept selection rules that were simulated in docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2 so that
 # "stage 2" (owner decision, docs/STATUS.md open decision 1) can pick one and wire it in with a one-line change of `revenue_rules.PRODUCTION`.
 # Loaded for comparison only by `revenue_rules.load_candidate_rules()` (tests/process/test_revenue_rules.py checks it matches the simulated rules).
 #

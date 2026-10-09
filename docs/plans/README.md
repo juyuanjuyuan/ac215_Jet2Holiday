@@ -1,22 +1,23 @@
-# docs/plans/ — roadmap, milestone plans, task plans
+# docs/plans/ — roadmap and milestone plans (plans only)
 
 This file is the **overall plan** (the roadmap) for the course milestones MS2-MS5. The detailed plans are the files in `milestone2/` ... `milestone5/`.
+This folder holds plans only: what the team intends to do. What people did is recorded in the work log, `docs/worklog/<handle>/MMDD.md` (one directory per person, one file per day).
 **The roadmap and the detailed plans are one document set: when you change one, you change the other in the same PR** (AGENTS.md section 9, summarized in section 10 below).
 
 Written 2026-10-08 from the four course pages (https://harvard-iacs.github.io/2026-AC215/milestone2/ ... `milestone5/`), `docs/requirements/` and the repo state of that day.
 Everything here is a **proposal for the team to audit**: follow it, modify it, or reject a part of it, and say so in the plan's Audit log.
 
-## 1. Three kinds of plan files
+## 1. Two kinds of plan, and where the record of work lives
 
 | Kind | Where | Written | Purpose | Status words |
 |---|---|---|---|---|
 | Roadmap (this file) | `docs/plans/README.md` | by the team, kept current | milestone order, dates, dependencies, decision register, scope tiers | per-row status below |
 | Milestone plan | `docs/plans/milestoneN/NN-<slug>.md` (+ `README.md` index) | before the milestone starts, then audited | what to build for one workstream, mapped to course requirements and to the architecture; tasks, acceptance, assumptions, decisions | `proposed`, `audited`, `in-progress`, `done`, `dropped` |
-| Task plan | `docs/plans/YYYY-MM-DD-<handle>-<slug>.md` (flat) | before each branch/PR (AGENTS.md section 2) | the execution record of one piece of work; checked by `scripts/check_plan.py` | `draft`, `in-progress`, `done`, `abandoned` |
+| Work log entry (not a plan; it lives in `docs/worklog/`) | `docs/worklog/<handle>/MMDD.md`, one `##` entry per task | before each branch/PR (AGENTS.md section 2) | the execution record of one piece of work; checked by `scripts/check_worklog.py` | `planned`, `in-progress`, `done`, `continued`, `abandoned` |
 
-A milestone plan does **not** replace a task plan. Work flows: roadmap row -> milestone plan task `M3-02.4` -> your task plan (cite the task id in `related:` and `Context read`) -> PR.
-When the PR merges, flip that task's status in the milestone plan and roll the plan's status up (section 10).
-`scripts/check_plan.py` only validates files directly in `docs/plans/`; files in `milestoneN/` are not task plans and are not validated by it.
+A milestone plan does **not** replace a work log entry. Work flows: roadmap row -> milestone plan task `M3-02.4` -> your entry in today's day file (cite the task id in `refs:`) -> PR.
+When the entry reaches `done`, flip that task's status in the milestone plan and roll the plan's status up (section 10).
+`scripts/check_worklog.py` validates the entries in `docs/worklog/` and does not look at `docs/plans/`; the plans are kept consistent by the sync rule (section 10).
 
 ## 2. Calendar (course pages, fetched 2026-10-08)
 
@@ -144,7 +145,7 @@ Every milestone index repeats these with task ids. Course minimum is graded by t
 | Tier-3 gross-margin sentences | 41 in 16 company-years (tiers 2+3: 80 in total) | same |
 | Seed set | 500 candidates in `gs://claimledger/annotations/seed_v0/`, labels empty, drawn only from rule-flagged candidates, equal quota per (form, section, metric, tier) | `src/process/seed.py` |
 | Containers | `src/process/Dockerfile` exists, never built; none for ingest; Docker not installed on the owner's machine | `src/process/README.md` |
-| CI | `plan-check` only | `.github/workflows/` |
+| CI | `worklog-check` only (the former `plan-check`) | `.github/workflows/` |
 | Data versioning | run ids + manifests; DVC not configured | `docs/STATUS.md` |
 | Code for extract / resolve / predict / api / frontend | none | `src/` |
 | Teammate access to the bucket | per Google account, granted by the bucket owner | `AGENTS.md` section 3 |
@@ -154,7 +155,7 @@ Reading of the numbers: the held-out period (claims from 2025) has on the order 
 ## 7. Decision register
 
 These are "ask first" items (AGENTS.md section 6) or choices where the two proposals disagree (`docs/requirements/README.md`). The **default** is what the plans assume if nobody objects by the date; it is a suggestion, not a decision.
-Record every decided item as an ADR in `docs/decisions/` (copy `TEMPLATE.md`) and put the ADR number in the "Decided" column in the same PR.
+Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/TEMPLATE.md`) and put the ADR number in the "Decided" column in the same PR.
 
 | ID | Question | Options | Suggested default | Decide by | Blocks | Decided |
 |---|---|---|---|---|---|---|
@@ -167,7 +168,7 @@ Record every decided item as an ADR in `docs/decisions/` (copy `TEMPLATE.md`) an
 | D7 | Revenue-concept rule (`docs/STATUS.md` open decision 1) | keep literal rule; CHTR-only override; priority-guard | owner decides; until then the literal rule (suspect rows -> `indeterminate`) | 2026-10-27 | M3-01, any new `processed/` run id | |
 | D8 | Base models and grid size | which 2 open 7-8B models; MS3 smoke runs vs MS4 full 36-run grid | choose in M3-02.1 on licence, vLLM support, Vertex availability; MS3 = smoke + 2-4 runs, MS4 = full grid | 2026-10-27 | M3-02, M4-01 | |
 | D9 | Share the six `AUDIT_FILES` (privacy of the SEC User-Agent contact) | share after redaction; keep local | owner approved sharing the selected 58-file whitelist as-is in this private repository; future scripts must read the contact from the environment | 2026-10-08 | M2-01 (sample run and CI), M2-03 | ADR-0001 |
-| D10 | Cloud budget and approvals | GCE VM (MS2), Vertex jobs (MS3-4), Cloud Run (MS3), GKE and public hosting (MS5) | one approval per line item, written in the task plan | VM 2026-10-12; Vertex 2026-10-27; GKE 2026-11-17 | M2-03, M3-02, M3-03, M5-01 | |
+| D10 | Cloud budget and approvals | GCE VM (MS2), Vertex jobs (MS3-4), Cloud Run (MS3), GKE and public hosting (MS5) | one approval per line item, written in the work log entry | VM 2026-10-12; Vertex 2026-10-27; GKE 2026-11-17 | M2-03, M3-02, M3-03, M5-01 | |
 | D11 | Serving stack and auth | Cloud Run (MS3) then GKE (MS5), vs GKE only; public vs IAM-protected API | Cloud Run then GKE (the course sequence); public read-only API; confirm with the TF | 2026-10-27 | M3-05, M5-01 | |
 | D12 | Trading-strategy test | core (detailed proposal) vs extension goal (team proposal); needs prices and Fama-French factors = a new data source | go/no-go on 2026-11-17 after M4-02 is frozen; default no-go if M4-01/02 are late | 2026-11-17 | M4-04 | |
 | D13 | How claims whose outcomes arrive after the M4-02 cut-off (mostly Q3-2026 targets guided in 2026) are reported | added to the held-out test vs a separate "prospective" set next to the 2025+ held-out test | separate prospective set (defined once in M5-04.7); never mixed into the M4-02 held-out score | 2026-11-17 | M4-02, M5-05 | |
@@ -193,7 +194,7 @@ Record every decided item as an ADR in `docs/decisions/` (copy `TEMPLATE.md`) an
 All of `AGENTS.md` section 5 (invariants) and section 6 (ask first) apply. The ones the plans hit most often:
 - Held-out test (claims issued from 2025-01-01): used once per frozen candidate, only in M4-02 and M5-05. Development uses time-ordered folds. Purge development claims whose outcome was reported on or after the first test issue date.
 - `t0` is the EDGAR acceptance time; features use `xbrl.as_of`. Never `*_latest`.
-- GCS: `raw/` and `annotations/` create-only; `processed/<run_id>/` only by code, new run id per publish. Every bucket write, cloud job and bulk LLM call is a **[SIDE EFFECT]** with a named approval in the task plan.
+- GCS: `raw/` and `annotations/` create-only; `processed/<run_id>/` only by code, new run id per publish. Every bucket write, cloud job and bulk LLM call is a **[SIDE EFFECT]** with a named approval in the work log entry.
 - Skipped tests are not passes; "Dockerfile written" is not "image built" (`skills/5-verify.md`, `skills/4-service-and-deploy.md` section 4.4).
 - Product wording: never a single company trust score; company x metric family x horizon next to the peer base rate, with sample size and uncertainty; not investment advice; a miss is not bad faith.
 
@@ -203,7 +204,7 @@ A change to the roadmap and a change to a detailed plan are one change.
 1. **Detailed -> roadmap.** If you change a plan's `status`, `owner`, `internal_due`, `depends_on`, `course_reqs`, its title, or add/remove/rename a plan file, update its row in section 3 above and in `milestoneN/README.md` in the same PR.
 2. **Roadmap -> detailed.** If you change a date, a scope tier, a dependency, or a decision (section 7), open every plan listed in the Blocks column or the affected row and update it (and its Audit log) in the same PR.
 3. **Rollup.** A plan is `done` only when all its tasks are `done` or `cut` (with a reason). Milestone index and roadmap rows show the plan's status, never their own.
-4. **Task plans.** When a task plan (flat file) closes, set the milestone task row to `done` and link the task plan and PR.
+4. **Work log entries.** When an entry that cites a milestone task reaches `done`, set the task row to `done` and link the entry (`docs/worklog/<handle>/MMDD.md`) and the PR.
 5. **Shared record.** Anything that changes a stage's state also updates `docs/STATUS.md` (existing rule); a decided D-item gets an ADR and its number in section 7.
 6. **Add a row to the "Change log" below for every roadmap-level change.**
 
@@ -249,7 +250,7 @@ Side-effect marks: **[SIDE EFFECT]** (bucket write, cloud job, spend, bulk API c
 2. For each row in `Decisions for the auditor` choose **follow** (default), **modify** (edit the plan, say why), or **reject** (mark the task `cut` or the plan `dropped` with a reason).
 3. Put your handle in `reviewers`, set `status: audited` (and `owner` if you take it), add an Audit log row.
 4. Apply the sync rule (section 10): roadmap row, milestone index, any affected plan, and the decision register / ADR.
-5. Open a docs-only PR. Plan maintenance needs no separate task plan (AGENTS.md section 9); doing the work does.
+5. Open a docs-only PR. Plan maintenance needs no work log entry (AGENTS.md section 9); doing the work does.
 
 ## 13. Change log
 
@@ -257,3 +258,4 @@ Side-effect marks: **[SIDE EFFECT]** (bucket write, cloud job, spend, bulk API c
 |---|---|---|
 | 2026-10-08 | Roadmap and 31 milestone plans created (all `proposed`); sync rule added to AGENTS.md | juyuan (claude-code) |
 | 2026-10-08 | D9 decided: share the selected ingest-output whitelist as-is in the private repository; ADR-0001 | juyuan (owner) |
+| 2026-10-08 | Record of finished work moved out of `docs/plans/` into `docs/worklog/<handle>/MMDD.md` (one file per person per day); flat task plans migrated; `check_plan.py` and `plan-check` renamed to `check_worklog.py` and `worklog-check`; this file now holds plans only | juyuan (claude-code) |

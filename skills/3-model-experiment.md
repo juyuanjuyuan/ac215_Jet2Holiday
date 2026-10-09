@@ -8,7 +8,7 @@ description: Rules for extractor fine-tuning, outcome predictor, conformal calib
 Applies to span extraction, proposition generation (LoRA), the outcome predictor, conformal layers, IPW / bounds, and the backtest.
 The point of this project is that each stage can be shown wrong, so the protocol matters more than the score.
 
-## 3.1 State the experiment in the plan
+## 3.1 State the experiment in your work log entry
 
 Hypothesis, the metric that decides it, the baselines it must beat, the data version (processed run id) and the split.
 If you are choosing between tools the proposals disagree on (experiment tracker, serving stack, base model), that is an ADR, not a default.
