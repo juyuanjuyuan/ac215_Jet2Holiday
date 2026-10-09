@@ -1,81 +1,83 @@
 ---
-title: LoRA proposition generator - data, tracked Vertex runs, comparison with the MS2 baselines
+title: LLM few-shot batch extraction and quality control
 plan_id: M3-02
 milestone: 3
 stage: extract
 status: proposed
 owner: TBD
 reviewers: []
-internal_due: 2026-11-06
-depends_on: [M2-04, M2-05, M3-03]
-course_reqs: [C3.1, C3.2, C3.3]
+internal_due: 2026-11-02
+depends_on: [M2-04, M2-05]
+course_reqs: []
 proposal_refs: ["team proposal MS3: fine-tune the extractor (LoRA) and compare it with zero-shot", "detailed proposal: trainable component 2, 36-run grid (full grid is M4-01)"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
-# M3-02 Extractor LoRA
+# M3-02 LLM few-shot batch extraction and quality control
 
-> Part of Milestone 3 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+> Part of this milestone ([index](README.md), [roadmap](../README.md)). Synchronize headers, index and roadmap in the same PR (AGENTS.md section 9). Scope decision: [ADR-0005](../../decisions/ADR-0005-single-outcome-task.md).
+> The existing filename is retained so earlier work-log links remain valid; this plan no longer schedules extractor training.
 
 ## Goal
-A LoRA-tuned open 7-8B instruction model produces schema-valid proposition records from candidate sentences. A first set of tracked runs (smoke run plus 2-4 runs) is compared with the MS2 baselines on a frozen extraction test set, with every run reported. The best-supported adapter is exported and used for batch extraction over the in-scope candidates.
+
+A fixed LLM, prompt, few-shot example set and schema generate traceable propositions for resolver and predictor inputs. This is preprocessing and batch inference; no extractor training, distillation dataset or adapter exists in the current scope.
 
 ## Requirement trace
-- C3.1 (W&B), C3.2 (serverless training on Vertex AI, at least one logged, reproducible run), C3.3 (multi-GPU if applicable). The course minimum for C3.1 and C3.2 is met by the predictor run in M3-03.4 and M3-03.5; this plan's LoRA runs also satisfy them.
-- Scope: **team extension** (team proposal MS3: fine-tune the extractor with LoRA and compare it with zero-shot).
-- Project: the "complex model" component of the proposals; baselines required by `skills/3-model-experiment.md` 3.3; GPU time is a side effect (3.5: estimate 50-70 A100-hours for the whole 36-run grid, approval before anything beyond a smoke test).
 
-## Current state (as of 2026-10-08)
-- No training code, no GPU quota recorded (the request is M3-03.9, to be filed on 2026-10-21), no tracker project, no base model chosen (the team proposal's model name is a placeholder token, see `docs/requirements/README.md`).
-- Candidates: 145,546 candidate-FLS sentences; with `in_scope_metric` revenue or gross margin: 11,130. Recall of those rules for FLS is not measured; assumption 3 has a cheap check.
-- Gold labels and baselines come from M2-04 / M2-05 (this plan assumes they exist; if not, the gold set is the first thing to finish).
+- Supports reliable data preparation for the single outcome prediction task (ADR-0005). C3.1/C3.2 training evidence is provided by M3-03 and M3-04; C3.3 applicability is documented in M3-03.9.
+- Preserve M2-05 schema and B0/B1 checks from PR #14. Extraction examples/audits and XBRL outcome labels have different roles.
+
+## Current state (as of 2026-10-09)
+
+- 145,546 rule-flagged candidates, 11,130 with revenue/gross-margin in_scope_metric in the current processed run. Counts are sentences, not claims; scope and coverage must be checked.
+- M2-05 supplies prompt prototypes and an independent audit. D5 supplies model/provider and separate batch-inference cap; D17 supplies the publication prefix.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-02.1 | Choose two base models (D8): 7-8B open instruction models checked for licence, tokenizer, JSON-schema constrained decoding support, vLLM support, Vertex availability and memory fit (QLoRA or bf16 on the quota's GPU). Write the checklist and the choice as an ADR with rejected models | `docs/decisions/ADR-NNNN-base-models.md` | none | todo |
-| M3-02.2 | Extraction test set, frozen **first**: about 150 gold sentences (grouped by accession, stratified by form); hash recorded in `data_versions.yaml`; never used for tuning. Note: this is the *extraction* test set, not the outcome held-out set | `extract_test_v1.jsonl` + hash | none | todo |
-| M3-02.3 | Training data: remaining gold (train fold) plus distilled examples from a frontier model on candidate sentences with `t0 < 2025-01-01` only; keep an example only if schema-valid and resolvable (dry run through resolver v1), de-duplicate, drop anything in the test set; record counts and cost. Cap and provider per D5 | `train_v1.jsonl` + `train_v1.stats.json` | **[SIDE EFFECT]** paid API calls; approval D5 | todo |
-| M3-02.4 | Training script (Hugging Face transformers + peft, fixed seeds, config file), logs config, seed, data versions, commit, metrics and the adapter artifact to W&B; local smoke test on 50 examples first | `src/extract/train/` + Dockerfile + `pyproject.toml` + `uv.lock` + tests | none | todo |
-| M3-02.5 | Vertex AI custom jobs: one smoke job (under 15 minutes), then 2-4 runs: 2 base models x (with / without distilled data), rank 16, seed 0. Adapters to the models prefix (D17). Record job ids, GPU type, duration, estimated cost | runs in W&B; Vertex job ids in the log | **[SIDE EFFECT]** GPU spend; approval D10 with a stated cap | todo |
-| M3-02.6 | Batch inference with schema-constrained decoding (vLLM or the library chosen in the ADR) over the in-scope candidates (11,130 sentences, plus gold); results cached per accession; throughput and cost recorded | `extractions/<run_id>/propositions.jsonl` (prefix per D17) | GPU spend (small) | todo |
-| M3-02.7 | Evaluation on the extraction test set against B0, B1, B1+rules, B2 and the adapted baseline from M2-05: tasks T1-T3 as in the M2-05 protocol plus T4-T6 (horizon kind, tier, proposition field accuracy), which M2-05 did not measure, so the baselines are scored on them here for the first time; schema validity, metric-concept accuracy, by source type (8-K vs 10-K/10-Q); 95% intervals; **all** runs listed, including the failed ones; the hypothesis and the deciding metric written before the runs | `docs/experiments/ms3-extractor.md` | none | todo |
-| M3-02.8 | C3.3: state whether multi-GPU is applicable. Expected answer: not needed (7-8B LoRA fits one GPU); write why. Stretch: a 2-GPU data-parallel run if quota allows, documented as a demonstration | paragraph in README / log | GPU spend if demonstrated | todo |
-| M3-02.9 | Write-up: which M2-05.8 failure classes the LoRA model fixed, which remain, what the full grid in M4-01 should vary | section in the log | none | todo |
+| M3-02.1 | Freeze extraction configuration: provider, immutable model version where available, release date, prompt, few-shot ids/hashes, schema, decoding settings and contemporaneous fiscal context builder. Document provider terms; no 7-8B model training selection | `src/extract/config/` + config manifest | none | todo |
+| M3-02.2 | Independent extraction quality set, accession-disjoint from examples and prompt-development rows; hash it before comparing changes. Pre-2025 data for development; outcome-heldout data untouched until M4-02 | extraction audit manifest | people-hours | todo |
+| M3-02.3 | Former frontier-model training-label distillation canceled by ADR-0005. LLM outputs are preprocessing records, not an extractor training set | historical task id retained | none | cut |
+| M3-02.4 | Batch inference runner: structured output validation, bounded retries, idempotency and cache key containing source/input, prompt/example, model and schema hashes; record raw response, usage and errors. Cache ambiguous failures too; do not silently discard | `src/extract/run.py` + offline tests | none during implementation | todo |
+| M3-02.5 | Former GPU LoRA training jobs canceled by ADR-0005 | historical task id retained | none | cut |
+| M3-02.6 | Run capped batch extraction over the agreed candidates (initially the 11,130 in-scope sentences); preserve accession/source offsets and create-only run ids. Validate mapping to fiscal periods, units and comparison bases; unresolved fields feed review/indeterminate handling | `extractions/<run_id>/propositions.jsonl`, errors, manifest | **[SIDE EFFECT]** API spend D5 and bucket write D17; approvals required | todo |
+| M3-02.7 | Compare frozen few-shot preprocessing with zero-shot and B0/B1 on the independent audit: forward-looking status and hard fields, validity, review rate, by source type, intervals, cost and latency. Keep all prompt variants tested | `docs/experiments/ms3-extraction.md` | capped API calls if not cached | todo |
+| M3-02.8 | Former multi-GPU extraction demonstration canceled; C3.3 applicability belongs to outcome training in M3-03.9 | historical task id retained | none | cut |
+| M3-02.9 | Handoff: errors remaining, prompt/config selected, cache and manifest locations, integration with resolver audit. Freeze development choices before final outcome evaluation | README + run record | none | todo |
 
 ## Acceptance
-- Hypothesis (fill in before running): "LoRA improves the hard fields (target period, comparison base, magnitude, basis) over zero-shot with the same schema." Deciding metric: macro field accuracy on the extraction test set with 95% intervals (T6). A result inside the intervals of B2 is reported as "no demonstrated difference".
-- Every run has a W&B page with config, seed, data versions, commit, metrics and artifact; a second person reproduces one run's metric within the tolerance written in the log.
-- Test set untouched by training and tuning: assert in code that no test `sent_id` is in the training file.
-- `uv run --project src/extract pytest tests/extract -q` passes; skipped count quoted.
-- Cost table: each job, GPU hours, estimated cost, cumulative vs the approved cap.
+
+- Every published proposition is tied to source text and extraction configuration; invalid/ambiguous rows have explicit reasons.
+- No audit example is in the few-shot prompt. No later reported outcome is passed to extraction or used to choose held-out prompts.
+- Offline tests exercise schema, cache identity, retry/error handling; counts/skips recorded. Batch calls and publication happen only under stated caps.
+- Extraction improvement is measured as preprocessing quality, not claimed as a trained-model contribution.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
-| 1 | GPU quota is available in time | M3-03.9 answer; otherwise fall back (see Risks) |
-| 2 | About 400 gold sentences plus a few thousand distilled examples are enough to see a difference | smoke run learning curves; report if not |
-| 3 | The in-scope candidates are the right extraction scope | recall is not measured; read 50 random non-candidate sentences from `sentences.parquet` and count the forward-looking ones; if more than a few, widen to all 145,546 candidates and cost it |
-| 4 | Constrained decoding is available for the chosen model/library | ADR checklist item, tested on 20 sentences |
-| 5 | Distilled labels are consistent with the guideline | audit 50 distilled examples by hand; report the error rate before training on them |
+| 1 | Candidate scope captures the guidance needed for labels | inspect random non-candidate sentences; report sampling limitations and cost of expansion |
+| 2 | Prompt/context reliably maps target fiscal periods | hard-field audit and resolver review sample |
+| 3 | Provider quota and price fit D5 | measured tokens/cost from pilot; stop at cap |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| D8 models and grid size | which two models; MS3 runs 2-4 vs more | two models, 2-4 runs, full grid in MS4 | the full 36-run grid is the largest GPU spend of the project |
-| D5 distillation | provider, cap, number of examples | cap set by the budget owner; start with 2,000 examples | no bulk calls before the cap is written in the work log entry |
-| Training period | `t0 < 2025-01-01`; all periods | `t0 < 2025-01-01` | removes any question about 2025+ text in training; the cost is a smaller training set |
-| Tracker | W&B (D4) | W&B | decided in M3-03 |
+| D5 inference | provider/model, batching, cost cap | reuse validated MS2 configuration, separately cap full batch | no distillation or weight-training spend |
+| D17 outputs | separate extractions prefix; derived prefix | decision in ADR before publication | schema contract unchanged |
+| D8 historical extractor training grid | proceed; retired | retired by ADR-0005 | no training prerequisite for extraction |
 
 ## Risks and fallbacks
-- No GPU in time: train a smaller model (for example 1-3B) on the available GPU, or run the smoke job only and document; never block M3-03/M3-05 on this plan (their jobs use the CPU predictor).
-- LoRA does not beat zero-shot: that is a result. Report it, keep the baselines in the product path, and use M4-01 to vary rank, data and base model.
-- Pretrained models may have seen filings: the extraction task uses no outcomes, but the outcome predictor must never use an LLM's pretrained knowledge of results; evaluate any LLM-based outcome feature only on claims resolved after the model's release (AGENTS.md section 5).
-- Spend overrun: stop at the cap; the log records the stop.
+
+- Provider drift: version every response/config, compare on development audit and publish a new run; keep earlier cache intact.
+- Invalid inputs produce incorrect XBRL labels. Use review/indeterminate reasons and retain coverage counts.
+- The first development label store can use resolver v0 and MS2 validated extractions; it need not wait for the full batch.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

@@ -1,6 +1,8 @@
 # docs/requirements/
 
-The project proposals. They are the source of truth for scope; `AGENTS.md` section 5 distils what both versions agree on.
+The original project proposals are preserved as historical submissions. The owner-reported team scope update on 2026-10-09 is accepted in [ADR-0005](../decisions/ADR-0005-single-outcome-task.md) and implemented in `docs/plans/`: learn only outcome prediction, use LLM few-shot extraction as preprocessing, and start with an ordinary LLM outcome baseline on structured claims. This update supersedes the proposals' extractor-training/distillation/grid obligations.
+
+For other scope questions the proposals remain the source of truth; `AGENTS.md` section 5 distils what both versions agree on.
 
 | File | What it is |
 |---|---|
@@ -19,10 +21,12 @@ No ranking between the versions has been decided. Until it is, follow what both 
 | Data versioning | "data versioning" in MS2, tool not named | DVC |
 | Training platform and tracking | Vertex AI pipelines, tracked in Weights & Biases (MS3) | Tracker not named; reuse an existing scheduler and logging conventions; every run logs config, seed, data version, metrics |
 | Serving | Cloud Run (MS3), GKE (MS5) | GKE |
-| Batch LLM inference | "high-throughput inference server" on GPUs | vLLM named |
+| Batch LLM inference | historical GPU server wording | vLLM named |
 | Trading-strategy test | Objective 6, and also listed under Extension Goals | Core, MS4 (event study plus long-short portfolio) |
 | Metric families | Revenue first; "remaining metrics" at MS3 | Revenue growth first, gross margin second (only if enough guidance is GAAP), capex as the fallback |
 | Milestone contents | Per-milestone table in the file | Different allocation (for example selection correction and the full grid at MS4) |
+
+Extraction now uses fixed pretrained LLM inference (ADR-0005); D5 selects provider/model and caps without assuming local GPU hosting.
 
 ## Other things to know
 

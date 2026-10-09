@@ -19,13 +19,16 @@ updated: 2026-10-09
 > Part of Milestone 2 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
 For every container, the repo states which data version it reads and writes, and the container logs it in one line at start-up. The mechanism is the lightest one that is truthful: identifiers and manifest hashes in `data_versions.yaml` (decision D2 = option a, ADR-0002).
 
 ## Requirement trace
+
 - C2.4: "basic data/version tracking: dataset snapshot IDs, file versions, or a lightweight tool such as DVC. At minimum, document which data version each container uses."
 - Project: detailed proposal "processed layers are versioned with DVC"; AGENTS.md section 5 "every run logs config, seed, data version (processed run id), code commit and metrics". `docs/requirements/README.md` lists data versioning as a proposal disagreement; ADR-0002 records the choice and the rejected options.
 
 ## Current state (as of 2026-10-08)
+
 - Versions already exist as identifiers, just not as one record: `raw/` is write-once with per-object `sha256` metadata and `runs/` reports; `processed/<run_id>/manifest.json` holds `run_id`, `code.git_commit`, per-table `sha256`, `text.tree_sha256_of_path_and_file_sha256`, `inputs.by_source_type` and `universe`; `annotations/seed_v0/` holds the candidates.
 - Current processed run: `proc_20261002_r2` (current); `r1` superseded.
 - DVC is not configured (`docs/STATUS.md`). `src/ingest/README.md` mentions "Parquet + DVC" as the intended stand-in for a database, so the intent exists but nothing was built.
@@ -34,17 +37,19 @@ For every container, the repo states which data version it reads and writes, and
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M2-02.1 | Define "data version" per layer: `raw` = fetcher version + object count + manifest hash (from `rebuild_manifest.py`); `processed` = run id + manifest sha256; `annotations` = export id (UTC stamp) + file sha256; `sample` = tree hash of `data/sample/`; later `model` = base model id + adapter hash + training data versions | `docs/data-versioning.md` | none | todo |
+| M2-02.1 | Define "data version" per layer: `raw` = fetcher version + object count + manifest hash (from `rebuild_manifest.py`); `processed` = run id + manifest sha256; `annotations` = export id (UTC stamp) + file sha256; `sample` = tree hash of `data/sample/`; later `extraction` = provider/model + prompt/example/schema/input hashes; `model` = outcome predictor artifact hash + target/features + training/calibration data versions; `outcome_llm_baseline` = model/release date + prompt/input hashes | `docs/data-versioning.md` | none | todo |
 | M2-02.2 | `data_versions.yaml` at the repo root: the current version of every layer and, per container, what it reads and writes. Each container logs one line `DATA_VERSION ...` at start (a `print` of the values it was given; no validation). The API's `data_version` field is part of M2-07.2 | `data_versions.yaml`; one log line per container | none | todo |
 | M2-02.6 | Table "container -> data version it uses" in `docs/pipeline.md` (this is the course-minimum deliverable) | doc | none | todo |
 | M2-02.7 | ADR for D2 with the rejected options | `docs/decisions/ADR-0002-ms2-versioning-sample-environment.md` | none | done: [ADR-0002](../../decisions/ADR-0002-ms2-versioning-sample-environment.md) |
 
 ## Acceptance
+
 - `docs/pipeline.md` has the table; each row's version exists (`gcloud storage ls gs://claimledger/processed/<run_id>/manifest.json` for the full profile; the tree hash for the sample).
 - `make run` logs one `DATA_VERSION` line per container; the API returns `data_version` (M2-07.2).
 - ADR written (ADR-0002) and its number is in the roadmap's D2 row.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | `manifest.json` has the fields listed above | `python3 -c "import json;print(list(json.load(open('ingest_outputs/processed_local/proc_20261002_r2/manifest.json'))))"` (verified 2026-10-08: `code, tables, text, inputs, universe, run_id, ...`) |
@@ -52,15 +57,19 @@ For every container, the repo states which data version it reads and writes, and
 | 3 | Teammates have bucket read access | the owner granted it to the teammates on 2026-10-08 (recorded in `docs/setup.md` by M2-03.2) |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | D2 mechanism | (a) ids + manifests + `data_versions.yaml`; (b) (a) + DVC pointer files; (c) full DVC with a remote | (a) (ADR-0002) | (b) and (c) are rejected; (c) would put DVC remote writes in the shared bucket |
 | Commit `data_versions.yaml` churn | edit by hand; generate from manifests | hand-edited, one PR per version bump | generation adds code; revisit in MS5 (M5-03) when retraining changes versions automatically |
 
 ## Risks and fallbacks
+
 - Versions are recorded, not enforced by code.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

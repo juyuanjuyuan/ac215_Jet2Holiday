@@ -16,19 +16,19 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | raw audit | `ingest_outputs/audit/` (selected reports, scripts and 6 inputs proposed in PR #4 under ADR-0001; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/worklog/juyuan/0929.md#independent-audit-of-gsclaimledgerraw` |
 | process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. Code/tests merged to `main` in PR #2. 2026-10-08 revenue-concept audit is in PR #3; production selection remains unchanged | `docs/worklog/juyuan/1002.md#build-and-publish-processed-run-proc_20261002_r2`, `docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2` |
 | seed annotation | `gs://claimledger/annotations/seed_v0/` | TBD | 500 candidate sentences published, labels empty, nobody has labelled | |
-| extract (span tagger, LoRA proposition generator) | `src/extract/` (proposed) | TBD | not started | |
+| extract (LLM few-shot preprocessing) | `src/extract/` (PR #14 pending) | longtimenos (PR #14) | 2026-10-09 scope ADR-0005: no extractor training. B0/B1, schema v0 and tests proposed in PR #14; few-shot batch inference not implemented | `docs/worklog/juyuanjuyuan/1009.md`, PR #14 |
 | resolve (XBRL verdicts, tiers) | `src/resolve/` (proposed) | TBD | not started | |
-| predict (quantile model + conformal) | `src/predict/` (proposed) | TBD | not started | |
+| predict (only learned task; numerical outcome + uncertainty) | `src/predict/` (proposed) | TBD | 2026-10-09 plan: ordinary LLM on structured claims as MS2 baseline (M2-09); trained outcome predictor in MS3. Labels are later first-reported XBRL actuals. No runs implemented by this docs change | `docs/worklog/juyuanjuyuan/1009.md`, ADR-0005 |
 | selection correction (IPW, bounds) | proposed | TBD | not started | |
 | trading test | proposed | TBD | not started (core in one proposal version, extension goal in the other) | |
 | api / frontend | `src/api/`, frontend (proposed) | TBD | not started | |
 | MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not configured; no image built. Docker Desktop 4.90.0 engine runs on the owner's Mac (verified 2026-10-09), setup guide: `docs/setup.md`; second Docker host (`longtimenos`, Docker Desktop 4.91.0) verified 2026-10-09 | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework`, `docs/worklog/juyuan/1009.md#m2-03-local-docker-environment-setup-documentation-second-docker-host`, `docs/worklog/longtimenos/1009.md#m2-033-verify-docker-and-bucket-access-on-the-second-host-brian-fans-mac` |
 
-## Course milestones and plans (as of 2026-10-08)
+## Course milestones and plans (scope updated 2026-10-09)
 
-The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (31 plan files; M2-03 is `in-progress` since 2026-10-09, the other 30 are `proposed`; only M2-03 has been audited, by the owner).
+The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (32 plan files including M2-09; M2-03 is `in-progress` since 2026-10-09, the other 31 are `proposed` on main (PR #14 carries M2-05 progress to reconcile); only M2-03 has been audited, by the owner).
 Rule: roadmap and detailed plans change together (AGENTS.md section 9). Course dates from the course pages: MS2 2026-10-20, MS3 2026-11-12, MS4 2026-12-01, MS5 showcase 2026-12-10 and due 2026-12-11 (10:00 PM ET).
-Decisions the plans wait on, with dates, are in the roadmap's decision register (D1-D17); the first ones are due 2026-10-10 (track, repo layout). Data versioning and the sample strategy are decided in ADR-0002, audit-file sharing in ADR-0001.
+Decisions the plans wait on, with dates, are in the roadmap's decision register (D1-D17); the first ones are due 2026-10-10 (track, repo layout). Data versioning and the sample strategy are decided in ADR-0002, audit-file sharing in ADR-0001. ADR-0005 records the owner-reported team decision to learn only outcome prediction. D8 extractor training/grid is retired; D5 covers separate inference caps. D1 still needs a TF answer on whether prompt adaptation satisfies the MS2 baseline requirement; do not claim it is already approved.
 
 ## Data layers in `gs://claimledger/`
 
@@ -63,12 +63,13 @@ Source: `ingest_outputs/audit/audit_report.md` (2026-09-29) and `ingest_outputs/
    - Current SEC SIC maps 49 of 50 companies to an FF12/FF49 industry. YHOO's CIK (now Altaba) has no SIC; use CRSP's historical SIC once fetched. SIC from SEC submissions is the current code, not the 2016 one.
    - No price source exists yet: the free Yahoo API misses 9 delisted companies and returns the wrong security for FOXA and PCLN (probe 2026-10-09).
 
-## Work pending review (as of 2026-10-08)
+## Work pending review (scope coordination updated 2026-10-09)
 
 PR #2 (`juyuan/infra-publish-unpushed-work`) merged into `main` in `86f79b7`; PR #3 (`juyuan/process-publish-revenue-audit`) merged into `main` in `728c856`. The revenue-concept audit keeps the production rule and published `proc_20261002_r2` unchanged. The selected report bundle is proposed for sharing in PR #4 after the owner approved inclusion of the SEC User-Agent contact in this private repository.
 
 | Item | State | Why it matters | Record |
 |---|---|---|---|
+| Extraction baseline PR #14 | open draft, main-based; owner longtimenos | preserve B0/B1/schema/tests and completed M2-05 evidence; reconcile overlapping plan/index/architecture/STATUS edits with ADR-0005; cancel only future M2-05.7 adaptation | PR #14; `docs/worklog/juyuanjuyuan/1009.md` |
 | Revenue-concept audit changes | merged in PR #3 (`728c856`) | audit found four wrong periods, all CHTR FY2022-25; no production rule selected | `docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2` |
 | Selected reports and scripts in `ingest_outputs/` (58 files, 2.17 MB) | proposed in PR #4; owner approved sharing the SEC User-Agent contact in 8 files in this private repository | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/worklog/juyuan/1003.md#share-selected-ingest_outputs-files-through-git`, ADR-0001 |
 | Local-only data in `ingest_outputs/` | stays ignored | `raw_cache/` 8 GB and `processed_local/` 2.5 GB (rebuilt by code), `full/` and `pilot/` scratch, 12 MB of bulky audit evidence | |
@@ -84,7 +85,7 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 3. `level_guidance_flag`: numeric range or level guidance without a direction word is `pre_tier` 0 (2,051 sentences). Confirm or add a rule.
 4. D7 checks gate only periods first reported on or after 2016-01-01. Confirm.
 5. YHOO 10-Q of 2017-05-09 is `in_scope=false`. Confirm.
-6. Where the proposals disagree on tooling (tracker, serving, GPU path): see `docs/requirements/README.md`.
+6. Where the proposals disagree on tooling: see `docs/requirements/README.md`. Extractor GPU training is retired by ADR-0005; outcome training architecture, provider/caps and MS2 TF adaptation interpretation remain separate open decisions.
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 

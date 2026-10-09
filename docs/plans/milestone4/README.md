@@ -4,7 +4,7 @@ Index of the MS4 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 **Sync rule:** a change here and a change in the roadmap or in a plan file go in the same PR (AGENTS.md section 9).
 
 Course goal: a user-facing application that integrates every earlier component, backed by a CI pipeline and an automated test suite, and **deployment-ready** for MS5, which the page defines as: (1) all services run with a single command, (2) the frontend interacts with the backend locally, (3) no manual configuration is needed to start. Full cloud deployment, scaling and deploy-on-merge are out of scope until MS5.
-Project goal for MS4: React frontend with the five screens; CI on GitHub Actions with at least 50% coverage on API/backend; the full LoRA grid and ablations; the one-time evaluation on claims issued from 2025; selection-bias correction; trading test (a stretch, decision D12).
+Project goal for MS4: React frontend with the five screens; CI on GitHub Actions with at least 50% coverage on API/backend; outcome predictor experiments, feature/calibration ablations and candidate freeze; the one-time evaluation on claims issued from 2025; selection-bias correction; trading test (a stretch, decision D12).
 
 ## Course requirements and where each is covered
 
@@ -25,24 +25,24 @@ No rubric is published for MS4: ask the TF.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M4-01 LoRA grid and ablations | [`01-lora-grid-and-ablations.md`](01-lora-grid-and-ablations.md) | extract | TBD | 2026-11-23 | M3-02, M3-03, D8, D10 | proposed |
-| M4-02 Held-out evaluation | [`02-heldout-evaluation.md`](02-heldout-evaluation.md) | eval | TBD | 2026-11-25 | M4-01, M3-04, M3-01, D13 | proposed |
-| M4-03 Selection correction | [`03-selection-correction.md`](03-selection-correction.md) | selection | TBD | 2026-11-27 | M3-01, M3-02 | proposed |
-| M4-04 Trading-strategy test | [`04-trading-backtest.md`](04-trading-backtest.md) | eval | TBD | 2026-11-28 | M4-02, D12 | proposed |
-| M4-05 API v2 and contract | [`05-api-v2-and-contract.md`](05-api-v2-and-contract.md) | api | TBD | 2026-11-17 (contract), 2026-11-24 (impl) | M3-05, M3-04 | proposed |
-| M4-06 Frontend | [`06-frontend.md`](06-frontend.md) | web | TBD | 2026-11-26 | M4-05 | proposed |
-| M4-07 CI and automated testing | [`07-ci-and-testing.md`](07-ci-and-testing.md) | mlops | TBD | 2026-11-16 (CI), 2026-11-27 (tests) | M2-01 | proposed |
-| M4-08 Application design document | [`08-design-document.md`](08-design-document.md) | docs | TBD | 2026-11-28 | M4-05, M4-06 | proposed |
-| M4-09 Delivery, deployment-readiness and presentation | [`09-delivery-and-presentation.md`](09-delivery-and-presentation.md) | docs | TBD | 2026-11-30 | M4-05, M4-06, M4-07, M4-08 | proposed |
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-lora-grid-and-ablations.md`](01-lora-grid-and-ablations.md) | predict | TBD | 2026-11-23 | M3-01, M3-03, M3-04 | proposed |
+| M4-02 Held-out outcome evaluation with frozen pipeline versions | [`02-heldout-evaluation.md`](02-heldout-evaluation.md) | eval | TBD | 2026-11-25 | M4-01, M3-04, M3-01 | proposed |
+| M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | [`03-selection-correction.md`](03-selection-correction.md) | selection | TBD | 2026-11-27 | M3-01, M3-02 | proposed |
+| M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | [`04-trading-backtest.md`](04-trading-backtest.md) | eval | TBD | 2026-11-28 | M4-02 | proposed |
+| M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | [`05-api-v2-and-contract.md`](05-api-v2-and-contract.md) | api | TBD | 2026-11-24 | M3-05, M3-04 | proposed |
+| M4-06 React frontend with the five screens, usable states and its own tests | [`06-frontend.md`](06-frontend.md) | web | TBD | 2026-11-26 | M4-05 | proposed |
+| M4-07 GitHub Actions CI (build, lint, test, coverage) and the automated test suite with its documentation | [`07-ci-and-testing.md`](07-ci-and-testing.md) | mlops | TBD | 2026-11-27 | M2-01 | proposed |
+| M4-08 Application design document (the seven parts the course asks for), verified against the code | [`08-design-document.md`](08-design-document.md) | docs | TBD | 2026-11-28 | M4-05, M4-06 | proposed |
+| M4-09 MS4 deployment-readiness check, README, submission and TF presentation | [`09-delivery-and-presentation.md`](09-delivery-and-presentation.md) | docs | TBD | 2026-11-30 | M4-05, M4-06, M4-07, M4-08 | proposed |
 
 ## Proposed schedule (19 days after the MS3 deadline; US Thanksgiving is Thu 2026-11-26)
 
 | Date | What must be true |
 |---|---|
 | Fri 11-13 | MS3 retrospective; audit the MS4 plans; assign owners. |
-| Sat 11-14 - Tue 11-17 | CI skeleton (lint + unit tests on every PR) running by Mon 11-16. **API v2 contract frozen Tue 11-17.** D12 (trading go / no-go) and D13 (prospective set) decided Tue 11-17. GPU approval for the grid. Incremental-ingest window opens after most Q3 10-Qs are filed (M5-04). |
-| Wed 11-18 - Sun 11-22 | Grid runs on Vertex. Frontend scaffold and screens 1-3. Selection-correction paths 1 and 3 on development data. |
-| Mon 11-23 - Wed 11-25 | **Freeze grid candidates Mon 11-23 noon** (the selection rule and criteria were written in M4-01.1 before the runs). Held-out evaluation executed once on Tue 11-24 / Wed 11-25 (M4-02). |
+| Sat 11-14 - Tue 11-17 | CI skeleton (lint + unit tests on every PR) running by Mon 11-16. **API v2 contract frozen Tue 11-17.** D12 (trading go / no-go) and D13 (prospective set) decided Tue 11-17. Budget for the declared outcome runs and capped baseline API calls. Incremental-ingest window opens after most Q3 10-Qs are filed (M5-04). |
+| Wed 11-18 - Sun 11-22 | Outcome predictor experiments on development folds. Frontend scaffold and screens 1-3. Selection-correction paths 1 and 3 on development data. |
+| Mon 11-23 - Wed 11-25 | **Freeze outcome predictors and preprocessing configurations Mon 11-23 noon** (the selection rule and criteria were written in M4-01.1 before the runs). Held-out evaluation executed once on Tue 11-24 / Wed 11-25 (M4-02). |
 | Thu 11-26 - Fri 11-27 | Thanksgiving: plan no critical work. Tests and docs that need no one else. |
 | **Sat 11-28** | **Code freeze.** Design document complete. |
 | Sun 11-29 - Mon 11-30 | Cold run, coverage proof from CI, README, slides, teach-back. Tag `ms4-submit` on `milestone4` on 11-30. |
@@ -52,12 +52,11 @@ No rubric is published for MS4: ask the TF.
 
 | Tier | Tasks |
 |---|---|
-| Course minimum (never cut) | M4-05; M4-06 (at least the ledger, claim detail and live claim screens, with loading / empty / error states); M4-07; M4-08; M4-09 |
-| Team extension (the team's own proposal; the course page does not ask) | M4-01 (grid or the reduced grid); M4-02; M4-03; M4-06 calibration and ladder screens |
-| Stretch | M4-04 trading test; M4-01.7 text-aware predictor variant; mobile responsiveness |
+| Course minimum | M4-05/06/07/08/09 (app, API, tests, design and readiness) |
+| Project work | M4-01 outcome experiments/freeze; M4-02 held-out outcome evaluation plus preprocessing/resolver audit; M4-03 selection analysis; calibration/ladder screens |
+| Stretch | M4-04 trading test; additional predeclared outcome variants; mobile polish |
 
-Cut order: M4-04, then M4-01.7, then shrink the grid (36 -> 12 runs; the protocol stays the same and the report says so), then M4-03 IPW (keep the ladder and the bounds).
-Rule that never bends: the held-out test is touched once per frozen candidate, only in M4-02, after the freeze.
+Cut trading and extra variants first, then expensive selection analysis while retaining descriptive coverage/bounds. No 36/12-run extractor grid or extractor-trained text backbone remains. Held-out is accessed only after freeze, once per frozen candidate through M4-02.
 
 ## Exit checklist
 
@@ -76,4 +75,4 @@ Rule that never bends: the held-out test is touched once per frozen candidate, o
 | Item | State |
 |---|---|
 | All nine plans | `proposed`, not yet audited |
-| Decisions needed before building | D12, D13 (11-17); D8 grid size (already due 10-27); D10 GPU approval for the grid |
+| Decisions needed before building | D12, D13 (11-17); D10 outcome experiment cap; D5 outcome baseline inference cap. D8 retired by ADR-0005 |

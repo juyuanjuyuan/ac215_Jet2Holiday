@@ -7,11 +7,11 @@ status: proposed
 owner: TBD
 reviewers: []
 internal_due: 2026-10-16
-depends_on: []
+depends_on: [M2-05]
 course_reqs: [C2.5]
 proposal_refs: ["team proposal MS2: automatically check revenue claims against XBRL", "detailed proposal: week-one checks (Tier-3 count per company-year; GAAP share of gross-margin guidance) and resolution rule"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M2-06 Resolver v0 (revenue)
@@ -19,14 +19,18 @@ updated: 2026-10-08
 > Part of Milestone 2 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
 `src/resolve/` exists as a container that takes revenue-guidance propositions (tier 3) and returns a verdict in `{fulfilled, not_fulfilled, withdrawn, indeterminate}` with a reason, using only first-reported XBRL facts from a `processed/` run.
 
 ## Requirement trace
+
+- Required data prerequisite for M2-09 outcome baseline: actual later first-reported XBRL numerical values are labels. The LLM must never generate or fill missing outcomes. ADR-0005 retains this stage as data preparation, not a learned task.
 - C2.5 (the data pipeline reaches a first end-to-end label); team proposal MS2 "automatically check revenue claims against XBRL"; detailed proposal Layer 1 "Resolution: agreement with human audit on a stratified sample".
 - AGENTS.md section 5: first-reported values; periods from fact start/end dates; Q4 = FY - 9M YTD; missing fact or broken concept = `indeterminate`; no imputation. `skills/2-data-stage.md` 2.3.
 - Scope: team extension (MS2: "automatically check revenue claims against XBRL"); it supplies the verdicts that the app skeleton (M2-07) displays.
 
 ## Current state (as of 2026-10-08)
+
 - `processed/proc_20261002_r2/fin_periods` (5,739 rows) has `revenue_first_reported`, `revenue_yoy`, `revenue_qoq`, `period_type`, `derived`, `period_status`, `revenue_concept_suspect`, `gross_margin`, `gm_status`, and `known_date_*`; `xbrl.as_of(fin_periods, cik, t0_date)` is the point-in-time reader (`src/process/README.md`). Revenue rule is the literal production rule; 8 CHTR FY2022-25 rows are `revenue_concept_suspect` and never returned by `as_of`. Open decision: D7 (`docs/STATUS.md` open decision 1).
 - Candidate counts (measured 2026-10-08 on the local r2; sentences, not de-duplicated claims):
 
@@ -49,15 +53,17 @@ updated: 2026-10-08
 | M2-06.2 | Resolution rule v0 as a short spec and a draft ADR: target period from the proposition and the company's fiscal calendar (`fin_periods`); realized quantity (growth vs the comparison base, or level); predicate for point, range and "at least" guidance (suggested default: `fulfilled` iff realized >= the low end of a stated range; also store `within_range` and `above_high` as diagnostics, because "met" and "accurate" differ); reasons for `indeterminate` (fact missing, `revenue_concept_suspect`, `period_status` ambiguous, non-GAAP basis, horizon not mappable, derived Q4 inconsistent); `withdrawn` is **not** detected in v0 (always `indeterminate` with reason `withdrawal_not_checked`) | `src/resolve/README.md`, `docs/decisions/ADR-NNNN-resolution-rule-v0.md` (draft) | none | todo |
 | M2-06.3 | Implement the resolver: input propositions JSONL (M2-05.2 schema) + a `processed/` run (parquet); output `resolved_v0.parquet` with verdict, reason, realized value, base value, fact accession and filing date, `resolved_at` (the filing date that first reported the target period), data versions. Read facts only through the module that implements `as_of` semantics; first-reported values only | `src/resolve/` + `pyproject.toml` + `uv.lock` | none | todo |
 | M2-06.4 | Tests with tiny inline fixtures: table-driven predicate cases (point / range / at-least; boundary equality; missing fact; derived Q4; suspect concept); an assertion that `resolved_at` is after the claim's `t0` and the target period ends after `t0`; a test that `*_latest` columns are never read | `tests/resolve/` offline | none | todo |
-| M2-06.5 | Run on the tier-3 revenue claims using the **gold propositions** where they exist (from M2-04, to separate parse errors from resolver errors) and on the B0 rule parser output for the rest; report the verdict distribution and the reason distribution; list the claims blocked by D7 | report + `resolved_v0.parquet` | none | todo |
+| M2-06.5 | Run on the tier-3 revenue claims using the **gold propositions** where they exist (from M2-04, to separate parse errors from resolver errors) and on validated few-shot LLM extraction outputs for the rest (B0 outputs retained as a diagnostic fallback); report the verdict distribution and the reason distribution; list the claims blocked by D7 | report + `resolved_v0.parquet` | none | todo |
 | M2-06.7 | Container `resolve` for compose: reads the sample `processed` tables, writes `resolved_v0.parquet` and logs its `DATA_VERSION` line (M2-02.2) | Dockerfile + compose service (with M2-01) | none | todo |
 
 ## Acceptance
+
 - `uv run --project src/resolve pytest tests/resolve -q` passes offline; quote passed / failed / skipped.
 - `resolved_v0.parquet` for the full r2 tier-3 revenue claims: verdict counts by reason.
 - A leakage test exists and passes: no resolver output uses a fact first filed after its `resolved_at`.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | Tier-3 sentences collapse to meaningfully fewer claims (press-release headline and outlook table repeat the same guidance) | M3-01.10; compare 1,065 sentences with the de-duplicated count |
@@ -67,6 +73,7 @@ updated: 2026-10-08
 | 5 | Gross-margin guidance is too sparse for a scored second family (41 tier-3 sentences, 16 company-years) | M3-01.10 |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | D6 second family | gross margin (tier 3 + direction-only); capex; both as direction-only | decide from M3-01.10 by 2026-10-27; lean capex scored, gross margin direction-only | capex needs a lexicon and a new processed run id: schedule in M3-01 |
@@ -75,11 +82,14 @@ updated: 2026-10-08
 | Import of `process` code | import `xbrl.as_of`; re-implement | import (same repo, one logic) | a stage-contract note in `src/process/README.md` |
 
 ## Risks and fallbacks
+
 - Parser errors dominate resolver errors (B0 target periods may be wrong). That is why .5 uses gold propositions first.
 - Cross-company comparability of "revenue" is a concept problem, not a rule problem: 31 companies switch revenue concept at the 2018 standard (`docs/STATUS.md` caveat 8). The resolver compares like with like within a company.
 - If the schema from M2-05.2 slips, define a private input format in `src/resolve/` and adapt later; record it.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

@@ -11,7 +11,7 @@ depends_on: [M4-05, M4-06, M4-07, M4-08]
 course_reqs: [C4.6, C4.7]
 proposal_refs: []
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M4-09 Delivery, deployment-readiness and presentation
@@ -19,13 +19,16 @@ updated: 2026-10-08
 > Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
 A clean clone starts every service with one command and no manual configuration, the frontend talks to the backend locally, the evidence the course asks for is in the repo, `milestone4` points at a verified commit whose hash is on Canvas before the deadline, and every member can defend every part.
 
 ## Requirement trace
+
 - C4.6: all services run with a single command; the frontend interacts with the backend locally; no manual configuration to start. C4.7: branch `milestone4`; hash on Canvas by 10:00 PM ET on 2026-12-01; 15-minute presentation and Q&A on slides and repo; shared accountability.
 - The course text for C4.2 and C4.4 also asks for a screenshot or short demo and test results; they are collected here.
 
 ## Current state (as of 2026-10-08)
+
 - MS2 creates `docker-compose.yml` with `sample` and `full` profiles; MS3 adds cloud pieces. Anything needing credentials is outside the default profile, which is what "no manual configuration" requires.
 - Protocol for branches and evidence folders comes from M2-08 and M3-06.
 
@@ -43,11 +46,13 @@ A clean clone starts every service with one command and no manual configuration,
 | M4-09.8 | Submit the hash by 12:00 ET on 12-01 and record it | Audit log | none | todo |
 
 ## Acceptance
+
 - The cold-run transcript shows the three checks passing, with the commit, the date and the machine described.
 - The exit checklist in the milestone index is ticked or each gap is written.
 - `git rev-parse milestone4` equals the hash submitted.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | The `sample` profile needs no secrets | `docker compose --profile sample config` shows no required variable |
@@ -55,16 +60,20 @@ A clean clone starts every service with one command and no manual configuration,
 | 3 | A snapshot branch is acceptable | M4-09.1 |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Demo mode | live local stack; live cloud URL; recording | live local stack with the cloud URL as a second option and the recording as the fallback | resilient to network failure |
-| What to cut if late | trading; text-aware variant; grid size; IPW | the cut order in the milestone index | stated on the slides |
+| What to cut if late | trading; extra outcome variants; additional prompt comparisons; IPW | the cut order in the milestone index | stated on the slides |
 
 ## Risks and fallbacks
+
 - Thanksgiving week removes working days: the freeze is Saturday 11-28 and the cold run is Sunday 11-29; do not plan integration for 11-26 or 11-27.
 - A cold-run failure on the last day: the cold run happens twice, on 11-29 and again after the final fix.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

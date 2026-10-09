@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02]
 course_reqs: []
 proposal_refs: ["detailed proposal: The resolvable subset is not a random sample (Paths 1-3)", "team proposal MS4: correct for selection bias, inverse probability weighting plus the range that holds"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M4-03 Selection correction
@@ -19,14 +19,17 @@ updated: 2026-10-08
 > Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
 For each metric family, a table puts three numbers side by side: the naive fulfillment rate among resolvable claims, a selection-corrected estimate (IPW, with its assumption), and assumption-free bounds, plus the tier gradient and the share of guidance that can never be falsified. The results feed the ladder screen and the track-record wording.
 
 ## Requirement trace
+
 - Project (no course item): team extension. AGENTS.md section 5: "Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds."
 - Detailed proposal paths: (1) resolvability ladder on a common directional predicate; (2) IPW with missing-at-random given X, stated as untestable; (3) Manski bounds, a monotonicity tightening, and a sensitivity analysis (the smallest odds ratio at which a conclusion is overturned).
 
 ## Current state (as of 2026-10-08)
-- Nothing implemented. Inputs will exist after M3-01 (label store with tier, verdict, reasons) and M3-02 (extractions for tier 1-2 claims that cannot be resolved precisely).
+
+- Nothing implemented. Inputs will exist after M3-01 (label store with tier, verdict, reasons) and M3-02 (inference-only LLM extractions for tier 1-2 claims that cannot be resolved precisely).
 - The estimand: claims that have a truth condition (a direction on a mappable metric, tier >= 1) but cannot be checked precisely; boilerplate (tier 0) has no truth condition, so its share is reported instead of an imputed outcome.
 - Covariates available at `t0`: metric family, hedge proxy and cues, section / form, year, company, `pre_tier` features (`processed/`), industry if available (M3-05 assumption 3).
 - Candidate counts (sentences): tiers 1 / 2 / 3 among candidates: 13,602 / 2,072 / 2,210 over all metrics, so the unscored tail is large relative to the resolved part.
@@ -44,11 +47,13 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 | M4-03.7 | Product text: the wording for the ladder screen and for track records: "checked claims overstate how often claims in general come true"; the share of a company's guidance that cannot be falsified; not investment advice | `docs/design/wording.md` (feeds M4-06) | none | todo |
 
 ## Acceptance
+
 - One table per metric family with naive, ladder-extrapolated, IPW and bounds, each with sample size and interval, and the assumption listed beside the method that needs it.
 - Synthetic-data tests pass offline; quote counts and skips.
 - Statement of what the correction cannot do: IPW cannot fix selection on unobservables; the bounds are wide by construction.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | The naive rate really is higher for specific claims than for vaguer ones | the ladder table; if not, report it (the detailed proposal expects the opposite risk) |
@@ -57,6 +62,7 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 | 4 | The tail's outcome is observable for tier 2 (direction only) on the directional predicate | M3-01.3 |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Estimand | tier >= 1 claims; tier >= 2 | tier >= 1 | changes the denominator of every share |
@@ -65,11 +71,14 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 | Cut order | drop IPW first if short of time | yes (keep ladder and bounds) | two of three paths are cheap and assumption-light |
 
 ## Risks and fallbacks
+
 - Few claims per family make all three methods noisy: report anyway with the sample sizes; pool families only with a declared rule.
 - Reading IPW as truth: the table header and the UI text say "under missing-at-random given X".
 - If extraction of tier 1-2 claims is late, run the correction on `pre_tier` rule outputs as a stand-in and mark the table "rule-based tiers".
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

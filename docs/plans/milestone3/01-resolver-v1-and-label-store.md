@@ -7,11 +7,11 @@ status: proposed
 owner: TBD
 reviewers: []
 internal_due: 2026-11-03
-depends_on: [M2-06]
+depends_on: [M2-06, M3-02]
 course_reqs: []
 proposal_refs: ["detailed proposal MS3: resolver with point-in-time facts and tiered verdicts; first labeled history", "team proposal MS3: check the remaining metrics", "detailed proposal: resolvability ladder, common directional predicate, purging"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M3-01 Resolver v1 and label store
@@ -19,14 +19,19 @@ updated: 2026-10-08
 > Part of Milestone 3 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
+Outcome targets are actual first-reported XBRL realized values (or a declared numerical transformation); verdicts are derived diagnostics and probability-scoring labels. Neither extracted claim values nor LLM outcome predictions substitute for actuals. Initial schema/split work can start on resolver v0 while M3-02 completes batch inference.
+
 A published, versioned **label store**: one row per claim with tier, metric family, horizon, verdict, reason, realized and threshold values, `t0`, `resolved_at`, links to the source sentence and the XBRL fact, and the data versions used. Alongside it, the single shared implementation of the development / held-out split and purge, tested. Agreement with a stratified human audit is reported by tier.
 
 ## Requirement trace
+
 - Project (no course item): Layer 1 of the architecture (`docs/architecture.md`); detailed proposal MS3. Feeds M3-04 (labels), M4-02 (held-out), M4-03 (selection correction: needs the tier ladder).
 - Scope: team extension. The course-minimum tasks M3-03.5, M3-04.2 and M3-05.2 read a label store; the least they need is the split (M3-01.6) and the schema (M3-01.7) over the resolver v0 output.
 - AGENTS.md section 5: split by claim issue date (development before 2025-01-01, held-out from 2025-01-01); purge any development claim whose outcome was reported on or after the first test issue date; verdicts `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`.
 
 ## Current state (as of 2026-10-08)
+
 - Resolver v0 (M2-06) covers revenue tier 3 only; `withdrawn` is not detected. Nothing publishes labels.
 - `processed/` open decisions that change what the resolver can see: revenue-concept rule (D7), `level_guidance_flag` (STATUS open decision 3: 2,051 range / level guidance sentences are tier 0 under the literal rule, which are exactly the "revenue of $A-$B" claims), YHOO scope (decision 5), D7 checks window (decision 4), gross-margin unresolvable set (decision 2). Any change to `src/process` needs a **new run id**.
 - Known data gaps that bias coverage: earnings 8-Ks outside Item 2.02 are missing for at least 7 accessions plus AAL's 18 IR-update 8-Ks (`docs/STATUS.md` caveat 2, D14); YHOO becomes Altaba in 2017; DISH has one 2.02 8-K.
@@ -48,6 +53,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | M3-01.10 | Count study for D6: de-duplicate tier-3 sentences into claims (same cik + accession + metric + target period + magnitude); count claims per company-year for revenue and gross margin; hand-classify the GAAP vs non-GAAP basis for the 80 gross-margin sentences of tiers 2-3; count capex candidates with a quick lexicon pass (a read-only script; adding capex to `processed/` is a later contract change with a new run id). Ends with a written D6 recommendation backed by numbers, before 2026-10-27 | `docs/experiments/ms3-resolver-counts.md`; recommendation for D6 | none | todo |
 
 ## Acceptance
+
 - `uv run --project src/resolve pytest tests/resolve -q` passes offline; quote counts and skips.
 - Label store published; `gcloud storage ls gs://claimledger/<prefix>/<run_id>/` listing recorded; reading it back reproduces the row count and a content hash.
 - Split tests pass; `grep -rn "final_evaluation" src/` shows only the evaluation entry points (M4-02, M5-05).
@@ -55,6 +61,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 - Table of claim counts by split: development, held-out (issued 2025-01-01 to the data cut-off), live.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | Repeated guidance for the same period is common enough that lineage matters | group tier-3 revenue claims by (cik, target period) in M3-01.10 |
@@ -64,6 +71,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | 5 | A new run id r3 can be built and compared in an afternoon | the r2 run took about 100 s plus upload (`docs/worklog/juyuan/1002.md#build-and-publish-processed-run-proc_20261002_r2`) |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | What the course-minimum chain needs from this plan | the whole plan; only the split and schema (M3-01.6, .7) over resolver v0 output | the split and the schema first; the rest (tiers, lineage, withdrawn detection, processed r3, audit) is extension | M3-03.5, M3-04.2 and M3-05.2 can start on resolver v0 output; richer labels replace it when ready |
@@ -74,12 +82,15 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | Dedup press-release vs 10-Q repetition | keep first by `t0`; keep all | keep first, mark the others as `duplicate_of` | avoids double counting |
 
 ## Risks and fallbacks
+
 - Few claims in development per family: pool across companies (declared), report sample sizes always.
 - Audit disagreement concentrated in one tier: do not average it away; show the tier-specific agreement.
 - Bundling delays everything if D7 stalls: decide by 10-27 or keep r2 and carry the CHTR exception forward as documented `indeterminate` rows.
 - Any claim with a `resolved_at` after the data cut-off must be `open`/live, never forced into a verdict.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

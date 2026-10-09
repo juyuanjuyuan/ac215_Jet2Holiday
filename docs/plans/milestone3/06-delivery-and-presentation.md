@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02, M3-03, M3-04, M3-05]
 course_reqs: [C3.8, C3.9, C3.10]
 proposal_refs: ["detailed proposal: demo script for MS3 and MS5"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M3-06 Delivery and presentation
@@ -19,12 +19,15 @@ updated: 2026-10-08
 > Part of Milestone 3 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
 A reader who has only the repo can reproduce a training run, deploy the service, run the pipeline and call the API from the README; the evidence the course asks for is in `docs/evidence/ms3/`; `milestone3` points at a verified commit whose hash is on Canvas before the deadline; every member can defend every part.
 
 ## Requirement trace
+
 - C3.8 README (reproduce training; deploy; run the ML pipeline; access the API; highlight additions relative to MS2). C3.9 evidence (W&B screenshot; deployed-service screenshot such as `curl`). C3.10 branch `milestone3`, hash on Canvas by 10:00 PM ET on 2026-11-12, 15-minute TF presentation and Q&A, shared accountability.
 
 ## Current state (as of 2026-10-08)
+
 - Nothing exists for MS3. MS2 (M2-08) establishes the branch protocol (a snapshot of `main`), the evidence folder convention and the Q&A bank format; reuse them.
 
 ## Tasks
@@ -42,11 +45,13 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 | M3-06.9 | Submit the hash by 12:00 ET on 11-12; record it | Audit log | none | todo |
 
 ## Acceptance
+
 - The exit checklist in the milestone index is ticked or each gap is written.
 - A second person completed the four README recipes without help (transcript).
 - `git rev-parse milestone3` equals the submitted hash.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | Screenshots can be taken without exposing keys or personal accounts | review each image before commit |
@@ -54,16 +59,20 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 | 3 | The TF is fine with a snapshot branch | M3-06.1 |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Live demo vs recording | live against Cloud Run; recorded fallback | live, with a recording as the fallback | network failures are common in demos |
-| What to cut if late | LoRA comparison; conformal; tiers | follow the cut order in the milestone index | the slides must say what was cut |
+| What to cut if late | extra prompt comparisons; shift-aware calibration; extended tiers | follow the cut order in the milestone index | the slides must say what was cut |
 
 ## Risks and fallbacks
+
 - The cold run finds broken instructions on the last day: schedule it on 11-10, not 11-12.
 - Cost surprise: the cost table is part of the evidence, and the cap is enforced in the work log entries.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |
