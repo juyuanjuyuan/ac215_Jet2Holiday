@@ -34,7 +34,7 @@ A LoRA-tuned open 7-8B instruction model produces schema-valid proposition recor
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-02.1 | Choose two base models (D8): 7-8B open instruction models checked for licence, tokenizer, JSON-schema constrained decoding support, vLLM support, Vertex availability and memory fit (QLoRA or bf16 on the quota's GPU). Write the checklist and the choice as an ADR with rejected models | `docs/decisions/NNNN-base-models.md` | none | todo |
+| M3-02.1 | Choose two base models (D8): 7-8B open instruction models checked for licence, tokenizer, JSON-schema constrained decoding support, vLLM support, Vertex availability and memory fit (QLoRA or bf16 on the quota's GPU). Write the checklist and the choice as an ADR with rejected models | `docs/decisions/ADR-NNNN-base-models.md` | none | todo |
 | M3-02.2 | Extraction test set, frozen **first**: about 150 gold sentences (grouped by accession, stratified by form) plus the probe; hash recorded in `data_versions.yaml`; never used for tuning. Note: this is the *extraction* test set, not the outcome held-out set | `extract_test_v1.jsonl` + hash | none | todo |
 | M3-02.3 | Training data: remaining gold (train fold) plus distilled examples from a frontier model on candidate sentences with `t0 < 2025-01-01` only; keep an example only if schema-valid and resolvable (dry run through resolver v1), de-duplicate, drop anything in the test set; record counts and cost. Cap and provider per D5 | `train_v1.jsonl` + `train_v1.stats.json` | **[SIDE EFFECT]** paid API calls; approval D5 | todo |
 | M3-02.4 | Training script (Hugging Face transformers + peft, fixed seeds, config file), logs config, seed, data versions, commit, metrics and the adapter artifact to W&B; local smoke test on 50 examples first | `src/extract/train/` + Dockerfile + `pyproject.toml` + `uv.lock` + tests | none | todo |
@@ -64,7 +64,7 @@ A LoRA-tuned open 7-8B instruction model produces schema-valid proposition recor
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | D8 models and grid size | which two models; MS3 runs 2-4 vs more | two models, 2-4 runs, full grid in MS4 | the full 36-run grid is the largest GPU spend of the project |
-| D5 distillation | provider, cap, number of examples | cap set by the budget owner; start with 2,000 examples | no bulk calls before the cap is written in the task plan |
+| D5 distillation | provider, cap, number of examples | cap set by the budget owner; start with 2,000 examples | no bulk calls before the cap is written in the work log entry |
 | Training period | `t0 < 2025-01-01`; all periods | `t0 < 2025-01-01` | removes any question about 2025+ text in training; the cost is a smaller training set |
 | Tracker | W&B (D4) | W&B | decided in M3-03 |
 

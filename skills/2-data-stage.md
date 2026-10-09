@@ -23,9 +23,9 @@ wall-clock `published_at` labelled `Z`, YHOO's CIK becomes Altaba, and revenue c
 | `runs/` | One JSON report per run. |
 
 - Run id format used so far: `proc_YYYYMMDD_rN`. Any code change after a run makes its manifest code hash stale: publish a **new** run id.
-- Publishing is a separate explicit step from building (`--stage upload` in `src/process`) and is a **[SIDE EFFECT]** in the plan.
+- Publishing is a separate explicit step from building (`--stage upload` in `src/process`) and is a **[SIDE EFFECT]** in your work log entry.
 - Superseded runs stay in the bucket. Deleting them is a human decision. Say which run id is current in STATUS.
-- Prefer the local raw cache over re-reading `raw/` from GCS; use the read meter if the stage has one. Record bytes read in the plan.
+- Prefer the local raw cache over re-reading `raw/` from GCS; use the read meter if the stage has one. Record bytes read in your entry.
 
 ## 2.3 Correctness rules
 
@@ -40,7 +40,7 @@ wall-clock `published_at` labelled `Z`, YHOO's CIK becomes Altaba, and revenue c
 
 - A rerun with the same inputs must be byte-identical (`--compare-with <earlier run>` in `src/process`). No wall-clock, unseeded randomness, or dict-order dependence in outputs.
 - Every QC check and in-stage assertion is a recorded gate with expected vs actual. A failed gate stops the run.
-  **Never relax a gate or edit `expectations.yaml` to make a run pass.** If you believe the expectation is wrong, explain with evidence in the plan and ask.
+  **Never relax a gate or edit `expectations.yaml` to make a run pass.** If you believe the expectation is wrong, explain with evidence in your entry and ask.
 - Every output row traces back: source accession, content hash, run id, code hash. Spans carry character offsets that are asserted against the source text.
 - A stage that finds something it cannot handle writes a reject/known-gap row with the reason. It does not skip it quietly.
 
@@ -53,7 +53,7 @@ wall-clock `published_at` labelled `Z`, YHOO's CIK becomes Altaba, and revenue c
 ## 2.6 Containers
 
 - One `Dockerfile` per stage, built from the repo root, credentials and large inputs mounted rather than baked in, `uv sync --frozen`.
-- If you have not built and run it, say "not built" in the README and plan. Do not describe an unbuilt image as working.
+- If you have not built and run it, say "not built" in the README and your entry. Do not describe an unbuilt image as working.
 - Dependencies go in the stage's `pyproject.toml` with `uv.lock` committed. A new heavy dependency is an "ask first".
 
 ## 2.7 Done means

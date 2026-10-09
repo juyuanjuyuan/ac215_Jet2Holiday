@@ -2,7 +2,7 @@
 
 Unit tests use tiny inline facts and run offline. The data-level tests read companyfacts from the gitignored local raw cache and skip, with a
 reason, when it is absent: a skip is not a pass (see skills/5-verify.md). The fixture tests/process/fixtures/revenue_adjudicated.csv holds the
-high-confidence judgments of the revenue-concept audit (docs/plans/2026-10-08-juyuan-revenue-concept-audit.md): the total revenue read from the
+high-confidence judgments of the revenue-concept audit (docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2): the total revenue read from the
 filing text for 151 (accession, period) pairs.
 """
 import datetime as dt

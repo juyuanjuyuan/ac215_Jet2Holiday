@@ -26,7 +26,7 @@ Every pull request runs unit tests for every container and integration tests aga
 - `skills/4-service-and-deploy.md` 4.3: deploy on merge only from `main`; CI jobs must not need GCS access unless a CI-specific least-privilege identity exists (ask first); never lower a threshold to merge.
 
 ## Current state (as of 2026-10-08)
-- Only `plan-check`. MS4 (M4-07) adds `ci.yml` with lint, per-stage unit tests, image builds, system tests and a 50% gate on the defined set. The deployment target exists after M5-01.
+- Only `worklog-check`. MS4 (M4-07) adds `ci.yml` with lint, per-stage unit tests, image builds, system tests and a 50% gate on the defined set. The deployment target exists after M5-01.
 - Repository-level settings (branch protection, environments, secrets) are owner-only.
 
 ## Tasks
@@ -37,7 +37,7 @@ Every pull request runs unit tests for every container and integration tests aga
 | M5-02.2 | Coverage ratchet from 50% to 70% line coverage on the gated set (`src/api`, `src/resolve`, `src/predict`, `src/selection`, plus any other backend module added since); `--cov-fail-under=70`; per-module table in the job summary | workflow + config | none | todo |
 | M5-02.3 | Document untested code: a script turns the coverage data into `docs/testing-gaps.md` (modules and functions with no coverage, with a short reason next to each: needs GPU, needs network, data-level test that skips locally, etc.); regenerated before release | script + doc | none | todo |
 | M5-02.4 | Continuous deployment: `deploy.yml` on push to `main`: build and push images tagged with the commit SHA -> apply the manifests (`kubectl set image` or kustomize) -> wait for rollout -> smoke test the public URL (`/v1/health`, one ledger call, one predict call) -> on failure `kubectl rollout undo` and fail the run. Authentication with Workload Identity Federation (no long-lived keys in GitHub secrets) | `.github/workflows/deploy.yml` | **[SIDE EFFECT]** creates the identity pool / provider and a deploy service account (IAM change; ask first); the workflow changes the cluster | todo |
-| M5-02.5 | Safety: deploy only from `main`; the WIF condition restricts to this repository and branch; pull requests from forks get no cloud credentials; branch protection requires `plan-check`, `ci`, and the integration job; a `production` environment with an optional required reviewer | repo settings | **[SIDE EFFECT]** repository settings; owner approves | todo |
+| M5-02.5 | Safety: deploy only from `main`; the WIF condition restricts to this repository and branch; pull requests from forks get no cloud credentials; branch protection requires `worklog-check`, `ci`, and the integration job; a `production` environment with an optional required reviewer | repo settings | **[SIDE EFFECT]** repository settings; owner approves | todo |
 | M5-02.6 | Prove it by Thu 2026-12-03 (needs M5-01.1-.3): merge a trivial, harmless change; record the run link, the rollout, and `/v1/version` showing the new commit; also merge one change that fails the smoke test on a scratch namespace to show the rollback (never on the showcase namespace) | evidence in `docs/evidence/ms5/cicd/` | deploys | todo |
 | M5-02.7 | Test data policy: CI uses fixtures only; no job reads the bucket; the one job that may (a nightly check of the published manifest) uses a read-only identity and is not required for merge | workflow notes | none | todo |
 | M5-02.8 | Frontend in CI: ESLint, Vitest, and the Playwright system test from M4-07; failures block the merge | workflow | none | todo |

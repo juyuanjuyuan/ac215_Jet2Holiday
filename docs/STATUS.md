@@ -8,12 +8,12 @@ Seeded 2026-10-03 from the repo and the owner's local audit notes. As of 2026-10
 
 Owner = who may change that stage's directory without coordination (AGENTS.md section 3). `TBD` rows are unassigned: assign at the next team sync.
 
-| Stage | Where | Owner | State (as of 2026-10-03) | Latest plan |
+| Stage | Where | Owner | State (as of 2026-10-03) | Latest work log entry |
 |---|---|---|---|---|
 | universe | `data/universe/` | juyuan | done 2026-09-25: 50 companies included, 135 examined (see caveat 9 on how it differs from the proposal wording) | |
-| ingest (`raw/`) | `src/ingest/` | juyuan | done 2026-09-29: 4,192 objects, 0 failures. v0.3 source merged to `main` in PR #2 | `docs/plans/2026-09-28-juyuan-raw-layer-ingest.md` |
-| raw audit | `ingest_outputs/audit/` (selected reports, scripts and 6 inputs proposed in PR #4 under ADR-0001; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/plans/2026-09-29-juyuan-raw-layer-audit.md` |
-| process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. Code/tests merged to `main` in PR #2. 2026-10-08 revenue-concept audit is in PR #3; production selection remains unchanged | `docs/plans/2026-10-02-juyuan-processed-layer.md`, `docs/plans/2026-10-08-juyuan-revenue-concept-audit.md` |
+| ingest (`raw/`) | `src/ingest/` | juyuan | done 2026-09-29: 4,192 objects, 0 failures. v0.3 source merged to `main` in PR #2 | `docs/worklog/juyuan/0928.md#ingest-edgar-filings-into-raw-pilot-2026-09-28-full-run-2026-09-29` |
+| raw audit | `ingest_outputs/audit/` (selected reports, scripts and 6 inputs proposed in PR #4 under ADR-0001; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/worklog/juyuan/0929.md#independent-audit-of-gsclaimledgerraw` |
+| process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. Code/tests merged to `main` in PR #2. 2026-10-08 revenue-concept audit is in PR #3; production selection remains unchanged | `docs/worklog/juyuan/1002.md#build-and-publish-processed-run-proc_20261002_r2`, `docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2` |
 | seed annotation | `gs://claimledger/annotations/seed_v0/` | TBD | 500 candidate sentences published, labels empty, nobody has labelled | |
 | extract (span tagger, LoRA proposition generator) | `src/extract/` (proposed) | TBD | not started | |
 | resolve (XBRL verdicts, tiers) | `src/resolve/` (proposed) | TBD | not started | |
@@ -21,7 +21,7 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | selection correction (IPW, bounds) | proposed | TBD | not started | |
 | trading test | proposed | TBD | not started (core in one proposal version, extension goal in the other) | |
 | api / frontend | `src/api/`, frontend (proposed) | TBD | not started | |
-| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `plan-check` workflow exists (added by juyuan); DVC not configured; no image built | `docs/plans/2026-10-03-juyuan-agent-workflow-framework.md` |
+| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not configured; no image built | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework` |
 
 ## Course milestones and plans (as of 2026-10-08)
 
@@ -57,17 +57,17 @@ PR #2 (`juyuan/infra-publish-unpushed-work`) merged into `main` in `86f79b7`; PR
 
 | Item | State | Why it matters | Record |
 |---|---|---|---|
-| Revenue-concept audit changes | merged in PR #3 (`728c856`) | audit found four wrong periods, all CHTR FY2022-25; no production rule selected | `docs/plans/2026-10-08-juyuan-revenue-concept-audit.md` |
-| Selected reports and scripts in `ingest_outputs/` (58 files, 2.17 MB) | proposed in PR #4; owner approved sharing the SEC User-Agent contact in 8 files in this private repository | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/plans/2026-10-03-juyuan-share-ingest-outputs.md`, ADR-0001 |
+| Revenue-concept audit changes | merged in PR #3 (`728c856`) | audit found four wrong periods, all CHTR FY2022-25; no production rule selected | `docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2` |
+| Selected reports and scripts in `ingest_outputs/` (58 files, 2.17 MB) | proposed in PR #4; owner approved sharing the SEC User-Agent contact in 8 files in this private repository | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/worklog/juyuan/1003.md#share-selected-ingest_outputs-files-through-git`, ADR-0001 |
 | Local-only data in `ingest_outputs/` | stays ignored | `raw_cache/` 8 GB and `processed_local/` 2.5 GB (rebuilt by code), `full/` and `pilot/` scratch, 12 MB of bulky audit evidence | |
 
 PR #4 targets `main` from `728c856`. Do not push directly to `main`; review and merge after checks pass and a teammate or the owner reviews it.
 
 ## Open decisions (need a team or human decision; record each as an ADR)
 
-Left open by the owner on 2026-10-02; the code follows the literal rules for now. Evidence and proposed fixes for 1-5 are in `docs/plans/2026-10-02-juyuan-processed-layer.md`.
+Left open by the owner on 2026-10-02; the code follows the literal rules for now. Evidence and proposed fixes for 1-5 are in `docs/worklog/juyuan/1002.md#build-and-publish-processed-run-proc_20261002_r2`.
 
-1. Revenue-concept priority order picks a partial concept for CHTR FY2022-25 10-Ks. Currently flagged `revenue_concept_suspect` and kept out of `as_of`. **Audit 2026-10-08** (`docs/plans/2026-10-08-juyuan-revenue-concept-audit.md`): of 129 flagged periods, 51 could be read against the filing text and 4 are wrong, all these CHTR 10-Ks; 0 wrong in 100 random non-flagged controls (95% upper bound 3.7%); one 0.2% near-miss (CELG Q1 2018, net product sales instead of total revenue); 78 flagged periods (77 first reported before 2016, 1 unreadable) could not be adjudicated. Candidate rules simulated on all of r2: a guard that uses the largest *priority* concept when the chosen one is < 90% of it, or a CHTR-only override, change exactly the 8 CHTR rows; a global `Revenues`-first order changes 254 periods (245 by <= 0.1%); a guard over the broad Revenue/Sales name set is worse than nothing. No rule adopted. Stage 2 = change `revenue_rules.PRODUCTION`, then remove the `xfail` in `tests/process/test_revenue_rules.py`; a new run id is needed to publish.
+1. Revenue-concept priority order picks a partial concept for CHTR FY2022-25 10-Ks. Currently flagged `revenue_concept_suspect` and kept out of `as_of`. **Audit 2026-10-08** (`docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2`): of 129 flagged periods, 51 could be read against the filing text and 4 are wrong, all these CHTR 10-Ks; 0 wrong in 100 random non-flagged controls (95% upper bound 3.7%); one 0.2% near-miss (CELG Q1 2018, net product sales instead of total revenue); 78 flagged periods (77 first reported before 2016, 1 unreadable) could not be adjudicated. Candidate rules simulated on all of r2: a guard that uses the largest *priority* concept when the chosen one is < 90% of it, or a CHTR-only override, change exactly the 8 CHTR rows; a global `Revenues`-first order changes 254 periods (245 by <= 0.1%); a guard over the broad Revenue/Sales name set is worse than nothing. No rule adopted. Stage 2 = change `revenue_rules.PRODUCTION`, then remove the `xfail` in `tests/process/test_revenue_rules.py`; a new run id is needed to publish.
 2. Gross-margin "overall unresolvable" set (15 of 16, SIRI resolvable, DISH not). Confirm.
 3. `level_guidance_flag`: numeric range or level guidance without a direction word is `pre_tier` 0 (2,051 sentences). Confirm or add a rule.
 4. D7 checks gate only periods first reported on or after 2016-01-01. Confirm.

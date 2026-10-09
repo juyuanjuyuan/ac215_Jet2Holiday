@@ -59,7 +59,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | 2 | A wide-window rule for tier 1 does not collapse into "everything is fulfilled" | compute the tier-1 verdict rate under 2 window lengths |
 | 3 | Withdrawals are rare and lexically detectable | grep the cleaned 8-K text for "withdraw", "suspend", "no longer provide" near "guidance" and count (read-only) |
 | 4 | Adding capex requires a lexicon and `in_scope_metric` change in `processed/` | `src/process/lexicons/`, `features.py` |
-| 5 | A new run id r3 can be built and compared in an afternoon | the r2 run took about 100 s plus upload (`docs/plans/2026-10-02-juyuan-processed-layer.md`) |
+| 5 | A new run id r3 can be built and compared in an afternoon | the r2 run took about 100 s plus upload (`docs/worklog/juyuan/1002.md#build-and-publish-processed-run-proc_20261002_r2`) |
 
 ## Decisions for the auditor
 | Decision | Options | Default | Consequence |

@@ -1,0 +1,30 @@
+name: worklog-check
+
+# Fails a PR that changes code, config or data without a valid work log entry in the author's own directory
+# (docs/worklog/<handle>/MMDD.md), and checks the entry format. Rules: docs/worklog/README.md, AGENTS.md section 2,
+# skills/1-plan-first.md, scripts/check_worklog.py. The PR's head branch must be named <handle>/<stage>-<slug>.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  worklog-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Require a valid work log entry for non-doc changes
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: python scripts/check_worklog.py --base "origin/${{ github.base_ref }}" --branch "$HEAD_REF"
+      - name: Test the checker itself
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest tests/scripts -q

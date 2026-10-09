@@ -26,7 +26,7 @@ Every screen has loading, empty and error states. The wording rules from AGENTS.
 ## 4.3 Containers and CI/CD
 
 - One Dockerfile per deployable, built from the repo root, `uv sync --frozen`, credentials injected at run time.
-- GitHub Actions: `plan-check` already exists (`.github/workflows/plan-check.yml`). Add test, lint and image-build jobs per stage; a job must not need GCS access unless it uses a CI-specific, least-privilege identity. Ask before creating that identity.
+- GitHub Actions: `worklog-check` already exists (`.github/workflows/worklog-check.yml`). Add test, lint and image-build jobs per stage; a job must not need GCS access unless it uses a CI-specific, least-privilege identity. Ask before creating that identity.
 - Coverage thresholds rise with the milestones above; do not lower a threshold to merge.
 - Deploy on merge (MS5) only from `main`. Scheduled retraining ships a new model only if it beats the current one on the development protocol, never on the held-out test.
 - Creating or resizing cloud resources (Cloud Run, GKE, Vertex, buckets) is **[SIDE EFFECT]** and an "ask first".

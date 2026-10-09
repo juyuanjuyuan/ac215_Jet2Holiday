@@ -26,20 +26,20 @@ Every push and pull request builds the images, lints the code, runs unit, integr
 - `skills/4-service-and-deploy.md` 4.3: add test, lint and image-build jobs per stage; no GCS in jobs unless a least-privilege identity exists (ask before creating it); never lower a threshold to merge. `skills/5-verify.md` 5.2: unit tests run offline.
 
 ## Current state (as of 2026-10-08)
-- One workflow: `.github/workflows/plan-check.yml` (plan check + its own tests). `tests/process/` has 68+ tests with data-level tests that skip when no local processed run exists; `tests/scripts/` tests the checker. No lint configuration, no coverage configuration, no image build in CI.
+- One workflow: `.github/workflows/worklog-check.yml` (work log check + its own tests). `tests/process/` has 68+ tests with data-level tests that skip when no local processed run exists; `tests/scripts/` tests the checker. No lint configuration, no coverage configuration, no image build in CI.
 - `src/process` and `src/ingest` use `uv`; the others will by MS2/MS3. `gh` is not installed on the owner's machine.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-07.1 | CI skeleton by **Mon 2026-11-16**: `ci.yml` on `pull_request` and `push` to `main`: a matrix over stages doing `uv sync --frozen` and `pytest`; Python lint with ruff or flake8 (course examples: Flake8) configured in each `pyproject.toml`; ESLint for the frontend; keep `plan-check` | `.github/workflows/ci.yml` | none until merged (workflows run on GitHub) | todo |
+| M4-07.1 | CI skeleton by **Mon 2026-11-16**: `ci.yml` on `pull_request` and `push` to `main`: a matrix over stages doing `uv sync --frozen` and `pytest`; Python lint with ruff or flake8 (course examples: Flake8) configured in each `pyproject.toml`; ESLint for the frontend; keep `worklog-check` | `.github/workflows/ci.yml` | none until merged (workflows run on GitHub) | todo |
 | M4-07.2 | Define "API and backend code" for the coverage gate in `docs/testing.md`: `src/api`, `src/resolve`, `src/predict`, `src/selection` (ingest / process / extract-training are measured and reported but not gated until MS5 decides); gate = 50% line coverage on that set via `pytest --cov` and `--cov-fail-under` | `docs/testing.md`, config | none | todo |
 | M4-07.3 | Test layers: **unit** (pure logic; inline fixtures), **integration** (API with the sample parquet and a tiny model; resolver on a fixture processed run), **system** (compose stack in CI: wait for health, run an end-to-end test of the primary user flow against the frontend with Playwright and a direct API smoke); all offline, no GCS | `tests/` per stage; `tests/system/` | none | todo |
 | M4-07.4 | Skipped tests: make the CI summary print passed / failed / **skipped** counts per stage and fail if skipped exceeds a recorded budget; data-level tests that need a local processed run are marked and listed (they do not count as coverage evidence) | CI summary step | none | todo |
 | M4-07.5 | Image builds in CI (no push): every Dockerfile builds from a clean checkout; layer cache; image sizes reported | job | none | todo |
 | M4-07.6 | Results reported on each PR: job summary with test counts and coverage per stage, coverage XML as an artifact, a coverage comment or badge; link to the latest run in `docs/evidence/ms4/` | CI config | none | todo |
-| M4-07.7 | Branch protection on `main` with the required checks (`plan-check`, `ci`); this is a repository setting for the owner/admin. Ask first | setting | **[SIDE EFFECT]** repo settings change; owner approves | todo |
+| M4-07.7 | Branch protection on `main` with the required checks (`worklog-check`, `ci`); this is a repository setting for the owner/admin. Ask first | setting | **[SIDE EFFECT]** repo settings change; owner approves | todo |
 | M4-07.8 | `docs/testing.md`: strategy (pyramid), tools (pytest, pytest-cov, FastAPI test client, Vitest, Playwright, ruff / flake8, ESLint), how to run each layer locally with exact commands, how to reproduce a CI failure, fixtures policy, what is not tested (the honest list; M5-02 needs it) | doc | none | todo |
 | M4-07.9 | Fill the gaps the coverage report shows in the gated set until >= 50% (raise toward 70% for MS5 as tests land in M4-05 and M4-06); record the number per module | tests | none | todo |
 

@@ -5,7 +5,7 @@ description: How to prove a change works before calling it done, and how to repo
 
 # 5. Verify
 
-Verification is the exit condition of every task, and the numbers go in the plan.
+Verification is the exit condition of every task, and the numbers go in your work log entry.
 
 ## 5.1 What to run
 
@@ -27,7 +27,7 @@ Verification is the exit condition of every task, and the numbers go in the plan
 
 ## 5.3 Debugging order
 
-Reproduce and keep the evidence (command, output, row ids). Find the smallest root cause. Write the regression test or gate. Make the minimal fix. Rerun. Record symptom, cause, fix and guard in the plan Outcome. Do not stack several speculative fixes.
+Reproduce and keep the evidence (command, output, row ids). Find the smallest root cause. Write the regression test or gate. Make the minimal fix. Rerun. Record symptom, cause, fix and guard in your entry's Outcome. Do not stack several speculative fixes.
 
 ## 5.4 Reporting (this is where agents fail most)
 
