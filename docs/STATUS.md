@@ -12,6 +12,7 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 |---|---|---|---|---|
 | universe | `data/universe/` | juyuan | done 2026-09-25: 50 companies included, 135 examined (see caveat 9 on how it differs from the proposal wording) | |
 | ingest (`raw/`) | `src/ingest/` | juyuan | done 2026-09-29: 4,192 objects, 0 failures. v0.3 source merged to `main` in PR #2 | `docs/worklog/juyuan/0928.md#ingest-edgar-filings-into-raw-pilot-2026-09-28-full-run-2026-09-29` |
+| market and industry data (`raw/kenfrench/`, `raw/crsp/`) | `src/ingest/ingest_market.py`, `tests/ingest/` | longtimenos | 2026-10-09: Ken French SIC industry maps and daily factors in `raw/kenfrench/` (6 objects). CRSP code written and unit-tested, **never run**: WRDS account pending. Source decision ADR-0003 (proposed) | `docs/worklog/longtimenos/1009.md#market-and-industry-data-into-raw-crsp-daily-prices-via-wrds-sec-sic--ken-french-industry-maps-fama-french-daily-factors` |
 | raw audit | `ingest_outputs/audit/` (selected reports, scripts and 6 inputs proposed in PR #4 under ADR-0001; bulky evidence stays local) | juyuan | done 2026-09-29, report finalised 2026-10-01: raw is byte-faithful; R7 (t0) fails, R4/R8/R9 partial. Final bucket re-listing **not run** | `docs/worklog/juyuan/0929.md#independent-audit-of-gsclaimledgerraw` |
 | process (`processed/`) | `src/process/`, `tests/process/` | juyuan | built 2026-10-02, current run `proc_20261002_r2`. Code/tests merged to `main` in PR #2. 2026-10-08 revenue-concept audit is in PR #3; production selection remains unchanged | `docs/worklog/juyuan/1002.md#build-and-publish-processed-run-proc_20261002_r2`, `docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2` |
 | seed annotation | `gs://claimledger/annotations/seed_v0/` | TBD | 500 candidate sentences published, labels empty, nobody has labelled | |
@@ -33,6 +34,8 @@ Decisions the plans wait on, with dates, are in the roadmap's decision register 
 
 - `raw/`: 498 10-K, 1,470 10-Q, 2,091 8-K (Item 2.02), 50 companyfacts snapshots, 83 submissions pages. Fetcher `edgar-v0.3`. Audit 2026-09-29: all 4,192 SHA-256 verified, no missing or extra filings versus SEC.
 - `processed/proc_20261002_r2/`: 4,193 objects, **current**. 34 gates passed, 68 tests passed on the owner's machine, rerun byte-identical. `proc_20261002_r1` is **superseded** (a `fin_periods` bug split one period into two `ambiguous` ones); it still sits in the bucket and only a human may delete it.
+- `raw/kenfrench/` (since 2026-10-09, ADR-0003): `siccodes/2026-10-09/` Siccodes12/48/49 and `factors-daily/2026-10-09/` FF3, FF5 (2x3) and momentum, daily, through 2026-08-31 (CRSP 202608 vintage). 6 objects, 433,764 bytes. Fetcher `market-v0.1`.
+- `raw/crsp/`: does not exist yet. The CRSP fetch waits for a WRDS account (`src/ingest/README.md`, "CRSP procedure").
 - `annotations/seed_v0/seed_candidates.jsonl`: 500 sentences, empty labels.
 - `pilot/`: 449 objects for 5 tickers. Stale (has META/GOOGL labels, NVDA is outside the universe). Do not mix with `raw/`. Deletion pending the owner.
 
@@ -50,6 +53,12 @@ Source: `ingest_outputs/audit/audit_report.md` (2026-09-29) and `ingest_outputs/
 8. **Revenue concept** switches at the 2018 standard for 31 companies. A second, unrelated cause of a negative derived Q4 exists: MDLZ FY2012 (-$4.27B) subtracts a pre-spin-off 9M YTD from a recast FY (first-reported values on different bases; pre-window, not adjudicated). MD&A uses non-"Item 7" layouts for INTC, ILMN, TSLA, DISH.
 9. **The universe is not literally "Nasdaq-100 constituents".** Both proposals say "the 50 largest US companies among Nasdaq-100 constituents as of December 2015". `data/universe/` is the 50 largest **Nasdaq-listed US companies** from the 2015-12-09 Nasdaq list (not limited to the Nasdaq-100; 49 of the 50 are Nasdaq-100 members, CME is not), with a boundary recompute at 2015-12-31 (INCY kept over ISRG). Window starts 2016-01-01, not 2015. Align the proposal wording or the universe; do not change the universe silently (AGENTS.md section 6).
 10. **Sentence features are heuristics with no human evaluation.** `pre_tier`, direction, horizon and FLS cues in `processed/` are rule-based; tier 1 contains many non-guidance "estimate/will" sentences. 8-K release text is all `EX-99.*` merged (slides and supplement tables included). Treat them as candidate generators, not labels.
+
+11. **Market and industry data (ADR-0003).**
+   - CRSP rows are licensed (Harvard WRDS). Keep them out of git, images, public artifacts and the app; publish derived statistics only.
+   - Ken French files are revised in place, so cite the snapshot date.
+   - Current SEC SIC maps 49 of 50 companies to an FF12/FF49 industry. YHOO's CIK (now Altaba) has no SIC; use CRSP's historical SIC once fetched. SIC from SEC submissions is the current code, not the 2016 one.
+   - No price source exists yet: the free Yahoo API misses 9 delisted companies and returns the wrong security for FOXA and PCLN (probe 2026-10-09).
 
 ## Work pending review (as of 2026-10-08)
 

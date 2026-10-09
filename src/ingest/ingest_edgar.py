@@ -91,8 +91,9 @@ class RawStore:
     """Append-only writer for the raw layer. Paths passed in are relative to `prefix`."""
 
     def __init__(self, bucket_name: str, prefix: str = "raw/", dry_run: bool = False,
-                 client: storage.Client | None = None):
+                 client: storage.Client | None = None, fetcher: str = FETCHER_VERSION):
         self.bucket = (client or storage.Client()).bucket(bucket_name.removeprefix("gs://").strip("/"))
+        self.fetcher = fetcher  # recorded in every object's metadata (ingest_market.py passes its own version)
         self.prefix = prefix.strip("/") + "/" if prefix.strip("/") else ""
         self.dry_run = dry_run
         self.stats: Counter = Counter()
@@ -114,7 +115,7 @@ class RawStore:
         blob.metadata = {**{k: "" if v is None else str(v) for k, v in meta.items()},
                          "sha256": digest,
                          "retrieved_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                         "fetcher": FETCHER_VERSION}
+                         "fetcher": self.fetcher}
         try:
             blob.upload_from_string(data, content_type=content_type, if_generation_match=0)
             outcome = "created"

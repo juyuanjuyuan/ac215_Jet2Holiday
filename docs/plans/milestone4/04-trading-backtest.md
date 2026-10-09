@@ -11,7 +11,7 @@ depends_on: [M4-02]
 course_reqs: []
 proposal_refs: ["detailed proposal: Trading-strategy test (Test 1 reaction at resolution, Test 2 long-short portfolio) - core, MS4", "team proposal: Objective 6 and also an Extension Goal"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M4-04 Trading-strategy test (stretch, decision D12)
@@ -28,6 +28,7 @@ Only if D12 is "go": answer, with intervals and without overselling, whether the
 
 ## Current state (as of 2026-10-08)
 - No price or factor data in the repo or the bucket; the proposals say daily returns and Fama-French factors are added "in MS4". Nothing about their license or source is recorded.
+- Update 2026-10-09: ADR-0003 (proposed) records the sources and licenses. Fama-French daily factors (to 2026-08-31) are in `raw/kenfrench/`. CRSP daily prices are not fetched yet (WRDS account pending); `src/ingest/ingest_market.py` has the fetch. Probe of the free Yahoo API: no data for 9 delisted companies, wrong security for FOXA and PCLN.
 - Event count: on the order of 100-190 tier-3 revenue sentences issued from 2025 before de-duplication and before requiring an outcome; with 50 firms the test can detect only a large effect (the detailed proposal says the same).
 
 ## Tasks
@@ -35,7 +36,7 @@ Only if D12 is "go": answer, with intervals and without overselling, whether the
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
 | M4-04.1 | Go / no-go note on 2026-11-17: go only if M4-01 is on schedule, M4-02's protocol is committed, a price source with acceptable terms is identified, and an owner has 4 working days. Default if any is missing: no-go, and the roadmap row is marked `dropped` with the reason | decision in the roadmap register + ADR | none | todo |
-| M4-04.2 | Data source decision (ask first): factors from the free Ken French data library; daily returns from a source whose terms allow our use, or a licensed source the university provides. The result must not republish third-party price data; publish derived statistics only. Record source, license, access date, version | `docs/decisions/ADR-NNNN-price-data.md` | download of third-party data (state size and source before downloading) | todo |
+| M4-04.2 | Data source decision (ask first): factors from the free Ken French data library; daily returns from a source whose terms allow our use, or a licensed source the university provides. The result must not republish third-party price data; publish derived statistics only. Record source, license, access date, version | `docs/decisions/ADR-NNNN-price-data.md` | download of third-party data (state size and source before downloading) | in progress 2026-10-09: [ADR-0003](../../decisions/ADR-0003-market-and-industry-data-sources.md) (proposed: CRSP via WRDS, Ken French factors); daily FF3/FF5/momentum factors in `raw/kenfrench/factors-daily/2026-10-09/` (433,764 bytes with the industry maps); CRSP fetch written, waits for a WRDS account ([`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md)) |
 | M4-04.3 | Pre-register the variants before the held-out probabilities are joined to returns, inside the M4-02.1 protocol: the event window, controls Z, the sort rule (terciles), holding rule, cost model; any later variant is added to the list, not substituted | section in `docs/experiments/ms4-heldout-protocol.md` | none | todo |
 | M4-04.4 | Event table: for each held-out claim with a resolving release, the acceptance time, the first tradable day after it, the three-day window, the model probability computed with information up to the claim's `t0` only; exchange calendar handled explicitly | `events.parquet` (derived, no third-party prices stored in git) | none | todo |
 | M4-04.5 | Test 1: regress the three-day abnormal return on the probability with controls (guidance direction and size, firm characteristics); company-clustered errors | table | none | todo |
@@ -70,4 +71,5 @@ Only if D12 is "go": answer, with intervals and without overselling, whether the
 ## Audit log
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-10-09 | longtimenos | modify | M4-04.2 started ahead of the D12 go/no-go: data source chosen in ADR-0003 (proposed), factors stored, CRSP pending WRDS. Plan status stays `proposed` (D12 still decides on 2026-11-17); having data does not mean go. |
 | | | | |
