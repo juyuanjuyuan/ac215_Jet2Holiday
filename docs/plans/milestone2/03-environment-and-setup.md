@@ -27,7 +27,7 @@ Anyone on the team can set up the repo from `docs/setup.md`; Docker Desktop runs
 
 ## Current state (as of 2026-10-09)
 - Owner's machine (Apple Silicon, macOS 26.6.2): `uv` 0.12.5, `gcloud` 586.0.0 and GNU Make 3.81 installed; `gh` is not. **Docker Desktop 4.90.0 runs**: `docker version` prints a `Server:` section (Engine 29.7.2, `linux/arm64`), Compose v5.5.1, Rosetta works (`arch -x86_64 /usr/bin/true` exits 0), no containers and no images yet (verified 2026-10-09, output in `docs/worklog/juyuan/1009.md`). On 2026-10-08 the engine did not start (`Failed to install Rosetta`, `Bad CPU type`); the steps taken in between are not recorded, so the Rosetta procedure in `docs/setup.md` section 9 is the documented fix, not a measured one.
-- All team machines are Apple-Silicon Macs (owner, 2026-10-09). A teammate's Mac (Brian Fan's) is the planned second Docker host; it has not run the check yet.
+- All team machines are Apple-Silicon Macs (owner, 2026-10-09). A teammate's Mac (Brian Fan, GitHub `longtimenos`) is the planned second Docker host; it has not run the check yet.
 - Bucket read access is granted per Google account by the bucket owner (AGENTS.md section 3) and was granted to the teammates (2026-10-08, reconfirmed 2026-10-09; the repo does not record accounts, only this fact). A teammate has not yet confirmed it with `gcloud storage ls gs://claimledger/raw/`.
 - A GCP server is planned for after MS2 (owner, 2026-10-09). It is not part of this plan (D10: no cloud spend in MS2).
 - Nothing has been built in a container. `docs/setup.md` exists (M2-03.1).
@@ -39,7 +39,7 @@ Anyone on the team can set up the repo from `docs/setup.md`; Docker Desktop runs
 |---|---|---|---|---|
 | M2-03.1 | `docs/setup.md`: prerequisites (Docker Desktop, uv, make, gcloud), `gcloud auth login` and `gcloud auth application-default login`, cloning, `make run`, troubleshooting: 403 / reauth (stop and ask the owner, AGENTS.md section 3); Apple Silicon: Docker Desktop needs Rosetta 2 (`softwareupdate --install-rosetta`), and `--platform linux/amd64` for images that must also build on amd64 | doc | none | done 2026-10-09: [`docs/setup.md`](../../setup.md); the `make run` section says "not available yet" until M2-01.5 (update it then) |
 | M2-03.2 | Access: bucket read access was granted to the teammates by the owner on 2026-10-08 (done, outside git). `docs/setup.md` gets a short section listing, by handle (no email addresses in the repo), who has bucket read access and who has Docker running | section in `docs/setup.md` | none | in progress: section 6 exists with the owner's row; teammates add their own row after running the check |
-| M2-03.3 | Docker host: Docker Desktop running on the owner's Mac and on at least one teammate's machine. No VM (D10) | engine up on both: `docker version` shows a Server section | none | in progress: owner's Mac done 2026-10-09; the second machine (Brian Fan's) has not run the check |
+| M2-03.3 | Docker host: Docker Desktop running on the owner's Mac and on at least one teammate's machine. No VM (D10) | engine up on both: `docker version` shows a Server section | none | in progress: owner's Mac done 2026-10-09; the second machine (Brian Fan, GitHub `longtimenos`) has not run the check |
 | M2-03.4 | Screenshot of running containers: `docker ps` / `docker compose ps` with the date visible | `docs/evidence/ms2/instances.png` | none | todo (needs real project containers from M2-01.5/.6; take it from the compose stack, not before) |
 | M2-03.7 | Optional: someone who has not touched the repo follows `docs/setup.md` on their own machine and reaches `make run`; record elapsed time and every stumble; fix the doc | report in this file's Audit log | none | todo (optional) |
 
@@ -67,5 +67,5 @@ Anyone on the team can set up the repo from `docs/setup.md`; Docker Desktop runs
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-08 | juyuan (owner) | modify | D9 decision recorded in ADR-0001; selected process audit inputs are proposed in PR #4. |
-| 2026-10-09 | juyuan (owner) | follow | Owner of M2-01, M2-02 and M2-03 is juyuan; all teammates use Apple-Silicon Macs; a teammate's Mac (Brian Fan's) is the second Docker host; the GCP server comes after MS2. Current state refreshed (the engine runs now), M2-03.1 done, status `in-progress`. |
+| 2026-10-09 | juyuan (owner) | follow | Owner of M2-01, M2-02 and M2-03 is juyuan; all teammates use Apple-Silicon Macs; a teammate's Mac (Brian Fan, GitHub `longtimenos`) is the second Docker host; the GCP server comes after MS2. Current state refreshed (the engine runs now), M2-03.1 done, status `in-progress`. |
 | | | | |
