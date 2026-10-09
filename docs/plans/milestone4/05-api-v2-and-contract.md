@@ -46,7 +46,7 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 | M4-05.3 | Implement the new endpoints from the serving snapshot (labels, predictions, calibration and ladder tables precomputed by the pipeline); pagination, filters, caching headers only where static; input validation; rate limiting at the service level; CORS from config | `src/api/` | none | todo |
 | M4-05.4 | Precompute calibration and ladder tables in the pipeline (M3-03) and read them in the API; do not compute statistics at request time | pipeline step + files in the serving snapshot | none | todo |
 | M4-05.5 | Contract tests: every response in the examples validates against the OpenAPI file; every endpoint in the file is covered by at least one test; a test fails if a response lacks `data_version` / `model_version` | `tests/api/test_contract.py` | none | todo |
-| M4-05.6 | Unit and integration tests for the new logic; coverage target for `src/api` stated in M4-07 (>= 50% required by the course; aim 70% now because MS5 requires it) | `tests/api/` | none | todo |
+| M4-05.6 | Unit and integration tests for the new logic; coverage target for `src/api` stated in M4-07 (>= 50% is what the MS4 course page requires; the 70% target belongs to MS5, M5-02.2) | `tests/api/` | none | todo |
 | M4-05.7 | No-secrets and no-text-in-logs test for the new endpoints; structured error test | tests | none | todo |
 | M4-05.8 | Update `docs/api/README.md` with request / response examples (copied from tests so they cannot rot) | doc | none | todo |
 

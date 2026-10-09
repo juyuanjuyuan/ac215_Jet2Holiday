@@ -22,7 +22,7 @@ updated: 2026-10-08
 The comparison grid is run (or its pre-declared reduced version), every run is reported, a candidate extractor is selected by a rule written before the runs, and the frozen candidate (adapter hash, base model, config, data versions) is recorded so M4-02 can evaluate it exactly once.
 
 ## Requirement trace
-- Project only (no course item). `skills/3-model-experiment.md` 3.1, 3.3, 3.5, 3.7: state the experiment first, report every variant tried, never tune on the test set, explicit seeds, approval before GPU time beyond a smoke test.
+- Project only (no course item): team extension. `skills/3-model-experiment.md` 3.1, 3.3, 3.5, 3.7: state the experiment first, report every variant tried, never tune on the test set, explicit seeds, approval before GPU time beyond a smoke test.
 - AGENTS.md section 5: "The held-out set is not used for model or hyperparameter selection; report every variant you tried, not only the best."
 
 ## Current state (as of 2026-10-08)
@@ -51,7 +51,7 @@ The comparison grid is run (or its pre-declared reduced version), every run is r
 ## Assumptions to verify
 | # | Assumption | How to check |
 |---|---|---|
-| 1 | GPU quota allows parallel runs | M2-03.5 answer; the quota page |
+| 1 | GPU quota allows parallel runs | M3-03.9 answer; the quota page |
 | 2 | M3-02's measured cost per run times 36 fits the approved cap | M3-02 cost table |
 | 3 | The extraction test set (about 150 sentences) is large enough to separate configurations | report intervals; if too wide, say the grid is exploratory |
 | 4 | Distilled data is ready and audited | M3-02.3 and its 50-example audit |

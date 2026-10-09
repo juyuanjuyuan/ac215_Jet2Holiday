@@ -40,18 +40,16 @@ On Thursday 2026-12-10, visitors can use the fully functional application at a p
 | M5-06.5 | Load readiness: the expected simultaneous visitors (assume 20); run the load script at that level against the public URL; raise the minimum replicas for 12-09 to 12-10 (suggested 2 for the API and the frontend) and scale back after; record latency | evidence + note | small spend | todo |
 | M5-06.6 | Demo script: the two-minute visitor path (pick a company, open a red claim and its source sentence, open an open claim and its interval, glance at calibration and the ladder), and the ten-minute technical path (pipeline, data versions, CI/CD to GKE, scaling, the promotion gate); three guiding questions on a card for visitors who arrive alone | `docs/showcase/script.md` | none | todo |
 | M5-06.7 | Roles for the hour (greeter, demo driver, technical deep dive, floater) and a rotation so each member presents; every member can answer on every part (the same rule as the TF sessions); an FAQ card (why no trust score, how selection bias is handled, how leakage is avoided, what the model can't do) | script section | none | todo |
-| M5-06.8 | Poster / one-page: architecture diagram, three key results with intervals, the disclaimer, the QR code; numbers only from `docs/report/numbers.md` | print file | printing cost | todo |
-| M5-06.9 | Booth kit checklist: laptop(s), chargers, power strip, display adapters, a phone hotspot, printed poster and cards, tape, a backup copy of the recorded demo on a USB stick and on the laptop; nothing depends on one device | checklist | none | todo |
+| M5-06.9 | Booth kit checklist: laptop(s), chargers, power strip, display adapters (teams bring any equipment beyond the monitor), a phone hotspot, the QR code printed, a backup copy of the recorded demo on the laptop; nothing depends on one device | checklist | none | todo |
 | M5-06.10 | Fallbacks, each tested: (a) the recorded demo plays offline; (b) the local compose stack runs on the laptop with the `sample` profile; (c) the Cloud Run mirror URL; (d) a short written outage procedure (who decides to switch, in how many seconds) | `docs/showcase/fallbacks.md` | none | todo |
-| M5-06.11 | Monitoring at the booth: the dashboard open on a second screen (requests, errors, pods) so an outage is seen before a visitor reports it | dashboard link | none | todo |
-| M5-06.12 | Rehearsals on 12-08 and 12-09 with a failure drill (kill a pod; turn off Wi-Fi; close the laptop); timed two-minute path; fix what failed | rehearsal notes | none | todo |
-| M5-06.13 | After the event: scale down, record visitor questions, write what to put into the README's known issues, hand over the teardown list (M5-01.7) | notes | cloud changes | todo |
+| M5-06.11 | Monitoring at the booth: the built-in Cloud Logging and cluster / Cloud Run metrics pages open on a second screen so an outage is seen before a visitor reports it | page links | none | todo |
+| M5-06.12 | Rehearsals on 12-08 and 12-09 with a timed two-minute path; fix what failed | rehearsal notes | none | todo |
+| M5-06.13 | After the event: scale down, record visitor questions, write what to put into the README's known issues, hand over the teardown list (M5-08.9) | notes | cloud changes | todo |
 
 ## Acceptance
 - From a phone on mobile data, scanning the printed QR code opens the application and a ledger loads within a few seconds.
 - The two fallbacks that do not need the cloud (recorded demo, local stack) were run offline once.
 - Two rehearsals done; the two-minute path is under 2:30; every member has driven the demo once.
-- The booth poster's numbers match `docs/report/numbers.md`.
 
 ## Assumptions to verify
 | # | Assumption | How to check |
@@ -71,7 +69,7 @@ On Thursday 2026-12-10, visitors can use the fully functional application at a p
 ## Risks and fallbacks
 - A late code change breaks the demo: freeze merges to `main` after 12-09 evening (M5-02 risk); a hotfix needs a second person and a cold check.
 - An outage during the hour: the fallback procedure and the rehearsal.
-- Overclaiming at the booth: the FAQ card and the poster carry the limitations; no one says "predicts the stock market".
+- Overclaiming at the booth: the FAQ card and the app's own wording carry the limitations; no one says "predicts the stock market".
 
 ## Audit log
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |

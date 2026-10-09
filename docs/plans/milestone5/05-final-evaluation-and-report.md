@@ -19,10 +19,10 @@ updated: 2026-10-08
 > Part of Milestone 5 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
-The final numbers exist, each with its sample size and interval, computed on data nobody tuned on: the M4-02 held-out result stands as it was, the claims whose outcomes arrived after it (the prospective set) are evaluated once, and one report holds every number that the video, the blog, the poster and the booth will quote.
+The final numbers exist, each with its sample size and interval, computed on data nobody tuned on: the M4-02 held-out result stands as it was, the claims whose outcomes arrived after it (the prospective set) are evaluated once, and one report holds every number that the video, the blog and the booth will quote.
 
 ## Requirement trace
-- Project (no course item); it supports the repository grade (technical depth), the video and the blog, which must not contradict each other.
+- Project (no course item): **team extension** (team proposal MS5: final evaluation with the Q3-2026 claims); it supports the repository grade (technical depth), the video and the blog, which must not contradict each other.
 - AGENTS.md section 5: held-out used once per frozen candidate; LLMs only on claims resolved after their release; report the naive rate beside IPW and bounds; a miss is not an accusation of bad faith; not investment advice.
 - Decision D13: prospective claims are reported separately, never merged into the 2025+ held-out score.
 
@@ -40,8 +40,8 @@ The final numbers exist, each with its sample size and interval, computed on dat
 | M5-05.4 | Repeat the selection-correction tables (naive, ladder, IPW, bounds) on the extended resolved population, by family; state the assumption beside IPW | tables | none | todo |
 | M5-05.5 | Include the trading result if M4-04 was a go, with every variant; otherwise one sentence saying it was not run and why | section | none | todo |
 | M5-05.6 | Final report `docs/report/final-report.md`: problem, data and its caveats (the nine-CIK timezone issue, missed 8-Ks, concept switches), methods per layer, results per layer with intervals, calibration and coverage by year and family, comparison with baselines and with existing models, selection bias, limitations (50 large firms, small n, period), wording rules, reproduction commands and run ids, costs, model cards; nulls stated plainly | report | none | todo |
-| M5-05.7 | `docs/report/numbers.md`: one table of every number quoted outside the report (name, value, interval, n, source file, commit); the video script, the blog and the poster take numbers only from here; a script checks that each number in the blog draft appears in the table | table + `scripts/check_numbers.py` | none | todo |
-| M5-05.8 | Figures for the video, blog and poster exported from the report scripts (reliability diagram, coverage by year, ladder, an example ledger) with alt text; no figure shows a statistic without n | `docs/report/figures/` | none | todo |
+| M5-05.7 | `docs/report/numbers.md`: one table of every number quoted outside the report (name, value, interval, n, source file, commit); the video script and the blog take numbers only from here; a script checks that each number in the blog draft appears in the table | table + `scripts/check_numbers.py` | none | todo |
+| M5-05.8 | Figures for the video and the blog exported from the report scripts (reliability diagram, coverage by year, ladder, an example ledger) with alt text; no figure shows a statistic without n | `docs/report/figures/` | none | todo |
 
 ## Acceptance
 - The final protocol commit is older than the first access-log line for M5.

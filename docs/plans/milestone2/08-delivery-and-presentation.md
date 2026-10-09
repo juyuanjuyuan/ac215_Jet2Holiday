@@ -38,15 +38,15 @@ The `milestone2` branch points at a verified commit, the full hash is on Canvas 
 | M2-08.2 | Branch protocol: all work merges to `main` through PRs; at the freeze create `milestone2` from the chosen `main` commit (`git branch milestone2 <hash>` then push); tag `ms2-submit`; never commit directly to `milestone2`, never force-push. If the course needs fixes after the tag, fix on `main` by PR and move `milestone2` forward with a fast-forward | branch + tag | pushes a branch and a tag (outward-facing; the team agrees first) | todo |
 | M2-08.3 | Milestone README section: how to run, what is new in MS2, data versions, where the evidence is, known gaps (what was not built / not run / not verified), skipped test counts | root `README.md` section "Milestone 2" | none | todo |
 | M2-08.4 | Evidence pack inventory: instances screenshot, run log, sample trace, annotation report, baseline log, resolver audit, app screenshot, curl output, test outputs. Each file has a date and the commit it was produced from | `docs/evidence/ms2/README.md` | none | todo |
-| M2-08.5 | Cold-run rehearsal on a clean clone by someone who did not write the code (the VM is the right place); fix and rerun until green; paste the run into the evidence log | cold-run record | none | todo |
+| M2-08.5 | Cold-run rehearsal on a clean clone by someone who did not write the code, on their own machine with Docker Desktop; fix and rerun until green; paste the run into the evidence log | cold-run record | none | todo |
 | M2-08.6 | Slides (15 minutes): problem and users 2; architecture and data layers 3; live or recorded pipeline run 4; annotation and baselines (with the intervals and caveats) 3; app skeleton 1; plan for MS3 and risks 2. Keep the outline in the repo, the deck in the team drive | `docs/slides/ms2.md` (outline + link) | none | todo |
-| M2-08.7 | Q&A bank: 5 likely questions per stage with the file to open for each (for example: why create-only uploads and where is that enforced; what is t0 and where is it computed; how are tiers defined and who validated them; how is the sample built and what does it not cover; how is the data version recorded; what does the baseline table not tell us; how does a request flow through the API). Teach-back: each member explains another member's stage for 5 minutes, two days before | `docs/slides/ms2-qa.md` | none | todo |
+| M2-08.7 | Q&A list: one page of likely questions with the file to open for each (for example: why create-only uploads and where is that enforced; what is t0 and where is it computed; how is the sample built and what does it not cover; how is the data version recorded; what does the baseline table not tell us; how does a request flow through the API). Every member reads it before the session | `docs/slides/ms2-qa.md` | none | todo |
 | M2-08.8 | Submit the 40-character hash on Canvas by 12:00 ET on 10-20; paste the submitted hash and time into this file's Audit log | submission record | none | todo |
 
 ## Acceptance
 - `git rev-parse milestone2` equals the hash submitted; `git log --oneline milestone2` contains only commits that came through `main`.
 - The exit checklist in the milestone index is ticked or each unticked box has a written gap.
-- Everyone has done the teach-back; the Q&A bank has at least 5 questions per stage.
+- The Q&A list exists and every member has read it.
 
 ## Assumptions to verify
 | # | Assumption | How to check |

@@ -38,7 +38,7 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 
 | Date | What must be true |
 |---|---|
-| Wed 10-21 - Tue 10-27 | MS2 retrospective (what slipped, into which MS3 plan). Audit the MS3 plans; decide D4, D8, D10, D11, D17 (by 10-27); D6/D7 already closed. GPU quota answer known (M2-03.5). W&B project, Artifact Registry and service accounts requested (approval). Resolver v1 started. |
+| Wed 10-21 - Tue 10-27 | MS2 retrospective (what slipped, into which MS3 plan). **File the GPU quota request on 10-21 (M3-03.9).** Audit the MS3 plans; decide D4, D6, D7, D8, D10, D11, D17 (by 10-27; D6 from the count study M3-01.10). W&B project, Artifact Registry and service accounts requested (approval). Resolver v1 started. |
 | Wed 10-28 - Tue 11-03 | A "hello world" API on Cloud Run (so deployment problems show up early); Vertex pipeline run end to end on the predictor (CPU, cheap); LoRA training data built and the extraction test set frozen; first LoRA smoke run. Resolver v1 and label store done (11-03). |
 | Wed 11-04 - Sun 11-08 | LoRA runs and comparison; predictor v0 with conformal; API wired to labels and predictor; monitoring; tests at >= 50% coverage on `src/api`. |
 | **Mon 11-09** | **Code freeze.** |
@@ -49,8 +49,8 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 
 | Tier | Tasks |
 |---|---|
-| Course minimum (never cut) | M3-03.1-.5, .8; M3-04.1-.3 and .7 (some model whose predictions the API serves); M3-05.1-.5, .8; M3-06 |
-| Project schedule | M3-01 (all); M3-02.1-.7, .9; M3-04.4-.6; M3-05.6, .7 |
+| Course minimum (never cut) | M3-03.1-.5, .8; M3-04.1-.3 and .7 (some model whose predictions the API serves); M3-05.1-.5, .7, .8; M3-06; M3-01.6 and .7 (the split and the label-store schema that M3-03.5, M3-04.2 and M3-05.2 read, over resolver v0 output) |
+| Team extension (the team's own proposal; the course page does not ask) | M3-01 (the rest: tiers, lineage, withdrawn detection, processed r3, 100-verdict audit, D6 count study); M3-02.1-.7, .9 (LoRA runs and the comparison); M3-03.6, .9 (LoRA step in the pipeline, GPU quota request); M3-04.4-.6 (conformal, Mondrian, evaluation) |
 | Stretch | M3-02.8 multi-GPU demonstration; a second base model; a GPU-backed `/extract` on Cloud Run |
 
 Cut order: stretch, then M3-02 runs beyond the smoke run (the comparison then waits for MS4), then M3-04.5 conformal (ship quantile intervals unconformalized and label them so), then M3-01 tiers 1-2 (revenue tier 3 only).
@@ -59,10 +59,10 @@ Rule that never bends: the held-out test (claims issued from 2025-01-01) is **no
 ## Exit checklist
 
 - [ ] `milestone3` is a snapshot of a `main` commit; tag `ms3-submit`.
-- [ ] A W&B run (config, seed, data versions, code commit, metrics) and a Vertex AI job (id, region, GPU, duration, cost) exist and a second person reproduced the logged result within the stated tolerance.
+- [ ] A W&B run (config, seed, data versions, code commit, metrics) and a Vertex AI job (id, region, machine type, duration, cost) exist and the logged configuration was re-run once from the README with the metric inside the stated tolerance (a second person is optional).
 - [ ] A Vertex AI Pipeline run exists (id, graph screenshot) with data-prep (leakage assertions), train, evaluate and export steps.
 - [ ] The Cloud Run URL answers `/health` and a prediction request; `curl` output and screenshot are in `docs/evidence/ms3/`; redeploy and rollback are documented.
-- [ ] Logs are reachable by the documented command; "what is monitored" is written.
+- [ ] Logs are reachable by the documented command; "what is monitored, where to look" is written.
 - [ ] `uv run --project src/<stage> pytest tests/<stage> -q` for each stage: passed / failed / **skipped** quoted; API coverage number quoted.
 - [ ] Leakage tests pass: split boundary, purge, no feature timestamp after `t0`, held-out untouched (assert).
 - [ ] README: reproduce training, deploy, run the pipeline, access the API; "changes since MS2".
@@ -74,4 +74,4 @@ Rule that never bends: the held-out test (claims issued from 2025-01-01) is **no
 | Item | State |
 |---|---|
 | All six plans | `proposed`, not yet audited |
-| Decisions needed before building | D4, D8, D10, D11, D17 (10-27); D5 distillation cap (10-27) |
+| Decisions needed before building | D4, D6, D7, D8, D10, D11, D17 (10-27); D5 distillation cap (10-27). GPU quota: M3-03.9, file on 10-21 |

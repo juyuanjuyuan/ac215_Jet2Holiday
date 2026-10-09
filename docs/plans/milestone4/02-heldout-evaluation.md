@@ -22,7 +22,7 @@ updated: 2026-10-08
 Each layer is evaluated separately on claims issued from 2025-01-01, once per frozen candidate, against the required baselines, with sample sizes and intervals, and with a log that proves nothing was tuned on it.
 
 ## Requirement trace
-- Project (no course item). AGENTS.md sections 5 and 6 item 6: "Touching the held-out test set for anything except the final evaluation" is ask-first. `skills/3-model-experiment.md` 3.2, 3.3, 3.6.
+- Project (no course item): team extension. AGENTS.md sections 5 and 6 item 6: "Touching the held-out test set for anything except the final evaluation" is ask-first. `skills/3-model-experiment.md` 3.2, 3.3, 3.6.
 - Required baselines: base rate per metric family; FinBERT-FLS plus rules; zero-shot LLM with the same schema; for the text-aware predictor the structured-feature predictor. Pretrained LLMs are evaluated only on claims resolved after their release.
 
 ## Current state (as of 2026-10-08)

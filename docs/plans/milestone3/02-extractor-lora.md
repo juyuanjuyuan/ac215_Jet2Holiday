@@ -22,12 +22,13 @@ updated: 2026-10-08
 A LoRA-tuned open 7-8B instruction model produces schema-valid proposition records from candidate sentences. A first set of tracked runs (smoke run plus 2-4 runs) is compared with the MS2 baselines on a frozen extraction test set, with every run reported. The best-supported adapter is exported and used for batch extraction over the in-scope candidates.
 
 ## Requirement trace
-- C3.1 (W&B), C3.2 (serverless training on Vertex AI, at least one logged, reproducible run), C3.3 (multi-GPU if applicable).
+- C3.1 (W&B), C3.2 (serverless training on Vertex AI, at least one logged, reproducible run), C3.3 (multi-GPU if applicable). The course minimum for C3.1 and C3.2 is met by the predictor run in M3-03.4 and M3-03.5; this plan's LoRA runs also satisfy them.
+- Scope: **team extension** (team proposal MS3: fine-tune the extractor with LoRA and compare it with zero-shot).
 - Project: the "complex model" component of the proposals; baselines required by `skills/3-model-experiment.md` 3.3; GPU time is a side effect (3.5: estimate 50-70 A100-hours for the whole 36-run grid, approval before anything beyond a smoke test).
 
 ## Current state (as of 2026-10-08)
-- No training code, no GPU quota recorded (M2-03.5), no tracker project, no base model chosen (the team proposal's model name is a placeholder token, see `docs/requirements/README.md`).
-- Candidates: 145,546 candidate-FLS sentences; with `in_scope_metric` revenue or gross margin: 11,130. Recall of those rules for FLS is unknown until the M2-04 probe.
+- No training code, no GPU quota recorded (the request is M3-03.9, to be filed on 2026-10-21), no tracker project, no base model chosen (the team proposal's model name is a placeholder token, see `docs/requirements/README.md`).
+- Candidates: 145,546 candidate-FLS sentences; with `in_scope_metric` revenue or gross margin: 11,130. Recall of those rules for FLS is not measured; assumption 3 has a cheap check.
 - Gold labels and baselines come from M2-04 / M2-05 (this plan assumes they exist; if not, the gold set is the first thing to finish).
 
 ## Tasks
@@ -35,12 +36,12 @@ A LoRA-tuned open 7-8B instruction model produces schema-valid proposition recor
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
 | M3-02.1 | Choose two base models (D8): 7-8B open instruction models checked for licence, tokenizer, JSON-schema constrained decoding support, vLLM support, Vertex availability and memory fit (QLoRA or bf16 on the quota's GPU). Write the checklist and the choice as an ADR with rejected models | `docs/decisions/ADR-NNNN-base-models.md` | none | todo |
-| M3-02.2 | Extraction test set, frozen **first**: about 150 gold sentences (grouped by accession, stratified by form) plus the probe; hash recorded in `data_versions.yaml`; never used for tuning. Note: this is the *extraction* test set, not the outcome held-out set | `extract_test_v1.jsonl` + hash | none | todo |
+| M3-02.2 | Extraction test set, frozen **first**: about 150 gold sentences (grouped by accession, stratified by form); hash recorded in `data_versions.yaml`; never used for tuning. Note: this is the *extraction* test set, not the outcome held-out set | `extract_test_v1.jsonl` + hash | none | todo |
 | M3-02.3 | Training data: remaining gold (train fold) plus distilled examples from a frontier model on candidate sentences with `t0 < 2025-01-01` only; keep an example only if schema-valid and resolvable (dry run through resolver v1), de-duplicate, drop anything in the test set; record counts and cost. Cap and provider per D5 | `train_v1.jsonl` + `train_v1.stats.json` | **[SIDE EFFECT]** paid API calls; approval D5 | todo |
 | M3-02.4 | Training script (Hugging Face transformers + peft, fixed seeds, config file), logs config, seed, data versions, commit, metrics and the adapter artifact to W&B; local smoke test on 50 examples first | `src/extract/train/` + Dockerfile + `pyproject.toml` + `uv.lock` + tests | none | todo |
 | M3-02.5 | Vertex AI custom jobs: one smoke job (under 15 minutes), then 2-4 runs: 2 base models x (with / without distilled data), rank 16, seed 0. Adapters to the models prefix (D17). Record job ids, GPU type, duration, estimated cost | runs in W&B; Vertex job ids in the log | **[SIDE EFFECT]** GPU spend; approval D10 with a stated cap | todo |
 | M3-02.6 | Batch inference with schema-constrained decoding (vLLM or the library chosen in the ADR) over the in-scope candidates (11,130 sentences, plus gold); results cached per accession; throughput and cost recorded | `extractions/<run_id>/propositions.jsonl` (prefix per D17) | GPU spend (small) | todo |
-| M3-02.7 | Evaluation on the extraction test set against B0, B1, B1+rules, B2 and the adapted baseline from M2-05: tasks T1-T6 as in the M2-05 protocol, schema validity, metric-concept accuracy, by source type (8-K vs 10-K/10-Q); 95% intervals; **all** runs listed, including the failed ones; the hypothesis and the deciding metric written before the runs | `docs/experiments/ms3-extractor.md` | none | todo |
+| M3-02.7 | Evaluation on the extraction test set against B0, B1, B1+rules, B2 and the adapted baseline from M2-05: tasks T1-T3 as in the M2-05 protocol plus T4-T6 (horizon kind, tier, proposition field accuracy), which M2-05 did not measure, so the baselines are scored on them here for the first time; schema validity, metric-concept accuracy, by source type (8-K vs 10-K/10-Q); 95% intervals; **all** runs listed, including the failed ones; the hypothesis and the deciding metric written before the runs | `docs/experiments/ms3-extractor.md` | none | todo |
 | M3-02.8 | C3.3: state whether multi-GPU is applicable. Expected answer: not needed (7-8B LoRA fits one GPU); write why. Stretch: a 2-GPU data-parallel run if quota allows, documented as a demonstration | paragraph in README / log | GPU spend if demonstrated | todo |
 | M3-02.9 | Write-up: which M2-05.8 failure classes the LoRA model fixed, which remain, what the full grid in M4-01 should vary | section in the log | none | todo |
 
@@ -54,9 +55,9 @@ A LoRA-tuned open 7-8B instruction model produces schema-valid proposition recor
 ## Assumptions to verify
 | # | Assumption | How to check |
 |---|---|---|
-| 1 | GPU quota is available in time | M2-03.5 answer; otherwise fall back (see Risks) |
+| 1 | GPU quota is available in time | M3-03.9 answer; otherwise fall back (see Risks) |
 | 2 | About 400 gold sentences plus a few thousand distilled examples are enough to see a difference | smoke run learning curves; report if not |
-| 3 | The in-scope candidates are the right extraction scope | the probe's recall (M2-04); if low, widen to all 145,546 candidates and cost it |
+| 3 | The in-scope candidates are the right extraction scope | recall is not measured; read 50 random non-candidate sentences from `sentences.parquet` and count the forward-looking ones; if more than a few, widen to all 145,546 candidates and cost it |
 | 4 | Constrained decoding is available for the chosen model/library | ADR checklist item, tested on 20 sentences |
 | 5 | Distilled labels are consistent with the guideline | audit 50 distilled examples by hand; report the error rate before training on them |
 
