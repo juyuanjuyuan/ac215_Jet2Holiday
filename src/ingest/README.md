@@ -50,6 +50,9 @@ raw/edgar-xbrl/companyfacts/{cik10}/{YYYY-MM-DD}.json          # XBRL companyfac
 raw/edgar/{cik10}/{accession}/{primaryDocument}                # 10-K / 10-Q primary doc (contains MD&A)
 raw/edgar/{cik10}/{accession}/{accession}.txt                  # 8-K full submission (contains EX-99.1 guidance)
 raw/universe/...                                                # sources used to build the company list
+raw/kenfrench/{dataset}/{YYYY-MM-DD}/{file}.zip                 # Ken French Data Library file (ingest_market.py, ADR-0003)
+raw/crsp/{cik10}/{YYYY-MM-DD}/{daily,secinfo,delist}.csv       # CRSP rows for the CIK's PERMNOs (ingest_market.py; licensed, see below)
+raw/crsp/_links/{YYYY-MM-DD}/crsp_links.csv                     # the reviewed CIK -> PERMNO table a CRSP fetch used
 ```
 
 Every object carries metadata: `source_type`, `source_url`, `cik`, `ticker`, `accession`,
@@ -66,6 +69,7 @@ record needed.
   create-only semantics. Idempotent — rerunning skips anything already stored, so an
   interrupted run just needs to be restarted. Respects SEC fair-access limits (default 5
   req/s). `--dry-run` plans without writing.
+- `ingest_market.py` — market and industry data (ADR-0003); see "Market and industry data" below.
 - `rebuild_manifest.py` — read-only. Walks the bucket, checks every object has required
   metadata, and writes a manifest CSV. Used both to verify the raw layer and as the input to
   building `processed/` and coverage stats.
@@ -83,7 +87,67 @@ record needed.
   passed, expected filing counts matched EDGAR.
 - Scripts are on GitHub.
 - 50-company universe list built and reviewed: `data/universe/`.
-- Next: run the full ingest into `raw/` for 2016-01-01–present.
+- Next: run the full ingest into `raw/` for 2016-01-01–present. (Done 2026-09-29; see `docs/STATUS.md`.)
+- 2026-10-09: `ingest_market.py` added (ADR-0003). Ken French files are in `raw/kenfrench/`; the CRSP commands are written and unit-tested
+  (`tests/ingest/`, fake WRDS and GCS) but **never run against WRDS**.
+
+## Market and industry data (ADR-0003)
+
+`ingest_market.py` adds data that is not from SEC. Sources, license and why the free price sources fail are in
+`docs/decisions/ADR-0003-market-and-industry-data-sources.md`; table names and URLs are in `config/market.yaml`.
+Run every command from the repository root. Each one writes a `run_report_market_*.json` locally and, unless it is a dry run, to `runs/`.
+
+| Command | Reads | Writes | State (2026-10-09) |
+|---|---|---|---|
+| `kenfrench --bucket claimledger [--dry-run]` | `mba.tuck.dartmouth.edu/.../ftp/{file}` | `raw/kenfrench/siccodes/` (Siccodes12/48/49) and `raw/kenfrench/factors-daily/` (FF3, FF5 2x3, momentum, daily) | **run 2026-10-09**: 6 objects, 433,764 bytes; factors end 2026-08-31 (CRSP 202608 vintage) |
+| `crsp-probe [--wrds-user U] [--out f.json]` | WRDS `information_schema`, the CRSP daily table | nothing (read-only) | **never run** (WRDS account pending) |
+| `crsp-link [--wrds-user U]` | `comp.company` (CIK) + `crsp.ccmxpf_lnkhist` (gvkey -> PERMNO, `LU`/`LC` links) + CRSP security-info history | `src/ingest/config/crsp_links.csv` (in git; identifiers only, no prices) | **never run** |
+| `crsp-fetch --bucket claimledger [--wrds-user U] [--dry-run]` | the reviewed links, CRSP CIZ daily / security-info / delisting tables | `raw/crsp/{cik10}/{date}/*.csv`, `raw/crsp/_links/{date}/crsp_links.csv` | **never run** |
+
+Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ...`. Tests (offline: fake GCS, fake WRDS, no network): `uv run --project src/ingest pytest tests/ingest -q`.
+
+**Rules specific to these objects**
+- Dated snapshots. The date is the UTC retrieval day. A file whose sha256 equals the newest earlier snapshot is not stored again (`unchanged`). The same day reruns as `exists`.
+  Ken French revises its files in place when CRSP updates; use a snapshot by date, never "whatever is latest".
+- Metadata on every object: `source_type` (`kenfrench-siccodes`, `kenfrench-factors-daily`, `crsp-daily`, `crsp-secinfo`, `crsp-delist`, `crsp-links`),
+  `source_url`, `license`, `sha256`, `retrieved_at`, `fetcher` (`market-v0.1`). Ken French objects add `http_last_modified` and `zip_members`.
+  CRSP objects add `cik`, `ticker` (2015 label), `permnos`, `rows`, `date_min`/`date_max`, `crsp_daily_max_date` and `query_sha256`.
+  The interval-gap fix uses fetcher `market-v0.2`; the 6 Ken French objects already stored on 2026-10-09 remain labelled `market-v0.1`.
+  `rebuild_manifest.py` requires `cik` on everything except `kenfrench-*` and `crsp-links`.
+- **CRSP is licensed** (Harvard's WRDS subscription): never copy CRSP rows into git, a Docker image, a public artifact, HuggingFace or the app. Publish derived statistics only.
+- WRDS login: username from `--wrds-user` or `$WRDS_USERNAME`; password from `~/.pgpass`, which libpq reads. Create it once with
+  `uv run --with wrds python -c "import wrds; db = wrds.Connection(wrds_username='ID'); db.create_pgpass_file(); db.close()"` in your own terminal (Duo push).
+- `src/process` is unaffected: it builds tasks only from `raw/edgar/`. The raw inventory digest in the next processed manifest will include these objects.
+
+**CRSP procedure (first time)**
+1. `crsp-probe --out probe.json`. Check that `crsp.dsf_v2`, `crsp.stksecurityinfohist`, `crsp.stkdelists`, `crsp.ccmxpf_lnkhist` and `comp.company` are readable,
+   and how far `daily_date_range` reaches. An annual-only subscription has the tables under `crsp_a_stock`, ending at the last year end.
+   Fix `config/market.yaml` if names differ, and record the probe in your work log.
+2. `crsp-link`. Every company gets one row per connected validity interval of each linked PERMNO, with a status:
+   - `ok`: the CRSP ticker at 2015-12-31 is a 2015 ticker of the company;
+   - `ticker_mismatch`, `no_secinfo_at_asof` or `no_link`: needs a look.
+
+   Set `reviewed=yes|no` on every row and write a `review_note` for any non-`ok` row you accept. Expected special cases:
+   - share classes: GOOG/GOOGL, CMCSA/CMCSK, FOXA/FOX;
+   - YHOO -> Altaba (the CIK continues; its stock after 2017-06 is a fund);
+   - FISV -> FI (moved exchange in 2023);
+   - DISH merged into EchoStar (2023-12-31).
+
+   Link dates are inclusive. Overlapping or immediately adjacent segments merge; gaps stay separate, even if the PERMNO is the same.
+   For example, 2004-08-19–2016-12-31 and 2020-01-01–present produce two rows, with no valid link for 2017–2019.
+   A blank start is unbounded in the past; a blank end is still open. All historical segments of a PERMNO selected into the claim window are retained.
+
+   Rerunning `crsp-link` keeps reviews only for unchanged rows keyed by `(cik10, permno, link_start, link_end)`.
+   Each interval has its own review. Regenerate a table produced by `market-v0.1` before fetching; an old approval of a collapsed interval is not
+   transferred to newly split intervals. CSV columns and object paths are unchanged.
+3. `crsp-fetch --dry-run`, then `crsp-fetch`. It refuses to run unless every company has at least one `reviewed=yes` row.
+   Record the per-company row counts, date ranges and `crsp_daily_max_date` from the report.
+   Repeated PERMNOs are fetched only once per company, while the reviewed intervals remain separate in `crsp_links.csv`.
+   The raw stock files contain the full downloaded history; downstream joins must use the accepted link intervals to filter by date.
+
+**Industry.** The SEC SIC code is in `raw/edgar-index/submissions/` and in `data/universe/universe.csv` (current SIC; YHOO's CIK, now Altaba, has none).
+Mapped with `Siccodes12`/`Siccodes49` on 2026-10-09, it gives 49 of 50 companies an FF industry: FF12 BusEq 17, Shops 7, Hlth 7, Other 7, Telcm 6, NoDur 3, Durbl 1, Money 1.
+CRSP's security-info history adds a point-in-time SIC per security once fetched.
 
 ## Constraints to keep in mind
 

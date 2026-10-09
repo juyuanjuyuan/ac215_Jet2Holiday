@@ -1,0 +1,45 @@
+# Sources and table names for src/ingest/ingest_market.py (ADR-0003). Changing this file changes what lands in raw/: log it.
+version: 1
+
+# First trading day fetched from CRSP. One year before the claim window (2016-01-01) so trailing returns and volatility
+# at a claim's t0 have history.
+window_start: "2015-01-01"
+claim_window_start: "2016-01-01"
+
+kenfrench:
+  base_url: https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp
+  license: "Kenneth R. French Data Library; free for research use with citation; revised in place when CRSP updates (dated snapshots)"
+  # dataset -> raw/kenfrench/{dataset}/{YYYY-MM-DD}/{file}; source_type = kenfrench-{dataset}
+  files:
+    - {dataset: siccodes, file: Siccodes12.zip}
+    - {dataset: siccodes, file: Siccodes48.zip}
+    - {dataset: siccodes, file: Siccodes49.zip}       # FF48 plus a separate "Softw" industry; relevant for this tech-heavy universe
+    - {dataset: factors-daily, file: F-F_Research_Data_Factors_daily_CSV.zip}
+    - {dataset: factors-daily, file: F-F_Research_Data_5_Factors_2x3_daily_CSV.zip}
+    - {dataset: factors-daily, file: F-F_Momentum_Factor_daily_CSV.zip}
+
+wrds:
+  host: wrds-pgdata.wharton.upenn.edu
+  port: 9737
+  dbname: wrds
+  # The password is read by libpq from ~/.pgpass (never from the repo). The username comes from --wrds-user or $WRDS_USERNAME.
+
+crsp:
+  license: "CRSP via WRDS (Harvard subscription); licensed; authorised users only; never redistribute, never in git or a public artifact (ADR-0003)"
+  # CIZ format (CRSP 2024+). NOT VERIFIED against Harvard's subscription yet: run `crsp-probe` first and fix the names here if it disagrees.
+  # Annual-only subscriptions use schema crsp_a_stock instead of crsp.
+  schema: crsp
+  daily:   {table: dsf_v2,              permno_col: permno, date_col: dlycaldt}
+  secinfo: {table: stksecurityinfohist, permno_col: permno, start_col: secinfostartdt, end_col: secinfoenddt,
+            ticker_col: ticker, name_col: issuernm, sic_col: siccd}
+  delist:  {table: stkdelists,          permno_col: permno}
+  # CIK -> PERMNO through the CRSP/Compustat Merged link history.
+  link:
+    schema: crsp
+    table: ccmxpf_lnkhist
+    company_schema: comp
+    company_table: company
+    link_types: [LU, LC]            # researched links only; LN/LX/LD/LS are not used
+    primary_flags: [P, C]
+  # Schemas crsp-probe looks at
+  probe_schemas: [crsp, crsp_a_stock, crsp_q_stock, crsp_m_stock, crsp_a_ccm, crsp_q_ccm, comp, wrdssec]
