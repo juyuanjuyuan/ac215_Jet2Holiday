@@ -37,7 +37,6 @@ The five screens are drawn (wireframes), and a minimal app runs in compose: a re
 | M2-07.2 | API skeleton `src/api` (FastAPI): `GET /health`, `GET /version` (code commit, processed run id, data versions), `GET /companies`, `GET /companies/{cik}/claims?metric=&horizon=`, `GET /claims/{claim_id}`. Read-only over the sample `resolved_v0` and `processed` tables; every response carries `data_version`; a verdict links to the source filing and sentence; unscorable claims are returned with the reason; one response shape for list and detail; uniform error body; config by environment variables; structured logs without filing text | `src/api/` + `pyproject.toml` + `uv.lock` + Dockerfile | none | todo |
 | M2-07.3 | Static frontend (HTML + JS served by nginx): company picker, ledger timeline (green = fulfilled, red = not fulfilled, grey = indeterminate), claim detail panel with source sentence and later-reported figure; loading, empty and error states; footer: "Not investment advice. A miss is not an accusation of bad faith."; sample sizes visible; no single company score | `src/frontend/` + Dockerfile | none | todo |
 | M2-07.4 | API tests with FastAPI's test client against a tiny inline fixture: health, list, detail, unknown id (404 in the uniform error shape), unscorable claim, `data_version` present. These also count toward MS4 coverage | `tests/api/` offline | none | todo |
-| M2-07.5 | Wording and contract review by someone who did not write it, against `skills/4` 4.1/4.2 and AGENTS.md section 5 | checklist in the Audit log | none | todo |
 | M2-07.6 | Screenshot or short recording of the page calling the API in compose; `curl` output of two endpoints | `docs/evidence/ms2/app.png`, `docs/evidence/ms2/curl.txt` | none | todo |
 
 ## Acceptance
@@ -62,6 +61,7 @@ The five screens are drawn (wireframes), and a minimal app runs in compose: a re
 
 ## Risks and fallbacks
 - No resolved claims by 10-16: use the B0 parser output with verdicts from M2-06.5 on gold propositions only; label the UI "sample".
+- M2-06 (a team extension) slips entirely: the skeleton serves sentences and `fin_periods` rows from the processed sample with no verdicts, labelled "sample"; the course only asks for "basic UI and back-end interaction".
 - Showing a verdict with an unsupported number would break the product rules: if a field is missing, show "not available", not a guess.
 - Scope creep (calibration and ladder screens are MS3-MS4): MS2 builds only the ledger and claim detail; the other three exist as wireframes.
 

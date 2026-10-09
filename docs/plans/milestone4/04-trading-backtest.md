@@ -22,7 +22,7 @@ updated: 2026-10-08
 Only if D12 is "go": answer, with intervals and without overselling, whether the model's point-in-time probability that revenue guidance is met predicts (1) the abnormal return around the resolving earnings release, and (2) the return of a long-short portfolio, beyond firm characteristics and standard factors. A null result is a finding.
 
 ## Requirement trace
-- Project (no course item). The proposals disagree: core objective (detailed) vs extension goal (team). Decision D12 settles it on 2026-11-17.
+- Project (no course item): team extension and stretch with a go / no-go (D12); it adds a data source, which is ask-first. The proposals disagree: core objective (detailed) vs extension goal (team). Decision D12 settles it on 2026-11-17.
 - Detailed proposal rules: entry no earlier than the trading day after the filing's acceptance time; probabilities strictly point-in-time; only claims issued from 2025 count as out-of-sample evidence; every strategy variant tried is reported; costs and factor-adjusted alpha reported; confidence intervals because the number of events is small.
 - AGENTS.md section 6 items 1 and 7: adding a data source (prices, factors) and anything licensing-related are ask-first.
 

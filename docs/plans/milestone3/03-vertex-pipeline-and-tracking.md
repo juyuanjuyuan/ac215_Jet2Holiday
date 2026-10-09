@@ -31,7 +31,7 @@ Every training or evaluation run, wherever it executes, logs the same record to 
 
 ## Tasks
 
-Order matters: M3-03.1-.4 are the setup M3-02 needs and finish by Fri 2026-10-30; M3-03.5 integrates the label store (M3-01) and the predictor code (M3-04) and finishes by Fri 2026-11-06.
+Order matters: M3-03.9 (the GPU quota request) is filed first, on 2026-10-21, because of its lead time; M3-03.1-.4 are the setup M3-02 needs and finish by Fri 2026-10-30; M3-03.5 integrates the label store (M3-01) and the predictor code (M3-04) and finishes by Fri 2026-11-06.
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
@@ -42,12 +42,13 @@ Order matters: M3-03.1-.4 are the setup M3-02 needs and finish by Fri 2026-10-30
 | M3-03.5 | Vertex AI Pipeline (KFP v2) on the **predictor**: `prepare_data` (build the dataset from the label store; run the split, purge and point-in-time assertions from M3-01.6; fail the pipeline on any violation) -> `train` -> `evaluate` (metrics against the baselines, written to W&B and JSON) -> `export` (artifact to the models prefix + W&B artifact). Compile to `pipeline.json`; run once; save the graph screenshot | `src/pipelines/` (or `deploy/vertex/pipeline.py`), run id | **[SIDE EFFECT]** pipeline run; small CPU spend | todo |
 | M3-03.6 | Add the LoRA training step as an optional component (GPU) to the same pipeline; parameters select base model, rank, seed, data version. Automation by schedule or event is M5-03, not here | component + test of the compile step | GPU spend only when run | todo |
 | M3-03.7 | Cost log: per job and pipeline run, machine type, duration, estimated cost, running total against the approved cap (D10) | `docs/experiments/ms3-costs.md` | none | todo |
-| M3-03.8 | Reproducibility check: a second person re-runs the logged configuration (pipeline or job) from the README alone and compares metrics to the stated tolerance; failures are folded back into the README | record in the Audit log | repeat job spend | todo |
+| M3-03.8 | Reproducibility check: re-run the logged configuration (pipeline or job) once from the README alone and compare metrics to the stated tolerance; failures are folded back into the README. A second person doing it is optional (the course asks for "at least one reproducible logged run") | record in the Audit log | repeat job spend | todo |
+| M3-03.9 | GPU quota request for the LoRA runs: Vertex AI custom training, one GPU type, one region (the bucket's region, to avoid egress), the count M3-02 needs (e.g. 1 x A100 or 1-2 x L4; confirm what the project allows). Record request id and date here. Ask the TF what other teams do | quota request (no cost by itself) | none; needs the billing owner | todo |
 
 ## Acceptance
 - A W&B run page (link and screenshot) shows config, seed, data versions, commit, metrics and artifact for the predictor run and, if done, a LoRA run.
 - Vertex AI shows a succeeded custom job (id recorded) and a succeeded pipeline run (id recorded, graph screenshot) whose first step fails on a deliberately leaky input in a negative test run.
-- A second person reproduced the metric within tolerance using only the README.
+- The logged configuration was re-run once from the README alone and the metric is within the stated tolerance (a second person is optional).
 - No secret appears in git, images or logs: `git grep -nE "WANDB_API_KEY=|private_key"` is empty (record the result).
 
 ## Assumptions to verify
@@ -58,6 +59,7 @@ Order matters: M3-03.1-.4 are the setup M3-02 needs and finish by Fri 2026-10-30
 | 3 | KFP v2 components can read the label store with the service account | smoke pipeline run |
 | 4 | The predictor trains in minutes on CPU | M3-04 timing; this makes the first pipeline cheap |
 | 5 | Vertex AI Pipelines are acceptable as the course's "ML pipeline" even though the first one trains a small model | the page lists "data preprocessing, model training, and/or evaluation"; confirm with the TF |
+| 6 | A100/L4 quota is not already available, and students can still get it quickly | GCP console > IAM > Quotas, filter "custom model training"; unknown how fast: that is why M3-03.9 is first |
 
 ## Decisions for the auditor
 | Decision | Options | Default | Consequence |
@@ -65,6 +67,7 @@ Order matters: M3-03.1-.4 are the setup M3-02 needs and finish by Fri 2026-10-30
 | D4 tracker | W&B; MLflow; Vertex Experiments only | W&B | the course names W&B; the detailed proposal is silent; an ADR records it as the choice |
 | Pipeline-first model | predictor (CPU) first; LoRA first | predictor first | finds IAM / registry / KFP problems at CPU prices |
 | Where run metadata also lives | W&B only; W&B plus a JSON in the `runs/` prefix | both | `runs/` already holds reports (`skills/2-data-stage.md` 2.2) and survives a tracker change |
+| GPU type, region, count | A100 x1; L4 x1-2; both | decide with the billing owner and from D8 (7-8B LoRA: L4 24 GB needs QLoRA, A100 does bf16) | the region should be the bucket's; check `gcloud storage buckets describe gs://claimledger --format='value(location)'` |
 | Pipeline code location | `src/pipelines/`; `deploy/vertex/` | `deploy/vertex/` for specs, `src/pipelines/` for component code | decided with D15 |
 
 ## Risks and fallbacks
@@ -72,6 +75,7 @@ Order matters: M3-03.1-.4 are the setup M3-02 needs and finish by Fri 2026-10-30
 - W&B outage or account problems: the JSON record under `runs/` is the fallback source of truth.
 - If Vertex Pipelines cannot be run in time, the course accepts "an equivalent"; the fallback is a documented compose-based pipeline plus a Vertex custom job, with the gap written in README. This is a fallback, not the plan.
 - Costs: Vertex jobs bill per second; set the cap and the stop rule before the first job.
+- GPU quota can take days or be refused. Fallbacks for M3-02: a smaller GPU, a rented GPU outside GCP (an ask-first item; the Vertex requirement then needs a documented equivalent per the course page), or a smaller model.
 
 ## Audit log
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |

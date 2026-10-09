@@ -22,7 +22,7 @@ updated: 2026-10-08
 For each metric family, a table puts three numbers side by side: the naive fulfillment rate among resolvable claims, a selection-corrected estimate (IPW, with its assumption), and assumption-free bounds, plus the tier gradient and the share of guidance that can never be falsified. The results feed the ladder screen and the track-record wording.
 
 ## Requirement trace
-- Project (no course item). AGENTS.md section 5: "Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds."
+- Project (no course item): team extension. AGENTS.md section 5: "Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds."
 - Detailed proposal paths: (1) resolvability ladder on a common directional predicate; (2) IPW with missing-at-random given X, stated as untestable; (3) Manski bounds, a monotonicity tightening, and a sensitivity analysis (the smallest odds ratio at which a conclusion is overturned).
 
 ## Current state (as of 2026-10-08)

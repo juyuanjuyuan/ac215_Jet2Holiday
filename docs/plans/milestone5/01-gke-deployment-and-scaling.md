@@ -38,8 +38,6 @@ The API and the frontend run on a GKE cluster from images in Artifact Registry, 
 | M5-01.3 | Deploy from images tagged with the commit; document and run: `kubectl apply -k`, `kubectl rollout status`, `kubectl rollout undo`, logs, port-forward for debugging | commands in `docs/deployment.md` | **[SIDE EFFECT]** workloads on the cluster | todo |
 | M5-01.4 | Public URL and TLS, tested early (2026-12-02): reserved IP, a hostname, Google-managed certificate; fall back to plain HTTP on the IP only if certificates fail, and then keep a Cloud Run mirror with HTTPS for the QR code (the M3-05 service) | working URL, notes on what failed | **[SIDE EFFECT]** static IP, DNS or hostname, certificate | todo |
 | M5-01.5 | Scaling demonstration: with a load generator (k6 or hey, script committed in `deploy/loadtest/`) run steady traffic; `kubectl scale deployment/api --replicas=1`, then 4, then 1; capture pods, request rate, latency and error rate at each step; logs and screenshots with timestamps; a short table of what scaled and what did not | `docs/evidence/ms5/scaling/` | load against our own service, small spend | todo |
-| M5-01.6 | Observability on GKE: logs in Cloud Logging with the same fields as Cloud Run (M3-05.4); the dashboard extended with pods, restarts and CPU; the alert on 5xx rate kept | dashboard JSON, queries | **[SIDE EFFECT]** monitoring resources | todo |
-| M5-01.7 | Cost control: record node / pod cost per day, the schedule for scaling down after the showcase, who tears the cluster down and when (after grading is confirmed); a note on what stays (bucket, images) | table in `docs/deployment.md` | none | todo |
 | M5-01.8 | `docs/deployment.md`: prerequisites, one-time setup, deploy, update, rollback, scale, debug, teardown; each command was executed by a second person | doc + that person's record | none | todo |
 | M5-01.9 | Stretch: a HorizontalPodAutoscaler on CPU or request rate with a short demonstration | manifest + evidence | none | todo |
 
@@ -68,7 +66,7 @@ The API and the frontend run on a GKE cluster from images in Artifact Registry, 
 
 ## Risks and fallbacks
 - Cluster creation or certificate issuance fails late: start the cluster on 11-17 if MS4 is on track; otherwise the Cloud Run service from M3-05 serves the showcase while the Kubernetes deployment is shown separately (the course requires the Kubernetes deployment for the repository grade, not for the booth URL; the booth requires a public URL on GCP or AWS).
-- Cost overrun: Autopilot minimum replica counts and the scale-down schedule are in M5-01.7.
+- Cost overrun: set Autopilot minimum replica counts low and tear the cluster down as planned in M5-08.9.
 - Quotas on external IPs or CPUs: check on day one.
 
 ## Audit log

@@ -36,9 +36,9 @@ Every push and pull request builds the images, lints the code, runs unit, integr
 | M4-07.1 | CI skeleton by **Mon 2026-11-16**: `ci.yml` on `pull_request` and `push` to `main`: a matrix over stages doing `uv sync --frozen` and `pytest`; Python lint with ruff or flake8 (course examples: Flake8) configured in each `pyproject.toml`; ESLint for the frontend; keep `worklog-check` | `.github/workflows/ci.yml` | none until merged (workflows run on GitHub) | todo |
 | M4-07.2 | Define "API and backend code" for the coverage gate in `docs/testing.md`: `src/api`, `src/resolve`, `src/predict`, `src/selection` (ingest / process / extract-training are measured and reported but not gated until MS5 decides); gate = 50% line coverage on that set via `pytest --cov` and `--cov-fail-under` | `docs/testing.md`, config | none | todo |
 | M4-07.3 | Test layers: **unit** (pure logic; inline fixtures), **integration** (API with the sample parquet and a tiny model; resolver on a fixture processed run), **system** (compose stack in CI: wait for health, run an end-to-end test of the primary user flow against the frontend with Playwright and a direct API smoke); all offline, no GCS | `tests/` per stage; `tests/system/` | none | todo |
-| M4-07.4 | Skipped tests: make the CI summary print passed / failed / **skipped** counts per stage and fail if skipped exceeds a recorded budget; data-level tests that need a local processed run are marked and listed (they do not count as coverage evidence) | CI summary step | none | todo |
-| M4-07.5 | Image builds in CI (no push): every Dockerfile builds from a clean checkout; layer cache; image sizes reported | job | none | todo |
-| M4-07.6 | Results reported on each PR: job summary with test counts and coverage per stage, coverage XML as an artifact, a coverage comment or badge; link to the latest run in `docs/evidence/ms4/` | CI config | none | todo |
+| M4-07.4 | Skipped tests: the CI summary prints passed / failed / **skipped** counts per stage (reporting only; no budget that fails the run); data-level tests that need a local processed run are marked and listed (they do not count as coverage evidence) | CI summary step | none | todo |
+| M4-07.5 | Build step in CI (no push): the images of the two deployables, the API and the frontend, build from a clean checkout (the page asks CI to automate "building"); no layer-cache tuning or size reporting required | job | none | todo |
+| M4-07.6 | Results reported on each PR: job summary with test counts and coverage per stage and the coverage XML as an artifact (the page asks for coverage reports in CI); no comment bot or badge; link to the latest run in `docs/evidence/ms4/` | CI config | none | todo |
 | M4-07.7 | Branch protection on `main` with the required checks (`worklog-check`, `ci`); this is a repository setting for the owner/admin. Ask first | setting | **[SIDE EFFECT]** repo settings change; owner approves | todo |
 | M4-07.8 | `docs/testing.md`: strategy (pyramid), tools (pytest, pytest-cov, FastAPI test client, Vitest, Playwright, ruff / flake8, ESLint), how to run each layer locally with exact commands, how to reproduce a CI failure, fixtures policy, what is not tested (the honest list; M5-02 needs it) | doc | none | todo |
 | M4-07.9 | Fill the gaps the coverage report shows in the gated set until >= 50% (raise toward 70% for MS5 as tests land in M4-05 and M4-06); record the number per module | tests | none | todo |
@@ -54,7 +54,7 @@ Every push and pull request builds the images, lints the code, runs unit, integr
 |---|---|---|
 | 1 | GitHub Actions minutes suffice (the repo is public or on a plan with minutes) | repository settings; first runs |
 | 2 | The compose stack with the sample profile starts inside a GitHub runner within a few minutes | first system-test run; use a smaller sample if not |
-| 3 | `src/process` tests that need a local run do not block CI | they skip; the skipped budget makes that visible |
+| 3 | `src/process` tests that need a local run do not block CI | they skip; the skipped count in the summary makes that visible |
 | 4 | The owner can enable required checks | M4-07.7 |
 | 5 | The sample fixture is in the repo (M2-01.4) | `ls data/sample` |
 
@@ -64,7 +64,7 @@ Every push and pull request builds the images, lints the code, runs unit, integr
 | Linter | ruff; flake8 | ruff configured with the same rules, and flake8 named in the docs only if the TF insists | the course lists Flake8 as an example, any linter is accepted |
 | Gated set | API + resolve + predict + selection; API only; everything | the first | defines what 50% (and later 70%) means |
 | System-test tool | Playwright; Cypress; Selenium | Playwright | one dependency, runs headless in CI |
-| Fail on skipped budget | yes; report only | yes | prevents silent erosion |
+| Fail on skipped budget | yes; report only | report only | the counts are still printed |
 
 ## Risks and fallbacks
 - Flaky system tests waste days: keep them to the single primary flow and make them deterministic with the sample data.

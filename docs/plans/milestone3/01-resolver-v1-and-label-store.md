@@ -23,13 +23,14 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 
 ## Requirement trace
 - Project (no course item): Layer 1 of the architecture (`docs/architecture.md`); detailed proposal MS3. Feeds M3-04 (labels), M4-02 (held-out), M4-03 (selection correction: needs the tier ladder).
+- Scope: team extension. The course-minimum tasks M3-03.5, M3-04.2 and M3-05.2 read a label store; the least they need is the split (M3-01.6) and the schema (M3-01.7) over the resolver v0 output.
 - AGENTS.md section 5: split by claim issue date (development before 2025-01-01, held-out from 2025-01-01); purge any development claim whose outcome was reported on or after the first test issue date; verdicts `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`.
 
 ## Current state (as of 2026-10-08)
 - Resolver v0 (M2-06) covers revenue tier 3 only; `withdrawn` is not detected. Nothing publishes labels.
 - `processed/` open decisions that change what the resolver can see: revenue-concept rule (D7), `level_guidance_flag` (STATUS open decision 3: 2,051 range / level guidance sentences are tier 0 under the literal rule, which are exactly the "revenue of $A-$B" claims), YHOO scope (decision 5), D7 checks window (decision 4), gross-margin unresolvable set (decision 2). Any change to `src/process` needs a **new run id**.
 - Known data gaps that bias coverage: earnings 8-Ks outside Item 2.02 are missing for at least 7 accessions plus AAL's 18 IR-update 8-Ks (`docs/STATUS.md` caveat 2, D14); YHOO becomes Altaba in 2017; DISH has one 2.02 8-K.
-- Counts from M2-06.1 will replace the estimates below. Sentences, not claims: tier 2 = 2,072, tier 3 = 2,210 candidate sentences over all metrics.
+- Counts from M3-01.10 will replace the estimates below. Sentences, not claims: tier 2 = 2,072, tier 3 = 2,210 candidate sentences over all metrics.
 
 ## Tasks
 
@@ -44,6 +45,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | M3-01.7 | Label store schema (frozen by ADR): claim_id, lineage_id, cik, form, accession, sent_id, char offsets, t0_date, metric_family, tier, horizon_quarters, direction, threshold, comparison, verdict, reason, realized, resolved_at, fact accession and filed date, split, processed run id, annotation export id, resolver code commit. Publish create-only to the prefix chosen in D17, e.g. `gs://claimledger/labels/<run_id>/` | `labels.parquet`, `manifest.json`, README | **[SIDE EFFECT]** bucket write; approval = bucket owner | todo |
 | M3-01.8 | Coverage tables for the ladder screen: claims by metric x year x tier; verdict by reason; share of guidance that cannot be falsified (tier 0 and unscorable) per company | `docs/experiments/ms3-label-coverage.md` | none | todo |
 | M3-01.9 | Stratified human audit, 100 verdicts, 25 per stratum (tier 3 fulfilled, tier 3 not fulfilled, tier 2, indeterminate), two independent checkers on 20 of them to estimate checker agreement; report agreement by tier with Wilson intervals and a failure taxonomy | `docs/evidence/ms3/resolver_audit.md` | none | todo |
+| M3-01.10 | Count study for D6: de-duplicate tier-3 sentences into claims (same cik + accession + metric + target period + magnitude); count claims per company-year for revenue and gross margin; hand-classify the GAAP vs non-GAAP basis for the 80 gross-margin sentences of tiers 2-3; count capex candidates with a quick lexicon pass (a read-only script; adding capex to `processed/` is a later contract change with a new run id). Ends with a written D6 recommendation backed by numbers, before 2026-10-27 | `docs/experiments/ms3-resolver-counts.md`; recommendation for D6 | none | todo |
 
 ## Acceptance
 - `uv run --project src/resolve pytest tests/resolve -q` passes offline; quote counts and skips.
@@ -55,7 +57,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 ## Assumptions to verify
 | # | Assumption | How to check |
 |---|---|---|
-| 1 | Repeated guidance for the same period is common enough that lineage matters | group tier-3 revenue claims by (cik, target period) in M2-06.1 |
+| 1 | Repeated guidance for the same period is common enough that lineage matters | group tier-3 revenue claims by (cik, target period) in M3-01.10 |
 | 2 | A wide-window rule for tier 1 does not collapse into "everything is fulfilled" | compute the tier-1 verdict rate under 2 window lengths |
 | 3 | Withdrawals are rare and lexically detectable | grep the cleaned 8-K text for "withdraw", "suspend", "no longer provide" near "guidance" and count (read-only) |
 | 4 | Adding capex requires a lexicon and `in_scope_metric` change in `processed/` | `src/process/lexicons/`, `features.py` |
@@ -64,6 +66,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 ## Decisions for the auditor
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
+| What the course-minimum chain needs from this plan | the whole plan; only the split and schema (M3-01.6, .7) over resolver v0 output | the split and the schema first; the rest (tiers, lineage, withdrawn detection, processed r3, audit) is extension | M3-03.5, M3-04.2 and M3-05.2 can start on resolver v0 output; richer labels replace it when ready |
 | D17 prefix for derived layers | `labels/`, `models/`, `predictions/` as new top-level prefixes; one `derived/` prefix; keep inside `processed/` | separate top-level prefixes, each create-only and code-generated | changes the GCS layout in `AGENTS.md`/`docs/architecture.md`: ADR and owner approval |
 | One bundled processed r3 vs several | bundle; piecemeal | bundle | fewer data versions to carry through MS3-MS5 |
 | Tier-1 window | 2, 4 or 8 quarters | 4 | changes tier-1 rates; the ladder screen shows the window |

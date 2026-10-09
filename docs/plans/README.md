@@ -45,7 +45,7 @@ Goal: one-command containerized pipeline on a small sample (raw sample -> proces
 |---|---|---|---|---|
 | M2-01 Containers and one-command compose | `milestone2/01-containers-and-compose.md` | mlops | C2.2 C2.3 | proposed |
 | M2-02 Data versioning | `milestone2/02-data-versioning.md` | mlops | C2.4 | proposed |
-| M2-03 Environment and setup (VM, screenshots, access) | `milestone2/03-environment-and-setup.md` | infra | C2.1 | proposed |
+| M2-03 Environment and setup (local Docker, setup docs, screenshot) | `milestone2/03-environment-and-setup.md` | infra | C2.1 | proposed |
 | M2-04 Seed annotation (300-500 spans, two annotators, kappa) | `milestone2/04-seed-annotation.md` | annotate | C2.5 | proposed |
 | M2-05 Baseline extraction (rules, FinBERT-FLS, zero-shot) | `milestone2/05-baseline-extraction.md` | extract | C2.5 | proposed |
 | M2-06 Resolver v0 (revenue claims vs XBRL) | `milestone2/06-resolver-v0-revenue.md` | resolve | C2.5 | proposed |
@@ -109,7 +109,7 @@ flowchart LR
   M402 --> M505["M5-05 final evaluation"]
   M201["M2-01 containers"] --> M303["M3-03 Vertex pipeline"]
   M202["M2-02 data versions"] --> M303
-  M203["M2-03 environment, GPU quota"] --> M302
+  M303q["M3-03.9 GPU quota request"] --> M302
   M304 --> M303
   M303 --> M503["M5-03 retrain + gates"]
   M207["M2-07 app skeleton"] --> M305["M3-05 API on Cloud Run"]
@@ -119,19 +119,19 @@ flowchart LR
   M501 --> M506["M5-06 booth"]
 ```
 
-Critical path: seed labels (people-hours, cannot be parallelised past the number of annotators) -> baselines -> LoRA data -> LoRA runs (GPU quota lead time) -> grid -> held-out evaluation -> final report.
-Start now, because they have lead time: GPU quota request (M2-03), annotator recruitment (M2-04), the revenue-concept decision D7, cloud budget D10. D9 was decided on 2026-10-08; see ADR-0001.
+Critical path: seed labels (people-hours, cannot be parallelised past the number of annotators) -> baselines -> LoRA data -> LoRA runs (GPU quota lead time; the request is M3-03.9, filed on 2026-10-21) -> grid -> held-out evaluation -> final report.
+Start now, because they have lead time: annotator recruitment (M2-04) and the TF questions (M2-08.1). Start on 2026-10-21: the GPU quota request (M3-03.9). Decide by 2026-10-27: D7, D6 and the MS3 cloud budget (D10). D9 was decided on 2026-10-08; see ADR-0001.
 
 ## 5. Scope tiers (what to cut first)
 
-Every milestone index repeats these with task ids. Course minimum is graded by the TF; project schedule is what the proposals promise; stretch is only if both are on time.
+Every milestone index repeats these with task ids. Course minimum is what the course page asks for (graded by the TF); team extension is what the team's own proposals promise and the page does not ask; stretch is only if both are on time.
 
-| Milestone | Course minimum (never cut) | Project schedule (cut from the bottom first) | Stretch |
+| Milestone | Course minimum (never cut) | Team extension (cut from the bottom first) | Stretch |
 |---|---|---|---|
-| MS2 | M2-01, M2-02, M2-03, M2-07, M2-08; baselines with an experiment log (M2-05 on whatever labels exist) | M2-04 labels and kappa; M2-05 zero-shot LLM and adapted FinBERT-FLS; M2-06 resolver v0 | DVC pointer files; a GCE VM beyond one screenshot; clickable mock-up |
-| MS3 | M3-03, M3-05, M3-06; one tracked Vertex training run; Cloud Logging; M3-04 minimum (a model whose predictions the API serves) | M3-01 tiers and label store; M3-02 comparison with the baselines; M3-04 conformal intervals | multi-GPU; second base model; GPU-backed `/extract` |
+| MS2 | M2-01, M2-02, M2-03, M2-07, M2-08; a labelled set of at least 300 sentences (M2-04.1-.4, .6); rule baseline, FinBERT-FLS, **an adapted baseline**, experiment log and error analysis (M2-05) | M2-04 adjudication, kappa report and publication; M2-05 zero-shot LLM; M2-06 resolver v0 | clickable mock-up |
+| MS3 | M3-03, M3-05, M3-06; one tracked Vertex training run; Cloud Logging; M3-04 minimum (a model whose predictions the API serves); the label-store split and schema (M3-01.6, .7) | M3-01 tiers, lineage, withdrawn detection and audit; M3-02 LoRA comparison with the baselines, M3-03.9 GPU quota request; M3-04 conformal intervals | multi-GPU; second base model; GPU-backed `/extract` |
 | MS4 | M4-05, M4-06, M4-07, M4-08, M4-09 | M4-01 full grid; M4-02; M4-03 | M4-04 trading test |
-| MS5 | M5-01, M5-02, M5-03, M5-06, M5-07, M5-08 | M5-04; M5-05 | HPA autoscaling, canary rollout; extension goals in the team proposal |
+| MS5 | M5-01, M5-02, M5-03 (code-change trigger), M5-06, M5-07, M5-08 | M5-04; M5-05; M5-03 new-data trigger | HPA autoscaling, canary rollout; extension goals in the team proposal |
 
 ## 6. Starting state (as of 2026-10-08)
 
@@ -160,15 +160,15 @@ Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/T
 | ID | Question | Options | Suggested default | Decide by | Blocks | Decided |
 |---|---|---|---|---|---|---|
 | D1 | Which MS2 track are we? | non-RAG "vision/other" track (ingestion + baseline model) vs "LLM/RAG" track | non-RAG; confirm with the TF | 2026-10-10 | M2-05, M2-08 | |
-| D2 | Data versioning | (a) run ids + manifests + `data_versions.yaml` only; (b) (a) plus DVC pointer files; (c) full DVC with remote | (b) pointer files only if M2-02 can show it works in 1 day, else (a) | 2026-10-10 | M2-01, M2-02 | |
-| D3 | How the one-command run gets input without credentials | A: raw sample -> process (needs process changes); B: start from a processed sample, process container runs only in `full` profile | A if M2-01.4 lands by 2026-10-13, else B | 2026-10-10 | M2-01 | |
+| D2 | Data versioning | (a) run ids + manifests + `data_versions.yaml` only; (b) (a) plus DVC pointer files; (c) full DVC with remote | (a) | 2026-10-10 | M2-01, M2-02 | ADR-0002 |
+| D3 | How the one-command run gets input without credentials | A: raw sample -> process (needs process changes); B: start from a processed sample, process container runs only in `full` profile | B | 2026-10-10 | M2-01 | ADR-0002 |
 | D4 | Experiment tracker | W&B (team proposal, named by the course) vs another | W&B | 2026-10-27 | M3-03 | |
 | D5 | LLM provider, model and spend cap for the zero-shot baseline (MS2) and distillation (MS3) | per provider; Vertex-hosted vs external API | a small cap for the 500-span baseline now; the distillation cap later; amounts set by the budget owner | 2026-10-12 / 2026-10-27 | M2-05, M3-02 | |
-| D6 | Second metric family | gross margin (only 41 tier-3 sentences) vs capex vs direction-only (tier 2) gross margin | decide from the M2-06 count; lean capex as the second scored family and gross margin as tier-2 direction | 2026-10-16 | M3-01 | |
+| D6 | Second metric family | gross margin (only 41 tier-3 sentences) vs capex vs direction-only (tier 2) gross margin | decide from the count study M3-01.10; lean capex as the second scored family and gross margin as tier-2 direction | 2026-10-27 | M3-01 | |
 | D7 | Revenue-concept rule (`docs/STATUS.md` open decision 1) | keep literal rule; CHTR-only override; priority-guard | owner decides; until then the literal rule (suspect rows -> `indeterminate`) | 2026-10-27 | M3-01, any new `processed/` run id | |
 | D8 | Base models and grid size | which 2 open 7-8B models; MS3 smoke runs vs MS4 full 36-run grid | choose in M3-02.1 on licence, vLLM support, Vertex availability; MS3 = smoke + 2-4 runs, MS4 = full grid | 2026-10-27 | M3-02, M4-01 | |
 | D9 | Share the six `AUDIT_FILES` (privacy of the SEC User-Agent contact) | share after redaction; keep local | owner approved sharing the selected 58-file whitelist as-is in this private repository; future scripts must read the contact from the environment | 2026-10-08 | M2-01 (sample run and CI), M2-03 | ADR-0001 |
-| D10 | Cloud budget and approvals | GCE VM (MS2), Vertex jobs (MS3-4), Cloud Run (MS3), GKE and public hosting (MS5) | one approval per line item, written in the work log entry | VM 2026-10-12; Vertex 2026-10-27; GKE 2026-11-17 | M2-03, M3-02, M3-03, M5-01 | |
+| D10 | Cloud budget and approvals | GCE VM (MS2), Vertex jobs (MS3-4), Cloud Run (MS3), GKE and public hosting (MS5) | one approval per line item, written in the work log entry; MS2 needs no cloud spend | Vertex 2026-10-27; GKE 2026-11-17 | M3-02, M3-03, M5-01 | ADR-0002 (MS2 part) |
 | D11 | Serving stack and auth | Cloud Run (MS3) then GKE (MS5), vs GKE only; public vs IAM-protected API | Cloud Run then GKE (the course sequence); public read-only API; confirm with the TF | 2026-10-27 | M3-05, M5-01 | |
 | D12 | Trading-strategy test | core (detailed proposal) vs extension goal (team proposal); needs prices and Fama-French factors = a new data source | go/no-go on 2026-11-17 after M4-02 is frozen; default no-go if M4-01/02 are late | 2026-11-17 | M4-04 | |
 | D13 | How claims whose outcomes arrive after the M4-02 cut-off (mostly Q3-2026 targets guided in 2026) are reported | added to the held-out test vs a separate "prospective" set next to the 2025+ held-out test | separate prospective set (defined once in M5-04.7); never mixed into the M4-02 held-out score | 2026-11-17 | M4-02, M5-05 | |
@@ -187,7 +187,7 @@ Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/T
 | Full 36-run grid | detailed: MS4 | MS4, with smoke runs in MS3 | GPU quota and cost approval |
 | Trading test | detailed: core at MS4; team: objective 6 and extension | MS4 stretch with a go/no-go (D12) | needs a new data source and the frozen held-out set |
 | Serving | detailed: GKE; team: Cloud Run then GKE | Cloud Run (MS3), GKE (MS5) | the course requires both in that order |
-| Data versioning | detailed: DVC; team: unspecified | D2 | the course accepts any lightweight, documented version record |
+| Data versioning | detailed: DVC; team: unspecified | D2 = identifiers and manifests in `data_versions.yaml`, no DVC (ADR-0002) | the course accepts any lightweight, documented version record |
 
 ## 9. Cross-cutting rules every plan inherits
 

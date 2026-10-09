@@ -54,7 +54,7 @@ updated: 2026-10-08
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | CI is green on `main` at the tag | the run link |
-| 2 | A clean cluster or machine is available for the cold run | M5-01, M2-03 VM |
+| 2 | A clean cluster or machine is available for the cold run | M5-01 (the cluster) or a teammate's laptop with Docker Desktop (M2-03) |
 | 3 | The course template (if released) does not require renaming top-level folders | course announcements |
 | 4 | Licences of models and data allow publishing the repository | read each; ask staff if unclear |
 

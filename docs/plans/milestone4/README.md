@@ -53,7 +53,7 @@ No rubric is published for MS4: ask the TF.
 | Tier | Tasks |
 |---|---|
 | Course minimum (never cut) | M4-05; M4-06 (at least the ledger, claim detail and live claim screens, with loading / empty / error states); M4-07; M4-08; M4-09 |
-| Project schedule | M4-01 (grid or the reduced grid); M4-02; M4-03; M4-06 calibration and ladder screens |
+| Team extension (the team's own proposal; the course page does not ask) | M4-01 (grid or the reduced grid); M4-02; M4-03; M4-06 calibration and ladder screens |
 | Stretch | M4-04 trading test; M4-01.7 text-aware predictor variant; mobile responsiveness |
 
 Cut order: M4-04, then M4-01.7, then shrink the grid (36 -> 12 runs; the protocol stays the same and the report says so), then M4-03 IPW (keep the ladder and the bounds).
@@ -66,8 +66,8 @@ Rule that never bends: the held-out test is touched once per frozen candidate, o
 - [ ] `docker compose up` (or `make run`) on a clean clone starts every service with no manual configuration; the frontend is at the documented URL and talks to the API; transcript recorded.
 - [ ] Frontend has loading, empty and error states; desktop layout checked; screenshot or recording in `docs/evidence/ms4/`.
 - [ ] Application design document has all seven parts and matches the code (checked by someone who did not write it).
-- [ ] Held-out evaluation: frozen candidates listed with hashes; the protocol file is older than the access log entry; every variant tried is reported; sample sizes and intervals shown.
-- [ ] Selection-correction results shown side by side: naive, tier gradient, IPW (with its assumption), bounds.
+- [ ] (Team extension, if M4-02 ran) Held-out evaluation: frozen candidates listed with hashes; the protocol file is older than the access log entry; every variant tried is reported; sample sizes and intervals shown.
+- [ ] (Team extension, if M4-03 ran) Selection-correction results shown side by side: naive, tier gradient, IPW (with its assumption), bounds.
 - [ ] `docs/testing.md` states how to run every test locally and which modules have no tests.
 - [ ] ADRs for D12, D13 and the API contract v2; `docs/STATUS.md` current; known gaps written.
 

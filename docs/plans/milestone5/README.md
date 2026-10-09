@@ -52,7 +52,7 @@ Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims tha
 | **Fri 12-04, 12:00 ET** | **Data cut-off.** Final incremental ingest and rescoring. Promotion thresholds were fixed earlier (M5-03.1); one promotion and one rejection demonstrated. |
 | Sat 12-05 - Sun 12-06 | Final evaluation on the increment (M5-05), final report and the single table of numbers used everywhere else. Scaling demo evidence collected. |
 | **Mon 12-07** | **Code freeze.** Release gate run (M5-08.3). Video script and blog draft ready. |
-| Tue 12-08 | Video recorded. Booth rehearsal 1 including a failure drill. |
+| Tue 12-08 | Video recorded. Booth rehearsal 1. |
 | Wed 12-09 | Cold run on a clean cluster / machine. Video and blog final. Booth rehearsal 2. QR codes tested on phones. Forms completed. Upload test of the submission files. |
 | **Thu 12-10** | Showcase (1-hour slot; confirm the time). Scale up before, scale down after. |
 | Fri 12-11 | Submit by 12:00 ET (deadline 10:00 PM ET, no late submissions). |
@@ -61,8 +61,8 @@ Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims tha
 
 | Tier | Tasks |
 |---|---|
-| Course minimum (never cut) | M5-01.1-.5, .8; M5-02.1, .2, .3, .4, .6; M5-03.1-.4, .6, .7 (thresholds documented; a promotion and a rejection demonstrated; a promoted model reaches the API); M5-06 (public URL, QR code, fallback); M5-07; M5-08 |
-| Project schedule | M5-04 (incremental ingest, rescoring, prospective set); M5-05 (final evaluation, report); M5-03 scheduled trigger (.5) |
+| Course minimum (never cut) | M5-01.1-.5, .8; M5-02.1, .2, .3, .4, .6; M5-03.1-.4, .6, .7 (thresholds documented; a promotion and a rejection demonstrated; a promoted model reaches the API; the code-change trigger .3 is the course's "code updates"); M5-06 (public URL, QR code, booth kit, fallbacks); M5-07; M5-08 |
+| Team extension (the team's own proposal; the course page does not ask) | M5-04 (incremental ingest, rescoring, prospective set); M5-05 (final evaluation, report); M5-03 new-data trigger (.5) |
 | Stretch | HPA autoscaling demonstration; canary rollout; a daily scheduler in production; extension goals of the team proposal (not planned) |
 
 Cut order: stretch, then the scheduled trigger (manual `workflow_dispatch` is enough for the course), then the prospective-set evaluation (report the held-out result of M4-02 and explain), then the final-report polish; never the release gate, the video, the blog or the booth.

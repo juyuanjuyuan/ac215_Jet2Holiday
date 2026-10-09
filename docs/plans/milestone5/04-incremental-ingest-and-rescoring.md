@@ -22,6 +22,7 @@ updated: 2026-10-08
 New SEC filings for the 50 companies arrive in `raw/` (create-only), flow through a new `processed/` run, are extracted once per accession, resolved and rescored, and appear in a new label-store version and in the API; the claims that resolve between the data cut-offs form a frozen prospective set. The path is repeatable with a runbook and, optionally, on a schedule.
 
 ## Requirement trace
+- Scope: **team extension** (team proposal MS5: Q3-2026 claims resolved during the semester).
 - C5.3 (new data triggers the ML workflow); team proposal MS5 "Q3 2026 claims resolved during the semester"; detailed proposal Scalability ("new filings are processed incrementally").
 - AGENTS.md section 5: `raw/` write-once; `processed/<run_id>/` code-generated, new run id each time; SEC limits (10 requests/second across all workers, declared User-Agent, backoff); ingestion restartable and idempotent. `skills/2-data-stage.md` 2.2-2.5.
 
