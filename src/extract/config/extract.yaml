@@ -1,0 +1,19 @@
+# src/extract run configuration (M2-05). A change here changes every prediction: start a new run id.
+version: 1
+seed: 20261009                     # bootstrap resampling and torch; the baselines B0/B1 are otherwise deterministic
+
+processed_run: proc_20261002_r2     # input processed/ run (STATUS.md: current)
+seed_file: annotations/seed_v0/seed_candidates.jsonl   # relative to the local copy of the processed run
+
+finbert_fls:
+  model_id: yiyanghkust/finbert-fls
+  revision: 443586dc31c765c0aaf1c4daaed8cf3643c92fa5   # pinned commit on the Hugging Face hub (2022-06-10)
+  license_note: "model card declares none; the authors' repository github.com/yya518/FinBERT is Apache-2.0. Weights are downloaded at run time, never committed or baked into an image."
+  batch_size: 32
+  max_length: 256                  # tokens; longer sentences are truncated (count reported)
+  labels: {"Not FLS": not_fls, "Non-specific FLS": non_specific, "Specific FLS": specific}
+
+evaluation:
+  bootstrap_samples: 1000
+  ci: 0.95
+  cluster: accession               # resample whole filings, not sentences

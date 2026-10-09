@@ -47,7 +47,7 @@ Goal: one-command containerized pipeline on a small sample (raw sample -> proces
 | M2-02 Data versioning | `milestone2/02-data-versioning.md` | mlops | C2.4 | proposed |
 | M2-03 Environment and setup (local Docker, setup docs, screenshot) | `milestone2/03-environment-and-setup.md` | infra | C2.1 | in-progress |
 | M2-04 Seed annotation (300-500 spans, two annotators, kappa) | `milestone2/04-seed-annotation.md` | annotate | C2.5 | proposed |
-| M2-05 Baseline extraction (rules, FinBERT-FLS, zero-shot) | `milestone2/05-baseline-extraction.md` | extract | C2.5 | proposed |
+| M2-05 Baseline extraction (rules, FinBERT-FLS, zero-shot) | `milestone2/05-baseline-extraction.md` | extract | C2.5 | in-progress |
 | M2-06 Resolver v0 (revenue claims vs XBRL) | `milestone2/06-resolver-v0-revenue.md` | resolve | C2.5 | proposed |
 | M2-07 App skeleton and wireframes | `milestone2/07-app-skeleton.md` | api/web | C2.6 | proposed |
 | M2-08 Delivery and presentation | `milestone2/08-delivery-and-presentation.md` | docs | C2.7 C2.8 | proposed |
@@ -260,3 +260,4 @@ Side-effect marks: **[SIDE EFFECT]** (bucket write, cloud job, spend, bulk API c
 | 2026-10-08 | D9 decided: share the selected ingest-output whitelist as-is in the private repository; ADR-0001 | juyuan (owner) |
 | 2026-10-08 | Record of finished work moved out of `docs/plans/` into `docs/worklog/<handle>/MMDD.md` (one file per person per day); flat task plans migrated; `check_plan.py` and `plan-check` renamed to `check_worklog.py` and `worklog-check`; this file now holds plans only | juyuan (claude-code) |
 | 2026-10-09 | Owner of M2-01, M2-02 and M2-03 set to juyuan; M2-03 audited (follow) and `in-progress`; first deliverable `docs/setup.md`; M2-01 assumption 4 changed because a GCP server (probably amd64) is planned after MS2 | juyuan (claude-code) |
+| 2026-10-09 | M2-05 claimed by longtimenos and `in-progress`. Done: protocol (.1), schema v0 + draft ADR-0004 (.2), B0/B1 (.3), `extract` container built (.5). Partial: experiment log (.6). Waiting: scores, the adapted baseline (.7) and the error analysis (.8) need the M2-04 gold; B2 (.4) needs D5 | longtimenos (claude-code) |

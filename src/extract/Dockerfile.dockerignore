@@ -1,0 +1,10 @@
+.git
+ingest_outputs
+data
+docs
+tests
+src/ingest
+src/process
+**/.venv
+**/__pycache__
+**/*.pyc
