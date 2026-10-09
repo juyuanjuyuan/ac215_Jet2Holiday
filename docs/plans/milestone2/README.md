@@ -31,9 +31,9 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M2-01 Containers and one-command compose | [`01-containers-and-compose.md`](01-containers-and-compose.md) | mlops | TBD | 2026-10-16 | M2-02 | proposed |
-| M2-02 Data versioning | [`02-data-versioning.md`](02-data-versioning.md) | mlops | TBD | 2026-10-13 |  | proposed |
-| M2-03 Environment and setup | [`03-environment-and-setup.md`](03-environment-and-setup.md) | infra | TBD | 2026-10-12 |  | proposed |
+| M2-01 Containers and one-command compose | [`01-containers-and-compose.md`](01-containers-and-compose.md) | mlops | juyuan | 2026-10-16 | M2-02 | proposed |
+| M2-02 Data versioning | [`02-data-versioning.md`](02-data-versioning.md) | mlops | juyuan | 2026-10-13 |  | proposed |
+| M2-03 Environment and setup | [`03-environment-and-setup.md`](03-environment-and-setup.md) | infra | juyuan | 2026-10-12 |  | in-progress |
 | M2-04 Seed annotation | [`04-seed-annotation.md`](04-seed-annotation.md) | annotate | TBD | 2026-10-14 | | proposed |
 | M2-05 Baseline extraction | [`05-baseline-extraction.md`](05-baseline-extraction.md) | extract | TBD | 2026-10-16 | M2-04, D1, D5 | proposed |
 | M2-06 Resolver v0 (revenue) | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | TBD | 2026-10-16 | D7 | proposed |
@@ -83,6 +83,6 @@ If time runs out, cut team extensions from the bottom: M2-06 first, then M2-05.4
 
 | Item | State |
 |---|---|
-| All eight plans | `proposed`, not yet audited |
+| Plans | M2-03 `in-progress` (owner juyuan, audited by the owner 2026-10-09: follow); M2-01 and M2-02 are owned by juyuan and still `proposed`; M2-04 to M2-08 `proposed`, no owner, not yet audited |
 | Decided | D2 (a), D3 = B, D10 for MS2 = no cloud spend: ADR-0002. D9: ADR-0001 |
 | Decisions needed before building | D1, D15 (by 10-10); D5 (10-12, only for the zero-shot baseline); D7 (before any new processed run). D6 (by 10-27) — see roadmap section 7. |

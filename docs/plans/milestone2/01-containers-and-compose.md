@@ -4,14 +4,14 @@ plan_id: M2-01
 milestone: 2
 stage: mlops
 status: proposed
-owner: TBD
+owner: juyuan
 reviewers: []
 internal_due: 2026-10-16
 depends_on: [M2-02]
 course_reqs: [C2.2, C2.3]
 proposal_refs: ["team proposal MS2: one-command containerized pipeline with data versioning; app skeleton", "detailed proposal MS2: ingestion containers"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M2-01 Containers and one-command compose
@@ -31,7 +31,7 @@ Each component has its own Dockerfile, `pyproject.toml` and `uv.lock`. Evidence 
 - `src/ingest/` has `pyproject.toml` and `uv.lock` (and a stale `requirements.txt`) but **no Dockerfile**. `src/process/` has `Dockerfile`, `pyproject.toml`, `uv.lock`; the Dockerfile **has never been built** ("no Docker on the dev machine", `src/process/README.md`).
 - `src/extract`, `src/resolve`, `src/api`, `src/frontend` do not exist.
 - `src.process` has no company-subset flag; it stops if `data/universe/universe.csv`, the six `AUDIT_FILES` under `ingest_outputs/audit/` or the raw cache (including `ingest_outputs/raw_cache/_inventory_raw.jsonl`, 3.6 MB, gitignored) are missing (`src/process/common.py`). The six audit files are tracked on `main` since PR #4 (ADR-0001); the raw cache is not, so the `process` container can only run in the `full` profile. A full run reads the 7.8 GB local raw cache and takes about 100 s once the cache exists (`fetch_raw` pulls it from the bucket once). Its `qc` stage also downloads `pilot/` from GCS (gate D2) and expects the full-universe counts in `config/expectations.yaml`.
-- `gcloud` and `uv` are installed on the owner's machine; Docker Desktop 4.90.0 is installed there since 2026-10-08 but its engine did not start (Rosetta missing, see M2-03); `gh` is not installed.
+- `gcloud` and `uv` are installed on the owner's machine; Docker Desktop 4.90.0 is installed there and its engine runs since 2026-10-09 (`docker version` shows a Server section; it did not start on 2026-10-08, see M2-03); `gh` is not installed.
 - The root has no `Makefile` or `docker-compose.yml`.
 
 ## Tasks
@@ -60,7 +60,7 @@ Fill in the actual output when done.
 | 1 | The six audit files are required; they are tracked on `main` since PR #4 | `git ls-files ingest_outputs/audit` (6 inputs among 58 tracked files under `ingest_outputs/`, verified 2026-10-08); `src/process/common.py` `AUDIT_FILES` |
 | 2 | `python -m src.ingest.ingest_edgar` works as a container entrypoint (no `__init__.py` in `src/` or `src/ingest/`) | build the image and run `--help` |
 | 3 | A processed sample for 2-3 companies is small enough to commit and still exercises the t0-override path and an 8-K with an `EX-99.*` exhibit | pick CIKs from `src/process/config/t0_overrides.yaml`; measure the size |
-| 4 | Apple Silicon (arm64) and amd64 both build | build once with `--platform linux/amd64` as well as the native platform; the course does not name a CPU architecture, so this only matters if a teammate's machine is amd64 |
+| 4 | Apple Silicon (arm64) and amd64 both build | build once with `--platform linux/amd64` as well as the native platform. All team machines are arm64 Macs, but the owner plans a GCP server after MS2 and most GCE machine types are amd64, so an arm64-only image would fail there (owner, 2026-10-09); run the amd64 image once |
 | 5 | Python 3.13 base image is compatible with `requires-python >= 3.12` and with pyarrow/pandas wheels | the build itself |
 
 ## Decisions for the auditor
