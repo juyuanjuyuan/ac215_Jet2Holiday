@@ -19,8 +19,11 @@ from google.cloud import storage
 FIELDS = ["path", "size", "source_type", "cik", "ticker", "accession", "form", "items",
           "filing_date", "published_at", "report_date", "source_url", "license",
           "sha256", "retrieved_at", "fetcher"]
-REQUIRED = ("source_type", "source_url", "cik", "license", "sha256", "retrieved_at", "fetcher")
+REQUIRED = ("source_type", "source_url", "license", "sha256", "retrieved_at", "fetcher")
+REQUIRED_FOR_COMPANY = ("cik",)
 REQUIRED_FOR_FILINGS = ("accession", "published_at")
+# Market/industry objects that belong to no single company (ADR-0003): no cik.
+NON_COMPANY_TYPES = ("kenfrench-", "crsp-links")
 FILING_TYPES = {"10-K", "10-Q", "8-K-2.02"}
 
 
@@ -39,7 +42,9 @@ def main() -> None:
         w.writeheader()
         for b in storage.Client().list_blobs(bucket, prefix=args.prefix):
             md = b.metadata or {}
-            required = REQUIRED + (REQUIRED_FOR_FILINGS if md.get("source_type") in FILING_TYPES else ())
+            st = md.get("source_type") or ""
+            required = (REQUIRED + (() if st.startswith(NON_COMPANY_TYPES) else REQUIRED_FOR_COMPANY)
+                        + (REQUIRED_FOR_FILINGS if st in FILING_TYPES else ()))
             missing = [k for k in required if not md.get(k)]
             if missing:
                 bad += 1
