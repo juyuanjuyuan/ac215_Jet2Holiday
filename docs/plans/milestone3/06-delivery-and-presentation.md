@@ -1,0 +1,69 @@
+---
+title: MS3 README, evidence, submission and TF presentation
+plan_id: M3-06
+milestone: 3
+stage: docs
+status: proposed
+owner: TBD
+reviewers: []
+internal_due: 2026-11-11
+depends_on: [M3-01, M3-02, M3-03, M3-04, M3-05]
+course_reqs: [C3.8, C3.9, C3.10]
+proposal_refs: ["detailed proposal: demo script for MS3 and MS5"]
+created: 2026-10-08
+updated: 2026-10-08
+---
+
+# M3-06 Delivery and presentation
+
+> Part of Milestone 3 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+A reader who has only the repo can reproduce a training run, deploy the service, run the pipeline and call the API from the README; the evidence the course asks for is in `docs/evidence/ms3/`; `milestone3` points at a verified commit whose hash is on Canvas before the deadline; every member can defend every part.
+
+## Requirement trace
+- C3.8 README (reproduce training; deploy; run the ML pipeline; access the API; highlight additions relative to MS2). C3.9 evidence (W&B screenshot; deployed-service screenshot such as `curl`). C3.10 branch `milestone3`, hash on Canvas by 10:00 PM ET on 2026-11-12, 15-minute TF presentation and Q&A, shared accountability.
+
+## Current state (as of 2026-10-08)
+- Nothing exists for MS3. MS2 (M2-08) establishes the branch protocol (a snapshot of `main`), the evidence folder convention and the Q&A bank format; reuse them.
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M3-06.1 | Ask the TF: rubric, authentication expectation for the public service, whether a documented non-Vertex equivalent is acceptable if quota fails, presentation slot | answers in the Audit log and the roadmap Calendar | none | todo |
+| M3-06.2 | README rewrite of the MS3 sections: "What changed since MS2" (with links); "Reproduce a training run" (W&B setup, image tag, Vertex job command, config, seed, data versions); "Deploy the service" (commands for deploy, redeploy, rollback); "Run the ML pipeline"; "Use the API" (endpoints, a curl per endpoint, the OpenAPI file); "Monitoring"; known gaps | root `README.md` | none | todo |
+| M3-06.3 | Evidence pack: W&B run screenshot and link; Vertex job and pipeline screenshots with ids; Cloud Run service screen; `curl` screenshot; log and dashboard screenshots; cost table; test and coverage output. Each file records the date and commit | `docs/evidence/ms3/README.md` + files | none | todo |
+| M3-06.4 | Branch and tag: snapshot `main` at the freeze as `milestone3`, tag `ms3-submit`; no direct commits, no force-push (same protocol as M2-08.2) | branch + tag | pushes a branch and a tag | todo |
+| M3-06.5 | Cold-run by someone who did not write the code, on a clean machine, following only the README for each of the four recipes; fix the README; paste the transcript | transcript in the evidence folder | repeat job and deploy spend | todo |
+| M3-06.6 | Slides: problem and what changed since MS2 (2); architecture with the cloud pieces (3); training and results with the baselines and the caveats (4); pipeline and deployment demo (3); monitoring and tests (1); what is next and the risks (2). Demo script from the detailed proposal: ledger of one well-known company, a red claim with its source text, an open claim with its interval and probability | `docs/slides/ms3.md` outline + link | none | todo |
+| M3-06.7 | Q&A bank (5 per stage, with the file to open) and teach-back two days before; add cloud topics: IAM, why Cloud Run, cost, what is logged, how a model version reaches the API | `docs/slides/ms3-qa.md` | none | todo |
+| M3-06.8 | Costs and cleanup: final cost table; shut down idle resources that are not needed for MS4; record what stays running and who owns it | `docs/experiments/ms3-costs.md` | deletes / stops cloud resources (confirm with the owner first) | todo |
+| M3-06.9 | Submit the hash by 12:00 ET on 11-12; record it | Audit log | none | todo |
+
+## Acceptance
+- The exit checklist in the milestone index is ticked or each gap is written.
+- A second person completed the four README recipes without help (transcript).
+- `git rev-parse milestone3` equals the submitted hash.
+
+## Assumptions to verify
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | Screenshots can be taken without exposing keys or personal accounts | review each image before commit |
+| 2 | The service stays up until MS4 grading | keep min instances 0 and note the cost |
+| 3 | The TF is fine with a snapshot branch | M3-06.1 |
+
+## Decisions for the auditor
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Live demo vs recording | live against Cloud Run; recorded fallback | live, with a recording as the fallback | network failures are common in demos |
+| What to cut if late | LoRA comparison; conformal; tiers | follow the cut order in the milestone index | the slides must say what was cut |
+
+## Risks and fallbacks
+- The cold run finds broken instructions on the last day: schedule it on 11-10, not 11-12.
+- Cost surprise: the cost table is part of the evidence, and the cap is enforced in the task plans.
+
+## Audit log
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| | | | |

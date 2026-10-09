@@ -10,7 +10,7 @@ Run from the repo root with the project environment: `uv run --project src/proce
 One-time prerequisite: `uv run --project src/process python -m src.process.fetch_raw` pulls raw/ once (≈7.8 GB, sha256-checked
 per object) into `ingest_outputs/raw_cache/` and records every byte read in `_read_meter.json`.
 Inputs that must exist (the pipeline stops, it does not regenerate them): the six files listed as `AUDIT_FILES` in `common.py` under
-`ingest_outputs/audit/` (currently local-only pending the privacy decision), `data/universe/universe.csv` (tracked), and `ingest_outputs/raw_cache/` (gitignored, 8 GB, built by `fetch_raw`).
+`ingest_outputs/audit/` (selected for sharing under ADR-0001 and proposed in PR #4; available to teammates after merge), `data/universe/universe.csv` (tracked), and `ingest_outputs/raw_cache/` (gitignored, about 8 GB, built by `fetch_raw`).
 
 | stage | reads | writes (in `ingest_outputs/processed_local/<run_id>/`) |
 |---|---|---|

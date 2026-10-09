@@ -1,0 +1,82 @@
+---
+title: API v2 - the data every screen needs, a frozen contract and contract tests
+plan_id: M4-05
+milestone: 4
+stage: api
+status: proposed
+owner: TBD
+reviewers: []
+internal_due: 2026-11-24
+depends_on: [M3-05, M3-04]
+course_reqs: [C4.2]
+proposal_refs: ["detailed proposal: five screens", "skills/4-service-and-deploy.md 4.1"]
+created: 2026-10-08
+updated: 2026-10-08
+---
+
+# M4-05 API v2 and contract
+
+> Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+The API serves every field the five screens need, the OpenAPI contract is frozen on 2026-11-17 so the frontend and the tests can be built against it, and contract tests keep the code and the document in agreement. The service still starts with one command and needs no manual configuration.
+
+## Requirement trace
+- C4.2 "extend or refine the MS3 API as needed"; C4.1 needs an API contract summary; C4.4 needs tests with coverage on API code.
+- `skills/4-service-and-deploy.md` 4.1 (read-only, versions in every response, links to source filing and sentence, no single company score, open-claim fields, unscorable claims returned with reasons, uniform shapes and errors, `/health`).
+
+## Current state (as of 2026-10-08)
+- MS3 plans define API v1 (`/v1/...`: companies, claims, ledger, predictions, version) and the OpenAPI file (`docs/api/openapi.yaml`). Nothing exists yet. MS2 creates the skeleton.
+- Screens and the data they need (to be turned into endpoints in M4-05.1):
+
+| Screen | Question | Data |
+|---|---|---|
+| Company ledger | Does this management do what it says? | claims timeline per company x metric family x horizon, verdicts, peer base rate, n, interval |
+| Claim detail | Why was this claim scored this way? | source text and offsets, proposition, later-reported figure and fact accession, verdict and reason, links |
+| Live claim | Will this open claim hold? | interval, asserted threshold, probability or "insufficient support", model and data versions, calibration summary |
+| Calibration | Can the probabilities be trusted? | reliability bins, Brier decomposition, coverage by year and family, comparison with the base rate |
+| Resolvability ladder | What can and can't be checked? | fulfillment by tier, share not falsifiable, selection-corrected table (M4-03) |
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M4-05.1 | Map screens to endpoints; add `GET /v1/calibration`, `GET /v1/ladder`, `GET /v1/companies/{cik}/peers`, claim search and filters; extend `POST /v1/predict`; version bump to v2 only if v1 clients break (otherwise additive) | `docs/api/openapi.yaml` v2 | none | todo |
+| M4-05.2 | **Freeze the contract on Tue 2026-11-17** (ADR); after the freeze, changes are additive and announced in the PR to the frontend owner | ADR + tag `api-contract-v2` | none | todo |
+| M4-05.3 | Implement the new endpoints from the serving snapshot (labels, predictions, calibration and ladder tables precomputed by the pipeline); pagination, filters, caching headers only where static; input validation; rate limiting at the service level; CORS from config | `src/api/` | none | todo |
+| M4-05.4 | Precompute calibration and ladder tables in the pipeline (M3-03) and read them in the API; do not compute statistics at request time | pipeline step + files in the serving snapshot | none | todo |
+| M4-05.5 | Contract tests: every response in the examples validates against the OpenAPI file; every endpoint in the file is covered by at least one test; a test fails if a response lacks `data_version` / `model_version` | `tests/api/test_contract.py` | none | todo |
+| M4-05.6 | Unit and integration tests for the new logic; coverage target for `src/api` stated in M4-07 (>= 50% required by the course; aim 70% now because MS5 requires it) | `tests/api/` | none | todo |
+| M4-05.7 | No-secrets and no-text-in-logs test for the new endpoints; structured error test | tests | none | todo |
+| M4-05.8 | Update `docs/api/README.md` with request / response examples (copied from tests so they cannot rot) | doc | none | todo |
+
+## Acceptance
+- OpenAPI v2 committed; contract tests pass; all five screens can be rendered from the documented endpoints without a frontend-side computation of any statistic.
+- `uv run --project src/api pytest tests/api -q --cov=src/api`: counts, coverage and skips quoted.
+- `curl` of each new endpoint against the compose stack returns the documented shape.
+
+## Assumptions to verify
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | The calibration and ladder tables exist in the label / prediction outputs | M3-04.6, M4-03 outputs; if not, the screens show "not yet available" with the reason |
+| 2 | The frontend owner can build against a frozen contract on 11-17 | audit meeting |
+| 3 | Peer groups are defined (M3-05 assumption 3) | ADR from M3-05 |
+| 4 | Response sizes stay small (ledger for one company is hundreds of claims at most) | measure on the full label store |
+
+## Decisions for the auditor
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Freeze date | 11-17; later | 11-17 | later freeze delays the frontend and tests |
+| Additive vs `/v2` | additive under `/v1` unless breaking | additive | simpler for clients |
+| Where statistics are computed | precomputed in the pipeline; at request time | precomputed | reproducible and testable; the API stays read-only |
+| Streaming for the live claim | no; yes | no (no chat UI) | the course's streaming example is for LLM chat teams |
+
+## Risks and fallbacks
+- Missing upstream tables (calibration, ladder): the endpoint returns a typed "unavailable" body, and the screen shows it; do not fake numbers.
+- Contract churn after the freeze costs the frontend days: additive-only after 11-17.
+- Statistics served without their caveats: every response that carries a rate includes n, interval and the assumption note.
+
+## Audit log
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| | | | |

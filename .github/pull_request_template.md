@@ -18,6 +18,7 @@ Stage: <!-- ingest | process | extract | resolve | predict | selection | eval | 
 - [ ] No stage contract changed, or the producer README, `docs/architecture.md` and an ADR are updated and the consumer's owner is tagged
 - [ ] `docs/STATUS.md` updated (stage row, data caveats, open decisions, reproducibility gaps)
 - [ ] Plan status is `done` with Outcome and Handoff filled, or this PR is a draft and the Progress log is current
+- [ ] Roadmap and milestone plans: the task row / plan header / index / roadmap row were updated together (AGENTS.md section 9), or this PR touches none of them
 
 ## Ask-first items touched
 <!-- Scope, destructive actions, spend, new heavy dependencies, held-out test set, credentials. Link the approval. Write "none" if none. -->

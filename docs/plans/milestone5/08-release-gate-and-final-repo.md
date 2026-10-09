@@ -1,0 +1,77 @@
+---
+title: Release gate, final README, repository hygiene and teardown plan
+plan_id: M5-08
+milestone: 5
+stage: docs
+status: proposed
+owner: TBD
+reviewers: []
+internal_due: 2026-12-09
+depends_on: [M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07]
+course_reqs: [C5.4]
+proposal_refs: ["skills/4-service-and-deploy.md 4.4 release gate A-D", "AGENTS.md section 8 definition of done"]
+created: 2026-10-08
+updated: 2026-10-08
+---
+
+# M5-08 Release gate and final repository
+
+> Part of Milestone 5 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+`main` is a well-structured, modular repository whose README lets a stranger set it up, deploy it, use it and understand what is known to be wrong; the release gate (A source, B build, C cold run, D users) has been run and recorded; nothing secret or unlicensed is in git; the cloud teardown is planned.
+
+## Requirement trace
+- C5.4: well-structured, modular codebase; README with prerequisites and setup, deployment instructions, usage with examples, known issues and limitations; submit the `main` branch. The repository is 10 of 26 points (technical depth, final code quality, 70% coverage, ML workflow validation, coding style, repository structure).
+- `skills/4-service-and-deploy.md` 4.4 (release gate) and `skills/5-verify.md` 5.4 (report faithfully: a skip is not a pass; "Dockerfile written" is not "image built" is not "cold-run").
+
+## Current state (as of 2026-10-08)
+- Root README is a short layout page. Several stage documents describe states that have since changed (for example `src/ingest/README.md` "Status" still says the next step is the first full ingest, which was finished on 2026-09-29; `docs/STATUS.md` still lists PR #3 as not merged although `main` contains its merge commit `728c856`).
+- D9 is decided in ADR-0001: the owner approved sharing the existing selected bundle, including the SEC User-Agent contact in 8 files, in the private repository. Third-party email addresses in `ingest_outputs/full/` must never enter git.
+- No LICENSE decision, no model licence table, no release record.
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M5-08.1 | Final root README: what it is (one paragraph and the disclaimers), architecture diagram, prerequisites and setup (Docker, uv, make, gcloud, node), running locally (one command), deployment (GKE and the CI/CD route; link to `docs/deployment.md`), usage with API examples and UI tour, testing (link to `docs/testing.md`), reproducing results (commands and run ids from the report), known issues and limitations (honest list), repository map, links to the design document, report, ADRs and STATUS | `README.md` | none | todo |
+| M5-08.2 | Repository structure and modularity pass: every stage has the same shape (`README.md`, `pyproject.toml`, `uv.lock`, `Dockerfile`, `config/`, tests); delete dead code and scratch; stale text fixed or removed (the examples above); the course template layout is mapped if the template was released; consistent coding style enforced by the linters | PR(s) | none | todo |
+| M5-08.3 | Release gate, on a clean checkout and a clean environment, recorded in `docs/release/release-gate-<date>.md`: **A** docs match code, contracts and schemas checked, no secrets in git or logs; **B** images build from a clean checkout, tests green with skipped counts, image tags recorded; **C** cold run on a clean machine or cluster: `/health` OK, the demo path (ledger, a red claim, an open claim, calibration, resolvability) works, a restart keeps state, no uncaught errors in the logs; **D** limitations and disclaimers are visible, data and model versions shown, known gaps listed in STATUS. Anything not run is written "not released" with the reason | release record | none | todo |
+| M5-08.4 | Secrets and privacy scan of the full history (a secret-scanning tool or targeted `git grep` / `git log -S` patterns for keys, tokens, service-account JSON, `.env`, e-mail addresses, the SEC contact); fix by rotating the secret and rewriting history only with the owner's decision (history rewriting is ask-first; AGENTS.md section 6) | scan record | none | todo |
+| M5-08.5 | Licences and attributions: repository licence decision (the team decides); third-party model licences (FinBERT-FLS, the base models, the zero-shot provider's terms); SEC data notes (public filings; no transcripts or podcasts); a `docs/licences.md` table | doc | none | todo |
+| M5-08.6 | Final `docs/STATUS.md`: every stage row current (state, run id, model version, latest plan), caveats updated, open decisions closed or carried, reproducibility gaps closed or listed (DVC decision, the audit files, Docker builds), costs; the "as of" date on each fact | edit | none | todo |
+| M5-08.7 | Close the loop: every milestone plan's status and Audit log final; every D-item decided with an ADR or carried as "not decided"; the roadmap Change log updated; the task plans in the flat folder all `done` or `abandoned` | doc edits | none | todo |
+| M5-08.8 | Freeze and tag: protect `main`, merge freeze after 2026-12-09 evening except explicit fixes, tag `v1.0-final` on the submitted commit; record the hash | tag | pushes a tag | todo |
+| M5-08.9 | Teardown and handover plan: the list of cloud resources (GKE cluster, static IP, Cloud Run service, Artifact Registry, Vertex artifacts, monitoring, Secret Manager entries, W&B project) with owner, monthly cost, and the date and command to remove each after grades are final; what stays (the bucket and its write-once layers) | `docs/deployment.md` section | later deletions are the owner's decision | todo |
+
+## Acceptance
+- A person who has only the README can reach a running local stack and understand how to deploy; they report friction, which is fixed.
+- The release record exists with A-D results and explicit "not run" items; STATUS is consistent with it.
+- The secret scan finds nothing, or the finding and its handling are written down.
+- `git rev-parse v1.0-final` equals the commit submitted through the portal.
+
+## Assumptions to verify
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | CI is green on `main` at the tag | the run link |
+| 2 | A clean cluster or machine is available for the cold run | M5-01, M2-03 VM |
+| 3 | The course template (if released) does not require renaming top-level folders | course announcements |
+| 4 | Licences of models and data allow publishing the repository | read each; ask staff if unclear |
+
+## Decisions for the auditor
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Repository licence | permissive; none | the team decides; absent a decision, none (all rights reserved) and say so | determines reuse |
+| History rewrite for a found secret | rewrite; rotate only | rotate only unless the owner decides otherwise | rewriting is destructive and ask-first |
+| What stays running after the showcase | nothing; the Cloud Run mirror | the Cloud Run mirror at minimum cost until grades are final | cost vs graders clicking the link |
+
+## Risks and fallbacks
+- The gate is run on the last day and fails: run it once on 12-07 (code freeze) and again on 12-09.
+- Documentation drift: M5-08.2 and the sync rule between roadmap and milestone plans exist for this reason; treat a doc that disagrees with code as a bug.
+- Unlabelled gaps are the worst failure: anything unrun is labelled "not released".
+
+## Audit log
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| 2026-10-08 | juyuan (owner) | modify | D9 decided in ADR-0001; final privacy scan must distinguish the approved selected bundle from excluded `full/` data and any new embedded contacts. |
+| | | | |

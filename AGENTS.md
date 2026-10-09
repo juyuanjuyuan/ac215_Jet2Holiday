@@ -19,17 +19,20 @@ Source documents: `docs/requirements/`. Pipeline map: `docs/architecture.md`. Cu
 
 ## 2. The loop (every task, no exceptions)
 
-1. **Sync and look.** `git fetch --all`; read `docs/STATUS.md`; list `docs/plans/` newest first; check open branches/PRs
+1. **Sync and look.** `git fetch --all`; read `docs/STATUS.md`; read the roadmap `docs/plans/README.md` and the milestone plan
+   for your stage (`docs/plans/milestoneN/`); list `docs/plans/` newest first; check open branches/PRs
    for the same stage (`gh pr list` if `gh` is installed, else `git branch -r` and the GitHub Pulls page).
 2. **Plan first.** Create `docs/plans/YYYY-MM-DD-<handle>-<slug>.md` from `docs/plans/TEMPLATE.md` **before touching any
-   file outside `docs/`, before any GCS write, and before any cloud or GPU spend.** Commit the plan alone as the first
+   file outside `docs/`, before any GCS write, and before any cloud or GPU spend.** If the work is a task of a milestone plan,
+   cite its id (for example `M3-02.4`) in `related:`. Commit the plan alone as the first
    commit and push it (a draft PR containing only the plan is the best way to "claim" the work). See `skills/1-plan-first.md`.
 3. **Work in small, verified steps.** Keep the plan's Progress log current; update `status`/`updated` in its header.
 4. **Verify** with real commands and report the results faithfully. See `skills/5-verify.md`.
 5. **Hand off.** Fill the plan's Outcome and Handoff, update `docs/STATUS.md` and the stage README, open a PR.
    See `skills/6-handoff-and-pr.md`.
 
-**No plan, no work.** Only exemption: typo and formatting fixes in Markdown. A plan may be five lines, but it must exist
+**No plan, no work.** Exemptions: typo and formatting fixes in Markdown, and maintenance of the roadmap and the milestone plans
+under section 9 (that is planning itself; it still goes through a PR). A plan may be five lines, but it must exist
 and must contain the `Goal`, `Plan` and `Verification` headings. CI (`scripts/check_plan.py`) fails any PR that changes
 files outside `docs/` and `*.md` without a valid plan file in the same PR. Tasks that write to GCS or spend money need a
 plan even when no code changes.
@@ -62,7 +65,9 @@ skills/                     task playbooks, load the one that matches (section 7
 docs/
   STATUS.md                 stage board, data-layer state, known data caveats, open decisions
   architecture.md           pipeline map and stage contracts index
-  plans/                    one file per task, written BEFORE the work (the execution record)
+  plans/                    README.md = roadmap (the overall plan for course milestones MS2-MS5, decision register);
+                            milestone2/ ... milestone5/ = the detailed milestone plans (an index + one file per workstream);
+                            YYYY-MM-DD-<handle>-<slug>.md = one task plan per branch, written BEFORE the work (the execution record)
   decisions/                ADRs
   requirements/             the project proposals (source of truth for scope)
 src/<stage>/                code, one directory per pipeline stage: README.md, pyproject.toml, uv.lock, Dockerfile, config/
@@ -146,3 +151,26 @@ If docs and code disagree, record the conflict in the plan rather than silently 
 - Tests and gates relevant to the change ran; failures and skipped checks are stated, not hidden.
 - Stage README, `docs/STATUS.md` and any ADR reflect the change; no gitignored file is the only record of a finding.
 - PR opened from a task branch using the PR template. Anything not built, not run, or not verified is labelled that way.
+- If the task is part of a milestone plan, its task row is updated and the sync rule in section 9 was applied.
+
+## 9. Roadmap and milestone plans: the two-way sync rule
+
+`docs/plans/README.md` is the **roadmap** (the overall plan for the course milestones MS2-MS5: dates, scope tiers, dependencies, the
+decision register D1...). `docs/plans/milestoneN/` holds the **detailed plans**: a `README.md` index (course-requirement traceability,
+schedule, exit checklist) and one `NN-<slug>.md` per workstream (tasks with ids like `M3-02.4`, acceptance, assumptions to verify,
+decisions for the auditor, audit log). They are proposals that teammates audit: follow, modify or reject, recorded in the plan's Audit log.
+A milestone plan is not a task plan: work still needs a task plan (section 2) that cites the task id.
+
+**Rule: the roadmap and the detailed plans are one document set. A change to one is incomplete until the other is updated, in the same PR.**
+
+1. **Detailed -> roadmap.** Changing a plan's `status`, `owner`, `internal_due`, `depends_on`, `course_reqs` or title, or adding, removing
+   or renaming a plan file, means updating its row in the milestone index and in the roadmap (they must show the same values as the plan header).
+2. **Roadmap -> detailed.** Changing a date, scope tier, dependency or decision (the D-register) means opening every plan it touches
+   (the register's "Blocks" column, the milestone index) and updating it and its Audit log.
+3. **Status rolls up.** A plan is `done` only when all its tasks are `done` or `cut` (with a reason). Index and roadmap rows copy the plan's status; they never hold their own.
+4. **Task plans close the loop.** When a task plan (flat file in `docs/plans/`) closes, set the milestone task row to `done` with a link to the task plan and PR.
+5. **Decisions.** A decided D-item gets an ADR and its number in the register; the plans that listed it under "Decisions for the auditor" are updated to say what was decided.
+6. **Course changes.** If a course page changes (date, requirement, rubric), update the roadmap calendar, the milestone index traceability matrix and every affected plan together, and note the fetch date.
+7. **Shared record.** Anything that changes a stage's state still updates `docs/STATUS.md` (section 3/8); a roadmap-level change also adds a row to the roadmap's Change log.
+8. **Precedence.** A milestone plan never overrides sections 5 and 6 of this file. If a plan conflicts with them, this file wins: fix the plan and record the conflict in its Audit log.
+9. **Maintenance PRs** (editing the roadmap or milestone plans only) are docs-only, need no separate task plan, and still go through a PR with a reviewer other than the author. The PR template has a checkbox for this rule.

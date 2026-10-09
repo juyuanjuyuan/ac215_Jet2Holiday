@@ -1,0 +1,82 @@
+diff --git a/src/ingest/ingest_edgar.py b/src/ingest/ingest_edgar.py
+index f7c13a6..f280090 100644
+--- a/src/ingest/ingest_edgar.py
++++ b/src/ingest/ingest_edgar.py
+@@ -20,10 +20,14 @@ Usage:
+   python ingest_edgar.py --bucket claimledger-xxxx \
+       --tickers AAPL MSFT NVDA META GOOGL --start 2018-01-01 \
+       --user-agent "ClaimLedger AC215 you@g.harvard.edu" [--dry-run]
++  python ingest_edgar.py --bucket claimledger-xxxx --universe-csv data/universe/universe_ingest.csv ...
++      (CIK-based: the csv has a `cik,ticker` header; needed for delisted companies that are no longer in
++       SEC's current ticker map, and where a 2015 ticker now belongs to a different company)
+ """
+ from __future__ import annotations
+ 
+ import argparse
++import csv
+ import datetime as dt
+ import hashlib
+ import json
+@@ -37,7 +41,7 @@ import requests
+ from google.api_core.exceptions import PreconditionFailed
+ from google.cloud import storage
+ 
+-FETCHER_VERSION = "edgar-v0.2"
++FETCHER_VERSION = "edgar-v0.3"
+ ARCHIVES = "https://www.sec.gov/Archives/edgar/data"
+ DATA_API = "https://data.sec.gov"
+ TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
+@@ -135,6 +139,20 @@ def load_ticker_map(sec: SecClient) -> dict[str, str]:
+     return {v["ticker"].upper(): str(v["cik_str"]).zfill(10) for v in data.values()}
+ 
+ 
++def load_universe(path: str) -> list[tuple[str, str]]:
++    """(ticker, cik10) pairs from a `cik,ticker` csv. The CIK is the key; the ticker is only a label."""
++    with open(path, newline="") as f:
++        reader = csv.DictReader(f)
++        if not reader.fieldnames or {"cik", "ticker"} - set(reader.fieldnames):
++            sys.exit(f"{path}: expected a header with columns cik,ticker (got {reader.fieldnames})")
++        rows = [(r["ticker"].strip().upper(), r["cik"].strip().zfill(10)) for r in reader if r["cik"].strip()]
++    for label, vals in (("cik", [c for _, c in rows]), ("ticker", [t for t, _ in rows])):
++        dupes = sorted(v for v, n in Counter(vals).items() if n > 1)
++        if dupes:
++            sys.exit(f"{path}: duplicate {label} values: {dupes}")
++    return rows
++
++
+ def load_submission_pages(sec: SecClient, cik10: str, start: str) -> list[tuple[str, bytes, dict]]:
+     """Main submissions file plus the paged history files that overlap [start, now]."""
+     name = f"CIK{cik10}.json"
+@@ -253,6 +271,7 @@ def main() -> None:
+     src = ap.add_mutually_exclusive_group(required=True)
+     src.add_argument("--tickers", nargs="+")
+     src.add_argument("--tickers-file", help="one ticker per line")
++    src.add_argument("--universe-csv", help="csv with a `cik,ticker` header; companies are looked up by CIK")
+     ap.add_argument("--start", default="2018-01-01", help="earliest filing date, YYYY-MM-DD")
+     ap.add_argument("--user-agent", required=True, help='e.g. "ClaimLedger AC215 you@g.harvard.edu"')
+     ap.add_argument("--max-rps", type=float, default=5.0)
+@@ -261,17 +280,20 @@ def main() -> None:
+ 
+     if args.max_rps > 10:
+         sys.exit("SEC fair access limit is 10 requests/second")
+-    tickers = args.tickers or [t.strip() for t in open(args.tickers_file) if t.strip()]
+     today = dt.datetime.now(dt.timezone.utc).date().isoformat()
+ 
+     sec = SecClient(args.user_agent, max_rps=args.max_rps)
+     store = RawStore(args.bucket, prefix=args.prefix, dry_run=args.dry_run)
+-    tmap = load_ticker_map(sec)
++    if args.universe_csv:
++        targets = load_universe(args.universe_csv)  # (ticker, cik10); no ticker-map lookup
++    else:
++        tickers = args.tickers or [t.strip() for t in open(args.tickers_file) if t.strip()]
++        tmap = load_ticker_map(sec)
++        targets = [(t, tmap.get(t.upper())) for t in tickers]
+     expected: dict = defaultdict(Counter)
+     failures: list = []
+ 
+-    for t in tickers:
+-        cik10 = tmap.get(t.upper())
++    for t, cik10 in targets:
+         if cik10 is None:
+             failures.append({"ticker": t, "reason": "ticker_not_in_sec_map"})
+             print(f"== {t}: not found in SEC ticker map", file=sys.stderr)
