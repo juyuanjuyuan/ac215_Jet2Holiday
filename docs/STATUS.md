@@ -21,7 +21,7 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | selection correction (IPW, bounds) | proposed | TBD | not started | |
 | trading test | proposed | TBD | not started (core in one proposal version, extension goal in the other) | |
 | api / frontend | `src/api/`, frontend (proposed) | TBD | not started | |
-| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not configured; no image built. Docker Desktop 4.90.0 engine runs on the owner's Mac (verified 2026-10-09), setup guide: `docs/setup.md`; a second machine has not run the check yet | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework`, `docs/worklog/juyuan/1009.md#m2-03-local-docker-environment-setup-documentation-second-docker-host` |
+| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not configured; no image built. Docker Desktop 4.90.0 engine runs on the owner's Mac (verified 2026-10-09), setup guide: `docs/setup.md`; second Docker host (`longtimenos`, Docker Desktop 4.91.0) verified 2026-10-09 | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework`, `docs/worklog/juyuan/1009.md#m2-03-local-docker-environment-setup-documentation-second-docker-host`, `docs/worklog/longtimenos/1009.md#m2-033-verify-docker-and-bucket-access-on-the-second-host-brian-fans-mac` |
 
 ## Course milestones and plans (as of 2026-10-08)
 

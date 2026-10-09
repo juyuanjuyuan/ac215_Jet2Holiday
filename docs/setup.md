@@ -80,7 +80,7 @@ By GitHub handle; no e-mail addresses in the repository. "Granted" is the owner'
 | Handle | Bucket read | Docker engine on their machine |
 |---|---|---|
 | `juyuan` (owner) | owner | verified 2026-10-09: Docker Desktop 4.90.0, `Server:` section, engine `linux/arm64`; see `docs/worklog/juyuan/1009.md` |
-| `longtimenos` | granted by the owner (2026-10-08 per the plan; reconfirmed in chat 2026-10-09) | **not verified yet**; this Mac is the planned second Docker host (M2-03.3) |
+| `longtimenos` | verified 2026-10-09: `gcloud storage ls gs://claimledger/raw/` lists `edgar-index/ edgar-xbrl/ edgar/`, ADC reads an object | verified 2026-10-09: Docker Desktop 4.91.0, `Server:` section, engine `linux/arm64` (second host, M2-03.3); see `docs/worklog/longtimenos/1009.md` |
 | other teammates | granted by the owner (same statement) | **not verified yet**; each person adds a row (their handle and the date) in a PR after running section 4 |
 
 ## 7. What was run on the owner's Mac (2026-10-09)
