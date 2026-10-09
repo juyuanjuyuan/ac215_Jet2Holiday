@@ -22,21 +22,24 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | selection correction (IPW, bounds) | proposed | TBD | not started | |
 | trading test | proposed | TBD | not started (core in one proposal version, extension goal in the other) | |
 | api / frontend | `src/api/`, frontend (proposed) | TBD | not started | |
-| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not configured; no image built. Docker Desktop 4.90.0 engine runs on the owner's Mac (verified 2026-10-09), setup guide: `docs/setup.md`; second Docker host (`longtimenos`, Docker Desktop 4.91.0) verified 2026-10-09 | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework`, `docs/worklog/juyuan/1009.md#m2-03-local-docker-environment-setup-documentation-second-docker-host`, `docs/worklog/longtimenos/1009.md#m2-033-verify-docker-and-bucket-access-on-the-second-host-brian-fans-mac` |
+| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not used (ADR-0002). Data versions (M2-02, longtimenos, in progress since 2026-10-09): `data_versions.yaml`, definitions in `docs/data-versioning.md`, the per-container table in `docs/pipeline.md`; the `DATA_VERSION` start-up line waits for M2-01 to wire it. No image built. Docker Desktop 4.90.0 engine runs on the owner's Mac (verified 2026-10-09), setup guide: `docs/setup.md`; second Docker host (`longtimenos`, Docker Desktop 4.91.0) verified 2026-10-09 | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework`, `docs/worklog/juyuan/1009.md#m2-03-local-docker-environment-setup-documentation-second-docker-host`, `docs/worklog/longtimenos/1009.md#m2-033-verify-docker-and-bucket-access-on-the-second-host-brian-fans-mac`, `docs/worklog/longtimenos/1009.md` (entry "M2-02: record the data version ...") |
 
 ## Course milestones and plans (as of 2026-10-08)
 
-The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (31 plan files; M2-03 is `in-progress` since 2026-10-09, the other 30 are `proposed`; only M2-03 has been audited, by the owner).
+The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (31 plan files; M2-03 and M2-02 are `in-progress` since 2026-10-09, the other 29 are `proposed`; M2-03 was audited by its owner and M2-02 by its new owner). M2-05 is claimed in open PR 14.
 Rule: roadmap and detailed plans change together (AGENTS.md section 9). Course dates from the course pages: MS2 2026-10-20, MS3 2026-11-12, MS4 2026-12-01, MS5 showcase 2026-12-10 and due 2026-12-11 (10:00 PM ET).
 Decisions the plans wait on, with dates, are in the roadmap's decision register (D1-D17); the first ones are due 2026-10-10 (track, repo layout). Data versioning and the sample strategy are decided in ADR-0002, audit-file sharing in ADR-0001.
 
 ## Data layers in `gs://claimledger/`
 
+Current version and hash of every layer: `data_versions.yaml` (how to check: `docs/data-versioning.md`). On 2026-10-09 the digest of `raw/edgar*` recomputed from the bucket equalled r2's input digest: raw EDGAR is unchanged since r2.
+
+
 - `raw/`: 498 10-K, 1,470 10-Q, 2,091 8-K (Item 2.02), 50 companyfacts snapshots, 83 submissions pages. Fetcher `edgar-v0.3`. Audit 2026-09-29: all 4,192 SHA-256 verified, no missing or extra filings versus SEC.
 - `processed/proc_20261002_r2/`: 4,193 objects, **current**. 34 gates passed, 68 tests passed on the owner's machine, rerun byte-identical. `proc_20261002_r1` is **superseded** (a `fin_periods` bug split one period into two `ambiguous` ones); it still sits in the bucket and only a human may delete it.
 - `raw/kenfrench/` (since 2026-10-09, ADR-0003): `siccodes/2026-10-09/` Siccodes12/48/49 and `factors-daily/2026-10-09/` FF3, FF5 (2x3) and momentum, daily, through 2026-08-31 (CRSP 202608 vintage). 6 objects, 433,764 bytes. Fetcher `market-v0.1`.
 - `raw/crsp/`: does not exist yet. The CRSP fetch waits for a WRDS account (`src/ingest/README.md`, "CRSP procedure").
-- `annotations/seed_v0/seed_candidates.jsonl`: 500 sentences, empty labels.
+- `annotations/seed_v0/seed_candidates.jsonl`: 500 sentences, empty labels. Created by the r1 upload (its metadata says `proc_20261002_r1`); r2 produced the identical file (`exists_same`).
 - `pilot/`: 449 objects for 5 tickers. Stale (has META/GOOGL labels, NVDA is outside the universe). Do not mix with `raw/`. Deletion pending the owner.
 
 ## Known data caveats (read before building on these layers)
