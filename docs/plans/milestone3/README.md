@@ -4,15 +4,17 @@ Index of the MS3 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 **Sync rule:** a change here and a change in the roadmap or in a plan file go in the same PR (AGENTS.md section 9).
 
 Course goal: integrate the model into a running system: advanced training workflows (W&B, serverless training on Vertex AI, multi-GPU if applicable), serverless deployment (Cloud Run / Cloud Functions), an ML workflow on Vertex AI Pipelines, basic production monitoring, and a working, tested API. Submit on branch `milestone3`; full commit hash on Canvas.
-Project goal for MS3 (union of both proposals): LoRA proposition generator compared with the baselines; resolver with tiers and a label store; first outcome predictor with conformal intervals; training and an automated pipeline on Vertex AI tracked in W&B; the prediction API on Cloud Run with logging.
+Project goal for MS3 (ADR-0005): LLM few-shot batch extraction; resolver with numerical XBRL label store; the sole trained outcome predictor with uncertainty, compared with the ordinary LLM baseline; Vertex training/pipeline tracked in W&B; API on Cloud Run.
+
+M3-05 specifies numerical targets, units, periods and prediction/actual roles in the API contract and tests. Open-claim inputs contain contemporaneous information; later XBRL actuals remain on resolved claim detail.
 
 ## Course requirements and where each is covered
 
 | Id | Course requirement (page text, shortened) | Covered by | Evidence at submission |
 |---|---|---|---|
-| C3.1 | Experiment tracking with W&B or an equivalent | M3-02, M3-03 | W&B run link and screenshot in `docs/evidence/ms3/` |
-| C3.2 | Serverless training on Vertex AI (or a documented equivalent); at least one training run logged and reproducible | M3-03 (job), M3-02 (LoRA), M3-04 (predictor) | Vertex job id, log, reproduction command in README |
-| C3.3 | If applicable: multi-GPU or distributed training | M3-02.8 (state "not applicable" with reasons, or demonstrate) | paragraph in README |
+| C3.1 | Experiment tracking with W&B or an equivalent | M3-03, M3-04 | W&B run link and screenshot in `docs/evidence/ms3/` |
+| C3.2 | Serverless training on Vertex AI (or a documented equivalent); at least one training run logged and reproducible | M3-03 (job), M3-04 (outcome predictor) | Vertex job id, log, reproduction command in README |
+| C3.3 | If applicable: multi-GPU or distributed training | M3-03.9 (state applicability for the actual outcome model) | paragraph in README |
 | C3.4 | Deploy the model or API on Cloud Functions or Cloud Run; reachable by the public or by teaching staff; document configuration and redeploy | M3-05 | service URL, `deploy/cloudrun/`, README "Deploy" |
 | C3.5 | At least one automated ML pipeline on Vertex AI Pipelines (or equivalent) covering preprocessing, training and/or evaluation | M3-03 | pipeline definition, run id, graph screenshot |
 | C3.6 | Basic monitoring: logging at minimum (Cloud Logging or equivalent), documented access; document what is monitored | M3-05 | README "Monitoring" with queries |
@@ -27,20 +29,20 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M3-01 Resolver v1 and label store | [`01-resolver-v1-and-label-store.md`](01-resolver-v1-and-label-store.md) | resolve | TBD | 2026-11-03 | M2-06, D6, D7, D17 | proposed |
-| M3-02 Extractor LoRA | [`02-extractor-lora.md`](02-extractor-lora.md) | extract | TBD | 2026-11-06 | M2-04, M2-05, M3-03, D5, D8, D10 | proposed |
-| M3-03 Vertex pipeline and tracking | [`03-vertex-pipeline-and-tracking.md`](03-vertex-pipeline-and-tracking.md) | mlops | TBD | 2026-11-06 (setup .1-.4 by 10-30) | M2-01, M2-02, M2-03, M3-01, M3-04, D4, D10, D17 | proposed |
-| M3-04 Predictor v0 with conformal intervals | [`04-predictor-v0-conformal.md`](04-predictor-v0-conformal.md) | predict | TBD | 2026-11-05 | M3-01 | proposed |
-| M3-05 API, Cloud Run deployment and monitoring | [`05-api-cloud-run-monitoring.md`](05-api-cloud-run-monitoring.md) | api/mlops | TBD | 2026-11-06 | M2-07, M3-04, D11 | proposed |
-| M3-06 Delivery and presentation | [`06-delivery-and-presentation.md`](06-delivery-and-presentation.md) | docs | TBD | 2026-11-11 | M3-01, M3-02, M3-03, M3-04, M3-05 | proposed |
+| M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | [`01-resolver-v1-and-label-store.md`](01-resolver-v1-and-label-store.md) | resolve | TBD | 2026-11-03 | M2-06, M3-02 | proposed |
+| M3-02 LLM few-shot batch extraction and quality control | [`02-llm-batch-extraction.md`](02-llm-batch-extraction.md) | extract | TBD | 2026-11-02 | M2-04, M2-05 | proposed |
+| M3-03 Outcome training, experiment tracking and Vertex pipeline | [`03-vertex-pipeline-and-tracking.md`](03-vertex-pipeline-and-tracking.md) | mlops | TBD | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | proposed |
+| M3-04 Outcome predictor v0 with numerical targets and conformal intervals | [`04-predictor-v0-conformal.md`](04-predictor-v0-conformal.md) | predict | TBD | 2026-11-05 | M3-01, M2-09 | proposed |
+| M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | [`05-api-cloud-run-monitoring.md`](05-api-cloud-run-monitoring.md) | api/mlops | TBD | 2026-11-06 | M2-07, M3-04 | proposed |
+| M3-06 MS3 README, evidence, submission and TF presentation | [`06-delivery-and-presentation.md`](06-delivery-and-presentation.md) | docs | TBD | 2026-11-11 | M3-01, M3-02, M3-03, M3-04, M3-05 | proposed |
 
 ## Proposed schedule (23 days from the MS2 deadline)
 
 | Date | What must be true |
 |---|---|
-| Wed 10-21 - Tue 10-27 | MS2 retrospective (what slipped, into which MS3 plan). **File the GPU quota request on 10-21 (M3-03.9).** Audit the MS3 plans; decide D4, D6, D7, D8, D10, D11, D17 (by 10-27; D6 from the count study M3-01.10). W&B project, Artifact Registry and service accounts requested (approval). Resolver v1 started. |
-| Wed 10-28 - Tue 11-03 | A "hello world" API on Cloud Run (so deployment problems show up early); Vertex pipeline run end to end on the predictor (CPU, cheap); LoRA training data built and the extraction test set frozen; first LoRA smoke run. Resolver v1 and label store done (11-03). |
-| Wed 11-04 - Sun 11-08 | LoRA runs and comparison; predictor v0 with conformal; API wired to labels and predictor; monitoring; tests at >= 50% coverage on `src/api`. |
+| Wed 10-21 - Tue 10-27 | MS2 retrospective (what slipped, into which MS3 plan). Audit the MS3 plans; decide D4, D5 inference caps, D6, D7, D8 outcome architecture, D10, D11, D17 (by 10-27; D6 from the count study M3-01.10). W&B project, Artifact Registry and service accounts requested (approval). Resolver v1 started. |
+| Wed 10-28 - Tue 11-03 | A "hello world" API on Cloud Run (so deployment problems show up early); Vertex pipeline run end to end on the predictor (CPU, cheap); few-shot extraction configuration/audit frozen and batch output reviewed; trained outcome predictor smoke run. Resolver v1 and label store done (11-03). |
+| Wed 11-04 - Sun 11-08 | Outcome model/baseline comparison; predictor v0 with conformal; API wired to labels and predictor; monitoring; tests at >= 50% coverage on `src/api`. |
 | **Mon 11-09** | **Code freeze.** |
 | Tue 11-10 - Wed 11-11 | Cold run on a clean machine following the README; evidence; slides; teach-back. Tag `ms3-submit` on `milestone3` on 11-11. |
 | Thu 11-12 | Submit the hash on Canvas by 12:00 ET. |
@@ -49,12 +51,11 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 
 | Tier | Tasks |
 |---|---|
-| Course minimum (never cut) | M3-03.1-.5, .8; M3-04.1-.3 and .7 (some model whose predictions the API serves); M3-05.1-.5, .7, .8; M3-06; M3-01.6 and .7 (the split and the label-store schema that M3-03.5, M3-04.2 and M3-05.2 read, over resolver v0 output) |
-| Team extension (the team's own proposal; the course page does not ask) | M3-01 (the rest: tiers, lineage, withdrawn detection, processed r3, 100-verdict audit, D6 count study); M3-02.1-.7, .9 (LoRA runs and the comparison); M3-03.6, .9 (LoRA step in the pipeline, GPU quota request); M3-04.4-.6 (conformal, Mondrian, evaluation) |
-| Stretch | M3-02.8 multi-GPU demonstration; a second base model; a GPU-backed `/extract` on Cloud Run |
+| Course minimum | M3-03 outcome tracking/training/pipeline/reproduction and C3.3 applicability; M3-04 trained model/artifact; M3-05/06; M3-01 split and label-store schema |
+| Project work | M3-02 capped batch inference/quality; resolver lineage/tiers/audits; predictor conformal/calibration and development evaluation |
+| Stretch | extra prompt/feature/calibration comparisons; richer source coverage |
 
-Cut order: stretch, then M3-02 runs beyond the smoke run (the comparison then waits for MS4), then M3-04.5 conformal (ship quantile intervals unconformalized and label them so), then M3-01 tiers 1-2 (revenue tier 3 only).
-Rule that never bends: the held-out test (claims issued from 2025-01-01) is **not** touched in MS3.
+Cut extra variants before data quality, leakage checks, trained-model evidence or API integration. Extraction uses batch inference; C3.3 applicability follows the outcome architecture. Held-out outcome data is untouched in MS3.
 
 ## Exit checklist
 
@@ -66,12 +67,12 @@ Rule that never bends: the held-out test (claims issued from 2025-01-01) is **no
 - [ ] `uv run --project src/<stage> pytest tests/<stage> -q` for each stage: passed / failed / **skipped** quoted; API coverage number quoted.
 - [ ] Leakage tests pass: split boundary, purge, no feature timestamp after `t0`, held-out untouched (assert).
 - [ ] README: reproduce training, deploy, run the pipeline, access the API; "changes since MS2".
-- [ ] ADRs for D4, D8, D11, D17 and the proposition schema; `docs/STATUS.md` rows current; costs recorded.
+- [ ] ADRs for D4, D5 provider/caps, D11, D17, ADR-0005 and the proposition schema; `docs/STATUS.md` rows current; costs recorded.
 - [ ] Known gaps written (not built, not run, not verified).
 
 ## Audit status
 
 | Item | State |
 |---|---|
-| All six plans | `proposed`, not yet audited |
-| Decisions needed before building | D4, D6, D7, D8, D10, D11, D17 (10-27); D5 distillation cap (10-27). GPU quota: M3-03.9, file on 10-21 |
+| All six plans | implementation remains `proposed`; scope updated by ADR-0005, no implementation marked done |
+| Decisions needed before building | D4, D5 inference caps, D6, D7, D8 outcome architecture, D10 CPU training, D11, D17 (10-27); C3.3 applicability in M3-03.9 |

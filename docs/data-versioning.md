@@ -25,8 +25,8 @@ Every layer has an `id` (human-readable) and a `hash` (one sha256 that changes w
 | `processed` | the run id (`proc_20261002_r2`) | `manifest.json` of the run; the object's own `sha256` metadata holds the same value | `gcloud storage ls -L gs://claimledger/processed/<run_id>/manifest.json` (look for `"sha256"`) |
 | `annotations_seed` | the export id (`seed_v0`) | `seed_candidates.jsonl`; also in the object's `sha256` metadata | `gcloud storage ls -L gs://claimledger/annotations/seed_v0/seed_candidates.jsonl` |
 | `sample` | set when built (M2-01.4) | the tree of every file under `data/sample/` | `python scripts/data_version_line.py --tree data/sample` |
-| `extractions` | the extract run id (`ext_<date>_<tag>`) | none while runs are local only; each run's `metrics.json` records the hashes of its inputs | `src/extract/README.md`; a shared prefix waits for D17 |
-| `verdicts`, `model` | planned | to be defined by resolve v0 (M2-06) and the MS3 training plans | |
+| `extractions` | the extract run id (`ext_<date>_<tag>`) | none while runs are local only; each run's `metrics.json` records the hashes of its inputs | local input hashes; the stage README and a shared prefix wait for M2-05/D17 |
+| `verdicts`, `model` | planned | artifact/manifest hashes with provenance defined below; artifacts wait for M2-06 and MS3 | |
 
 A manifest is the version of a processed run because it already holds everything else:
 - per-table sha256 and row counts;
@@ -35,6 +35,19 @@ A manifest is the version of a processed run because it already holds everything
 - the code hash, the parameters and the 34 gate results.
 
 One hash of it pins all of that. The `id` alone is not enough: a run id is only a name, and the hash proves which bytes it names.
+
+### Planned extraction and outcome metadata (ADR-0005)
+
+These fields define future version manifests. They are not completed runs, new data hashes or new registered containers:
+
+| Layer | Version manifest records | Implemented by |
+|---|---|---|
+| `extractions` | provider/model id and release date; prompt, few-shot example, schema and processed-input hashes; output hash and run id | M2-05 / M3-02 few-shot preprocessing; no trained extraction artifact |
+| `verdicts` | resolver/config/schema versions; extraction and XBRL input hashes; first-report accession/time and numerical target definition; output hash | M2-06 / M3-01 |
+| `outcome_llm_baseline` | pretrained model id and release date; prompt/input/output hashes; target, feature and evaluation-split versions; later XBRL actual-label version | M2-09; not registered in `data_versions.yaml` yet |
+| `model` | trained outcome predictor artifact hash; target/features; training/calibration data and split versions; config, seed and code commit | M3-03 / M3-04 |
+
+M2-01/M2-09 add baseline/cache entries to `data_versions.yaml` and the matching pipeline table when implemented. Model and baseline input versions pin information available at claim issue time; actual-label versions separately pin later first-reported XBRL facts. Prompt-example/audit annotations measure extraction quality and do not supply outcome training labels. Existing local extraction input hashes and current data hashes remain as recorded above.
 
 ## 2. Two hash formulas
 

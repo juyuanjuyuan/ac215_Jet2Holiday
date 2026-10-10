@@ -7,11 +7,11 @@ status: proposed
 owner: TBD
 reviewers: []
 internal_due: 2026-12-04
-depends_on: [M3-01, M3-03]
+depends_on: [M3-01, M3-02, M3-03]
 course_reqs: [C5.3]
 proposal_refs: ["team proposal MS5: final evaluation adding Q3 2026 claims resolved during the semester", "detailed proposal: a daily poll of the EDGAR index triggers incremental processing and rescoring of affected claims", "AGENTS.md section 5: SEC fair access, restartable and idempotent ingestion"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M5-04 Incremental ingest and rescoring
@@ -19,14 +19,17 @@ updated: 2026-10-08
 > Part of Milestone 5 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
 New SEC filings for the 50 companies arrive in `raw/` (create-only), flow through a new `processed/` run, are extracted once per accession, resolved and rescored, and appear in a new label-store version and in the API; the claims that resolve between the data cut-offs form a frozen prospective set. The path is repeatable with a runbook and, optionally, on a schedule.
 
 ## Requirement trace
+
 - Scope: **team extension** (team proposal MS5: Q3-2026 claims resolved during the semester).
 - C5.3 (new data triggers the ML workflow); team proposal MS5 "Q3 2026 claims resolved during the semester"; detailed proposal Scalability ("new filings are processed incrementally").
 - AGENTS.md section 5: `raw/` write-once; `processed/<run_id>/` code-generated, new run id each time; SEC limits (10 requests/second across all workers, declared User-Agent, backoff); ingestion restartable and idempotent. `skills/2-data-stage.md` 2.2-2.5.
 
 ## Current state (as of 2026-10-08)
+
 - `raw/` holds 4,192 objects; the latest filing in processed has `t0` 2026-09-24 (8-K 2026-09-24, 10-Q 2026-09-22, 10-K 2026-09-09). Q3-2026 (calendar) earnings releases begin around 2026-10-20 and 10-Q deadlines fall around 2026-11-09, so a meaningful increment exists only from mid-November.
 - `ingest_edgar.py` is idempotent (skips stored objects) and takes `--start`, `--max-rps` (default 5), `--user-agent` (required), `--dry-run`. Run report goes to `runs/`.
 - The processed stage recomputes everything: about 100 seconds for 4,059 filings plus upload, and a gate set with expected counts in `src/process/config/expectations.yaml` ("if raw/ grows, change that file, not the code").
@@ -40,18 +43,20 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | M5-04.2 | Incremental ingest window 1 (2026-11-16 to 2026-11-20) and window 2 (2026-12-04 morning): run the existing ingest for the 50 CIKs with `--start` at the last stored date; refresh companyfacts and submissions snapshots (dated, create-only); at most 10 requests/second in total; User-Agent from an environment variable, never embedded in the repo; run report | new `raw/` objects; run report in `runs/` | **[SIDE EFFECT]** SEC requests; bucket writes (create-only); approval = bucket owner | todo |
 | M5-04.3 | Append-only equivalence test: processing `raw@T1` and `raw@T2` must give identical rows for filings known at T1 (t0, features, `as_of` values; the `*_latest` diagnostics may change and are excluded); implement on the sample slice (offline) and run once on the full data; also test that the nine Eastern-as-Z CIKs get correct `t0` for new filings | `tests/process/test_append_only.py` + a full-data check recorded | none (reads the local cache) | todo |
 | M5-04.4 | New processed run: `--stage all` then `--stage upload` under a new run id; update `expectations.yaml` counts in a reviewed PR (never the code to fit the data); `--compare-with` the previous run to confirm unchanged filings are byte-identical; keep `data_versions.yaml` current | `proc_<date>_rN` | **[SIDE EFFECT]** bucket write under `processed/` | todo |
-| M5-04.5 | Extract new filings only: the frozen adapter (M4-01.6) over candidates from accessions not in the extractions cache; publish create-only; report counts and cost | `extractions/<run_id>/` additions | small GPU or CPU spend | todo |
+| M5-04.5 | Extract new filings only: the validated M3-02 extraction model/prompt/example/schema configuration (record its version for the November pilot; use the frozen M4-01.6 version for final-cutoff inference) over candidates from accessions not in the extractions cache; publish create-only; report counts and cost | `extractions/<run_id>/` additions | **[SIDE EFFECT]** capped extraction API spend D5 and create-only publication D17 | todo |
 | M5-04.6 | Resolve and rescore: run the resolver on claims whose target period is now reported (`live` -> resolved), rescore the remaining open claims with the current promoted model, write a new label-store version and a diff report (newly resolved by verdict, newly open, changed predictions) | label-store version; `docs/experiments/ms5-increment-<date>.md` | **[SIDE EFFECT]** bucket write | todo |
 | M5-04.7 | Prospective set (D13): at the cut-off, list the claims issued from 2025-01-01 whose outcome was first reported after the M4-02 data cut-off and by 2026-12-04 (mostly Q3-2026 targets guided in 2026), with ids and hashes, and freeze the manifest; the count is probably tens of claims, not hundreds: state the expected size next to every metric that uses it | `prospective_set_<cutoff>.json` | none | todo |
 | M5-04.8 | Runbook and orchestration: `docs/runbooks/incremental-update.md` with the exact commands in order (ingest, process, compare, upload, extract, resolve, publish, restart the API); the same sequence as a manual workflow (`workflow_dispatch`); optionally a weekly schedule via the M5-03.5 mechanism | runbook + workflow | scheduled runs | todo |
 
 ## Acceptance
+
 - `raw/` object count increased by a known number; the ingest run report shows requests per second within the limit, zero overwrites (`if_generation_match=0`) and zero failures (or lists them).
 - The append-only equivalence test passes; the new processed run's gates pass; no expectation was relaxed to pass (the diff in `expectations.yaml` is counts only, with the reason).
 - The label-store version and the API show the newly resolved claims; the diff report numbers are reproducible from the run ids.
 - The prospective manifest is committed before any evaluation (M5-05) reads it.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | Most Q3 filings by the 50 companies appear by 2026-11-16 | `ingest_edgar.py --dry-run` on 2026-11-16 and compare submissions with `raw/`; companies with off-cycle fiscal years report on other dates |
@@ -61,6 +66,7 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | 5 | Q3 2026 claims exist in meaningful numbers | count in the 2026 Q2 earnings releases already in `raw/` (tier 3, target period Q3 2026) |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | D14 backfill | backfill; document | document | backfill changes the claim population and needs a re-ingest approval |
@@ -69,12 +75,14 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | Schedule in production | weekly; none | none for the course; manual runbook (weekly if time) | the course asks for triggers by new data or code (M5-03) |
 
 ## Risks and fallbacks
+
 - Few resolved prospective claims: report the number; do not pad. The held-out result from M4-02 remains the main evidence.
 - A silent SEC rate-limit violation: the shared token bucket and the run report prove compliance; stop on repeated 429.
 - New data changes `expectations.yaml` counts: that is expected; any gate failure for another reason stops the run (never relax a gate).
 - New incremental-ingest scripts must read the owner's SEC contact from an environment variable, never embed it (D9 / ADR-0001). The pre-existing selected audit bundle is shared unchanged by owner approval; this does not authorize adding the contact to new files.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-08 | juyuan (owner) | modify | D9 decided in ADR-0001; future SEC request scripts continue to use an environment variable. |

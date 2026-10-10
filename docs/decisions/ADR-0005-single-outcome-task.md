@@ -1,0 +1,39 @@
+# ADR-0005: Outcome prediction is the learning task
+
+- Status: accepted
+- Date: 2026-10-09
+- Owner: juyuanjuyuan
+- Authority: project owner and team
+
+## Context
+
+Claim Ledger predicts the later financial result associated with a structured forward-looking claim. Producing those claims requires reliable extraction, fiscal-period mapping and source provenance; obtaining actual labels requires first-reported XBRL facts. These steps support one outcome prediction task.
+
+## Decision
+
+Use a fixed pretrained LLM with few-shot examples for extraction. Version the model, prompt, examples, schema, input context and cached responses. Human-checked propositions supply prompt examples and an independent preprocessing audit.
+
+The prediction dataset has these roles:
+
+| Role | Data | Availability |
+|---|---|---|
+| Input | Structured claim fields and point-in-time financial/company history | Known at the claim's EDGAR acceptance time t0 |
+| Label | Later first-reported XBRL realized value/change, or a declared realized-minus-threshold target | Known when the target result is reported |
+| Preprocessing reference | Human-checked structured propositions | Used for extraction examples and quality audit |
+| Baseline output | Ordinary pretrained LLM numerical prediction from the same allowed inputs | Compared against actual labels by the scorer |
+
+MS2 evaluates the ordinary LLM outcome baseline. MS3 trains the outcome predictor and uncertainty calibration through a tracked Vertex workflow; MS4 compares and freezes outcome candidates; MS5 applies retraining/promotion gates to the outcome predictor. D8 selects the trained predictor architecture, with structured quantile models as the proposed default.
+
+The MS2 course page requests baseline training/adaptation without defining whether prompt/few-shot adaptation qualifies. D1/M2-08.1 records the TF answer. M2-09.6 implements fitted outcome regression if required before submission.
+
+## Implementation requirements
+
+- Proposition schema v0 is reviewed with resolver/predictor consumers. Source provenance, fiscal periods, units and uncertainty are explicit.
+- Extraction and outcome LLM calls have separate configurations, caches and D5 inference caps. D10 approves cloud training/deployment resources; D17 approves publication prefixes.
+- Issue-date development/held-out split, outcome purge, t0 feature limits and first-reported labels apply throughout. LLM evaluation uses only outcomes resolved after the selected model's release.
+- Each plan describes current tasks using the task's filename and sequential identifiers. Execution records belong in the work log and Git history.
+- No bucket objects, schemas in code, provider accounts or resources are changed by this documentation decision.
+
+## Validation and rollback
+
+Audit extraction hard fields separately from resolver accuracy and numerical outcome performance. Report actual sample sizes, unavailable results and eligible comparison sets. Restore a previous versioned inference configuration or predictor artifact through the documented rollback flow; changes to learning scope or architecture require owner review and an updated specification.

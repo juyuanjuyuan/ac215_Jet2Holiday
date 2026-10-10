@@ -19,13 +19,16 @@ updated: 2026-10-09
 > Part of Milestone 2 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
 Anyone on the team can set up the repo from `docs/setup.md`; Docker Desktop runs containers on the owner's Mac and on at least one teammate's machine (no cloud VM, D10); a screenshot of the running containers exists.
 
 ## Requirement trace
+
 - C2.1: virtual machines/environments to support containers; clear setup documentation; screenshot of running instances (cloud or local).
 - Project: `AGENTS.md` section 3 (credentials stay on your machine; bucket access is granted per Google account).
 
 ## Current state (as of 2026-10-09)
+
 - Owner's machine (Apple Silicon, macOS 26.6.2): `uv` 0.12.5, `gcloud` 586.0.0 and GNU Make 3.81 installed; `gh` is not. **Docker Desktop 4.90.0 runs**: `docker version` prints a `Server:` section (Engine 29.7.2, `linux/arm64`), Compose v5.5.1, Rosetta works (`arch -x86_64 /usr/bin/true` exits 0), no containers and no images yet (verified 2026-10-09, output in `docs/worklog/juyuan/1009.md`). On 2026-10-08 the engine did not start (`Failed to install Rosetta`, `Bad CPU type`); the steps taken in between are not recorded, so the Rosetta procedure in `docs/setup.md` section 9 is the documented fix, not a measured one.
 - All team machines are Apple-Silicon Macs (owner, 2026-10-09). A teammate's Mac (Brian Fan, GitHub `longtimenos`) is the second Docker host: verified 2026-10-09 (Docker Desktop 4.91.0, Engine 29.8.0, `linux/arm64`; `docs/worklog/longtimenos/1009.md`).
 - Bucket read access is granted per Google account by the bucket owner (AGENTS.md section 3) and was granted to the teammates (2026-10-08, reconfirmed 2026-10-09; the repo does not record accounts, only this fact). `longtimenos` confirmed it on 2026-10-09 with `gcloud storage ls gs://claimledger/raw/` (with a Harvard Google account; a personal account got `403`).
@@ -41,29 +44,34 @@ Anyone on the team can set up the repo from `docs/setup.md`; Docker Desktop runs
 | M2-03.2 | Access: bucket read access was granted to the teammates by the owner on 2026-10-08 (done, outside git). `docs/setup.md` gets a short section listing, by handle (no email addresses in the repo), who has bucket read access and who has Docker running | section in `docs/setup.md` | none | in progress: section 6 has the owner's row and `longtimenos` (bucket listing and Docker verified 2026-10-09); the other teammates add their own row after running the check |
 | M2-03.3 | Docker host: Docker Desktop running on the owner's Mac and on at least one teammate's machine. No VM (D10) | engine up on both: `docker version` shows a Server section | none | done 2026-10-09: owner's Mac and the second machine (Brian Fan, GitHub `longtimenos`, Docker Desktop 4.91.0, engine `linux/arm64`), see [`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md) |
 | M2-03.4 | Screenshot of running containers: `docker ps` / `docker compose ps` with the date visible | `docs/evidence/ms2/instances.png` | none | todo (needs real project containers from M2-01.5/.6; take it from the compose stack, not before) |
-| M2-03.7 | Optional: someone who has not touched the repo follows `docs/setup.md` on their own machine and reaches `make run`; record elapsed time and every stumble; fix the doc | report in this file's Audit log | none | todo (optional) |
+| M2-03.5 | Optional: someone who has not touched the repo follows `docs/setup.md` on their own machine and reaches `make run`; record elapsed time and every stumble; fix the doc | report in this file's Audit log | none | todo (optional) |
 
 ## Acceptance
+
 - `docker version` on the owner's Mac prints a Server section (the engine runs); the output is pasted into the work log entry.
 - Screenshot exists and shows real running containers, with the date visible.
-- If M2-03.7 is done: the second person reached `make run` without help and the stumbles are folded back into the doc.
+- If M2-03.5 is done: the second person reached `make run` without help and the stumbles are folded back into the doc.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | The bucket owner can grant read access per account | done by the owner on 2026-10-08; to check, a teammate runs `gcloud storage ls gs://claimledger/raw/` and sees objects (owner's own listing works, 2026-10-09; no teammate has confirmed yet) |
 | 2 | Installing Rosetta fixes Docker Desktop's engine start on the owner's Mac | 2026-10-09: Rosetta is present and `docker version` shows a Server section; that the Rosetta install was the cause is not recorded |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Docker host (D10, MS2 part) | local only; local + one GCE VM | local only (ADR-0002); the owner plans a GCP server after MS2 (2026-10-09), which needs its own D10 approval and plan | the course asks for "virtual machines or environments" and a screenshot "cloud or local"; no cloud spend in MS2. A GCP VM is probably `linux/amd64` while every team Mac is `arm64`: M2-01 builds and runs once with `--platform linux/amd64` |
 
 ## Risks and fallbacks
+
 - Docker Desktop still does not start after Rosetta: read `~/Library/Containers/com.docker.docker/Data/log/host/com.docker.backend.log`; fallback for the screenshot and the builds is a teammate's machine (that is why .3 asks for two hosts).
 - Credentials: never copy `~/.config/gcloud` into an image or the repo; mount it read-only at run time.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-08 | juyuan (owner) | modify | D9 decision recorded in ADR-0001; selected process audit inputs are proposed in PR #4. |

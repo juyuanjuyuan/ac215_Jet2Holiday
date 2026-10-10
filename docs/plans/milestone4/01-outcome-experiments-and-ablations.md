@@ -1,0 +1,77 @@
+---
+title: Outcome predictor experiments, ablations and candidate freeze
+plan_id: M4-01
+milestone: 4
+stage: predict
+status: proposed
+owner: TBD
+reviewers: []
+internal_due: 2026-11-23
+depends_on: [M3-01, M3-03, M3-04]
+course_reqs: []
+proposal_refs: ["ADR-0005: single numerical outcome task", "M3-04: development folds, predictor and uncertainty calibration"]
+created: 2026-10-08
+updated: 2026-10-09
+---
+
+# M4-01 Outcome predictor experiments, ablations and candidate freeze
+
+> Part of this milestone ([index](README.md), [roadmap](../README.md)). Synchronize headers, index and roadmap in the same PR (AGENTS.md section 9). Scope decision: [ADR-0005](../../decisions/ADR-0005-single-outcome-task.md).
+
+## Goal
+
+Select and freeze a supported outcome predictor using development data only, with a small predeclared comparison of model/feature/calibration variants. Use the ordinary LLM on structured claims as a reference baseline.
+
+## Requirement trace
+
+- Project experiment plan for the sole learned task (ADR-0005). Final held-out evaluation is M4-02, never a selection dataset.
+- Compare realized numerical outcomes with XBRL labels; probability and uncertainty metrics supplement numerical prediction metrics.
+
+## Current state (as of 2026-10-09)
+
+- M3-04 will deliver the outcome predictor, chronological development folds and conformal calibration. M2-09 delivers the ordinary LLM outcome baseline; M3-02 delivers inference-only structured claims.
+- D8 supplies the outcome architecture, D10 the approved experiment budget, and D5 any uncached baseline inference cap.
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M4-01.1 | Pre-register a compact outcome experiment matrix: simple/quantile models, claim fields only vs plus t0 history, calibration choices, fixed seeds and time-ordered validation. Select by a declared numeric metric such as pinball loss, subject to coverage/minimum-n gates; simpler model breaks ties | `docs/experiments/ms4-predictor-protocol.md` | none | todo |
+| M4-01.2 | Run configurations through the existing predictor pipeline; log dataset/split hashes, extraction version, seed, code, targets/units, numerical/probability metrics, time and cost | predictor configs + tracked runs | **[SIDE EFFECT]** Vertex spend under D10 if used | todo |
+| M4-01.3 | Execute only the predeclared development runs; record every run including failures; score the cached LLM baseline on the same eligible rows and report release-date exclusions | experiment table | capped compute/API spend | todo |
+| M4-01.4 | Analyze performance and uncertainty versus baselines, by family/year with n; distinguish zero-shot/few-shot prediction from trained prediction and preprocessing errors | `docs/experiments/ms4-predictor.md` | none | todo |
+| M4-01.5 | Ablations: remove company history, remove prior resolved track record, compare calibration choices. Do not alter target labels or split per variant; prompt experiments use development rows only | ablation table | declared compute budget | todo |
+| M4-01.6 | Freeze predictor artifact/hash, training/calibration versions, feature builder, and extraction model/prompt/example/schema hashes. Publish any batch extraction/label-store updates create-only before M4-02; freeze LLM outcome baseline configuration too | `data_versions.yaml`, model card, immutable manifests | **[SIDE EFFECT]** publication; D17 approval | todo |
+
+## Acceptance
+
+- Every comparison uses declared development folds and actual XBRL numerical labels; outcome-heldout never used for choices.
+- Candidate hashes include preprocessing version so results are attributable to one pipeline.
+- Report numerical loss, coverage/width and available probability calibration; LLM point estimates are not presented as calibrated probabilities.
+- Local reproduction from manifests meets recorded tolerances; no hidden runs or silently altered label definitions.
+
+## Assumptions to verify
+
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | Development sample supports the comparison | counts/intervals by family and chronological fold |
+| 2 | Predictor pipeline can reproduce configuration | M3-03 command and tolerance |
+| 3 | LLM baseline has eligible post-release outcomes | model release filter and comparison-set manifest |
+
+## Decisions for the auditor
+
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Experiment size | small declared set; larger tuning search | small set supported by n and D10 | experiment count follows sample support and the approved budget |
+| D8 outcome architecture | structured quantile model; separately specified text-aware outcome model | structured model | compare candidate architectures on the same numerical target and declared development folds |
+
+## Risks and fallbacks
+
+- Too few rows to distinguish variants: report no demonstrated improvement and retain the simpler baseline.
+- A change in extraction alters labels/features: publish a new version and repeat development validation before final freeze.
+
+## Audit log
+
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| | | | |

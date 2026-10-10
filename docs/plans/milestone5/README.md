@@ -6,6 +6,8 @@ Index of the MS5 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 Course goal: production-ready deployment on Kubernetes and public communication of results through a live showcase. Late submissions are not accepted. Submit through the course portal: the GitHub repository link (`main`), the video file, the blog post link and the self / peer review forms.
 Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims that resolved during the semester; GKE with CI/CD that deploys on merge (>= 70% coverage); scheduled retraining that ships a new model only if it beats the current one; video, blog, showcase.
 
+M5-01/02 deploy and test numerical outcome serving with versioned claims and cached LLM inference; M5-03 alone retrains the outcome model. M5-06 demonstrates a forecast against a separate later XBRL actual and uses frozen caches/artifacts for the offline fallback (ADR-0005).
+
 ## Grading weights (course page)
 
 | Component | Points | Where the plans put the effort |
@@ -32,21 +34,21 @@ Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims tha
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M5-01 GKE deployment and scaling | [`01-gke-deployment-and-scaling.md`](01-gke-deployment-and-scaling.md) | mlops | TBD | 2026-12-04 | M4-07, M4-09, D10, D11 | proposed |
-| M5-02 CI/CD and 70% coverage | [`02-cicd-and-coverage.md`](02-cicd-and-coverage.md) | mlops | TBD | 2026-12-04 (merge-deploy proof by 12-03) | M4-07, M5-01 | proposed |
-| M5-03 ML workflow: retraining and promotion gates | [`03-ml-workflow-retrain-and-gates.md`](03-ml-workflow-retrain-and-gates.md) | mlops | TBD | 2026-12-04 | M3-03, M5-02, M5-04 | proposed |
-| M5-04 Incremental ingest and rescoring | [`04-incremental-ingest-and-rescoring.md`](04-incremental-ingest-and-rescoring.md) | ingest/process | TBD | 2026-12-04 (first run window 11-16 to 11-20) | M3-01, M3-03, D10, D14 | proposed |
-| M5-05 Final evaluation and report | [`05-final-evaluation-and-report.md`](05-final-evaluation-and-report.md) | eval | TBD | 2026-12-06 | M4-02, M4-03, M5-04, D13 | proposed |
-| M5-06 Showcase booth and public URL | [`06-showcase.md`](06-showcase.md) | web/mlops | TBD | 2026-12-09 | M5-01, M5-05 | proposed |
-| M5-07 Video, blog and peer review | [`07-video-blog-peer-review.md`](07-video-blog-peer-review.md) | docs | TBD | 2026-12-09 | M5-05, M5-06 | proposed |
-| M5-08 Release gate and final repository | [`08-release-gate-and-final-repo.md`](08-release-gate-and-final-repo.md) | docs | TBD | 2026-12-09 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | proposed |
+| M5-01 Deploy the application on GKE, document the commands, and demonstrate manual scaling | [`01-gke-deployment-and-scaling.md`](01-gke-deployment-and-scaling.md) | mlops | TBD | 2026-12-04 | M4-07, M4-09 | proposed |
+| M5-02 CI/CD - tests on every container and PR, 70% coverage, deploy to GKE on merge to main | [`02-cicd-and-coverage.md`](02-cicd-and-coverage.md) | mlops | TBD | 2026-12-04 | M4-07, M5-01 | proposed |
+| M5-03 ML workflow - automated retraining and a promotion gate so only qualifying models deploy | [`03-ml-workflow-retrain-and-gates.md`](03-ml-workflow-retrain-and-gates.md) | mlops | TBD | 2026-12-04 | M3-03, M5-02, M5-04 | proposed |
+| M5-04 Incremental ingest of new filings, a new processed run, extraction of new filings only, resolution and rescoring | [`04-incremental-ingest-and-rescoring.md`](04-incremental-ingest-and-rescoring.md) | ingest/process | TBD | 2026-12-04 | M3-01, M3-02, M3-03 | proposed |
+| M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | [`05-final-evaluation-and-report.md`](05-final-evaluation-and-report.md) | eval | TBD | 2026-12-06 | M4-02, M4-03, M5-04 | proposed |
+| M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | [`06-showcase.md`](06-showcase.md) | web/mlops | TBD | 2026-12-09 | M5-01, M5-05 | proposed |
+| M5-07 Six-minute video, 600-800 word Medium post, self and peer review forms, and the submission package | [`07-video-blog-peer-review.md`](07-video-blog-peer-review.md) | docs | TBD | 2026-12-09 | M5-05, M5-06 | proposed |
+| M5-08 Release gate, final README, repository hygiene and teardown plan | [`08-release-gate-and-final-repo.md`](08-release-gate-and-final-repo.md) | docs | TBD | 2026-12-09 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | proposed |
 
 ## Proposed schedule (it overlaps MS4 on purpose)
 
 | Date | What must be true |
 |---|---|
 | Tue 11-17 | Audit the MS5 plans together with D12/D13. **D10 GKE approval and D11 decided** (cluster creation has lead time). D14 (backfill of missed 8-Ks) decided by Tue 11-10 if possible. |
-| Mon 11-16 - Fri 11-20 | **First incremental ingest** after most Q3 10-Qs are filed (M5-04.2); new `processed/` run; frozen extractor run on the new filings. GKE cluster and manifests started (M5-01.1-.2) if MS4 is on track. |
+| Mon 11-16 - Fri 11-20 | **First incremental ingest** after most Q3 10-Qs are filed (M5-04.2); new `processed/` run; fixed-version LLM few-shot extraction on new filings, with separate inference cap and cached outputs. GKE cluster and manifests started (M5-01.1-.2) if MS4 is on track. |
 | Wed 12-02 | MS4 retrospective. Test the public HTTPS URL and certificate on GKE (M5-01.4): this is where unknowns hide. |
 | Thu 12-03 | CI/CD deploy-on-merge proven by a merge (M5-02.6). |
 | **Fri 12-04, 12:00 ET** | **Data cut-off.** Final incremental ingest and rescoring. Promotion thresholds were fixed earlier (M5-03.1); one promotion and one rejection demonstrated. |
@@ -74,7 +76,7 @@ Rule that never bends: the held-out data is not used to choose or tune anything;
 - [ ] A merge to `main` deployed to GKE through GitHub Actions, shown by the run link and by `/v1/version` returning the merged commit.
 - [ ] Integration tests ran against the exposed API on a pull request; coverage >= 70% on the gated set; `docs/testing-gaps.md` lists what is untested.
 - [ ] Scaling demo: commands, screenshots and logs for scale-up and scale-down are in the evidence folder.
-- [ ] ML workflow: thresholds and their values documented; one promoted and one rejected candidate on record; no held-out access.
+- [ ] Outcome retraining workflow: numerical/uncertainty thresholds documented; one promoted and one rejected predictor on record; extraction config changes validate and version data, not train weights; no held-out access.
 - [ ] Final report with every number used in the video and the blog; the null results (if any) are stated.
 - [ ] Video: MP4, at least 720p, 6 minutes at most (checked with `ffprobe`); blog: 600-800 words, published, general audience, visuals; self and peer review forms done.
 - [ ] Showcase: public URL on GCP answers from a phone on mobile data; QR code scanned on two phones; fallbacks tested; two rehearsals done.

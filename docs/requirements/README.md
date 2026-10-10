@@ -1,33 +1,36 @@
-# docs/requirements/
+# Project requirements
 
-The project proposals. They are the source of truth for scope; `AGENTS.md` section 5 distils what both versions agree on.
+Claim Ledger extracts structured forward-looking claims, resolves them against later first-reported XBRL facts, predicts financial outcomes with uncertainty, and shows evidence-linked track records. The learning task and data roles are specified in [ADR-0005](../decisions/ADR-0005-single-outcome-task.md); implementation tasks and course requirements are in the [roadmap](../plans/README.md).
 
-| File | What it is |
+## Scope and data roles
+
+- LLM few-shot extraction produces structured claims. Human references provide examples and an independent quality audit.
+- Outcome prediction reads claims and history available at t0. Later XBRL realized values supply training/evaluation labels; ordinary-LLM responses are baseline predictions.
+- Metric families, universe, verdicts, source restrictions and time splits follow `AGENTS.md` section 5.
+
+## Project source documents
+
+| File | Coverage |
 |---|---|
-| `proposal-detailed-2026-09-24.md` | "Claim Ledger — AC215 MS1 Project Proposal", dated Sep 24, 2026, by @Juyuan. Methodology-heavy: three layers, proposition schema, selection correction, conformal prediction, trading test, 36-run LoRA grid |
-| `proposal-team-5-authors.md` | The five-author team version: background, scope and objectives, milestone and risk tables, extension goals |
+| `proposal-detailed-2026-09-24.md` | Claim Ledger methodology, proposition fields, XBRL resolution, uncertainty, selection analysis and application design |
+| `proposal-team-5-authors.md` | Problem, scope, objectives, infrastructure, milestones and risks |
 
-Both were pasted into this repo on 2026-10-03 from the owner's copies. Changes versus the pasted text: tables flattened by copy-paste were rebuilt as Markdown tables,
-display equations were wrapped in `$$`, and the authors' email addresses were left out. The wording is otherwise unchanged. Which one is newer is not recorded here.
+Use the current roadmap and ADRs for implementation choices and course dates. Source document authors' email addresses are omitted from this repository.
 
-## Where the two versions disagree (needs a team decision before building on either)
+## Implementation decisions
 
-No ranking between the versions has been decided. Until it is, follow what both agree on and treat each row below as an "ask first" (AGENTS.md section 6). Record the outcome as an ADR.
+| Topic | Current specification |
+|---|---|
+| Data versioning | Run ids, manifests and data-version declarations (ADR-0002) |
+| LLM inference | D5 selects provider/model/release date and separate extraction/outcome call caps |
+| Outcome architecture | D8 selects the model on the numerical outcome task; structured quantile models are the proposed default |
+| Training and tracking | Vertex AI outcome training/pipeline and Weights & Biases (M3-03) |
+| Serving | Cloud Run in MS3, GKE in MS5; authentication under D11 |
+| Trading test | MS4 stretch; D12 go/no-go with approved market data |
+| Metric families | Revenue first; second family under D6 based on GAAP-checkable guidance support |
 
-| Topic | Team version | Detailed version |
-|---|---|---|
-| Data versioning | "data versioning" in MS2, tool not named | DVC |
-| Training platform and tracking | Vertex AI pipelines, tracked in Weights & Biases (MS3) | Tracker not named; reuse an existing scheduler and logging conventions; every run logs config, seed, data version, metrics |
-| Serving | Cloud Run (MS3), GKE (MS5) | GKE |
-| Batch LLM inference | "high-throughput inference server" on GPUs | vLLM named |
-| Trading-strategy test | Objective 6, and also listed under Extension Goals | Core, MS4 (event study plus long-short portfolio) |
-| Metric families | Revenue first; "remaining metrics" at MS3 | Revenue growth first, gross margin second (only if enough guidance is GAAP), capex as the fallback |
-| Milestone contents | Per-milestone table in the file | Different allocation (for example selection correction and the full grid at MS4) |
+## Data caveats
 
-## Other things to know
-
-- The raw layer covers filings from **2016-01-01** (`src/ingest/README.md`); both proposals say "from 2015". The 2015-2024 development / 2025+ held-out split by claim issue date is unaffected.
-- Both proposals describe the universe as "the 50 largest US companies among Nasdaq-100 constituents as of December 2015". The universe actually built (`data/universe/README.md`) is the 50 largest **Nasdaq-listed US companies**
-  from the 2015-12-09 Nasdaq list with a 2015-12-31 boundary recompute: not limited to the Nasdaq-100 (49 of 50 are members; CME is not). Either the proposal wording or the universe has to be aligned (see `docs/STATUS.md`, caveat 9).
-- The team version contains the token "Jev" (for example "open and closed source models access (Jev)", "Jev-like model"), which looks like a copy-paste substitution for a model name. The text is left as pasted; clarify with its author.
-- The detailed version lists two authors with placeholder surnames and has "(Wireframes to be attached)" and an open question on milestone dates.
+- Raw filings begin at 2016-01-01. Development claims precede 2025-01-01 and held-out claims begin on that date, with outcome purge.
+- The implemented universe is the 50 largest Nasdaq-listed US companies from the 2015-12-09 list with a 2015-12-31 boundary recompute; 49 are Nasdaq-100 members and CME is not. Align source-document wording through D16; keep the implemented universe fixed.
+- See [STATUS](../STATUS.md) for t0 corrections, missing earnings 8-Ks, XBRL concept switches, fiscal-period and gross-margin caveats. They affect input/label validity and must remain visible in evaluation.

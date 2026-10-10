@@ -2,10 +2,10 @@
 
 This file is the **overall plan** (the roadmap) for the course milestones MS2-MS5. The detailed plans are the files in `milestone2/` ... `milestone5/`.
 This folder holds plans only: what the team intends to do. What people did is recorded in the work log, `docs/worklog/<handle>/MMDD.md` (one directory per person, one file per day).
-**The roadmap and the detailed plans are one document set: when you change one, you change the other in the same PR** (AGENTS.md section 9, summarized in section 10 below).
+**The roadmap and the detailed plans are one document set: when you change one, you change the other in the same PR** (AGENTS.md section 9, summarized in section 9 below).
 
 Written 2026-10-08 from the four course pages (https://harvard-iacs.github.io/2026-AC215/milestone2/ ... `milestone5/`), `docs/requirements/` and the repo state of that day.
-Everything here is a **proposal for the team to audit**: follow it, modify it, or reject a part of it, and say so in the plan's Audit log.
+Implementation plans remain **proposals for the team to audit**. The learning scope is decided in [ADR-0005](../decisions/ADR-0005-single-outcome-task.md): outcome prediction is the only learned task; extraction uses pretrained LLM few-shot inference. MS2 course wording was checked on 2026-10-09; D1 tracks whether prompt adaptation satisfies its baseline requirement.
 
 ## 1. Two kinds of plan, and where the record of work lives
 
@@ -15,9 +15,9 @@ Everything here is a **proposal for the team to audit**: follow it, modify it, o
 | Milestone plan | `docs/plans/milestoneN/NN-<slug>.md` (+ `README.md` index) | before the milestone starts, then audited | what to build for one workstream, mapped to course requirements and to the architecture; tasks, acceptance, assumptions, decisions | `proposed`, `audited`, `in-progress`, `done`, `dropped` |
 | Work log entry (not a plan; it lives in `docs/worklog/`) | `docs/worklog/<handle>/MMDD.md`, one `##` entry per task | before each branch/PR (AGENTS.md section 2) | the execution record of one piece of work; checked by `scripts/check_worklog.py` | `planned`, `in-progress`, `done`, `continued`, `abandoned` |
 
-A milestone plan does **not** replace a work log entry. Work flows: roadmap row -> milestone plan task `M3-02.4` -> your entry in today's day file (cite the task id in `refs:`) -> PR.
-When the entry reaches `done`, flip that task's status in the milestone plan and roll the plan's status up (section 10).
-`scripts/check_worklog.py` validates the entries in `docs/worklog/` and does not look at `docs/plans/`; the plans are kept consistent by the sync rule (section 10).
+A milestone plan does **not** replace a work log entry. Work flows: roadmap row -> milestone plan task `M3-02.3` -> your entry in today's day file (cite the task id in `refs:`) -> PR.
+When the entry reaches `done`, flip that task's status in the milestone plan and roll the plan's status up (section 9).
+`scripts/check_worklog.py` validates the entries in `docs/worklog/` and does not look at `docs/plans/`; the plans are kept consistent by the sync rule (section 9).
 
 ## 2. Calendar (course pages, fetched 2026-10-08)
 
@@ -36,102 +36,111 @@ The proposals' milestone dates were "TBD (course calendar)"; the table above clo
 ## 3. Roadmap
 
 Plan ids are `M<milestone>-<nn>`. Owners are `TBD` until the team assigns them at the audit meeting (`docs/STATUS.md` names owners only for ingest/process: juyuan).
-"Course" lists the requirement ids in the milestone index (`C2.x` ...). Status is the plan's own `status`; keep it equal to the plan file's header (section 10).
+"Course" lists the requirement ids in the milestone index (`C2.x` ...). Status is the plan's own `status`; keep it equal to the plan file's header (section 9).
 
 ### MS2 — due 2026-10-20: "it runs from one command, and a baseline exists"
-Goal: one-command containerized pipeline on a small sample (raw sample -> process -> baseline extract -> revenue resolver v0 -> API + skeleton UI), data versions documented, seed labels with kappa, baseline extractors measured against them.
 
-| Plan | File | Stage | Course | Status |
-|---|---|---|---|---|
-| M2-01 Containers and one-command compose | `milestone2/01-containers-and-compose.md` | mlops | C2.2 C2.3 | proposed |
-| M2-02 Data versioning | `milestone2/02-data-versioning.md` | mlops | C2.4 | in-progress |
-| M2-03 Environment and setup (local Docker, setup docs, screenshot) | `milestone2/03-environment-and-setup.md` | infra | C2.1 | in-progress |
-| M2-04 Seed annotation (300-500 spans, two annotators, kappa) | `milestone2/04-seed-annotation.md` | annotate | C2.5 | proposed |
-| M2-05 Baseline extraction (rules, FinBERT-FLS, zero-shot) | `milestone2/05-baseline-extraction.md` | extract | C2.5 | proposed |
-| M2-06 Resolver v0 (revenue claims vs XBRL) | `milestone2/06-resolver-v0-revenue.md` | resolve | C2.5 | proposed |
-| M2-07 App skeleton and wireframes | `milestone2/07-app-skeleton.md` | api/web | C2.6 | proposed |
-| M2-08 Delivery and presentation | `milestone2/08-delivery-and-presentation.md` | docs | C2.7 C2.8 | proposed |
+Goal: one-command no-network sample pipeline from processed data through cached few-shot extraction, an ordinary LLM outcome prediction and XBRL scoring to the app skeleton. Live calls are explicit/capped. Human examples and independent audits check preprocessing; M2-09 reports the outcome baseline without weight training. D1/TF confirms the course interpretation of adaptation.
 
+| Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
+|---|---|---|---|---|---|---|---|---|
+| M2-01 Containerize every pipeline component and run the pipeline with one command | `milestone2/01-containers-and-compose.md` | mlops | juyuan | 2026-10-16 | M2-02 | C2.2, C2.3 | proposed |
+| M2-02 Record the data version every container reads and writes | `milestone2/02-data-versioning.md` | mlops | longtimenos | 2026-10-13 | — | C2.4 | in-progress |
+| M2-03 A local container environment, setup documentation and a screenshot of running containers | `milestone2/03-environment-and-setup.md` | infra | juyuan | 2026-10-12 | — | C2.1 | in-progress |
+| M2-04 Extraction examples and an independent quality audit | `milestone2/04-extraction-examples-and-audit.md` | annotate | TBD | 2026-10-14 | — | C2.5 | proposed |
+| M2-05 LLM few-shot extraction and preprocessing quality | `milestone2/05-llm-few-shot-extraction.md` | extract | TBD | 2026-10-16 | M2-04 | C2.5 | proposed |
+| M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | `milestone2/06-resolver-v0-revenue.md` | resolve | TBD | 2026-10-16 | M2-05 | C2.5 | proposed |
+| M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | `milestone2/07-app-skeleton.md` | api/web | TBD | 2026-10-16 | M2-06, M2-09 | C2.6 | proposed |
+| M2-08 MS2 submission, evidence pack, slides and Q&A preparation | `milestone2/08-delivery-and-presentation.md` | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | C2.7, C2.8 | proposed |
+| M2-09 Outcome prediction baseline with a pretrained LLM | `milestone2/09-outcome-llm-baseline.md` | predict | TBD | 2026-10-16 | M2-05, M2-06 | C2.5 | proposed |
 ### MS3 — due 2026-11-12: "a working backend"
-Goal: LoRA proposition generator trained on Vertex AI and tracked in W&B and compared with the baselines; resolver v1 with tiers and a label store; predictor v0 with conformal intervals; a Vertex AI Pipeline; the prediction API on Cloud Run with Cloud Logging and tests.
 
-| Plan | File | Stage | Course | Status |
-|---|---|---|---|---|
-| M3-01 Resolver v1 and label store | `milestone3/01-resolver-v1-and-label-store.md` | resolve | (project) | proposed |
-| M3-02 Extractor LoRA (data, training, comparison) | `milestone3/02-extractor-lora.md` | extract | C3.1 C3.2 C3.3 | proposed |
-| M3-03 Vertex AI pipeline and experiment tracking | `milestone3/03-vertex-pipeline-and-tracking.md` | mlops | C3.1 C3.2 C3.5 | proposed |
-| M3-04 Predictor v0 with conformal intervals | `milestone3/04-predictor-v0-conformal.md` | predict | C3.7 | proposed |
-| M3-05 API, Cloud Run deployment and monitoring | `milestone3/05-api-cloud-run-monitoring.md` | api/mlops | C3.4 C3.6 C3.7 | proposed |
-| M3-06 Delivery and presentation | `milestone3/06-delivery-and-presentation.md` | docs | C3.8 C3.9 C3.10 | proposed |
+Goal: versioned LLM few-shot batch extraction; resolver v1 and XBRL numerical label store; trained outcome predictor with uncertainty compared with the ordinary LLM baseline; tracked Vertex outcome training/pipeline; prediction API on Cloud Run with logs/tests. No trained extractor.
 
+| Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
+|---|---|---|---|---|---|---|---|---|
+| M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | `milestone3/01-resolver-v1-and-label-store.md` | resolve | TBD | 2026-11-03 | M2-06, M3-02 | (project) | proposed |
+| M3-02 LLM few-shot batch extraction and quality control | `milestone3/02-llm-batch-extraction.md` | extract | TBD | 2026-11-02 | M2-04, M2-05 | (project) | proposed |
+| M3-03 Outcome training, experiment tracking and Vertex pipeline | `milestone3/03-vertex-pipeline-and-tracking.md` | mlops | TBD | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | C3.1, C3.2, C3.3, C3.5 | proposed |
+| M3-04 Outcome predictor v0 with numerical targets and conformal intervals | `milestone3/04-predictor-v0-conformal.md` | predict | TBD | 2026-11-05 | M3-01, M2-09 | C3.1, C3.2, C3.7 | proposed |
+| M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | `milestone3/05-api-cloud-run-monitoring.md` | api/mlops | TBD | 2026-11-06 | M2-07, M3-04 | C3.4, C3.6, C3.7 | proposed |
+| M3-06 MS3 README, evidence, submission and TF presentation | `milestone3/06-delivery-and-presentation.md` | docs | TBD | 2026-11-11 | M3-01, M3-02, M3-03, M3-04, M3-05 | C3.8, C3.9, C3.10 | proposed |
 ### MS4 — due 2026-12-01: "an application, tested, deployment-ready"
-Goal: React frontend with the five screens; API v2 with a frozen contract; GitHub Actions CI with tests and >= 50% coverage on API/backend; the application design document; the full LoRA grid and ablations; the one-time held-out evaluation; selection correction; trading test per decision D12.
 
-| Plan | File | Stage | Course | Status |
-|---|---|---|---|---|
-| M4-01 LoRA grid and ablations | `milestone4/01-lora-grid-and-ablations.md` | extract | (project) | proposed |
-| M4-02 Held-out evaluation (once, frozen candidates) | `milestone4/02-heldout-evaluation.md` | eval | (project) | proposed |
-| M4-03 Selection correction (tiers, IPW, bounds) | `milestone4/03-selection-correction.md` | selection | (project) | proposed |
-| M4-04 Trading-strategy test (go/no-go D12) | `milestone4/04-trading-backtest.md` | eval | (project) | proposed |
-| M4-05 API v2 and contract | `milestone4/05-api-v2-and-contract.md` | api | C4.2 | proposed |
-| M4-06 Frontend (React, five screens) | `milestone4/06-frontend.md` | web | C4.2 | proposed |
-| M4-07 CI and automated testing | `milestone4/07-ci-and-testing.md` | mlops | C4.3 C4.4 C4.5 | proposed |
-| M4-08 Application design document | `milestone4/08-design-document.md` | docs | C4.1 | proposed |
-| M4-09 Delivery, deployment-readiness and presentation | `milestone4/09-delivery-and-presentation.md` | docs | C4.6 C4.7 | proposed |
+Goal: React frontend with the five screens; API v2 with a frozen contract; GitHub Actions CI with tests and >= 50% coverage on API/backend; the application design document; outcome predictor experiments, feature/calibration ablations and pipeline freeze; the one-time held-out evaluation; selection correction; trading test per decision D12.
 
+| Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
+|---|---|---|---|---|---|---|---|---|
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | TBD | 2026-11-23 | M3-01, M3-03, M3-04 | (project) | proposed |
+| M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | TBD | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | proposed |
+| M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | TBD | 2026-11-27 | M3-01, M3-02 | (project) | proposed |
+| M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | TBD | 2026-11-28 | M4-02 | (project) | proposed |
+| M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | `milestone4/05-api-v2-and-contract.md` | api | TBD | 2026-11-24 | M3-05, M3-04 | C4.2 | proposed |
+| M4-06 React frontend with the five screens, usable states and its own tests | `milestone4/06-frontend.md` | web | TBD | 2026-11-26 | M4-05 | C4.2 | proposed |
+| M4-07 GitHub Actions CI (build, lint, test, coverage) and the automated test suite with its documentation | `milestone4/07-ci-and-testing.md` | mlops | TBD | 2026-11-27 | M2-01 | C4.3, C4.4, C4.5 | proposed |
+| M4-08 Application design document (the seven parts the course asks for), verified against the code | `milestone4/08-design-document.md` | docs | TBD | 2026-11-28 | M4-05, M4-06 | C4.1 | proposed |
+| M4-09 MS4 deployment-readiness check, README, submission and TF presentation | `milestone4/09-delivery-and-presentation.md` | docs | TBD | 2026-11-30 | M4-05, M4-06, M4-07, M4-08 | C4.6, C4.7 | proposed |
 ### MS5 — showcase 2026-12-10, due 2026-12-11: "deployed, automated, shown"
+
 Goal: GKE deployment with a scaling demo; CI/CD that deploys on merge with >= 70% coverage; retraining and promotion gated by thresholds; incremental ingest and rescoring with Q3-2026 claims; final evaluation; booth with public URL and QR code; 6-minute video, blog, peer review.
 
-| Plan | File | Stage | Course | Status |
-|---|---|---|---|---|
-| M5-01 GKE deployment and scaling | `milestone5/01-gke-deployment-and-scaling.md` | mlops | C5.1 | proposed |
-| M5-02 CI/CD and 70% coverage | `milestone5/02-cicd-and-coverage.md` | mlops | C5.2 | proposed |
-| M5-03 ML workflow: retraining and promotion gates | `milestone5/03-ml-workflow-retrain-and-gates.md` | mlops | C5.3 | proposed |
-| M5-04 Incremental ingest and rescoring | `milestone5/04-incremental-ingest-and-rescoring.md` | ingest/process | C5.3 | proposed |
-| M5-05 Final evaluation (prospective set) and report | `milestone5/05-final-evaluation-and-report.md` | eval | (project) | proposed |
-| M5-06 Showcase booth and public URL | `milestone5/06-showcase.md` | web/mlops | C5.8 | proposed |
-| M5-07 Video, blog and peer review | `milestone5/07-video-blog-peer-review.md` | docs | C5.5 C5.6 C5.7 | proposed |
-| M5-08 Release gate and final repository | `milestone5/08-release-gate-and-final-repo.md` | docs | C5.4 | proposed |
-
+| Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
+|---|---|---|---|---|---|---|---|---|
+| M5-01 Deploy the application on GKE, document the commands, and demonstrate manual scaling | `milestone5/01-gke-deployment-and-scaling.md` | mlops | TBD | 2026-12-04 | M4-07, M4-09 | C5.1 | proposed |
+| M5-02 CI/CD - tests on every container and PR, 70% coverage, deploy to GKE on merge to main | `milestone5/02-cicd-and-coverage.md` | mlops | TBD | 2026-12-04 | M4-07, M5-01 | C5.2 | proposed |
+| M5-03 ML workflow - automated retraining and a promotion gate so only qualifying models deploy | `milestone5/03-ml-workflow-retrain-and-gates.md` | mlops | TBD | 2026-12-04 | M3-03, M5-02, M5-04 | C5.3 | proposed |
+| M5-04 Incremental ingest of new filings, a new processed run, extraction of new filings only, resolution and rescoring | `milestone5/04-incremental-ingest-and-rescoring.md` | ingest/process | TBD | 2026-12-04 | M3-01, M3-02, M3-03 | C5.3 | proposed |
+| M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | `milestone5/05-final-evaluation-and-report.md` | eval | TBD | 2026-12-06 | M4-02, M4-03, M5-04 | (project) | proposed |
+| M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | `milestone5/06-showcase.md` | web/mlops | TBD | 2026-12-09 | M5-01, M5-05 | C5.8 | proposed |
+| M5-07 Six-minute video, 600-800 word Medium post, self and peer review forms, and the submission package | `milestone5/07-video-blog-peer-review.md` | docs | TBD | 2026-12-09 | M5-05, M5-06 | C5.5, C5.6, C5.7 | proposed |
+| M5-08 Release gate, final README, repository hygiene and teardown plan | `milestone5/08-release-gate-and-final-repo.md` | docs | TBD | 2026-12-09 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | C5.4 | proposed |
 ## 4. Critical path and dependencies
 
 ```mermaid
 flowchart LR
-  M204["M2-04 seed labels + kappa"] --> M205["M2-05 baselines measured"]
-  M205 --> M302["M3-02 LoRA vs baselines"]
-  M206["M2-06 resolver v0"] --> M301["M3-01 resolver v1 + label store"]
-  M301 --> M304["M3-04 predictor v0 + conformal"]
-  M302 --> M401["M4-01 grid + ablations"]
-  M304 --> M402["M4-02 held-out evaluation (once)"]
-  M401 --> M402
-  M402 --> M403["M4-03 selection correction"]
-  M402 --> M404["M4-04 trading test"]
-  M402 --> M505["M5-05 final evaluation"]
-  M201["M2-01 containers"] --> M303["M3-03 Vertex pipeline"]
+  M204["M2-04 prompt examples + independent audit"] --> M205["M2-05 few-shot extraction"]
+  M205 --> M206["M2-06 XBRL resolver v0"]
+  M205 --> M209["M2-09 ordinary LLM outcome baseline"]
+  M206 --> M209
+  M206 --> M207["M2-07 app skeleton: prediction vs actual"]
+  M209 --> M207
+  M205 --> M302["M3-02 batch extraction"]
+  M206 --> M301["M3-01 numerical label store + splits"]
+  M302 --> M301
+  M301 --> M304["M3-04 trained outcome predictor"]
+  M209 --> M304
+  M201["M2-01 containers"] --> M303["M3-03 Vertex outcome pipeline"]
   M202["M2-02 data versions"] --> M303
-  M303q["M3-03.9 GPU quota request"] --> M302
   M304 --> M303
-  M303 --> M503["M5-03 retrain + gates"]
-  M207["M2-07 app skeleton"] --> M305["M3-05 API on Cloud Run"]
+  M304 --> M401["M4-01 outcome experiments + freeze"]
+  M303 --> M401
+  M401 --> M402["M4-02 held-out evaluation once"]
+  M402 --> M403["M4-03 selection analysis"]
+  M402 --> M404["M4-04 trading test if go"]
+  M303 --> M503["M5-03 outcome retrain + gates"]
+  M207 --> M305["M3-05 API on Cloud Run"]
   M305 --> M405["M4-05 API v2"] --> M406["M4-06 frontend"]
-  M405 --> M407["M4-07 CI + tests"] --> M502["M5-02 CI/CD"] --> M501["M5-01 GKE"]
-  M504["M5-04 incremental ingest"] --> M505
+  M405 --> M407["M4-07 CI + tests"] --> M501["M5-01 GKE"] --> M502["M5-02 CI/CD"]
+  M504["M5-04 incremental inference + resolution"] --> M505["M5-05 prospective evaluation"]
+  M402 --> M505
   M501 --> M506["M5-06 booth"]
 ```
 
-Critical path: seed labels (people-hours, cannot be parallelised past the number of annotators) -> baselines -> LoRA data -> LoRA runs (GPU quota lead time; the request is M3-03.9, filed on 2026-10-21) -> grid -> held-out evaluation -> final report.
-Start now, because they have lead time: annotator recruitment (M2-04) and the TF questions (M2-08.1). Start on 2026-10-21: the GPU quota request (M3-03.9). Decide by 2026-10-27: D7, D6 and the MS3 cloud budget (D10). D9 was decided on 2026-10-08; see ADR-0001.
+Critical path: validate prompt examples/schema -> extract structured claims -> resolve actual XBRL outcomes -> build chronological training/calibration data -> train/compare outcome predictors -> freeze pipeline -> final evaluation. The MS2 ordinary-LLM baseline uses the same outcome task but no weight fitting. Inference costs are separately capped under D5; outcome training uses the approved D10 compute budget.
+Start now: D1/TF answer on baseline adaptation, D5 model/release-date and API caps, and a development sample that can be resolved. Complete label-schema/split work on resolver v0 while batch extraction continues. D6/D7 and the MS3 CPU-training/cloud budget remain due 2026-10-27.
 
 ## 5. Scope tiers (what to cut first)
 
-Every milestone index repeats these with task ids. Course minimum is what the course page asks for (graded by the TF); team extension is what the team's own proposals promise and the page does not ask; stretch is only if both are on time.
+The course imposes infrastructure, baseline/training evidence and delivery requirements. Prompt adaptation's MS2 compliance remains unconfirmed until D1/M2-08.1 records the TF answer; the extraction pilot and audit support independent preprocessing quality evidence.
 
-| Milestone | Course minimum (never cut) | Team extension (cut from the bottom first) | Stretch |
+| Milestone | Course minimum / required evidence | Project data/model work | Stretch |
 |---|---|---|---|
-| MS2 | M2-01, M2-02, M2-03, M2-07, M2-08; a labelled set of at least 300 sentences (M2-04.1-.4, .6); rule baseline, FinBERT-FLS, **an adapted baseline**, experiment log and error analysis (M2-05) | M2-04 adjudication, kappa report and publication; M2-05 zero-shot LLM; M2-06 resolver v0 | clickable mock-up |
-| MS3 | M3-03, M3-05, M3-06; one tracked Vertex training run; Cloud Logging; M3-04 minimum (a model whose predictions the API serves); the label-store split and schema (M3-01.6, .7) | M3-01 tiers, lineage, withdrawn detection and audit; M3-02 LoRA comparison with the baselines, M3-03.9 GPU quota request; M3-04 conformal intervals | multi-GPU; second base model; GPU-backed `/extract` |
-| MS4 | M4-05, M4-06, M4-07, M4-08, M4-09 | M4-01 full grid; M4-02; M4-03 | M4-04 trading test |
-| MS5 | M5-01, M5-02, M5-03 (code-change trigger), M5-06, M5-07, M5-08 | M5-04; M5-05; M5-03 new-data trigger | HPA autoscaling, canary rollout; extension goals in the team proposal |
+| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09, subject to TF adaptation answer; activate M2-09.6 outcome fitting only if required | M2-04 examples/audit; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 LLM outcome baseline | larger extraction audit; mock-up polish |
+| MS3 | M3-03 tracked outcome training/pipeline and C3.3 applicability; M3-04 trained model/API artifact; M3-05/06; M3-01 split/schema | M3-02 batch inference/quality; richer resolver audit/tiers; conformal and development evaluation | extra prompt comparisons or calibration variants |
+| MS4 | M4-05/06/07/08/09 | M4-01 outcome experiments/freeze; M4-02 final evaluation; M4-03 selection analysis | M4-04 trading test; additional outcome experiments |
+| MS5 | M5-01/02/03/06/07/08; outcome retrain/promotion evidence | M5-04 versioned incremental extraction/resolution; M5-05 prospective report | HPA, canary rollout |
+
+The learning task is numerical outcome prediction. Human annotations support extraction examples/audits; LLM extraction outputs supply structured inputs; later XBRL actuals supply training and evaluation labels.
 
 ## 6. Starting state (as of 2026-10-08)
 
@@ -145,7 +154,7 @@ Every milestone index repeats these with task ids. Course minimum is what the co
 | Tier-3 gross-margin sentences | 41 in 16 company-years (tiers 2+3: 80 in total) | same |
 | Seed set | 500 candidates in `gs://claimledger/annotations/seed_v0/`, labels empty, drawn only from rule-flagged candidates, equal quota per (form, section, metric, tier) | `src/process/seed.py` |
 | Containers | `src/process/Dockerfile` exists, never built; none for ingest; Docker not installed on the owner's machine | `src/process/README.md` |
-| CI | `worklog-check` only (the former `plan-check`) | `.github/workflows/` |
+| CI | `worklog-check` only | `.github/workflows/` |
 | Data versioning | run ids + manifests; DVC not configured | `docs/STATUS.md` |
 | Code for extract / resolve / predict / api / frontend | none | `src/` |
 | Teammate access to the bucket | per Google account, granted by the bucket owner | `AGENTS.md` section 3 |
@@ -159,16 +168,16 @@ Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/T
 
 | ID | Question | Options | Suggested default | Decide by | Blocks | Decided |
 |---|---|---|---|---|---|---|
-| D1 | Which MS2 track are we? | non-RAG "vision/other" track (ingestion + baseline model) vs "LLM/RAG" track | non-RAG; confirm with the TF | 2026-10-10 | M2-05, M2-08 | |
+| D1 | MS2 track and meaning of baseline adaptation | non-RAG prediction workflow; LLM/RAG course route; TF-approved exception | Ask TF whether scripted ordinary LLM + structured claims / few-shot adaptation meets C2.5. If fitting required, use M2-09.6 outcome regression | 2026-10-10 | M2-05, M2-08, M2-09 | pending TF; scope ADR-0005 |
 | D2 | Data versioning | (a) run ids + manifests + `data_versions.yaml` only; (b) (a) plus DVC pointer files; (c) full DVC with remote | (a) | 2026-10-10 | M2-01, M2-02 | ADR-0002 |
 | D3 | How the one-command run gets input without credentials | A: raw sample -> process (needs process changes); B: start from a processed sample, process container runs only in `full` profile | B | 2026-10-10 | M2-01 | ADR-0002 |
 | D4 | Experiment tracker | W&B (team proposal, named by the course) vs another | W&B | 2026-10-27 | M3-03 | |
-| D5 | LLM provider, model and spend cap for the zero-shot baseline (MS2) and distillation (MS3) | per provider; Vertex-hosted vs external API | a small cap for the 500-span baseline now; the distillation cap later; amounts set by the budget owner | 2026-10-12 / 2026-10-27 | M2-05, M3-02 | |
+| D5 | LLM provider/model/release dates and separate extraction/outcome inference caps | hosted vs local pretrained model; zero/few-shot settings | approved small pilots, then separately capped inference batches | 2026-10-12 / 2026-10-27 | M2-05, M2-09, M3-02, M3-04, M4-02, M5-04 | scope ADR-0005; provider/caps pending |
 | D6 | Second metric family | gross margin (only 41 tier-3 sentences) vs capex vs direction-only (tier 2) gross margin | decide from the count study M3-01.10; lean capex as the second scored family and gross margin as tier-2 direction | 2026-10-27 | M3-01 | |
 | D7 | Revenue-concept rule (`docs/STATUS.md` open decision 1) | keep literal rule; CHTR-only override; priority-guard | owner decides; until then the literal rule (suspect rows -> `indeterminate`) | 2026-10-27 | M3-01, any new `processed/` run id | |
-| D8 | Base models and grid size | which 2 open 7-8B models; MS3 smoke runs vs MS4 full 36-run grid | choose in M3-02.1 on licence, vLLM support, Vertex availability; MS3 = smoke + 2-4 runs, MS4 = full grid | 2026-10-27 | M3-02, M4-01 | |
+| D8 | Outcome predictor architecture | quantile GBM/linear; separately specified numerical outcome LLM fine-tune | structured quantile models first; freeze target/features/evaluation and compute requirements in M3-04.1 | 2026-10-27 | M3-03, M3-04, M4-01 | pending architecture review |
 | D9 | Share the six `AUDIT_FILES` (privacy of the SEC User-Agent contact) | share after redaction; keep local | owner approved sharing the selected 58-file whitelist as-is in this private repository; future scripts must read the contact from the environment | 2026-10-08 | M2-01 (sample run and CI), M2-03 | ADR-0001 |
-| D10 | Cloud budget and approvals | GCE VM (MS2), Vertex jobs (MS3-4), Cloud Run (MS3), GKE and public hosting (MS5) | one approval per line item, written in the work log entry; MS2 needs no cloud spend | Vertex 2026-10-27; GKE 2026-11-17 | M3-02, M3-03, M5-01 | ADR-0002 (MS2 part) |
+| D10 | Cloud training/deployment budget | CPU outcome Vertex jobs, Cloud Run, later GKE; new compute only if separately approved | approve each line item/cap for the selected architecture. API calls are separately capped under D5 | Vertex 2026-10-27; GKE 2026-11-17 | M3-03, M3-04, M4-01, M5-01, M5-03 | ADR-0002 (MS2 cloud part); scope ADR-0005 |
 | D11 | Serving stack and auth | Cloud Run (MS3) then GKE (MS5), vs GKE only; public vs IAM-protected API | Cloud Run then GKE (the course sequence); public read-only API; confirm with the TF | 2026-10-27 | M3-05, M5-01 | |
 | D12 | Trading-strategy test | core (detailed proposal) vs extension goal (team proposal); needs prices and Fama-French factors = a new data source | go/no-go on 2026-11-17 after M4-02 is frozen; default no-go if M4-01/02 are late | 2026-11-17 | M4-04 | |
 | D13 | How claims whose outcomes arrive after the M4-02 cut-off (mostly Q3-2026 targets guided in 2026) are reported | added to the held-out test vs a separate "prospective" set next to the 2025+ held-out test | separate prospective set (defined once in M5-04.7); never mixed into the M4-02 held-out score | 2026-11-17 | M4-02, M5-05 | |
@@ -177,19 +186,7 @@ Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/T
 | D16 | Align proposal wording and the roadmap | universe wording, "Jev" token, MS contents, dates | the team edits `docs/requirements/` by agreement; plans follow `docs/plans/` until then | 2026-10-20 | none | |
 | D17 | GCS prefixes for derived layers (label store, extractions, models and pointers, predictions, serving snapshot) | new top-level prefixes (`labels/`, `extractions/`, `models/`, `serving/`), each create-only and code-generated; one `derived/` prefix; inside `processed/` | separate top-level prefixes; changes the GCS layout in AGENTS.md and `docs/architecture.md` through an ADR | 2026-10-27 | M3-01, M3-02, M3-03, M3-04, M3-05, M4-01, M5-03 | |
 
-## 8. How this roadmap differs from the proposals (so nobody is surprised)
-
-| Topic | Proposals | This roadmap | Why |
-|---|---|---|---|
-| Milestone dates | "TBD" | course dates in section 2 | course pages |
-| MS2 modelling | team: rule-based + zero-shot baselines, hand labels, revenue check; detailed: span extractor + first LoRA runs | team version (baselines and revenue check); LoRA moves to MS3 | 12 days; labels do not exist yet; the baseline must be measured first |
-| MS3 | team: LoRA + remaining metrics + predictor + Vertex/W&B + Cloud Run; detailed: resolver + labeled history + predictor v0 | union of both | the course MS3 needs a working backend with training, pipeline, API |
-| Full 36-run grid | detailed: MS4 | MS4, with smoke runs in MS3 | GPU quota and cost approval |
-| Trading test | detailed: core at MS4; team: objective 6 and extension | MS4 stretch with a go/no-go (D12) | needs a new data source and the frozen held-out set |
-| Serving | detailed: GKE; team: Cloud Run then GKE | Cloud Run (MS3), GKE (MS5) | the course requires both in that order |
-| Data versioning | detailed: DVC; team: unspecified | D2 = identifiers and manifests in `data_versions.yaml`, no DVC (ADR-0002) | the course accepts any lightweight, documented version record |
-
-## 9. Cross-cutting rules every plan inherits
+## 8. Cross-cutting rules every plan inherits
 
 All of `AGENTS.md` section 5 (invariants) and section 6 (ask first) apply. The ones the plans hit most often:
 - Held-out test (claims issued from 2025-01-01): used once per frozen candidate, only in M4-02 and M5-05. Development uses time-ordered folds. Purge development claims whose outcome was reported on or after the first test issue date.
@@ -198,7 +195,7 @@ All of `AGENTS.md` section 5 (invariants) and section 6 (ask first) apply. The o
 - Skipped tests are not passes; "Dockerfile written" is not "image built" (`skills/5-verify.md`, `skills/4-service-and-deploy.md` section 4.4).
 - Product wording: never a single company trust score; company x metric family x horizon next to the peer base rate, with sample size and uncertainty; not investment advice; a miss is not bad faith.
 
-## 10. The sync rule (full text: AGENTS.md section 9)
+## 9. The sync rule (full text: AGENTS.md section 9)
 
 A change to the roadmap and a change to a detailed plan are one change.
 1. **Detailed -> roadmap.** If you change a plan's `status`, `owner`, `internal_due`, `depends_on`, `course_reqs`, its title, or add/remove/rename a plan file, update its row in section 3 above and in `milestoneN/README.md` in the same PR.
@@ -206,9 +203,9 @@ A change to the roadmap and a change to a detailed plan are one change.
 3. **Rollup.** A plan is `done` only when all its tasks are `done` or `cut` (with a reason). Milestone index and roadmap rows show the plan's status, never their own.
 4. **Work log entries.** When an entry that cites a milestone task reaches `done`, set the task row to `done` and link the entry (`docs/worklog/<handle>/MMDD.md`) and the PR.
 5. **Shared record.** Anything that changes a stage's state also updates `docs/STATUS.md` (existing rule); a decided D-item gets an ADR and its number in section 7.
-6. **Add a row to the "Change log" below for every roadmap-level change.**
+6. **Keep plans current.** Describe current tasks directly; record implementation and planning changes in the work log and Git history.
 
-## 11. Plan file format
+## 10. Plan file format
 
 Each milestone plan has this front matter and these sections, in this order. Keep the headings: agents and the checker look for them.
 
@@ -229,35 +226,35 @@ created: YYYY-MM-DD
 updated: YYYY-MM-DD
 ---
 # <plan_id> <title>
+
 > sync note
 ## Goal
+
 ## Requirement trace          (course ids and the proposal text it satisfies)
+
 ## Current state (as of <date>)
+
 ## Tasks                      (id | task | output | side effect | status)
+
 ## Acceptance                 (commands and observable results; fill actuals when done)
+
 ## Assumptions to verify      (each with the command or file that checks it)
+
 ## Decisions for the auditor  (option, default, consequence)
+
 ## Risks and fallbacks
+
 ## Audit log                  (date | auditor | follow / modify / reject | what changed)
+
 ```
 
 Task ids are `M2-01.3`. Task status: `todo`, `doing`, `done`, `cut` (with a reason in the row).
 Side-effect marks: **[SIDE EFFECT]** (bucket write, cloud job, spend, bulk API call) or none.
 
-## 12. How to audit a plan (what each teammate does)
+## 11. How to audit a plan (what each teammate does)
 
 1. Read `Goal`, `Tasks`, `Acceptance`. Then `Assumptions to verify`: run each check; write the result in the Audit log (an assumption that fails is the most valuable thing you can report).
 2. For each row in `Decisions for the auditor` choose **follow** (default), **modify** (edit the plan, say why), or **reject** (mark the task `cut` or the plan `dropped` with a reason).
 3. Put your handle in `reviewers`, set `status: audited` (and `owner` if you take it), add an Audit log row.
-4. Apply the sync rule (section 10): roadmap row, milestone index, any affected plan, and the decision register / ADR.
+4. Apply the sync rule (section 9): roadmap row, milestone index, any affected plan, and the decision register / ADR.
 5. Open a docs-only PR. Plan maintenance needs no work log entry (AGENTS.md section 9); doing the work does.
-
-## 13. Change log
-
-| Date | Change | By |
-|---|---|---|
-| 2026-10-08 | Roadmap and 31 milestone plans created (all `proposed`); sync rule added to AGENTS.md | juyuan (claude-code) |
-| 2026-10-08 | D9 decided: share the selected ingest-output whitelist as-is in the private repository; ADR-0001 | juyuan (owner) |
-| 2026-10-08 | Record of finished work moved out of `docs/plans/` into `docs/worklog/<handle>/MMDD.md` (one file per person per day); flat task plans migrated; `check_plan.py` and `plan-check` renamed to `check_worklog.py` and `worklog-check`; this file now holds plans only | juyuan (claude-code) |
-| 2026-10-09 | Owner of M2-01, M2-02 and M2-03 set to juyuan; M2-03 audited (follow) and `in-progress`; first deliverable `docs/setup.md`; M2-01 assumption 4 changed because a GCP server (probably amd64) is planned after MS2 | juyuan (claude-code) |
-| 2026-10-09 | M2-02 handed over from juyuan to longtimenos and `in-progress`: `data_versions.yaml`, `docs/data-versioning.md`, `docs/pipeline.md` (data-version table), `scripts/data_version_line.py`, `scripts/raw_digest.py`; M2-02.2 stays partial until M2-01 wires the start-up line | longtimenos |

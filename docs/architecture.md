@@ -1,24 +1,26 @@
 # Architecture map
 
 A map of the pipeline and where each piece lives. It indexes contracts; it does not replace them. The detailed design is in
-`docs/requirements/`. Stage directories marked *proposed* do not exist yet; create them with the same shape as `src/process/`.
+`docs/requirements/`, updated in scope by accepted [ADR-0005](decisions/ADR-0005-single-outcome-task.md). Outcome prediction is the only learned task; extraction is pretrained LLM few-shot inference. Stage directories marked *proposed* do not exist yet; create them with the same shape as `src/process/`.
 
 ```mermaid
 flowchart LR
   A["EDGAR filings<br/>src/ingest"] --> B["raw/ (GCS, write-once)"]
   B --> C["processed/ text, sentences, XBRL periods<br/>src/process"]
-  C --> D["FLS span extraction<br/>src/extract (proposed)"]
-  D --> E["Proposition generator, LoRA<br/>src/extract (proposed)"]
+  C --> E["LLM few-shot extraction<br/>structured claims; no weight training"]
+  C --> F
   E --> F["Resolver vs XBRL facts<br/>src/resolve (proposed)"]
   F --> G["Label store: resolved claims"]
-  G --> H["Outcome predictor + conformal<br/>src/predict (proposed)"]
+  G --> H["Trained outcome predictor + conformal<br/>src/predict (proposed)"]
+  E --> L["Ordinary LLM outcome baseline<br/>predictions scored against XBRL actuals"]
   E --> H
+  C --> H
   G --> I["Track records vs peer base rate"]
   H --> J["API and ledger UI<br/>src/api, frontend (proposed)"]
   I --> J
 ```
 
-Resolved claims flow two ways: into the track records users see, and back into training data for the predictor.
+Resolved claims contain later first-reported XBRL realized values and derived verdicts. Actual numerical values (or a declared realized-minus-threshold transformation) supply outcome training labels; prior resolved claims also support point-in-time history and track records. Human extraction examples support prompts/audits, and LLM outcome responses are predictions, never labels.
 
 ## Three layers, three sources of truth
 
@@ -34,8 +36,8 @@ Resolved claims flow two ways: into the track records users see, and back into t
 |---|---|---|---|
 | `raw/` objects and metadata | `src/ingest` | `src/process` | `src/ingest/README.md` |
 | `processed/<run_id>/` tables (`filings`, `sentences`, `fin_periods`, `filing_context`, `dim_company`), manifest | `src/process` | extract, resolve, predict | `src/process/README.md` |
-| `annotations/` exports | annotation task | extract training, evaluation | not yet written (annotator owns it) |
-| Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | example record in the detailed proposal; freeze it as an ADR plus a schema file when extract starts |
+| `annotations/` exports | annotation task | extraction few-shot examples and independent quality audit | not yet written (annotator owns it) |
+| Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | schema v0 to be documented in `src/extract/schema/` with resolver/predictor review (M2-05) |
 | Verdicts (`fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`) and the label store | resolve | predict, track records, API | not yet written (resolve owner) |
 | Prediction output (conformal interval, implied probability, "insufficient support") | predict | API | not yet written (predict owner) |
 
@@ -48,10 +50,10 @@ Dates and tasks: the roadmap `docs/plans/README.md` and `docs/plans/milestoneN/`
 | Stage / piece | MS2 (2026-10-20) | MS3 (2026-11-12) | MS4 (2026-12-01) | MS5 (2026-12-11) |
 |---|---|---|---|---|
 | ingest, process | containers, data versions, sample slice | processed r3 if D6/D7 change it | - | incremental ingest, new run, append-only test |
-| annotate | seed labels, kappa | - | held-out gold sample after freeze | - |
-| extract | baselines, proposition schema v0 | LoRA runs vs baselines, batch extraction | full grid, ablations, frozen candidate | extraction of new filings only |
+| annotate | prompt examples + independent quality audit | preprocessing quality checks | final audit only after freeze | - |
+| extract | few-shot inference, B0/B1 checks, schema v0 | versioned batch inference + audit | freeze prompt/model/schema configuration | cached inference of new accessions only |
 | resolve | revenue resolver v0 | tiers, lineage, label store, split and purge | - | rescoring |
-| predict | - | predictor v0 and conformal | text-aware variant (stretch) | retrain and promotion gate |
+| predict | ordinary LLM outcome baseline, no weight fitting by default | trained numerical outcome predictor, conformal | outcome experiments, ablations and held-out evaluation | outcome retrain/gate, prospective evaluation |
 | selection, eval | - | - | held-out evaluation, selection correction, trading test (stretch) | final evaluation on the prospective set |
 | api | skeleton | v1 on Cloud Run, logging | v2 contract, tests | on GKE, deploy on merge |
 | frontend | static page, wireframes | - | React, five screens | phone-ready key screens, booth |

@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-09
+updated: 2026-10-10
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -122,7 +122,7 @@ layers:
     id: none
     status: planned
     location: decided by D17
-    hash_of: base model id + adapter or weights sha256 + training data versions (MS3)
+    hash_of: outcome predictor artifact sha256 + target/features + training/calibration data versions (M3-03/M3-04; ADR-0005)
     hash: null
 
 # Per container: image (Dockerfile path), status of the image, and the layers it reads and writes per compose profile.
@@ -157,7 +157,7 @@ containers:
     stage: extract
     entrypoint: python -m src.extract.run
     image: src/extract/Dockerfile
-    status: open PR 14 (M2-05); image built and run on one Mac on 2026-10-09
+    status: planned on main (M2-05); local image built and run on one Mac on 2026-10-09, PR 14 closed without merging
     profiles:
       sample: {reads: [sample], writes: [extractions]}
       full: {reads: [processed, annotations_seed], writes: [extractions]}
