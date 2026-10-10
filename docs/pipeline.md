@@ -84,4 +84,6 @@ make down         # stop;   make clean = stop and delete out/ and .data_versions
 
 | Image | State |
 |---|---|
-| all of them (`claimledger-{ingest,process,resolve,api,frontend,versions}:dev`) | **not built, not run** (2026-10-10). M2-01.6 fills this table with tag, size, build date and commit after the first build on the owner's Mac, and records one `--platform linux/amd64` build |
+| `claimledger-resolve:dev`, `claimledger-api:dev`, `claimledger-frontend:dev` | built natively (`linux/arm64`, Docker Desktop on the owner's Mac) by the first `make run` on 2026-10-10 (commit: from `git rev-parse HEAD` on that Mac, to be added with the evidence). `resolve` ran and exited 0; `api` reported **healthy**; `frontend` was reported **unhealthy** (health check used `localhost`; changed to `127.0.0.1` afterwards, **not re-run yet**), so that first `make run` ended with exit 1 |
+| `claimledger-versions:dev` | built and run by the same `make run` (`make versions` is its first step and the stack started, so `.data_versions.env` was written); image size and tag output not captured |
+| `claimledger-ingest:dev`, `claimledger-process:dev` | **not built, not run** (full profile). M2-01.6 still has to record tags, sizes, build dates, the commit and one `--platform linux/amd64` build |
