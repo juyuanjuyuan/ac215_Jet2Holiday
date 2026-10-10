@@ -45,7 +45,7 @@ Goal: one-command no-network sample pipeline from processed data through cached 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|---|
 | M2-01 Containerize every pipeline component and run the pipeline with one command | `milestone2/01-containers-and-compose.md` | mlops | juyuan | 2026-10-16 | M2-02 | C2.2, C2.3 | proposed |
-| M2-02 Record the data version every container reads and writes | `milestone2/02-data-versioning.md` | mlops | juyuan | 2026-10-13 | — | C2.4 | proposed |
+| M2-02 Record the data version every container reads and writes | `milestone2/02-data-versioning.md` | mlops | longtimenos | 2026-10-13 | — | C2.4 | in-progress |
 | M2-03 A local container environment, setup documentation and a screenshot of running containers | `milestone2/03-environment-and-setup.md` | infra | juyuan | 2026-10-12 | — | C2.1 | in-progress |
 | M2-04 Extraction examples and an independent quality audit | `milestone2/04-extraction-examples-and-audit.md` | annotate | TBD | 2026-10-14 | — | C2.5 | proposed |
 | M2-05 LLM few-shot extraction and preprocessing quality | `milestone2/05-llm-few-shot-extraction.md` | extract | TBD | 2026-10-16 | M2-04 | C2.5 | proposed |

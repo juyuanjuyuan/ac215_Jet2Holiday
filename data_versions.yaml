@@ -1,0 +1,190 @@
+# data_versions.yaml: the data version of every layer, and which layer versions each container reads and writes.
+# M2-02 (course item C2.4), decision D2 = option (a) of ADR-0002: ids and hashes, no DVC.
+# What each field means and how to check every value: docs/data-versioning.md. The per-container table: docs/pipeline.md.
+# Hand-edited: a version bump (new processed run, new raw fetch, new annotation export, rebuilt sample) is one PR that changes this file,
+# docs/pipeline.md if a row changes, and docs/STATUS.md. Checked by `python scripts/data_version_line.py --check` (tests/scripts).
+# The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
+
+schema: 1
+updated: 2026-10-10
+
+# status: current | superseded | stale | local-only | not-built | not-fetched | planned
+# hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
+layers:
+  universe:
+    id: data/universe
+    status: current
+    location: data/universe/universe.csv, data/universe/universe_ingest.csv (git)
+    hash_of: tree sha256 of the two csv files (scripts/data_version_line.py --tree data/universe/universe.csv data/universe/universe_ingest.csv)
+    hash: 1244bee56152449262f540926229a707ede8b3815ede3088df3ac888000232b7
+    files_sha256:
+      data/universe/universe.csv: 66bfeecf869a848dc19cdffedc4cd76c8823f9026978cd18e1740e53d7989230
+      data/universe/universe_ingest.csv: 282727ceaae31543dcd69179bcfd4018df88049b79218d3d722477aeba22bf94
+    note: 50 included companies of 135 examined (data/universe/README.md); keyed by CIK.
+
+  raw_edgar:
+    id: edgar-v0.3
+    status: current
+    location: gs://claimledger/raw/edgar/, raw/edgar-index/, raw/edgar-xbrl/
+    hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/)
+    hash: bc87d4c2d6a756f9f67f7e57d2b2a3ce47904683951ece05be812a1aa31b32f9
+    objects: 4192
+    bytes: 7806285704
+    fetcher: edgar-v0.3
+    generation_range: [1790640101709292, 1790642881575001]
+    note: Recomputed from the bucket on 2026-10-09; equal to inputs.digest in the proc_20261002_r2 manifest, so raw/edgar* has not changed since r2.
+
+  raw_kenfrench:
+    id: market-v0.1/2026-10-09
+    status: current
+    location: gs://claimledger/raw/kenfrench/siccodes/2026-10-09/, raw/kenfrench/factors-daily/2026-10-09/
+    hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/kenfrench/)
+    hash: fdad6b1c2758bb011740627f17984e1b9d930382fffa94bf468fd1628aa48928
+    objects: 6
+    bytes: 433764
+    fetcher: market-v0.1
+    generation_range: [1791561260809757, 1791561262785651]
+    note: ADR-0003. Run reports runs/run_report_market_2026-10-09T155422Z_bd104d.json and ..._155434Z_4f10eb.json. Not read by any processed run yet.
+
+  raw_crsp:
+    id: none
+    status: not-fetched
+    location: gs://claimledger/raw/crsp/ (does not exist)
+    hash_of: same digest as the other raw prefixes, once fetched
+    hash: null
+    note: Waits for a WRDS account (src/ingest/README.md, CRSP procedure). Licensed data, never in git, images or the app.
+
+  pilot:
+    id: pilot-2026-09-28
+    status: stale
+    location: gs://claimledger/pilot/
+    hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py pilot/)
+    hash: 39f64c07e23682eb53aca665c31d75fd977d74dd179310c4469f43c06f6db3f0
+    objects: 449
+    bytes: 711263016
+    fetcher: edgar-v0.3
+    note: Read only by the process QC gate D2 (pilot vs raw byte check). Stale, never mix with raw/ (docs/STATUS.md).
+
+  audit_inputs:
+    id: ingest_outputs/audit
+    status: current
+    location: the six AUDIT_FILES of src/process/common.py under ingest_outputs/audit/ (git, ADR-0001)
+    hash_of: tree sha256 of the six files (scripts/data_version_line.py --tree <the six paths>)
+    hash: 92ffe44eb130388a7c89d8d42fede004df3959f56761a771104a1f92b55cae00
+    note: Tracked in git since PR 4 (after r2 was built); the r2 manifest does not record their hashes, so equality with what r2 read is not provable.
+
+  processed:
+    id: proc_20261002_r2
+    status: current
+    location: gs://claimledger/processed/proc_20261002_r2/
+    hash_of: sha256 of manifest.json (also the object's sha256 metadata)
+    hash: 4e2ba10f6d35ecd5b482f10fc0751c468e1720eb13a9ecc43b1383498990c1a4
+    created_at_utc: "2026-10-02T20:56:39+00:00"
+    code: process-0.1.0, src_process_tree_sha256 c862c09901b7d5717b9420004b3ca65335a09adb7f8eac9a55cee06a769043e2 (45 files; uncommitted tree on branch universe-2015-nasdaq-top50 at f206be6)
+    reads: [raw_edgar, pilot, universe, audit_inputs]
+    superseded: [proc_20261002_r1]
+    note: 34 of 34 gates passed. The code hash matches no commit (docs/data-versioning.md, caveat 1).
+
+  annotations_seed:
+    id: seed_v0
+    status: current
+    location: gs://claimledger/annotations/seed_v0/seed_candidates.jsonl
+    hash_of: sha256 of seed_candidates.jsonl (also the object's sha256 metadata)
+    hash: 00540d937631ffe8bf04ed353f17b99e1ad4fa7b2eee0eeeb26de2fe84c77e20
+    rows: 500
+    labels: empty
+    note: Created by the r1 upload (metadata run_id proc_20261002_r1); r2 produced a byte-identical file (exists_same in r2's qc/upload_report.json).
+
+  sample:
+    id: none
+    status: not-built
+    location: data/sample/processed/ (git; parquet subset of proc_20261002_r2, D3 = B)
+    hash_of: tree sha256 of every file under data/sample/ (scripts/data_version_line.py --tree data/sample)
+    hash: null
+    note: Built by M2-01.4 (scripts/make_sample.py); set id, status and hash in the same PR.
+
+  extractions:
+    id: ext_20261009_r2
+    status: local-only
+    location: ingest_outputs/extract_runs/<run_id>/ on the machine that ran it (gitignored; not published)
+    hash_of: none until published; metrics.json of the run records the input hashes
+    hash: null
+    note: M2-05 baselines B0/B1 on the 500 seed sentences. A shared prefix for derived layers is decision D17.
+
+  verdicts:
+    id: none
+    status: planned
+    location: decided by D17 (resolve output)
+    hash_of: to be defined with resolve v0 (M2-06)
+    hash: null
+
+  model:
+    id: none
+    status: planned
+    location: decided by D17
+    hash_of: outcome predictor artifact sha256 + target/features + training/calibration data versions (M3-03/M3-04; ADR-0005)
+    hash: null
+
+# Per container: image (Dockerfile path), status of the image, and the layers it reads and writes per compose profile.
+# Profiles follow M2-01: `sample` (default, no credentials, no network) and `full` (mounted ADC and the raw cache).
+# A container absent from a profile has no entry for it.
+containers:
+  ingest-edgar:
+    stage: ingest
+    entrypoint: python -m src.ingest.ingest_edgar
+    image: none (no Dockerfile yet, M2-01.3)
+    status: code exists, no image
+    profiles:
+      full: {reads: [universe], writes: [raw_edgar]}
+
+  ingest-market:
+    stage: ingest
+    entrypoint: python -m src.ingest.ingest_market
+    image: none (no Dockerfile yet, M2-01.3)
+    status: code exists, no image
+    profiles:
+      full: {reads: [universe], writes: [raw_kenfrench, raw_crsp]}
+
+  process:
+    stage: process
+    entrypoint: python -m src.process.run
+    image: src/process/Dockerfile
+    status: Dockerfile exists, never built (M2-01.6)
+    profiles:
+      full: {reads: [raw_edgar, pilot, universe, audit_inputs], writes: [processed, annotations_seed]}
+
+  extract:
+    stage: extract
+    entrypoint: python -m src.extract.run
+    image: src/extract/Dockerfile
+    status: planned on main (M2-05); local image built and run on one Mac on 2026-10-09, PR 14 closed without merging
+    profiles:
+      sample: {reads: [sample], writes: [extractions]}
+      full: {reads: [processed, annotations_seed], writes: [extractions]}
+
+  resolve:
+    stage: resolve
+    entrypoint: planned (M2-06)
+    image: planned
+    status: planned
+    profiles:
+      sample: {reads: [sample, extractions], writes: [verdicts]}
+      full: {reads: [processed, extractions], writes: [verdicts]}
+
+  api:
+    stage: api
+    entrypoint: planned (M2-07)
+    image: planned
+    status: planned
+    profiles:
+      sample: {reads: [verdicts], writes: []}
+      full: {reads: [verdicts], writes: []}
+
+  frontend:
+    stage: web
+    entrypoint: planned (M2-07; static files behind nginx)
+    image: planned
+    status: planned
+    profiles:
+      sample: {reads: [], writes: []}
+      full: {reads: [], writes: []}

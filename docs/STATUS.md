@@ -22,22 +22,25 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | selection correction (IPW, bounds) | proposed | TBD | not started | |
 | trading test | proposed | TBD | not started (core in one proposal version, extension goal in the other) | |
 | api / frontend | `src/api/`, frontend (proposed) | TBD | not started | |
-| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not configured; no image built. Docker Desktop 4.90.0 engine runs on the owner's Mac (verified 2026-10-09), setup guide: `docs/setup.md`; second Docker host (`longtimenos`, Docker Desktop 4.91.0) verified 2026-10-09 | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework`, `docs/worklog/juyuan/1009.md#m2-03-local-docker-environment-setup-documentation-second-docker-host`, `docs/worklog/longtimenos/1009.md#m2-033-verify-docker-and-bucket-access-on-the-second-host-brian-fans-mac` |
+| MLOps (CI, DVC, tracker, GKE) | `.github/`, stage Dockerfiles | TBD | only the `worklog-check` workflow exists (added by juyuan as `plan-check`, renamed 2026-10-08); DVC not used (ADR-0002). Data versions (M2-02, longtimenos, in progress since 2026-10-09): `data_versions.yaml`, definitions in `docs/data-versioning.md`, the per-container table in `docs/pipeline.md`; the `DATA_VERSION` start-up line waits for M2-01 to wire it. No image built. Docker Desktop 4.90.0 engine runs on the owner's Mac (verified 2026-10-09), setup guide: `docs/setup.md`; second Docker host (`longtimenos`, Docker Desktop 4.91.0) verified 2026-10-09 | `docs/worklog/juyuan/1003.md#add-a-remote-multi-agent-collaboration-framework`, `docs/worklog/juyuan/1009.md#m2-03-local-docker-environment-setup-documentation-second-docker-host`, `docs/worklog/longtimenos/1009.md#m2-033-verify-docker-and-bucket-access-on-the-second-host-brian-fans-mac`, `docs/worklog/longtimenos/1009.md` (entry "M2-02: record the data version ...") |
 
 ## Course milestones and plans (scope updated 2026-10-09)
 
-The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (32 plan files including M2-09; M2-03 is `in-progress` since 2026-10-09, the other 31 are `proposed`; M2-03 has been audited by the owner).
+The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (32 plan files including M2-09; M2-02 and M2-03 are `in-progress` since 2026-10-09, the other 30 are `proposed`; M2-03 was audited by its owner and M2-02 by its new owner, longtimenos).
 Rule: roadmap and detailed plans change together (AGENTS.md section 9). Course dates from the course pages: MS2 2026-10-20, MS3 2026-11-12, MS4 2026-12-01, MS5 showcase 2026-12-10 and due 2026-12-11 (10:00 PM ET).
 The detailed app/API/frontend/CI/design/deployment/showcase plans explicitly carry numerical prediction targets, units and separate later XBRL actuals; M2-07 depends on the cached M2-09 baseline. Extraction remains offline few-shot preprocessing throughout these plans; serving has no mandatory live LLM call.
 Decisions the plans wait on, with dates, are in the roadmap's decision register (D1-D17); the first ones are due 2026-10-10 (track, repo layout). Data versioning and the sample strategy are decided in ADR-0002, audit-file sharing in ADR-0001. ADR-0005 defines the outcome prediction task and data roles. D8 selects the trained outcome architecture; D5 covers separate inference caps. D1 needs a TF answer on whether prompt adaptation satisfies the MS2 baseline requirement.
 
 ## Data layers in `gs://claimledger/`
 
+Current version and hash of every layer: `data_versions.yaml` (how to check: `docs/data-versioning.md`). On 2026-10-09 the digest of `raw/edgar*` recomputed from the bucket equalled r2's input digest: raw EDGAR is unchanged since r2.
+
+
 - `raw/`: 498 10-K, 1,470 10-Q, 2,091 8-K (Item 2.02), 50 companyfacts snapshots, 83 submissions pages. Fetcher `edgar-v0.3`. Audit 2026-09-29: all 4,192 SHA-256 verified, no missing or extra filings versus SEC.
 - `processed/proc_20261002_r2/`: 4,193 objects, **current**. 34 gates passed, 68 tests passed on the owner's machine, rerun byte-identical. `proc_20261002_r1` is **superseded** (a `fin_periods` bug split one period into two `ambiguous` ones); it still sits in the bucket and only a human may delete it.
 - `raw/kenfrench/` (since 2026-10-09, ADR-0003): `siccodes/2026-10-09/` Siccodes12/48/49 and `factors-daily/2026-10-09/` FF3, FF5 (2x3) and momentum, daily, through 2026-08-31 (CRSP 202608 vintage). 6 objects, 433,764 bytes. Fetcher `market-v0.1`.
 - `raw/crsp/`: does not exist yet. The CRSP fetch waits for a WRDS account (`src/ingest/README.md`, "CRSP procedure").
-- `annotations/seed_v0/seed_candidates.jsonl`: 500 sentences, empty labels.
+- `annotations/seed_v0/seed_candidates.jsonl`: 500 sentences, empty labels. Created by the r1 upload (its metadata says `proc_20261002_r1`); r2 produced the identical file (`exists_same`).
 - `pilot/`: 449 objects for 5 tickers. Stale (has META/GOOGL labels, NVDA is outside the universe). Do not mix with `raw/`. Deletion pending the owner.
 
 ## Known data caveats (read before building on these layers)
@@ -64,13 +67,13 @@ Source: `ingest_outputs/audit/audit_report.md` (2026-09-29) and `ingest_outputs/
    - Current SEC SIC maps 49 of 50 companies to an FF12/FF49 industry. YHOO's CIK (now Altaba) has no SIC; use CRSP's historical SIC once fetched. SIC from SEC submissions is the current code, not the 2016 one.
    - No price source exists yet: the free Yahoo API misses 9 delisted companies and returns the wrong security for FOXA and PCLN (probe 2026-10-09).
 
-## Shared work and review state (verified 2026-10-09)
+## Shared work and review state (verified 2026-10-10)
 
 The production rule and published `proc_20261002_r2` remain unchanged. The selected report bundle is tracked on main (commit `3d5d80d`, merged in PR #4) under the owner's ADR-0001 sharing approval. No extraction implementation is merged on main; the current plans specify its inference and audit tasks.
 
 | Item | State | Why it matters | Record |
 |---|---|---|---|
-| Current outcome prediction plans | [PR #16](https://github.com/juyuanjuyuan/ac215_Jet2Holidy/pull/16), open for review | 32 current plans; descriptive filenames and sequential tasks; structured claim/t0 inputs and XBRL actual labels; D1/D8 remain open | `docs/worklog/juyuanjuyuan/1009.md`, ADR-0005 |
+| Current outcome prediction plans | [PR #16](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/16), open for review | 32 current plans; descriptive filenames and current task identifiers; structured claim/t0 inputs and XBRL actual labels; M2-02 ownership/progress synchronized with merged PR #15; D1/D8 remain open | `docs/worklog/juyuanjuyuan/1009.md`, `docs/worklog/juyuanjuyuan/1010.md`, ADR-0005 |
 | Revenue-concept audit changes | merged in PR #3 (`728c856`) | audit found four wrong periods, all CHTR FY2022-25; no production rule selected | `docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2` |
 | Selected reports and scripts in `ingest_outputs/` (58 tracked files) | available on main; owner approved sharing the SEC User-Agent contact in 8 files in this private repository | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/worklog/juyuan/1003.md#share-selected-ingest_outputs-files-through-git`, ADR-0001 |
 | Local-only data in `ingest_outputs/` | stays ignored | `raw_cache/` 8 GB and `processed_local/` 2.5 GB (rebuilt by code), `full/` and `pilot/` scratch, 12 MB of bulky audit evidence | |
@@ -93,5 +96,5 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 - The six audit inputs (`AUDIT_FILES` in `src/process/common.py`) are tracked on main. `ingest_outputs/raw_cache/` remains gitignored and can be rebuilt with `python -m src.process.fetch_raw` (about 7.8 GB, needs bucket access).
 - Not shared and staying local: `full/` (it holds third-party email addresses scraped from press releases; keep it out of git), `pilot/`, and the rest of `audit/`.
 - The selected scripts and reports include the owner's SEC User-Agent contact in 8 files; the owner approved sharing these existing files in the private repository (ADR-0001). New scripts must read the contact from an environment variable rather than embedding it.
-- DVC is not configured. No Docker image has been built (the process `Dockerfile` has never been run). No human evaluation of the heuristic sentence features exists.
+- DVC is not used (ADR-0002). No Docker image has been built (the process `Dockerfile` has never been run). No human evaluation of the heuristic sentence features exists.
 - Tests: on a machine without a local processed run, `tests/process/test_run_outputs.py` skips, so the data-level checks do not execute there.
