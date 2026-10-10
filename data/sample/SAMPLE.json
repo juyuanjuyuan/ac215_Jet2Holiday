@@ -1,0 +1,65 @@
+{
+  "companies": [
+    {
+      "cik": "0000320193",
+      "rank": 1,
+      "ticker": "AAPL"
+    },
+    {
+      "cik": "0001652044",
+      "rank": 2,
+      "ticker": "GOOG"
+    },
+    {
+      "cik": "0000789019",
+      "rank": 3,
+      "ticker": "MSFT"
+    },
+    {
+      "cik": "0001018724",
+      "rank": 4,
+      "ticker": "AMZN"
+    },
+    {
+      "cik": "0001326801",
+      "rank": 5,
+      "ticker": "FB"
+    }
+  ],
+  "filings_by_form": {
+    "10-K": 54,
+    "10-Q": 161,
+    "8-K": 217
+  },
+  "not_covered": "no company of src/process/config/t0_overrides.yaml (the t0-override path is not exercised); no text/ files; no raw layer",
+  "selection": "first 5 included companies of data/universe/universe.csv by rank; rows with cik in this set, all columns kept",
+  "source_manifest_sha256": "4e2ba10f6d35ecd5b482f10fc0751c468e1720eb13a9ecc43b1383498990c1a4",
+  "source_run_id": "proc_20261002_r2",
+  "tables": {
+    "dim_company": {
+      "bytes": 21897,
+      "rows": 5,
+      "sha256": "0c785e5a45a6e1f4393e84feab38925fe9a30be62aa836a2e05707c68546fbb6"
+    },
+    "filing_context": {
+      "bytes": 28857,
+      "rows": 432,
+      "sha256": "893e8cf71eec654c14474709f798198fd1a86e7a917a8191b8e9d741aa2b5559"
+    },
+    "filings": {
+      "bytes": 100257,
+      "rows": 432,
+      "sha256": "4c658830e433ae4b523de792deae028dbca51b236027a3e84b0fc467aea30b1e"
+    },
+    "fin_periods": {
+      "bytes": 80865,
+      "rows": 582,
+      "sha256": "1c6afc45fb59977d9e9458bc284009d894e4004b874557d6f6322c7006d34380"
+    },
+    "sentences": {
+      "bytes": 7272868,
+      "rows": 149254,
+      "sha256": "9482c2a5d9d89f3a30e85bf9746328935abec28b3717eabdadd030d60223d296"
+    }
+  }
+}
