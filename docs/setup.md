@@ -7,7 +7,7 @@ Course item: C2.1 (environment that supports containers, setup documentation, sc
 A GCP server is planned for later; it needs its own approval and plan, and nothing below depends on it (see section 8 for the one thing to keep in mind).
 
 **What works today (as of 2026-10-09):** the Docker engine, the Python stages without Docker, and bucket access are verified on the owner's Mac (section 7).
-**What does not exist yet:** `make run`, the compose file and every project image. They arrive with M2-01. Section 5 says so again so nobody waits for output that cannot appear.
+**Written but not run yet:** `make run`, the compose file and the project images (M2-01, 2026-10-10). Section 5 says what is missing.
 
 ## 1. What you need
 
@@ -67,11 +67,20 @@ docker ps                 # an empty table is fine
 
 This proves the engine is up. It does **not** prove that a project image builds or runs (nothing has been built yet; see section 5).
 
-## 5. Run the pipeline (not available yet)
+## 5. Run the pipeline (written, not run yet)
 
-`make run` and `docker-compose.yml` do not exist yet; they are M2-01.5. The `process` Dockerfile (`src/process/Dockerfile`) is written but has **never been built**, and `ingest` has no Dockerfile.
-Until M2-01 lands, run a stage without Docker from the repository root, for example `uv run --project src/process python -m src.process.run ...` (see `src/process/README.md`); the `process` stage needs the 7.8 GB raw cache that only the owner has locally.
-M2-01 replaces this section with the real command and creates `docs/pipeline.md` with the image tags and the date and commit each image was built.
+As of 2026-10-10 `docker-compose.yml`, the `Makefile` and the Dockerfiles exist (M2-01) but **have not been built or run**; nothing below is verified until `docs/pipeline.md` ("Build state") says so.
+
+```bash
+make run          # needs only Docker and make: builds the images, starts resolve -> api -> frontend, waits until healthy
+curl -s localhost:9000/health
+open http://localhost:3000/
+make down         # make clean also deletes out/ and .data_versions.env
+```
+
+`make run` reads the committed `data/sample/processed/` (the first five companies of `proc_20261002_r2`, built with `scripts/make_sample.py`); if that directory is missing the `resolve` container exits and the stack stops there.
+`make run-full` (owner's Mac only) needs `SEC_USER_AGENT`, the gcloud ADC mounted read-only and the 7.8 GB raw cache; it never writes to the bucket. Stages and ports: `docs/pipeline.md`.
+You can still run a stage without Docker from the repository root, for example `uv run --project src/process python -m src.process.run ...` (see `src/process/README.md`).
 
 ## 6. Who has access and whose Docker is verified
 
@@ -109,7 +118,7 @@ This was the failure on the owner's Mac on 2026-10-08. On 2026-10-09 the engine 
 
 **`403` / `Reauthentication failed` from gcloud or Python.** Section 2: check the `*` account, log in again, and if it persists stop and ask the bucket owner.
 
-**`make: *** No rule to make target 'run'`.** Expected until M2-01 adds the Makefile (section 5).
+**`make run` stops at `resolve` (exit 2: no parquet tables).** `data/sample/processed/` is missing from your checkout (it is committed since 2026-10-10): pull the branch; only the owner can rebuild it, with `scripts/make_sample.py` and the local r2.
 
 **A container is killed with exit code 137.** Out of memory in Docker Desktop's VM (section 1).
 

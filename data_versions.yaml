@@ -96,12 +96,12 @@ layers:
     note: Created by the r1 upload (metadata run_id proc_20261002_r1); r2 produced a byte-identical file (exists_same in r2's qc/upload_report.json).
 
   sample:
-    id: none
-    status: not-built
-    location: data/sample/processed/ (git; parquet subset of proc_20261002_r2, D3 = B)
+    id: sample-5co-r2
+    status: current
+    location: data/sample/processed/ and data/sample/SAMPLE.json (git; parquet subset of proc_20261002_r2, D3 = B)
     hash_of: tree sha256 of every file under data/sample/ (scripts/data_version_line.py --tree data/sample)
-    hash: null
-    note: Built by M2-01.4 (scripts/make_sample.py); set id, status and hash in the same PR.
+    hash: fa88066a500da06cdec6b6d2b5933ed913c20654b14902d235b53e34fadf0fc7
+    note: "Built 2026-10-10 by scripts/make_sample.py on the owner's Mac from proc_20261002_r2 (manifest sha256 4e2ba10f6d35...): the first five included companies by rank (AAPL, GOOG, MSFT, AMZN, FB), 7.5 MB, 6 files. Contains rows up to t0 2026-07-31, so anything that trains or scores on it applies the 2025-01-01 split. Does not exercise the t0-override path."
 
   extractions:
     id: ext_20261009_r2
@@ -131,17 +131,17 @@ layers:
 containers:
   ingest-edgar:
     stage: ingest
-    entrypoint: python -m src.ingest.ingest_edgar
-    image: none (no Dockerfile yet, M2-01.3)
-    status: code exists, no image
+    entrypoint: python src/ingest/ingest_edgar.py
+    image: src/ingest/Dockerfile (one image for both ingest containers)
+    status: Dockerfile written (M2-01.3), never built (M2-01.6); compose runs it with --dry-run only, never writes to the bucket
     profiles:
       full: {reads: [universe], writes: [raw_edgar]}
 
   ingest-market:
     stage: ingest
-    entrypoint: python -m src.ingest.ingest_market
-    image: none (no Dockerfile yet, M2-01.3)
-    status: code exists, no image
+    entrypoint: "python src/ingest/ingest_market.py <subcommand> (a script: it imports its sibling ingest_edgar, so `python -m src.ingest.ingest_market` fails)"
+    image: src/ingest/Dockerfile (one image for both ingest containers)
+    status: Dockerfile written (M2-01.3), never built (M2-01.6); compose runs `kenfrench --dry-run` only, never writes to the bucket
     profiles:
       full: {reads: [universe], writes: [raw_kenfrench, raw_crsp]}
 
@@ -149,7 +149,7 @@ containers:
     stage: process
     entrypoint: python -m src.process.run
     image: src/process/Dockerfile
-    status: Dockerfile exists, never built (M2-01.6)
+    status: Dockerfile exists (entrypoint wrapper added in M2-01.3), never built (M2-01.6)
     profiles:
       full: {reads: [raw_edgar, pilot, universe, audit_inputs], writes: [processed, annotations_seed]}
 
@@ -164,27 +164,27 @@ containers:
 
   resolve:
     stage: resolve
-    entrypoint: planned (M2-06)
-    image: planned
-    status: planned
+    entrypoint: python -m src.resolve.run
+    image: src/resolve/Dockerfile
+    status: "SKELETON (M2-01): reads the sample tables, writes stage_status.json, resolves nothing; Dockerfile written, never built; the resolver is M2-06"
     profiles:
       sample: {reads: [sample, extractions], writes: [verdicts]}
       full: {reads: [processed, extractions], writes: [verdicts]}
 
   api:
     stage: api
-    entrypoint: planned (M2-07)
-    image: planned
-    status: planned
+    entrypoint: uvicorn src.api.main:app --port 9000
+    image: src/api/Dockerfile
+    status: "SKELETON (M2-01): /health and /version only; Dockerfile written, never built; the endpoints are M2-07.2"
     profiles:
       sample: {reads: [verdicts], writes: []}
       full: {reads: [verdicts], writes: []}
 
   frontend:
     stage: web
-    entrypoint: planned (M2-07; static files behind nginx)
-    image: planned
-    status: planned
+    entrypoint: nginx, static files on port 3000 (no Python, so no pyproject.toml)
+    image: src/frontend/Dockerfile
+    status: "SKELETON (M2-01): placeholder page that calls the API; Dockerfile written, never built; the real pages are M2-07.3"
     profiles:
       sample: {reads: [], writes: []}
       full: {reads: [], writes: []}

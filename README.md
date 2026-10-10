@@ -18,8 +18,13 @@ docs/                shared project memory
 src/                 code, one directory per pipeline stage
   ingest/            SEC EDGAR -> GCS raw layer (ingest_edgar.py, rebuild_manifest.py)
   process/           raw -> cleaned text, sentence features, XBRL periods (the processed/ layer)
+  resolve/           SKELETON (M2-01): reads the sample tables, resolves nothing; the resolver is M2-06
+  predict/           uv project only (M2-01); the outcome baseline is M2-09
+  api/               SKELETON (M2-01): FastAPI /health and /version; the endpoints are M2-07
+  frontend/          SKELETON (M2-01): nginx placeholder page that calls the API
 tests/               pytest tests, one directory per stage (tests/scripts/ covers the work log check)
-scripts/             repo tooling (check_worklog.py)
+scripts/             repo tooling (check_worklog.py, data_version_line.py, make_sample.py)
+docker-compose.yml   the pipeline as containers; Makefile = `make run` (M2-01); deploy/ = container entrypoint wrapper and a helper image
 ingest_outputs/      reports, their scripts and the audit inputs src/process reads (selectively tracked, see .gitignore);
                      raw_cache/ and processed_local/ are large, local and rebuilt by code
 data/                small versioned data files only, no code
@@ -28,6 +33,16 @@ data/                small versioned data files only, no code
 ```
 
 Filings themselves live in GCS (`claimledger` bucket), not in this repo; see `src/ingest/README.md`.
+
+## Run the pipeline (Milestone 2, written but not run yet)
+
+```bash
+make run     # needs only Docker and make: resolve (skeleton) -> api :9000 -> frontend :3000
+make down
+```
+
+As of 2026-10-10 the Dockerfiles, `docker-compose.yml` and the `Makefile` are written and statically checked, **no image has been built and `make run` has not been run**, and the committed sample `data/sample/` (first five companies of `proc_20261002_r2`, 7.5 MB) exists since 2026-10-10.
+What exists, the build state and the data version each container uses: `docs/pipeline.md`. Setting up a machine: `docs/setup.md`.
 
 ## Working on this repo (people and agents)
 

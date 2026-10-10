@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim Ledger (skeleton)</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  code { background: #f1f1f1; padding: 0 .25em; }
+  .state { padding: .5rem .75rem; border-left: 4px solid #999; background: #f7f7f7; }
+  .ok { border-color: #2e7d32; } .err { border-color: #c62828; }
+  footer { margin-top: 2rem; font-size: .875rem; color: #555; }
+</style>
+</head>
+<body>
+<h1>Claim Ledger</h1>
+<p><strong>Skeleton (Milestone 2, M2-01).</strong> This page only shows that the frontend container can reach the API container.
+There are no claims, verdicts or predictions here yet; they arrive with M2-07.</p>
+
+<h2>API</h2>
+<p id="health" class="state">Loading <code>/api/health</code> &hellip;</p>
+<pre id="version">Loading <code>/api/version</code> &hellip;</pre>
+
+<footer>Not investment advice. A miss is not an accusation of bad faith. Sample data only.</footer>
+
+<script>
+  function show(id, ok, text) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    if (id === "health") el.className = "state " + (ok ? "ok" : "err");
+  }
+  fetch("/api/health").then(function (r) { return r.json(); })
+    .then(function (b) { show("health", b.status === "ok", "API: " + b.status + " | " + b.data_version); })
+    .catch(function (e) { show("health", false, "API not reachable: " + e); });
+  fetch("/api/version").then(function (r) { return r.json(); })
+    .then(function (b) { show("version", true, JSON.stringify(b, null, 2)); })
+    .catch(function (e) { show("version", false, "Version not available: " + e); });
+</script>
+</body>
+</html>
