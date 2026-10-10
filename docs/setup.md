@@ -7,7 +7,7 @@ Course item: C2.1 (environment that supports containers, setup documentation, sc
 A GCP server is planned for later; it needs its own approval and plan, and nothing below depends on it (see section 8 for the one thing to keep in mind).
 
 **What works today (as of 2026-10-09):** the Docker engine, the Python stages without Docker, and bucket access are verified on the owner's Mac (section 7).
-**Written but not run yet:** `make run`, the compose file and the project images (M2-01, 2026-10-10). Section 5 says what is missing.
+**Run on the owner's Mac on 2026-10-10 (M2-01):** `make run` (sample profile) and the six project images; the `ingest` and `process` images were only started with `--help`. **Not run:** `make run-full` and a cold run on a clean clone. Section 5 says what is verified.
 
 ## 1. What you need
 
@@ -65,11 +65,11 @@ docker compose version    # must print a version (compose v2 or newer)
 docker ps                 # an empty table is fine
 ```
 
-This proves the engine is up. It does **not** prove that a project image builds or runs (nothing has been built yet; see section 5).
+This proves the engine is up. It does **not** prove that a project image builds or runs (see section 5 for what was built and run).
 
-## 5. Run the pipeline (written, not run yet)
+## 5. Run the pipeline (sample profile run on the owner's Mac)
 
-As of 2026-10-10 `docker-compose.yml`, the `Makefile` and the Dockerfiles exist (M2-01) but **have not been built or run**; nothing below is verified until `docs/pipeline.md` ("Build state") says so.
+As of 2026-10-10 `make run` built and ran the sample stack on the owner's Mac (`resolve` exited 0, `api` and `frontend` healthy). That Mac has `uv` and `gcloud` installed, so this is **not** a clean-clone run: nobody has yet run it on a machine with only Docker and make (M2-08.5). The build state of every image is in `docs/pipeline.md` ("Build state", "Known gaps").
 
 ```bash
 make run          # needs only Docker and make: builds the images, starts resolve -> api -> frontend, waits until healthy
@@ -90,7 +90,7 @@ By GitHub handle; no e-mail addresses in the repository. "Granted" is the owner'
 |---|---|---|
 | `juyuan` (owner) | owner | verified 2026-10-09: Docker Desktop 4.90.0, `Server:` section, engine `linux/arm64`; see `docs/worklog/juyuan/1009.md` |
 | `longtimenos` | verified 2026-10-09: `gcloud storage ls gs://claimledger/raw/` lists `edgar-index/ edgar-xbrl/ edgar/`, ADC reads an object | verified 2026-10-09: Docker Desktop 4.91.0, `Server:` section, engine `linux/arm64` (second host, M2-03.3); see `docs/worklog/longtimenos/1009.md` |
-| other teammates | granted by the owner (same statement) | **not verified yet**; each person adds a row (their handle and the date) in a PR after running section 4 |
+| other teammates | granted by the owner (same statement) | no row yet. Two verified machines (the owner's and `longtimenos`') are enough for now; each person adds a row (their handle and the date) in the PR where they first set up their machine, after running sections 2 and 4 |
 
 ## 7. What was run on the owner's Mac (2026-10-09)
 
@@ -102,7 +102,7 @@ Not run: any `docker run` or `docker build` (that needs a base-image download an
 
 Every Mac used by the team is Apple Silicon, so images built locally are `linux/arm64`. Most Google Compute Engine machine types are x86-64 (`linux/amd64`; Arm types exist but are not the default).
 An `arm64` image will not start on an `amd64` host. Before anything is deployed, build with `docker buildx build --platform linux/amd64 ...` (slower under emulation) and run it once.
-This is **not tested yet**; M2-01 checks it (assumption 4 of the M2-01 plan) so the first cloud deployment does not find out.
+Checked once on 2026-10-10 (assumption 4 of the M2-01 plan): the `ingest`, `process`, `resolve`, `api` and `frontend` Dockerfiles built for `linux/amd64` on the owner's Mac, and `ingest`, `process` (`--help`) and `api` (`/health`) ran under emulation. **Still untested:** an amd64 image on a real amd64 host, and the whole stack as amd64. Details: `docs/pipeline.md` "Build state".
 
 ## 9. Troubleshooting
 

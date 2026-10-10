@@ -82,4 +82,4 @@ Feature definitions
   The same reporting period tagged with start dates a few days apart in different filings (≤ 7 days, end ≤ 3 days) is merged into one period before "first reported / latest" are taken.
 
 ## Docker
-`Dockerfile` (build from the repo root) is provided but has not been built here (state: `docs/pipeline.md`). Since M2-01 its entrypoint goes through `deploy/entrypoint.sh`, which prints the container's `DATA_VERSION` line first; `make run-full` runs it with `--stage all` under a new run id and never the `upload` stage. No DVC is configured in the repo, so none was initialised.
+`Dockerfile` (build from the repo root) was built on 2026-10-10 (`linux/arm64`, and once for `linux/amd64`) and started with `--help` only; **no stage has run in the container** (state and sizes: `docs/pipeline.md`). Since M2-01 its entrypoint goes through `deploy/entrypoint.sh`, which prints the container's `DATA_VERSION` line first; `make run-full` runs it with `--stage all` under a new run id and never the `upload` stage. No DVC is configured in the repo, so none was initialised.
