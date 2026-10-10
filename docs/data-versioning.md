@@ -1,0 +1,101 @@
+# Data versioning
+
+What "data version" means for each layer, where the current versions are recorded, and how to check them.
+Plan: M2-02 (`docs/plans/milestone2/02-data-versioning.md`); course item C2.4. Decision D2 = option (a) of ADR-0002: ids and hashes in
+`data_versions.yaml`, **no DVC**. Versions are **recorded, not enforced**: no code refuses to run on a different version.
+
+| File | Holds |
+|---|---|
+| `data_versions.yaml` (repo root) | the current version of every layer, and per container and compose profile which layers it reads and writes |
+| `docs/pipeline.md` | the table "container -> data version it uses" (the course minimum) |
+| `scripts/data_version_line.py` | prints a container's one-line `DATA_VERSION ...` start-up message from the yaml; `--check` checks the yaml; `--tree` hashes git-tracked files |
+| `scripts/raw_digest.py` | recomputes the digest of `raw/` (or `pilot/`) prefixes from the bucket listing (read-only) |
+| `tests/scripts/test_data_versions.py` | checks the yaml's structure and recomputes the hashes of the git-tracked layers; runs in CI |
+
+## 1. One version per layer
+
+Every layer has an `id` (human-readable) and a `hash` (one sha256 that changes when the data change). The start-up line shows `layer:id@<first 12 hex>`.
+
+| Layer | `id` | `hash` is the sha256 of | Recompute it with |
+|---|---|---|---|
+| `universe` | `data/universe` | the tree of `universe.csv` and `universe_ingest.csv` (formula in section 2) | `python scripts/data_version_line.py --tree data/universe/universe.csv data/universe/universe_ingest.csv` |
+| `raw_edgar`, `raw_kenfrench`, `raw_crsp` | fetcher version (`edgar-v0.3`; `market-v0.1/<fetch date>`) | the object digest of the prefix (section 2) | `uv run --project src/ingest python scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/` |
+| `pilot` | `pilot-2026-09-28` | the object digest of `pilot/` | `... scripts/raw_digest.py pilot/` |
+| `audit_inputs` | `ingest_outputs/audit` | the tree of the six `AUDIT_FILES` of `src/process/common.py` | `python scripts/data_version_line.py --tree <the six paths>` |
+| `processed` | the run id (`proc_20261002_r2`) | `manifest.json` of the run; the object's own `sha256` metadata holds the same value | `gcloud storage ls -L gs://claimledger/processed/<run_id>/manifest.json` (look for `"sha256"`) |
+| `annotations_seed` | the export id (`seed_v0`) | `seed_candidates.jsonl`; also in the object's `sha256` metadata | `gcloud storage ls -L gs://claimledger/annotations/seed_v0/seed_candidates.jsonl` |
+| `sample` | set when built (M2-01.4) | the tree of every file under `data/sample/` | `python scripts/data_version_line.py --tree data/sample` |
+| `extractions` | the extract run id (`ext_<date>_<tag>`) | none while runs are local only; each run's `metrics.json` records the hashes of its inputs | `src/extract/README.md`; a shared prefix waits for D17 |
+| `verdicts`, `model` | planned | to be defined by resolve v0 (M2-06) and the MS3 training plans | |
+
+A manifest is the version of a processed run because it already holds everything else:
+- per-table sha256 and row counts;
+- the text tree hash;
+- the raw input digest and object count;
+- the code hash, the parameters and the 34 gate results.
+
+One hash of it pins all of that. The `id` alone is not enough: a run id is only a name, and the hash proves which bytes it names.
+
+## 2. Two hash formulas
+
+- **Object digest** (raw and pilot prefixes). sha256 over the lines `name|generation|sha256|size\n` of every object, sorted by name.
+  - `sha256` is the object's own metadata, written by the fetcher at upload; `generation` is the GCS object generation.
+  - This is exactly `inputs.digest_sha256_of_name_generation_sha256_size` in a processed manifest (`src/process/manifest.py`, `input_summary`), so a raw version and the raw input of a processed run can be compared directly.
+  - Computing it reads only the bucket listing (about five list requests for 4,192 objects). No object is downloaded.
+- **Tree hash** (git-tracked files and the sample). sha256 over the lines `<repo-relative posix path>\t<file sha256>\n`, sorted by path.
+  - This is the formula of the processed text tree (`text.tree_sha256_of_path_and_file_sha256`).
+
+## 3. Current versions (as of 2026-10-09)
+
+The values are in `data_versions.yaml`. How each was checked on 2026-10-09:
+
+| Layer | Version | Checked by |
+|---|---|---|
+| `raw_edgar` | `edgar-v0.3`, 4,192 objects, 7,806,285,704 bytes, digest `bc87d4c2...` | `raw_digest.py` on the bucket gives the same digest as r2's manifest, so **`raw/edgar*` has not changed since r2 was built** |
+| `raw_kenfrench` | `market-v0.1/2026-10-09`, 6 objects, 433,764 bytes, digest `fdad6b1c...` | `raw_digest.py raw/kenfrench/` |
+| `raw_crsp` | not fetched | waits for WRDS |
+| `pilot` | 449 objects, digest `39f64c07...`, stale | `raw_digest.py pilot/` |
+| `processed` | `proc_20261002_r2`, manifest sha256 `4e2ba10f...` | `shasum -a 256` of a local copy equals the object's `sha256` metadata |
+| `annotations_seed` | `seed_v0`, 500 rows, sha256 `00540d93...`, labels empty | local copy and object metadata agree |
+| `universe`, `audit_inputs` | tree hashes `1244bee5...`, `92ffe44e...` | recomputed in CI by `tests/scripts/test_data_versions.py` |
+| `sample` | not built | M2-01.4 |
+
+## 4. Caveats a reader of the versions needs
+
+1. **The code that built r2 is in no commit.** r2's manifest records:
+   - `code.git_commit = f206be6` on branch `universe-2015-nasdaq-top50`, with `src/process` untracked at the time;
+   - `src_process_tree_sha256 = c862c099...` over 45 files.
+
+   The code on `main` hashes differently: `24aa17e1...` over 48 files, computed on 2026-10-09 with `src.process.manifest.code_tree_sha256`. The revenue-audit tools of PR 3 came later, and PR 3 kept the production rule. The data are what the manifest says. "Rerun r2 from a commit" means: rerun from the current code and compare the table hashes.
+2. **The seed object says it came from r1.** `annotations/seed_v0/seed_candidates.jsonl` was created by the r1 upload; its metadata says `run_id: proc_20261002_r1`. The r2 upload produced a byte-identical file and found the object already there (`seed.status = exists_same` in `processed/proc_20261002_r2/qc/upload_report.json`). Same bytes, so the seed belongs to r2 as well.
+3. **`raw/` is not one version any more.** Since 2026-10-09 it also holds `raw/kenfrench/`, which no processed run reads. Versions are therefore per source prefix. The r2 digest covers exactly `raw/edgar/`, `raw/edgar-index/` and `raw/edgar-xbrl/`.
+4. **The audit inputs entered git after r2.** The r2 manifest does not record their hashes, so the tracked files cannot be proven to be the bytes r2 read. Gate D5 (`differences_vs_audit = 0`) shows the outputs agree with them.
+5. **Extraction runs are local.** `ext_*` runs exist only on the machine that ran them, until D17 decides a shared prefix. Their `metrics.json` records the processed run id and the sha256 of every input.
+
+## 5. Bumping a version
+
+Every version bump is one PR that changes, together:
+- `data_versions.yaml` (`id`, `hash`, counts, `status`; the old processed run becomes `superseded`; the `updated` date);
+- `docs/pipeline.md`, if a row changes;
+- `docs/STATUS.md` (data layers).
+
+Bumps happen when:
+- a new processed run is published (always a new run id; `processed/` is create-only);
+- a new raw fetch or fetcher version lands;
+- a new annotation export is made;
+- the sample is rebuilt.
+
+`python scripts/data_version_line.py --check` and `tests/scripts` must pass. CI recomputes the git-tracked hashes, so editing `data/universe/` without bumping the yaml fails.
+
+## 6. The start-up line
+
+```text
+DATA_VERSION container=extract profile=full reads=processed:proc_20261002_r2@4e2ba10f6d35,annotations_seed:seed_v0@00540d937631 writes=extractions:ext_20261009_r2(local-only) file_updated=2026-10-09
+```
+
+How M2-01 wires it into `make run` (M2-01.3 and .5):
+1. The Makefile runs `python scripts/data_version_line.py --env --profile <profile>` into a git-ignored env file.
+2. Compose passes that file to every service.
+3. Each entrypoint first runs `echo "$DATA_VERSION_<CONTAINER>"`. This works for the nginx frontend too.
+
+The API's `data_version` field is M2-07.2.

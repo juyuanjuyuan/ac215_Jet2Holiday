@@ -24,7 +24,7 @@ jobs:
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: python scripts/check_worklog.py --base "origin/${{ github.base_ref }}" --branch "$HEAD_REF"
-      - name: Test the checker itself
+      - name: Test the checker itself and the data version tools (M2-02)
         run: |
-          python -m pip install --quiet pytest
+          python -m pip install --quiet pytest pyyaml
           python -m pytest tests/scripts -q
