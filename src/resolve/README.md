@@ -5,5 +5,5 @@
 
 - Run: `uv run --project src/resolve python -m src.resolve.run --sample-dir data/sample/processed --out-dir out/resolve`
 - Test: `uv run --project src/resolve pytest tests/resolve -q`
-- Container: `src/resolve/Dockerfile` (not built yet; see `docs/pipeline.md` for the build state).
+- Container: `src/resolve/Dockerfile` (built and run in the sample stack on 2026-10-10; see `docs/pipeline.md` for the build state).
 - Data versions: `docs/pipeline.md`. Contract of the real stage: the proposition schema (M2-05) in, `resolved_v0.parquet` out (M2-06.2).

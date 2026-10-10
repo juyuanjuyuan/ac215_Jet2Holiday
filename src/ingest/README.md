@@ -157,8 +157,9 @@ CRSP's security-info history adds a point-in-time SIC per security once fetched.
 - Universe selection must stay ex-ante (as of 2015-12-31) — don't swap in a current-day list for
   convenience later.
 
-## Docker (M2-01, not built yet)
+## Docker (M2-01)
 
 `src/ingest/Dockerfile` (build from the repo root) serves both scripts from one image; `docker-compose.yml` runs them only with `--dry-run` (`make run-full`), so a container never writes to the bucket.
 Run them as scripts (`python src/ingest/ingest_edgar.py ...`, `python src/ingest/ingest_market.py kenfrench ...`): `ingest_market.py` imports its sibling `ingest_edgar`, so `python -m src.ingest.ingest_market` fails.
 The SEC contact comes from `SEC_USER_AGENT`; credentials are mounted at run time, never baked into the image. Build state: `docs/pipeline.md`.
+Built on 2026-10-10 (`linux/arm64`, and once for `linux/amd64`) and started with `--help` only; **no ingest has run in the container** (no dry run against sec.gov, no bucket access).

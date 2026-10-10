@@ -133,7 +133,7 @@ containers:
     stage: ingest
     entrypoint: python src/ingest/ingest_edgar.py
     image: src/ingest/Dockerfile (one image for both ingest containers)
-    status: Dockerfile written (M2-01.3), never built (M2-01.6); compose runs it with --dry-run only, never writes to the bucket
+    status: image built 2026-10-10 (M2-01.6, native and amd64), started with --help only, no ingest run in the container; compose runs it with --dry-run only, never writes to the bucket
     profiles:
       full: {reads: [universe], writes: [raw_edgar]}
 
@@ -141,7 +141,7 @@ containers:
     stage: ingest
     entrypoint: "python src/ingest/ingest_market.py <subcommand> (a script: it imports its sibling ingest_edgar, so `python -m src.ingest.ingest_market` fails)"
     image: src/ingest/Dockerfile (one image for both ingest containers)
-    status: Dockerfile written (M2-01.3), never built (M2-01.6); compose runs `kenfrench --dry-run` only, never writes to the bucket
+    status: image built 2026-10-10 (M2-01.6, native and amd64), started with --help only, no ingest run in the container; compose runs `kenfrench --dry-run` only, never writes to the bucket
     profiles:
       full: {reads: [universe], writes: [raw_kenfrench, raw_crsp]}
 
@@ -149,7 +149,7 @@ containers:
     stage: process
     entrypoint: python -m src.process.run
     image: src/process/Dockerfile
-    status: Dockerfile exists (entrypoint wrapper added in M2-01.3), never built (M2-01.6)
+    status: image built 2026-10-10 (M2-01.6, native and amd64), started with --help only, no stage run in the container (entrypoint wrapper added in M2-01.3)
     profiles:
       full: {reads: [raw_edgar, pilot, universe, audit_inputs], writes: [processed, annotations_seed]}
 
@@ -166,7 +166,7 @@ containers:
     stage: resolve
     entrypoint: python -m src.resolve.run
     image: src/resolve/Dockerfile
-    status: "SKELETON (M2-01): reads the sample tables, writes stage_status.json, resolves nothing; Dockerfile written, never built; the resolver is M2-06"
+    status: "SKELETON (M2-01): reads the sample tables, writes stage_status.json, resolves nothing; image built and run in the sample stack 2026-10-10; the resolver is M2-06"
     profiles:
       sample: {reads: [sample, extractions], writes: [verdicts]}
       full: {reads: [processed, extractions], writes: [verdicts]}
@@ -175,7 +175,7 @@ containers:
     stage: api
     entrypoint: uvicorn src.api.main:app --port 9000
     image: src/api/Dockerfile
-    status: "SKELETON (M2-01): /health and /version only; Dockerfile written, never built; the endpoints are M2-07.2"
+    status: "SKELETON (M2-01): /health and /version only; image built and run in the sample stack 2026-10-10; the endpoints are M2-07.2"
     profiles:
       sample: {reads: [verdicts], writes: []}
       full: {reads: [verdicts], writes: []}
@@ -184,7 +184,7 @@ containers:
     stage: web
     entrypoint: nginx, static files on port 3000 (no Python, so no pyproject.toml)
     image: src/frontend/Dockerfile
-    status: "SKELETON (M2-01): placeholder page that calls the API; Dockerfile written, never built; the real pages are M2-07.3"
+    status: "SKELETON (M2-01): placeholder page that calls the API; image built and run in the sample stack 2026-10-10; the real pages are M2-07.3"
     profiles:
       sample: {reads: [], writes: []}
       full: {reads: [], writes: []}
