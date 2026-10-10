@@ -1,0 +1,9 @@
+[project]
+name = "predict"
+version = "0.1.0"
+description = "Claim Ledger predict stage: outcome prediction. PROJECT ONLY (M2-01); no code yet, the baseline is M2-09"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8"]
