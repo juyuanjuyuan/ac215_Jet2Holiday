@@ -7,7 +7,7 @@ Course item: C2.1 (environment that supports containers, setup documentation, sc
 A GCP server is planned for later; it needs its own approval and plan, and nothing below depends on it (see section 8 for the one thing to keep in mind).
 
 **What works today (as of 2026-10-09):** the Docker engine, the Python stages without Docker, and bucket access are verified on the owner's Mac (section 7).
-**Run on the owner's Mac on 2026-10-10 (M2-01):** `make run` (sample profile) and the six project images; the `ingest` and `process` images were only started with `--help`. **Not run:** `make run-full` and a cold run on a clean clone. Section 5 says what is verified.
+**Run on the owner's Mac on 2026-10-10 (M2-01):** `make run` (sample profile) and the six project images; `make run-full` ran once (ingest `--dry-run`, `process --stage all`; `docs/evidence/ms2/run_full_check.md`). **Not run:** a cold run on a clean machine. Section 5 says what is verified.
 
 ## 1. What you need
 

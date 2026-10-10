@@ -133,7 +133,7 @@ containers:
     stage: ingest
     entrypoint: python src/ingest/ingest_edgar.py
     image: src/ingest/Dockerfile (one image for both ingest containers)
-    status: image built 2026-10-10 (M2-01.6, native and amd64), started with --help only, no ingest run in the container; compose runs it with --dry-run only, never writes to the bucket
+    status: image built 2026-10-10 (M2-01.6, native and amd64); ran in `make run-full` on 2026-10-10 with --dry-run (50 companies, 0 failures, would_create 130, nothing written); compose runs it with --dry-run only, never writes to the bucket
     profiles:
       full: {reads: [universe], writes: [raw_edgar]}
 
@@ -141,7 +141,7 @@ containers:
     stage: ingest
     entrypoint: "python src/ingest/ingest_market.py <subcommand> (a script: it imports its sibling ingest_edgar, so `python -m src.ingest.ingest_market` fails)"
     image: src/ingest/Dockerfile (one image for both ingest containers)
-    status: image built 2026-10-10 (M2-01.6, native and amd64), started with --help only, no ingest run in the container; compose runs `kenfrench --dry-run` only, never writes to the bucket
+    status: image built 2026-10-10 (M2-01.6, native and amd64); ran in `make run-full` on 2026-10-10 as `kenfrench --dry-run` (6 files unchanged, 0 failures); compose runs `kenfrench --dry-run` only, never writes to the bucket
     profiles:
       full: {reads: [universe], writes: [raw_kenfrench, raw_crsp]}
 
@@ -149,7 +149,7 @@ containers:
     stage: process
     entrypoint: python -m src.process.run
     image: src/process/Dockerfile
-    status: image built 2026-10-10 (M2-01.6, native and amd64), started with --help only, no stage run in the container (entrypoint wrapper added in M2-01.3)
+    status: image built 2026-10-10 (M2-01.6, native and amd64); ran `--stage all` in `make run-full` on 2026-10-10 under run id proc_compose_dev (tables equal to proc_20261002_r2, gates_failed none; no upload stage); the writes= line names the registered layer, not this run id
     profiles:
       full: {reads: [raw_edgar, pilot, universe, audit_inputs], writes: [processed, annotations_seed]}
 

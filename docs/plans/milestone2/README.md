@@ -34,7 +34,7 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 |---|---|---|---|---|---|---|
 | M2-01 Containerize every pipeline component and run the pipeline with one command | [`01-containers-and-compose.md`](01-containers-and-compose.md) | mlops | juyuan | 2026-10-16 | M2-02 | in-progress |
 | M2-02 Record the data version every container reads and writes | [`02-data-versioning.md`](02-data-versioning.md) | mlops | longtimenos | 2026-10-13 | — | in-progress |
-| M2-03 A local container environment, setup documentation and a screenshot of running containers | [`03-environment-and-setup.md`](03-environment-and-setup.md) | infra | juyuan | 2026-10-12 | — | in-progress |
+| M2-03 A local container environment, setup documentation and a screenshot of running containers | [`03-environment-and-setup.md`](03-environment-and-setup.md) | infra | juyuan | 2026-10-12 | — | done |
 | M2-04 Extraction examples and an independent quality audit | [`04-extraction-examples-and-audit.md`](04-extraction-examples-and-audit.md) | annotate | TBD | 2026-10-14 | — | proposed |
 | M2-05 LLM few-shot extraction and preprocessing quality | [`05-llm-few-shot-extraction.md`](05-llm-few-shot-extraction.md) | extract | TBD | 2026-10-16 | M2-04 | proposed |
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | TBD | 2026-10-16 | M2-05 | proposed |
@@ -85,6 +85,6 @@ Cut extensions before core data/label preparation. Use a pilot and independent a
 
 | Item | State |
 |---|---|
-| Plans | M2-03 `in-progress` (owner juyuan, audited by the owner 2026-10-09: follow); M2-01 is owned by juyuan and `in-progress` since 2026-10-10 (written, nothing built or run); M2-02 `in-progress` (owner longtimenos since 2026-10-09, handed over by juyuan; audited by the new owner: modify); M2-04 to M2-09 `proposed`, no owner, not yet audited; ADR-0005 defines single-outcome scope |
+| Plans | M2-03 `done` 2026-10-10 (owner juyuan, audited by the owner 2026-10-09: follow; M2-03.5 cut); M2-01 is owned by juyuan and `in-progress` since 2026-10-10 (written, nothing built or run); M2-02 `in-progress` (owner longtimenos since 2026-10-09, handed over by juyuan; audited by the new owner: modify); M2-04 to M2-09 `proposed`, no owner, not yet audited; ADR-0005 defines single-outcome scope |
 | Decided | D2 (a), D3 = B, D10 for MS2 = no cloud spend: ADR-0002. D9: ADR-0001 |
 | Decisions needed before building | D1, D15 (by 10-10); D5 (10-12, separate extraction and outcome baseline pilots); D7 (before any new processed run). D6 (by 10-27) — see roadmap section 7. |

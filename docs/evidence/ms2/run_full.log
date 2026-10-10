@@ -1,0 +1,243 @@
+# run_full.log - M2-01.6 (`make run-full` on the owner's Mac), docs/evidence/ms2/
+#
+# Two attempts, in the order they ran, both on 2026-10-10 on the owner's Mac (Apple Silicon, Docker Desktop 4.90.0, 8 GB VM). Times are EDT.
+#   attempt 1  about 14:50  `make run-full`: stopped in ingest-edgar (OSError: Project was not passed ...); cause and fix: docs/pipeline.md "Troubleshooting".
+#   attempt 2  finished 15:03  `make run-full` after adding GOOGLE_CLOUD_PROJECT to the two ingest services in docker-compose.yml: all three services ran.
+# Captured with `make run-full 2>&1 | tee`. Trimmed: the BuildKit progress lines (`#NN ...`) and blank lines were removed (the images were all CACHED in both attempts); every other line is as printed.
+# The SEC user-agent contact (SEC_USER_AGENT) is not printed anywhere in the output; no other value was redacted. ingest ran with --dry-run: nothing was written to gs://claimledger.
+# The commit of the working tree is not in the output: the first attempt ran on branch juyuan/mlops-m2-01-evidence at main 53b15eb; attempt 2 also had the uncommitted docker-compose.yml change.
+# Verification of the process output against proc_20261002_r2: docs/evidence/ms2/run_full_check.md
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+### attempt 1 (/tmp/run_full.log)
+/Library/Developer/CommandLineTools/usr/bin/make versions PROFILE=full
+docker compose build versions
+ Image claimledger-versions:dev Building 
+ Image claimledger-versions:dev Built 
+docker compose run --rm versions
+ Container claimledger-versions-run-78dc860da579 Creating 
+ Container claimledger-versions-run-78dc860da579 Created 
+docker compose --profile full build
+ Image claimledger-api:dev Building 
+ Image claimledger-frontend:dev Building 
+ Image claimledger-ingest:dev Building 
+ Image claimledger-ingest:dev Building 
+ Image claimledger-process:dev Building 
+ Image claimledger-resolve:dev Building 
+ Image claimledger-ingest:dev Built 
+ Image claimledger-ingest:dev Built 
+ Image claimledger-process:dev Built 
+ Image claimledger-resolve:dev Built 
+ Image claimledger-api:dev Built 
+ Image claimledger-frontend:dev Built 
+docker compose --profile full run --rm ingest-edgar
+ Container claimledger-ingest-edgar-run-3612241fe467 Creating 
+ Container claimledger-ingest-edgar-run-3612241fe467 Created 
+DATA_VERSION container=ingest-edgar profile=full reads=universe:data/universe@1244bee56152 writes=raw_edgar:edgar-v0.3@bc87d4c2d6a7 file_updated=2026-10-10
+Traceback (most recent call last):
+  File "/app/src/ingest/ingest_edgar.py", line 326, in <module>
+    main()
+    ~~~~^^
+  File "/app/src/ingest/ingest_edgar.py", line 287, in main
+    store = RawStore(args.bucket, prefix=args.prefix, dry_run=args.dry_run)
+  File "/app/src/ingest/ingest_edgar.py", line 95, in __init__
+    self.bucket = (client or storage.Client()).bucket(bucket_name.removeprefix("gs://").strip("/"))
+                             ~~~~~~~~~~~~~~^^
+  File "/opt/venv/lib/python3.13/site-packages/google/cloud/storage/client.py", line 267, in __init__
+    super(Client, self).__init__(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        project=project,
+        ^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        _http=_http,
+        ^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/venv/lib/python3.13/site-packages/google/cloud/client/__init__.py", line 360, in __init__
+    _ClientProjectMixin.__init__(self, project=project, credentials=credentials)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.13/site-packages/google/cloud/client/__init__.py", line 311, in __init__
+    raise EnvironmentError(
+    ...<2 lines>...
+    )
+OSError: Project was not passed and could not be determined from the environment.
+make: *** [run-full] Error 1
+
+### attempt 2 (/tmp/run_full2.log)
+/Library/Developer/CommandLineTools/usr/bin/make versions PROFILE=full
+docker compose build versions
+ Image claimledger-versions:dev Building 
+ Image claimledger-versions:dev Built 
+docker compose run --rm versions
+ Container claimledger-versions-run-da45016e760c Creating 
+ Container claimledger-versions-run-da45016e760c Created 
+docker compose --profile full build
+ Image claimledger-api:dev Building 
+ Image claimledger-frontend:dev Building 
+ Image claimledger-ingest:dev Building 
+ Image claimledger-ingest:dev Building 
+ Image claimledger-process:dev Building 
+ Image claimledger-resolve:dev Building 
+ Image claimledger-ingest:dev Built 
+ Image claimledger-ingest:dev Built 
+ Image claimledger-process:dev Built 
+ Image claimledger-resolve:dev Built 
+ Image claimledger-api:dev Built 
+ Image claimledger-frontend:dev Built 
+docker compose --profile full run --rm ingest-edgar
+ Container claimledger-ingest-edgar-run-c5788fe8c78c Creating 
+ Container claimledger-ingest-edgar-run-c5788fe8c78c Created 
+DATA_VERSION container=ingest-edgar profile=full reads=universe:data/universe@1244bee56152 writes=raw_edgar:edgar-v0.3@bc87d4c2d6a7 file_updated=2026-10-10
+== AAPL (CIK 0000320193)
+   expected: {'10-Q': 27, '8-K-2.02': 36, '10-K': 8}  running stats: {'would_create': 2, 'skipped_existing': 71}
+== GOOG (CIK 0001652044)
+   expected: {'10-Q': 26, '8-K-2.02': 36, '10-K': 9}  running stats: {'would_create': 5, 'skipped_existing': 142}
+== MSFT (CIK 0000789019)
+   expected: {'10-K': 9, '8-K-2.02': 35, '10-Q': 26}  running stats: {'would_create': 8, 'skipped_existing': 212}
+== AMZN (CIK 0001018724)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 11, 'skipped_existing': 282}
+== FB (CIK 0001326801)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 14, 'skipped_existing': 352}
+== INTC (CIK 0000050863)
+   expected: {'10-Q': 26, '8-K-2.02': 36, '10-K': 9}  running stats: {'would_create': 17, 'skipped_existing': 423}
+== GILD (CIK 0000882095)
+   expected: {'10-Q': 26, '8-K-2.02': 37, '10-K': 9}  running stats: {'would_create': 20, 'skipped_existing': 495}
+== CMCSA (CIK 0001166691)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 23, 'skipped_existing': 565}
+== CSCO (CIK 0000858877)
+   expected: {'10-K': 9, '8-K-2.02': 35, '10-Q': 26}  running stats: {'would_create': 26, 'skipped_existing': 635}
+== AMGN (CIK 0000318154)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 29, 'skipped_existing': 705}
+== SBUX (CIK 0000829224)
+   expected: {'10-Q': 27, '8-K-2.02': 37, '10-K': 8}  running stats: {'would_create': 31, 'skipped_existing': 777}
+== WBA (CIK 0001618921)
+   expected: {'10-Q': 24, '8-K-2.02': 32, '10-K': 7}  running stats: {'would_create': 33, 'skipped_existing': 840}
+== CELG (CIK 0000816284)
+   expected: {'10-Q': 6, '8-K-2.02': 10, '10-K': 2}  running stats: {'would_create': 35, 'skipped_existing': 858}
+== KHC (CIK 0001637459)
+   expected: {'10-Q': 26, '8-K-2.02': 38, '10-K': 9}  running stats: {'would_create': 37, 'skipped_existing': 931}
+== QCOM (CIK 0000804328)
+   expected: {'10-Q': 27, '8-K-2.02': 35, '10-K': 8}  running stats: {'would_create': 40, 'skipped_existing': 1001}
+== COST (CIK 0000909832)
+   expected: {'10-K': 9, '8-K-2.02': 35, '10-Q': 26}  running stats: {'would_create': 43, 'skipped_existing': 1070}
+== MDLZ (CIK 0001103982)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 45, 'skipped_existing': 1140}
+== PCLN (CIK 0001075531)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 47, 'skipped_existing': 1210}
+== BIIB (CIK 0000875045)
+   expected: {'10-Q': 26, '8-K-2.02': 39, '10-K': 9}  running stats: {'would_create': 49, 'skipped_existing': 1284}
+== TXN (CIK 0000097476)
+   expected: {'10-Q': 26, '8-K-2.02': 36, '10-K': 9}  running stats: {'would_create': 51, 'skipped_existing': 1355}
+== ESRX (CIK 0001532063)
+   expected: {'10-Q': 3, '8-K-2.02': 4, '10-K': 1}  running stats: {'would_create': 53, 'skipped_existing': 1363}
+== REGN (CIK 0000872589)
+   expected: {'8-K-2.02': 52, '10-Q': 26, '10-K': 9}  running stats: {'would_create': 56, 'skipped_existing': 1449}
+== FOXA (CIK 0001308161)
+   expected: {'10-Q': 4, '8-K-2.02': 5, '10-K': 1}  running stats: {'would_create': 58, 'skipped_existing': 1459}
+== NFLX (CIK 0001065280)
+   expected: {'10-Q': 26, '8-K-2.02': 37, '10-K': 9}  running stats: {'would_create': 61, 'skipped_existing': 1531}
+== ADBE (CIK 0000796343)
+   expected: {'10-Q': 27, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 64, 'skipped_existing': 1602}
+== PYPL (CIK 0001633917)
+   expected: {'10-Q': 26, '8-K-2.02': 40, '10-K': 9}  running stats: {'would_create': 66, 'skipped_existing': 1677}
+== ALXN (CIK 0000899866)
+   expected: {'8-K-2.02': 17, '10-Q': 10, '10-K': 4}  running stats: {'would_create': 68, 'skipped_existing': 1708}
+== ADP (CIK 0000008670)
+   expected: {'10-K': 9, '8-K-2.02': 35, '10-Q': 26}  running stats: {'would_create': 71, 'skipped_existing': 1778}
+== CTSH (CIK 0001058290)
+   expected: {'10-Q': 26, '8-K-2.02': 37, '10-K': 9}  running stats: {'would_create': 74, 'skipped_existing': 1850}
+== EBAY (CIK 0001065088)
+   expected: {'10-Q': 26, '8-K-2.02': 36, '10-K': 9}  running stats: {'would_create': 77, 'skipped_existing': 1921}
+== CME (CIK 0001156375)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 80, 'skipped_existing': 1991}
+== YHOO (CIK 0001011006)
+   expected: {'8-K-2.02': 17}  running stats: {'would_create': 82, 'skipped_existing': 2008}
+== MNST (CIK 0000865752)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 84, 'skipped_existing': 2078}
+== VRTX (CIK 0000875320)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 87, 'skipped_existing': 2148}
+== TMUS (CIK 0001283699)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 90, 'skipped_existing': 2218}
+== TSLA (CIK 0001318605)
+   expected: {'8-K-2.02': 73, '10-Q': 26, '10-K': 9}  running stats: {'would_create': 94, 'skipped_existing': 2325}
+== ATVI (CIK 0000718877)
+   expected: {'10-Q': 17, '8-K-2.02': 23, '10-K': 6}  running stats: {'would_create': 96, 'skipped_existing': 2371}
+== AAL (CIK 0000006201)
+   expected: {'10-Q': 26, '8-K-2.02': 43, '10-K': 9}  running stats: {'would_create': 98, 'skipped_existing': 2449}
+== DISH (CIK 0001001082)
+   expected: {'10-Q': 24, '10-K': 8, '8-K-2.02': 1}  running stats: {'would_create': 100, 'skipped_existing': 2482}
+== ILMN (CIK 0001110803)
+   expected: {'10-Q': 26, '8-K-2.02': 47, '10-K': 9}  running stats: {'would_create': 103, 'skipped_existing': 2564}
+== INTU (CIK 0000896878)
+   expected: {'10-K': 9, '8-K-2.02': 43, '10-Q': 26}  running stats: {'would_create': 106, 'skipped_existing': 2642}
+== ORLY (CIK 0000898173)
+   expected: {'10-Q': 26, '8-K-2.02': 34, '10-K': 9}  running stats: {'would_create': 109, 'skipped_existing': 2711}
+== AMAT (CIK 0000006951)
+   expected: {'10-Q': 27, '8-K-2.02': 34, '10-K': 8}  running stats: {'would_create': 111, 'skipped_existing': 2780}
+== ROST (CIK 0000745732)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 113, 'skipped_existing': 2850}
+== EA (CIK 0000712515)
+   expected: {'10-Q': 26, '10-K': 9, '8-K-2.02': 36}  running stats: {'would_create': 116, 'skipped_existing': 2921}
+== FISV (CIK 0000798354)
+   expected: {'10-Q': 26, '8-K-2.02': 40, '10-K': 9}  running stats: {'would_create': 119, 'skipped_existing': 2996}
+== CHTR (CIK 0001091667)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 122, 'skipped_existing': 3066}
+== SIRI (CIK 0000908937)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 125, 'skipped_existing': 3136}
+== CERN (CIK 0000804753)
+   expected: {'10-Q': 13, '8-K-2.02': 18, '10-K': 5}  running stats: {'would_create': 127, 'skipped_existing': 3172}
+== INCY (CIK 0000879169)
+   expected: {'10-Q': 26, '8-K-2.02': 35, '10-K': 9}  running stats: {'would_create': 130, 'skipped_existing': 3242}
+stats: {'would_create': 130, 'skipped_existing': 3242}
+failures: 0
+report: run_report_2026-10-10T190053Z_cfa38e.json
+docker compose --profile full run --rm ingest-market
+ Container claimledger-ingest-market-run-ff9d335e55ab Creating 
+ Container claimledger-ingest-market-run-ff9d335e55ab Created 
+DATA_VERSION container=ingest-market profile=full reads=universe:data/universe@1244bee56152 writes=raw_kenfrench:market-v0.1/2026-10-09@fdad6b1c2758,raw_crsp:not-fetched file_updated=2026-10-10
+  Siccodes12.zip                                          881 B  unchanged:kenfrench/siccodes/2026-10-09/Siccodes12.zip
+  Siccodes48.zip                                         9551 B  unchanged:kenfrench/siccodes/2026-10-09/Siccodes48.zip
+  Siccodes49.zip                                         9587 B  unchanged:kenfrench/siccodes/2026-10-09/Siccodes49.zip
+  F-F_Research_Data_Factors_daily_CSV.zip              178184 B  unchanged:kenfrench/factors-daily/2026-10-09/F-F_Research_Data_Factors_daily_CSV.zip
+  F-F_Research_Data_5_Factors_2x3_daily_CSV.zip        150292 B  unchanged:kenfrench/factors-daily/2026-10-09/F-F_Research_Data_5_Factors_2x3_daily_CSV.zip
+  F-F_Momentum_Factor_daily_CSV.zip                     85269 B  unchanged:kenfrench/factors-daily/2026-10-09/F-F_Momentum_Factor_daily_CSV.zip
+stats: {'unchanged': 6}
+failures: 0
+report: run_report_market_2026-10-10T190056Z_b70922.json
+docker compose --profile full run --rm process
+ Container claimledger-process-run-2530d35ee347 Creating 
+ Container claimledger-process-run-2530d35ee347 Created 
+DATA_VERSION container=process profile=full reads=raw_edgar:edgar-v0.3@bc87d4c2d6a7,pilot:pilot-2026-09-28@39f64c07e236,universe:data/universe@1244bee56152,audit_inputs:ingest_outputs/audit@92ffe44eb130 writes=processed:proc_20261002_r2@4e2ba10f6d35,annotations_seed:seed_v0@00540d937631 file_updated=2026-10-10
+== stage clean (run proc_compose_dev)
+clean: 4059 filing objects, 0 unsupported/ill-formed objects
+  cleaned 500/4059
+  cleaned 1000/4059
+  cleaned 1500/4059
+  cleaned 2000/4059
+  cleaned 2500/4059
+  cleaned 3000/4059
+  cleaned 3500/4059
+  cleaned 4000/4059
+filings=4059 dim_company=50 rejects=0
+{"-4": 1, "-3": 14, "-1": 401, "0": 3643}
+== stage clean done in 30s
+== stage text (run proc_compose_dev)
+text: 4040 in-scope filings
+  sentences 500/4040
+  sentences 1000/4040
+  sentences 1500/4040
+  sentences 2000/4040
+  sentences 2500/4040
+  sentences 3000/4040
+  sentences 3500/4040
+  sentences 4000/4040
+sentences=1673158 from 4040 filings
+== stage text done in 79s
+== stage xbrl (run proc_compose_dev)
+fin_periods=5739 filing_context=4059
+== stage xbrl done in 17s
+== stage qc (run proc_compose_dev)
+D2: 172 pilot/raw 10-K/10-Q pairs; downloading pilot side (477 MB)
+{
+ "gates_failed": []
+}
+== stage qc done in 11s
