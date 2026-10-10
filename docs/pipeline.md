@@ -86,4 +86,13 @@ make down         # stop;   make clean = stop and delete out/ and .data_versions
 |---|---|
 | `claimledger-resolve:dev`, `claimledger-api:dev`, `claimledger-frontend:dev` | built natively (`linux/arm64`, Docker Desktop on the owner's Mac) by the first `make run` on 2026-10-10 (commit: from `git rev-parse HEAD` on that Mac, to be added with the evidence). `resolve` ran and exited 0; `api` reported **healthy**; `frontend` was reported **unhealthy** and that first `make run` ended with exit 1. After the health check was changed from `localhost` to `127.0.0.1` the second `make run` finished: `resolve` Exited, `api` Healthy, `frontend` Healthy, `docker compose ps` shows both healthy (owner's report, same day; the cause was inferred from the fix, the first frontend log was not captured) |
 | `claimledger-versions:dev` | built and run by the same `make run` (`make versions` is its first step and the stack started, so `.data_versions.env` was written); image size and tag output not captured |
-| `claimledger-ingest:dev`, `claimledger-process:dev` | **not built, not run** (full profile). M2-01.6 still has to record tags, sizes, build dates, the commit and one `--platform linux/amd64` build |
+| `claimledger-ingest:dev`, `claimledger-process:dev` | **not built, not run** (full profile). Deferred by the owner on 2026-10-10 because the industry and stock data are not all there yet; see "Known gaps" below |
+
+## Known gaps (as of 2026-10-10)
+
+- **`ingest` and `process` images are not built** and `make run-full` has not been run. The owner deferred them on 2026-10-10 (industry and stock data are still missing: `raw/crsp/` does not exist, WRDS account pending, ADR-0003). Consequence: the `src/process/Dockerfile` has still never been executed, and the exit-checklist item "every container has a Dockerfile built" of the milestone 2 index cannot be ticked; it stays a written gap until someone builds them.
+- **No `linux/amd64` build** has been made (assumption 4 of plan M2-01), so the claim that the images also work on a future GCE amd64 host is untested.
+- **resolve, api and frontend are skeletons**; `extract` is not on `main`; `predict` has no container. The sample trace stops at the later reported figure (`docs/evidence/ms2/sample_trace.md`).
+- **The sample does not exercise the t0-override path** and holds rows up to t0 2026-07-31 (use the 2025-01-01 split before scoring or training on it).
+- **No clean-clone cold run** yet (M2-08.5); the green `make run` was on the owner's Mac, which has uv and gcloud installed.
+
