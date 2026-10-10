@@ -3,7 +3,7 @@ title: A local container environment, setup documentation and a screenshot of ru
 plan_id: M2-03
 milestone: 2
 stage: infra
-status: in-progress
+status: done
 owner: juyuan
 reviewers: []
 internal_due: 2026-10-12
@@ -35,6 +35,7 @@ Anyone on the team can set up the repo from `docs/setup.md`; Docker Desktop runs
 - A GCP server is planned for after MS2 (owner, 2026-10-09). It is not part of this plan (D10: no cloud spend in MS2).
 - Update 2026-10-10: the sample stack of M2-01 (`make run`) runs on the owner's Mac (api and frontend healthy, resolve exited 0) and the six project images are built; build state and gaps: [`docs/pipeline.md`](../../pipeline.md). `docs/setup.md` exists (M2-03.1).
 - D9 is decided in ADR-0001; the selected audit inputs are on `main` since PR #4.
+- Update 2026-10-10 13:20 EDT: M2-03.4 is done (`docs/evidence/ms2/instances.png`). The optional M2-03.5 was cut the same day (owner, chat), so every task is `done` or `cut` and the plan is `done` (AGENTS.md section 9, rule 3).
 
 ## Tasks
 
@@ -43,14 +44,14 @@ Anyone on the team can set up the repo from `docs/setup.md`; Docker Desktop runs
 | M2-03.1 | `docs/setup.md`: prerequisites (Docker Desktop, uv, make, gcloud), `gcloud auth login` and `gcloud auth application-default login`, cloning, `make run`, troubleshooting: 403 / reauth (stop and ask the owner, AGENTS.md section 3); Apple Silicon: Docker Desktop needs Rosetta 2 (`softwareupdate --install-rosetta`), and `--platform linux/amd64` for images that must also build on amd64 | doc | none | done 2026-10-09: [`docs/setup.md`](../../setup.md); the `make run` section says "not available yet" until M2-01.5 (update it then) |
 | M2-03.2 | Access: bucket read access was granted to the teammates by the owner on 2026-10-08 (done, outside git). `docs/setup.md` gets a short section listing, by handle (no email addresses in the repo), who has bucket read access and who has Docker running | section in `docs/setup.md` | none | done 2026-10-10: section 6 has the owner's row and `longtimenos` (bucket listing and Docker verified 2026-10-09). The owner decided that these two verified machines are enough for now; every other teammate adds a row (handle and date) in the PR where they first set up their machine |
 | M2-03.3 | Docker host: Docker Desktop running on the owner's Mac and on at least one teammate's machine. No VM (D10) | engine up on both: `docker version` shows a Server section | none | done 2026-10-09: owner's Mac and the second machine (Brian Fan, GitHub `longtimenos`, Docker Desktop 4.91.0, engine `linux/arm64`), see [`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md) |
-| M2-03.4 | Screenshot of running containers: `docker ps` / `docker compose ps` with the date visible | `docs/evidence/ms2/instances.png` | none | todo (needs real project containers from M2-01.5/.6; take it from the compose stack, not before) |
-| M2-03.5 | Optional: someone who has not touched the repo follows `docs/setup.md` on their own machine and reaches `make run`; record elapsed time and every stumble; fix the doc | report in this file's Audit log | none | todo (optional) |
+| M2-03.4 | Screenshot of running containers: `docker ps` / `docker compose ps` with the date visible | `docs/evidence/ms2/instances.png` | none | done 2026-10-10: [`docs/evidence/ms2/instances.png`](../../evidence/ms2/instances.png), the owner's terminal capture: `date` (Sat Oct 10 11:18:20 EDT 2026), `git rev-parse --short HEAD` (`545a1ac`), `docker compose ps -a` (api and frontend `Up 10 hours (healthy)`, resolve `Exited (0)`) and `curl localhost:9000/health` (`{"status":"ok",...}`). It was first saved in `docs/plans/milestone2/` and moved to the evidence directory |
+| M2-03.5 | Optional: someone who has not touched the repo follows `docs/setup.md` on their own machine and reaches `make run`; record elapsed time and every stumble; fix the doc | report in this file's Audit log | none | cut 2026-10-10 by the owner (chat): it duplicates the cold run of [M2-08.5](08-delivery-and-presentation.md), which now carries its content (follow `docs/setup.md` from a clone on someone else's machine, record the elapsed time and every stumble, fold the stumbles back into the doc). Nothing was run for it |
 
 ## Acceptance
 
 - `docker version` on the owner's Mac prints a Server section (the engine runs); the output is pasted into the work log entry.
 - Screenshot exists and shows real running containers, with the date visible.
-- If M2-03.5 is done: the second person reached `make run` without help and the stumbles are folded back into the doc.
+- M2-03.5 is `cut` (2026-10-10): the check that a second person reaches `make run` from `docs/setup.md` is done by M2-08.5, not here.
 
 ## Assumptions to verify
 
@@ -78,4 +79,6 @@ Anyone on the team can set up the repo from `docs/setup.md`; Docker Desktop runs
 | 2026-10-09 | juyuan (owner) | follow | Owner of M2-01, M2-02 and M2-03 is juyuan; all teammates use Apple-Silicon Macs; a teammate's Mac (Brian Fan, GitHub `longtimenos`) is the second Docker host; the GCP server comes after MS2. Current state refreshed (the engine runs now), M2-03.1 done, status `in-progress`. |
 | 2026-10-09 | longtimenos | follow | Ran the M2-03.3 check on the second host: Docker engine up, bucket listing and ADC work, process tests 77 passed / 13 skipped (no local processed run). M2-03.3 done; M2-03.2 still waits for the other teammates. |
 | 2026-10-10 | juyuan (owner) | modify | M2-03.2 is closed with two rows: the owner's and `longtimenos`'. The task no longer waits for the other teammates; each of them adds a row in the PR where they first set up their machine (`docs/setup.md` section 6). |
+| 2026-10-10 | juyuan (owner) | follow | Screenshot of the running sample stack filed as `docs/evidence/ms2/instances.png`; M2-03.4 `done`. The plan stays `in-progress` until the optional M2-03.5 is done or cut; no index or roadmap row changes. |
+| 2026-10-10 | juyuan (owner) | modify | M2-03.5 (optional third-person run of `docs/setup.md`) is `cut`: it duplicates M2-08.5, which now says it also covers it. All tasks are `done` or `cut`, so the plan is `done`; the milestone index and the roadmap row copy that status. |
 | | | | |

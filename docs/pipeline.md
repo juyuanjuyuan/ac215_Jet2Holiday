@@ -2,7 +2,7 @@
 
 The containers of the Claim Ledger pipeline, how to run them, and the data each one uses. The data-version table is M2-02.6 (course item C2.4);
 the inventory, the DAG and the run instructions are M2-01.1/.8 (course items C2.2, C2.3). **What was built and run (as of 2026-10-10, owner's Mac, Docker Desktop):**
-the sample stack (`make run`: resolve, api, frontend, plus the `versions` helper) was built and run; the `ingest` and `process` images were built and started with `--help` only; none of the data-processing paths inside them has been run in a container. Details, sizes and gaps: "Build state" and "Known gaps" below.
+the sample stack (`make run`: resolve, api, frontend, plus the `versions` helper) was built and run; `make run-full` was run on 2026-10-10 (ingest-edgar and ingest-market with `--dry-run`, then `process --stage all` under the run id `proc_compose_dev`; its tables equal `proc_20261002_r2`: `docs/evidence/ms2/run_full_check.md`). The sample stack was also run from a fresh local clone after a no-cache rebuild of all six images (commit `53b15eb`, 13:15 EDT) and as an emulated `linux/amd64` compose stack: `docs/evidence/ms2/run.log`, `docs/evidence/ms2/build_log.md`. Details, sizes and gaps: "Build state" and "Known gaps" below.
 
 Definitions of every version and how to check it: `docs/data-versioning.md`. The values come from `data_versions.yaml` (as of 2026-10-09).
 
@@ -78,34 +78,70 @@ make down         # stop;   make clean = stop and delete out/ and .data_versions
 ```
 
 `make run` reads the committed `data/sample/processed/` (built 2026-10-10 by `scripts/make_sample.py` from `proc_20261002_r2`: the first five companies by rank, 7.5 MB; `data/sample/SAMPLE.json` has the row counts and hashes). Without it `resolve` exits 2 and the stack stops there.
-`make run-full` (owner's Mac only): `export SEC_USER_AGENT="ClaimLedger AC215 <contact>"`, gcloud ADC mounted read-only, the 7.8 GB raw cache present; Docker Desktop's VM has 8 GB by default, the memory use of `process` in a container is not measured.
+`make run-full` (owner's Mac only): `export SEC_USER_AGENT="ClaimLedger AC215 <contact>"`, gcloud ADC mounted read-only, the 7.8 GB raw cache present. Docker Desktop's VM has 8 GB by default; `process` finished in it (no exit 137) on 2026-10-10 in about 2 min 20 s, the peak memory was not measured. Results of the first full run: "Full profile" below.
+
+## Troubleshooting
+
+Each entry says whether the cause was verified or inferred. Docker host problems (engine does not start, Rosetta, 403 from gcloud, exit 137) are in [`docs/setup.md`](setup.md) section 9.
+
+| Symptom | Cause and fix | Evidence |
+|---|---|---|
+| `make run` ends with exit 1; `docker compose ps` shows `frontend` **unhealthy** while `api` is healthy | The first compose health check used `http://localhost:3000/`. Fixed by using `127.0.0.1` (`docker-compose.yml`). **Verified:** the fix; **inferred:** the cause (busybox `wget` in the alpine image tries `::1` first and nginx here listens on IPv4 only); the first failing log was not captured. If it happens again: `docker compose logs frontend`, then `docker compose exec frontend wget -O- http://127.0.0.1:3000/` | 2026-10-10, work log `docs/worklog/juyuan/1010.md` |
+| `make run` stops at `resolve`, exit 2, "no parquet tables" | `data/sample/processed/` is missing from the checkout. It is committed (7.5 MB, `data/sample/SAMPLE.json`); pull the branch. Only the owner rebuilds it (`scripts/make_sample.py` needs the local r2) | `docs/setup.md` section 9 |
+| A second checkout or clone cannot start its stack | Every checkout uses the compose project name `claimledger` and ports 9000 and 3000. Run `make down` (or `make clean`) in the checkout that is running first. **Verified** as a procedure on 2026-10-10 (a fresh clone was run after `make down` in the working copy); the port-conflict error text itself was not observed | `docs/evidence/ms2/run.log` |
+| `docker run` or a compose `command:` override fails with `can't open file '/app/python'` | `deploy/entrypoint.sh` already supplies `python`; start the override with the script or `-m module`, not with `python`. **Verified** on 2026-10-10 | work log entry "M2-01.6 / M2-03.2" |
+| `ModuleNotFoundError` for `src.ingest.ingest_edgar` when running `python -m src.ingest.ingest_market` | `ingest_market.py` imports its sibling module and only works as a script: `python src/ingest/ingest_market.py ...` (what compose does) | plan M2-01 Audit log, item 4 |
+| Containers named `claimledger-<service>-run-<hash>` stay in state `Created` | `docker compose run` was killed before it started the container (for example by piping its output into `head -1`). Remove them by name with `docker rm <name>` (list them with `docker compose ps -a`), not with a blanket `docker rm $(docker ps -aq)`. **Verified** once on 2026-10-10 | work log entry "M2-01.6 / M2-03.2" |
+| `make run-full` prints `run-full: set SEC_USER_AGENT` and exits 2 | The Makefile refuses to start without the SEC fair-access user agent, which must be exported in the same terminal: `export SEC_USER_AGENT="ClaimLedger AC215 <contact>"`. **Verified:** the owner hit it on 2026-10-10 (`make: *** [run-full] Error 2`) in a shell where the variable was not set. Nothing after that guard has run yet; the user agent holds a contact address, so do not commit logs of a `run-full` without redacting it | `Makefile`, owner's terminal |
+| `make run-full` stops in `ingest-edgar` with `OSError: Project was not passed and could not be determined from the environment` (traceback ends in `storage.Client()`, `ingest_edgar.py` line 95) | `src/ingest/ingest_edgar.py` calls `storage.Client()` without a project and relies on `gcloud config` to find one; the image has no gcloud (`src/process/gcs.py` passes its project explicitly and is not affected). Fix: `GOOGLE_CLOUD_PROJECT` is now set for `ingest-edgar` and `ingest-market` in `docker-compose.yml` (default `ac215-508218`, the project of `src/process/gcs.py`; `ingest_market.py` reuses `RawStore`). **Verified** on 2026-10-10: the error reproduced with `docker run` on the image and the same read-only ADC mount without the variable, and `storage.Client()` succeeds with it. **Verified** by the rerun: `ingest-edgar`, `ingest-market` and `process` then ran to the end (`docs/evidence/ms2/run_full.log`) | owner's terminal 14:50 EDT, 2026-10-10 |
+| After changing code, `make run` still shows the old behaviour | `make run` uses `up --build`, so changed sources rebuild their layers. For a from-scratch rebuild: `docker compose --profile full --profile tools build --no-cache`. **Verified** on 2026-10-10 (21 s for the six images, warm base images) | `docs/evidence/ms2/run.log` step 1 |
+| Compose prints `pull access denied for claimledger-versions` with the amd64 override | Harmless: `docker compose run` tries a registry pull of the `:dev-amd64` tag before it builds locally. Only seen with the local, uncommitted override of the amd64 check | `docs/evidence/ms2/run.log` step 3 |
 
 ## Build state
 
 Tags are `claimledger-<name>:dev`. Native = `linux/arm64` (Docker Desktop on the owner's Mac). Sizes are `docker images` on that Mac: disk usage / content size; compare content size only (an image that was never run is not unpacked, so its two columns are equal).
 
-| Image | Built (native) | Run | Size, native | `linux/amd64` (built 2026-10-10 11:21-11:23 EDT) |
-|---|---|---|---|---|
-| `claimledger-versions` | 2026-10-10 01:19 EDT | by `make versions` (helper) | 219 MB / 47.6 MB | not built (helper, not deployed) |
-| `claimledger-resolve` | 2026-10-10 01:19 EDT | in the sample stack, exit 0 | 690 MB / 170 MB | built, not run (content 176 MB) |
-| `claimledger-api` | 2026-10-10 01:26 EDT | in the sample stack, healthy | 305 MB / 72.4 MB | built; run on a spare port, `/health` returned `ok` (content 73.3 MB) |
-| `claimledger-frontend` | 2026-10-10 01:19 EDT | in the sample stack, healthy | 76 MB / 21.8 MB | built, not run (content 21 MB) |
-| `claimledger-ingest` | 2026-10-10 11:20 EDT, commit `30ab4c4` | `--help` only, direct and through compose (`PROFILE=full`) with its `DATA_VERSION` line; exit 0 | 422 MB / 96.6 MB | built; `--help` run (content 94 MB) |
-| `claimledger-process` | 2026-10-10 11:20 EDT, commit `30ab4c4` | `--help` only, same two ways; exit 0 | 1.04 GB / 241 MB | built; `--help` run; `pandas 3.0.6` and `pyarrow 25.0.1` import on `x86_64` (content 250 MB) |
+State after the **no-cache rebuild of 2026-10-10 13:15 EDT at commit `53b15ebb1f9791b6cb1d58870db24c80fda97d1a`** (a fresh local clone of `main`, 0 uncommitted files, `docker compose --profile full --profile tools build --no-cache ...`, exit 0 in 21 s; only the two digest-pinned base-image steps were cached). Raw output: `docs/evidence/ms2/run.log` steps 1-2; image ids and creation times: `docs/evidence/ms2/build_log.md`.
 
-Commit `30ab4c4` is `main` at `545a1ac` plus the work log entry, so no source file differs from `545a1ac`. The other four images were built from the branch of PR #17 before it merged; their commit was not recorded at build time (a later `make run` rebuilds them at a commit you can record).
-The amd64 builds used `docker buildx build --platform linux/amd64 --load -f src/<stage>/Dockerfile -t claimledger-<name>:dev-amd64 .` under emulation on Apple Silicon; the temporary tags were deleted after the check. **Not run:** the amd64 images as a compose stack, any amd64 image on a real amd64 host, `make run-full`, `ingest` against sec.gov, `process` on the 7.7 GB raw cache (its memory use in Docker Desktop's 8 GB VM is still unmeasured).
+| Image | Run | Size, native | `linux/amd64`, emulated on the same Mac (13:16 EDT) |
+|---|---|---|---|
+| `claimledger-versions` | by `make versions` (helper), exit 0 | 219 MB / 47.6 MB | built and run (content 47.4 MB) |
+| `claimledger-resolve` | in the sample stack, exit 0 (5 tables, 150,705 rows read) | 690 MB / 170 MB | run in the amd64 sample stack, exit 0 (content 176 MB) |
+| `claimledger-api` | in the sample stack, healthy, `/health` 200 | 305 MB / 72.4 MB | run in the amd64 sample stack, healthy, `/health` 200 (content 73.3 MB) |
+| `claimledger-frontend` | in the sample stack, healthy, `/` and `/api/health` 200 | 76 MB / 21.8 MB | run in the amd64 sample stack, healthy, `/api/health` 200 through nginx (content 21.0 MB) |
+| `claimledger-ingest` | `make run-full` 2026-10-10 (finished 15:03 EDT): `ingest-edgar --dry-run` and `ingest-market kenfrench --dry-run`, 0 failures; earlier `--help` only | 422 MB / 96.6 MB | built and `--help` run at 11:21-11:23 EDT (content 94 MB); not part of the 13:16 stack |
+| `claimledger-process` | `make run-full` 2026-10-10 (finished 15:03:14 EDT): `process --stage all`, run id `proc_compose_dev`, `gates_failed: []`; earlier `--help` only | 1.04 GB / 241 MB | built and `--help` run at 11:21-11:23 EDT; `pandas 3.0.6` and `pyarrow 25.0.1` import on `x86_64` (content 250 MB) |
+
+The 13:14-13:17 EDT runs: `make run` exit 0 in 14 s on the freshly built native images (`resolve` Exited (0), `api` and `frontend` healthy, `localhost:9000/health` 200, `localhost:3000/api/health` 200 through nginx) and exit 0 in 24 s for the amd64 sample stack (`uname -m` = `x86_64` in both long-running containers). All in `docs/evidence/ms2/run.log`.
+Earlier builds of the same images today (01:19-01:26 EDT for resolve, api, frontend and versions; 11:20 EDT for ingest and process at `30ab4c4`, which is `main` at `545a1ac` plus a log entry) are superseded by the rebuild above and are not repeated here; the commit of the first four was not recorded at the time.
+The first amd64 builds of 11:21-11:23 EDT used `docker buildx build --platform linux/amd64 --load -f src/<stage>/Dockerfile -t claimledger-<name>:dev-amd64 .`; the 13:16 stack used a local, uncommitted compose override (`platform: linux/amd64`, `:dev-amd64` tags). All temporary `:dev-amd64` tags were deleted afterwards.
+**Not run:** any amd64 image on a real amd64 host, `make run-full` on amd64, a build on the second host. Measured nothing: the peak memory of `process`.
+
+## Full profile (`make run-full`, first completed run: 2026-10-10)
+
+Raw output: `docs/evidence/ms2/run_full.log` (two attempts); checks and the manifest comparison: `docs/evidence/ms2/run_full_check.md`. On the owner's Mac, from the working tree of branch `juyuan/mlops-m2-01-evidence` (main `53b15eb` plus the uncommitted `GOOGLE_CLOUD_PROJECT` change), with the gcloud ADC mounted read-only and the local 7.7 GB raw cache.
+
+| Service | Result |
+|---|---|
+| `ingest-edgar --dry-run` | 50 companies, 0 failures, `skipped_existing` 3242, `would_create` 130 (nothing written) |
+| `ingest-market kenfrench --dry-run` | 6 files `unchanged`, 0 failures |
+| `process --stage all --run-id proc_compose_dev` | `clean` 30 s, `text` 79 s, `xbrl` 17 s, `qc` 11 s; 4059 filings, 1,673,158 sentences, 5739 `fin_periods`; `gates_failed: []` (33 gates) |
+
+The five processed tables equal those of the native run `proc_20261002_r2` (four by `DataFrame.equals`, `sentences` column by column, `metric_candidates` after JSON serialisation: 0 differing rows). Nothing was written to the bucket. Output directory: `ingest_outputs/processed_local/proc_compose_dev/` (873 MB, local only).
 
 History of the sample stack (2026-10-10): the first `make run` built `resolve`, `api`, `frontend` and `versions`; `resolve` ran and exited 0, `api` reported **healthy**, `frontend` was **unhealthy** and that `make run` ended with exit 1. After the health check was changed from `localhost` to `127.0.0.1` the second `make run` finished: `resolve` Exited (0), `api` Healthy, `frontend` Healthy. The cause was inferred from the fix; the first frontend log was not captured.
-The trimmed run log of the finished stack (`docs/evidence/ms2/run.log`, M2-01.7) is still to be captured.
 
 The `ingest` and `process` builds were deferred on 2026-10-10 and brought back the same day: an image needs none of the industry or stock data (`git grep` finds no `crsp` or `kenfrench` in `src/process`; compose's `ingest-market` runs `kenfrench --dry-run` only, and the CRSP subcommands that wait for WRDS are not in compose), so the deferral reason did not apply to building or to a `--help` run (plan M2-01, Audit log).
 
 ## Known gaps (as of 2026-10-10)
 
-- **Nothing inside the `ingest` and `process` containers has run.** Both images are built and start (`--help`, native and amd64), but `make run-full` has not been run: no ingest dry run against sec.gov, no `process` run on the 7.7 GB raw cache, no QC read of `pilot/`, and the memory use of `process` in Docker Desktop's 8 GB VM is not measured. A `--help` run proves the interpreter, the locked dependencies and the entrypoint wrapper work; it does not prove the stage code runs in the container (paths, mounts, credentials).
-- **amd64 is tested only by emulation.** All five Dockerfiles built for `linux/amd64` on 2026-10-10; `ingest`, `process` (`--help`) and `api` (`/health`) were run under emulation, `resolve` and `frontend` were built and not run, the `versions` helper was not built, and no amd64 image ran as a compose stack or on a real amd64 host (assumption 4 of plan M2-01).
+- **`make run-full` ran once (2026-10-10), with limits.** Both ingest services ran with `--dry-run` only (nothing written to the bucket), `process` ran the stages `clean`, `text`, `xbrl`, `qc` (no `upload`). Not measured: the peak memory of `process` (it fit in the 8 GB VM). Not run: `make run-full` on amd64, on the second host, on a clean machine. The first attempt failed on a missing GCP project (see Troubleshooting).
+- **Open question from the dry run: `ingest-edgar` reports `would_create: 130`**, objects the fetcher would add to `raw/`. Not investigated (the dry-run report was written inside the container and is gone, because `ingest-edgar` has no output mount). `raw/` is write-once; the raw-layer owner decides what, if anything, to do. Details: `docs/evidence/ms2/run_full_check.md`.
+- **A container run cannot record its git commit**: the `process` manifest of `proc_compose_dev` has empty `git_branch` and `git_commit` (the image has no `.git`); only `src_process_tree_sha256` identifies the code. Decision for `process`'s owner: pass the commit in as a build argument or an environment variable if run manifests must name a commit.
+- **The `DATA_VERSION` line of `process` names `processed:proc_20261002_r2` under `writes=`**, but a compose run writes a new run id (`proc_compose_dev`). `data_versions.yaml` is M2-02's file (`longtimenos`).
+- **amd64 is tested only by emulation.** All five Dockerfiles built for `linux/amd64` on 2026-10-10. The sample stack (`versions`, `resolve`, `api`, `frontend`) ran as an emulated amd64 compose stack at 13:16 EDT; `ingest` and `process` as amd64 were run with `--help` only (11:21-11:23 EDT). No amd64 image has run on a real amd64 host (assumption 4 of plan M2-01).
 - **resolve, api and frontend are skeletons**; `extract` is not on `main`; `predict` has no container. The sample trace stops at the later reported figure (`docs/evidence/ms2/sample_trace.md`).
 - **The sample does not exercise the t0-override path** and holds rows up to t0 2026-07-31 (use the 2025-01-01 split before scoring or training on it).
-- **No clean-clone cold run** yet (M2-08.5); the green `make run` was on the owner's Mac, which has uv and gcloud installed.
+- **No clean-machine cold run** yet (M2-08.5). `docs/evidence/ms2/run.log` is a fresh local clone with a no-cache image rebuild, but on the owner's Mac, which has uv and gcloud installed and already held the base images (so the base-image pull was not exercised).
+- **No build on a second host** (`longtimenos`' Mac, plan M2-01.6).
 

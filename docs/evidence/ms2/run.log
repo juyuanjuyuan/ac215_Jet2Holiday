@@ -1,0 +1,424 @@
+# run.log - M2-01.7 (C2.2 / C2.3 evidence), captured by an agent session for the owner
+#
+# What this is: `make run` from a FRESH LOCAL CLONE of main (git clone of the owner's working copy into a scratch directory, nothing uncommitted),
+# preceded by a no-cache rebuild of the six project images (steps 1 and 2). Step 3 is the same sample stack as linux/amd64 under emulation. All parts are below, in the order they ran. Times are EDT.
+# What this is NOT: a clean machine. It ran on the owner's Mac (Apple Silicon, Docker Desktop), which also has uv and gcloud installed, and the base images
+# (python:3.13-slim, nginx:1.27-alpine) were already in the local image store, so the base-image pull was not exercised. The clean-machine cold run by someone
+# else is M2-08.5 and has not happened. `make run-full` was not run (see docs/pipeline.md, Known gaps).
+# Trimmed: the BuildKit-internal steps (load build definition, load metadata, exporting, naming, provenance) and their progress lines were removed; the Dockerfile step titles,
+# their CACHED/DONE markers and the uv "Downloaded/Prepared/Installed" lines are kept (the untrimmed
+# raw logs were 394 and 288 lines); everything else, including every line of `make run`, `docker compose ps`, the HTTP responses and `make logs`, is as printed.
+# In step 2 the CACHED markers are the layers that step 1 had just built, not layers from an earlier day.
+# The working copy's own stack (same compose project name, same ports) was stopped with `make down` before this run and restarted afterwards.
+# ------------------------------------------------------------------------------------------------------------------------------------------------
+### date
+Sat Oct 10 13:15:09 EDT 2026
+### commit
+53b15ebb1f9791b6cb1d58870db24c80fda97d1a
+uncommitted files: 0
+### host
+Darwin arm64
+docker server 29.7.2 linux/arm64
+5.5.1
+GNU Make 3.81
+### step 1: docker compose --profile full --profile tools build --no-cache versions resolve api frontend ingest-edgar process
+--progress is a global compose flag, better use `docker compose --progress xx build ...
+ Image claimledger-frontend:dev Building 
+ Image claimledger-ingest:dev Building 
+ Image claimledger-process:dev Building 
+ Image claimledger-versions:dev Building 
+ Image claimledger-resolve:dev Building 
+ Image claimledger-api:dev Building 
+#13 [frontend 1/4] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#13 CACHED
+#14 [api 1/3] FROM docker.io/library/python:3.13-slim@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f
+#14 CACHED
+#17 [frontend 2/4] COPY src/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+#17 DONE 0.0s
+#18 [frontend 3/4] COPY src/frontend/index.html /usr/share/nginx/html/index.html
+#18 DONE 0.0s
+#19 [frontend 4/4] COPY --chmod=755 src/frontend/05-data-version.sh /docker-entrypoint.d/05-data-version.sh
+#19 DONE 0.0s
+#22 [process 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#23 [versions 2/3] RUN pip install --no-cache-dir pyyaml==6.0.2
+#23 DONE 1.4s
+#24 [versions 3/3] WORKDIR /repo
+#24 DONE 0.0s
+#26 [api 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#22 [process 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#22 DONE 2.1s
+#28 [ingest-edgar 3/7] WORKDIR /app
+#28 DONE 0.0s
+#29 [resolve 4/7] COPY src/resolve/pyproject.toml src/resolve/uv.lock src/resolve/
+#29 DONE 0.0s
+#30 [process 4/8] COPY src/process/pyproject.toml src/process/uv.lock src/process/
+#30 DONE 0.0s
+#31 [ingest-edgar 4/8] COPY src/ingest/pyproject.toml src/ingest/uv.lock src/ingest/
+#31 DONE 0.0s
+#26 [api 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#26 DONE 2.4s
+#32 [api 3/7] WORKDIR /app
+#32 DONE 0.0s
+#33 [api 4/7] COPY src/api/pyproject.toml src/api/uv.lock src/api/
+#33 DONE 0.0s
+#34 [ingest-edgar 5/8] RUN uv sync --project src/ingest --frozen --no-dev
+#35 [api 5/7] RUN uv sync --project src/api --frozen --no-dev
+#35 1.253  Downloaded pydantic-core
+#35 1.253 Prepared 14 packages in 1.08s
+#35 1.313 Installed 14 packages in 60ms
+#35 DONE 1.4s
+#36 [api 6/7] COPY src/api src/api
+#36 DONE 0.0s
+#37 [api 7/7] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#37 DONE 0.0s
+#34 [ingest-edgar 5/8] RUN uv sync --project src/ingest --frozen --no-dev
+#34 2.023  Downloaded cryptography
+#34 2.257  Downloaded psycopg-binary
+#34 2.257 Prepared 24 packages in 2.06s
+#34 2.360 Installed 24 packages in 103ms
+#34 DONE 2.5s
+#39 [ingest-edgar 6/8] COPY src/ingest src/ingest
+#39 DONE 0.0s
+#40 [ingest-edgar 7/8] COPY data/universe data/universe
+#40 DONE 0.0s
+#41 [ingest-edgar 8/8] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#41 DONE 0.0s
+#42 [resolve 5/7] RUN uv sync --project src/resolve --frozen --no-dev
+#42 2.699  Downloaded pyarrow
+#42 2.700 Prepared 1 package in 2.49s
+#42 2.932 Installed 1 package in 232ms
+#42 DONE 3.1s
+#43 [resolve 6/7] COPY src/resolve src/resolve
+#43 DONE 0.0s
+#44 [resolve 7/7] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#44 DONE 0.0s
+#49 [process 5/8] RUN uv sync --project src/process --frozen --no-dev
+#49 3.113  Downloaded cryptography
+#49 3.177  Downloaded lxml
+#49 3.813  Downloaded pandas
+#49 4.249  Downloaded numpy
+#49 5.475  Downloaded pyarrow
+#49 5.475 Prepared 29 packages in 5.27s
+#49 5.952 Installed 29 packages in 477ms
+#49 DONE 6.4s
+#50 [process 6/8] COPY src/process src/process
+#50 DONE 0.1s
+#51 [process 7/8] COPY data/universe data/universe
+#51 DONE 0.0s
+#52 [process 8/8] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#52 DONE 0.0s
+ Image claimledger-resolve:dev Built 
+ Image claimledger-api:dev Built 
+ Image claimledger-frontend:dev Built 
+ Image claimledger-ingest:dev Built 
+ Image claimledger-process:dev Built 
+ Image claimledger-versions:dev Built 
+build exit: 0  elapsed: 21 s
+
+### date
+Sat Oct 10 13:15:41 EDT 2026
+### commit
+53b15ebb1f9791b6cb1d58870db24c80fda97d1a
+### step 2: make run
+docker compose build versions
+ Image claimledger-versions:dev Building 
+#4 [1/3] FROM docker.io/library/python:3.13-slim@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f
+#4 DONE 0.0s
+#5 [2/3] RUN pip install --no-cache-dir pyyaml==6.0.2
+#5 CACHED
+#6 [3/3] WORKDIR /repo
+#6 CACHED
+ Image claimledger-versions:dev Built 
+docker compose run --rm versions
+ Network claimledger_default Creating 
+ Network claimledger_default Creating 
+ Network claimledger_default Created 
+ Network claimledger_default Created 
+ Container claimledger-versions-run-5855341f5fd7 Creating 
+ Container claimledger-versions-run-5855341f5fd7 Created 
+mkdir -p out
+docker compose up --build --detach --wait
+ Image claimledger-api:dev Building 
+ Image claimledger-frontend:dev Building 
+ Image claimledger-resolve:dev Building 
+#4 DONE 0.0s
+#5 DONE 0.1s
+#6 DONE 0.0s
+#8 [api 1/7] FROM docker.io/library/python:3.13-slim@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f
+#8 DONE 0.0s
+#9 [resolve 5/7] RUN uv sync --project src/resolve --frozen --no-dev
+#9 CACHED
+#10 [resolve 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#10 CACHED
+#11 [resolve 3/7] WORKDIR /app
+#11 CACHED
+#12 [resolve 6/7] COPY src/resolve src/resolve
+#12 CACHED
+#13 [resolve 4/7] COPY src/resolve/pyproject.toml src/resolve/uv.lock src/resolve/
+#13 CACHED
+#14 [api 5/7] RUN uv sync --project src/api --frozen --no-dev
+#14 CACHED
+#15 [api 6/7] COPY src/api src/api
+#15 CACHED
+#16 [api 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#16 CACHED
+#17 [api 3/7] WORKDIR /app
+#17 CACHED
+#18 [api 4/7] COPY src/api/pyproject.toml src/api/uv.lock src/api/
+#18 CACHED
+#19 [api 7/7] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#19 CACHED
+#20 [resolve 7/7] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#20 CACHED
+#23 [frontend 1/4] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#23 DONE 0.0s
+#25 [frontend 3/4] COPY src/frontend/index.html /usr/share/nginx/html/index.html
+#25 CACHED
+#26 [frontend 2/4] COPY src/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+#26 CACHED
+#27 [frontend 4/4] COPY --chmod=755 src/frontend/05-data-version.sh /docker-entrypoint.d/05-data-version.sh
+#27 CACHED
+ Image claimledger-api:dev Built 
+ Image claimledger-frontend:dev Built 
+ Image claimledger-resolve:dev Built 
+ Container claimledger-resolve-1 Creating 
+ Container claimledger-resolve-1 Created 
+ Container claimledger-api-1 Creating 
+ Container claimledger-api-1 Created 
+ Container claimledger-frontend-1 Creating 
+ Container claimledger-frontend-1 Created 
+ Container claimledger-resolve-1 Starting 
+ Container claimledger-resolve-1 Started 
+ Container claimledger-resolve-1 Waiting 
+ Container claimledger-resolve-1 Exited 
+ Container claimledger-api-1 Starting 
+ Container claimledger-api-1 Started 
+ Container claimledger-api-1 Waiting 
+ Container claimledger-api-1 Healthy 
+ Container claimledger-frontend-1 Starting 
+ Container claimledger-frontend-1 Started 
+ Container claimledger-api-1 Waiting 
+ Container claimledger-frontend-1 Waiting 
+ Container claimledger-resolve-1 Waiting 
+ Container claimledger-api-1 Healthy 
+ Container claimledger-resolve-1 Exited 
+ Container claimledger-frontend-1 Healthy 
+docker compose ps
+NAME                     IMAGE                      COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+claimledger-api-1        claimledger-api:dev        "deploy/entrypoint.s…"   api        12 seconds ago   Up 11 seconds (healthy)   0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+claimledger-frontend-1   claimledger-frontend:dev   "/docker-entrypoint.…"   frontend   12 seconds ago   Up 5 seconds (healthy)    0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+api:      http://localhost:9000/health
+frontend: http://localhost:3000/
+make run exit: 0  elapsed: 14 s
+### docker compose ps -a
+NAME                     IMAGE                      COMMAND                  SERVICE    CREATED          STATUS                      PORTS
+claimledger-api-1        claimledger-api:dev        "deploy/entrypoint.s…"   api        12 seconds ago   Up 11 seconds (healthy)     0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+claimledger-frontend-1   claimledger-frontend:dev   "/docker-entrypoint.…"   frontend   12 seconds ago   Up 5 seconds (healthy)      0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+claimledger-resolve-1    claimledger-resolve:dev    "deploy/entrypoint.s…"   resolve    12 seconds ago   Exited (0) 11 seconds ago   
+### curl localhost:9000/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:planned writes=- file_updated=2026-10-10"}
+HTTP 200
+### curl localhost:9000/version
+{"code_commit":"53b15ebb1f9791b6cb1d58870db24c80fda97d1a","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:planned writes=- file_updated=2026-10-10","stages":{"resolve":{"implemented":false,"note":"skeleton (M2-01): no verdict is computed; the resolver is M2-06"}},"note":"skeleton (M2-01): no verdicts or predictions are served yet; endpoints arrive with M2-07.2"}
+HTTP 200
+### curl localhost:3000/ (title and status line only)
+<title>Claim Ledger (skeleton)</title>
+HTTP 200
+### curl localhost:3000/api/health (frontend -> nginx -> api)
+{"status":"ok","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:planned writes=- file_updated=2026-10-10"}
+HTTP 200
+### out/resolve/stage_status.json
+{
+  "implemented": false,
+  "note": "skeleton (M2-01): no verdict is computed; the resolver is M2-06",
+  "stage": "resolve",
+  "tables": {
+    "dim_company.parquet": 5,
+    "filing_context.parquet": 432,
+    "filings.parquet": 432,
+    "fin_periods.parquet": 582,
+    "sentences.parquet": 149254
+  }
+}
+### make logs
+docker compose logs --no-color
+resolve-1  | DATA_VERSION container=resolve profile=sample reads=sample:sample-5co-r2@fa88066a500d,extractions:ext_20261009_r2(local-only) writes=verdicts:planned file_updated=2026-10-10
+resolve-1  | resolve (skeleton): read 5 table(s), 150705 rows; wrote /out/resolve/stage_status.json
+api-1      | DATA_VERSION container=api profile=sample reads=verdicts:planned writes=- file_updated=2026-10-10
+api-1      | INFO:     Started server process [10]
+api-1      | INFO:     Waiting for application startup.
+api-1      | INFO:     Application startup complete.
+api-1      | INFO:     Uvicorn running on http://0.0.0.0:9000 (Press CTRL+C to quit)
+api-1      | INFO:     127.0.0.1:40772 - "GET /health HTTP/1.1" 200 OK
+api-1      | INFO:     127.0.0.1:38578 - "GET /health HTTP/1.1" 200 OK
+api-1      | INFO:     192.168.65.1:39626 - "GET /health HTTP/1.1" 200 OK
+api-1      | INFO:     192.168.65.1:54205 - "GET /version HTTP/1.1" 200 OK
+api-1      | INFO:     172.18.0.3:51078 - "GET /health HTTP/1.0" 200 OK
+frontend-1  | /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration
+frontend-1  | /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/
+frontend-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/05-data-version.sh
+frontend-1  | DATA_VERSION container=frontend profile=sample reads=- writes=- file_updated=2026-10-10
+frontend-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh
+frontend-1  | 10-listen-on-ipv6-by-default.sh: info: Getting the checksum of /etc/nginx/conf.d/default.conf
+frontend-1  | 10-listen-on-ipv6-by-default.sh: info: /etc/nginx/conf.d/default.conf differs from the packaged version
+frontend-1  | /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh
+frontend-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh
+frontend-1  | /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh
+frontend-1  | /docker-entrypoint.sh: Configuration complete; ready for start up
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: using the "epoll" event method
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: nginx/1.27.5
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) 
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: OS: Linux 7.0.12-linuxkit
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 1048576:1048576
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker processes
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 31
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 32
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 33
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 34
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 35
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 36
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 37
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 38
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 39
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 40
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 41
+frontend-1  | 2026/10/10 17:15:49 [notice] 1#1: start worker process 42
+frontend-1  | 127.0.0.1 - - [10/Oct/2026:17:15:54 +0000] "GET / HTTP/1.1" 200 1770 "-" "Wget" "-"
+frontend-1  | 192.168.65.1 - - [10/Oct/2026:17:15:55 +0000] "GET / HTTP/1.1" 200 1770 "-" "curl/8.7.1" "-"
+frontend-1  | 192.168.65.1 - - [10/Oct/2026:17:15:55 +0000] "GET /api/health HTTP/1.1" 200 130 "-" "curl/8.7.1" "-"
+
+### date
+Sat Oct 10 13:16:50 EDT 2026
+### commit
+53b15ebb1f9791b6cb1d58870db24c80fda97d1a
+### step 3: amd64 stack: make run COMPOSE="docker compose -f docker-compose.yml -f amd64.override.yml" (platform linux/amd64 for versions, resolve, api, frontend; tags :dev-amd64)
+docker compose -f docker-compose.yml -f amd64.override.yml build versions
+ Image claimledger-versions:dev-amd64 Building 
+#4 [1/3] FROM docker.io/library/python:3.13-slim@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f
+#4 DONE 0.0s
+#5 [2/3] RUN pip install --no-cache-dir pyyaml==6.0.2
+#5 CACHED
+#6 [3/3] WORKDIR /repo
+#6 CACHED
+ Image claimledger-versions:dev-amd64 Built 
+docker compose -f docker-compose.yml -f amd64.override.yml run --rm versions
+ Network claimledger_default Creating 
+ Network claimledger_default Creating 
+ Network claimledger_default Created 
+ Network claimledger_default Created 
+ Image claimledger-versions:dev-amd64 Pulling 
+ Image claimledger-versions:dev-amd64 pull access denied for claimledger-versions, repository does not exist or may require 'docker login' 
+ Image claimledger-versions:dev-amd64 Building 
+#4 [1/3] FROM docker.io/library/python:3.13-slim@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f
+#4 CACHED
+#5 [2/3] RUN pip install --no-cache-dir pyyaml==6.0.2
+#5 DONE 1.7s
+#6 [3/3] WORKDIR /repo
+#6 DONE 0.0s
+ Image claimledger-versions:dev-amd64 Built 
+ Container claimledger-versions-run-58543d62c2ac Creating 
+ Container claimledger-versions-run-58543d62c2ac Created 
+mkdir -p out
+docker compose -f docker-compose.yml -f amd64.override.yml up --build --detach --wait
+ Image claimledger-api:dev-amd64 Building 
+ Image claimledger-frontend:dev-amd64 Building 
+ Image claimledger-resolve:dev-amd64 Building 
+#4 DONE 0.0s
+#5 DONE 0.2s
+#6 DONE 0.0s
+#8 [resolve 1/7] FROM docker.io/library/python:3.13-slim@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f
+#8 CACHED
+#9 [resolve 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#9 CACHED
+#10 [resolve 3/7] WORKDIR /app
+#10 CACHED
+#11 [resolve 4/7] COPY src/resolve/pyproject.toml src/resolve/uv.lock src/resolve/
+#11 CACHED
+#12 [resolve 5/7] RUN uv sync --project src/resolve --frozen --no-dev
+#12 CACHED
+#13 [resolve 6/7] COPY src/resolve src/resolve
+#13 DONE 0.0s
+#14 [resolve 7/7] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#14 DONE 0.0s
+#17 [frontend 1/4] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#17 DONE 0.0s
+#18 [frontend 3/4] COPY src/frontend/index.html /usr/share/nginx/html/index.html
+#18 CACHED
+#19 [frontend 2/4] COPY src/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+#19 CACHED
+#20 [frontend 4/4] COPY --chmod=755 src/frontend/05-data-version.sh /docker-entrypoint.d/05-data-version.sh
+#20 CACHED
+#25 [api 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#25 DONE 2.5s
+#26 [api 3/7] WORKDIR /app
+#26 DONE 0.0s
+#27 [api 4/7] COPY src/api/pyproject.toml src/api/uv.lock src/api/
+#27 DONE 0.0s
+#28 [api 5/7] RUN uv sync --project src/api --frozen --no-dev
+#28 0.741  Downloaded pydantic-core
+#28 0.742 Prepared 14 packages in 299ms
+#28 0.833 Installed 14 packages in 90ms
+#28 DONE 0.9s
+#29 [api 6/7] COPY src/api src/api
+#29 DONE 0.0s
+#30 [api 7/7] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#30 DONE 0.0s
+ Image claimledger-resolve:dev-amd64 Built 
+ Image claimledger-api:dev-amd64 Built 
+ Image claimledger-frontend:dev-amd64 Built 
+ Container claimledger-resolve-1 Creating 
+ Container claimledger-resolve-1 Created 
+ Container claimledger-api-1 Creating 
+ Container claimledger-api-1 Created 
+ Container claimledger-frontend-1 Creating 
+ Container claimledger-frontend-1 Created 
+ Container claimledger-resolve-1 Starting 
+ Container claimledger-resolve-1 Started 
+ Container claimledger-resolve-1 Waiting 
+ Container claimledger-resolve-1 Exited 
+ Container claimledger-api-1 Starting 
+ Container claimledger-api-1 Started 
+ Container claimledger-api-1 Waiting 
+ Container claimledger-api-1 Healthy 
+ Container claimledger-frontend-1 Starting 
+ Container claimledger-frontend-1 Started 
+ Container claimledger-resolve-1 Waiting 
+ Container claimledger-api-1 Waiting 
+ Container claimledger-frontend-1 Waiting 
+ Container claimledger-resolve-1 Exited 
+ Container claimledger-api-1 Healthy 
+ Container claimledger-frontend-1 Healthy 
+docker compose -f docker-compose.yml -f amd64.override.yml ps
+NAME                     IMAGE                            COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+claimledger-api-1        claimledger-api:dev-amd64        "deploy/entrypoint.s…"   api        13 seconds ago   Up 11 seconds (healthy)   0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+claimledger-frontend-1   claimledger-frontend:dev-amd64   "/docker-entrypoint.…"   frontend   13 seconds ago   Up 5 seconds (healthy)    0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+api:      http://localhost:9000/health
+frontend: http://localhost:3000/
+make run exit: 0  elapsed: 24 s
+### compose ps -a
+NAME                     IMAGE                            COMMAND                  SERVICE    CREATED          STATUS                      PORTS
+claimledger-api-1        claimledger-api:dev-amd64        "deploy/entrypoint.s…"   api        13 seconds ago   Up 11 seconds (healthy)     0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+claimledger-frontend-1   claimledger-frontend:dev-amd64   "/docker-entrypoint.…"   frontend   13 seconds ago   Up 5 seconds (healthy)      0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+claimledger-resolve-1    claimledger-resolve:dev-amd64    "deploy/entrypoint.s…"   resolve    14 seconds ago   Exited (0) 11 seconds ago   
+### image architecture
+claimledger-versions:dev-amd64 amd64 sha256:381993d09c117fcb4129d1fc1708b9be015847f38a63c2f1b8a1041ee52123e3 47396409
+claimledger-resolve:dev-amd64 amd64 sha256:6d8c23a162d0361005f7cec6c749e0de4e28da1124e6d37b515aebb05ad47ec8 176249350
+claimledger-api:dev-amd64 amd64 sha256:e96d95f936a4a49347282f9fdfccbcbbb93f01b474a032e2af429bf9fe5ef86d 73314324
+claimledger-frontend:dev-amd64 amd64 sha256:171b997df65e60b13b634fd55cff240e635e94be2fa1d3ea27393bdd2e6eeefe 20977471
+### uname -m inside running containers
+api: x86_64
+frontend: x86_64
+### curl localhost:9000/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:planned writes=- file_updated=2026-10-10"}
+HTTP 200
+### curl localhost:3000/api/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:planned writes=- file_updated=2026-10-10"}
+HTTP 200
+### out/resolve/stage_status.json (tables)
+{'dim_company.parquet': 5, 'filing_context.parquet': 432, 'filings.parquet': 432, 'fin_periods.parquet': 582, 'sentences.parquet': 149254}
+
+# ----- notes on step 3 -------------------------------------------------------------------------------------------------------------------------
+# amd64.override.yml is a local, uncommitted file: it only sets `platform: linux/amd64` and the tags `claimledger-<name>:dev-amd64` for versions, resolve, api and
+# frontend, so the native `:dev` images were not replaced. "pull access denied" for claimledger-versions:dev-amd64 is compose trying a registry pull before it falls
+# back to the local build (harmless). This is emulation on an arm64 host (qemu/Rosetta in Docker Desktop), NOT a real amd64 machine; assumption 4 of plan M2-01
+# is therefore only partly closed. ingest and process were not part of this stack (full profile).

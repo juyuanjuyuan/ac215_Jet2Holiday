@@ -34,14 +34,14 @@ data/                small versioned data files only, no code
 
 Filings themselves live in GCS (`claimledger` bucket), not in this repo; see `src/ingest/README.md`.
 
-## Run the pipeline (Milestone 2, written but not run yet)
+## Run the pipeline (Milestone 2)
 
 ```bash
 make run     # needs only Docker and make: resolve (skeleton) -> api :9000 -> frontend :3000
 make down
 ```
 
-As of 2026-10-10 the Dockerfiles, `docker-compose.yml` and the `Makefile` are written and statically checked, **no image has been built and `make run` has not been run**, and the committed sample `data/sample/` (first five companies of `proc_20261002_r2`, 7.5 MB) exists since 2026-10-10.
+As of 2026-10-10 all six images are built (`linux/arm64`, and `linux/amd64` under emulation) and `make run` ran green on the owner's Mac, including from a fresh local clone after a no-cache rebuild (`docs/evidence/ms2/run.log`). It was **not** run on a clean machine (M2-08.5). `make run-full` (owner's Mac, needs credentials, `SEC_USER_AGENT` and the raw cache) ran once: ingest as `--dry-run`, `process` reproduced `proc_20261002_r2` (`docs/evidence/ms2/run_full_check.md`). The api and the frontend are skeletons. The committed sample `data/sample/` is the first five companies of `proc_20261002_r2` (7.5 MB).
 What exists, the build state and the data version each container uses: `docs/pipeline.md`. Setting up a machine: `docs/setup.md`.
 
 ## Working on this repo (people and agents)
