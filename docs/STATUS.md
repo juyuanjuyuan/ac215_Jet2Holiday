@@ -70,6 +70,7 @@ The production rule and published `proc_20261002_r2` remain unchanged. The selec
 
 | Item | State | Why it matters | Record |
 |---|---|---|---|
+| Current outcome prediction plans | [PR #16](https://github.com/juyuanjuyuan/ac215_Jet2Holidy/pull/16), open for review | 32 current plans; descriptive filenames and sequential tasks; structured claim/t0 inputs and XBRL actual labels; D1/D8 remain open | `docs/worklog/juyuanjuyuan/1009.md`, ADR-0005 |
 | Revenue-concept audit changes | merged in PR #3 (`728c856`) | audit found four wrong periods, all CHTR FY2022-25; no production rule selected | `docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2` |
 | Selected reports and scripts in `ingest_outputs/` (58 tracked files) | available on main; owner approved sharing the SEC User-Agent contact in 8 files in this private repository | the six audit inputs are needed to reproduce `src/process` without a local bucket fetch | `docs/worklog/juyuan/1003.md#share-selected-ingest_outputs-files-through-git`, ADR-0001 |
 | Local-only data in `ingest_outputs/` | stays ignored | `raw_cache/` 8 GB and `processed_local/` 2.5 GB (rebuilt by code), `full/` and `pilot/` scratch, 12 MB of bulky audit evidence | |
