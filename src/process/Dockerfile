@@ -3,7 +3,8 @@
 # Run (the raw cache, audit artifacts and Application Default Credentials are mounted, not baked in):
 #   docker run --rm -v "$PWD/ingest_outputs:/app/ingest_outputs" \
 #       -v "$HOME/.config/gcloud:/root/.config/gcloud:ro" claimledger-process --stage all --run-id <id>
-# No ingest Dockerfile exists in the repo, so this one is new.  It has NOT been built or run (no Docker on the dev machine).
+# It has NOT been built or run yet unless docs/pipeline.md says so (M2-01.6).  The entrypoint wrapper prints the container's
+# DATA_VERSION line first (DATA_VERSION_VAR, deploy/entrypoint.sh); `upload` is a separate explicit stage and is never part of `make run-full`.
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv
@@ -15,5 +16,6 @@ RUN uv sync --project src/process --frozen --no-dev
 
 COPY src/process src/process
 COPY data/universe data/universe
+COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
 
-ENTRYPOINT ["uv", "run", "--project", "src/process", "--no-sync", "python", "-m", "src.process.run"]
+ENTRYPOINT ["deploy/entrypoint.sh", "uv", "run", "--project", "src/process", "--no-sync", "python", "-m", "src.process.run"]
