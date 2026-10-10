@@ -11,7 +11,7 @@ depends_on: [M4-05, M4-06]
 course_reqs: [C4.1]
 proposal_refs: ["docs/architecture.md", "detailed proposal: Technical Approach and Application Mock Design"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M4-08 Application design document
@@ -44,10 +44,13 @@ updated: 2026-10-08
 | M4-08.8 | Verification pass by someone who did not write it: for each claim in the document, open the file it points to; list discrepancies and fix them; record the pass in the Audit log | verification record | none | todo |
 | M4-08.9 | Update `docs/architecture.md` (remove "proposed" for stages that now exist; add the new prefixes and contracts) and link the two documents | edit | none | todo |
 
+M4-08.2/.3/.4 must document ADR-0005's single learned task: processed sentences -> LLM few-shot structured claims; claims plus t0 history -> outcome predictor inputs; later first-reported XBRL facts -> numerical training/evaluation labels. Human annotations supply examples/audits, and ordinary-LLM outcome responses supply baseline predictions. Show separate inference caches/configs and the trained predictor artifact; exclude extractor training/adapter services. M4-08.5/.6 use numerical forecast/unit/period outputs and keep resolved actuals separate from open-claim inputs.
+
 ## Acceptance
 - All seven headings exist; every diagram's component names appear in compose, in the code tree or in the OpenAPI file (a small script checks service names against `docker-compose.yml`).
 - The API table is generated; re-running the script produces no diff.
 - The verification pass is recorded with the number of discrepancies found and fixed.
+- The data-flow diagram marks where actual labels become available after t0 and verifies that only contemporaneous fields feed inference; every training component belongs to outcome prediction.
 
 ## Assumptions to verify
 | # | Assumption | How to check |
@@ -71,3 +74,4 @@ updated: 2026-10-08
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | ADR-0005: concrete architecture/data-flow/sequence tasks separate inference-only extraction, outcome-model inputs and later XBRL labels. |

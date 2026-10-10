@@ -7,6 +7,8 @@ Course goal: move from proposal to implementation: reproducible environments, co
 and a working app skeleton informed by the MS1 mock-up. Submit on branch `milestone2` and paste the full commit hash into Canvas.
 Project goal for MS2 (ADR-0005): pretrained LLM outcome baseline on structured claims, scored against actual XBRL results; LLM few-shot extraction with independent quality checks; one-command cached sample pipeline and app skeleton. No extractor or outcome weight training is required by the team at this stage; course adaptation interpretation awaits TF.
 
+M2-07 reads M2-09 cached numerical predictions and M2-06 XBRL actuals for a sample claim detail; missing results are shown with reasons. Its UI/backend fallback does not substitute for completed baseline scoring evidence.
+
 ## Which track are we?
 
 The page distinguishes LLM/RAG workflows from other-modality ingestion/preprocessing plus baseline training/adaptation. Claim Ledger uses LLM inference but is not a retrieval application. D1 remains open: M2-08.1 asks the TF which track applies and whether prompt/few-shot adaptation of an ordinary LLM outcome baseline meets C2.5. Do not add a vector database or extractor training solely to guess the answer. If fitting is required, M2-09.6 supplies a small outcome regression contingency.
@@ -36,7 +38,7 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 | M2-04 Extraction examples and an independent quality audit | [`04-seed-annotation.md`](04-seed-annotation.md) | annotate | TBD | 2026-10-14 | — | proposed |
 | M2-05 LLM few-shot extraction and preprocessing quality | [`05-baseline-extraction.md`](05-baseline-extraction.md) | extract | TBD | 2026-10-16 | M2-04 | proposed |
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | TBD | 2026-10-16 | M2-05 | proposed |
-| M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | [`07-app-skeleton.md`](07-app-skeleton.md) | api/web | TBD | 2026-10-16 | M2-06 | proposed |
+| M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | [`07-app-skeleton.md`](07-app-skeleton.md) | api/web | TBD | 2026-10-16 | M2-06, M2-09 | proposed |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | [`08-delivery-and-presentation.md`](08-delivery-and-presentation.md) | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | proposed |
 | M2-09 Outcome prediction baseline with a pretrained LLM | [`09-outcome-llm-baseline.md`](09-outcome-llm-baseline.md) | predict | TBD | 2026-10-16 | M2-05, M2-06 | proposed |
 

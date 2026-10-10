@@ -6,6 +6,8 @@ Index of the MS4 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 Course goal: a user-facing application that integrates every earlier component, backed by a CI pipeline and an automated test suite, and **deployment-ready** for MS5, which the page defines as: (1) all services run with a single command, (2) the frontend interacts with the backend locally, (3) no manual configuration is needed to start. Full cloud deployment, scaling and deploy-on-merge are out of scope until MS5.
 Project goal for MS4: React frontend with the five screens; CI on GitHub Actions with at least 50% coverage on API/backend; outcome predictor experiments, feature/calibration ablations and candidate freeze; the one-time evaluation on claims issued from 2025; selection-bias correction; trading test (a stretch, decision D12).
 
+M4-05/06 expose and display numerical forecasts with units/periods and separate later XBRL actuals; M4-07 tests this flow using cached LLM responses and a tiny trained predictor; M4-08 diagrams claim/history inputs separately from outcome labels. Extraction is inference-only preprocessing in each detailed plan (ADR-0005).
+
 ## Course requirements and where each is covered
 
 | Id | Course requirement (page text, shortened) | Covered by | Evidence at submission |

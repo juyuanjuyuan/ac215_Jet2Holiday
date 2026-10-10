@@ -11,7 +11,7 @@ depends_on: [M4-07, M4-09]
 course_reqs: [C5.1]
 proposal_refs: ["team proposal MS5: Google Kubernetes Engine", "detailed proposal: services containerized and deployed on Kubernetes (GKE) with CI/CD"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M5-01 GKE deployment and scaling
@@ -40,6 +40,8 @@ The API and the frontend run on a GKE cluster from images in Artifact Registry, 
 | M5-01.5 | Scaling demonstration: with a load generator (k6 or hey, script committed in `deploy/loadtest/`) run steady traffic; `kubectl scale deployment/api --replicas=1`, then 4, then 1; capture pods, request rate, latency and error rate at each step; logs and screenshots with timestamps; a short table of what scaled and what did not | `docs/evidence/ms5/scaling/` | load against our own service, small spend | todo |
 | M5-01.8 | `docs/deployment.md`: prerequisites, one-time setup, deploy, update, rollback, scale, debug, teardown; each command was executed by a second person | doc + that person's record | none | todo |
 | M5-01.9 | Stretch: a HorizontalPodAutoscaler on CPU or request rate with a short demonstration | manifest + evidence | none | todo |
+
+M5-01.2/.3 deploy the trained outcome predictor in the API and read versioned serving snapshots of structured claims/actuals. Extraction is offline LLM few-shot preprocessing; no extractor-training pod or GPU is required by this plan (ADR-0005). M5-01.5 load-tests ledger reads and numerical predictor calls using cached claims, with no paid LLM call per request. Record predictor/data/extraction versions in deployment and smoke evidence.
 
 ## Acceptance
 - `kubectl get deploy,svc,ingress -n claimledger` shows the workloads ready; the public URL returns `/v1/health` and the frontend; `/v1/version` returns the deployed commit.
@@ -73,3 +75,4 @@ The API and the frontend run on a GKE cluster from images in Artifact Registry, 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | ADR-0005: deploy/scale outcome inference and cached serving data; extraction remains an offline preprocessing step. |

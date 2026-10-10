@@ -6,6 +6,8 @@ Index of the MS5 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 Course goal: production-ready deployment on Kubernetes and public communication of results through a live showcase. Late submissions are not accepted. Submit through the course portal: the GitHub repository link (`main`), the video file, the blog post link and the self / peer review forms.
 Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims that resolved during the semester; GKE with CI/CD that deploys on merge (>= 70% coverage); scheduled retraining that ships a new model only if it beats the current one; video, blog, showcase.
 
+M5-01/02 deploy and test numerical outcome serving with versioned claims and cached LLM inference; M5-03 alone retrains the outcome model. M5-06 demonstrates a forecast against a separate later XBRL actual and uses frozen caches/artifacts for the offline fallback (ADR-0005).
+
 ## Grading weights (course page)
 
 | Component | Points | Where the plans put the effort |

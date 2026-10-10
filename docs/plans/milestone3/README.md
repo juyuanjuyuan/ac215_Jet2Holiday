@@ -6,6 +6,8 @@ Index of the MS3 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 Course goal: integrate the model into a running system: advanced training workflows (W&B, serverless training on Vertex AI, multi-GPU if applicable), serverless deployment (Cloud Run / Cloud Functions), an ML workflow on Vertex AI Pipelines, basic production monitoring, and a working, tested API. Submit on branch `milestone3`; full commit hash on Canvas.
 Project goal for MS3 (ADR-0005): LLM few-shot batch extraction; resolver with numerical XBRL label store; the sole trained outcome predictor with uncertainty, compared with the ordinary LLM baseline; Vertex training/pipeline tracked in W&B; API on Cloud Run.
 
+M3-05 specifies numerical targets, units, periods and prediction/actual roles in the API contract and tests. Open-claim inputs contain contemporaneous information; later XBRL actuals remain on resolved claim detail.
+
 ## Course requirements and where each is covered
 
 | Id | Course requirement (page text, shortened) | Covered by | Evidence at submission |

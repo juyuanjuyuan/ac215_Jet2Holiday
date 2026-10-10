@@ -11,7 +11,7 @@ depends_on: [M4-05]
 course_reqs: [C4.2]
 proposal_refs: ["team proposal MS4: React frontend", "detailed proposal: Application Mock Design, demo script"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M4-06 Frontend
@@ -44,11 +44,14 @@ A React application in its own container, reachable at `http://localhost:3000`, 
 | M4-06.8 | Demo recording or screenshots of the primary flow: ledger -> a red claim -> an open claim -> calibration -> ladder (the detailed proposal's demo script) | `docs/evidence/ms4/` | none | todo |
 | M4-06.9 | Wording review against AGENTS.md section 5 by someone who did not write the text; the check is a list in `docs/design/wording.md` that the tests grep for (for example, no element labelled "trust score") | checklist + a test | none | todo |
 
+M4-06.3/.4 show the predicted numerical result with metric, target period, unit and interval; if the model predicts a transformed target, convert it for display using the declared contract. Later first-reported XBRL actuals appear separately on resolved claim detail. M4-06.5 includes numerical error and interval coverage/width, with probability reliability only when supported. UI tests cover these distinctions and unavailable outputs. The sole trained model is the outcome predictor; LLM extraction remains offline preprocessing (ADR-0005).
+
 ## Acceptance
 - `make run` on a clean clone: `http://localhost:3000` shows the ledger for a sample company; the live-claim form returns a result; killing the API container shows the error state rather than a blank page.
 - `npm run lint` and `npm test` pass in CI (M4-07); counts quoted.
 - Screenshots show loading, empty and error states for at least one screen each.
 - No rendered text claims more than the data supports: every rate shows n and an interval.
+- The live-claim interaction displays a numerical financial forecast, and a resolved detail can compare it with the later actual in the same unit. Missing actuals on open claims are expected and shown clearly.
 
 ## Assumptions to verify
 | # | Assumption | How to check |
@@ -75,3 +78,4 @@ A React application in its own container, reachable at `http://localhost:3000`, 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | ADR-0005: live-claim/detail/calibration tasks display numerical outcome predictions and uncertainty separately from later actuals; extraction remains offline. |

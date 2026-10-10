@@ -11,7 +11,7 @@ depends_on: [M4-07, M5-01]
 course_reqs: [C5.2]
 proposal_refs: ["team proposal MS5: CI/CD that deploys on merge (>= 70% test coverage)", "skills/4-service-and-deploy.md 4.3"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M5-02 CI/CD and 70% coverage
@@ -35,12 +35,14 @@ Every pull request runs unit tests for every container and integration tests aga
 |---|---|---|---|---|
 | M5-02.1 | "Every container" guard: a script lists every `Dockerfile` in the repo and every compose service, and the workflow fails if one has no unit-test job (matrix generated from the same list); integration job: start the compose `sample` stack in CI and run `tests/integration` against `http://localhost:9000` (the exposed API) on every PR | `scripts/check_containers_tested.py`, workflow changes, `tests/integration/` | none | todo |
 | M5-02.2 | Coverage ratchet from 50% to 70% line coverage on the gated set (`src/api`, `src/resolve`, `src/predict`, `src/selection`, plus any other backend module added since); `--cov-fail-under=70`; per-module table in the job summary | workflow + config | none | todo |
-| M5-02.3 | Document untested code: a script turns the coverage data into `docs/testing-gaps.md` (modules and functions with no coverage, with a short reason next to each: needs GPU, needs network, data-level test that skips locally, etc.); regenerated before release | script + doc | none | todo |
+| M5-02.3 | Document untested code: a script turns the coverage data into `docs/testing-gaps.md` (modules and functions with no coverage, with a short reason next to each: live provider/network, cloud jobs, data-level test that skips locally, etc.); regenerated before release. Cached extraction/baseline parsing and predictor logic are tested offline rather than treated as unavailable cloud coverage | script + doc | none | todo |
 | M5-02.4 | Continuous deployment: `deploy.yml` on push to `main`: build and push images tagged with the commit SHA -> apply the manifests (`kubectl set image` or kustomize) -> wait for rollout -> smoke test the public URL (`/v1/health`, one ledger call, one predict call) -> on failure `kubectl rollout undo` and fail the run. Authentication with Workload Identity Federation (no long-lived keys in GitHub secrets) | `.github/workflows/deploy.yml` | **[SIDE EFFECT]** creates the identity pool / provider and a deploy service account (IAM change; ask first); the workflow changes the cluster | todo |
 | M5-02.5 | Safety: deploy only from `main`; the WIF condition restricts to this repository and branch; pull requests from forks get no cloud credentials; branch protection requires `worklog-check`, `ci`, and the integration job; a `production` environment with an optional required reviewer | repo settings | **[SIDE EFFECT]** repository settings; owner approves | todo |
 | M5-02.6 | Prove it by Thu 2026-12-03 (needs M5-01.1-.3): merge a trivial, harmless change; record the run link, the rollout, and `/v1/version` showing the new commit; also merge one change that fails the smoke test on a scratch namespace to show the rollback (never on the showcase namespace) | evidence in `docs/evidence/ms5/cicd/` | deploys | todo |
 | M5-02.7 | Test data policy: CI uses fixtures only; no job reads the bucket; the one job that may (a nightly check of the published manifest) uses a read-only identity and is not required for merge | workflow notes | none | todo |
 | M5-02.8 | Frontend in CI: ESLint, Vitest, and the Playwright system test from M4-07; failures block the merge | workflow | none | todo |
+
+M5-02.1/.4/.7 cover inference-only extraction and ordinary-LLM prediction containers with versioned cached responses, plus a tiny trained outcome predictor. The integration/smoke flow returns a numerical prediction with unit/period and versions, and keeps later XBRL actuals separate. CI does not fit extractor weights or call paid LLM APIs; predictor retraining is the separately gated M5-03 workflow (ADR-0005).
 
 ## Acceptance
 - A PR run shows per-container unit test results, the integration job against the exposed API, lint, and the coverage table with the 70% gate.
@@ -74,3 +76,4 @@ Every pull request runs unit tests for every container and integration tests aga
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | ADR-0005: per-container/integration/CD tasks use cached LLM inference and numerical outcome serving; only M5-03 retrains the predictor. |

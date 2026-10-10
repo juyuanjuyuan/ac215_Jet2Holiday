@@ -50,7 +50,7 @@ Goal: one-command no-network sample pipeline from processed data through cached 
 | M2-04 Extraction examples and an independent quality audit | `milestone2/04-seed-annotation.md` | annotate | TBD | 2026-10-14 | — | C2.5 | proposed |
 | M2-05 LLM few-shot extraction and preprocessing quality | `milestone2/05-baseline-extraction.md` | extract | TBD | 2026-10-16 | M2-04 | C2.5 | proposed |
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | `milestone2/06-resolver-v0-revenue.md` | resolve | TBD | 2026-10-16 | M2-05 | C2.5 | proposed |
-| M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | `milestone2/07-app-skeleton.md` | api/web | TBD | 2026-10-16 | M2-06 | C2.6 | proposed |
+| M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | `milestone2/07-app-skeleton.md` | api/web | TBD | 2026-10-16 | M2-06, M2-09 | C2.6 | proposed |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | `milestone2/08-delivery-and-presentation.md` | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | C2.7, C2.8 | proposed |
 | M2-09 Outcome prediction baseline with a pretrained LLM | `milestone2/09-outcome-llm-baseline.md` | predict | TBD | 2026-10-16 | M2-05, M2-06 | C2.5 | proposed |
 ### MS3 — due 2026-11-12: "a working backend"
@@ -102,6 +102,8 @@ flowchart LR
   M205 --> M206["M2-06 XBRL resolver v0"]
   M205 --> M209["M2-09 ordinary LLM outcome baseline"]
   M206 --> M209
+  M206 --> M207["M2-07 app skeleton: prediction vs actual"]
+  M209 --> M207
   M205 --> M302["M3-02 batch extraction"]
   M206 --> M301["M3-01 numerical label store + splits"]
   M302 --> M301
@@ -116,9 +118,9 @@ flowchart LR
   M402 --> M403["M4-03 selection analysis"]
   M402 --> M404["M4-04 trading test if go"]
   M303 --> M503["M5-03 outcome retrain + gates"]
-  M207["M2-07 app skeleton"] --> M305["M3-05 API on Cloud Run"]
+  M207 --> M305["M3-05 API on Cloud Run"]
   M305 --> M405["M4-05 API v2"] --> M406["M4-06 frontend"]
-  M405 --> M407["M4-07 CI + tests"] --> M502["M5-02 CI/CD"] --> M501["M5-01 GKE"]
+  M405 --> M407["M4-07 CI + tests"] --> M501["M5-01 GKE"] --> M502["M5-02 CI/CD"]
   M504["M5-04 incremental inference + resolution"] --> M505["M5-05 prospective evaluation"]
   M402 --> M505
   M501 --> M506["M5-06 booth"]
@@ -278,3 +280,4 @@ Side-effect marks: **[SIDE EFFECT]** (bucket write, cloud job, spend, bulk API c
 | 2026-10-08 | Record of finished work moved out of `docs/plans/` into `docs/worklog/<handle>/MMDD.md` (one file per person per day); flat task plans migrated; `check_plan.py` and `plan-check` renamed to `check_worklog.py` and `worklog-check`; this file now holds plans only | juyuan (claude-code) |
 | 2026-10-09 | Owner of M2-01, M2-02 and M2-03 set to juyuan; M2-03 audited (follow) and `in-progress`; first deliverable `docs/setup.md`; M2-01 assumption 4 changed because a GCP server (probably amd64) is planned after MS2 | juyuan (claude-code) |
 | 2026-10-09 | ADR-0005: one learned outcome task, few-shot extraction, ordinary LLM outcome baseline M2-09, no extractor training/grid. Sync scopes/dependencies/decisions; MS2 course adaptation interpretation pending TF | juyuanjuyuan (Codex, owner-directed) |
+| 2026-10-09 | Detailed serving/UI/CI/design/showcase tasks distinguish numerical predictions, units and later XBRL actuals; remove remaining gold-only/extract-training assumptions. M2-07 depends on M2-09; diagram shows GKE before deploy-on-merge | juyuanjuyuan (Codex, owner-directed follow-up) |

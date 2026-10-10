@@ -28,6 +28,7 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 
 The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (32 plan files including M2-09; M2-03 is `in-progress` since 2026-10-09, the other 31 are `proposed` on main (PR #14 carries M2-05 progress to reconcile); only M2-03 has been audited, by the owner).
 Rule: roadmap and detailed plans change together (AGENTS.md section 9). Course dates from the course pages: MS2 2026-10-20, MS3 2026-11-12, MS4 2026-12-01, MS5 showcase 2026-12-10 and due 2026-12-11 (10:00 PM ET).
+The detailed app/API/frontend/CI/design/deployment/showcase plans explicitly carry numerical prediction targets, units and separate later XBRL actuals; M2-07 depends on the cached M2-09 baseline. Extraction remains offline few-shot preprocessing throughout these plans; serving has no mandatory live LLM call.
 Decisions the plans wait on, with dates, are in the roadmap's decision register (D1-D17); the first ones are due 2026-10-10 (track, repo layout). Data versioning and the sample strategy are decided in ADR-0002, audit-file sharing in ADR-0001. ADR-0005 records the owner-reported team decision to learn only outcome prediction. D8 extractor training/grid is retired; D5 covers separate inference caps. D1 still needs a TF answer on whether prompt adaptation satisfies the MS2 baseline requirement; do not claim it is already approved.
 
 ## Data layers in `gs://claimledger/`

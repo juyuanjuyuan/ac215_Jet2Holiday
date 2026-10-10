@@ -11,7 +11,7 @@ depends_on: [M2-01]
 course_reqs: [C4.3, C4.4, C4.5]
 proposal_refs: ["team proposal MS4: CI on GitHub Actions; >= 50% test coverage", "skills/4-service-and-deploy.md 4.3"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M4-07 CI and automated testing
@@ -34,7 +34,7 @@ Every push and pull request builds the images, lints the code, runs unit, integr
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
 | M4-07.1 | CI skeleton by **Mon 2026-11-16**: `ci.yml` on `pull_request` and `push` to `main`: a matrix over stages doing `uv sync --frozen` and `pytest`; Python lint with ruff or flake8 (course examples: Flake8) configured in each `pyproject.toml`; ESLint for the frontend; keep `worklog-check` | `.github/workflows/ci.yml` | none until merged (workflows run on GitHub) | todo |
-| M4-07.2 | Define "API and backend code" for the coverage gate in `docs/testing.md`: `src/api`, `src/resolve`, `src/predict`, `src/selection` (ingest / process / extract-training are measured and reported but not gated until MS5 decides); gate = 50% line coverage on that set via `pytest --cov` and `--cov-fail-under` | `docs/testing.md`, config | none | todo |
+| M4-07.2 | Define "API and backend code" for the coverage gate in `docs/testing.md`: `src/api`, `src/resolve`, `src/predict`, `src/selection` (ingest / process / extraction inference are measured and reported but not gated until MS5 decides); gate = 50% line coverage on that set via `pytest --cov` and `--cov-fail-under`. Extraction checks cover schema/cache/parser behavior; no extract-training module is planned | `docs/testing.md`, config | none | todo |
 | M4-07.3 | Test layers: **unit** (pure logic; inline fixtures), **integration** (API with the sample parquet and a tiny model; resolver on a fixture processed run), **system** (compose stack in CI: wait for health, run an end-to-end test of the primary user flow against the frontend with Playwright and a direct API smoke); all offline, no GCS | `tests/` per stage; `tests/system/` | none | todo |
 | M4-07.4 | Skipped tests: the CI summary prints passed / failed / **skipped** counts per stage (reporting only; no budget that fails the run); data-level tests that need a local processed run are marked and listed (they do not count as coverage evidence) | CI summary step | none | todo |
 | M4-07.5 | Build step in CI (no push): the images of the two deployables, the API and the frontend, build from a clean checkout (the page asks CI to automate "building"); no layer-cache tuning or size reporting required | job | none | todo |
@@ -42,6 +42,8 @@ Every push and pull request builds the images, lints the code, runs unit, integr
 | M4-07.7 | Branch protection on `main` with the required checks (`worklog-check`, `ci`); this is a repository setting for the owner/admin. Ask first | setting | **[SIDE EFFECT]** repo settings change; owner approves | todo |
 | M4-07.8 | `docs/testing.md`: strategy (pyramid), tools (pytest, pytest-cov, FastAPI test client, Vitest, Playwright, ruff / flake8, ESLint), how to run each layer locally with exact commands, how to reproduce a CI failure, fixtures policy, what is not tested (the honest list; M5-02 needs it) | doc | none | todo |
 | M4-07.9 | Fill the gaps the coverage report shows in the gated set until >= 50% (raise toward 70% for MS5 as tests land in M4-05 and M4-06); record the number per module | tests | none | todo |
+
+M4-07.3 uses versioned cached extraction/ordinary-LLM baseline responses and a tiny trained outcome predictor for offline integration. Test the structured-claim -> numerical prediction -> separate XBRL scoring flow, unit/target validation and absence of future outcome fields in inputs. No extractor training job or paid provider call runs in CI (ADR-0005).
 
 ## Acceptance
 - A green CI run on the submitted commit; the run link is in `docs/evidence/ms4/`; the same commands pass locally (`docs/testing.md`).
@@ -75,3 +77,4 @@ Every push and pull request builds the images, lints the code, runs unit, integr
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | Remove residual extract-training scope; offline CI exercises cached LLM preprocessing and the sole trained numerical outcome predictor without changing coverage thresholds. |

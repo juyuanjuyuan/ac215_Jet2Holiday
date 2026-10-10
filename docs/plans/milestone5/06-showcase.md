@@ -11,7 +11,7 @@ depends_on: [M5-01, M5-05]
 course_reqs: [C5.8]
 proposal_refs: ["detailed proposal: demo script for MS3 and MS5"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M5-06 Showcase
@@ -46,6 +46,8 @@ On Thursday 2026-12-10, visitors can use the fully functional application at a p
 | M5-06.12 | Rehearsals on 12-08 and 12-09 with a timed two-minute path; fix what failed | rehearsal notes | none | todo |
 | M5-06.13 | After the event: scale down, record visitor questions, write what to put into the README's known issues, hand over the teardown list (M5-08.9) | notes | cloud changes | todo |
 
+M5-06.6/.7 explain and demonstrate the single trained outcome task: a structured claim plus contemporaneous history yields a numerical financial forecast with its unit/period and uncertainty; a resolved example shows the later XBRL actual separately. State that few-shot extraction is preprocessing, human references check its quality, and the ordinary-LLM baseline's scores are compared on declared eligible rows. M5-06.10's offline fallback uses frozen extraction/baseline caches and the predictor artifact, without live provider calls (ADR-0005).
+
 ## Acceptance
 - From a phone on mobile data, scanning the printed QR code opens the application and a ledger loads within a few seconds.
 - The two fallbacks that do not need the cloud (recorded demo, local stack) were run offline once.
@@ -75,3 +77,4 @@ On Thursday 2026-12-10, visitors can use the fully functional application at a p
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | ADR-0005: demo/FAQ distinguish the trained numerical outcome model, few-shot preprocessing, ordinary-LLM baseline and XBRL actuals; offline fallback is cached. |

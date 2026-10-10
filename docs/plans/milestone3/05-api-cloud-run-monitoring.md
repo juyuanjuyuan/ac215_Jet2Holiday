@@ -49,6 +49,7 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 
 - `curl -s https://<service-url>/v1/health` returns OK from a machine outside the team's network (or from the TF's account if IAM-protected); a prediction request returns the interval, threshold, probability or "insufficient support", plus model and data versions.
 - The OpenAPI file validates; the contract test passes.
+- M3-05.1/.2 specify numerical prediction target/transform, unit, target period and point/quantile outputs from the trained outcome predictor, alongside its interval/probability where supported. Claim-detail XBRL actuals remain separate from open-claim predictions; model/data/extraction versions and t0 context are traceable. M3-05.5 tests field roles and units. Extraction runs offline as preprocessing, with no mandatory live LLM call on an API request (ADR-0005).
 - `uv run --project src/api pytest tests/api -q --cov=src/api` passes with the coverage number quoted; skipped count quoted.
 - The README commands for deploy, redeploy and rollback were executed once by a second person.
 - Logs: the documented query returns the last requests with request ids; a deliberately malformed request produces one ERROR log line and one error response in the uniform shape.
@@ -84,6 +85,7 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | Specify numerical target/unit/period and separate actual-versus-prediction roles for M3-05 API/contract tests; no online extraction prerequisite. |
 | 2026-10-09 | longtimenos | follow | Input for assumption 3: industry is available without `dim_company`. SEC SIC (current code) + Ken French FF12/FF49 maps in `raw/kenfrench/siccodes/2026-10-09/` cover 49 of 50 companies (YHOO/Altaba has no SIC). CRSP's historical SIC will follow (ADR-0003). The peer-group decision itself is still open. |
 | | | | |
 | 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

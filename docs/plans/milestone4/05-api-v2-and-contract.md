@@ -11,7 +11,7 @@ depends_on: [M3-05, M3-04]
 course_reqs: [C4.2]
 proposal_refs: ["detailed proposal: five screens", "skills/4-service-and-deploy.md 4.1"]
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-10-09
 ---
 
 # M4-05 API v2 and contract
@@ -33,8 +33,8 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 |---|---|---|
 | Company ledger | Does this management do what it says? | claims timeline per company x metric family x horizon, verdicts, peer base rate, n, interval |
 | Claim detail | Why was this claim scored this way? | source text and offsets, proposition, later-reported figure and fact accession, verdict and reason, links |
-| Live claim | Will this open claim hold? | interval, asserted threshold, probability or "insufficient support", model and data versions, calibration summary |
-| Calibration | Can the probabilities be trusted? | reliability bins, Brier decomposition, coverage by year and family, comparison with the base rate |
+| Live claim | What later financial result is predicted, and would it meet the claim? | numerical prediction/quantiles, declared target/transform, unit and period, interval against the asserted threshold, supported probability or "insufficient support", model/data/extraction versions |
+| Calibration | How accurate are the numerical predictions and their uncertainty? | MAE/pinball, coverage/width by year and family; probability reliability/Brier only where supported; common-set comparison with numerical and ordinary-LLM baselines |
 | Resolvability ladder | What can and can't be checked? | fulfillment by tier, share not falsifiable, selection-corrected table (M4-03) |
 
 ## Tasks
@@ -50,10 +50,13 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 | M4-05.7 | No-secrets and no-text-in-logs test for the new endpoints; structured error test | tests | none | todo |
 | M4-05.8 | Update `docs/api/README.md` with request / response examples (copied from tests so they cannot rot) | doc | none | todo |
 
+M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-reported XBRL results, including declared target transformation/unit and missing-result reasons. Open-claim requests contain structured claims and t0 history only; later actuals are available on resolved claim detail, not as prediction inputs. Numerical evaluation tables and calibration summaries are precomputed, versioned and use declared common comparison sets. Extraction is offline few-shot preprocessing (ADR-0005).
+
 ## Acceptance
 - OpenAPI v2 committed; contract tests pass; all five screens can be rendered from the documented endpoints without a frontend-side computation of any statistic.
 - `uv run --project src/api pytest tests/api -q --cov=src/api`: counts, coverage and skips quoted.
 - `curl` of each new endpoint against the compose stack returns the documented shape.
+- Contract examples show a numerical forecast with its unit/period and a separate later XBRL actual; unsupported probability metrics are explicitly unavailable.
 
 ## Assumptions to verify
 | # | Assumption | How to check |
@@ -80,3 +83,4 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
+| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | ADR-0005: numerical outcome predictions, actuals and units are explicit in API/contract tasks; calibration includes numerical loss and uncertainty evidence. |
