@@ -41,7 +41,7 @@ make run     # needs only Docker and make: resolve (skeleton) -> api :9000 -> fr
 make down
 ```
 
-As of 2026-10-10 the Dockerfiles, `docker-compose.yml` and the `Makefile` are written and statically checked, **no image has been built and `make run` has not been run**, and the committed sample `data/sample/` is not built yet.
+As of 2026-10-10 the Dockerfiles, `docker-compose.yml` and the `Makefile` are written and statically checked, **no image has been built and `make run` has not been run**, and the committed sample `data/sample/` (first five companies of `proc_20261002_r2`, 7.5 MB) exists since 2026-10-10.
 What exists, the build state and the data version each container uses: `docs/pipeline.md`. Setting up a machine: `docs/setup.md`.
 
 ## Working on this repo (people and agents)

@@ -78,7 +78,7 @@ open http://localhost:3000/
 make down         # make clean also deletes out/ and .data_versions.env
 ```
 
-`make run` needs `data/sample/processed/`, which the owner builds once with `scripts/make_sample.py` and commits; until it exists the `resolve` container exits and the stack stops there.
+`make run` reads the committed `data/sample/processed/` (the first five companies of `proc_20261002_r2`, built with `scripts/make_sample.py`); if that directory is missing the `resolve` container exits and the stack stops there.
 `make run-full` (owner's Mac only) needs `SEC_USER_AGENT`, the gcloud ADC mounted read-only and the 7.8 GB raw cache; it never writes to the bucket. Stages and ports: `docs/pipeline.md`.
 You can still run a stage without Docker from the repository root, for example `uv run --project src/process python -m src.process.run ...` (see `src/process/README.md`).
 
@@ -118,7 +118,7 @@ This was the failure on the owner's Mac on 2026-10-08. On 2026-10-09 the engine 
 
 **`403` / `Reauthentication failed` from gcloud or Python.** Section 2: check the `*` account, log in again, and if it persists stop and ask the bucket owner.
 
-**`make run` stops at `resolve` (exit 2: no parquet tables).** `data/sample/processed/` is missing: the owner builds it with `scripts/make_sample.py` (section 5).
+**`make run` stops at `resolve` (exit 2: no parquet tables).** `data/sample/processed/` is missing from your checkout (it is committed since 2026-10-10): pull the branch; only the owner can rebuild it, with `scripts/make_sample.py` and the local r2.
 
 **A container is killed with exit code 137.** Out of memory in Docker Desktop's VM (section 1).
 

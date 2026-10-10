@@ -96,12 +96,12 @@ layers:
     note: Created by the r1 upload (metadata run_id proc_20261002_r1); r2 produced a byte-identical file (exists_same in r2's qc/upload_report.json).
 
   sample:
-    id: none
-    status: not-built
-    location: data/sample/processed/ (git; parquet subset of proc_20261002_r2, D3 = B)
+    id: sample-5co-r2
+    status: current
+    location: data/sample/processed/ and data/sample/SAMPLE.json (git; parquet subset of proc_20261002_r2, D3 = B)
     hash_of: tree sha256 of every file under data/sample/ (scripts/data_version_line.py --tree data/sample)
-    hash: null
-    note: Built by M2-01.4 (scripts/make_sample.py); set id, status and hash in the same PR.
+    hash: fa88066a500da06cdec6b6d2b5933ed913c20654b14902d235b53e34fadf0fc7
+    note: "Built 2026-10-10 by scripts/make_sample.py on the owner's Mac from proc_20261002_r2 (manifest sha256 4e2ba10f6d35...): the first five included companies by rank (AAPL, GOOG, MSFT, AMZN, FB), 7.5 MB, 6 files. Contains rows up to t0 2026-07-31, so anything that trains or scores on it applies the 2025-01-01 split. Does not exercise the t0-override path."
 
   extractions:
     id: ext_20261009_r2

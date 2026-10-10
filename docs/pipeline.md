@@ -18,8 +18,8 @@ Definitions of every version and how to check it: `docs/data-versioning.md`. The
 | `ingest-market` | `src/ingest/Dockerfile`, never built | full | `universe:data/universe@1244bee56152` | `raw_kenfrench:market-v0.1/2026-10-09@fdad6b1c2758`, `raw_crsp` (not fetched) |
 | `process` | `src/process/Dockerfile`, never built | full | `raw_edgar:edgar-v0.3@bc87d4c2d6a7`, `pilot:pilot-2026-09-28@39f64c07e236`, `universe:data/universe@1244bee56152`, `audit_inputs:ingest_outputs/audit@92ffe44eb130` | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` |
 | `extract` | planned on main (M2-05); a local image was built on one Mac on 2026-10-09 | full | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` | `extractions:ext_20261009_r2` (local only) |
-| `extract` | same | sample | `sample` (not built, M2-01.4) | `extractions` |
-| `resolve` | `src/resolve/Dockerfile`, skeleton, never built (resolver: M2-06) | full / sample | `processed:proc_20261002_r2@4e2ba10f6d35` or `sample`; `extractions` | `verdicts` (planned) |
+| `extract` | same | sample | `sample:sample-5co-r2@fa88066a500d` | `extractions` |
+| `resolve` | `src/resolve/Dockerfile`, skeleton, never built (resolver: M2-06) | full / sample | `processed:proc_20261002_r2@4e2ba10f6d35` or `sample:sample-5co-r2@fa88066a500d`; `extractions` | `verdicts` (planned) |
 | `api` | `src/api/Dockerfile`, skeleton, never built (endpoints: M2-07) | full / sample | `verdicts` | none |
 | `frontend` | `src/frontend/Dockerfile`, skeleton, never built (pages: M2-07) | full / sample | none (calls the api) | none |
 
@@ -77,7 +77,7 @@ make logs         # first line of every container is its DATA_VERSION line
 make down         # stop;   make clean = stop and delete out/ and .data_versions.env
 ```
 
-`make run` needs `data/sample/processed/` (built once by the owner with `scripts/make_sample.py`, then committed); without it `resolve` exits 2 and the stack stops there.
+`make run` reads the committed `data/sample/processed/` (built 2026-10-10 by `scripts/make_sample.py` from `proc_20261002_r2`: the first five companies by rank, 7.5 MB; `data/sample/SAMPLE.json` has the row counts and hashes). Without it `resolve` exits 2 and the stack stops there.
 `make run-full` (owner's Mac only): `export SEC_USER_AGENT="ClaimLedger AC215 <contact>"`, gcloud ADC mounted read-only, the 7.8 GB raw cache present; Docker Desktop's VM has 8 GB by default, the memory use of `process` in a container is not measured.
 
 ## Build state
