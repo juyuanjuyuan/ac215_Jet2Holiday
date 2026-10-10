@@ -47,8 +47,8 @@ Each component has its own Dockerfile, `pyproject.toml` and `uv.lock`. Evidence 
 | M2-01.4 | Sample slice (D3 = B): `data/sample/processed/`, a parquet subset of `proc_20261002_r2` for 2-3 companies (include one of the nine t0-override CIKs and an 8-K with an `EX-99.*` exhibit), built by a script from the local copy of r2. The `process` container does not run on the sample; it runs only in the `full` profile. Measure the size first and keep the sample small enough to commit | `data/sample/` + the build script `scripts/make_sample.py` | none (reads the local r2; no bucket write) | todo |
 | M2-01.5 | `docker-compose.yml` with profiles `sample` (default; no credentials, no network) and `full` (needs mounted ADC and the raw cache); batch stages as one-shot services chained with `depends_on: condition: service_completed_successfully`; api and frontend long-running with health checks; `Makefile` targets `run`, `down`, `logs`, `test`, `clean` | `docker-compose.yml`, `Makefile` | none | todo |
 | M2-01.6 | Build and run every image on a **real Docker host** (Docker Desktop on the owner's Mac; a teammate's machine is the second host); fix what breaks (the process Dockerfile has never been executed); record image tags, sizes, build date, commit | build log in `docs/evidence/ms2/` and the table in `docs/pipeline.md` | none | todo |
-| M2-01.8 | Evidence: trimmed run log; one sample trace from a source sentence to its proposition, an LLM outcome prediction, and the XBRL realized label/verdict used by the scorer | `docs/evidence/ms2/run.log`, `docs/evidence/ms2/sample_trace.md` | none | todo |
-| M2-01.9 | Docs: `docs/pipeline.md` (DAG, run, troubleshooting), root README "Run the pipeline", each stage README's Docker section updated. Say "built <date> at <commit>" only for images that were really built | docs | none | todo |
+| M2-01.7 | Evidence: trimmed run log; one sample trace from a source sentence to its proposition, an LLM outcome prediction, and the XBRL realized label/verdict used by the scorer | `docs/evidence/ms2/run.log`, `docs/evidence/ms2/sample_trace.md` | none | todo |
+| M2-01.8 | Docs: `docs/pipeline.md` (DAG, run, troubleshooting), root README "Run the pipeline", each stage README's Docker section updated. Say "built <date> at <commit>" only for images that were really built | docs | none | todo |
 
 ## Acceptance
 
@@ -91,4 +91,3 @@ Fill in the actual output when done.
 |---|---|---|---|
 | 2026-10-08 | juyuan (owner) | modify | D9 decided in ADR-0001: share the existing whitelist as-is in the private repository; keep ignored local data excluded. |
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

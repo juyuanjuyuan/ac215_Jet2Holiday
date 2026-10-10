@@ -24,7 +24,7 @@ updated: 2026-10-09
 
 ## Requirement trace
 
-- Required data prerequisite for M2-09 outcome baseline: actual later first-reported XBRL numerical values are labels. The LLM must never generate or fill missing outcomes. ADR-0005 retains this stage as data preparation, not a learned task.
+- Required data prerequisite for M2-09 outcome baseline: actual later first-reported XBRL numerical values are labels. The LLM must never generate or fill missing outcomes. This stage supplies factual labels for the outcome prediction task.
 - C2.5 (the data pipeline reaches a first end-to-end label); team proposal MS2 "automatically check revenue claims against XBRL"; detailed proposal Layer 1 "Resolution: agreement with human audit on a stratified sample".
 - AGENTS.md section 5: first-reported values; periods from fact start/end dates; Q4 = FY - 9M YTD; missing fact or broken concept = `indeterminate`; no imputation. `skills/2-data-stage.md` 2.3.
 - Scope: team extension (MS2: "automatically check revenue claims against XBRL"); it supplies the verdicts that the app skeleton (M2-07) displays.
@@ -50,11 +50,11 @@ updated: 2026-10-09
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M2-06.2 | Resolution rule v0 as a short spec and a draft ADR: target period from the proposition and the company's fiscal calendar (`fin_periods`); realized quantity (growth vs the comparison base, or level); predicate for point, range and "at least" guidance (suggested default: `fulfilled` iff realized >= the low end of a stated range; also store `within_range` and `above_high` as diagnostics, because "met" and "accurate" differ); reasons for `indeterminate` (fact missing, `revenue_concept_suspect`, `period_status` ambiguous, non-GAAP basis, horizon not mappable, derived Q4 inconsistent); `withdrawn` is **not** detected in v0 (always `indeterminate` with reason `withdrawal_not_checked`) | `src/resolve/README.md`, `docs/decisions/ADR-NNNN-resolution-rule-v0.md` (draft) | none | todo |
-| M2-06.3 | Implement the resolver: input propositions JSONL (M2-05.2 schema) + a `processed/` run (parquet); output `resolved_v0.parquet` with verdict, reason, realized value, base value, fact accession and filing date, `resolved_at` (the filing date that first reported the target period), data versions. Read facts only through the module that implements `as_of` semantics; first-reported values only | `src/resolve/` + `pyproject.toml` + `uv.lock` | none | todo |
-| M2-06.4 | Tests with tiny inline fixtures: table-driven predicate cases (point / range / at-least; boundary equality; missing fact; derived Q4; suspect concept); an assertion that `resolved_at` is after the claim's `t0` and the target period ends after `t0`; a test that `*_latest` columns are never read | `tests/resolve/` offline | none | todo |
-| M2-06.5 | Run on the tier-3 revenue claims using the **gold propositions** where they exist (from M2-04, to separate parse errors from resolver errors) and on validated few-shot LLM extraction outputs for the rest (B0 outputs retained as a diagnostic fallback); report the verdict distribution and the reason distribution; list the claims blocked by D7 | report + `resolved_v0.parquet` | none | todo |
-| M2-06.7 | Container `resolve` for compose: reads the sample `processed` tables, writes `resolved_v0.parquet` and logs its `DATA_VERSION` line (M2-02.2) | Dockerfile + compose service (with M2-01) | none | todo |
+| M2-06.1 | Resolution rule v0 as a short spec and a draft ADR: target period from the proposition and the company's fiscal calendar (`fin_periods`); realized quantity (growth vs the comparison base, or level); predicate for point, range and "at least" guidance (suggested default: `fulfilled` iff realized >= the low end of a stated range; also store `within_range` and `above_high` as diagnostics, because "met" and "accurate" differ); reasons for `indeterminate` (fact missing, `revenue_concept_suspect`, `period_status` ambiguous, non-GAAP basis, horizon not mappable, derived Q4 inconsistent); `withdrawn` is **not** detected in v0 (always `indeterminate` with reason `withdrawal_not_checked`) | `src/resolve/README.md`, `docs/decisions/ADR-NNNN-resolution-rule-v0.md` (draft) | none | todo |
+| M2-06.2 | Implement the resolver: input propositions JSONL (M2-05.2 schema) + a `processed/` run (parquet); output `resolved_v0.parquet` with verdict, reason, realized value, base value, fact accession and filing date, `resolved_at` (the filing date that first reported the target period), data versions. Read facts only through the module that implements `as_of` semantics; first-reported values only | `src/resolve/` + `pyproject.toml` + `uv.lock` | none | todo |
+| M2-06.3 | Tests with tiny inline fixtures: table-driven predicate cases (point / range / at-least; boundary equality; missing fact; derived Q4; suspect concept); an assertion that `resolved_at` is after the claim's `t0` and the target period ends after `t0`; a test that `*_latest` columns are never read | `tests/resolve/` offline | none | todo |
+| M2-06.4 | Run on validated few-shot LLM propositions for tier-3 revenue claims. Separately resolve human-audited references from M2-04 to distinguish extraction errors from resolver errors, with B0 outputs as a diagnostic comparison; report the verdict distribution and the reason distribution; list the claims blocked by D7 | report + `resolved_v0.parquet` | none | todo |
+| M2-06.5 | Container `resolve` for compose: reads the sample `processed` tables, writes `resolved_v0.parquet` and logs its `DATA_VERSION` line (M2-02.2) | Dockerfile + compose service (with M2-01) | none | todo |
 
 ## Acceptance
 
@@ -83,7 +83,7 @@ updated: 2026-10-09
 
 ## Risks and fallbacks
 
-- Parser errors dominate resolver errors (B0 target periods may be wrong). That is why .5 uses gold propositions first.
+- Extraction errors can corrupt period/basis mapping. Compare against human-audited references and report extraction and resolver errors separately; ambiguous rows remain indeterminate.
 - Cross-company comparability of "revenue" is a concept problem, not a rule problem: 31 companies switch revenue concept at the 2018 standard (`docs/STATUS.md` caveat 8). The resolver compares like with like within a company.
 - If the schema from M2-05.2 slips, define a private input format in `src/resolve/` and adapt later; record it.
 
@@ -92,4 +92,3 @@ updated: 2026-10-09
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

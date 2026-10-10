@@ -44,7 +44,7 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | M4-02.6 | Predict realized outcomes: point MAE/RMSE, quantile pinball loss; compare trained predictors and eligible ordinary LLM/numeric baselines on the same set. Probability Brier/Murphy, reliability and ECE where emitted; sample sizes/intervals by family/year | outcome tables + figures | none | todo |
 | M4-02.7 | Empirical interval coverage/width and insufficient-support share; report temporal shift and small-n limits | uncertainty table | none | todo |
 | M4-02.8 | Outcome LLM baseline uses structured claims and t0 history only, a frozen prompt/model and optionally earlier development few-shot pairs whose outcomes were known before each evaluated t0. Score only claims resolved after model release; show full-set numeric results and separate common eligible-set comparisons. No outcome labels in provider requests | release dates, eligible-set manifest, predictions | **[SIDE EFFECT]** uncached API calls require D5 | todo |
-| M4-02.9 | Report all candidates tried, unsupported metrics/cells, exact commands and provenance. Extraction comparison is preprocessing evidence, not a LoRA candidate comparison | `docs/experiments/ms4-heldout.md` | none | todo |
+| M4-02.9 | Report all candidates tried, unsupported metrics/cells, exact commands and provenance. Report extraction quality as separate preprocessing evidence | `docs/experiments/ms4-heldout.md` | none | todo |
 
 ## Acceptance
 
@@ -78,4 +78,4 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |
+| | | | |

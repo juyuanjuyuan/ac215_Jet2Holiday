@@ -24,20 +24,20 @@ Train the project's only learned task: predict the later realized financial outc
 
 ## Requirement trace
 
-- C3.1/C3.2 tracked training through M3-03; C3.7 API predictions through M3-05. ADR-0005 removes extraction model training but retains a trained outcome model.
+- C3.1/C3.2 tracked training through M3-03; C3.7 API predictions through M3-05. Training evidence belongs to the outcome model.
 - Issue-date split, purge, t0 features, numerical labels and calibrated uncertainty remain required. LLM outputs are predictions, not gold labels.
 
 ## Current state (as of 2026-10-09)
 
 - No predictor code. `filing_context` provides point-in-time financial history; labels will come from M3-01.
-- Pre-2025 tier-3 revenue candidate sentences number 879 before deduplication/resolution, so the training set may contain hundreds of rows. Quantile gradient boosting is the current plan; outcome LLM fine-tuning is not implicitly selected.
+- Pre-2025 tier-3 revenue candidate sentences number 879 before deduplication/resolution, so the training set may contain hundreds of rows. D8 selects the architecture; the proposed default is quantile gradient boosting.
 - M2-09 supplies a pretrained LLM consuming structured claims; this remains a distinct reference baseline from LLM extraction.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-04.1 | Fix target before experiments: realized growth/level or realized minus a declared claim threshold, with unit per family. Input includes structured predicate/horizon/basis and t0 history; raw text features only if explicitly specified later. Define probability, interval levels, minimum support, numeric deciding metric and baselines | `src/predict/README.md` + target ADR | none | todo |
+| M3-04.1 | Fix D8 architecture and target before experiments: realized growth/level or realized minus a declared claim threshold, with unit per family. Input includes structured predicate/horizon/basis and t0 history; raw text features only if explicitly specified later. Define probability, interval levels, minimum support, numeric deciding metric and baselines | `src/predict/README.md` + target ADR | none | todo |
 | M3-04.2 | Dataset builder from XBRL-derived label store: chronological expanding development folds, train/calibration/development-test separation, purge outcomes reported after the first test issue date, track-record features resolved before each t0. Exclude indeterminate/withdrawn from numeric fitting with explicit counts; never force them to zero | `src/predict/data.py` + leakage tests | none | todo |
 | M3-04.3 | Fit linear/quantile and quantile gradient boosting baselines on actual numerical targets. Compare against guided midpoint, prior realized surprise, development base rate and cached LLM outcome predictions. All comparisons declare identical claim/context availability; model choices use development CV only | `src/predict/models.py` + tracked runs | training spend only under D10 if cloud | todo |
 | M3-04.4 | Split conformalized quantile regression on a later calibration block. State exchangeability assumption; derive fulfillment probabilities only through the declared predictive distribution method | conformal code + meaningful coverage tests | none locally | todo |
@@ -66,7 +66,7 @@ Train the project's only learned task: predict the later realized financial outc
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Target | realized growth/level; realized minus threshold | choose and document per family before fitting | no binary-label-only substitution |
-| Model family | quantile GBM/linear; outcome LLM fine-tune | structured quantile models initially | future architectures remain the same prediction task but require their own spec and budget |
+| D8 outcome architecture | quantile GBM/linear; numerical outcome LLM fine-tune | structured quantile models initially | freeze the specification, common target/evaluation and compute budget before experiments |
 | Minimum family calibration rows | 30; 50 | 30 if supported | otherwise insufficient support |
 | Macro features | none; approved added source | none in MS3 | no automatic new data source |
 
@@ -80,4 +80,4 @@ Train the project's only learned task: predict the later realized financial outc
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |
+| | | | |

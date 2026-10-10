@@ -19,14 +19,17 @@ updated: 2026-10-09
 > Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
 
 ## Goal
+
 A React application in its own container, reachable at `http://localhost:3000`, talking to the API at `http://localhost:9000` through a configuration value, showing the five screens with loading, empty and error states, the required wording, and one interactive flow where a user submits a claim and the model answers.
 
 ## Requirement trace
+
 - C4.2: frontend connects to the API and runs locally; clean desktop layout (mobile optional); loading indicators for long calls; visible error and empty states; screenshot or short demo; containerized with the API and earlier services; documented URLs.
 - C4.4 encourages frontend tests (not required for the coverage threshold); C4.3 expects linting such as ESLint in CI.
 - `skills/4-service-and-deploy.md` 4.2 and AGENTS.md section 5 "Product and wording": never a single company-level trust score; company x metric family x horizon next to the peer base rate with n and an uncertainty range; source text one click away; not investment advice; a miss is not an accusation of bad faith.
 
 ## Current state (as of 2026-10-08)
+
 - No frontend. MS2 creates a static page and the five wireframes (M2-07); MS3 points the static page at the Cloud Run URL.
 - Technology: the team proposal says React; the course says "simple or React-based". Choice of build tool and chart library is open.
 
@@ -47,6 +50,7 @@ A React application in its own container, reachable at `http://localhost:3000`, 
 M4-06.3/.4 show the predicted numerical result with metric, target period, unit and interval; if the model predicts a transformed target, convert it for display using the declared contract. Later first-reported XBRL actuals appear separately on resolved claim detail. M4-06.5 includes numerical error and interval coverage/width, with probability reliability only when supported. UI tests cover these distinctions and unavailable outputs. The sole trained model is the outcome predictor; LLM extraction remains offline preprocessing (ADR-0005).
 
 ## Acceptance
+
 - `make run` on a clean clone: `http://localhost:3000` shows the ledger for a sample company; the live-claim form returns a result; killing the API container shows the error state rather than a blank page.
 - `npm run lint` and `npm test` pass in CI (M4-07); counts quoted.
 - Screenshots show loading, empty and error states for at least one screen each.
@@ -54,6 +58,7 @@ M4-06.3/.4 show the predicted numerical result with metric, target period, unit 
 - The live-claim interaction displays a numerical financial forecast, and a resolved detail can compare it with the later actual in the same unit. Missing actuals on open claims are expected and shown clearly.
 
 ## Assumptions to verify
+
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | Node is acceptable in the repo (the stack is otherwise Python/uv) | course page requires containers only; audit decision |
@@ -62,6 +67,7 @@ M4-06.3/.4 show the predicted numerical result with metric, target period, unit 
 | 4 | Chart needs are covered by a small library | prototype the reliability diagram early |
 
 ## Decisions for the auditor
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Framework | React + Vite + TypeScript; plain JS; Next.js | React + Vite + TypeScript | Next.js adds server concerns we do not need |
@@ -70,12 +76,13 @@ M4-06.3/.4 show the predicted numerical result with metric, target period, unit 
 | Free-text claim input | out of scope; in scope | out of scope | the extractor stays offline |
 
 ## Risks and fallbacks
+
 - Frontend time is the largest in MS4 for a team with little React experience: build screens 1-3 first (course minimum), then 4-5; pre-compute everything on the API side.
 - Late contract changes: after 11-17 only additive changes; the client is typed so breakage shows at build time.
 - Disclaimer fatigue: put the standing disclaimer once in the footer and the sample-size / interval next to each number.
 
 ## Audit log
+
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | ADR-0005: live-claim/detail/calibration tasks display numerical outcome predictions and uncertainty separately from later actuals; extraction remains offline. |

@@ -37,14 +37,14 @@ The Vertex pipeline from MS3 (prepare, train, evaluate) gains a gate and a promo
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M5-03.1 | Define promotion thresholds from development results M3-04.6/M4-01.4 before automation: numerical loss not worse than current within a declared margin, coverage within tolerance, acceptable interval width, minimum n, and Brier/ECE if probabilities are served. Extraction schema/field quality is a data-quality gate, not a trained-extractor promotion | threshold ADR | none | todo |
+| M5-03.1 | Define promotion thresholds from development results M3-04.6/M4-01.4 before automation: numerical loss not worse than current within a declared margin, coverage within tolerance, acceptable interval width, minimum n, and Brier/ECE if probabilities are served. Extraction schema/field quality is checked before producing a new training data version | threshold ADR | none | todo |
 | M5-03.2 | check_new_data -> prepare (version/split/purge/t0 checks) -> train outcome predictor -> evaluate current/candidate on same development split -> gate -> register create-only model + append-only pointer -> log notification. Include numerical target/unit and extraction configuration in all artifacts | pipeline + tests | **[SIDE EFFECT]** jobs/model publication; D10/D17 | todo |
-| M5-03.3 | CI filters on src/predict/** and pipeline code: evaluate-only on PRs, trained outcome update on approved main merges. src/extract/** prompt/parser changes run offline preprocessing checks and the independent development audit, never extractor training; changed production extraction requires versioned data regeneration | workflow | **[SIDE EFFECT]** approved pipeline/API calls | todo |
+| M5-03.3 | CI filters on src/predict/** and pipeline code: evaluate-only on PRs, trained outcome update on approved main merges. src/extract/** prompt/parser changes run offline preprocessing checks and the independent development audit, changed production extraction requires versioned data regeneration | workflow | **[SIDE EFFECT]** approved pipeline/API calls | todo |
 | M5-03.4 | Demonstrate promotion and rejection with same-set metrics, e.g. a degraded predictor using shuffled development labels; record reasons and figures | evidence pack | capped pipeline spend | todo |
 | M5-03.5 | Weekly new-label-version check triggers outcome retraining only if data changed; manual entry point shares the same gate. Never rebuild LLM baselines on a schedule without their own inference cap | scheduled workflow | approved scheduled CPU spend | todo |
 | M5-03.6 | API loads promoted predictor pointer; restart and smoke-test version; rollback appends prior-model pointer. Serve cached structured claims/predictions without a mandatory live LLM call | runbook | **[SIDE EFFECT]** deployment restart | todo |
 | M5-03.7 | Promotion decisions in W&B and run JSON; boundary/missing-metric/idempotency tests; log data/extraction versions | tests + records | approved run-record writes | todo |
-| M5-03.8 | Held-out loader never available to automatic selection; cap CPU job count/duration and uncached API calls separately; kill switch. No extractor GPU training jobs | code + docs | none | todo |
+| M5-03.8 | Held-out loader never available to automatic selection; cap CPU job count/duration and uncached API calls separately; kill switch. Training resource use follows the D8 outcome architecture and D10 cap | code + docs | none | todo |
 
 ## Acceptance
 
@@ -84,4 +84,3 @@ The Vertex pipeline from MS3 (prepare, train, evaluate) gains a gate and a promo
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

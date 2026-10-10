@@ -39,8 +39,8 @@ For every container, the repo states which data version it reads and writes, and
 |---|---|---|---|---|
 | M2-02.1 | Define "data version" per layer: `raw` = fetcher version + object count + manifest hash (from `rebuild_manifest.py`); `processed` = run id + manifest sha256; `annotations` = export id (UTC stamp) + file sha256; `sample` = tree hash of `data/sample/`; later `extraction` = provider/model + prompt/example/schema/input hashes; `model` = outcome predictor artifact hash + target/features + training/calibration data versions; `outcome_llm_baseline` = model/release date + prompt/input hashes | `docs/data-versioning.md` | none | todo |
 | M2-02.2 | `data_versions.yaml` at the repo root: the current version of every layer and, per container, what it reads and writes. Each container logs one line `DATA_VERSION ...` at start (a `print` of the values it was given; no validation). The API's `data_version` field is part of M2-07.2 | `data_versions.yaml`; one log line per container | none | todo |
-| M2-02.6 | Table "container -> data version it uses" in `docs/pipeline.md` (this is the course-minimum deliverable) | doc | none | todo |
-| M2-02.7 | ADR for D2 with the rejected options | `docs/decisions/ADR-0002-ms2-versioning-sample-environment.md` | none | done: [ADR-0002](../../decisions/ADR-0002-ms2-versioning-sample-environment.md) |
+| M2-02.3 | Table "container -> data version it uses" in `docs/pipeline.md` (this is the course-minimum deliverable) | doc | none | todo |
+| M2-02.4 | ADR for D2 with the rejected options | `docs/decisions/ADR-0002-ms2-versioning-sample-environment.md` | none | done: [ADR-0002](../../decisions/ADR-0002-ms2-versioning-sample-environment.md) |
 
 ## Acceptance
 
@@ -72,4 +72,3 @@ For every container, the repo states which data version it reads and writes, and
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

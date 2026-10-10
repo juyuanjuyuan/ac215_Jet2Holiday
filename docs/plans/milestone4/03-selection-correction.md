@@ -58,7 +58,7 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 |---|---|---|
 | 1 | The naive rate really is higher for specific claims than for vaguer ones | the ladder table; if not, report it (the detailed proposal expects the opposite risk) |
 | 2 | Overlap holds: every X has some chance of being resolvable | propensity histogram; fraction of weights above a threshold |
-| 3 | Enough tier 1-2 claims were extracted to represent the tail | counts from M3-02.6 |
+| 3 | Enough tier 1-2 claims were extracted to represent the tail | counts from M3-02.4 |
 | 4 | The tail's outcome is observable for tier 2 (direction only) on the directional predicate | M3-01.3 |
 
 ## Decisions for the auditor
@@ -81,4 +81,3 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

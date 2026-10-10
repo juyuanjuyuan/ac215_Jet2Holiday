@@ -27,7 +27,7 @@ No rubric is published for MS4: ask the TF.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-lora-grid-and-ablations.md`](01-lora-grid-and-ablations.md) | predict | TBD | 2026-11-23 | M3-01, M3-03, M3-04 | proposed |
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-outcome-experiments-and-ablations.md`](01-outcome-experiments-and-ablations.md) | predict | TBD | 2026-11-23 | M3-01, M3-03, M3-04 | proposed |
 | M4-02 Held-out outcome evaluation with frozen pipeline versions | [`02-heldout-evaluation.md`](02-heldout-evaluation.md) | eval | TBD | 2026-11-25 | M4-01, M3-04, M3-01 | proposed |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | [`03-selection-correction.md`](03-selection-correction.md) | selection | TBD | 2026-11-27 | M3-01, M3-02 | proposed |
 | M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | [`04-trading-backtest.md`](04-trading-backtest.md) | eval | TBD | 2026-11-28 | M4-02 | proposed |
@@ -77,4 +77,4 @@ Cut trading and extra variants first, then expensive selection analysis while re
 | Item | State |
 |---|---|
 | All nine plans | `proposed`, not yet audited |
-| Decisions needed before building | D12, D13 (11-17); D10 outcome experiment cap; D5 outcome baseline inference cap. D8 retired by ADR-0005 |
+| Decisions needed before building | D12, D13 (11-17); D10 outcome experiment cap; D5 outcome baseline inference cap; D8 architecture fixed in MS3 |

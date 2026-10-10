@@ -83,4 +83,3 @@ updated: 2026-10-09
 |---|---|---|---|
 | 2026-10-08 | juyuan (owner) | modify | D9 decided in ADR-0001; final privacy scan must distinguish the approved selected bundle from excluded `full/` data and any new embedded contacts. |
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

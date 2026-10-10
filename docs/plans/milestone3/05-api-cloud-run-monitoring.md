@@ -42,8 +42,8 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 | M3-05.3 | Container and Cloud Run service: image to Artifact Registry tagged with the commit; `gcloud run deploy` flags committed in `deploy/cloudrun/deploy.sh` or a service YAML (region, memory, CPU, concurrency, min instances 0, max instances small, service account, env, timeout); auth per D11; documented redeploy (`make deploy-cloudrun`) and rollback (route traffic to the previous revision) | `deploy/cloudrun/`, README "Deploy" | **[SIDE EFFECT]** creates and updates a Cloud Run service; spend; approval D10 | todo |
 | M3-05.4 | Logging: JSON logs to stdout (severity, request id, route, status, latency, data and model versions; no secrets, no filing text); documented `gcloud logging read` queries and console steps; a short table "what is monitored, where to look" (Cloud Logging, and the built-in Cloud Run metrics page) | README "Monitoring" | none (Cloud Run sends stdout to Cloud Logging by itself) | todo |
 | M3-05.5 | Tests: unit (models, serialization, error shape, predicate logic), integration (test client against a small real parquet fixture and a tiny trained model), contract test (responses validate against `openapi.yaml`), and a smoke script against the deployed URL; coverage report in CI-ready form (`pytest --cov`), aim at 50% or more already, because MS4 requires it | `tests/api/`, `scripts/smoke_cloudrun.sh` | none | todo |
-| M3-05.7 | Point the MS2 static frontend at the Cloud Run URL via a config value (CORS allow-list); keep the compose profile on localhost | config + test | none | todo |
-| M3-05.8 | Evidence: `curl` of `/health`, a ledger request and a prediction request against the public URL; screenshot of Cloud Logging | `docs/evidence/ms3/` | none | todo |
+| M3-05.6 | Point the MS2 static frontend at the Cloud Run URL via a config value (CORS allow-list); keep the compose profile on localhost | config + test | none | todo |
+| M3-05.7 | Evidence: `curl` of `/health`, a ledger request and a prediction request against the public URL; screenshot of Cloud Logging | `docs/evidence/ms3/` | none | todo |
 
 ## Acceptance
 
@@ -85,7 +85,5 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| 2026-10-09 | juyuanjuyuan (Codex; owner-directed follow-up) | modify | Specify numerical target/unit/period and separate actual-versus-prediction roles for M3-05 API/contract tests; no online extraction prerequisite. |
 | 2026-10-09 | longtimenos | follow | Input for assumption 3: industry is available without `dim_company`. SEC SIC (current code) + Ken French FF12/FF49 maps in `raw/kenfrench/siccodes/2026-10-09/` cover 49 of 50 companies (YHOO/Altaba has no SIC). CRSP's historical SIC will follow (ADR-0003). The peer-group decision itself is still open. |
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

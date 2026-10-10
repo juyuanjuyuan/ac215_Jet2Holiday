@@ -26,7 +26,7 @@ Measure an ordinary pretrained LLM's ability to predict later financial results 
 
 - C2.5 early baseline experiments, datasets, settings/model versions and a documented next iteration.
 - [MS2 course page](https://harvard-iacs.github.io/2026-AC215/milestone2/), checked 2026-10-09, asks for training/adaptation scripts. Whether prompt/few-shot adaptation meets that requirement is not defined on the page. M2-08.1 must obtain and record a TF answer; this inference baseline alone is not declared course-approved.
-- ADR-0005: no extractor training. No mandatory advancement of predictor weight training into MS2 is inferred from the course wording.
+- The project baseline uses pretrained LLM inference/evaluation; tracked outcome training is planned in MS3. M2-09.6 covers a TF-required fitted baseline.
 
 ## Current state (as of 2026-10-09)
 
@@ -42,7 +42,7 @@ Measure an ordinary pretrained LLM's ability to predict later financial results 
 | M2-09.3 | LLM inference script consumes structured claims, outputs validated numeric predictions, caches full request/response and records model/release date, prompt hash, inputs, settings, tokens, cost and commit. Compare zero-shot with a small few-shot variant only if its examples come from an earlier development block and each example outcome was already reported before the evaluated claim's t0 | `src/predict/baselines/llm.py` + config | **[SIDE EFFECT]** API calls under D5; 20-claim dry run first | todo |
 | M2-09.4 | Score numerical predictions against XBRL realized labels: MAE and, if quantiles exist, pinball loss, coverage and width; probability Brier/reliability only if probabilities are emitted. Compare with guidance midpoint, prior historical surprise and development base rate. Report n, errors, failed calls and intervals; no silent dropping | same-split baseline table | none | todo |
 | M2-09.5 | Container/reproduction recipe; offline fixture and cached outputs for the no-network sample profile; planned MS3 iteration is fitting the outcome predictor and calibrating uncertainty | Dockerfile + run/evidence | none | todo |
-| M2-09.6 | Record TF answer about D1/C2.5. If weight fitting is required, implement a minimal outcome regression baseline on the same development labels and document it before submission. Activate only in response to the recorded requirement; no FinBERT/extractor training | TF answer; conditional outcome fit/evaluation script | none locally | todo |
+| M2-09.6 | Record TF answer about D1/C2.5. If weight fitting is required, implement a minimal outcome regression baseline on the same development labels and document it before submission. Activate only in response to the recorded requirement | TF answer; conditional outcome fit/evaluation script | none locally | todo |
 
 ## Acceptance
 
@@ -76,4 +76,4 @@ Measure an ordinary pretrained LLM's ability to predict later financial results 
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |
+| | | | |

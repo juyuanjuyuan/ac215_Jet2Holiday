@@ -5,13 +5,13 @@ Index of the MS2 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 
 Course goal: move from proposal to implementation: reproducible environments, containerized components composed into a pipeline that runs with **one command**, data-version tracking, a baseline,
 and a working app skeleton informed by the MS1 mock-up. Submit on branch `milestone2` and paste the full commit hash into Canvas.
-Project goal for MS2 (ADR-0005): pretrained LLM outcome baseline on structured claims, scored against actual XBRL results; LLM few-shot extraction with independent quality checks; one-command cached sample pipeline and app skeleton. No extractor or outcome weight training is required by the team at this stage; course adaptation interpretation awaits TF.
+Project goal for MS2 (ADR-0005): pretrained LLM outcome baseline on structured claims, scored against actual XBRL results; LLM few-shot extraction with independent quality checks; one-command cached sample pipeline and app skeleton. The baseline uses inference/evaluation; course adaptation interpretation awaits TF.
 
 M2-07 reads M2-09 cached numerical predictions and M2-06 XBRL actuals for a sample claim detail; missing results are shown with reasons. Its UI/backend fallback does not substitute for completed baseline scoring evidence.
 
 ## Which track are we?
 
-The page distinguishes LLM/RAG workflows from other-modality ingestion/preprocessing plus baseline training/adaptation. Claim Ledger uses LLM inference but is not a retrieval application. D1 remains open: M2-08.1 asks the TF which track applies and whether prompt/few-shot adaptation of an ordinary LLM outcome baseline meets C2.5. Do not add a vector database or extractor training solely to guess the answer. If fitting is required, M2-09.6 supplies a small outcome regression contingency.
+The page distinguishes LLM/RAG workflows from other-modality ingestion/preprocessing plus baseline training/adaptation. Claim Ledger uses LLM inference but is not a retrieval application. D1 remains open: M2-08.1 asks the TF which track applies and whether prompt/few-shot adaptation of an ordinary LLM outcome baseline meets C2.5. The workflow is defined by D1 and the outcome prediction protocol. If fitting is required, M2-09.6 supplies a small outcome regression contingency.
 
 ## Course requirements and where each is covered
 
@@ -35,8 +35,8 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 | M2-01 Containerize every pipeline component and run the pipeline with one command | [`01-containers-and-compose.md`](01-containers-and-compose.md) | mlops | juyuan | 2026-10-16 | M2-02 | proposed |
 | M2-02 Record the data version every container reads and writes | [`02-data-versioning.md`](02-data-versioning.md) | mlops | juyuan | 2026-10-13 | — | proposed |
 | M2-03 A local container environment, setup documentation and a screenshot of running containers | [`03-environment-and-setup.md`](03-environment-and-setup.md) | infra | juyuan | 2026-10-12 | — | in-progress |
-| M2-04 Extraction examples and an independent quality audit | [`04-seed-annotation.md`](04-seed-annotation.md) | annotate | TBD | 2026-10-14 | — | proposed |
-| M2-05 LLM few-shot extraction and preprocessing quality | [`05-baseline-extraction.md`](05-baseline-extraction.md) | extract | TBD | 2026-10-16 | M2-04 | proposed |
+| M2-04 Extraction examples and an independent quality audit | [`04-extraction-examples-and-audit.md`](04-extraction-examples-and-audit.md) | annotate | TBD | 2026-10-14 | — | proposed |
+| M2-05 LLM few-shot extraction and preprocessing quality | [`05-llm-few-shot-extraction.md`](05-llm-few-shot-extraction.md) | extract | TBD | 2026-10-16 | M2-04 | proposed |
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | TBD | 2026-10-16 | M2-05 | proposed |
 | M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | [`07-app-skeleton.md`](07-app-skeleton.md) | api/web | TBD | 2026-10-16 | M2-06, M2-09 | proposed |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | [`08-delivery-and-presentation.md`](08-delivery-and-presentation.md) | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | proposed |
@@ -48,7 +48,7 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 |---|---|
 | Thu 10-08 | This docs PR open. Plans readable. |
 | Fri 10-09 | Audit meeting: owners assigned, D1/D15 decided or defaulted (by Sat 10-10), annotators named, TF contacted (track, rubric, presentation slot, whether an ordinary LLM outcome baseline with scripted prompt/few-shot adaptation meets C2.5). D2, D3 and the MS2 part of D10 are decided in ADR-0002; D9 in ADR-0001. |
-| Sat 10-10 - Tue 10-13 | Build in parallel: M2-01.1-.4, M2-02, M2-03, M2-04 pilot, M2-06.2-.3, M2-07 wireframes. Checkpoint Tue 10-13: Dockerfiles build on a real Docker host; sample slice exists; pilot kappa computed. |
+| Sat 10-10 - Tue 10-13 | Build in parallel: M2-01.1-.4, M2-02, M2-03, M2-04 pilot, M2-06.1-.3, M2-07 wireframes. Checkpoint Tue 10-13: Dockerfiles build on a real Docker host; sample slice exists; pilot kappa computed. |
 | Wed 10-14 | Extraction examples/audit frozen; prompt baseline run (M2-05); resolver numerical labels and ordinary LLM outcome baseline started (M2-06/M2-09). TF adaptation answer recorded. |
 | Fri 10-16 | Integration: `make run` green end to end on a clean clone. |
 | Sat 10-17 | **Code freeze.** Only docs, screenshots and fixes for failures found by the cold run after this. |
@@ -65,7 +65,7 @@ The TF presentation is in the regular weekly TF meeting; the date is not on the 
 | Project pipeline | M2-04 examples plus independent audit; M2-05 few-shot extraction, schema and B0/B1 checks; M2-06 XBRL labels; M2-09 ordinary LLM outcome prediction/scoring |
 | Extensions | larger/double-annotated audits and kappa; extra prompt variants; app polish |
 
-Cut extensions before core data/label preparation. No unconditional 300-label minimum or adapted FinBERT requirement is inferred from C2.5. Preserve independent evaluation and report actual n and missing evidence.
+Cut extensions before core data/label preparation. Use a pilot and independent audit with explicit sample sizes and uncertainty. Report actual n and any missing submission evidence.
 
 ## Exit checklist (the commit hash is only submitted when all are true or the gap is written down)
 

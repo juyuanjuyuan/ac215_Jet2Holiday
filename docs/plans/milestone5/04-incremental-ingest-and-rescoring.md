@@ -87,4 +87,3 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 |---|---|---|---|
 | 2026-10-08 | juyuan (owner) | modify | D9 decided in ADR-0001; future SEC request scripts continue to use an environment variable. |
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |

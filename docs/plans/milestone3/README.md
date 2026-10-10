@@ -30,7 +30,7 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
 | M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | [`01-resolver-v1-and-label-store.md`](01-resolver-v1-and-label-store.md) | resolve | TBD | 2026-11-03 | M2-06, M3-02 | proposed |
-| M3-02 LLM few-shot batch extraction and quality control | [`02-extractor-lora.md`](02-extractor-lora.md) | extract | TBD | 2026-11-02 | M2-04, M2-05 | proposed |
+| M3-02 LLM few-shot batch extraction and quality control | [`02-llm-batch-extraction.md`](02-llm-batch-extraction.md) | extract | TBD | 2026-11-02 | M2-04, M2-05 | proposed |
 | M3-03 Outcome training, experiment tracking and Vertex pipeline | [`03-vertex-pipeline-and-tracking.md`](03-vertex-pipeline-and-tracking.md) | mlops | TBD | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | proposed |
 | M3-04 Outcome predictor v0 with numerical targets and conformal intervals | [`04-predictor-v0-conformal.md`](04-predictor-v0-conformal.md) | predict | TBD | 2026-11-05 | M3-01, M2-09 | proposed |
 | M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | [`05-api-cloud-run-monitoring.md`](05-api-cloud-run-monitoring.md) | api/mlops | TBD | 2026-11-06 | M2-07, M3-04 | proposed |
@@ -40,7 +40,7 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 
 | Date | What must be true |
 |---|---|
-| Wed 10-21 - Tue 10-27 | MS2 retrospective (what slipped, into which MS3 plan). Audit the MS3 plans; decide D4, D5 inference caps, D6, D7, D10, D11, D17 (D8 retired by ADR-0005) (by 10-27; D6 from the count study M3-01.10). W&B project, Artifact Registry and service accounts requested (approval). Resolver v1 started. |
+| Wed 10-21 - Tue 10-27 | MS2 retrospective (what slipped, into which MS3 plan). Audit the MS3 plans; decide D4, D5 inference caps, D6, D7, D8 outcome architecture, D10, D11, D17 (by 10-27; D6 from the count study M3-01.10). W&B project, Artifact Registry and service accounts requested (approval). Resolver v1 started. |
 | Wed 10-28 - Tue 11-03 | A "hello world" API on Cloud Run (so deployment problems show up early); Vertex pipeline run end to end on the predictor (CPU, cheap); few-shot extraction configuration/audit frozen and batch output reviewed; trained outcome predictor smoke run. Resolver v1 and label store done (11-03). |
 | Wed 11-04 - Sun 11-08 | Outcome model/baseline comparison; predictor v0 with conformal; API wired to labels and predictor; monitoring; tests at >= 50% coverage on `src/api`. |
 | **Mon 11-09** | **Code freeze.** |
@@ -55,7 +55,7 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 | Project work | M3-02 capped batch inference/quality; resolver lineage/tiers/audits; predictor conformal/calibration and development evaluation |
 | Stretch | extra prompt/feature/calibration comparisons; richer source coverage |
 
-Cut extra variants before data quality, leakage checks, trained-model evidence or API integration. No extractor fine-tuning, distillation or multi-GPU demonstration is planned. Held-out outcome data is untouched in MS3.
+Cut extra variants before data quality, leakage checks, trained-model evidence or API integration. Extraction uses batch inference; C3.3 applicability follows the outcome architecture. Held-out outcome data is untouched in MS3.
 
 ## Exit checklist
 
@@ -75,4 +75,4 @@ Cut extra variants before data quality, leakage checks, trained-model evidence o
 | Item | State |
 |---|---|
 | All six plans | implementation remains `proposed`; scope updated by ADR-0005, no implementation marked done |
-| Decisions needed before building | D4, D5 inference caps, D6, D7, D10 CPU training, D11, D17 (10-27). D8 retired; C3.3 applicability in M3-03.9 |
+| Decisions needed before building | D4, D5 inference caps, D6, D7, D8 outcome architecture, D10 CPU training, D11, D17 (10-27); C3.3 applicability in M3-03.9 |

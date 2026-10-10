@@ -81,4 +81,3 @@ Only if D12 is "go": answer, with intervals and without overselling, whether the
 |---|---|---|---|
 | 2026-10-09 | longtimenos | modify | M4-04.2 started ahead of the D12 go/no-go: data source chosen in ADR-0003 (proposed), factors stored, CRSP pending WRDS. Plan status stays `proposed` (D12 still decides on 2026-11-17); having data does not mean go. |
 | | | | |
-| 2026-10-09 | juyuanjuyuan (Codex; team decision reported by owner) | modify | ADR-0005: outcome prediction is the only learned task; extraction uses LLM few-shot inference. Preserve existing implementation and evaluate preprocessing quality separately. |
