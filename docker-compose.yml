@@ -104,6 +104,9 @@ services:
     <<: *data-version
     environment:
       DATA_VERSION_VAR: DATA_VERSION_INGEST_EDGAR
+      # ingest_edgar.py calls storage.Client() without a project and relies on `gcloud config` to find one; there is no gcloud in the image
+      # (first `make run-full`, 2026-10-10: OSError "Project was not passed"). Same project as src/process/gcs.py PROJECT.
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-ac215-508218}
     command:
       - src/ingest/ingest_edgar.py
       - --bucket
@@ -125,6 +128,7 @@ services:
     <<: *data-version
     environment:
       DATA_VERSION_VAR: DATA_VERSION_INGEST_MARKET
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-ac215-508218}   # see ingest-edgar
     command: ["src/ingest/ingest_market.py", "kenfrench", "--bucket", "claimledger", "--dry-run"]
     volumes:
       - ${HOME}/.config/gcloud:/root/.config/gcloud:ro
