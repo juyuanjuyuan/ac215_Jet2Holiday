@@ -1,0 +1,49 @@
+# Three filings added to gs://claimledger/raw/edgar/ (M2-01.6), 2026-10-10 17:36 EDT. Owner (raw-layer owner) approved in chat: "fill in the three filings".
+# Create-only uploads (if_generation_match=0) by docs/evidence/ms2/add_missing_filings.py, which reuses src/ingest/ingest_edgar.py (SecClient, RawStore.put, classify, filing_target) and builds the metadata as ingest_company does.
+# Filings only: no companyfacts / submissions snapshot (src/process/xbrl.py loads the latest-dated companyfacts file per CIK; a new snapshot would change what the next process run reads for these three companies).
+# The SEC contact does not appear in this output. Digest before the write (read-only, same command): bc87d4c2d6a756f9f67f7e57d2b2a3ce47904683951ece05be812a1aa31b32f9, 4192 objects, 7806285704 bytes.
+# --- 1. preview (nothing written)
+PREVIEW COST raw/edgar/0000909832/0000909832-26-000093/cost-20260830.htm
+    https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/cost-20260830.htm
+    text/html published_at=2026-10-07T05:13:15.000Z items=''
+PREVIEW REGN raw/edgar/0000872589/0001104659-26-113895/0001104659-26-113895.txt
+    https://www.sec.gov/Archives/edgar/data/872589/000110465926113895/0001104659-26-113895.txt
+    text/plain published_at=2026-10-06T15:51:50.000Z items='1.01,2.02,8.01'
+PREVIEW TSLA raw/edgar/0001318605/0001628280-26-064366/0001628280-26-064366.txt
+    https://www.sec.gov/Archives/edgar/data/1318605/000162828026064366/0001628280-26-064366.txt
+    text/plain published_at=2026-10-02T13:04:26.000Z items='2.02,9.01'
+# --- 2. write
+WRITE COST raw/edgar/0000909832/0000909832-26-000093/cost-20260830.htm
+    https://www.sec.gov/Archives/edgar/data/909832/000090983226000093/cost-20260830.htm
+    text/html published_at=2026-10-07T05:13:15.000Z items=''
+WRITE REGN raw/edgar/0000872589/0001104659-26-113895/0001104659-26-113895.txt
+    https://www.sec.gov/Archives/edgar/data/872589/000110465926113895/0001104659-26-113895.txt
+    text/plain published_at=2026-10-06T15:51:50.000Z items='1.01,2.02,8.01'
+WRITE TSLA raw/edgar/0001318605/0001628280-26-064366/0001628280-26-064366.txt
+    https://www.sec.gov/Archives/edgar/data/1318605/000162828026064366/0001628280-26-064366.txt
+    text/plain published_at=2026-10-02T13:04:26.000Z items='2.02,9.01'
+COST: created raw/edgar/0000909832/0000909832-26-000093/cost-20260830.htm bytes=1456600 sha256=d615bb3f798b449ee4e772511f7f955e72574a8f6dd330736de453576c5bc46c at 2026-10-10T21:34:59+00:00
+REGN: created raw/edgar/0000872589/0001104659-26-113895/0001104659-26-113895.txt bytes=206227 sha256=e501d821669ff52cdccdecbd556d9ebe30d4b431a08508f3f3ef29e0cf575f16 at 2026-10-10T21:34:59+00:00
+TSLA: created raw/edgar/0001318605/0001628280-26-064366/0001628280-26-064366.txt bytes=156965 sha256=60c9d607b871dd2d5d6e5e53f79fe14f284580265c1b060852a8fb8b0b4f45c7 at 2026-10-10T21:35:00+00:00
+stats: {'created': 3}
+# --- 3. `uv run --project src/ingest python scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/` afterwards (the object name list is omitted)
+{
+ "bucket": "gs://claimledger",
+ "prefixes": [
+  "raw/edgar/",
+  "raw/edgar-index/",
+  "raw/edgar-xbrl/"
+ ],
+ "objects": 4195,
+ "bytes": 7808105496,
+ "fetchers": {
+  "edgar-v0.3": 4195
+ },
+ "generation_min": 1790640101709292,
+ "generation_max": 1791668100154611,
+ "digest_sha256_of_name_generation_sha256_size": "d71655d836ba7e7ed7e01e005f0303ad3aedaf134452ad9a1b682f6daf52c97e"
+}
+# --- 4. the three objects read back from the bucket (metadata, and a download hashed locally)
+cost-20260830.htm size 1456600 generation 1791668099228205 content_type text/html | metadata sha256 ok: True | downloaded bytes sha256 ok: True | fetcher edgar-v0.3 form 10-K published_at 2026-10-07T05:13:15.000Z source_type 10-K
+0001104659-26-113895.txt size 206227 generation 1791668099738599 content_type text/plain | metadata sha256 ok: True | downloaded bytes sha256 ok: True | fetcher edgar-v0.3 form 8-K published_at 2026-10-06T15:51:50.000Z source_type 8-K-2.02
+0001628280-26-064366.txt size 156965 generation 1791668100154611 content_type text/plain | metadata sha256 ok: True | downloaded bytes sha256 ok: True | fetcher edgar-v0.3 form 8-K published_at 2026-10-02T13:04:26.000Z source_type 8-K-2.02

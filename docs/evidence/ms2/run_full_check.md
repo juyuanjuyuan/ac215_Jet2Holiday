@@ -39,9 +39,33 @@ Not compared: `rejects.csv`, the `text/` directory, the `qc/` reports, `annotati
 
 ## Things this run raised that are not resolved
 
-1. **`ingest-edgar` says it would create 130 objects** (2 to 4 per company) that are not in `raw/`. Nothing was written. I did not look into what they are: they could be filings accepted after the 2026-09-29 raw layer, or objects the current fetcher fetches and the layer lacks. The dry-run report (`run_report_2026-10-10T190053Z_cfa38e.json`) was written inside the container and is gone, because `ingest-edgar` has no output mount. Next time mount a directory for it before judging. `raw/` is write-once: nothing should be uploaded because of this number without the owner of the raw layer deciding.
+1. **`ingest-edgar` says it would create 130 objects. Explained and confirmed on 2026-10-10: not missing data; three filings were accepted after the raw run.** First from the saved log, the local raw inventory and the code of `ingest_company` (offline), then confirmed by repeating the dry run and reading the three submissions indexes (owner asked in chat; [`ingest_dryrun_rerun.log`](ingest_dryrun_rerun.log), [`find_missing_filings.py`](find_missing_filings.py)). The 130 were:
+   - **50 `companyfacts` snapshots and 77 `submissions` pages (127).** Both kinds are stored under the run date (`edgar-xbrl/companyfacts/<cik>/<date>.json`, `edgar-index/submissions/<cik>/<date>/...`); the raw layer holds them under 2026-09-29, so a run on any other day "would create" them again. This is the snapshot design, not a gap.
+   - **3 filings, one each for COST, REGN and TSLA.** Named by the second step; all were accepted after the raw run (2026-09-29 00:01-00:48 UTC), so `raw/` is simply behind the SEC index by these three:
+
+     | Ticker | Accession | Form (items) | Accepted (UTC) |
+     |---|---|---|---|
+     | COST | 0000909832-26-000093 | 10-K (FY ended 2026-08-30) | 2026-10-07 05:13:15 |
+     | REGN | 0001104659-26-113895 | 8-K (1.01, 2.02, 8.01) | 2026-10-06 15:51:50 |
+     | TSLA | 0001628280-26-064366 | 8-K (2.02, 9.01) | 2026-10-02 13:04:26 |
+
+     They were added to `raw/` the same evening at the owner's request (3 create-only uploads, filings only, no snapshots; [`raw_add_3_filings.log`](raw_add_3_filings.log), [`add_missing_filings.py`](add_missing_filings.py)): `raw/edgar*` is now 4,195 objects, digest `d71655d8...`; the state r2 was built from (4,192 objects, `bc87d4c2...`) stays recorded as the layer `raw_edgar_r2` in `data_versions.yaml`.
+   - **A defect of the dry run, now fixed.** The compose command did not pass `--start`, so `ingest_edgar.py` used its default 2018-01-01 although the raw layer was ingested with `--start 2016-01-01`: the first dry run looked at 3,245 of the 4,059 filings (`raw/` holds exactly 3,242 filings with `filing_date >= 2018-01-01`, the `skipped_existing` figure). `docker-compose.yml` now passes `--start 2016-01-01`.
+   - **The repeated dry run** (17:18 EDT, same day, with the fix): 50 companies, 0 failures, expected 4,062 filings, `skipped_existing` **4,059** (every filing in `raw/`), `would_create` **136** = 50 + 83 `submissions` pages (all of `raw/`'s 83 pages) + the same 3 filings. The prediction written before the rerun (136) held. The dry run itself wrote nothing; the 3 filings were uploaded afterwards by the separate script above.
 2. **The `DATA_VERSION` line of `process` says `writes=processed:proc_20261002_r2@4e2ba10f6d35`**, but the run wrote `proc_compose_dev`. `data_versions.yaml` belongs to M2-02 (`longtimenos`); the line should say that a compose run writes a new run id, or the doc should say that the line names the registered layer, not the run's output.
-3. Peak memory of `process` in the VM is still unmeasured (it can be sampled with `docker stats` on a rerun under a new `PROCESS_RUN_ID`; a rerun downloads the pilot side again, 477 MB, per the stage's own message).
+3. Peak memory of `process` in the VM: see the section "Peak memory of `process`" below (measured 2026-10-10, afterwards)
+
+## Peak memory of `process` (measured afterwards, 2026-10-10 16:34 EDT)
+
+Not measured during `make run-full`. Measured in a separate container run of the same image (`claimledger-process:dev`, built 13:15 EDT), run id `proc_mem_probe`, stages `clean`, `text`, `xbrl` one after the other, local raw cache mounted, no credentials, no network. A small stdlib script started each stage like the image does and sampled the container's cgroup every 0.5 s ([`process_memory.log`](process_memory.log) has the command and the output).
+
+| Stage | Seconds | Largest anonymous (process) memory | Largest cgroup usage incl. page cache |
+|---|---|---|---|
+| `clean` | 31 | 1,068 MiB | 5,142 MiB |
+| `text` | 83 | 701 MiB | 5,211 MiB |
+| `xbrl` | 20 | 223 MiB | 4,922 MiB |
+
+`memory.peak` of the whole container: 5,211 MiB, in a VM of 7,934 MiB (8,319,238,144 bytes). Reading: the stages themselves need about 1.1 GB; the 4-5 GB above that is the kernel's file cache of the raw documents, which is reclaimable, so `process` is not close to the 8 GB limit (the earlier full run did not exit 137 either). Limits: sampling every 0.5 s (a shorter spike would be missed; `memory.peak` of the container is exact but includes the cache); `qc` was not run (it downloads `pilot/`, 477 MB; the earlier full run took 11 s for it); one run, one machine. The probe wrote `ingest_outputs/processed_local/proc_mem_probe/` (870 MB, gitignored) and I deleted it afterwards; `_read_meter.json` did not change (no bucket read).
 
 ## Commands used for the table above
 

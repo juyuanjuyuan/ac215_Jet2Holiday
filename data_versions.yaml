@@ -27,12 +27,24 @@ layers:
     status: current
     location: gs://claimledger/raw/edgar/, raw/edgar-index/, raw/edgar-xbrl/
     hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/)
+    hash: d71655d836ba7e7ed7e01e005f0303ad3aedaf134452ad9a1b682f6daf52c97e
+    objects: 4195
+    bytes: 7808105496
+    fetcher: edgar-v0.3
+    generation_range: [1790640101709292, 1791668100154611]
+    note: "Recomputed from the bucket on 2026-10-10 (docs/evidence/ms2/raw_add_3_filings.log). The state of raw_edgar_r2 plus 3 filings added on 2026-10-10, create-only, by docs/evidence/ms2/add_missing_filings.py with the fetcher's own code: COST 10-K 0000909832-26-000093, REGN 8-K 0001104659-26-113895, TSLA 8-K 0001628280-26-064366 (all accepted after the 2026-09-29 raw run). No companyfacts or submissions snapshot was written, so the fetcher id stays edgar-v0.3 and no processed run has read these three yet."
+
+  raw_edgar_r2:
+    id: edgar-v0.3
+    status: superseded
+    location: gs://claimledger/raw/edgar/, raw/edgar-index/, raw/edgar-xbrl/ (the state before 2026-10-10)
+    hash_of: digest sha256 of name|generation|sha256|size over every object of that state (scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/)
     hash: bc87d4c2d6a756f9f67f7e57d2b2a3ce47904683951ece05be812a1aa31b32f9
     objects: 4192
     bytes: 7806285704
     fetcher: edgar-v0.3
     generation_range: [1790640101709292, 1790642881575001]
-    note: Recomputed from the bucket on 2026-10-09; equal to inputs.digest in the proc_20261002_r2 manifest, so raw/edgar* has not changed since r2.
+    note: The raw input of proc_20261002_r2 (equal to inputs.digest in its manifest; recomputed from the bucket on 2026-10-09 and again on 2026-10-10 before the three filings were added). Objects are never deleted or replaced, so this state is still a subset of raw_edgar.
 
   raw_kenfrench:
     id: market-v0.1/2026-10-09
@@ -81,7 +93,7 @@ layers:
     hash: 4e2ba10f6d35ecd5b482f10fc0751c468e1720eb13a9ecc43b1383498990c1a4
     created_at_utc: "2026-10-02T20:56:39+00:00"
     code: process-0.1.0, src_process_tree_sha256 c862c09901b7d5717b9420004b3ca65335a09adb7f8eac9a55cee06a769043e2 (45 files; uncommitted tree on branch universe-2015-nasdaq-top50 at f206be6)
-    reads: [raw_edgar, pilot, universe, audit_inputs]
+    reads: [raw_edgar_r2, pilot, universe, audit_inputs]
     superseded: [proc_20261002_r1]
     note: 34 of 34 gates passed. The code hash matches no commit (docs/data-versioning.md, caveat 1).
 
@@ -133,7 +145,7 @@ containers:
     stage: ingest
     entrypoint: python src/ingest/ingest_edgar.py
     image: src/ingest/Dockerfile (one image for both ingest containers)
-    status: image built 2026-10-10 (M2-01.6, native and amd64); ran in `make run-full` on 2026-10-10 with --dry-run (50 companies, 0 failures, would_create 130, nothing written); compose runs it with --dry-run only, never writes to the bucket
+    status: image built 2026-10-10 (M2-01.6, native and amd64); ran in `make run-full` on 2026-10-10 with --dry-run (50 companies, 0 failures, would_create 130, nothing written; repeated with --start 2016-01-01 that evening, skipped_existing 4059 and would_create 136); compose runs it with --dry-run only, never writes to the bucket
     profiles:
       full: {reads: [universe], writes: [raw_edgar]}
 

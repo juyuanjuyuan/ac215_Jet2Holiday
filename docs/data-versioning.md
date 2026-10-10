@@ -58,13 +58,14 @@ M2-01/M2-09 add baseline/cache entries to `data_versions.yaml` and the matching 
 - **Tree hash** (git-tracked files and the sample). sha256 over the lines `<repo-relative posix path>\t<file sha256>\n`, sorted by path.
   - This is the formula of the processed text tree (`text.tree_sha256_of_path_and_file_sha256`).
 
-## 3. Current versions (as of 2026-10-09)
+## 3. Current versions (as of 2026-10-10)
 
-The values are in `data_versions.yaml`. How each was checked on 2026-10-09:
+The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw_edgar` on 2026-10-10):
 
 | Layer | Version | Checked by |
 |---|---|---|
-| `raw_edgar` | `edgar-v0.3`, 4,192 objects, 7,806,285,704 bytes, digest `bc87d4c2...` | `raw_digest.py` on the bucket gives the same digest as r2's manifest, so **`raw/edgar*` has not changed since r2 was built** |
+| `raw_edgar` | `edgar-v0.3`, 4,195 objects, 7,808,105,496 bytes, digest `d71655d8...` (2026-10-10) | `raw_digest.py` on the bucket; equals r2's raw plus 3 filings added on 2026-10-10 (`docs/evidence/ms2/raw_add_3_filings.log`) |
+| `raw_edgar_r2` | `edgar-v0.3`, 4,192 objects, 7,806,285,704 bytes, digest `bc87d4c2...`, superseded | `raw_digest.py` on the bucket gave the same digest as r2's manifest on 2026-10-09 and again on 2026-10-10 before the three filings were added, so **`raw/edgar*` had not changed since r2 was built**. Raw objects are only added, never replaced, so this state is a subset of the current `raw_edgar`; `processed` reads this layer
 | `raw_kenfrench` | `market-v0.1/2026-10-09`, 6 objects, 433,764 bytes, digest `fdad6b1c...` | `raw_digest.py raw/kenfrench/` |
 | `raw_crsp` | not fetched | waits for WRDS |
 | `pilot` | 449 objects, digest `39f64c07...`, stale | `raw_digest.py pilot/` |

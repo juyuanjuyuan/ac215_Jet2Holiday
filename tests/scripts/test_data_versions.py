@@ -40,11 +40,21 @@ def test_every_container_has_a_line_in_each_of_its_profiles():
                 assert s is None
 
 
-def test_process_runs_only_in_full_and_reads_the_raw_it_was_built_from():
+def test_process_runs_only_in_full_and_a_new_run_reads_the_current_raw():
     assert dv.line(DATA, "process", "sample") is None
     s = dv.line(DATA, "process", "full")
-    assert "raw_edgar:edgar-v0.3@bc87d4c2d6a7" in s
+    assert "raw_edgar:edgar-v0.3@d71655d836ba" in s
     assert "processed:proc_20261002_r2@4e2ba10f6d35" in s
+
+
+def test_processed_r2_still_names_the_raw_it_was_built_from():
+    """Raw objects are only ever added, so the raw state r2 read stays recorded as its own layer (2026-10-10: 3 filings were added)."""
+    L = DATA["layers"]
+    assert L["processed"]["reads"][0] == "raw_edgar_r2"
+    assert dv.token("raw_edgar_r2", L["raw_edgar_r2"]) == "raw_edgar_r2:edgar-v0.3@bc87d4c2d6a7"
+    assert L["raw_edgar_r2"]["status"] == "superseded" and L["raw_edgar"]["status"] == "current"
+    assert L["raw_edgar"]["objects"] == L["raw_edgar_r2"]["objects"] + 3
+    assert L["raw_edgar"]["hash"] != L["raw_edgar_r2"]["hash"]
 
 
 def test_token_forms():
@@ -137,8 +147,9 @@ def test_local_processed_manifest_matches_when_present():
         assert hashlib.sha256(p.read_bytes()).hexdigest() == DATA["layers"]["processed"]["hash"]
         m = json.loads(p.read_text())
         assert m["run_id"] == run
-        assert m["inputs"]["digest_sha256_of_name_generation_sha256_size"] == DATA["layers"]["raw_edgar"]["hash"]
-        assert m["inputs"]["objects"] == DATA["layers"]["raw_edgar"]["objects"]
+        raw = DATA["layers"][DATA["layers"]["processed"]["reads"][0]]  # the raw state the run was built from, not the current raw
+        assert m["inputs"]["digest_sha256_of_name_generation_sha256_size"] == raw["hash"]
+        assert m["inputs"]["objects"] == raw["objects"]
 
 
 def test_pipeline_table_agrees_with_the_yaml():
