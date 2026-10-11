@@ -1,0 +1,399 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/juyuanjuyuan/ac215_Jet2Holiday/src/extract/schema/proposition.schema.json",
+  "title": "Claim Ledger proposition record v0",
+  "description": "One forward-looking statement turned into a machine-resolvable claim. Producer: src/extract (few-shot LLM, ADR-0005; rule baselines) and human-checked references (M2-04). Consumers: src/resolve (M2-06), src/predict. Changes are contract changes (ADR-0004).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "proposition_id",
+    "cik",
+    "source",
+    "raw_span",
+    "is_forward_looking",
+    "metric",
+    "direction",
+    "target_period",
+    "comparison",
+    "magnitude",
+    "conditionality",
+    "hedge_strength",
+    "resolvability_tier",
+    "extractor"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "v0"
+    },
+    "proposition_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{20}#[0-9]+$",
+      "description": "<sent_id>#<n>: the n-th proposition extracted from that sentence (0 for sentence-level baselines)"
+    },
+    "cik": {
+      "type": "string",
+      "pattern": "^[0-9]{10}$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "doc_type",
+        "accession",
+        "sent_id",
+        "t0_date",
+        "section",
+        "char_start",
+        "char_end"
+      ],
+      "properties": {
+        "doc_type": {
+          "enum": [
+            "10-K",
+            "10-Q",
+            "8-K"
+          ]
+        },
+        "accession": {
+          "type": "string",
+          "pattern": "^[0-9]{10}-[0-9]{2}-[0-9]{6}$"
+        },
+        "sent_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{20}$"
+        },
+        "t0_date": {
+          "type": "string",
+          "format": "date",
+          "description": "New York calendar day of the EDGAR acceptance time (src/process t0 rules)"
+        },
+        "section": {
+          "enum": [
+            "mdna",
+            "press_release",
+            "press_release_outlook",
+            "body_only",
+            "safe_harbor"
+          ]
+        },
+        "char_start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "char_end": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "raw_span": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The source text the proposition was read from (the whole sentence for sentence-level baselines)"
+    },
+    "is_forward_looking": {
+      "type": "boolean"
+    },
+    "fls_specificity": {
+      "enum": [
+        "specific",
+        "non_specific",
+        "not_fls",
+        null
+      ],
+      "description": "Optional. FinBERT-FLS class when the extractor uses it; null otherwise"
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "family",
+        "concept",
+        "basis"
+      ],
+      "properties": {
+        "family": {
+          "enum": [
+            "revenue",
+            "gross_margin",
+            "capex",
+            "other",
+            "none"
+          ]
+        },
+        "concept": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "US-GAAP concept if the extractor maps one (e.g. us-gaap:Revenues); null = left to the resolver"
+        },
+        "basis": {
+          "enum": [
+            "GAAP",
+            "non_GAAP",
+            "unclear"
+          ]
+        }
+      }
+    },
+    "direction": {
+      "enum": [
+        "increase",
+        "decrease",
+        "flat",
+        "none"
+      ]
+    },
+    "target_period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "kind",
+        "quarters_ahead"
+      ],
+      "properties": {
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^FY[0-9]{4}(Q[1-4]|H[12])?$",
+          "description": "Fiscal period the claim is about, e.g. FY2024, FY2024Q3, FY2023H2; null if not stated or not parsed"
+        },
+        "kind": {
+          "enum": [
+            "explicit",
+            "relative",
+            "vague",
+            "none"
+          ]
+        },
+        "quarters_ahead": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Heuristic distance in quarters from the reference period to the horizon end"
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "base_period"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "yoy",
+            "qoq",
+            "sequential",
+            "level",
+            "unspecified"
+          ],
+          "description": "yoy = vs the same period a year earlier; qoq/sequential = vs the preceding period; level = an absolute target, no base; unspecified = the text does not say"
+        },
+        "base_period": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^FY[0-9]{4}(Q[1-4]|H[12])?$"
+        }
+      }
+    },
+    "magnitude": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op",
+        "value",
+        "low",
+        "high",
+        "unit",
+        "source"
+      ],
+      "properties": {
+        "op": {
+          "enum": [
+            ">=",
+            "<=",
+            "=",
+            "between",
+            null
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Point value, or the midpoint of a range"
+        },
+        "low": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "high": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "pct",
+            "usd",
+            "bps",
+            "x",
+            "count",
+            "ratio_delta",
+            null
+          ],
+          "description": "usd in dollars, pct in percent (src/process numbers convention)"
+        },
+        "source": {
+          "enum": [
+            "stated",
+            "imputed",
+            "none"
+          ],
+          "description": "imputed = a convention turned a word into a number (e.g. 'mid-single-digit'); supports directional scoring only"
+        }
+      }
+    },
+    "conditionality": {
+      "enum": [
+        "unconditional",
+        "conditional",
+        "unclear"
+      ]
+    },
+    "hedge_strength": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
+    "resolvability_tier": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3,
+      "description": "3 direction + magnitude + explicit horizon; 2 direction + horizon; 1 direction, vague horizon; 0 boilerplate / not resolvable"
+    },
+    "extractor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "model_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "model_revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scores": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Optional class probabilities, e.g. FinBERT-FLS softmax"
+        },
+        "provider": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Inference provider for an LLM extractor (decision D5); null for local models and rules"
+        },
+        "parameters": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Decoding parameters (temperature, max tokens, ...) that affect the output"
+        },
+        "prompt_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "sha256 of the instruction text sent to the model"
+        },
+        "examples_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Id of the few-shot example set (an M2-04 annotations export)"
+        },
+        "examples_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "sha256 of the serialized few-shot examples"
+        },
+        "schema_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "sha256 of this schema file as used for constrained output"
+        },
+        "input_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "sha256 of the full model input (sentence, context, fiscal context); the cache key with the fields above"
+        }
+      }
+    },
+    "unscorable_reason": {
+      "enum": [
+        null,
+        "not_forward_looking",
+        "out_of_scope_metric",
+        "non_gaap_basis",
+        "no_target_period",
+        "no_direction_or_magnitude",
+        "no_comparison_base",
+        "other"
+      ],
+      "description": "Optional. Why the claim cannot be scored against XBRL; the first applicable reason in this order. null = scorable or not assessed. Non-GAAP and operational claims are logged, not scored (AGENTS.md section 5); the resolver turns these into indeterminate, never a guess."
+    }
+  }
+}

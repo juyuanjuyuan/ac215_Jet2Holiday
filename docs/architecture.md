@@ -37,7 +37,7 @@ Resolved claims contain later first-reported XBRL realized values and derived ve
 | `raw/` objects and metadata | `src/ingest` | `src/process` | `src/ingest/README.md` |
 | `processed/<run_id>/` tables (`filings`, `sentences`, `fin_periods`, `filing_context`, `dim_company`), manifest | `src/process` | extract, resolve, predict | `src/process/README.md` |
 | `annotations/` exports | annotation task | extraction few-shot examples and independent quality audit | not yet written (annotator owns it) |
-| Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | schema v0 to be documented in `src/extract/schema/` with resolver/predictor review (M2-05) |
+| Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | schema v0 in `src/extract/schema/proposition.schema.json`, validator `src/extract/schema.py`, ADR-0004 (proposed; resolver/predictor review pending, M2-05.2) |
 | Verdicts (`fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`) and the label store | resolve | predict, track records, API | not yet written (resolve owner) |
 | Prediction output (conformal interval, implied probability, "insufficient support") | predict | API | not yet written (predict owner) |
 
