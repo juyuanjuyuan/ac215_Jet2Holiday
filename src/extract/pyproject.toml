@@ -5,6 +5,8 @@ description = "Claim Ledger extract stage: processed/ sentences -> proposition r
 requires-python = ">=3.12"
 dependencies = [
     "jsonschema>=4.22",
+    "openpyxl>=3.1",
+    "pyarrow>=15",
     "pyyaml>=6",
 ]
 
