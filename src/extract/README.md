@@ -26,7 +26,10 @@ The human-checked references are the few-shot examples and the independent audit
 
 ```bash
 uv run --project src/extract python -m src.extract.annotate sample      # rebuilds the manifest; refuses to change a frozen one
-uv run --project src/extract python -m src.extract.annotate export      # blank xlsx/csv sheets for A and B in ingest_outputs/annotation_work/
+uv run --project src/extract python -m src.extract.annotate export --roles prompt_example   # pilot sheets (30 rows each) first
+uv run --project src/extract python -m src.extract.annotate import --annotator A --file <pilot.xlsx> --roles prompt_example
+uv run --project src/extract python -m src.extract.annotate export --roles development_audit final_audit   # then the audit sheets (95 rows each)
+uv run --project src/extract python -m src.extract.annotate export      # or everything at once (125 rows each)
 uv run --project src/extract python -m src.extract.annotate import --annotator A --file <filled.xlsx>   # validates; writes nothing on error
 uv run --project src/extract python -m src.extract.annotate compare     # adjudication sheet for disagreeing double reads
 uv run --project src/extract python -m src.extract.annotate import --annotator ADJ --file <adjudicated.xlsx>

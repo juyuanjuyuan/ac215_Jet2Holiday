@@ -1,7 +1,7 @@
 """M2-04 annotation tools. Run from the repository root:
 
     uv run --project src/extract python -m src.extract.annotate sample            # writes data/annotation/m2_04_manifest_v1.json (frozen)
-    uv run --project src/extract python -m src.extract.annotate export            # blank sheets for A and B
+    uv run --project src/extract python -m src.extract.annotate export [--roles prompt_example]   # blank sheets for A and B (pilot first)
     uv run --project src/extract python -m src.extract.annotate import --annotator A --file <filled.xlsx>
     uv run --project src/extract python -m src.extract.annotate compare           # adjudication sheet for disagreeing double reads
     uv run --project src/extract python -m src.extract.annotate import --annotator ADJ --file <adjudicated.xlsx>
@@ -24,6 +24,8 @@ from .. import schema
 from . import data, report, sample, sheets
 from .fields import to_proposition
 from .readings import build_readings, first_labels
+
+READ_ROLES = ("prompt_example", "development_audit", "final_audit")
 
 
 def _sha(path: Path) -> str:
@@ -53,11 +55,11 @@ def cmd_sample(a) -> int:
 
 def cmd_export(a) -> int:
     m = data.load_manifest(Path(a.manifest))
-    items = data.items(m)
-    set_id = f"{m['manifest_id']}_sheets_{_now()}"
+    items = {s: it for s, it in data.items(m).items() if it["role"] in a.roles}
+    set_id = f"{m['manifest_id']}_sheets_{_now()}" + ("" if set(a.roles) >= set(READ_ROLES) else "_" + "+".join(a.roles))
     out = Path(a.work) / set_id
     out.mkdir(parents=True)
-    rec = {"sheet_set_id": set_id, "manifest_sha256": _sha(Path(a.manifest)), "files": {}}
+    rec = {"sheet_set_id": set_id, "roles": a.roles, "manifest_sha256": _sha(Path(a.manifest)), "files": {}}
     for ann in a.annotators:
         rows = sheets.order_for(items, ann, m["seed"])
         x = out / f"annotator_{ann}.xlsx"
@@ -73,7 +75,7 @@ def cmd_import(a) -> int:
     m = data.load_manifest(Path(a.manifest))
     items = data.items(m, with_context=False)
     f = Path(a.file)
-    expected = None if a.annotator == "ADJ" else {s for s, it in items.items() if a.annotator in it["readings"]}
+    expected = None if a.annotator == "ADJ" else {s for s, it in items.items() if a.annotator in it["readings"] and it["role"] in a.roles}
     readings, errs = build_readings(sheets.read_rows(f), items, a.annotator, expected)
     if errs:
         print(f"{f.name}: {len(errs)} problem(s); nothing written. Fix the sheet and import again:", file=sys.stderr)
@@ -81,9 +83,14 @@ def cmd_import(a) -> int:
             print("  " + e, file=sys.stderr)
         return 1
     out = Path(a.work) / "readings" / f"{a.annotator}.jsonl"
+    if out.exists():  # a later sheet (e.g. the audit after the pilot) adds to the earlier readings; a re-imported item is replaced
+        old = {r["sent_id"]: r for r in data.read_jsonl(out)}
+    else:
+        old = {}
     prov = {"annotator": a.annotator, "source_file": f.name, "source_sha256": _sha(f), "imported_at": _now(),
             "manifest_sha256": _sha(Path(a.manifest))}
-    data.write_jsonl(out, [{"sent_id": s, "propositions": p, **prov} for s, p in readings.items()])
+    old.update({s: {"sent_id": s, "propositions": p, **prov} for s, p in readings.items()})
+    data.write_jsonl(out, [old[s] for s in sorted(old)])
     print(f"imported {len(readings)} items from {f.name} -> {out}")
     return 0
 
@@ -158,9 +165,13 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--out", default=str(data.MANIFEST))
     e = sub.add_parser("export")
     e.add_argument("--annotators", nargs="+", default=["A", "B"])
+    e.add_argument("--roles", nargs="+", default=list(READ_ROLES), choices=list(READ_ROLES),
+                   help="e.g. --roles prompt_example for the pilot sheet")
     i = sub.add_parser("import")
     i.add_argument("--annotator", required=True, choices=["A", "B", "ADJ"])
     i.add_argument("--file", required=True)
+    i.add_argument("--roles", nargs="+", default=list(READ_ROLES), choices=list(READ_ROLES),
+                   help="the roles the sheet was exported with (every assigned row of these roles must be present)")
     sub.add_parser("compare")
     r = sub.add_parser("report")
     r.add_argument("--out")

@@ -336,3 +336,26 @@ def test_cli_sample_refuses_a_different_manifest(setup, tmp_path, monkeypatch):
     assert cli.main(["sample", "--processed-run", cache.name, "--out", str(out)]) == 2
     assert out.read_text() == "{}"
     assert hashlib.sha256(data.MANIFEST.read_bytes()).hexdigest()  # the repo manifest is untouched by tests
+
+
+def test_cli_pilot_sheet_then_audit_sheet(setup, tmp_path, monkeypatch):
+    """The pilot exports only prompt_example rows; importing it and later the rest accumulates the readings."""
+    m, mp, items, cache = setup
+    monkeypatch.setattr(data, "CACHE", cache.parent)
+    work = tmp_path / "work"
+    args = ["--manifest", str(mp), "--work", str(work)]
+    assert cli.main(args + ["export", "--annotators", "A", "--roles", "prompt_example"]) == 0
+    d = next(work.glob("m_test_sheets_*_prompt_example"))
+    rows = sheets.read_rows(d / "annotator_A.xlsx")
+    assert {items[r["item_id"]]["role"] for r in rows} == {"prompt_example"}
+    pilot = [i for i in sheets.order_for(items, "A", m["seed"]) if i["role"] == "prompt_example"]
+    rest = [i for i in sheets.order_for(items, "A", m["seed"]) if i["role"] != "prompt_example"]
+    for name, part, roles in (("pilot", pilot, ["prompt_example"]), ("rest", rest, ["development_audit", "final_audit"])):
+        f = d / f"{name}.csv"
+        with open(f, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=sheets.HEADER, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(fill(part, lambda it: [no_label(it)]))
+        assert cli.main(args + ["import", "--annotator", "A", "--file", str(f), "--roles", *roles]) == 0
+    got = {r["sent_id"] for r in data.read_jsonl(work / "readings" / "A.jsonl")}
+    assert got == {i["sent_id"] for i in pilot + rest}
