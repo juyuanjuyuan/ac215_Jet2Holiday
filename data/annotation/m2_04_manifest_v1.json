@@ -1,0 +1,2673 @@
+{
+ "double_final_audit": 40,
+ "inputs": {
+  "processed_run": "proc_20261002_r2",
+  "seed_file": "annotations/seed_v0/seed_candidates.jsonl",
+  "seed_file_sha256": "00540d937631ffe8bf04ed353f17b99e1ad4fa7b2eee0eeeb26de2fe84c77e20",
+  "seed_strata_sha256": "4bb16e4263df9371ce636ff98d87a2e88a731aab67082e606ab688ceae614585"
+ },
+ "items": [
+  {
+   "accession": "0001326801-24-000010",
+   "cik": "0001326801",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 15.6,
+   "sent_id": "09243cdb6ba163f26e5e",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2024-02-01",
+   "weight": 218.4
+  },
+  {
+   "accession": "0001628280-21-002828",
+   "cik": "0000718877",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 8.818182,
+   "sent_id": "10e4526aa622fc842009",
+   "stratum": "10-K|mdna|t3",
+   "t0_date": "2021-02-23",
+   "weight": 185.181818
+  },
+  {
+   "accession": "0001637459-19-000073",
+   "cik": "0001637459",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 314.454545,
+   "sent_id": "14645e4db807652f2561",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2019-08-13",
+   "weight": 4245.136364
+  },
+  {
+   "accession": "0000899866-21-000014",
+   "cik": "0000899866",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 20.363636,
+   "sent_id": "258260d904666ef0df27",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2021-02-08",
+   "weight": 274.909091
+  },
+  {
+   "accession": "0001075531-18-000013",
+   "cik": "0001075531",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 105.3,
+   "sent_id": "261e470c6356cd945f49",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2018-02-27",
+   "weight": 1421.55
+  },
+  {
+   "accession": "0001110803-16-000196",
+   "cik": "0001110803",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 1.0,
+   "sent_id": "321b648db8039d34905f",
+   "stratum": "8-K|body_only|t1",
+   "t0_date": "2016-07-27",
+   "weight": 11.0
+  },
+  {
+   "accession": "0000896878-17-000168",
+   "cik": "0000896878",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 35.1,
+   "sent_id": "3df4d3ff280da17f76bb",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2017-11-20",
+   "weight": 473.85
+  },
+  {
+   "accession": "0001193125-17-051216",
+   "cik": "0000006201",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 150.090909,
+   "sent_id": "518bfc5722037c7193c0",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2017-02-22",
+   "weight": 2026.227273
+  },
+  {
+   "accession": "0000950170-23-014423",
+   "cik": "0000789019",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 314.454545,
+   "sent_id": "5d11bb5ecfae2477c868",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2023-04-25",
+   "weight": 4245.136364
+  },
+  {
+   "accession": "0001110803-23-000003",
+   "cik": "0001110803",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 3355.8,
+   "sent_id": "5d774c76f9d3d7b39be7",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2023-01-10",
+   "weight": 45303.3
+  },
+  {
+   "accession": "0001110803-22-000021",
+   "cik": "0001110803",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 48.272727,
+   "sent_id": "642e3e11a519172f92bf",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2022-05-05",
+   "weight": 651.681818
+  },
+  {
+   "accession": "0001564590-17-014920",
+   "cik": "0001318605",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 1.0,
+   "sent_id": "741de50517caccec44cb",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2017-08-02",
+   "weight": 13.0
+  },
+  {
+   "accession": "0001804220-20-000030",
+   "cik": "0000872589",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 32.454545,
+   "sent_id": "74327cd221a555b808be",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2020-11-05",
+   "weight": 778.909091
+  },
+  {
+   "accession": "0001193125-17-244956",
+   "cik": "0001103982",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 14.181818,
+   "sent_id": "7a18dd8ebcddb37b3afb",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2017-08-02",
+   "weight": 191.454545
+  },
+  {
+   "accession": "0001193125-16-670068",
+   "cik": "0001318605",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 1.0,
+   "sent_id": "7af646aa12c8719368b1",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2016-08-03",
+   "weight": 13.0
+  },
+  {
+   "accession": "0000858877-16-000109",
+   "cik": "0000858877",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 27.454545,
+   "sent_id": "89f8c36766a276d418cd",
+   "stratum": "10-Q|mdna|t3",
+   "t0_date": "2016-05-24",
+   "weight": 549.090909
+  },
+  {
+   "accession": "0000899866-18-000121",
+   "cik": "0000899866",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 4879.363636,
+   "sent_id": "8d4aeac9daa92188cb57",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2018-07-26",
+   "weight": 65871.409091
+  },
+  {
+   "accession": "0001193125-16-746565",
+   "cik": "0001532063",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 47.1,
+   "sent_id": "94574505c98e34469efd",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2016-10-25",
+   "weight": 612.3
+  },
+  {
+   "accession": "0000050863-17-000028",
+   "cik": "0000050863",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 3.4,
+   "sent_id": "965cf0447f3480d0e495",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2017-04-27",
+   "weight": 44.2
+  },
+  {
+   "accession": "0000320193-21-000105",
+   "cik": "0000320193",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 5.0,
+   "sent_id": "97dde28aff85eb5f9d4a",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2021-10-28",
+   "weight": 67.5
+  },
+  {
+   "accession": "0001075531-18-000015",
+   "cik": "0001075531",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 9.0,
+   "sent_id": "a1d168d34e1d7df1a13f",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2018-02-27",
+   "weight": 121.5
+  },
+  {
+   "accession": "0000882095-23-000022",
+   "cik": "0000882095",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 26.1,
+   "sent_id": "a2f1fa433a3b00355eea",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2023-08-03",
+   "weight": 339.3
+  },
+  {
+   "accession": "0000882095-20-000016",
+   "cik": "0000882095",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 26.636364,
+   "sent_id": "a381108fcb768fe55b66",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2020-07-30",
+   "weight": 359.590909
+  },
+  {
+   "accession": "0001728949-19-000072",
+   "cik": "0000804328",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 15.363636,
+   "sent_id": "a51473c11b5334d1c5ae",
+   "stratum": "10-K|mdna|t2",
+   "t0_date": "2019-11-06",
+   "weight": 307.272727
+  },
+  {
+   "accession": "0001633917-16-000153",
+   "cik": "0001633917",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 14.272727,
+   "sent_id": "aa14e22414facf22fad1",
+   "stratum": "8-K|body_only|t0",
+   "t0_date": "2016-04-12",
+   "weight": 142.727273
+  },
+  {
+   "accession": "0000318154-22-000039",
+   "cik": "0000318154",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 47.1,
+   "sent_id": "b7512c446b1ccff80848",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2022-08-04",
+   "weight": 612.3
+  },
+  {
+   "accession": "0001564590-18-024902",
+   "cik": "0001318605",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 1.7,
+   "sent_id": "db3aaec0fd0b0c706e65",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2018-10-24",
+   "weight": 23.8
+  },
+  {
+   "accession": "0000050863-16-000138",
+   "cik": "0000050863",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 3.0,
+   "sent_id": "dbd38d203f6b094bc87e",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2016-07-20",
+   "weight": 40.5
+  },
+  {
+   "accession": "0000896878-20-000063",
+   "cik": "0000896878",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 35.1,
+   "sent_id": "f02339436284d3ffa0d1",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2020-05-21",
+   "weight": 473.85
+  },
+  {
+   "accession": "0000006201-23-000008",
+   "cik": "0000006201",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "prompt_example",
+   "seed_weight": 42.6,
+   "sent_id": "f5b1dde24e1472503b09",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2023-01-26",
+   "weight": 575.1
+  },
+  {
+   "accession": "0001193125-22-120207",
+   "cik": "0000789019",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 36.1,
+   "sent_id": "0653a301c39323588c20",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2022-04-26",
+   "weight": 324.9
+  },
+  {
+   "accession": "0001652044-17-000014",
+   "cik": "0001652044",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 32.454545,
+   "sent_id": "067ee0e1b7e64dd8b357",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2017-05-02",
+   "weight": 389.454545
+  },
+  {
+   "accession": "0000909832-19-000003",
+   "cik": "0000909832",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 24.272727,
+   "sent_id": "0e97410d822b68806046",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2019-03-13",
+   "weight": 218.454545
+  },
+  {
+   "accession": "0000050863-16-000100",
+   "cik": "0000050863",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 3.4,
+   "sent_id": "18e47dabbaa91ade87c9",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2016-01-14",
+   "weight": 44.2
+  },
+  {
+   "accession": "0001110803-24-000007",
+   "cik": "0001110803",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 52.0,
+   "sent_id": "3662179b830db992e977",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2024-02-08",
+   "weight": 702.0
+  },
+  {
+   "accession": "0001564590-18-001521",
+   "cik": "0001318605",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 15.6,
+   "sent_id": "3cea1132c1e533eb54ba",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2018-02-07",
+   "weight": 145.6
+  },
+  {
+   "accession": "0001018724-23-000012",
+   "cik": "0001018724",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 15.454545,
+   "sent_id": "449266bcaed82b8a1b6a",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2023-08-03",
+   "weight": 139.090909
+  },
+  {
+   "accession": "0001075531-18-000042",
+   "cik": "0001075531",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 1.7,
+   "sent_id": "4dd8246371fe87150b39",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2018-08-09",
+   "weight": 15.866667
+  },
+  {
+   "accession": "0000882095-22-000007",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 3.272727,
+   "sent_id": "5cea246e98a479743e6d",
+   "stratum": "10-K|mdna|t3",
+   "t0_date": "2022-02-23",
+   "weight": 34.363636
+  },
+  {
+   "accession": "0001283699-19-000013",
+   "cik": "0001283699",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 47.1,
+   "sent_id": "5e22b2e31bc700d61fba",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2019-02-07",
+   "weight": 612.3
+  },
+  {
+   "accession": "0001075531-17-000017",
+   "cik": "0001075531",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 1.0,
+   "sent_id": "60c33ac8bf23ccaeda78",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2017-05-09",
+   "weight": 12.0
+  },
+  {
+   "accession": "0000320193-19-000010",
+   "cik": "0000320193",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 15.454545,
+   "sent_id": "6c51aff808864fad3163",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2019-01-30",
+   "weight": 139.090909
+  },
+  {
+   "accession": "0000804328-23-000055",
+   "cik": "0000804328",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 5.0,
+   "sent_id": "70cf48db1121ef3a1f17",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2023-11-01",
+   "weight": 45.0
+  },
+  {
+   "accession": "0001193125-17-033189",
+   "cik": "0001103982",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 15.6,
+   "sent_id": "7315e6c7067958957aa7",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2017-02-07",
+   "weight": 145.6
+  },
+  {
+   "accession": "0001628280-16-020309",
+   "cik": "0000320193",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 5.0,
+   "sent_id": "767e34b94312ac1925b3",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2016-10-26",
+   "weight": 45.0
+  },
+  {
+   "accession": "0000318154-20-000012",
+   "cik": "0000318154",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 23.6,
+   "sent_id": "8067ed0188bfa24c213b",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2020-01-30",
+   "weight": 318.6
+  },
+  {
+   "accession": "0001637459-22-000018",
+   "cik": "0001637459",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 150.090909,
+   "sent_id": "8301218e39fba28dede4",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2022-02-17",
+   "weight": 1350.818182
+  },
+  {
+   "accession": "0001637459-19-000033",
+   "cik": "0001637459",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 1.0,
+   "sent_id": "881c836d431e01674077",
+   "stratum": "8-K|body_only|t1",
+   "t0_date": "2019-05-06",
+   "weight": 11.0
+  },
+  {
+   "accession": "0000909832-16-000032",
+   "cik": "0000909832",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 9.0,
+   "sent_id": "90ff8ff92d876a157f68",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2016-10-11",
+   "weight": 81.0
+  },
+  {
+   "accession": "0000829224-16-000083",
+   "cik": "0000829224",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 3.272727,
+   "sent_id": "9804aaa46bcebbe12070",
+   "stratum": "10-K|mdna|t3",
+   "t0_date": "2016-11-18",
+   "weight": 34.363636
+  },
+  {
+   "accession": "0000882095-21-000024",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 26.636364,
+   "sent_id": "9f8de64f6e462c57b5f5",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2021-10-28",
+   "weight": 239.727273
+  },
+  {
+   "accession": "0001104659-22-010300",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 1.0,
+   "sent_id": "a3901d966c7d900deba7",
+   "stratum": "8-K|body_only|t0",
+   "t0_date": "2022-02-01",
+   "weight": 10.0
+  },
+  {
+   "accession": "0000909832-21-000014",
+   "cik": "0000909832",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 9.0,
+   "sent_id": "ac335e45829617000e2e",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2021-10-05",
+   "weight": 81.0
+  },
+  {
+   "accession": "0000712515-20-000073",
+   "cik": "0000712515",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 36.1,
+   "sent_id": "b15a3196075ea2be079c",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2020-11-05",
+   "weight": 324.9
+  },
+  {
+   "accession": "0001104659-17-065731",
+   "cik": "0000718877",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 27.454545,
+   "sent_id": "b5372a3fbb6957fabcb9",
+   "stratum": "10-Q|mdna|t3",
+   "t0_date": "2017-11-02",
+   "weight": 274.545455
+  },
+  {
+   "accession": "0001075531-20-000073",
+   "cik": "0001075531",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 314.454545,
+   "sent_id": "bcdbacd663e56c76d77f",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2020-11-05",
+   "weight": 2830.090909
+  },
+  {
+   "accession": "0001532176-19-000034",
+   "cik": "0000872589",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 27.454545,
+   "sent_id": "c28b45dec09a09f8e0e0",
+   "stratum": "10-Q|mdna|t3",
+   "t0_date": "2019-11-05",
+   "weight": 274.545455
+  },
+  {
+   "accession": "0000006201-18-000026",
+   "cik": "0000006201",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 27.6,
+   "sent_id": "cb2667a903d00f4dfef8",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2018-07-26",
+   "weight": 358.8
+  },
+  {
+   "accession": "0000050863-17-000003",
+   "cik": "0000050863",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 109.7,
+   "sent_id": "d0e5e1fa51206bbddb30",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2017-01-26",
+   "weight": 1480.95
+  },
+  {
+   "accession": "0000879169-23-000025",
+   "cik": "0000879169",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 4879.363636,
+   "sent_id": "d3964f1c0810639187ea",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2023-08-01",
+   "weight": 43914.272727
+  },
+  {
+   "accession": "0001110803-20-000009",
+   "cik": "0001110803",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 109.7,
+   "sent_id": "d8aa73a5e127a7660253",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2020-01-16",
+   "weight": 1480.95
+  },
+  {
+   "accession": "0001558370-24-015673",
+   "cik": "0001001082",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 314.454545,
+   "sent_id": "e018c9ebedc447a08f12",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2024-11-14",
+   "weight": 2830.090909
+  },
+  {
+   "accession": "0000898173-24-000032",
+   "cik": "0000898173",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 1.0,
+   "sent_id": "e15372986456b271e44d",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2024-07-24",
+   "weight": 13.0
+  },
+  {
+   "accession": "0001283699-22-000018",
+   "cik": "0001283699",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 20.363636,
+   "sent_id": "e1f25ca7985270376daf",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2022-02-11",
+   "weight": 183.272727
+  },
+  {
+   "accession": "0000875045-22-000013",
+   "cik": "0000875045",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 3.9,
+   "sent_id": "e5d99ec82651e4d3682b",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2022-05-03",
+   "weight": 50.7
+  },
+  {
+   "accession": "0001075531-21-000019",
+   "cik": "0001075531",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 15.363636,
+   "sent_id": "e9c7eb0984a92a798ab7",
+   "stratum": "10-K|mdna|t2",
+   "t0_date": "2021-02-24",
+   "weight": 153.636364
+  },
+  {
+   "accession": "0000950170-24-046895",
+   "cik": "0001318605",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 3.0,
+   "sent_id": "ef9dc8be8e98c33b5ee6",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2024-04-23",
+   "weight": 40.5
+  },
+  {
+   "accession": "0000899866-18-000022",
+   "cik": "0000899866",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 15.363636,
+   "sent_id": "f06042c56d7cb69f4807",
+   "stratum": "10-K|mdna|t2",
+   "t0_date": "2018-02-08",
+   "weight": 153.636364
+  },
+  {
+   "accession": "0000896878-16-000223",
+   "cik": "0000896878",
+   "readings": [
+    "B"
+   ],
+   "role": "development_audit",
+   "seed_weight": 35.1,
+   "sent_id": "f178e78304cedb787d32",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2016-05-24",
+   "weight": 473.85
+  },
+  {
+   "accession": "0000804328-22-000020",
+   "cik": "0000804328",
+   "readings": [
+    "A"
+   ],
+   "role": "development_audit",
+   "seed_weight": 789.3,
+   "sent_id": "fb69077427aa1dd39229",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2022-11-02",
+   "weight": 10260.9
+  },
+  {
+   "accession": "0001558370-19-006550",
+   "cik": "0000879169",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 48.272727,
+   "sent_id": "000eeed9a159e564fab3",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2019-07-30",
+   "weight": 144.818182
+  },
+  {
+   "accession": "0000882095-17-000023",
+   "cik": "0000882095",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 26.636364,
+   "sent_id": "0074daccbdde6682d215",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2017-10-26",
+   "weight": 102.74026
+  },
+  {
+   "accession": "0000882095-17-000016",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.7,
+   "sent_id": "04f0f0e3bff4c2fbc527",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2017-07-26",
+   "weight": 6.8
+  },
+  {
+   "accession": "0000875045-23-000038",
+   "cik": "0000875045",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 32.454545,
+   "sent_id": "054bb3562bed8cced27a",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2023-11-08",
+   "weight": 129.818182
+  },
+  {
+   "accession": "0000898173-20-000059",
+   "cik": "0000898173",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 4879.363636,
+   "sent_id": "0690a22dea58724c1713",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2020-11-06",
+   "weight": 14638.090909
+  },
+  {
+   "accession": "0000875045-18-000005",
+   "cik": "0000875045",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 3.272727,
+   "sent_id": "08f6d5c4d8fa9e77d65f",
+   "stratum": "10-K|mdna|t3",
+   "t0_date": "2018-02-01",
+   "weight": 13.745455
+  },
+  {
+   "accession": "0000882095-22-000010",
+   "cik": "0000882095",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 26.636364,
+   "sent_id": "0c5a14e6c39cff37acf1",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2022-04-28",
+   "weight": 102.74026
+  },
+  {
+   "accession": "0001110803-23-000023",
+   "cik": "0001110803",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 2768.272727,
+   "sent_id": "0e96ebf1710e5a71e6b5",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2023-02-17",
+   "weight": 10677.623377
+  },
+  {
+   "accession": "0000898173-24-000035",
+   "cik": "0000898173",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 13.0,
+   "sent_id": "0f461d856985d5001584",
+   "stratum": "10-Q|mdna|t3",
+   "t0_date": "2024-08-08",
+   "weight": 52.0
+  },
+  {
+   "accession": "0000950170-24-087843",
+   "cik": "0000789019",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 9.0,
+   "sent_id": "111c7d1269383df3ea8f",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2024-07-30",
+   "weight": 34.714286
+  },
+  {
+   "accession": "0000050863-24-000122",
+   "cik": "0000050863",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 26.636364,
+   "sent_id": "127cf68093b4c70bb918",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2024-08-01",
+   "weight": 102.74026
+  },
+  {
+   "accession": "0000816284-16-000005",
+   "cik": "0000816284",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 13.0,
+   "sent_id": "15ddcec4c004ff0adae4",
+   "stratum": "10-Q|mdna|t3",
+   "t0_date": "2016-10-27",
+   "weight": 52.0
+  },
+  {
+   "accession": "0000882095-16-000049",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.7,
+   "sent_id": "187075d82f2d6c5b18fb",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2016-07-25",
+   "weight": 6.8
+  },
+  {
+   "accession": "0000745732-17-000019",
+   "cik": "0000745732",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 52.4,
+   "sent_id": "19eaefcc8cddeb268ee8",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2017-05-18",
+   "weight": 194.628571
+  },
+  {
+   "accession": "0000875320-24-000137",
+   "cik": "0000875320",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 3355.8,
+   "sent_id": "1b885e7a1b294a2212a7",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2024-05-06",
+   "weight": 12943.8
+  },
+  {
+   "accession": "0000882095-16-000057",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.7,
+   "sent_id": "1baacf146ad10d849895",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2016-11-01",
+   "weight": 6.8
+  },
+  {
+   "accession": "0001283699-18-000044",
+   "cik": "0001283699",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 789.3,
+   "sent_id": "1c1e569f512295171573",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2018-08-01",
+   "weight": 2931.685714
+  },
+  {
+   "accession": "0000320193-18-000007",
+   "cik": "0000320193",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 15.454545,
+   "sent_id": "206b692a1802d8b49b9a",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2018-02-02",
+   "weight": 46.363636
+  },
+  {
+   "accession": "0000798354-16-000020",
+   "cik": "0000798354",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 23.0,
+   "sent_id": "242e6c6da72d4d584e86",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2016-10-26",
+   "weight": 92.0
+  },
+  {
+   "accession": "0001058290-16-000049",
+   "cik": "0001058290",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 15.363636,
+   "sent_id": "25cd2349e4f3fb848c33",
+   "stratum": "10-K|mdna|t2",
+   "t0_date": "2016-02-25",
+   "weight": 61.454545
+  },
+  {
+   "accession": "0001047469-19-000788",
+   "cik": "0000718877",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 2768.272727,
+   "sent_id": "27d4b0e8defccbb54748",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2019-02-28",
+   "weight": 10677.623377
+  },
+  {
+   "accession": "0001065280-21-000362",
+   "cik": "0001065280",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 23.6,
+   "sent_id": "2809c6baf6b8dc7b603a",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2021-10-19",
+   "weight": 91.028571
+  },
+  {
+   "accession": "0000875045-24-000009",
+   "cik": "0000875045",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 2768.272727,
+   "sent_id": "28d29a79dc93ec2d7bef",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2024-02-13",
+   "weight": 10677.623377
+  },
+  {
+   "accession": "0000745732-24-000041",
+   "cik": "0000745732",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 52.4,
+   "sent_id": "29c13e5b2b79f6884c4c",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2024-08-22",
+   "weight": 194.628571
+  },
+  {
+   "accession": "0000050863-24-000074",
+   "cik": "0000050863",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 36.1,
+   "sent_id": "29e047d8fe39e5883def",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2024-04-25",
+   "weight": 139.242857
+  },
+  {
+   "accession": "0001728949-22-000026",
+   "cik": "0000804328",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 27.454545,
+   "sent_id": "2cf3f513d21f45008ebf",
+   "stratum": "10-Q|mdna|t3",
+   "t0_date": "2022-04-27",
+   "weight": 109.818182
+  },
+  {
+   "accession": "0000899866-19-000061",
+   "cik": "0000899866",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 29.909091,
+   "sent_id": "32000be91906d88243a0",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2019-04-25",
+   "weight": 119.636364
+  },
+  {
+   "accession": "0000006951-21-000005",
+   "cik": "0000006951",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 26.1,
+   "sent_id": "3307a5d24c8c661dfd9a",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2021-02-18",
+   "weight": 96.942857
+  },
+  {
+   "accession": "0001564590-21-020891",
+   "cik": "0000789019",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 24.272727,
+   "sent_id": "37e0aeff7e696b77dd71",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2021-04-27",
+   "weight": 93.623377
+  },
+  {
+   "accession": "0001110803-24-000010",
+   "cik": "0001110803",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 18.545455,
+   "sent_id": "3a995c39e8508d03128d",
+   "stratum": "10-K|mdna|t2",
+   "t0_date": "2024-02-16",
+   "weight": 74.181818
+  },
+  {
+   "accession": "0001652044-16-000012",
+   "cik": "0001652044",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 18.545455,
+   "sent_id": "3e37484b7d1de8661505",
+   "stratum": "10-K|mdna|t2",
+   "t0_date": "2016-02-11",
+   "weight": 74.181818
+  },
+  {
+   "accession": "0000875045-22-000007",
+   "cik": "0000875045",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 15.363636,
+   "sent_id": "3e6d4d54261a02cab8af",
+   "stratum": "10-K|mdna|t2",
+   "t0_date": "2022-02-03",
+   "weight": 61.454545
+  },
+  {
+   "accession": "0001283699-16-000071",
+   "cik": "0001283699",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 15.6,
+   "sent_id": "3fa1a3010d0c754caab3",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2016-02-16",
+   "weight": 62.4
+  },
+  {
+   "accession": "0000829224-21-000074",
+   "cik": "0000829224",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 23.0,
+   "sent_id": "4189a0c0ddefd705999a",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2021-07-27",
+   "weight": 92.0
+  },
+  {
+   "accession": "0001633917-19-000168",
+   "cik": "0001633917",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.0,
+   "sent_id": "42c0625f2ceb349543cf",
+   "stratum": "8-K|body_only|t3",
+   "t0_date": "2019-07-09",
+   "weight": 5.0
+  },
+  {
+   "accession": "0000875320-18-000009",
+   "cik": "0000875320",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 20.363636,
+   "sent_id": "484c35653a08d9be7318",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2018-02-14",
+   "weight": 78.545455
+  },
+  {
+   "accession": "0000318154-21-000005",
+   "cik": "0000318154",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 35.1,
+   "sent_id": "4a5f2e55419ab2c450ed",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2021-02-02",
+   "weight": 135.385714
+  },
+  {
+   "accession": "0001171843-17-006521",
+   "cik": "0000008670",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 789.3,
+   "sent_id": "4aeefd4e88f8e00b5b09",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2017-11-02",
+   "weight": 2931.685714
+  },
+  {
+   "accession": "0001065088-16-000328",
+   "cik": "0001065088",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 36.4,
+   "sent_id": "4e4527f9f7f6e8643c36",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2016-10-19",
+   "weight": 157.733333
+  },
+  {
+   "accession": "0000882095-19-000027",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 13.0,
+   "sent_id": "4ea5808285c6f217fbfc",
+   "stratum": "10-Q|mdna|t3",
+   "t0_date": "2019-11-05",
+   "weight": 52.0
+  },
+  {
+   "accession": "0001193125-18-219973",
+   "cik": "0000097476",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 14.272727,
+   "sent_id": "501472a612c60beef3d1",
+   "stratum": "8-K|body_only|t0",
+   "t0_date": "2018-07-18",
+   "weight": 71.363636
+  },
+  {
+   "accession": "0001091667-20-000024",
+   "cik": "0001091667",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 15.363636,
+   "sent_id": "553f69dba8f7e166c500",
+   "stratum": "10-K|mdna|t2",
+   "t0_date": "2020-01-31",
+   "weight": 61.454545
+  },
+  {
+   "accession": "0001283699-21-000168",
+   "cik": "0001283699",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 36.4,
+   "sent_id": "5c07189becae167a75a2",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2021-11-02",
+   "weight": 157.733333
+  },
+  {
+   "accession": "0001166691-24-000028",
+   "cik": "0001166691",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 42.6,
+   "sent_id": "5cf51aa004161746ef7a",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2024-04-25",
+   "weight": 164.314286
+  },
+  {
+   "accession": "0001564590-19-001399",
+   "cik": "0001318605",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.4,
+   "sent_id": "5e2b1608e1387a27db0e",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2019-01-30",
+   "weight": 5.4
+  },
+  {
+   "accession": "0001193125-17-153945",
+   "cik": "0001103982",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 23.0,
+   "sent_id": "6a9a7a950791fa4a7ab6",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2017-05-02",
+   "weight": 92.0
+  },
+  {
+   "accession": "0001065088-18-000030",
+   "cik": "0001065088",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 36.4,
+   "sent_id": "6c972518a3d472d606da",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2018-07-18",
+   "weight": 157.733333
+  },
+  {
+   "accession": "0001018724-18-000159",
+   "cik": "0001018724",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 286.636364,
+   "sent_id": "6ceb375bced3bc5318ef",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2018-10-25",
+   "weight": 1105.597403
+  },
+  {
+   "accession": "0001193125-17-052093",
+   "cik": "0001318605",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.4,
+   "sent_id": "720533767b536efee115",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2017-02-22",
+   "weight": 5.4
+  },
+  {
+   "accession": "0001637459-22-000060",
+   "cik": "0001637459",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 4879.363636,
+   "sent_id": "724f8fbe511c1ee81eaa",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2022-04-28",
+   "weight": 14638.090909
+  },
+  {
+   "accession": "0001326801-21-000062",
+   "cik": "0001326801",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 789.3,
+   "sent_id": "75f2eb3f596e7cb59906",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2021-10-25",
+   "weight": 2931.685714
+  },
+  {
+   "accession": "0001564590-16-013195",
+   "cik": "0001318605",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 150.090909,
+   "sent_id": "77d82366bf7c3894b7c0",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2016-02-24",
+   "weight": 578.922078
+  },
+  {
+   "accession": "0001104659-23-043287",
+   "cik": "0000872589",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.0,
+   "sent_id": "797b8c9e9b3be4b016c4",
+   "stratum": "8-K|body_only|t1",
+   "t0_date": "2023-04-10",
+   "weight": 11.0
+  },
+  {
+   "accession": "0001564590-20-004475",
+   "cik": "0001318605",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 150.090909,
+   "sent_id": "7ad32fa5f9f80dd626b1",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2020-02-13",
+   "weight": 578.922078
+  },
+  {
+   "accession": "0000898173-18-000168",
+   "cik": "0000898173",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 13.0,
+   "sent_id": "7c90ae4f7491c83a87b7",
+   "stratum": "10-Q|mdna|t3",
+   "t0_date": "2018-08-08",
+   "weight": 52.0
+  },
+  {
+   "accession": "0000006201-21-000053",
+   "cik": "0000006201",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 42.6,
+   "sent_id": "7cbba6eec01133e8dd4e",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2021-04-22",
+   "weight": 164.314286
+  },
+  {
+   "accession": "0000050863-21-000029",
+   "cik": "0000050863",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.4,
+   "sent_id": "8263f634bb30e5debbed",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2021-07-22",
+   "weight": 5.4
+  },
+  {
+   "accession": "0001728949-20-000011",
+   "cik": "0000804328",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 29.909091,
+   "sent_id": "82d52edbf129d8236b70",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2020-02-05",
+   "weight": 119.636364
+  },
+  {
+   "accession": "0001104659-16-137102",
+   "cik": "0000718877",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 286.636364,
+   "sent_id": "8662396fc0fdf00a172f",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2016-08-04",
+   "weight": 1105.597403
+  },
+  {
+   "accession": "0001193125-20-190058",
+   "cik": "0001618921",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 52.4,
+   "sent_id": "86a23cec9f3faa8cfea3",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2020-07-09",
+   "weight": 194.628571
+  },
+  {
+   "accession": "0000909832-18-000008",
+   "cik": "0000909832",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 24.272727,
+   "sent_id": "8702bf64a1ff22f0584c",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2018-06-06",
+   "weight": 93.623377
+  },
+  {
+   "accession": "0000875320-16-000070",
+   "cik": "0000875320",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 26.1,
+   "sent_id": "8906ab1673ea86d216ff",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2016-04-27",
+   "weight": 96.942857
+  },
+  {
+   "accession": "0000320193-18-000145",
+   "cik": "0000320193",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 5.0,
+   "sent_id": "8aa23e62b76c4edc3515",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2018-11-05",
+   "weight": 19.285714
+  },
+  {
+   "accession": "0000050863-18-000007",
+   "cik": "0000050863",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 2768.272727,
+   "sent_id": "8e537c12d2a63196dfc8",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2018-02-16",
+   "weight": 10677.623377
+  },
+  {
+   "accession": "0001558370-17-003529",
+   "cik": "0000879169",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 48.272727,
+   "sent_id": "90b299a4f51b2bde5c63",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2017-05-04",
+   "weight": 144.818182
+  },
+  {
+   "accession": "0001065280-24-000199",
+   "cik": "0001065280",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 36.4,
+   "sent_id": "91fa428cb484faafba23",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2024-07-18",
+   "weight": 157.733333
+  },
+  {
+   "accession": "0000898173-19-000086",
+   "cik": "0000898173",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 42.6,
+   "sent_id": "970f02fe9ace691d4ae1",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2019-04-24",
+   "weight": 164.314286
+  },
+  {
+   "accession": "0001564590-18-019254",
+   "cik": "0001318605",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.0,
+   "sent_id": "99d1cc7671a841cbad9b",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2018-08-03",
+   "weight": 4.0
+  },
+  {
+   "accession": "0000896878-21-000233",
+   "cik": "0000896878",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 150.090909,
+   "sent_id": "9b7afb650e581f3e7e3d",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2021-09-08",
+   "weight": 578.922078
+  },
+  {
+   "accession": "0001058290-16-000076",
+   "cik": "0001058290",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 48.272727,
+   "sent_id": "9eb7ab94e1581e68cef0",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2016-11-07",
+   "weight": 144.818182
+  },
+  {
+   "accession": "0001558370-20-000774",
+   "cik": "0000879169",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 20.363636,
+   "sent_id": "a2321f8fe0956ac702ab",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2020-02-13",
+   "weight": 78.545455
+  },
+  {
+   "accession": "0000745732-17-000026",
+   "cik": "0000745732",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 15.454545,
+   "sent_id": "a24ada182e7cec61a974",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2017-06-06",
+   "weight": 46.363636
+  },
+  {
+   "accession": "0001193125-16-441832",
+   "cik": "0000318154",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 789.3,
+   "sent_id": "a7b33d00730227c527e8",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2016-01-28",
+   "weight": 2931.685714
+  },
+  {
+   "accession": "0000006201-18-000005",
+   "cik": "0000006201",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 42.6,
+   "sent_id": "a83f9e19603d04b37e51",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2018-01-25",
+   "weight": 164.314286
+  },
+  {
+   "accession": "0000050863-24-000010",
+   "cik": "0000050863",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 3.272727,
+   "sent_id": "a94b0ad01de557eb5147",
+   "stratum": "10-K|mdna|t3",
+   "t0_date": "2024-01-25",
+   "weight": 13.745455
+  },
+  {
+   "accession": "0001564590-20-047996",
+   "cik": "0000789019",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 24.272727,
+   "sent_id": "abc9ab20018bddbf8ca8",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2020-10-27",
+   "weight": 93.623377
+  },
+  {
+   "accession": "0001564590-19-003165",
+   "cik": "0001318605",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 8.818182,
+   "sent_id": "aca96e4c6fe1aed0b238",
+   "stratum": "10-K|mdna|t3",
+   "t0_date": "2019-02-19",
+   "weight": 37.036364
+  },
+  {
+   "accession": "0000745732-20-000065",
+   "cik": "0000745732",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 15.454545,
+   "sent_id": "aee5ffb6ea3574073d5f",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2020-09-08",
+   "weight": 46.363636
+  },
+  {
+   "accession": "0000896878-23-000019",
+   "cik": "0000896878",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 52.4,
+   "sent_id": "b0cf9738306d0874525d",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2023-05-23",
+   "weight": 194.628571
+  },
+  {
+   "accession": "0001193125-16-659201",
+   "cik": "0001103982",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 105.3,
+   "sent_id": "b271b5b6d9924c136486",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2016-07-27",
+   "weight": 406.157143
+  },
+  {
+   "accession": "0000829224-16-000046",
+   "cik": "0000829224",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 52.0,
+   "sent_id": "b510cfd9460218888019",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2016-01-21",
+   "weight": 200.571429
+  },
+  {
+   "accession": "0001058290-24-000013",
+   "cik": "0001058290",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 23.6,
+   "sent_id": "b56819c69889b245067d",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2024-02-06",
+   "weight": 91.028571
+  },
+  {
+   "accession": "0001193125-24-123690",
+   "cik": "0001633917",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 47.1,
+   "sent_id": "b666a43a0df2164c58f1",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2024-04-30",
+   "weight": 174.942857
+  },
+  {
+   "accession": "0001637459-18-000015",
+   "cik": "0001637459",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 147.454545,
+   "sent_id": "bc7f845b26f7654f3919",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2018-02-16",
+   "weight": 568.753247
+  },
+  {
+   "accession": "0001558370-21-009975",
+   "cik": "0000879169",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 4879.363636,
+   "sent_id": "bd8dd3f42302c50ed8d1",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2021-08-03",
+   "weight": 14638.090909
+  },
+  {
+   "accession": "0000816284-17-000003",
+   "cik": "0000816284",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 3.272727,
+   "sent_id": "beb0668a4e585725cda0",
+   "stratum": "10-K|mdna|t3",
+   "t0_date": "2017-02-09",
+   "weight": 13.745455
+  },
+  {
+   "accession": "0000798354-23-000004",
+   "cik": "0000798354",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 150.090909,
+   "sent_id": "c082c9225811947f5805",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2023-02-23",
+   "weight": 578.922078
+  },
+  {
+   "accession": "0000882095-18-000019",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 3355.8,
+   "sent_id": "c45d08fc66606b67377f",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2018-07-25",
+   "weight": 12943.8
+  },
+  {
+   "accession": "0000050863-18-000003",
+   "cik": "0000050863",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 26.636364,
+   "sent_id": "c74513b200b6a6bbee8f",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2018-01-25",
+   "weight": 102.74026
+  },
+  {
+   "accession": "0001193125-22-120254",
+   "cik": "0001103982",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 14.181818,
+   "sent_id": "c78f1b2d8663cf12b41f",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2022-04-26",
+   "weight": 54.701299
+  },
+  {
+   "accession": "0000006201-21-000078",
+   "cik": "0000006201",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 109.7,
+   "sent_id": "c899c30ab209755eaccb",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2021-07-22",
+   "weight": 423.128571
+  },
+  {
+   "accession": "0001065280-19-000366",
+   "cik": "0001065280",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 23.6,
+   "sent_id": "cfad017349f6265281ae",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2019-10-16",
+   "weight": 91.028571
+  },
+  {
+   "accession": "0001110803-21-000030",
+   "cik": "0001110803",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 29.909091,
+   "sent_id": "d06b45c556f303f1397a",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2021-04-27",
+   "weight": 119.636364
+  },
+  {
+   "accession": "0000318154-22-000019",
+   "cik": "0000318154",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 52.0,
+   "sent_id": "d1347e9c0d5b78b8e613",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2022-04-27",
+   "weight": 200.571429
+  },
+  {
+   "accession": "0000908937-19-000014",
+   "cik": "0000908937",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 286.636364,
+   "sent_id": "d1edeb8e93ae94103fdf",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2019-04-24",
+   "weight": 1105.597403
+  },
+  {
+   "accession": "0000050863-23-000005",
+   "cik": "0000050863",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 1.0,
+   "sent_id": "d7313bbf7bf878fe96e2",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2023-01-26",
+   "weight": 4.333333
+  },
+  {
+   "accession": "0000875045-24-000016",
+   "cik": "0000875045",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 32.454545,
+   "sent_id": "d7d31dcaf2fe18f92118",
+   "stratum": "10-Q|mdna|t2",
+   "t0_date": "2024-04-24",
+   "weight": 129.818182
+  },
+  {
+   "accession": "0000318154-21-000017",
+   "cik": "0000318154",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 52.0,
+   "sent_id": "d989e11fe56724a38e1f",
+   "stratum": "8-K|press_release|t3",
+   "t0_date": "2021-04-27",
+   "weight": 200.571429
+  },
+  {
+   "accession": "0001193125-16-742263",
+   "cik": "0000006201",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 314.454545,
+   "sent_id": "dad162d4ef0a62d49595",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2016-10-20",
+   "weight": 1212.896104
+  },
+  {
+   "accession": "0001171843-16-009451",
+   "cik": "0000008670",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 109.7,
+   "sent_id": "e12b7f303a8736c30df2",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2016-04-28",
+   "weight": 423.128571
+  },
+  {
+   "accession": "0000875045-23-000005",
+   "cik": "0000875045",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 109.7,
+   "sent_id": "e4957b26e7fc787bdd0d",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2023-02-15",
+   "weight": 423.128571
+  },
+  {
+   "accession": "0001193125-21-225765",
+   "cik": "0001103982",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 14.181818,
+   "sent_id": "e58c4adabd691d988b70",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2021-07-27",
+   "weight": 54.701299
+  },
+  {
+   "accession": "0001193125-20-269778",
+   "cik": "0001618921",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 27.6,
+   "sent_id": "e607f498777a552d06a8",
+   "stratum": "8-K|press_release_outlook|t3",
+   "t0_date": "2020-10-15",
+   "weight": 119.6
+  },
+  {
+   "accession": "0000829224-22-000058",
+   "cik": "0000829224",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 147.454545,
+   "sent_id": "e779c6138aa8fa283cad",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2022-11-18",
+   "weight": 568.753247
+  },
+  {
+   "accession": "0001637459-24-000066",
+   "cik": "0001637459",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 3.9,
+   "sent_id": "edc601449c051291a542",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2024-05-01",
+   "weight": 14.485714
+  },
+  {
+   "accession": "0000745732-18-000027",
+   "cik": "0000745732",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 52.4,
+   "sent_id": "f23007d24d2f80248b47",
+   "stratum": "8-K|press_release_outlook|t1",
+   "t0_date": "2018-11-20",
+   "weight": 194.628571
+  },
+  {
+   "accession": "0000882095-16-000039",
+   "cik": "0000882095",
+   "readings": [
+    "A"
+   ],
+   "role": "final_audit",
+   "seed_weight": 8.818182,
+   "sent_id": "f54325d37375f8288edf",
+   "stratum": "10-K|mdna|t3",
+   "t0_date": "2016-02-24",
+   "weight": 37.036364
+  },
+  {
+   "accession": "0000006201-21-000046",
+   "cik": "0000006201",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 14.272727,
+   "sent_id": "f603badb34354c704e40",
+   "stratum": "8-K|body_only|t0",
+   "t0_date": "2021-04-13",
+   "weight": 71.363636
+  },
+  {
+   "accession": "0000318154-19-000035",
+   "cik": "0000318154",
+   "readings": [
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 105.3,
+   "sent_id": "f69cb469883780b9a4ec",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2019-07-30",
+   "weight": 406.157143
+  },
+  {
+   "accession": "0000318154-20-000058",
+   "cik": "0000318154",
+   "readings": [
+    "A",
+    "B"
+   ],
+   "role": "final_audit",
+   "seed_weight": 26.1,
+   "sent_id": "fb419d6f57484f82c4a0",
+   "stratum": "8-K|press_release_outlook|t0",
+   "t0_date": "2020-10-28",
+   "weight": 96.942857
+  },
+  {
+   "accession": "0001637459-17-000007",
+   "cik": "0001637459",
+   "readings": [],
+   "role": "guideline_example",
+   "seed_weight": 147.454545,
+   "sent_id": "5606b5931f48367b66fd",
+   "stratum": "10-K|mdna|t1",
+   "t0_date": "2017-02-23",
+   "weight": 3981.272727
+  },
+  {
+   "accession": "0000950170-24-048288",
+   "cik": "0000789019",
+   "readings": [],
+   "role": "guideline_example",
+   "seed_weight": 24.272727,
+   "sent_id": "630af957ca0af89b4a9e",
+   "stratum": "10-Q|mdna|t1",
+   "t0_date": "2024-04-25",
+   "weight": 655.363636
+  },
+  {
+   "accession": "0000882095-19-000003",
+   "cik": "0000882095",
+   "readings": [],
+   "role": "guideline_example",
+   "seed_weight": 14.181818,
+   "sent_id": "69c7f53ed748edc2a32c",
+   "stratum": "8-K|press_release|t1",
+   "t0_date": "2019-02-04",
+   "weight": 382.909091
+  },
+  {
+   "accession": "0000050863-23-000068",
+   "cik": "0000050863",
+   "readings": [],
+   "role": "guideline_example",
+   "seed_weight": 26.636364,
+   "sent_id": "a828aff0851e3e4921b1",
+   "stratum": "8-K|press_release|t0",
+   "t0_date": "2023-07-27",
+   "weight": 719.181818
+  },
+  {
+   "accession": "0001193125-20-283923",
+   "cik": "0001103982",
+   "readings": [],
+   "role": "guideline_example",
+   "seed_weight": 15.6,
+   "sent_id": "d53830769bfee485f4f9",
+   "stratum": "8-K|press_release_outlook|t2",
+   "t0_date": "2020-11-02",
+   "weight": 436.8
+  },
+  {
+   "accession": "0001018724-21-000010",
+   "cik": "0001018724",
+   "readings": [],
+   "role": "guideline_example",
+   "seed_weight": 15.454545,
+   "sent_id": "e47457214cb0671bbcd3",
+   "stratum": "10-Q|mdna|t0",
+   "t0_date": "2021-04-29",
+   "weight": 417.272727
+  },
+  {
+   "accession": "0000798354-24-000021",
+   "cik": "0000798354",
+   "readings": [],
+   "role": "guideline_example",
+   "seed_weight": 35.1,
+   "sent_id": "f69d030720f4e8f2891f",
+   "stratum": "8-K|press_release|t2",
+   "t0_date": "2024-02-06",
+   "weight": 947.7
+  },
+  {
+   "accession": "0001018724-24-000008",
+   "cik": "0001018724",
+   "readings": [],
+   "role": "guideline_example",
+   "seed_weight": 5.0,
+   "sent_id": "f81a0187ffe1eafed75f",
+   "stratum": "10-K|mdna|t0",
+   "t0_date": "2024-02-01",
+   "weight": 135.0
+  }
+ ],
+ "manifest_id": "m2_04_v1",
+ "plan": "M2-04 (docs/plans/milestone2/04-extraction-examples-and-audit.md)",
+ "pool": {
+  "accessions": 366,
+  "excluded_heldout_rows": 66,
+  "rows": 434,
+  "rule": "t0_date < 2025-01-01"
+ },
+ "readings_per_annotator": {
+  "A": 125,
+  "B": 125
+ },
+ "seed": 20261010,
+ "shortfall_filled_from_other_strata": {
+  "final_audit": 2
+ },
+ "sizes": {
+  "development_audit": 40,
+  "final_audit": 110,
+  "guideline_example": 8,
+  "prompt_example": 30
+ },
+ "strata": {
+  "10-K|mdna|t0": {
+   "development_audit": 3,
+   "final_audit": 7,
+   "guideline_example": 1,
+   "pool": 27,
+   "prompt_example": 2
+  },
+  "10-K|mdna|t1": {
+   "development_audit": 3,
+   "final_audit": 7,
+   "guideline_example": 1,
+   "pool": 27,
+   "prompt_example": 2
+  },
+  "10-K|mdna|t2": {
+   "development_audit": 2,
+   "final_audit": 5,
+   "guideline_example": 0,
+   "pool": 20,
+   "prompt_example": 1
+  },
+  "10-K|mdna|t3": {
+   "development_audit": 2,
+   "final_audit": 5,
+   "guideline_example": 0,
+   "pool": 21,
+   "prompt_example": 1
+  },
+  "10-Q|mdna|t0": {
+   "development_audit": 3,
+   "final_audit": 9,
+   "guideline_example": 1,
+   "pool": 27,
+   "prompt_example": 2
+  },
+  "10-Q|mdna|t1": {
+   "development_audit": 3,
+   "final_audit": 7,
+   "guideline_example": 1,
+   "pool": 27,
+   "prompt_example": 2
+  },
+  "10-Q|mdna|t2": {
+   "development_audit": 2,
+   "final_audit": 6,
+   "guideline_example": 0,
+   "pool": 24,
+   "prompt_example": 1
+  },
+  "10-Q|mdna|t3": {
+   "development_audit": 2,
+   "final_audit": 5,
+   "guideline_example": 0,
+   "pool": 20,
+   "prompt_example": 1
+  },
+  "8-K|body_only|t0": {
+   "development_audit": 1,
+   "final_audit": 2,
+   "guideline_example": 0,
+   "pool": 10,
+   "prompt_example": 1
+  },
+  "8-K|body_only|t1": {
+   "development_audit": 1,
+   "final_audit": 1,
+   "guideline_example": 0,
+   "pool": 11,
+   "prompt_example": 1
+  },
+  "8-K|body_only|t2": {
+   "development_audit": 0,
+   "final_audit": 0,
+   "guideline_example": 0,
+   "pool": 1,
+   "prompt_example": 0
+  },
+  "8-K|body_only|t3": {
+   "development_audit": 0,
+   "final_audit": 1,
+   "guideline_example": 0,
+   "pool": 5,
+   "prompt_example": 0
+  },
+  "8-K|press_release_outlook|t0": {
+   "development_audit": 2,
+   "final_audit": 7,
+   "guideline_example": 0,
+   "pool": 26,
+   "prompt_example": 2
+  },
+  "8-K|press_release_outlook|t1": {
+   "development_audit": 2,
+   "final_audit": 7,
+   "guideline_example": 0,
+   "pool": 26,
+   "prompt_example": 2
+  },
+  "8-K|press_release_outlook|t2": {
+   "development_audit": 3,
+   "final_audit": 7,
+   "guideline_example": 1,
+   "pool": 28,
+   "prompt_example": 2
+  },
+  "8-K|press_release_outlook|t3": {
+   "development_audit": 2,
+   "final_audit": 6,
+   "guideline_example": 0,
+   "pool": 26,
+   "prompt_example": 2
+  },
+  "8-K|press_release|t0": {
+   "development_audit": 3,
+   "final_audit": 7,
+   "guideline_example": 1,
+   "pool": 27,
+   "prompt_example": 2
+  },
+  "8-K|press_release|t1": {
+   "development_audit": 2,
+   "final_audit": 7,
+   "guideline_example": 1,
+   "pool": 27,
+   "prompt_example": 2
+  },
+  "8-K|press_release|t2": {
+   "development_audit": 2,
+   "final_audit": 7,
+   "guideline_example": 1,
+   "pool": 27,
+   "prompt_example": 2
+  },
+  "8-K|press_release|t3": {
+   "development_audit": 2,
+   "final_audit": 7,
+   "guideline_example": 0,
+   "pool": 27,
+   "prompt_example": 2
+  }
+ }
+}

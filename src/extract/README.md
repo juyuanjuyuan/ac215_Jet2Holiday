@@ -19,3 +19,27 @@ Changing a field name, an enum or a required field means `v1`: write an ADR and 
 ```bash
 uv run --project src/extract pytest tests/extract -q -rs     # offline
 ```
+
+## Annotation tools (M2-04, `annotate/`)
+
+The human-checked references are the few-shot examples and the independent audit set of ADR-0005. Guideline: `docs/annotation/guideline.md`. Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
+
+```bash
+uv run --project src/extract python -m src.extract.annotate sample      # rebuilds the manifest; refuses to change a frozen one
+uv run --project src/extract python -m src.extract.annotate export --roles prompt_example   # pilot sheets (30 rows each) first
+uv run --project src/extract python -m src.extract.annotate import --annotator A --file <pilot.xlsx> --roles prompt_example
+uv run --project src/extract python -m src.extract.annotate export --roles development_audit final_audit   # then the audit sheets (95 rows each)
+uv run --project src/extract python -m src.extract.annotate export      # or everything at once (125 rows each)
+uv run --project src/extract python -m src.extract.annotate import --annotator A --file <filled.xlsx>   # validates; writes nothing on error
+uv run --project src/extract python -m src.extract.annotate compare     # adjudication sheet for disagreeing double reads
+uv run --project src/extract python -m src.extract.annotate import --annotator ADJ --file <adjudicated.xlsx>
+uv run --project src/extract python -m src.extract.annotate report --out docs/evidence/ms2/annotation_report.md
+uv run --project src/extract python -m src.extract.annotate score --predictions <schema-v0 records.jsonl> --roles final_audit
+```
+
+The tools read local copies in `ingest_outputs/extract_cache/proc_20261002_r2/`:
+- `annotations/seed_v0/seed_candidates.jsonl`;
+- `qc/seed_strata.json`;
+- `filings.parquet` and `dim_company.parquet`.
+
+Get them read-only with `gcloud storage cp` from the same paths under `gs://claimledger/` (`processed/proc_20261002_r2/...` and `annotations/seed_v0/...`). Nothing is uploaded: publication is M2-04.8 and needs the owner's approval.
