@@ -14,9 +14,9 @@ Definitions of every version and how to check it: `docs/data-versioning.md`. The
 
 | Container | Image (state on 2026-10-10) | Profile | Reads | Writes |
 |---|---|---|---|---|
-| `ingest-edgar` | `src/ingest/Dockerfile`, built; `--help` run only | full | `universe:data/universe@1244bee56152` | `raw_edgar:edgar-v0.3@bc87d4c2d6a7` |
-| `ingest-market` | `src/ingest/Dockerfile`, built; `--help` run only | full | `universe:data/universe@1244bee56152` | `raw_kenfrench:market-v0.1/2026-10-09@fdad6b1c2758`, `raw_crsp` (not fetched) |
-| `process` | `src/process/Dockerfile`, built; `--help` run only | full | `raw_edgar:edgar-v0.3@bc87d4c2d6a7`, `pilot:pilot-2026-09-28@39f64c07e236`, `universe:data/universe@1244bee56152`, `audit_inputs:ingest_outputs/audit@92ffe44eb130` | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` |
+| `ingest-edgar` | `src/ingest/Dockerfile`, built; `--dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_edgar:edgar-v0.3@d71655d836ba` |
+| `ingest-market` | `src/ingest/Dockerfile`, built; `kenfrench --dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_kenfrench:market-v0.1/2026-10-09@fdad6b1c2758`, `raw_crsp` (not fetched) |
+| `process` | `src/process/Dockerfile`, built; `--stage all` run once in `make run-full` under `proc_compose_dev` (2026-10-10) | full | `raw_edgar:edgar-v0.3@d71655d836ba`, `pilot:pilot-2026-09-28@39f64c07e236`, `universe:data/universe@1244bee56152`, `audit_inputs:ingest_outputs/audit@92ffe44eb130` | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` |
 | `extract` | planned on main (M2-05); a local image was built on one Mac on 2026-10-09 | full | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` | `extractions:ext_20261009_r2` (local only) |
 | `extract` | same | sample | `sample:sample-5co-r2@fa88066a500d` | `extractions` |
 | `resolve` | `src/resolve/Dockerfile`, skeleton, built and run in the sample stack (resolver: M2-06) | full / sample | `processed:proc_20261002_r2@4e2ba10f6d35` or `sample:sample-5co-r2@fa88066a500d`; `extractions` | `verdicts` (planned) |
@@ -25,7 +25,7 @@ Definitions of every version and how to check it: `docs/data-versioning.md`. The
 
 Regenerate the rows with `uv run --with pyyaml python scripts/data_version_line.py --all --profile full`, and `--profile sample`. The table must agree with that output.
 At start-up each container prints the same information as one `DATA_VERSION ...` log line (`docs/data-versioning.md`, section 6). The wiring is written (M2-01.3/.5: `deploy/entrypoint.sh`, the nginx
-`05-data-version.sh`, `make versions`) and was **run on 2026-10-10**: `resolve`, `api` and `frontend` print their line in the sample stack; `ingest-edgar`, `ingest-market` and `process` print theirs when started with a `--help` override (`PROFILE=full make versions` first). Compose passes `DATA_VERSION_VAR` (the name of the variable that holds the container's line) and the lines come from `.data_versions.env`.
+`05-data-version.sh`, `make versions`) and was **run on 2026-10-10**: `resolve`, `api` and `frontend` print their line in the sample stack; `ingest-edgar`, `ingest-market` and `process` print theirs in `make run-full` (`docs/evidence/ms2/run_full.log`) and when started with a `--help` override (`PROFILE=full make versions` first). Compose passes `DATA_VERSION_VAR` (the name of the variable that holds the container's line) and the lines come from `.data_versions.env`.
 
 ## Planned outcome stages
 
@@ -78,7 +78,7 @@ make down         # stop;   make clean = stop and delete out/ and .data_versions
 ```
 
 `make run` reads the committed `data/sample/processed/` (built 2026-10-10 by `scripts/make_sample.py` from `proc_20261002_r2`: the first five companies by rank, 7.5 MB; `data/sample/SAMPLE.json` has the row counts and hashes). Without it `resolve` exits 2 and the stack stops there.
-`make run-full` (owner's Mac only): `export SEC_USER_AGENT="ClaimLedger AC215 <contact>"`, gcloud ADC mounted read-only, the 7.8 GB raw cache present. Docker Desktop's VM has 8 GB by default; `process` finished in it (no exit 137) on 2026-10-10 in about 2 min 20 s, the peak memory was not measured. Results of the first full run: "Full profile" below.
+`make run-full` (owner's Mac only): `export SEC_USER_AGENT="ClaimLedger AC215 <contact>"`, gcloud ADC mounted read-only, the 7.8 GB raw cache present. Docker Desktop's VM has 8 GB by default; `process` finished in it (no exit 137) on 2026-10-10 in about 2 min 20 s; a separate measurement the same day found at most about 1.1 GB of process memory (5.2 GB with the file cache), see "Known gaps" and `docs/evidence/ms2/process_memory.log`. Results of the first full run: "Full profile" below.
 
 ## Troubleshooting
 
@@ -115,7 +115,7 @@ State after the **no-cache rebuild of 2026-10-10 13:15 EDT at commit `53b15ebb1f
 The 13:14-13:17 EDT runs: `make run` exit 0 in 14 s on the freshly built native images (`resolve` Exited (0), `api` and `frontend` healthy, `localhost:9000/health` 200, `localhost:3000/api/health` 200 through nginx) and exit 0 in 24 s for the amd64 sample stack (`uname -m` = `x86_64` in both long-running containers). All in `docs/evidence/ms2/run.log`.
 Earlier builds of the same images today (01:19-01:26 EDT for resolve, api, frontend and versions; 11:20 EDT for ingest and process at `30ab4c4`, which is `main` at `545a1ac` plus a log entry) are superseded by the rebuild above and are not repeated here; the commit of the first four was not recorded at the time.
 The first amd64 builds of 11:21-11:23 EDT used `docker buildx build --platform linux/amd64 --load -f src/<stage>/Dockerfile -t claimledger-<name>:dev-amd64 .`; the 13:16 stack used a local, uncommitted compose override (`platform: linux/amd64`, `:dev-amd64` tags). All temporary `:dev-amd64` tags were deleted afterwards.
-**Not run:** any amd64 image on a real amd64 host, `make run-full` on amd64, a build on the second host. Measured nothing: the peak memory of `process`.
+**Not run:** any amd64 image on a real amd64 host, `make run-full` on amd64, a build on the second host.
 
 ## Full profile (`make run-full`, first completed run: 2026-10-10)
 
@@ -123,7 +123,7 @@ Raw output: `docs/evidence/ms2/run_full.log` (two attempts); checks and the mani
 
 | Service | Result |
 |---|---|
-| `ingest-edgar --dry-run` | 50 companies, 0 failures, `skipped_existing` 3242, `would_create` 130 (nothing written) |
+| `ingest-edgar --dry-run` | 50 companies, 0 failures, `skipped_existing` 3242, `would_create` 130 (nothing written). The 130 are 50 `companyfacts` and 77 `submissions` snapshots dated the run day (by design) plus 3 filings accepted after the raw run (COST 10-K, REGN 8-K, TSLA 8-K); the run looked back only to 2018-01-01 because compose passed no `--start`. Repeated the same evening with `--start 2016-01-01`: `skipped_existing` 4059, `would_create` 136, 0 failures. Details: `run_full_check.md`, `ingest_dryrun_rerun.log` |
 | `ingest-market kenfrench --dry-run` | 6 files `unchanged`, 0 failures |
 | `process --stage all --run-id proc_compose_dev` | `clean` 30 s, `text` 79 s, `xbrl` 17 s, `qc` 11 s; 4059 filings, 1,673,158 sentences, 5739 `fin_periods`; `gates_failed: []` (33 gates) |
 
@@ -135,8 +135,8 @@ The `ingest` and `process` builds were deferred on 2026-10-10 and brought back t
 
 ## Known gaps (as of 2026-10-10)
 
-- **`make run-full` ran once (2026-10-10), with limits.** Both ingest services ran with `--dry-run` only (nothing written to the bucket), `process` ran the stages `clean`, `text`, `xbrl`, `qc` (no `upload`). Not measured: the peak memory of `process` (it fit in the 8 GB VM). Not run: `make run-full` on amd64, on the second host, on a clean machine. The first attempt failed on a missing GCP project (see Troubleshooting).
-- **Open question from the dry run: `ingest-edgar` reports `would_create: 130`**, objects the fetcher would add to `raw/`. Not investigated (the dry-run report was written inside the container and is gone, because `ingest-edgar` has no output mount). `raw/` is write-once; the raw-layer owner decides what, if anything, to do. Details: `docs/evidence/ms2/run_full_check.md`.
+- **`make run-full` ran once (2026-10-10), with limits.** Both ingest services ran with `--dry-run` only (nothing written to the bucket), `process` ran the stages `clean`, `text`, `xbrl`, `qc` (no `upload`). Peak memory of `process`, measured afterwards in a separate run of the same image (`clean`, `text`, `xbrl`; not `qc`): at most about 1.1 GB of process memory, 5.2 GB with the file cache (`docs/evidence/ms2/process_memory.log`, `run_full_check.md`). Not run: `make run-full` on amd64, on the second host, on a clean machine. The first attempt failed on a missing GCP project (see Troubleshooting).
+- **`ingest-edgar --dry-run` reported `would_create: 130`; explained and confirmed on 2026-10-10.** 127 are the daily `companyfacts` and `submissions` snapshots (50 + 77), which any run on another day than 2026-09-29 creates again: by design. 3 are filings accepted after the raw run: COST 10-K `0000909832-26-000093` (2026-10-07), REGN 8-K `0001104659-26-113895` (2026-10-06), TSLA 8-K `0001628280-26-064366` (2026-10-02). `raw/` was therefore a few days behind the SEC index, not wrong; the three were added the same evening (create-only, filings only, no snapshots; `docs/evidence/ms2/raw_add_3_filings.log`), so `raw/edgar*` is now 4,195 objects with digest `d71655d8...`. A dry run after that has not been made; it should report `skipped_existing` 4062 and `would_create` 133 (the 50 + 83 snapshots dated the run day), which is a prediction The first dry run also looked back only to 2018-01-01 (compose passed no `--start`); fixed in `docker-compose.yml`, and the repeated dry run (17:18 EDT) reported `skipped_existing` 4059 and `would_create` 136 = 50 + 83 + 3, 0 failures. Details and logs: `docs/evidence/ms2/run_full_check.md`, `ingest_dryrun_rerun.log`.
 - **A container run cannot record its git commit**: the `process` manifest of `proc_compose_dev` has empty `git_branch` and `git_commit` (the image has no `.git`); only `src_process_tree_sha256` identifies the code. Decision for `process`'s owner: pass the commit in as a build argument or an environment variable if run manifests must name a commit.
 - **The `DATA_VERSION` line of `process` names `processed:proc_20261002_r2` under `writes=`**, but a compose run writes a new run id (`proc_compose_dev`). `data_versions.yaml` is M2-02's file (`longtimenos`).
 - **amd64 is tested only by emulation.** All five Dockerfiles built for `linux/amd64` on 2026-10-10. The sample stack (`versions`, `resolve`, `api`, `frontend`) ran as an emulated amd64 compose stack at 13:16 EDT; `ingest` and `process` as amd64 were run with `--help` only (11:21-11:23 EDT). No amd64 image has run on a real amd64 host (assumption 4 of plan M2-01).

@@ -113,6 +113,10 @@ services:
       - claimledger
       - --universe-csv
       - data/universe/universe_ingest.csv
+      # the raw layer was ingested with --start 2016-01-01; without it the script defaults to 2018-01-01 and the dry run
+      # only looks at 3,245 of the 4,059 filings (2026-10-10, docs/evidence/ms2/run_full_check.md)
+      - --start
+      - "2016-01-01"
       - --user-agent
       - ${SEC_USER_AGENT:-}
       - --dry-run

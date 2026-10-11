@@ -1,0 +1,121 @@
+# ingest-edgar dry run, repeated with --start 2016-01-01, and the three filings it could not find in raw/  (M2-01.6, 2026-10-10 17:19 EDT)
+# Part 1: `PROFILE=full make versions`, then `SEC_USER_AGENT=<the project's declared User-Agent> docker compose --profile full run --rm ingest-edgar` (dry run: nothing is written; reads sec.gov at <= 5 requests/s and calls exists() on the bucket).
+#         Working tree: branch juyuan/mlops-m2-01-closeout on main 31df950 plus the uncommitted --start change in docker-compose.yml. stdout below, unedited except that the two "Container ... Creating/Created" lines are kept and nothing else is removed.
+#         The SEC contact does not appear in this output (checked).
+# Part 2: `uv run --project src/ingest python docs/evidence/ms2/find_missing_filings.py COST REGN TSLA` (6 requests to data.sec.gov at <= 2 requests/s; compares with ingest_outputs/raw_cache/_inventory_raw.jsonl, the raw inventory of 2026-09-29).
+# ----------------------------------------------------------------------------------------------------------------------------------- part 1
+ Container claimledger-ingest-edgar-run-2f2e5ae7e419 Creating 
+ Container claimledger-ingest-edgar-run-2f2e5ae7e419 Created 
+DATA_VERSION container=ingest-edgar profile=full reads=universe:data/universe@1244bee56152 writes=raw_edgar:edgar-v0.3@bc87d4c2d6a7 file_updated=2026-10-10
+== AAPL (CIK 0000320193)
+   expected: {'10-Q': 33, '8-K-2.02': 44, '10-K': 10}  running stats: {'would_create': 2, 'skipped_existing': 87}
+== GOOG (CIK 0001652044)
+   expected: {'10-Q': 32, '8-K-2.02': 44, '10-K': 11}  running stats: {'would_create': 5, 'skipped_existing': 174}
+== MSFT (CIK 0000789019)
+   expected: {'10-K': 11, '8-K-2.02': 43, '10-Q': 32}  running stats: {'would_create': 8, 'skipped_existing': 260}
+== AMZN (CIK 0001018724)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 11, 'skipped_existing': 346}
+== FB (CIK 0001326801)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 15, 'skipped_existing': 432}
+== INTC (CIK 0000050863)
+   expected: {'10-Q': 32, '8-K-2.02': 44, '10-K': 11}  running stats: {'would_create': 18, 'skipped_existing': 519}
+== GILD (CIK 0000882095)
+   expected: {'10-Q': 32, '8-K-2.02': 45, '10-K': 11}  running stats: {'would_create': 21, 'skipped_existing': 607}
+== CMCSA (CIK 0001166691)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 24, 'skipped_existing': 693}
+== CSCO (CIK 0000858877)
+   expected: {'10-K': 11, '8-K-2.02': 43, '10-Q': 32}  running stats: {'would_create': 27, 'skipped_existing': 779}
+== AMGN (CIK 0000318154)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 30, 'skipped_existing': 865}
+== SBUX (CIK 0000829224)
+   expected: {'10-Q': 33, '8-K-2.02': 45, '10-K': 10}  running stats: {'would_create': 32, 'skipped_existing': 953}
+== WBA (CIK 0001618921)
+   expected: {'10-Q': 30, '8-K-2.02': 40, '10-K': 9}  running stats: {'would_create': 34, 'skipped_existing': 1032}
+== CELG (CIK 0000816284)
+   expected: {'10-Q': 12, '8-K-2.02': 20, '10-K': 4}  running stats: {'would_create': 36, 'skipped_existing': 1068}
+== KHC (CIK 0001637459)
+   expected: {'10-Q': 32, '8-K-2.02': 46, '10-K': 11}  running stats: {'would_create': 38, 'skipped_existing': 1157}
+== QCOM (CIK 0000804328)
+   expected: {'10-Q': 33, '8-K-2.02': 43, '10-K': 10}  running stats: {'would_create': 41, 'skipped_existing': 1243}
+== COST (CIK 0000909832)
+   expected: {'10-K': 11, '8-K-2.02': 43, '10-Q': 32}  running stats: {'would_create': 45, 'skipped_existing': 1328}
+== MDLZ (CIK 0001103982)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 47, 'skipped_existing': 1414}
+== PCLN (CIK 0001075531)
+   expected: {'10-Q': 32, '8-K-2.02': 44, '10-K': 11}  running stats: {'would_create': 49, 'skipped_existing': 1501}
+== BIIB (CIK 0000875045)
+   expected: {'10-Q': 32, '8-K-2.02': 47, '10-K': 11}  running stats: {'would_create': 51, 'skipped_existing': 1591}
+== TXN (CIK 0000097476)
+   expected: {'10-Q': 32, '8-K-2.02': 44, '10-K': 11}  running stats: {'would_create': 54, 'skipped_existing': 1678}
+== ESRX (CIK 0001532063)
+   expected: {'10-Q': 9, '8-K-2.02': 12, '10-K': 3}  running stats: {'would_create': 56, 'skipped_existing': 1702}
+== REGN (CIK 0000872589)
+   expected: {'8-K-2.02': 62, '10-Q': 32, '10-K': 11}  running stats: {'would_create': 60, 'skipped_existing': 1806}
+== FOXA (CIK 0001308161)
+   expected: {'10-Q': 10, '8-K-2.02': 13, '10-K': 3}  running stats: {'would_create': 62, 'skipped_existing': 1832}
+== NFLX (CIK 0001065280)
+   expected: {'10-Q': 32, '8-K-2.02': 45, '10-K': 11}  running stats: {'would_create': 66, 'skipped_existing': 1920}
+== ADBE (CIK 0000796343)
+   expected: {'10-Q': 33, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 69, 'skipped_existing': 2007}
+== PYPL (CIK 0001633917)
+   expected: {'10-Q': 32, '8-K-2.02': 49, '10-K': 11}  running stats: {'would_create': 72, 'skipped_existing': 2099}
+== ALXN (CIK 0000899866)
+   expected: {'8-K-2.02': 26, '10-Q': 16, '10-K': 6}  running stats: {'would_create': 74, 'skipped_existing': 2147}
+== ADP (CIK 0000008670)
+   expected: {'10-K': 11, '8-K-2.02': 43, '10-Q': 32}  running stats: {'would_create': 77, 'skipped_existing': 2233}
+== CTSH (CIK 0001058290)
+   expected: {'10-Q': 32, '8-K-2.02': 45, '10-K': 11}  running stats: {'would_create': 80, 'skipped_existing': 2321}
+== EBAY (CIK 0001065088)
+   expected: {'10-Q': 32, '8-K-2.02': 44, '10-K': 11}  running stats: {'would_create': 83, 'skipped_existing': 2408}
+== CME (CIK 0001156375)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 86, 'skipped_existing': 2494}
+== YHOO (CIK 0001011006)
+   expected: {'8-K-2.02': 24, '10-Q': 4, '10-K': 2}  running stats: {'would_create': 88, 'skipped_existing': 2524}
+== MNST (CIK 0000865752)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 90, 'skipped_existing': 2610}
+== VRTX (CIK 0000875320)
+   expected: {'10-Q': 32, '8-K-2.02': 45, '10-K': 11}  running stats: {'would_create': 93, 'skipped_existing': 2698}
+== TMUS (CIK 0001283699)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 96, 'skipped_existing': 2784}
+== TSLA (CIK 0001318605)
+   expected: {'8-K-2.02': 90, '10-Q': 32, '10-K': 11}  running stats: {'would_create': 100, 'skipped_existing': 2916}
+== ATVI (CIK 0000718877)
+   expected: {'10-Q': 23, '8-K-2.02': 31, '10-K': 8}  running stats: {'would_create': 102, 'skipped_existing': 2978}
+== AAL (CIK 0000006201)
+   expected: {'10-Q': 32, '8-K-2.02': 51, '10-K': 11}  running stats: {'would_create': 104, 'skipped_existing': 3072}
+== DISH (CIK 0001001082)
+   expected: {'10-Q': 30, '10-K': 10, '8-K-2.02': 1}  running stats: {'would_create': 106, 'skipped_existing': 3113}
+== ILMN (CIK 0001110803)
+   expected: {'10-Q': 32, '8-K-2.02': 60, '10-K': 11}  running stats: {'would_create': 109, 'skipped_existing': 3216}
+== INTU (CIK 0000896878)
+   expected: {'10-K': 11, '8-K-2.02': 52, '10-Q': 32}  running stats: {'would_create': 112, 'skipped_existing': 3311}
+== ORLY (CIK 0000898173)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 115, 'skipped_existing': 3397}
+== AMAT (CIK 0000006951)
+   expected: {'10-Q': 33, '8-K-2.02': 42, '10-K': 10}  running stats: {'would_create': 117, 'skipped_existing': 3482}
+== ROST (CIK 0000745732)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 119, 'skipped_existing': 3568}
+== EA (CIK 0000712515)
+   expected: {'10-Q': 32, '10-K': 11, '8-K-2.02': 44}  running stats: {'would_create': 122, 'skipped_existing': 3655}
+== FISV (CIK 0000798354)
+   expected: {'10-Q': 32, '8-K-2.02': 48, '10-K': 11}  running stats: {'would_create': 125, 'skipped_existing': 3746}
+== CHTR (CIK 0001091667)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 128, 'skipped_existing': 3832}
+== SIRI (CIK 0000908937)
+   expected: {'10-Q': 32, '8-K-2.02': 46, '10-K': 11}  running stats: {'would_create': 131, 'skipped_existing': 3921}
+== CERN (CIK 0000804753)
+   expected: {'10-Q': 19, '8-K-2.02': 26, '10-K': 7}  running stats: {'would_create': 133, 'skipped_existing': 3973}
+== INCY (CIK 0000879169)
+   expected: {'10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'would_create': 136, 'skipped_existing': 4059}
+
+stats: {'would_create': 136, 'skipped_existing': 4059}
+failures: 0
+report: run_report_2026-10-10T211829Z_56f4b2.json
+exit 0
+# ----------------------------------------------------------------------------------------------------------------------------------- part 2
+COST: NOT IN RAW  accession=0000909832-26-000093 form=10-K items='' filingDate=2026-10-07 acceptance=2026-10-07T05:13:15.000Z reportDate=2026-08-30 kind=10-K
+COST: 86 selected filings in the SEC index since 2016-01-01, 1 not in the local raw inventory; 2 submissions pages; 2 requests so far
+REGN: NOT IN RAW  accession=0001104659-26-113895 form=8-K items='1.01,2.02,8.01' filingDate=2026-10-06 acceptance=2026-10-06T15:51:50.000Z reportDate=2026-10-01 kind=8-K-2.02
+REGN: 105 selected filings in the SEC index since 2016-01-01, 1 not in the local raw inventory; 2 submissions pages; 4 requests so far
+TSLA: NOT IN RAW  accession=0001628280-26-064366 form=8-K items='2.02,9.01' filingDate=2026-10-02 acceptance=2026-10-02T13:04:26.000Z reportDate=2026-10-02 kind=8-K-2.02
+TSLA: 133 selected filings in the SEC index since 2016-01-01, 1 not in the local raw inventory; 2 submissions pages; 6 requests so far

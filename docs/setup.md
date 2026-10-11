@@ -92,6 +92,20 @@ By GitHub handle; no e-mail addresses in the repository. "Granted" is the owner'
 | `longtimenos` | verified 2026-10-09: `gcloud storage ls gs://claimledger/raw/` lists `edgar-index/ edgar-xbrl/ edgar/`, ADC reads an object | verified 2026-10-09: Docker Desktop 4.91.0, `Server:` section, engine `linux/arm64` (second host, M2-03.3); see `docs/worklog/longtimenos/1009.md` |
 | other teammates | granted by the owner (same statement) | no row yet. Two verified machines (the owner's and `longtimenos`') are enough for now; each person adds a row (their handle and the date) in the PR where they first set up their machine, after running sections 2 and 4 |
 
+**What a second host still has to run (plan M2-01.6).** The `longtimenos` row above means Docker starts there; nothing of this repository has been built or run on that machine yet (`docs/worklog/longtimenos/1009.md`: "no `docker run`, `docker build` or `docker pull`"). About 10 minutes, no credentials, no network at run time after the base images are pulled:
+
+```bash
+git checkout main && git pull
+make run                               # builds the images, starts resolve -> api -> frontend, waits until healthy
+docker compose ps                      # api and frontend must say healthy; resolve Exited (0)
+curl -s localhost:9000/health          # {"status":"ok",...}
+docker image ls 'claimledger-*'        # tags and sizes
+git rev-parse HEAD; uname -m; date     # commit, architecture, date
+make down
+```
+
+Paste the output (and the Docker Desktop version) into an entry of your own work log, with the commit hash. If something fails, paste the failure too: it goes into `docs/pipeline.md` "Troubleshooting". The owner then copies the result into `docs/pipeline.md` "Build state". `make run-full` is not needed on the second host.
+
 ## 7. What was run on the owner's Mac (2026-10-09)
 
 Read-only checks, nothing pulled or built: `docker version` (Server: Docker Desktop 4.90.0, Engine 29.7.2, `linux/arm64`), `docker compose version` (v5.5.1), `docker ps` (no containers, no images),

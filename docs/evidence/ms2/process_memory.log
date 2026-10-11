@@ -1,0 +1,25 @@
+# Peak memory of the `process` container (M2-01.6), measured 2026-10-10 16:34 EDT
+# Commit of the working tree: 31df950 (branch juyuan/mlops-m2-01-closeout), image claimledger-process:dev (built 2026-10-10 13:15 EDT).
+# Command (stdlib probe script run as the entrypoint; it starts each stage like the image does and samples the container's cgroup every 0.5 s):
+#   docker run --rm -v "$PWD/ingest_outputs:/app/ingest_outputs" -v <probe dir>:/probe:ro --entrypoint python claimledger-process:dev /probe/memprobe.py proc_mem_probe clean text xbrl
+# Docker Desktop VM: 8319238144 bytes, 12 CPUs. No gcloud credentials mounted, no network needed. Stage qc NOT run (it downloads pilot/ from GCS).
+# Trimmed: the "cleaned N/4059" and "sentences N/4040" progress lines are removed.
+# peak_anon = largest anonymous (process) memory seen in the 0.5 s samples; peak_memory.current = largest cgroup usage including page cache; the page cache is reclaimable.
+cgroup memory.max: max | memory.peak file: yes
+== stage clean (run proc_mem_probe)
+clean: 4059 filing objects, 0 unsupported/ill-formed objects
+filings=4059 dim_company=50 rejects=0
+{"-4": 1, "-3": 14, "-1": 401, "0": 3643}
+== stage clean done in 30s
+PROBE stage=clean exit=0 seconds=31 peak_anon=1,068 MiB peak_memory.current=5,142 MiB peak_page_cache=4,051 MiB
+== stage text (run proc_mem_probe)
+text: 4040 in-scope filings
+sentences=1673158 from 4040 filings
+== stage text done in 83s
+PROBE stage=text exit=0 seconds=83 peak_anon=701 MiB peak_memory.current=5,211 MiB peak_page_cache=4,569 MiB
+== stage xbrl (run proc_mem_probe)
+fin_periods=5739 filing_context=4059
+== stage xbrl done in 19s
+PROBE stage=xbrl exit=0 seconds=20 peak_anon=223 MiB peak_memory.current=4,922 MiB peak_page_cache=4,650 MiB
+PROBE container memory.peak (whole run, includes page cache): 5,211 MiB
+exit 0
