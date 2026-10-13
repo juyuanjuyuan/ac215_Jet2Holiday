@@ -394,6 +394,49 @@
         "other"
       ],
       "description": "Optional. Why the claim cannot be scored against XBRL; the first applicable reason in this order. null = scorable or not assessed. Non-GAAP and operational claims are logged, not scored (AGENTS.md section 5); the resolver turns these into indeterminate, never a guess."
+    },
+    "general_caveat": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Optional (ADR-0006). An assumption or exclusion stated once for a whole outlook, not in this proposition's own text, copied from the document (e.g. 'does not include the potential impact of any business combinations ... completed after October 24, 2019'). conditionality stays about assumptions stated with this proposition itself."
+    },
+    "reaffirmation": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "refers_to"
+      ],
+      "description": "Optional (ADR-0006). Set when the text only says earlier guidance is unchanged or reaffirmed without restating values. The record is an empty shell (magnitude source none, unscorable_reason other); linking code fills linked_proposition_ids with the propositions of the earlier filing.",
+      "properties": {
+        "refers_to": {
+          "type": "string",
+          "description": "The words that name the earlier guidance, e.g. 'what was provided in conjunction with its Q4 fiscal 2019 earnings report'"
+        },
+        "linked_proposition_ids": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{20}#[0-9]+$"
+          },
+          "description": "Filled by linking code, never by the extractor; null until linked"
+        }
+      }
+    },
+    "duplicate_of": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{20}#[0-9]+$",
+      "description": "Optional (ADR-0006). Set by the merge step, never by the extractor: the proposition_id of the first record in the same filing with the same metric, basis, target period, comparison and magnitude. Counting layers skip records with duplicate_of set; the record keeps its own source for provenance."
     }
   }
 }

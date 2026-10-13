@@ -44,6 +44,10 @@ def errors(record: dict) -> list[str]:
         out.append("magnitude: low must not exceed high")
     if mag.get("source") == "none" and any(mag.get(k) is not None for k in ("op", "value", "low", "high", "unit")):
         out.append("magnitude: source 'none' needs op, value, low, high and unit to be null")
+    if record.get("reaffirmation") and mag.get("source") not in (None, "none"):
+        out.append("reaffirmation: a reaffirmation record is an empty shell; magnitude source must be 'none'")
+    if record.get("duplicate_of") is not None and record.get("duplicate_of") == record.get("proposition_id"):
+        out.append("duplicate_of: must point to another record")
     pid, sid = record.get("proposition_id", ""), src.get("sent_id")
     if sid and isinstance(pid, str) and not pid.startswith(f"{sid}#"):
         out.append("proposition_id: must start with source.sent_id + '#'")

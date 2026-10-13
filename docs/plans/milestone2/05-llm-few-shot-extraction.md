@@ -78,4 +78,4 @@ An inference-only LLM turns candidate sentences plus contemporaneous context int
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-13 | longtimenos (M2-04 owner; proposal, M2-05 owner TBD) | modify (proposed) | ADR-0006 (proposed): M2-05.4 input becomes a whole 8-K release or a 10-K/10-Q section chunk instead of a sentence with its neighbours; every proposition carries an exact quote mapped back to sentence ids (`src/extract/trial/ground.py`); few-shot examples come from `docs/annotation/examples.md` (M2-04.10); a merge step sets `duplicate_of`, a linker fills `reaffirmation.linked_proposition_ids`. Task text not changed until the M2-05 owner agrees. |

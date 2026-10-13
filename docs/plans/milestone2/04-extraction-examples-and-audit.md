@@ -11,7 +11,7 @@ depends_on: []
 course_reqs: [C2.5]
 proposal_refs: ["ADR-0005: extraction examples and independent preprocessing audit"]
 created: 2026-10-08
-updated: 2026-10-10
+updated: 2026-10-13
 ---
 
 # M2-04 Extraction examples and an independent quality audit
@@ -46,6 +46,7 @@ A versioned set of human-checked proposition examples supports few-shot extracti
 | M2-04.7 | Report field accuracy, sample size, uncertainty and stratum weights; kappa only where two independent readings exist. Distinguish prompt development from untouched audit results | `docs/evidence/ms2/annotation_report.md` | none | tooling done (`report`, `score`; kappa only on double reads, accession bootstrap, stratum weights); the report itself waits for labels ([entry](../../worklog/longtimenos/1010.md), PR 24) |
 | M2-04.8 | Publish examples, audit export and guideline under a new timestamped annotations prefix; never overwrite seed_v0 | append-only GCS export | **[SIDE EFFECT]** bucket write; owner approval | todo |
 | M2-04.9 | Small offline fixture with anonymized annotator ids | `tests/extract/fixtures/` | none | done: `tests/extract/fixtures/annotate_seed_rows.jsonl` (12 public sentences in no role) + synthetic labels with codes A/B/ADJ ([entry](../../worklog/longtimenos/1010.md), PR 24) |
+| M2-04.10 | Few-shot examples v1 for document-context extraction (ADR-0006): agent-drafted excerpts with propositions and rationale from pre-2025 filings outside the seed set, human-reviewed, 10-12 frozen for the prompt; plus a small whole-document recall read, because the audit frame (rule-flagged sentences) misses outlook tables | `docs/annotation/examples.md`, `data/annotation/examples_v1*.jsonl` | people-hours (review) | in progress: 28 drafts (106 propositions) checked and exported for review ([entry](../../worklog/longtimenos/1013.md)); review, freeze and recall read todo |
 
 ## Acceptance
 
@@ -78,3 +79,4 @@ A versioned set of human-checked proposition examples supports few-shot extracti
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-10 | longtimenos (owner) | modify | Followed the plan with these concrete choices: (1) pool = seed rows with t0_date < 2025-01-01 (434 rows, 366 filings); the 66 held-out-period rows are never selected or shown. (2) Roles 30 prompt_example (pilot, all double-read), 40 development_audit (single), 110 final_audit (40 double-read for kappa), plus 8 guideline_example rows used only in the guideline; one sentence per filing, roles accession-disjoint, quotas by form/section x rule tier; weights back to the candidate frame. Each annotator reads 125 sentences. (3) Agreement and accuracy compare proposition 1 plus the number of propositions; numeric values are not compared field by field in v1. (4) Publication prefix proposed as `annotations/m2_04_v1/<UTC>/` (D17, owner approval). |
+| 2026-10-13 | longtimenos (owner) | modify | Added M2-04.10 after the whole-document trial (`docs/evidence/ms2/doc_level_trial.md`) and ADR-0006: few-shot examples become agent-drafted, human-reviewed document excerpts (`docs/annotation/examples.md`); the pilot rows can still join them. The audit sets are unchanged, but their frame cannot see outlook-table rows (13.1% rule-flagged), so a whole-document recall read is added. |
