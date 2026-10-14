@@ -67,7 +67,7 @@ The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw
 | `raw_edgar` | `edgar-v0.3`, 4,195 objects, 7,808,105,496 bytes, digest `d71655d8...` (2026-10-10) | `raw_digest.py` on the bucket; equals r2's raw plus 3 filings added on 2026-10-10 (`docs/evidence/ms2/raw_add_3_filings.log`) |
 | `raw_edgar_r2` | `edgar-v0.3`, 4,192 objects, 7,806,285,704 bytes, digest `bc87d4c2...`, superseded | `raw_digest.py` on the bucket gave the same digest as r2's manifest on 2026-10-09 and again on 2026-10-10 before the three filings were added, so **`raw/edgar*` had not changed since r2 was built**. Raw objects are only added, never replaced, so this state is a subset of the current `raw_edgar`; `processed` reads this layer
 | `raw_kenfrench` | `market-v0.1/2026-10-09`, 6 objects, 433,764 bytes, digest `fdad6b1c...` | `raw_digest.py raw/kenfrench/` |
-| `raw_crsp` | not fetched | waits for WRDS |
+| `raw_crsp` | `market-v0.2/2026-10-14`, 151 objects, 49,239,399 bytes, digest `e1b171a1...`; daily to 2026-06-30 (`crsp_q_stock`) | `raw_digest.py raw/crsp/` (2026-10-14) |
 | `pilot` | 449 objects, digest `39f64c07...`, stale | `raw_digest.py pilot/` |
 | `processed` | `proc_20261002_r2`, manifest sha256 `4e2ba10f...` | `shasum -a 256` of a local copy equals the object's `sha256` metadata |
 | `annotations_seed` | `seed_v0`, 500 rows, sha256 `00540d93...`, labels empty | local copy and object metadata agree |

@@ -89,7 +89,7 @@ record needed.
 - 50-company universe list built and reviewed: `data/universe/`.
 - Next: run the full ingest into `raw/` for 2016-01-01–present. (Done 2026-09-29; see `docs/STATUS.md`.)
 - 2026-10-09: `ingest_market.py` added (ADR-0003). Ken French files are in `raw/kenfrench/`; the CRSP commands are written and unit-tested
-  (`tests/ingest/`, fake WRDS and GCS) but **never run against WRDS**.
+  (`tests/ingest/`, fake WRDS and GCS). 2026-10-14: first WRDS run (probe, link, fetch) by longtimenos; see `docs/worklog/longtimenos/1014.md`.
 
 ## Market and industry data (ADR-0003)
 
@@ -100,9 +100,9 @@ Run every command from the repository root. Each one writes a `run_report_market
 | Command | Reads | Writes | State (2026-10-09) |
 |---|---|---|---|
 | `kenfrench --bucket claimledger [--dry-run]` | `mba.tuck.dartmouth.edu/.../ftp/{file}` | `raw/kenfrench/siccodes/` (Siccodes12/48/49) and `raw/kenfrench/factors-daily/` (FF3, FF5 2x3, momentum, daily) | **run 2026-10-09**: 6 objects, 433,764 bytes; factors end 2026-08-31 (CRSP 202608 vintage) |
-| `crsp-probe [--wrds-user U] [--out f.json]` | WRDS `information_schema`, the CRSP daily table | nothing (read-only) | **never run** (WRDS account pending) |
-| `crsp-link [--wrds-user U]` | `comp.company` (CIK) + `crsp.ccmxpf_lnkhist` (gvkey -> PERMNO, `LU`/`LC` links) + CRSP security-info history | `src/ingest/config/crsp_links.csv` (in git; identifiers only, no prices) | **never run** |
-| `crsp-fetch --bucket claimledger [--wrds-user U] [--dry-run]` | the reviewed links, CRSP CIZ daily / security-info / delisting tables | `raw/crsp/{cik10}/{date}/*.csv`, `raw/crsp/_links/{date}/crsp_links.csv` | **never run** |
+| `crsp-probe [--wrds-user U] [--out f.json]` | WRDS `information_schema`, the CRSP daily table | nothing (read-only) | **run 2026-10-14** (user brianfan_fbl): all five tables and configured columns readable; daily ends 2025-12-31 in `crsp`, 2026-06-30 in `crsp_q_stock`, `crsp_m_stock` not subscribed |
+| `crsp-link [--wrds-user U]` | `comp.company` (CIK) + `crsp.ccmxpf_lnkhist` (gvkey -> PERMNO, `LU`/`LC` links) + CRSP security-info history | `src/ingest/config/crsp_links.csv` (in git; identifiers only, no prices) | **run 2026-10-14**: 55 rows, 50 companies; reviewed 53 yes, 2 no (YHOO Altaba, CMCSK) |
+| `crsp-fetch --bucket claimledger [--wrds-user U] [--dry-run]` | the reviewed links, CRSP CIZ daily / security-info / delisting tables | `raw/crsp/{cik10}/{date}/*.csv`, `raw/crsp/_links/{date}/crsp_links.csv` | **run 2026-10-14**: 151 objects created, 0 failures, daily to 2026-06-30 (`crsp_q_stock`) |
 
 Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ...`. Tests (offline: fake GCS, fake WRDS, no network): `uv run --project src/ingest pytest tests/ingest -q`.
 
