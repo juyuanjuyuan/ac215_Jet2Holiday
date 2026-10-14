@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-10
+updated: 2026-10-14
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -59,12 +59,16 @@ layers:
     note: ADR-0003. Run reports runs/run_report_market_2026-10-09T155422Z_bd104d.json and ..._155434Z_4f10eb.json. Not read by any processed run yet.
 
   raw_crsp:
-    id: none
-    status: not-fetched
-    location: gs://claimledger/raw/crsp/ (does not exist)
-    hash_of: same digest as the other raw prefixes, once fetched
-    hash: null
-    note: Waits for a WRDS account (src/ingest/README.md, CRSP procedure). Licensed data, never in git, images or the app.
+    id: market-v0.2/2026-10-14
+    status: current
+    location: gs://claimledger/raw/crsp/{cik10}/2026-10-14/ (daily, secinfo, delist per company), raw/crsp/_links/2026-10-14/crsp_links.csv
+    hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/crsp/)
+    hash: e1b171a1ce06f070d72aff962cb1be949e5747dfc388e46299e55cfce34a5ef9
+    objects: 151
+    bytes: 49239399
+    fetcher: market-v0.2
+    generation_range: [1792001141838240, 1792001195990930]
+    note: ADR-0003. WRDS schema crsp_q_stock (quarterly vintage), CRSP daily max date 2026-06-30; links src/ingest/config/crsp_links.csv (53 reviewed yes, 2 no). Run report runs/run_report_market_2026-10-14T180635Z_69bc86.json. Fetched by longtimenos, write approved by longtimenos on behalf of the team (docs/worklog/longtimenos/1014.md). Licensed data, never in git, images or the app. Not read by any processed run yet.
 
   pilot:
     id: pilot-2026-09-28

@@ -15,7 +15,7 @@ Definitions of every version and how to check it: `docs/data-versioning.md`. The
 | Container | Image (state on 2026-10-10) | Profile | Reads | Writes |
 |---|---|---|---|---|
 | `ingest-edgar` | `src/ingest/Dockerfile`, built; `--dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_edgar:edgar-v0.3@d71655d836ba` |
-| `ingest-market` | `src/ingest/Dockerfile`, built; `kenfrench --dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_kenfrench:market-v0.1/2026-10-09@fdad6b1c2758`, `raw_crsp` (not fetched) |
+| `ingest-market` | `src/ingest/Dockerfile`, built; `kenfrench --dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_kenfrench:market-v0.1/2026-10-09@fdad6b1c2758`, `raw_crsp:market-v0.2/2026-10-14@e1b171a1ce06` (fetched 2026-10-14 from the host with `ingest_market.py crsp-fetch`, not from the container) |
 | `process` | `src/process/Dockerfile`, built; `--stage all` run once in `make run-full` under `proc_compose_dev` (2026-10-10) | full | `raw_edgar:edgar-v0.3@d71655d836ba`, `pilot:pilot-2026-09-28@39f64c07e236`, `universe:data/universe@1244bee56152`, `audit_inputs:ingest_outputs/audit@92ffe44eb130` | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` |
 | `extract` | planned on main (M2-05); a local image was built on one Mac on 2026-10-09 | full | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` | `extractions:ext_20261009_r2` (local only) |
 | `extract` | same | sample | `sample:sample-5co-r2@fa88066a500d` | `extractions` |

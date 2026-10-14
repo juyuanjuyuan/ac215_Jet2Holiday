@@ -80,4 +80,5 @@ Only if D12 is "go": answer, with intervals and without overselling, whether the
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-09 | longtimenos | modify | M4-04.2 started ahead of the D12 go/no-go: data source chosen in ADR-0003 (proposed), factors stored, CRSP pending WRDS. Plan status stays `proposed` (D12 still decides on 2026-11-17); having data does not mean go. |
+| 2026-10-14 | longtimenos | follow | CRSP daily prices, security info and delistings for the 50 companies stored in `raw/crsp/` (layer `raw_crsp`, daily to 2026-06-30, `docs/worklog/longtimenos/1014.md`). Plan status unchanged; D12 still decides. |
 | | | | |
