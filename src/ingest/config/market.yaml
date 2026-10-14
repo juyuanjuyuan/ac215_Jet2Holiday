@@ -26,9 +26,10 @@ wrds:
 
 crsp:
   license: "CRSP via WRDS (Harvard subscription); licensed; authorised users only; never redistribute, never in git or a public artifact (ADR-0003)"
-  # CIZ format (CRSP 2024+). NOT VERIFIED against Harvard's subscription yet: run `crsp-probe` first and fix the names here if it disagrees.
-  # Annual-only subscriptions use schema crsp_a_stock instead of crsp.
-  schema: crsp
+  # CIZ format (CRSP 2024+). Verified 2026-10-14 with crsp-probe (WRDS user brianfan_fbl, Harvard): all tables and columns below are readable.
+  # Daily data ends 2025-12-31 in `crsp` and `crsp_a_stock` (annual vintage) and 2026-06-30 in `crsp_q_stock` (quarterly vintage, same
+  # tables); `crsp_m_stock` is not in the subscription. We use the quarterly vintage (decided by longtimenos, docs/worklog/longtimenos/1014.md).
+  schema: crsp_q_stock
   daily:   {table: dsf_v2,              permno_col: permno, date_col: dlycaldt}
   secinfo: {table: stksecurityinfohist, permno_col: permno, start_col: secinfostartdt, end_col: secinfoenddt,
             ticker_col: ticker, name_col: issuernm, sic_col: siccd}
