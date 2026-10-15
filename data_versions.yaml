@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-14
+updated: 2026-10-15
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -69,6 +69,31 @@ layers:
     fetcher: market-v0.2
     generation_range: [1792001141838240, 1792001195990930]
     note: ADR-0003. WRDS schema crsp_q_stock (quarterly vintage), CRSP daily max date 2026-06-30; links src/ingest/config/crsp_links.csv (53 reviewed yes, 2 no). Run report runs/run_report_market_2026-10-14T180635Z_69bc86.json. Fetched by longtimenos, write approved by longtimenos on behalf of the team (docs/worklog/longtimenos/1014.md). Licensed data, never in git, images or the app. Not read by any processed run yet.
+
+  raw_macro:
+    id: macro-v0.1/macro_20261015_r1
+    status: current
+    location: gs://claimledger/raw/macro/
+    hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/macro/)
+    hash: b0ce59c66e1d02865660e397f3091ffebf738b01504b09045605f3d5ae9b7848
+    objects: 52
+    bytes: 30323837
+    fetcher: macro-v0.1
+    generation_range: [1792081162790842, 1792081176978983]
+    manifest_sha256: 52ae67710c60c396a1d97144bd634f3134f7e515793c1d4fb6c21e2c5e654f11
+    note: "ADR-0009; owner-approved 22 original-agency indicators. 51 exact source responses plus manifest, latest revised histories and GDP growth vintage evidence; not complete historical vintages. Three optional BLS release-index pages returned 403; CPI/core CPI/UNRATE lack October 2025. ICSA portal history ends 2026-09-19; retail history ends 2026-08. Release-date alignment required; feature vintage policy TBD (D23). Verification docs/evidence/macro/macro_20261015_r1.json. Not consumed by current models."
+
+  macro_derived:
+    id: macro_20261015_r1
+    status: current
+    location: gs://claimledger/processed/macro_20261015_r1/macro/t5yie.csv
+    hash_of: sha256 of t5yie.csv (also the object's sha256 metadata)
+    hash: c4bfba72048994a1837cdb95564feb5ab39ba3436aa7244b16f543f1b73b0049
+    objects: 1
+    bytes: 175448
+    rows: 3947
+    reads: [raw_macro]
+    note: "Code-generated nominal 5-year minus real 5-year Treasury yield, exact decimal subtraction on matching dates only, percentage points; no imputation. Latest source vintage, availability times not inferred; not historical PIT-ready. No container reads this layer yet."
 
   pilot:
     id: pilot-2026-09-28

@@ -27,6 +27,10 @@ Regenerate the rows with `uv run --with pyyaml python scripts/data_version_line.
 At start-up each container prints the same information as one `DATA_VERSION ...` log line (`docs/data-versioning.md`, section 6). The wiring is written (M2-01.3/.5: `deploy/entrypoint.sh`, the nginx
 `05-data-version.sh`, `make versions`) and was **run on 2026-10-10**: `resolve`, `api` and `frontend` print their line in the sample stack; `ingest-edgar`, `ingest-market` and `process` print theirs in `make run-full` (`docs/evidence/ms2/run_full.log`) and when started with a `--help` override (`PROFILE=full make versions` first). Compose passes `DATA_VERSION_VAR` (the name of the variable that holds the container's line) and the lines come from `.data_versions.env`.
 
+## Local macro acquisition (2026-10-15)
+
+`src/ingest/ingest_macro.py` ran locally, outside compose: official agencies -> `raw_macro:macro-v0.1/macro_20261015_r1@b0ce59c66e1d` plus code-generated `macro_derived:macro_20261015_r1@c4bfba720489`. No existing container reads macro data yet; the macro Docker path was not built/run. The raw and derived artifacts, validation and publication commands are in [the ingest README](../src/ingest/README.md), with [coverage/gaps](macro-data.md). Revised-value feature policy remains TBD (D23); this acquisition is not model training.
+
 ## Planned outcome stages
 
 ADR-0005 defines few-shot extraction as preprocessing and outcome prediction as the learned task. M2-01/M2-09 will add the outcome baseline container and cached predictions, then extend the API's reads and the matching `data_versions.yaml` profiles/table in one PR. The existing table records the currently registered containers; it does not claim that baseline inference, resolver execution or an API is already implemented. The baseline and future trained predictor use later first-reported XBRL numerical actuals as labels. Planned version fields are defined in `docs/data-versioning.md`.

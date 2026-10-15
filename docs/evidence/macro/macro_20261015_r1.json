@@ -1,0 +1,639 @@
+{
+  "schema": 1,
+  "snapshot": "macro_20261015_r1",
+  "source_code_commit": "ad1dfd3",
+  "collector_sha256": "62ad316ea9a2624fdc24c6560384e4d7af6d3346b948c19de17fa1618ff58a97",
+  "config_sha256": "f53305ab65892d5779351eb644c9028024b376d860359c27531eee763c7ddcee",
+  "manifest_path": "gs://claimledger/raw/macro/_manifests/macro_20261015_r1/manifest.json",
+  "manifest_sha256": "52ae67710c60c396a1d97144bd634f3134f7e515793c1d4fb6c21e2c5e654f11",
+  "raw_digest": {
+    "bucket": "gs://claimledger",
+    "prefixes": [
+      "raw/macro/"
+    ],
+    "objects": 52,
+    "bytes": 30323837,
+    "fetchers": {
+      "macro-v0.1": 52
+    },
+    "generation_min": 1792081162790842,
+    "generation_max": 1792081176978983,
+    "digest_sha256_of_name_generation_sha256_size": "b0ce59c66e1d02865660e397f3091ffebf738b01504b09045605f3d5ae9b7848",
+    "objects_without_sha256": []
+  },
+  "derived": {
+    "bytes": 175448,
+    "dataset": "t5yie",
+    "evidence": {
+      "formula": "BC_5YEAR minus TC_5YEAR; percentage points; no imputation",
+      "nominal_dates": 3947,
+      "real_dates": 3947,
+      "unmatched_dates": 0
+    },
+    "indicator_ids": [
+      "T5YIE"
+    ],
+    "kind": "derived",
+    "local_path": "derived/t5yie.csv",
+    "object_path": "processed/macro_20261015_r1/macro/t5yie.csv",
+    "provider": "claimledger",
+    "sha256": "c4bfba72048994a1837cdb95564feb5ab39ba3436aa7244b16f543f1b73b0049",
+    "source_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml"
+  },
+  "verification": {
+    "all_sha256_match": true,
+    "downloaded_bytes": 30499285,
+    "verified_objects": 53
+  },
+  "initial_upload": {
+    "created": 53,
+    "report_path": "gs://claimledger/runs/macro_macro_20261015_r1_e3203b02.json"
+  },
+  "idempotency_rerun": {
+    "exists": 53,
+    "raw_digest_unchanged": true,
+    "report_path": "gs://claimledger/runs/macro_macro_20261015_r1_c1662460.json"
+  },
+  "tests": {
+    "ingest_passed": 51,
+    "ingest_skipped": 0,
+    "scripts_passed": 70,
+    "scripts_skipped": 0,
+    "scripts_environment_note": "initial 1 failure from ignored Finder .DS_Store; temporarily moved aside and restored for clean-directory rerun"
+  },
+  "coverage": {
+    "CES0500000003": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "CES0500000003",
+      "dataset": "labor-prices",
+      "first": {
+        "period": "2011-01-01",
+        "value": "22.87"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-09-01",
+        "value": "37.81"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-09-01",
+      "observation_min": "2011-01-01",
+      "provider": "bls",
+      "rows_in_window": 189,
+      "unit": "dollars per hour SA"
+    },
+    "CPIAUCSL": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "CUSR0000SA0",
+      "dataset": "labor-prices",
+      "first": {
+        "period": "2011-01-01",
+        "value": "221.187"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-09-01",
+        "value": "336.298"
+      },
+      "missing_periods": [
+        "2025-10-01"
+      ],
+      "observation_max": "2026-09-01",
+      "observation_min": "2011-01-01",
+      "provider": "bls",
+      "rows_in_window": 188,
+      "unit": "index 1982-84=100 SA"
+    },
+    "CPILFESL": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "CUSR0000SA0L1E",
+      "dataset": "labor-prices",
+      "first": {
+        "period": "2011-01-01",
+        "value": "222.803"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-09-01",
+        "value": "338.896"
+      },
+      "missing_periods": [
+        "2025-10-01"
+      ],
+      "observation_max": "2026-09-01",
+      "observation_min": "2011-01-01",
+      "provider": "bls",
+      "rows_in_window": 188,
+      "unit": "index 1982-84=100 SA"
+    },
+    "DEXCHUS": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "RXI_N.B.CH",
+      "dataset": "h10",
+      "first": {
+        "period": "2011-01-03",
+        "value": "6.5895"
+      },
+      "frequency": "D",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-10-09",
+        "value": "6.6920"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-10-09",
+      "observation_min": "2011-01-03",
+      "provider": "federalreserve",
+      "rows_in_window": 3946,
+      "unit": "CNY per USD"
+    },
+    "DEXJPUS": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "RXI_N.B.JA",
+      "dataset": "h10",
+      "first": {
+        "period": "2011-01-03",
+        "value": "81.5600"
+      },
+      "frequency": "D",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-10-09",
+        "value": "158.3400"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-10-09",
+      "observation_min": "2011-01-03",
+      "provider": "federalreserve",
+      "rows_in_window": 3946,
+      "unit": "JPY per USD"
+    },
+    "DEXUSEU": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "RXI$US_N.B.EU",
+      "dataset": "h10",
+      "first": {
+        "period": "2011-01-03",
+        "value": "1.3371"
+      },
+      "frequency": "D",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-10-09",
+        "value": "1.1193"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-10-09",
+      "observation_min": "2011-01-03",
+      "provider": "federalreserve",
+      "rows_in_window": 3946,
+      "unit": "USD per EUR"
+    },
+    "DFF": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "RIFSPFF_N.D",
+      "dataset": "h15",
+      "first": {
+        "period": "2011-01-01",
+        "value": "0.13"
+      },
+      "frequency": "D",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-10-13",
+        "value": "3.88"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-10-13",
+      "observation_min": "2011-01-01",
+      "provider": "federalreserve",
+      "rows_in_window": 5765,
+      "unit": "percent per year"
+    },
+    "DGS10": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "RIFLGFCY10_N.B",
+      "dataset": "h15",
+      "first": {
+        "period": "2011-01-03",
+        "value": "3.36"
+      },
+      "frequency": "D",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-10-13",
+        "value": "5.21"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-10-13",
+      "observation_min": "2011-01-03",
+      "provider": "federalreserve",
+      "rows_in_window": 3946,
+      "unit": "percent per year"
+    },
+    "DGS2": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "RIFLGFCY02_N.B",
+      "dataset": "h15",
+      "first": {
+        "period": "2011-01-03",
+        "value": "0.61"
+      },
+      "frequency": "D",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-10-13",
+        "value": "4.79"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-10-13",
+      "observation_min": "2011-01-03",
+      "provider": "federalreserve",
+      "rows_in_window": 3946,
+      "unit": "percent per year"
+    },
+    "DTWEXBGS": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "JRXWTFB_N.B",
+      "dataset": "h10",
+      "first": {
+        "period": "2011-01-03",
+        "value": "89.9524"
+      },
+      "frequency": "D",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-10-09",
+        "value": "121.6023"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-10-09",
+      "observation_min": "2011-01-03",
+      "provider": "federalreserve",
+      "rows_in_window": 3931,
+      "unit": "index January 2006=100; XML UNIT label is stale"
+    },
+    "GDPC1": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "A191RX",
+      "dataset": "nipa1",
+      "first": {
+        "period": "2011-01-01",
+        "value": "16920632"
+      },
+      "frequency": "Q",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-04-01",
+        "value": "24408011"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-04-01",
+      "observation_min": "2011-01-01",
+      "provider": "bea",
+      "rows_in_window": 62,
+      "sheet": "T10106-Q",
+      "unit": "millions of chained 2017 dollars SAAR"
+    },
+    "ICSA": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "InitialClaims/SA",
+      "dataset": "claims",
+      "first": {
+        "period": "2011-01-01",
+        "value": "413,000"
+      },
+      "frequency": "W",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-09-19",
+        "value": "198,000"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-09-19",
+      "observation_min": "2011-01-01",
+      "provider": "dol",
+      "rows_in_window": 821,
+      "unit": "persons SA"
+    },
+    "INDPRO": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "B50001",
+      "dataset": "g17",
+      "first": {
+        "period": "2011-01-01",
+        "value": "93.4814"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-08-01",
+        "value": "103.0682"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-08-01",
+      "observation_min": "2011-01-01",
+      "provider": "federalreserve",
+      "rows_in_window": 188,
+      "unit": "index 2017=100 SA"
+    },
+    "NEWORDER": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "ANXANO",
+      "dataset": "orders",
+      "first": {
+        "period": "2011-01-01",
+        "value": "60963"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-08-01",
+        "value": "87640"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-08-01",
+      "observation_min": "2011-01-01",
+      "provider": "census",
+      "rows_in_window": 188,
+      "unit": "millions of dollars SA"
+    },
+    "PAYEMS": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "CES0000000001",
+      "dataset": "labor-prices",
+      "first": {
+        "period": "2011-01-01",
+        "value": "130837"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-09-01",
+        "value": "159044"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-09-01",
+      "observation_min": "2011-01-01",
+      "provider": "bls",
+      "rows_in_window": 189,
+      "unit": "thousands of persons SA"
+    },
+    "PCEC96": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "DPCERX",
+      "dataset": "nipa2",
+      "first": {
+        "period": "2011-01-01",
+        "value": "11485986"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-08-01",
+        "value": "16955276"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-08-01",
+      "observation_min": "2011-01-01",
+      "provider": "bea",
+      "rows_in_window": 188,
+      "sheet": "T20806-M",
+      "unit": "millions of chained 2017 dollars SAAR"
+    },
+    "PCEPILFE": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "DPCCRG",
+      "dataset": "nipa2",
+      "first": {
+        "period": "2011-01-01",
+        "value": "90.372"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-08-01",
+        "value": "130.45500000000001"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-08-01",
+      "observation_min": "2011-01-01",
+      "provider": "bea",
+      "rows_in_window": 188,
+      "sheet": "T20804-M",
+      "unit": "index 2017=100 SA"
+    },
+    "PNFI": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "A008RC",
+      "dataset": "nipa1",
+      "first": {
+        "period": "2011-01-01",
+        "value": "1805118"
+      },
+      "frequency": "Q",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-04-01",
+        "value": "4737171"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-04-01",
+      "observation_min": "2011-01-01",
+      "provider": "bea",
+      "rows_in_window": 62,
+      "sheet": "T10105-Q",
+      "unit": "millions of dollars SAAR"
+    },
+    "PPIACO": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "WPU00000000",
+      "dataset": "labor-prices",
+      "first": {
+        "period": "2011-01-01",
+        "value": "192.7"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-09-01",
+        "value": "295.708"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-09-01",
+      "observation_min": "2011-01-01",
+      "provider": "bls",
+      "rows_in_window": 189,
+      "unit": "index 1982=100 NSA"
+    },
+    "RSAFS": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "Retail and food services sales total SA",
+      "dataset": "retail",
+      "first": {
+        "period": "2011-01-01",
+        "value": "364394"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-08-01",
+        "value": "739322"
+      },
+      "missing_periods": [],
+      "observation_max": "2026-08-01",
+      "observation_min": "2011-01-01",
+      "provider": "census",
+      "rows_in_window": 188,
+      "unit": "millions of dollars SA"
+    },
+    "T5YIE": {
+      "availability": "release time not inferred",
+      "code": "BC_5YEAR minus TC_5YEAR",
+      "dataset": "yield-curves",
+      "first": {
+        "period": "2011-01-03",
+        "value": "1.82"
+      },
+      "frequency": "D",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-10-14",
+        "value": "2.36"
+      },
+      "observation_max": "2026-10-14",
+      "observation_min": "2011-01-03",
+      "provider": "treasury",
+      "rows_in_window": 3947,
+      "unit": "percentage points; derived by project"
+    },
+    "UNRATE": {
+      "availability": "source release evidence required before historical feature joins",
+      "code": "LNS14000000",
+      "dataset": "labor-prices",
+      "first": {
+        "period": "2011-01-01",
+        "value": "9.1"
+      },
+      "frequency": "M",
+      "historical_vintages_complete": false,
+      "last": {
+        "period": "2026-09-01",
+        "value": "4.2"
+      },
+      "missing_periods": [
+        "2025-10-01"
+      ],
+      "observation_max": "2026-09-01",
+      "observation_min": "2011-01-01",
+      "provider": "bls",
+      "rows_in_window": 188,
+      "unit": "percent SA"
+    }
+  },
+  "gates": {
+    "all_22_indicators": true,
+    "all_reach_2026": true,
+    "all_start_in_2011": true,
+    "required_source_failures_zero": true
+  },
+  "gaps": [
+    {
+      "detail": "403 Client Error: Forbidden for url: https://www.bls.gov/bls/news-release/cpi.htm",
+      "error": "HTTPError",
+      "file": "raw/bls/releases/cpi.html"
+    },
+    {
+      "detail": "403 Client Error: Forbidden for url: https://www.bls.gov/bls/news-release/empsit.htm",
+      "error": "HTTPError",
+      "file": "raw/bls/releases/empsit.html"
+    },
+    {
+      "detail": "403 Client Error: Forbidden for url: https://www.bls.gov/bls/news-release/ppi.htm",
+      "error": "HTTPError",
+      "file": "raw/bls/releases/ppi.html"
+    }
+  ],
+  "excluded": [
+    "UMCSENT",
+    "DCOILWTICO",
+    "BAA10Y",
+    "VIXCLS",
+    "NFCI"
+  ],
+  "historical_vintages_complete": false,
+  "vintage_evidence": [
+    {
+      "kind": "vintage_history",
+      "note": "GDP growth/current-dollar vintages; not historical real-GDP level vintages",
+      "revision_examples": [
+        {
+          "quarter": "2026Q2",
+          "real_gdp_growth_percent": "2.2",
+          "release_date_text": "Sep 30, 2026",
+          "release_label": "Third"
+        },
+        {
+          "quarter": "2026Q2",
+          "real_gdp_growth_percent": "1.5",
+          "release_date_text": "Aug 26, 2026",
+          "release_label": "Second"
+        },
+        {
+          "quarter": "2026Q2",
+          "real_gdp_growth_percent": "1.5",
+          "release_date_text": "Jul 30, 2026 GDI not published",
+          "release_label": "Advance"
+        },
+        {
+          "quarter": "2026Q1",
+          "real_gdp_growth_percent": "2.5",
+          "release_date_text": "Sep 30, 2026",
+          "release_label": "Revised"
+        },
+        {
+          "quarter": "2026Q1",
+          "real_gdp_growth_percent": "2.1",
+          "release_date_text": "Jun 25, 2026",
+          "release_label": "Third"
+        },
+        {
+          "quarter": "2026Q1",
+          "real_gdp_growth_percent": "1.6",
+          "release_date_text": "May 28, 2026",
+          "release_label": "Second"
+        }
+      ],
+      "rows": 1076
+    }
+  ],
+  "release_alignment": "Align by release date, not by the month the data describe.",
+  "revision_feature_policy": "TBD (D23)",
+  "not_run": [
+    "macro feature joins",
+    "training",
+    "held-out evaluation",
+    "macro Docker rebuild/run"
+  ],
+  "verified_run_reports": [
+    {
+      "path": "runs/macro_macro_20261015_r1_e3203b02.json",
+      "bytes": 12923,
+      "sha256": "bc67102b924cbbaaf2cba22d2e93da25a9a868a94f74e84028e4f41fdc534879",
+      "stats": {
+        "created": 53
+      }
+    },
+    {
+      "path": "runs/macro_macro_20261015_r1_c1662460.json",
+      "bytes": 12869,
+      "sha256": "64b993c805a87fafc4d53f2289cd78a37aa21a3dca1219ebcb62f0ea29195d21",
+      "stats": {
+        "exists": 53
+      }
+    }
+  ]
+}
