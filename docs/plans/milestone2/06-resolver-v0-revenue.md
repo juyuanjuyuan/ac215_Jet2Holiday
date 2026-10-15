@@ -91,4 +91,4 @@ updated: 2026-10-09
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-14 | longtimenos (proposal; owner TBD) | note | D18 / ADR-0007 (proposed) would add tiers beyond revenue. Resolver v0 is unchanged: it resolves T-core only. A T-ext resolver, if the pilot passes, is a separate design (ADR-0008) and never feeds the outcome predictor. |

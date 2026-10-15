@@ -91,6 +91,7 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 4. D7 checks gate only periods first reported on or after 2016-01-01. Confirm.
 5. YHOO 10-Q of 2017-05-09 is `in_scope=false`. Confirm.
 6. Outcome architecture, inference provider/caps and MS2 TF adaptation interpretation remain open under D8, D5 and D1. See `docs/requirements/README.md` and the roadmap for current implementation choices.
+7. **Claim scope beyond GAAP/XBRL** (D18, ADR-0007 proposed, 2026-10-14): the team proposes treating every forward-looking statement as a sample. The proposal logs all of them and scores them in tiers, with T-ext gated by a 50-claim resolution pilot. No sample needs regenerating (ADR-0007 table). Needs a team decision and a TF check; the AGENTS.md section 5 scope stays in force until then.
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 

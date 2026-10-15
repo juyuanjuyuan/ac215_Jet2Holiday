@@ -185,6 +185,7 @@ Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/T
 | D15 | Where new code lives | `src/selection/`, `src/backtest/`, `src/frontend/`, `deploy/`, `docs/evidence/` | as listed; same shape as `src/process/` | 2026-10-10 | all code plans | |
 | D16 | Align proposal wording and the roadmap | universe wording, "Jev" token, MS contents, dates | the team edits `docs/requirements/` by agreement; plans follow `docs/plans/` until then | 2026-10-20 | none | |
 | D17 | GCS prefixes for derived layers (label store, extractions, models and pointers, predictions, serving snapshot) | new top-level prefixes (`labels/`, `extractions/`, `models/`, `serving/`), each create-only and code-generated; one `derived/` prefix; inside `processed/` | separate top-level prefixes; changes the GCS layout in AGENTS.md and `docs/architecture.md` through an ADR | 2026-10-27 | M3-01, M3-02, M3-03, M3-04, M3-05, M4-01, M5-03 | |
+| D18 | Claim scope: score forward-looking statements beyond GAAP/XBRL? (ADR-0007, proposed) | keep the current scope; score everything with an LLM judge; tiers: T-core (XBRL), T-core-dir (XBRL direction-only), T-ext (quantified claims from later filings, separate table), T-log (logged only) | tiers; T-ext only after a resolution pilot passes its go criteria; nothing outside T-core feeds the outcome predictor; AGENTS.md section 5 Scope wording changes with the decision | | M2-04, M2-06, resolver and reporting plans | |
 
 ## 8. Cross-cutting rules every plan inherits
 
