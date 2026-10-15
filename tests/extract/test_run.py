@@ -109,8 +109,10 @@ def test_run_resume_pack_and_guards(setup, monkeypatch):
     ctx2, _ = make([], cfg_sha="d" * 64)
     with pytest.raises(SystemExit):  # outputs made under another config are never mixed
         R.cmd_run(cfg, "d" * 64, 1, None, pilot=True, ctx=ctx2)
-    with pytest.raises(SystemExit):  # no upload without the bucket owner's approval
-        R.cmd_upload(cfg, 1)
+    with pytest.raises(SystemExit, match="approved_by is empty"):  # no upload without an approval
+        R.cmd_upload({**cfg, "upload": {**cfg["upload"], "approved_by": None}}, 1)
+    with pytest.raises(SystemExit, match="only a frozen run"):  # and never from a draft (pilot) run
+        R.cmd_upload({**cfg, "upload": {**cfg["upload"], "approved_by": "x"}, "status": "draft"}, 1)
 
 
 def test_chunks_overlap_and_cover():
@@ -122,7 +124,9 @@ def test_chunks_overlap_and_cover():
 
 def test_config_pins_model_and_schema_is_valid_json_schema():
     cfg, _ = R.load_config()
-    assert cfg["model"]["id"] == "claude-sonnet-5-5" and cfg["upload"]["approved_by"] is None
+    assert cfg["model"]["id"] == "claude-sonnet-5-5" and cfg["verify"]["model"] == "claude-sonnet-5-5"
+    assert cfg["examples"]["file"] == "data/annotation/examples_v1.jsonl" and cfg["examples"]["status"] == "frozen"
+    assert sorted((cfg["shards"]["assignees"] or {}).values()) == ["emilyyyliuu", "ewu18", "juyuanjuyuan", "longtimenos", "paranxia919"]
     from jsonschema import Draft202012Validator
     Draft202012Validator.check_schema(R.OUTPUT_SCHEMA)
 
@@ -226,8 +230,9 @@ def test_a_shard_runs_only_for_its_assignee(setup):
     frozen = {**cfg, "status": "frozen", "examples": {**cfg["examples"], "status": "frozen"}}
     with pytest.raises(SystemExit, match="assigned to longtimenos"):
         R.cmd_run(frozen, "c" * 64, 1, None, pilot=False, ctx=ctx, handle="someone_else")
+    unassigned = {**frozen, "shards": {**frozen["shards"], "assignees": {**frozen["shards"]["assignees"], "2": None, 2: None}}}
     with pytest.raises(SystemExit, match="no assignee"):
-        R.cmd_run(frozen, "c" * 64, 2, None, pilot=False, ctx=ctx, handle="x")
+        R.cmd_run(unassigned, "c" * 64, 2, None, pilot=False, ctx=ctx, handle="x")
 
 
 def test_per_shard_lists_match_the_partition():

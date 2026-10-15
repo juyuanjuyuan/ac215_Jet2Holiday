@@ -11,11 +11,18 @@ List every **forward-looking proposition** in the text. A proposition is the com
 - Earlier guidance quoted for comparison ("compared to our prior forecast of 6% to 8%"): only the new expectation is a proposition.
 - Guidance for a period that had already ended before the filing date, shown next to actual results.
 - Conference-call, webcast, replay and filing-date logistics.
+- Generic funding or liquidity statements: "cash ... will be sufficient to meet our requirements for the next 12 months", "we will evaluate methods of funding".
+- A dividend already declared ("the Board declared a cash dividend of $0.41 per share, payable on ..."): a decision taken is a fact.
+- A non-GAAP table cell marked as having no adjustment (e.g. `^` with the footnote "No adjustment on a non-GAAP basis") that repeats the GAAP value: extract the GAAP cell only.
 - Table headers without values.
 
 **Are propositions:**
 - **Non-financial plans** (store openings, product launches, deal closings): metric_family `none`, unscorable_reason `out_of_scope_metric`.
 - **Every occurrence** of the same guidance (summary bullet, outlook table, reconciliation table): output each one. Duplicates are merged later by code.
+- **A level and a growth rate** for the same metric and period ("between $160.0 and $167.0 billion, or to grow between 7% and 12%"): two propositions, one `level` and one `yoy`.
+- **A specific financing plan** with an amount or a date ("we expect to repay the $1.5 billion of notes due in 2020"): metric_family `other`.
+- **A dividend policy or plan** ("we expect to raise the dividend"): metric_family `other`.
+- **An estimate for a period that has ended but whose results are not yet reported** (e.g. an investor update in January about the fourth quarter): a proposition for that period.
 
 ## Fields
 - `quote`: the shortest **exact** piece of the given text that carries the proposition. Copy it character for character, including symbols, footnote digits and table separators ` | `. For a table row, quote the whole row. Several propositions may share one quote (e.g. GAAP and non-GAAP columns of one row).
@@ -23,8 +30,8 @@ List every **forward-looking proposition** in the text. A proposition is the com
 - `metric_text`: the metric in the text's words.
 - `metric_family`:
   - `revenue`: the company's total revenue or net sales, including "organic" or "constant currency" versions;
-  - `gross_margin`: consolidated gross margin (%) or gross profit, including product gross margin;
-  - `capex`: total capital expenditures or purchases of property and equipment;
+  - `gross_margin`: consolidated gross margin (%) or gross profit; "product gross margin" counts when product sales are essentially all of the company's revenue, otherwise it is `other`;
+  - `capex`: total capital expenditures or purchases of property and equipment, including "capital expenditures excluding X" (then basis `non_GAAP`); a separately named part of capex is `other`;
   - `other`: any other financial metric (segment or product revenue, EPS, operating income or margin, expenses, tax rate, cash flow, share repurchases, partial capex);
   - `none`: no financial metric (plans, launches, deals, or reaffirmed guidance without values).
 - `basis`:
@@ -33,10 +40,12 @@ List every **forward-looking proposition** in the text. A proposition is the com
   - `unclear` if the context conflicts or does not let you tell.
 - `direction`:
   - `increase`, `decrease` or `flat`;
-  - `none` for a level without a direction word, or a range that crosses zero.
+  - `none` for a level without a direction word, or a range that crosses zero;
+  - "will be negatively (or positively) impacted by ..." with no base and no size is `none`: an impact is not a decrease.
 - `target_period`:
   - the fiscal period in the company's fiscal calendar: `FY2019`, `FY2019Q2` or `FY2019H2`. A fiscal year is named by the calendar year it ends in (fiscal year end month is given). The fourth quarter is `FY2019Q4`;
   - relative words ("next quarter", "second half", "full year", "next year") are computed from the period the filing reports;
+  - "remainder of the year": after a Q2 report it is the second half (`FY2018H2`), after a Q3 report the fourth quarter (`FY2018Q4`), otherwise null. Never the full year;
   - null if it cannot be determined, or if a calendar year spans two fiscal years of the company.
 - `target_period_kind`:
   - `explicit`: the period is named in the text or a heading;
@@ -49,7 +58,7 @@ List every **forward-looking proposition** in the text. A proposition is the com
   - `sequential`: another period vs the preceding one;
   - `level`: an absolute target;
   - `unspecified`: a change without a stated base that is not a full year.
-- `base_period`: the period compared against, in the same format; null for `level` and `unspecified`.
+- `base_period`: the period compared against, in the same format; null for `level` and `unspecified`. One exception: a comparison with a period other than the year before (e.g. "versus the fourth quarter of 2019" in a 2021 outlook) is `unspecified` with `base_period` set to that stated period.
 - `magnitude`:
   - `op`: `=` (a number, "approximately", "about"), `>=` ("at least", "more than", "double-digit"), `<=` ("up to", "less than") or `between` (a range or a band word); null if no magnitude.
   - `value`, `low`, `high`: numbers already multiplied by the scale, so usd values are in dollars ("$1.2 billion" -> 1200000000; "(in millions)" in a header applies to the row). `value` is for `=`, `>=` and `<=`; `low` and `high` are for `between`.

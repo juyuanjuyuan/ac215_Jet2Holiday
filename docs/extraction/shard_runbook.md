@@ -25,10 +25,12 @@ The script records the sha256 of the config, prompt and examples in every output
 | Shard | Filings | Who (`shards.assignees` in the config) |
 |---|---|---|
 | 1 | 808 | longtimenos |
-| 2 | 808 | _open: the coordinator writes your handle into the config in a PR_ |
-| 3 | 808 | _open_ |
-| 4 | 808 | _open_ |
-| 5 | 808 | _open_ |
+| 2 | 808 | juyuanjuyuan |
+| 3 | 808 | ewu18 |
+| 4 | 808 | paranxia919 |
+| 5 | 808 | emilyyyliuu |
+
+Assigned 2026-10-15 by longtimenos from the repository's five collaborators (handle = GitHub login, lower case). To swap, change `shards.assignees` in a PR. Pass your handle as `--handle` exactly as written here.
 
 ## Rules for the agent running this
 1. **Never label, summarize or rewrite a filing yourself.** Only run the commands below. Extraction happens inside the script, one `claude -p` call per filing (or chunk), with a fixed model and prompt.
@@ -71,12 +73,13 @@ uv run --project src/extract python -m src.extract.run status --shard K --pilot
 ```
 Put the per-filing lines (records, rejected, seconds, reported cost) in your work log entry. Pilot outputs go to `ingest_outputs/extractions/ext_doc_v1-pilot/` and are never uploaded.
 
-## 3. The real run (only after the config says `status: frozen`)
-The coordinator freezes the config in a PR after:
-- the examples have been reviewed;
-- the prompt has been checked on the development audit set.
+## 3. The real run (the config says `status: frozen`)
+**The config was frozen on 2026-10-15 by longtimenos.**
+- The examples were frozen as `examples_v1.jsonl` (agent self-check plus longtimenos' decisions).
+- The prompt was **not** first checked on the development audit set; that check is done afterwards, on the run's outputs.
+- From now on, any change to the prompt, examples or config means a new `run_id` and a full rerun, so nobody edits them mid-run.
 
-Until then, `run` without `--pilot` refuses.
+`run` without `--pilot` works only for your own shard (`--handle`).
 ```bash
 git pull
 caffeinate -i uv run --project src/extract python -m src.extract.run run --shard K --handle <your handle>   # macOS; elsewhere drop `caffeinate -i`

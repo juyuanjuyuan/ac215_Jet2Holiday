@@ -117,3 +117,19 @@ The adjudicated M2-04 pilot sentences can join the set with `drafted_by: human`.
   - GILD: does "product gross margin" count as gross margin?
   - BIIB: margin changes in percentage points are written as bps (x100);
   - SBUX: calendar years that span two fiscal years are left without a label.
+
+## 7. Frozen v1 (2026-10-15)
+
+**Review.** longtimenos asked the agent to review the drafts and to ask about anything ambiguous. The review was an agent self-check:
+- a rule-order check of every `unscorable_reason`, plus field-consistency checks over all 106 propositions;
+- a re-read of every value, period and basis against the excerpts.
+
+longtimenos then decided the ambiguous points: guideline section 7, C1-C8 and N1-N6, all as the agent proposed. **This is not the independent human row-by-row review planned in section 5**, and reports must say so (`reviewed_by` in every row).
+
+**Changes:**
+- ex_v1_005 proposition 6: "second half revenue to be negatively impacted" changed to direction `none` and reason `no_direction_or_magnitude` (N5).
+- The flagged drafts now follow the decisions: EBAY non_GAAP (C5); GILD gross_margin (C3); BIIB bps x100 (C2); SBUX empty period (C4). No other example changed.
+
+**File:** `data/annotation/examples_v1.jsonl`, 28 examples, sha256 `cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c`.
+- Every row has `reviewed_by`, `review_status` (27 accepted, 1 edited), `edits` and `guideline_version` "2-draft (2026-10-15)".
+- `src/extract/config/extraction.yaml` points to it with `examples.status: frozen`. The prompt uses the 13 ids listed there; the other 15 are reserve.
