@@ -37,3 +37,7 @@ The MS2 course page requests baseline training/adaptation without defining wheth
 ## Validation and rollback
 
 Audit extraction hard fields separately from resolver accuracy and numerical outcome performance. Report actual sample sizes, unavailable results and eligible comparison sets. Restore a previous versioned inference configuration or predictor artifact through the documented rollback flow; changes to learning scope or architecture require owner review and an updated specification.
+
+## Related decisions
+
+- 2026-10-15: [ADR-0008](ADR-0008-explanation-and-recommendation-goals.md) (proposed) adds two goals. The first is an LLM + RAG explanation of each predicted probability; it has no learned weights, so this ADR's single learned task holds. The second is a stretch goal, a fine-tuned investment-recommendation LLM, which would be a second learned task outside this ADR's scope and is gated by D20-D22.

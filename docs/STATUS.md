@@ -19,6 +19,8 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 | extract (LLM few-shot preprocessing) | `src/extract/` (proposed) | longtimenos | 2026-10-09: versioned few-shot inference, schema v0, B0/B1 quality checks and batch runner planned in M2-05/M3-02. 2026-10-10: schema v0 + validator + ADR-0004 (proposed) in PR 23 (M2-05.2); no extractor on main; B0/B1 code only on the unmerged branch `longtimenos/extract-m2-05-baseline-models` | `docs/worklog/juyuanjuyuan/1009.md`, ADR-0005 |
 | resolve (XBRL verdicts, tiers) | `src/resolve/` | TBD | 2026-10-10: **skeleton only** (M2-01): reads the sample tables, writes `stage_status.json`, resolves nothing; image built and run in the sample stack. The resolver is M2-06 (no owner) | `docs/worklog/juyuan/1010.md` |
 | predict (only learned task; numerical outcome + uncertainty) | `src/predict/` (proposed) | TBD | 2026-10-09 plan: ordinary LLM on structured claims as MS2 baseline (M2-09); trained outcome predictor in MS3. Labels are later first-reported XBRL actuals. No runs implemented by this docs change | `docs/worklog/juyuanjuyuan/1009.md`, ADR-0005 |
+| explain (LLM + RAG explanation of each probability; standard goal) | `src/explain/` (proposed) | TBD | 2026-10-15: planned as M4-10 (ADR-0008, proposed); not started. D19 picks generator, embeddings, index and call cap by 2026-11-10; the explanation schema must be in the API v2 freeze (2026-11-17) | |
+| recommend (ultimate goal, stretch: fine-tuned LLM investment recommendation) | `src/recommend/` (proposed) | TBD | 2026-10-15: planned as M5-09; not started and not required by the course deadline. Nothing runs before D20 (framing vs "not investment advice"), D21 (macro data source; **no macro data in the bucket**) and D22 (fine-tuning) | |
 | selection correction (IPW, bounds) | proposed | TBD | not started | |
 | trading test | proposed | TBD | not started (core in one proposal version, extension goal in the other) | |
 | api / frontend | `src/api/`, `src/frontend/` | TBD | 2026-10-10: **skeletons only** (M2-01): `/health` and `/version`, an nginx placeholder page on :3000 that calls them; images built and run in the sample stack (healthy). Endpoints and pages are M2-07 (no owner) | `docs/worklog/juyuan/1010.md` |
@@ -26,7 +28,11 @@ Owner = who may change that stage's directory without coordination (AGENTS.md se
 
 ## Course milestones and plans (scope updated 2026-10-09)
 
-The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (32 plan files including M2-09; M2-01 is `in-progress` since 2026-10-10; M2-03 is `done` since 2026-10-10 (all tasks `done` except the optional M2-03.5, cut); M2-02 is `done` since 2026-10-10; M2-04 is `in-progress` since 2026-10-10 (owner longtimenos); the other 28 are `proposed`; M2-03 was audited by its owner and M2-02 by its new owner, longtimenos).
+The roadmap is `docs/plans/README.md`; the detailed plans are `docs/plans/milestone2/` ... `milestone5/` (34 plan files including M2-09, M4-10 and M5-09; M2-01 is `in-progress` since 2026-10-10; M2-03 is `done` since 2026-10-10 (all tasks `done` except the optional M2-03.5, cut); M2-02 is `done` since 2026-10-10; M2-04 is `in-progress` since 2026-10-10 (owner longtimenos); the other 30 are `proposed`; M2-03 was audited by its owner and M2-02 by its new owner, longtimenos).
+Project goals as of 2026-10-15 ([ADR-0008](decisions/ADR-0008-explanation-and-recommendation-goals.md), proposed):
+- **Core:** the trained outcome predictor (unchanged).
+- **Standard goal:** an LLM + RAG explanation of every probability the app shows (M4-10, MS4).
+- **Ultimate goal (stretch, may continue after the course):** an LLM fine-tuned on the probability, stock data up to t0 and macro data at t0 to give an investment recommendation (M5-09). It conflicts with "not investment advice" in AGENTS.md section 5; D20 decides, and AGENTS.md is unchanged.
 Rule: roadmap and detailed plans change together (AGENTS.md section 9). Course dates from the course pages: MS2 2026-10-20, MS3 2026-11-12, MS4 2026-12-01, MS5 showcase 2026-12-10 and due 2026-12-11 (10:00 PM ET).
 The detailed app/API/frontend/CI/design/deployment/showcase plans explicitly carry numerical prediction targets, units and separate later XBRL actuals; M2-07 depends on the cached M2-09 baseline. Extraction remains offline few-shot preprocessing throughout these plans; serving has no mandatory live LLM call.
 Decisions the plans wait on, with dates, are in the roadmap's decision register (D1-D17); the first ones are due 2026-10-10 (track, repo layout). Data versioning and the sample strategy are decided in ADR-0002, audit-file sharing in ADR-0001. ADR-0005 defines the outcome prediction task and data roles. D8 selects the trained outcome architecture; D5 covers separate inference caps. D1 needs a TF answer on whether prompt adaptation satisfies the MS2 baseline requirement.
@@ -91,6 +97,11 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 4. D7 checks gate only periods first reported on or after 2016-01-01. Confirm.
 5. YHOO 10-Q of 2017-05-09 is `in_scope=false`. Confirm.
 6. Outcome architecture, inference provider/caps and MS2 TF adaptation interpretation remain open under D8, D5 and D1. See `docs/requirements/README.md` and the roadmap for current implementation choices.
+7. Goals added 2026-10-15 (ADR-0008, proposed, needs a teammate's agreement):
+   - D19, the explanation stack (by 2026-11-10);
+   - D20, the framing of the recommendation stretch against AGENTS.md section 5 and the team proposal's "give no investment advice" (by 2026-11-17);
+   - D21, the macro data source, a new data source (by 2026-11-24);
+   - D22, fine-tuning: base model, compute and CRSP licence (by 2026-11-24).
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 
