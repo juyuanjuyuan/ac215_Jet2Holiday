@@ -4,7 +4,8 @@ Turns a filing's text from `processed/<run_id>/` (a whole 8-K release; a 10-K/10
 
 State on `main` (2026-10-15):
 - **Present:** the schema contract and its validator (M2-05.2); the annotation tools (M2-04); the examples tooling and `examples_v1` (M2-04.10); the team shard runner `run.py` with the frozen run `ext_doc_v1` (M2-05.4).
-- **Not present:** the rule baselines B0/B1 (M2-05.3; code exists on the unmerged branch `longtimenos/extract-m2-05-baseline-models`), a container, and the export/import of run records for human verification (ADR-0010 follow-up).
+- **Not present:** a container, and the export/import of run records for human verification (ADR-0010 follow-up).
+- **Cut (ADR-0011):** the extraction baselines B0 rules / B1 FinBERT-FLS and the zero-shot prompt variant; only the outcome predictor has baselines. B0/B1 code stays unmerged on `longtimenos/extract-m2-05-baseline-models`.
 
 ## Proposition schema v0 (contract; consumers: resolve M2-06, predict)
 
@@ -22,7 +23,7 @@ uv run --project src/extract pytest tests/extract -q -rs     # offline
 
 ## Annotation tools (M2-04, `annotate/`)
 
-Built for the pilot and the audit sheets of the original M2-04 plan. Since ADR-0010 the `development_audit` and `final_audit` sheets are not exported: only the 30-row pilot (`prompt_example`, the blind set of the anchoring check) is still labelled with these tools; verification of the run output needs the export/import described in ADR-0010. Guideline: `docs/annotation/guideline.md` (section 1 has the verification mode). Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
+Sample, export, import, adjudicate and report tools for the M2-04 sheets. The 30-row pilot (`prompt_example`, the blind set of the anchoring check) is labelled with them; the `development_audit` and `final_audit` sheets are not exported (ADR-0010). Verification of the run output needs the export/import described in ADR-0010. Guideline: `docs/annotation/guideline.md` (section 1 has the verification mode). Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
 
 ```bash
 uv run --project src/extract python -m src.extract.annotate sample      # rebuilds the manifest; refuses to change a frozen one

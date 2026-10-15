@@ -6,11 +6,11 @@ Field definitions and file formats: `docs/annotation/label_set.md`. The labels m
 **What the labels are for (ADR-0005, ADR-0006, ADR-0010).**
 - They are human-checked references, never outcome labels. Whether a claim came true is decided later by the resolver, from XBRL facts.
 - The few-shot examples of the extractor are drafted by an LLM from document excerpts and reviewed by a person (`docs/annotation/examples.md`, ADR-0006).
-- The quality of an extraction run is measured by **people verifying the run's output** (ADR-0010), not by labelling sentences on their own. The sentence rules below (sections 2-7) define what a correct proposition is in both cases. Section 1 has two modes: *blind labelling* (the 30-sentence pilot) and *verification*.
+- The quality of an extraction run is measured by **people verifying the run's output** (ADR-0010). The sentence rules below (sections 2-7) define what a correct proposition is in both cases. Section 1 has two modes: *blind labelling* (the 30-sentence pilot) and *verification*.
 
 ## 1. Rules of the exercise
 
-**1a. Verification mode (ADR-0010; the normal case from 2026-10-15).** You get a proposition the extractor produced, the verdict and reason of the second LLM call, the exact quote, and the whole filing text with its headings and table rows.
+**1a. Verification mode (ADR-0010).** You get a proposition the extractor produced, the verdict and reason of the second LLM call, the exact quote, and the whole filing text with its headings and table rows.
 1. **Check every field against the document**, not against the model. The period, the basis and the comparison base come from the headings and the table header rows, so read them; a field that looks plausible is not a field that is right. Mark each field `correct` or `wrong` and write the corrected value; mark a proposition that should not exist `drop`; confirm or reject each `missed` candidate of the second call.
 2. **Use only the filing.** No actual results, no later filings, no web search, no other AI tool: the proposition must reflect what the text says at `t0`.
 3. **Verify alone.** On rows read by two verifiers, do not discuss them until both are imported; disagreements are adjudicated (section 5).
