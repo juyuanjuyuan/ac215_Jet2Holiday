@@ -188,3 +188,8 @@ A milestone plan is not a log entry: it says what to do, the work log (section 2
 7. **Shared record.** Anything that changes a stage's state still updates `docs/STATUS.md` (section 3/8); a roadmap-level change also adds a row to the roadmap's Change log.
 8. **Precedence.** A milestone plan never overrides sections 5 and 6 of this file. If a plan conflicts with them, this file wins: fix the plan and record the conflict in its Audit log.
 9. **Maintenance PRs** (editing the roadmap or milestone plans only) are docs-only, need no work log entry (log them anyway when it is more than a typo), and still go through a PR with a reviewer other than the author. The PR template has a checkbox for this rule.
+10. **Replace superseded plans in place.** Plan Markdown (including the roadmap, milestone plans and planning drafts) must present
+    only the current proposal. Replace outdated text directly, including earlier AI-generated assumptions; do not retain the old
+    proposal alongside the new one or append a competing version. Git history preserves earlier versions. Required Audit/Change log
+    entries should briefly state the change and reason without reproducing obsolete proposals. ADRs and work logs retain their
+    existing history rules; the sync rule and ask-first requirements still apply.
