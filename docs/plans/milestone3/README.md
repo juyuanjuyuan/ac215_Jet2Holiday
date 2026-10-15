@@ -8,6 +8,8 @@ Project goal for MS3 (ADR-0005): LLM few-shot batch extraction; resolver with nu
 
 M3-05 specifies numerical targets, units, periods and prediction/actual roles in the API contract and tests. Open-claim inputs contain contemporaneous information; later XBRL actuals remain on resolved claim detail.
 
+2026-10-15: first-tier macro acquisition for future predictors is approved ([ADR-0009](../../decisions/ADR-0009-first-tier-macro-acquisition.md), D21); source clearance is pending. The revised-value feature policy is **TBD** (D23), to be decided before M3-04 feature construction. Align on publication date, not the reference month; no macro feature builder/training has run.
+
 ## Course requirements and where each is covered
 
 | Id | Course requirement (page text, shortened) | Covered by | Evidence at submission |

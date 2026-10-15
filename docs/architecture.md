@@ -7,6 +7,8 @@ A map of the pipeline and where each piece lives. It indexes contracts; it does 
 
 Stage directories marked *proposed* do not exist yet; create them with the same shape as `src/process/`.
 
+Macro acquisition (2026-10-15): first-tier scope and create-only bucket addition approved for future predictors ([ADR-0009](decisions/ADR-0009-first-tier-macro-acquisition.md)); source clearance pending, no macro data fetched. [The shared specification](macro-data.md) requires release-date alignment. Revised-vintage feature policy is **TBD** (D23); no consumer schema or current model input changes yet.
+
 ```mermaid
 flowchart LR
   A["EDGAR filings<br/>src/ingest"] --> B["raw/ (GCS, write-once)"]

@@ -7,6 +7,8 @@ Course goal: production-ready deployment on Kubernetes and public communication 
 Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims that resolved during the semester; GKE with CI/CD that deploys on merge (>= 70% coverage); scheduled retraining that ships a new model only if it beats the current one; video, blog, showcase. Explanations of served probabilities (the standard goal, M4-10) are regenerated for rescored claims and shown in the demo.
 Ultimate goal (stretch, added 2026-10-15, [ADR-0008](../../decisions/ADR-0008-explanation-and-recommendation-goals.md) proposed): M5-09 is an LLM fine-tuned to turn the predicted probability, the company's stock data up to `t0` and macro data published by `t0` into an investment recommendation, with labels from returns after the target period. It is not required by 2026-12-11 and may continue after the course. Nothing in it runs before D20-D22, and it is not shown as advice (AGENTS.md section 5).
 
+Macro acquisition is separately approved for the 27 first-tier indicators ([ADR-0009](../../decisions/ADR-0009-first-tier-macro-acquisition.md), D21), including outcome predictors. Source clearance is pending; revised-value feature construction remains **TBD** (D23). M5-09 training remains gated. Publication dates govern alignment, including revisions and daily series.
+
 M5-01/02 deploy and test numerical outcome serving with versioned claims and cached LLM inference; M5-03 alone retrains the outcome model. M5-06 demonstrates a forecast against a separate later XBRL actual and uses frozen caches/artifacts for the offline fallback (ADR-0005).
 
 ## Grading weights (course page)

@@ -151,6 +151,10 @@ CRSP's security-info history adds a point-in-time SIC per security once fetched.
 
 ## Constraints to keep in mind
 
+- First-tier macro acquisition: as of 2026-10-15, team approved 27 indicators and create-only bucket addition for future outcome predictors. Read [ADR-0009](../../docs/decisions/ADR-0009-first-tier-macro-acquisition.md) and [docs/macro-data.md](../../docs/macro-data.md). **Not fetched; no script or consumed schema exists yet.** FRED's [API terms](https://fred.stlouisfed.org/legal/#prohibitions-fred-api) restrict intended ML/archive use; source clearance/direct-provider approval is pending (D21).
+- **按发布日对齐,不是按它所指的月份。** 3 月的 CPI 在 4 月中旬才发布,特征只能在发布之后使用。 Keep observation periods, releases, revisions and retrieval times distinct, including daily series (H.10 publishes daily FX data weekly).
+- **TBD (D23):** how revised macro vintages become predictor columns is deferred by the owner. Preserve versions; latest snapshots alone are not historical PIT-ready. Later-than-t0 revisions cannot be backfilled under current invariants. This differs from first-reported XBRL resolution labels. No feature joins, training or held-out access in the acquisition task.
+
 - SEC fair access: max 10 req/s (we default to 5), always send a real contact User-Agent.
 - Never hand-edit anything under `processed/`; never overwrite or delete anything under `raw/`
   or `annotations/`.
