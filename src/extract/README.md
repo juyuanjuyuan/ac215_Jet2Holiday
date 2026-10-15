@@ -63,11 +63,11 @@ All of these read the same local copies of `processed/` as the annotation tools.
 
 ## Team extraction run (M2-05.4, `run.py`)
 
-Each teammate runs one of 5 shards with their own Claude Code login. Every shard uses the same config: model `claude-sonnet-5-5`, prompt, examples and output schema (`config/extraction.yaml`). **Runbook: `docs/extraction/shard_runbook.md`.**
+Each teammate runs one of 5 shards (`data/extraction/shards_v1/shard_K.csv`, assignee in the config) with their own Claude Code login. Every chunk is extracted and then reviewed by a second agent (same rules and examples). Every shard uses the same config: model `claude-sonnet-5-5`, prompt, examples and output schema (`config/extraction.yaml`). **Runbook: `docs/extraction/shard_runbook.md`.**
 
 ```bash
 uv run --project src/extract python -m src.extract.run preflight
-uv run --project src/extract python -m src.extract.run run --shard K [--limit N] [--pilot]   # resumable
+uv run --project src/extract python -m src.extract.run run --shard K --handle H [--limit N] [--pilot]   # resumable; waits out usage limits
 uv run --project src/extract python -m src.extract.run status --shard K
 uv run --project src/extract python -m src.extract.run pack --shard K
 uv run --project src/extract python -m src.extract.run upload --shard K                      # create-only, needs upload.approved_by

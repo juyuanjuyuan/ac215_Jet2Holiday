@@ -42,6 +42,7 @@ class Fake:
         return {"structured_output": a, "total_cost_usd": 0.01, "usage": {"input_tokens": 10}, "modelUsage": {"claude-sonnet-5-5": {}}}
 
 
+
 @pytest.fixture
 def setup(tmp_path, monkeypatch):
     cfg, _ = R.load_config()
@@ -52,9 +53,11 @@ def setup(tmp_path, monkeypatch):
     cfg["shards"]["file"] = str(shard_file)
     monkeypatch.setattr(R, "git_commit", lambda: "deadbeef")
 
-    def make(answers, cfg_sha="c" * 64):
+    def make(answers, cfg_sha="c" * 64, reviews=None):
         fake = Fake(answers)
-        ctx = R.make_ctx(cfg, cfg_sha, tmp_path, runner=fake, meta=META, doc_loader=lambda a: {"text": TEXT, "sentences": SPANS}, system="SYSTEM")
+        verifier = Fake(reviews if reviews is not None else [{"reviews": [], "missed": []}] * 10)
+        ctx = R.make_ctx(cfg, cfg_sha, tmp_path, runner=fake, meta=META, doc_loader=lambda a: {"text": TEXT, "sentences": SPANS}, system="SYSTEM",
+                         verifier=verifier)
         return ctx, fake
     return cfg, make, tmp_path
 
@@ -89,7 +92,7 @@ def test_curly_quote_fallback_keeps_exact_span(setup):
     doc = {"text": "We expect “strong” growth.", "sentences": [{"sent_id": "e" * 20, "start": 0, "end": 27, "section": "mdna", "char_start": 0}]}
     p = prop('We expect "strong" growth.', family="none", unscorable_reason="out_of_scope_metric", direction="increase", comparison="unspecified",
              mag={"op": None, "value": None, "low": None, "high": None, "unit": None, "source": "none"})
-    recs, rej = R.ground(R.Ctx(**{**ctx.__dict__, "meta": META["0000000001-19-000001"]}), [p], doc, 0, len(doc["text"]), "u", R.Counter(), set())
+    recs, rej, _ = R.ground(R.Ctx(**{**ctx.__dict__, "meta": META["0000000001-19-000001"]}), [p], doc, 0, len(doc["text"]), "u", R.Counter(), set())
     assert not rej and recs[0]["raw_span"] == doc["text"]
 
 
@@ -128,3 +131,107 @@ def test_shard_file_is_a_partition():
     s = json.loads((R.ROOT / "data/extraction/shards_v1.json").read_text())
     accs = [a for v in s["shards"].values() for a in v]
     assert len(accs) == len(set(accs)) == s["filings"] and len(s["shards"]) == s["n"] == 5
+
+
+def test_verifier_keep_fix_drop_add(setup):
+    _, make, _ = setup
+    extracted = {"propositions": [prop("Revenue | $19.2 billion"), prop("Business Outlook", family="other", unscorable_reason="out_of_scope_metric")]}
+    fixed = prop("Revenue | $19.2 billion", basis="unclear", unscorable_reason="other")
+    review = {"reviews": [{"index": 0, "verdict": "fix", "reason": "basis", "fixed": fixed},
+                          {"index": 1, "verdict": "drop", "reason": "a heading, not a proposition", "fixed": None}],
+              "missed": [NONFIN, prop("not in the text")]}
+    ctx, _ = make([extracted], reviews=[review])
+    out = R.process(ctx, "0000000001-19-000001")
+    assert out["status"] == "ok" and out["review_totals"] == {"fixed": 1, "dropped": 1, "added": 1, "add_rejected": 1}
+    assert [r["extractor"]["parameters"]["origin"] for r in out["records"]] == ["fixed", "added"]
+    assert out["records"][0]["metric"]["basis"] == "unclear" and out["records"][0]["extractor"]["name"] == "doc_llm_fewshot+verify"
+    ch = out["chunks"][0]["review"]["changes"]
+    assert ch[0]["verdict"] == "fix" and "basis" in ch[0]["fields"] and ch[1]["verdict"] == "drop"
+    assert any("verifier addition rejected" in r["reason"] for r in out["rejected"])
+
+
+def test_verifier_fix_that_does_not_ground_keeps_the_original(setup):
+    _, make, _ = setup
+    review = {"reviews": [{"index": 0, "verdict": "fix", "reason": "quote", "fixed": prop("made-up quote")}], "missed": []}
+    ctx, _ = make([{"propositions": [prop("Revenue | $19.2 billion")]}], reviews=[review])
+    out = R.process(ctx, "0000000001-19-000001")
+    assert len(out["records"]) == 1 and out["records"][0]["extractor"]["parameters"]["origin"] == "kept_fix_rejected"
+
+
+def test_verifier_failure_fails_the_filing_so_it_is_retried(setup):
+    _, make, _ = setup
+    ctx, _ = make([{"propositions": [prop("Revenue | $19.2 billion")]}], reviews=["error", "error", "error"])
+    out = R.process(ctx, "0000000001-19-000001")
+    assert out["status"] == "failed" and out["chunks"][0]["verified"] is False
+
+
+def test_verify_message_lists_the_grounded_propositions():
+    msg = R.verify_message(META["0000000001-19-000001"], TEXT, 1, 1, [prop("Revenue | $19.2 billion")])
+    assert '"index": 0' in msg and "Revenue | $19.2 billion" in msg and TEXT in msg
+    from jsonschema import Draft202012Validator
+    Draft202012Validator.check_schema(R.VERIFY_SCHEMA)
+
+
+def test_limit_messages_are_recognised_with_reset_times():
+    from datetime import datetime
+    ok, t = R.limit_info({"is_error": True, "result": "Claude AI usage limit reached|1792000000"})
+    assert ok and t == 1792000000.0
+    now = datetime(2026, 10, 15, 13, 0).astimezone()
+    ok, t = R.limit_info({"is_error": True, "result": "5-hour limit reached ∙ resets 4pm"}, now=now)
+    assert ok and datetime.fromtimestamp(t).astimezone().hour == 16
+    ok, t = R.limit_info({"is_error": True, "result": "You've hit your limit · resets 2am"}, now=now)
+    assert ok and t > now.timestamp()
+    assert R.limit_info({"is_error": True, "api_error_status": 429}) == (True, None)
+    assert R.limit_info({"is_error": True, "result": "invalid JSON"}) == (False, None)
+
+
+class Clock:
+    def __init__(self):
+        self.t = 1_000_000.0
+
+    def __call__(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def test_gate_waits_until_reset_then_probes_and_the_call_is_retried_without_using_an_attempt(setup):
+    cfg, make, tmp = setup
+    clock = Clock()
+    probes = iter([{"is_error": True, "limit": True}, {"structured_output": {"propositions": []}}])
+    gate = R.LimitGate(cfg, lambda: next(probes), tmp / "limits.jsonl", sleep=clock.sleep, clock=clock)
+    answers = iter([{"is_error": True, "limit": True, "reset_at": clock.t + 3600},
+                    {"structured_output": {"propositions": []}, "modelUsage": {"claude-sonnet-5-5": {}}}])
+    got, log = R.call_model(lambda u: next(answers), "u", "claude-sonnet-5-5", 1, gate=gate)
+    assert got == {"propositions": []} and log[0]["limit"] and log[1]["accepted"]
+    waited = clock.t - 1_000_000.0
+    assert 3600 + 3 * 60 <= waited < 3600 + 3 * 60 + 16 * 60  # reset + margin, then one poll interval after a failed probe
+    events = [json.loads(l)["event"] for l in (tmp / "limits.jsonl").read_text().splitlines()]
+    assert events == ["limit", "resumed"]
+
+
+def test_gate_gives_up_after_max_wait(setup):
+    cfg, _, tmp = setup
+    clock = Clock()
+    cfg = {**cfg, "limits": {**cfg["limits"], "max_wait_hours": 1}}
+    gate = R.LimitGate(cfg, lambda: {"is_error": True, "limit": True}, None, sleep=clock.sleep, clock=clock)
+    with pytest.raises(R.LimitExhausted):
+        gate.wait(None)
+
+
+def test_a_shard_runs_only_for_its_assignee(setup):
+    cfg, make, _ = setup
+    ctx, _ = make([])
+    frozen = {**cfg, "status": "frozen", "examples": {**cfg["examples"], "status": "frozen"}}
+    with pytest.raises(SystemExit, match="assigned to longtimenos"):
+        R.cmd_run(frozen, "c" * 64, 1, None, pilot=False, ctx=ctx, handle="someone_else")
+    with pytest.raises(SystemExit, match="no assignee"):
+        R.cmd_run(frozen, "c" * 64, 2, None, pilot=False, ctx=ctx, handle="x")
+
+
+def test_per_shard_lists_match_the_partition():
+    s = json.loads((R.ROOT / "data/extraction/shards_v1.json").read_text())
+    for k, accs in s["shards"].items():
+        rows = (R.ROOT / f"data/extraction/shards_v1/shard_{k}.csv").read_text().splitlines()[1:]
+        assert sorted(r.split(",")[0] for r in rows) == sorted(accs)

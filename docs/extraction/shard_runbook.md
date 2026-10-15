@@ -4,22 +4,31 @@
 
 > Read `docs/extraction/shard_runbook.md` and run shard **K** exactly as it says. Do not read or label any filing yourself; the script does all extraction.
 
-The 4,040 in-scope filings of `processed/proc_20261002_r2` are split into 5 shards of 808 (`data/extraction/shards_v1.json`; seeded, random by filing, so every shard mixes companies, years and forms).
+The 4,040 in-scope filings of `processed/proc_20261002_r2` are split into 5 shards of 808. Each filing is in **exactly one** shard. The assignment is seeded and random by filing, so every shard mixes companies, years and forms.
+- The partition is `data/extraction/shards_v1.json`.
+- **Your list of filings** is `data/extraction/shards_v1/shard_K.csv` (accession, ticker, form, filing date, period).
+- **One person per shard.** The config field `shards.assignees` names who runs each shard. `run` refuses unless `--handle` equals that name, so no shard is run twice. Uploads are create-only, so nobody can overwrite another shard.
 
 Every shard uses the **same** settings from `src/extract/config/extraction.yaml`:
 - model `claude-sonnet-5-5`, effort `medium`;
-- the same system prompt (`src/extract/prompts/doc_extract_v1.md`) with the same few-shot examples;
-- the same output JSON schema and grounding checks.
+- the same prompts and few-shot examples;
+- the same output JSON schemas and grounding checks.
+
+Two agents work on every chunk:
+1. **The extractor** (`prompts/extract_task_v1.md`) lists the propositions.
+2. **The verifier** (`prompts/verify_task_v1.md`) reads the same text and the extractor's list, marks each item keep / fix / drop with a reason, and adds missed propositions.
+
+Both read the same shared rules (`prompts/rules_v1.md`) and the same examples. Every change the verifier makes is kept in the per-filing output (`chunks[].review.changes`). Each record says whether it was kept, fixed or added (`extractor.parameters.origin`).
 
 The script records the sha256 of the config, prompt and examples in every output and refuses to mix outputs made under different ones.
 
-| Shard | Filings | Who |
+| Shard | Filings | Who (`shards.assignees` in the config) |
 |---|---|---|
 | 1 | 808 | longtimenos |
-| 2 | 808 | _claim it in your work log entry_ |
-| 3 | 808 | |
-| 4 | 808 | |
-| 5 | 808 | |
+| 2 | 808 | _open: the coordinator writes your handle into the config in a PR_ |
+| 3 | 808 | _open_ |
+| 4 | 808 | _open_ |
+| 5 | 808 | _open_ |
 
 ## Rules for the agent running this
 1. **Never label, summarize or rewrite a filing yourself.** Only run the commands below. Extraction happens inside the script, one `claude -p` call per filing (or chunk), with a fixed model and prompt.
@@ -70,10 +79,16 @@ The coordinator freezes the config in a PR after:
 Until then, `run` without `--pilot` refuses.
 ```bash
 git pull
-uv run --project src/extract python -m src.extract.run run --shard K
+caffeinate -i uv run --project src/extract python -m src.extract.run run --shard K --handle <your handle>   # macOS; elsewhere drop `caffeinate -i`
 ```
+- **Usage limits are handled.** When your plan's usage window (e.g. the 5-hour limit) is used up, the script waits by itself:
+  - it waits until the reset time in the message (plus 3 minutes), or tries one tiny call every 15 minutes if no reset time is given;
+  - it then continues with the same call, so no attempt is used up and no filing is marked failed;
+  - every stop and resume is written to `limit_events.jsonl` in the shard's output folder;
+  - after 30 hours of waiting (e.g. a weekly limit) it stops cleanly. Run the same command again later.
+- **Keep the computer awake.** `caffeinate -i` keeps a Mac from sleeping while the run lasts. A sleeping laptop pauses the run but loses nothing.
 - **Resumable.** Stop it at any time (Ctrl-C) or let a usage limit stop it, then run the same command again: finished filings are skipped and failed ones are retried.
-- **Duration.** About 10-15 s per filing, so about 2-4 hours of calls for 808 filings, spread over as many sessions as your Claude plan's usage limits need.
+- **Duration.** With both agents, a 10-Q took 22-60 s in the pilot. A shard of 808 filings (about 424 8-Ks, 284 10-Qs, 100 10-Ks) needs roughly 6-8 hours of calls in total. How many usage windows that spans depends on your plan; `limit_events.jsonl` shows it after the first stop.
 - **Running it.** Start it in your own terminal, or let your agent start it in the background and check `status` from time to time.
 - **Parallel calls.** `runner.workers` is 1. Do not raise it on your own.
 
@@ -117,15 +132,23 @@ Open a PR with the entry only.
 | `upload.approved_by is empty` | Expected until the bucket owner approves; keep the outputs local |
 
 ## What the script does per filing
-1. It rebuilds the filing text from `sentences.parquet`:
+1. It rebuilds the filing text from `sentences.parquet` (only filings of your shard):
    - an 8-K whole;
    - a 10-K or 10-Q (MD&A as kept by `processed/`) in line-aligned chunks of at most 80,000 characters, overlapping by about 3,000.
 2. It calls `claude -p --model claude-sonnet-5-5 --effort medium --tools "" --json-schema <output schema> --system-prompt-file <prompt + examples>` from an empty temporary directory, so no project files and no tools are involved. Note that Claude Code still adds a short per-account context block.
 3. It matches each returned quote exactly in the text (straight/curly quotes tolerated) and drops quotes that are not found. It also drops duplicates from chunk overlaps.
-4. It turns each proposition into a schema-v0 record. The record carries `extractor`: model, run id, and the prompt, examples, schema and input sha256.
-5. It retries a chunk up to 3 times on a CLI error or when nothing returned could be grounded.
+4. It sends the text and the grounded list to the verifier and applies its verdicts:
+   - a fix or an addition is kept only if its quote is found and the record is schema-valid; otherwise the original stays and the rejected change is logged;
+   - a filing counts as `ok` only when every chunk was verified.
+5. It turns each proposition into a schema-v0 record. The record carries `extractor`: model, verifier model, run id, the prompt, verifier prompt, examples, schema and input sha256, and the origin.
+6. It retries a call up to 3 times on a CLI error, or when nothing the extractor returned could be grounded. Usage-limit waits do not count as attempts.
 
-Pilot on 2026-10-15, longtimenos, shard 1, 2 filings (AAL 10-Qs):
+**Pilot with both agents** (2026-10-15, shard 1, 3 AAL 10-Qs, 1-2 chunks each):
+- 19 records, 0 rejected; the verifier made 5 fixes and 1 addition;
+- 22-59 s per filing, reported $0.31-0.41 per filing at list price;
+- per filing: about 80-165k input tokens (most of them cache reads and writes) and 3-8k output tokens.
+
+Earlier pilot without the verifier (same day, 2 filings):
 - 6 records, 0 rejected;
 - 9-15 s per filing;
 - reported cost $0.16-0.19 per filing at list price (on a subscription this counts toward usage limits, it is not billed per call);

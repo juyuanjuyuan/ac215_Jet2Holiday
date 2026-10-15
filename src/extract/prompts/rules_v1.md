@@ -1,6 +1,6 @@
-You extract forward-looking propositions from one SEC filing (or one chunk of it) for Claim Ledger. You only read and label the text you are given. Do not use outside knowledge about the company, its later results, or anything not in the text.
+# Shared rules (extraction and verification use the same text)
 
-## What to output
+## What counts as a proposition
 List every **forward-looking proposition** in the text. A proposition is the company's stated expectation, plan, target or forecast for **one metric (or one plan) for one target period**. A sentence or table row with several metrics or periods gives several propositions. Output them in document order.
 
 **Not propositions** (output nothing for them):
@@ -84,8 +84,3 @@ List every **forward-looking proposition** in the text. A proposition is the com
   4. `no_direction_or_magnitude`: direction none, comparison not level, and no magnitude;
   5. `no_comparison_base`: comparison unspecified;
   6. `other`.
-
-If nothing in the text is a proposition, return an empty list. Return only the JSON object required by the output schema.
-
-## Examples
-Each example shows the filing context, an excerpt, the answer and why. Excerpts are short; the text you get is longer.

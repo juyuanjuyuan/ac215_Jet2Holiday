@@ -23,16 +23,38 @@ input:
   chunk_chars: 80000
   overlap_chars: 3000
 
-prompt: src/extract/prompts/doc_extract_v1.md
+prompt:                                # system prompt = task + shared rules + examples (the verifier uses the same rules and examples)
+  task: src/extract/prompts/extract_task_v1.md
+  rules: src/extract/prompts/rules_v1.md
+  examples_header: src/extract/prompts/examples_header_v1.md
+
+verify:                                # second agent: reviews every chunk's propositions (keep / fix / drop) and adds missed ones
+  enabled: true
+  required: true                       # a filing is `ok` only when every chunk was verified; otherwise it is retried on the next `run`
+  model: claude-sonnet-5-5
+  task: src/extract/prompts/verify_task_v1.md
+
 examples:
   file: data/annotation/examples_v1_drafts.jsonl   # becomes data/annotation/examples_v1.jsonl when frozen
   status: draft                                    # draft until the human review (docs/annotation/examples.md section 5)
   ids: [ex_v1_001, ex_v1_003, ex_v1_004, ex_v1_006, ex_v1_008, ex_v1_010, ex_v1_015, ex_v1_018, ex_v1_020, ex_v1_021, ex_v1_022, ex_v1_023, ex_v1_027]
 
 shards:
-  file: data/extraction/shards_v1.json
+  file: data/extraction/shards_v1.json          # the partition (every filing in exactly one shard); per-shard lists in data/extraction/shards_v1/
   n: 5
   seed: 20261015
+  assignees:                                    # one person per shard; `run` needs --handle equal to the assignee, so nobody runs a shard twice
+    1: longtimenos
+    2: null                                     # fill in your handle in a PR (or ask the coordinator) before you run
+    3: null
+    4: null
+    5: null
+
+limits:                                         # Claude plan usage windows (e.g. the 5-hour limit)
+  auto_resume: true                             # on a usage-limit answer: wait, then continue by itself (no attempt is used up)
+  margin_minutes: 3                             # wait this long past the announced reset time
+  poll_minutes: 15                              # if no reset time is given: try a tiny call every N minutes
+  max_wait_hours: 30                            # give up after this (e.g. a weekly limit); rerun later, the run is resumable
 
 upload:
   bucket: claimledger
