@@ -54,3 +54,4 @@ The schema is a file in git. Rolling back means keeping `v0` and not adopting a 
 |---|---|---|
 | 2026-10-09 | v0 drafted in PR 14 (closed unmerged on 2026-10-10 by the ADR-0005 replan) | M2-05.2 |
 | 2026-10-10 | Re-landed alone (no baselines). Optional `extractor.provider`, `parameters`, `prompt_sha256`, `examples_id`, `examples_sha256`, `schema_sha256`, `input_sha256`; optional `unscorable_reason`; validator checks magnitude consistency and `proposition_id` prefix | ADR-0005 (few-shot LLM provenance), M2-04.1 (unscorable reason) |
+| 2026-10-13 | Optional `general_caveat`, `reaffirmation` (`refers_to`, `linked_proposition_ids`) and `duplicate_of`. Validator: a reaffirmation record has magnitude source `none`; `duplicate_of` points to another record | ADR-0006 (document-context extraction rules) |

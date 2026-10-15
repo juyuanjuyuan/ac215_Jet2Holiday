@@ -1,6 +1,6 @@
 # Annotation guideline: forward-looking claims (M2-04.1)
 
-For the people who label the M2-04 sheets. Version 1, 2026-10-10. Plan: `docs/plans/milestone2/04-extraction-examples-and-audit.md`.
+For the people who label the M2-04 sheets. Version 1, 2026-10-10, plus **draft v2 additions in section 7 (2026-10-14, decisions 2026-10-15): read section 7 before you label**. Plan: `docs/plans/milestone2/04-extraction-examples-and-audit.md`.
 Field definitions and file formats: `docs/annotation/label_set.md`. The labels map to proposition schema v0 (`src/extract/schema/proposition.schema.json`, ADR-0004).
 
 **What the labels are for (ADR-0005).**
@@ -115,8 +115,57 @@ A proposition is **one metric for one target period**.
 3. When both sheets are in, `compare` produces an adjudication sheet with only the double-read sentences that disagree. Two people resolve them together, or a third person does, and the result is imported as `ADJ`. The original readings are kept.
 4. Changes to this guideline after the pilot (M2-04.4) get a new version number and a dated line below. Rows labelled before a change are rechecked for the changed fields.
 
+## 7. Rules decided after version 1 (draft v2, 2026-10-14; all open questions decided 2026-10-15)
+
+Sections 1-6 are unchanged; this section adds to them and applies to every row you label from now on.
+- Part A: rules from ADR-0006.
+- Part B: clarifications of v1 rules.
+- Part C: the formerly open questions C1-C8 and the later questions N1-N6, all decided by longtimenos on 2026-10-15.
+
+For a new case that none of these covers, pick the closest value, set `confidence = unsure` and describe it in `notes`. The final v2 comes after the pilot adjudication; rows already labelled are rechecked only for the fields these rules touch. The LLM extraction prompt (`src/extract/prompts/rules_v1.md`) states the same rules.
+
+### A. Decided (ADR-0006, longtimenos, 2026-10-13)
+
+| # | Situation | How to label the sentence |
+|---|---|---|
+| A1 | **Guidance reaffirmed without values**: "Reiterates full-year guidance", "guidance is unchanged from what was provided with the Q4 report" | `yes`. One row: `metric_text` "guidance", `metric_family` none, `basis` unclear, `direction` none, `target_period` as stated ("full-year" -> the current fiscal year), `comparison` unspecified, `magnitude_source` none, `conditionality` as usual, `unscorable_reason` **other**; in `notes` write `reaffirmation:` plus the words that name the earlier guidance. Code later links it to the earlier filing. |
+| A2 | **Guidance unchanged, with values restated**: "Capital expenditures to be approximately $950 million, unchanged from previous guidance" | An ordinary proposition (here capex, level, = 950 million). "unchanged" does not make it a reaffirmation shell. |
+| A3 | **The same guidance appears in several places** (summary bullet, outlook table, reconciliation) | Label every sentence on its own, as if the others did not exist. Never skip a row because the claim appeared elsewhere; duplicates are merged by code. |
+| A4 | **Non-financial plans**: "30 designs expected to launch in 2019", "the deal is expected to close in Q3", "first store expected to open in Milan in 2017" | `yes`, `metric_family` none, `unscorable_reason` out_of_scope_metric (v1 rule, confirmed). |
+| A5 | **A caveat stated once for the whole outlook**: "Our Business Outlook does not include the potential impact of any business combinations ...", "this guidance does not include the effects of any future acquisitions ..." | A sentence that is **only** such a caveat is `no` (a disclaimer about the outlook with no expected value, section 2). It does **not** make other sentences of the outlook `conditional`. `conditional` is only for an assumption stated with the proposition itself ("assuming current exchange rates", "Absent any changes to our tax landscape", "Our guidance assumes foreign currency is a 1% headwind"). If you saw such a caveat in the context columns, you may mention it in `notes`. |
+
+### B. Clarifications of v1 rules (raised in the pilot)
+
+| # | Situation | How to label |
+|---|---|---|
+| B1 | **An amount without a scale word** ("$845" in a table row whose header "(in millions)" is not shown) | Label what is written: `scale` units. Set `confidence` unsure and write the scale you suspect in `notes` (e.g. "probably millions; header not shown"). Do not multiply it yourself (section 1, rule 3). |
+| B2 | **GAAP vs non-GAAP** | Section 4 is unchanged. Any of adjusted, non-GAAP, organic, constant currency / FX-neutral, excluding ..., pro forma in the sentence or the shown context -> non_GAAP (and reason non_gaap_basis unless reason 1 applies). Plain metric with no qualifier -> GAAP. Conflicting context -> unclear. |
+| B3 | **A footnote marker glued to a number or a label**: "Adjusted EPS by approximately $0.123" where the trailing 3 is footnote 3; "Net Revenues1" | Drop the marker: value 0.12. Say so in `notes` if unsure. |
+| B4 | **Earlier guidance mentioned next to the new one**: "raising ... to a high-single-digit increase, as compared to previous expectations of a mid-single-digit increase" | Label only the new expectation. The old value is not a proposition. |
+
+### C. Decided 2026-10-15 (longtimenos)
+
+| # | Situation | How to label |
+|---|---|---|
+| C1 | **Funding, liquidity or capital-structure statements** | Generic statements are `no`: "cash ... will be sufficient to meet our requirements for the next 12 months", "we will evaluate methods of funding payments". A **specific financing plan with an amount or a date** is `yes`, metric_family `other`: "we expect to repay the $1.5 billion of notes due in 2020". |
+| C2 | **A margin change in percentage points**: "mid-single digit percentage point operating margin expansion" | unit `bps`, value x100 (4-6 points = 400-600 bps). |
+| C3 | **"product gross margin"** | `gross_margin`, when product sales are essentially all of the company's revenue (e.g. Gilead). Otherwise `other`. |
+| C4 | **A calendar year that spans two fiscal years** ("in 2017" for a company whose fiscal year ends in September) | `target_period` empty, kind `explicit`. Do not guess the fiscal year. |
+| C5 | **The text says FX-neutral or excluding acquisitions, but the table column says GAAP** | `non_GAAP`: the text wins over the column label. |
+| C6 | **An estimate for a quarter that had ended before `t0` but whose results were not yet reported**, or a comparison with two years earlier ("Q4 revenue down 17% versus Q4 2019", filed in January 2022) | `yes` (the outcome is still unreported). `target_period` = that quarter. With a base two years back: `comparison` unspecified and `base_period` filled with the stated period (an allowed exception to section 4, so the resolver can still compute it). |
+| C7 | **Conference-call, webcast, replay or filing-date logistics** | `no`. |
+| C8 | **A level and a growth rate for the same metric and period**: "Net sales between $160.0 and $167.0 billion, or to grow between 7% and 12% compared with Q4 2022" | Two propositions: one `level` (usd), one `yoy` (pct). |
+| N1 | **A dividend already declared**: "the Board declared a cash dividend of $0.41 per share, payable on February 21" | `no`. A decision already taken is a fact, not an expectation. A dividend **policy or plan** ("we expect to raise the dividend") is `yes`, metric `other`. |
+| N2 | **"remainder of the year"** | Depends on what the filing reports. After Q2 -> the second half (`FY2018H2`); after Q3 -> `FY2018Q4`; after Q1 (or unclear) -> `target_period` empty. Never the full year: the resolver would compare a full-year value with a partial-year claim. |
+| N3 | **Exchange-rate assumptions stated with the guidance**: "based on current exchange rates", "our guidance assumes foreign currency is a 1% headwind", "this guidance anticipates a favorable impact of ... from foreign exchange rates" | `conditional`. This differs from an outlook-wide caveat (A5), which stays unconditional. |
+| N4 | **A non-GAAP table cell marked as "no adjustment"** (e.g. `^` with the footnote "No adjustment on a non-GAAP basis"), with the same value as the GAAP cell | Label the GAAP cell only; the marked cell is the same number, not another proposition. |
+| N5 | **"will be negatively (or positively) impacted by ..."** with no base and no size: "we expect our second half revenue to be negatively impacted by customers remaining cautious" | `direction` none; with no magnitude and an unspecified comparison, reason `no_direction_or_magnitude`. "Impacted" is not "decrease". |
+| N6 | **"capital expenditures, excluding X"** | `capex`, basis `non_GAAP` (like "revenue excluding X"). A separately named part of capex ("line extensions capital expenditures") is `other`. |
+
 ## Changes
 
 | Version | Date | Change |
 |---|---|---|
 | 1 | 2026-10-10 | First version (longtimenos) |
+| 2 (draft) | 2026-10-14 | Section 7 added: decided rules A1-A5 (ADR-0006), clarifications B1-B4, open questions C1-C8 with interim choices. No v1 text changed; the final v2 follows the pilot adjudication (longtimenos) |
+| 2 (draft) | 2026-10-15 | C1-C8 and N1-N6 decided (longtimenos); section 7 part C now lists the decisions. The extraction prompt's shared rules (`src/extract/prompts/rules_v1.md`) were updated the same day |

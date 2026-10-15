@@ -43,3 +43,34 @@ The tools read local copies in `ingest_outputs/extract_cache/proc_20261002_r2/`:
 - `filings.parquet` and `dim_company.parquet`.
 
 Get them read-only with `gcloud storage cp` from the same paths under `gs://claimledger/` (`processed/proc_20261002_r2/...` and `annotations/seed_v0/...`). Nothing is uploaded: publication is M2-04.8 and needs the owner's approval.
+
+## Few-shot examples v1 (M2-04.10, `examples/`) and the whole-document trial (`trial/`)
+
+Document-context extraction (ADR-0006) uses agent-drafted, human-reviewed examples. Spec: `docs/annotation/examples.md`.
+
+```bash
+uv run --project src/extract python -m src.extract.examples.select      # candidate anchors per coverage cell -> data/annotation/examples_v1_candidates.json
+uv run --project src/extract python -m src.extract.examples.show P01    # print candidate windows for the drafter
+uv run --project src/extract python -m src.extract.examples.check <drafts.jsonl>   # excerpt, quotes, schema v0 -> data/annotation/examples_v1_drafts.jsonl
+uv run --project src/extract python -m src.extract.examples.review      # review sheet in ingest_outputs/annotation_work/
+```
+
+`trial/` holds the exploration of 2026-10-13 (`docs/evidence/ms2/doc_level_trial.md`):
+- `doc_text.py` rebuilds a filing's text with sentence offsets;
+- `ground.py` maps quotes back to sentence ids and builds schema-v0 records.
+
+All of these read the same local copies of `processed/` as the annotation tools.
+
+## Team extraction run (M2-05.4, `run.py`)
+
+Each teammate runs one of 5 shards (`data/extraction/shards_v1/shard_K.csv`, assignee in the config) with their own Claude Code login. Every chunk is extracted and then reviewed by a second agent (same rules and examples). Every shard uses the same config: model `claude-sonnet-5-5`, prompt, examples and output schema (`config/extraction.yaml`). **Runbook: `docs/extraction/shard_runbook.md`.**
+
+```bash
+uv run --project src/extract python -m src.extract.run preflight
+uv run --project src/extract python -m src.extract.run run --shard K --handle H [--limit N] [--pilot]   # resumable; waits out usage limits
+uv run --project src/extract python -m src.extract.run status --shard K
+uv run --project src/extract python -m src.extract.run pack --shard K
+uv run --project src/extract python -m src.extract.run upload --shard K                      # create-only, needs upload.approved_by
+```
+
+`run` refuses a non-pilot run while the config or examples are `draft`. Outputs: `ingest_outputs/extractions/<run_id>/shard_K/` (gitignored).
