@@ -8,7 +8,7 @@
 ## Context
 
 - ADR-0005 made extraction a fixed pretrained LLM with few-shot examples and said that *human-checked propositions supply prompt examples and an independent preprocessing audit*. M2-04 planned that audit as two human-labelled sentence sets (`development_audit` 40 rows, `final_audit` 110 rows, 125 sentences per annotator), labelled without seeing any model output, and scored against the extractor afterwards.
-- ADR-0006 (accepted with this PR) moved the extractor to document-level input with examples drafted by an LLM and reviewed by a human, and left the audit sets unchanged. It also noted that the audit frame (rule-flagged sentences) cannot see most outlook-table rows, and added a whole-document recall read (M2-04.10).
+- ADR-0006 moved the extractor to document-level input with examples drafted by an LLM and reviewed by a human. It also found that a frame of rule-flagged sentences cannot see most outlook-table rows, and added a whole-document recall read (M2-04.10).
 - On 2026-10-14 the team decided the extraction pipeline it is running today as `ext_doc_v1` (`src/extract/config/extraction.yaml`, frozen 2026-10-15; shard 1 uploaded, shards 2-4 running):
   1. the LLM reads the document (a whole 8-K release; a 10-K/10-Q MD&A in 80,000-character chunks) with the 13 reviewed examples of `examples_v1`;
   2. a second LLM call reads the same text and the first call's list, and returns keep / fix / drop per proposition plus the propositions the first call missed;
@@ -30,7 +30,7 @@
 - **Anchoring check.** A subset of 30 propositions is also labelled *blind* (the verifier gets the document and the quote location, not the model's fields) and compared with the verified version of the same rows. The adjudicated 30-sentence pilot of M2-04.4 (annotator A imported, B pending) is the first blind set. If blind and verified labels disagree on more than a stated share of hard fields (period, basis, comparison), the verification protocol is tightened before the final part is read.
 - **Recall.** Whole-document recall reads (M2-04.10) stay: 10-20 development-period documents, 8-K releases first, read end to end by a person who lists every forward-looking claim, compared with the run's output for the same documents.
 - **Report.** Field-level precision on the verification sample with n and bootstrap intervals over filings; recall from the whole-document reads with n; the agreement of the verifier call with the human verdicts; blind-vs-verified agreement on the anchoring subset; development and final parts reported separately. "Agreement with human verification" is the phrase; it is not an independent gold standard and the report says so.
-- **Rules that do not change.** Filings issued from 2025-01-01 are never sampled for verification or used to change prompts (AGENTS.md section 5); verifiers do not look up actual results, other filings or the web. _(2026-10-15: an earlier draft of this line kept a zero-shot run as a required baseline; [ADR-0011](ADR-0011-no-extraction-baselines.md) cuts every extraction baseline, so the verification sample scores the run that was made.)_
+- **Rules that do not change.** Filings issued from 2025-01-01 are never sampled for verification or used to change prompts (AGENTS.md section 5); verifiers do not look up actual results, other filings or the web. The verification sample scores the run that was made; there is no extraction baseline ([ADR-0011](ADR-0011-no-extraction-baselines.md)).
 
 ## Consequences
 

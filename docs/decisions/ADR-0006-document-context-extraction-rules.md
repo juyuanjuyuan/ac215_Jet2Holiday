@@ -1,6 +1,6 @@
 # ADR-0006: Document-context extraction with agent-drafted, human-reviewed examples; five extraction rules
 
-- Status: accepted (decided by longtimenos as the M2-04 owner on 2026-10-13; the team ran the 2-filing pilot and froze `ext_doc_v1` under it on 2026-10-15 and runs the five shards under it; recorded as accepted in the PR that adds ADR-0010, 2026-10-15). The consequence "The audit sets are unchanged" is superseded by [ADR-0010](ADR-0010-human-verification-of-llm-extraction.md): humans verify the LLM output instead of labelling the audit sets.
+- Status: accepted (decided by longtimenos as the M2-04 owner on 2026-10-13; the team froze `ext_doc_v1` under it on 2026-10-15 and runs the five shards under it). Quality of the extraction output: [ADR-0010](ADR-0010-human-verification-of-llm-extraction.md). Baselines: [ADR-0011](ADR-0011-no-extraction-baselines.md).
 - Date: 2026-10-13
 - Raised by: longtimenos, in `docs/worklog/longtimenos/1013.md` (entries "Whole-document extraction trial ..." and "Few-shot examples v1 ...")
 - Decided by: longtimenos, 2026-10-13 (in the session that produced PR 27 and this PR); team confirmation _pending_
@@ -17,7 +17,7 @@
 **Extractor input and examples.**
 1. Sentence plus neighbours (the M2-05.4 plan). Cheap, but it loses headers and depends on the rule prefilter.
 2. **Document context:** a whole 8-K earnings release, or a 10-K/10-Q MD&A in section chunks. A strong model drafts short examples (excerpt with headings -> propositions with a rationale), humans review them, and a cheaper model extracts with them in JSON. Every proposition carries an exact quote, and code maps the quote back to sentence ids.
-3. A whole document with no examples (zero-shot). Kept as the required zero-shot baseline, not as the extractor. _(2026-10-15: the zero-shot baseline is cut by [ADR-0011](ADR-0011-no-extraction-baselines.md); only the predictor has baselines.)_
+3. A whole document with no examples (zero-shot). Not chosen as the extractor and not run as a baseline ([ADR-0011](ADR-0011-no-extraction-baselines.md)).
 
 **The five rules.** The option marked **(chosen)** was decided; the others are recorded so nobody proposes them again without new evidence.
 
@@ -44,8 +44,8 @@
   - The adjudicated pilot sentences can still serve as examples.
   - New examples drafted by the agent are marked `drafted_by` and reviewed by A (and B for the hard cells).
   - Reports name the source of every example.
-  - The audit sets are unchanged. _(2026-10-15: superseded by ADR-0010; the audit sets are replaced by human verification of the run output.)_
-  - The audit cannot measure misses on outlook tables (its frame is rule-flagged sentences), so a small whole-document recall read is added (M2-04.10).
+  - The quality of the run is measured by human verification of its output ([ADR-0010](ADR-0010-human-verification-of-llm-extraction.md)).
+  - Misses, including outlook-table rows, are measured by a small whole-document recall read (M2-04.10).
 - **Guideline v2** (after the pilot) gets three lines:
   - a reaffirmation sentence is forward-looking, with an empty shell and `notes` naming the earlier guidance;
   - outlook-wide exclusions are not `conditional`;
