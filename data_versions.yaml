@@ -145,12 +145,13 @@ layers:
     note: "Built 2026-10-10 by scripts/make_sample.py on the owner's Mac from proc_20261002_r2 (manifest sha256 4e2ba10f6d35...): the first five included companies by rank (AAPL, GOOG, MSFT, AMZN, FB), 7.5 MB, 6 files. Contains rows up to t0 2026-07-31, so anything that trains or scores on it applies the 2025-01-01 split. Does not exercise the t0-override path."
 
   extractions:
-    id: ext_20261009_r2
-    status: local-only
-    location: ingest_outputs/extract_runs/<run_id>/ on the machine that ran it (gitignored; not published)
-    hash_of: none until published; metrics.json of the run records the input hashes
-    hash: null
-    note: M2-05 baselines B0/B1 on the 500 seed sentences. A shared prefix for derived layers is decision D17.
+    id: ext_doc_v1
+    status: current                    # partial: shard 1 of 5 published 2026-10-15
+    location: gs://claimledger/extractions/ext_doc_v1/shard_<k>/ (shard_<k>.records.jsonl, shard_<k>.manifest.json, per-filing outputs under shard_<k>/shard_<k>/)
+    hash_of: sha256 of the published records file; while only shard 1 exists, its shard_1.records.jsonl. Replaced by a digest over the five shard records files once all are published
+    hash: f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c
+    shards: {1: {records: 9098, filings_ok: 808, records_sha256: f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c}}
+    note: Document-context LLM extraction (ADR-0006) with Claude Code claude-sonnet-5-5 + verifier, config src/extract/config/extraction.yaml (frozen 2026-10-15, sha256 5617e8a9...), examples_v1. Earlier local-only B0/B1 baseline run ext_20261009_r2 stays in ingest_outputs/extract_runs/. Prefix extractions/ taken for D17 by longtimenos.
 
   verdicts:
     id: none
