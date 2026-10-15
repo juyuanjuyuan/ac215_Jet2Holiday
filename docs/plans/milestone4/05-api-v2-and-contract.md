@@ -7,11 +7,11 @@ status: proposed
 owner: TBD
 reviewers: []
 internal_due: 2026-11-24
-depends_on: [M3-05, M3-04]
+depends_on: [M3-05, M3-04, M4-10]
 course_reqs: [C4.2]
-proposal_refs: ["detailed proposal: five screens", "skills/4-service-and-deploy.md 4.1"]
+proposal_refs: ["detailed proposal: five screens", "skills/4-service-and-deploy.md 4.1", "ADR-0008 (proposed): explanation of each probability"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-15
 ---
 
 # M4-05 API v2 and contract
@@ -35,8 +35,8 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 | Screen | Question | Data |
 |---|---|---|
 | Company ledger | Does this management do what it says? | claims timeline per company x metric family x horizon, verdicts, peer base rate, n, interval |
-| Claim detail | Why was this claim scored this way? | source text and offsets, proposition, later-reported figure and fact accession, verdict and reason, links |
-| Live claim | What later financial result is predicted, and would it meet the claim? | numerical prediction/quantiles, declared target/transform, unit and period, interval against the asserted threshold, supported probability or "insufficient support", model/data/extraction versions |
+| Claim detail | Why was this claim scored this way? | source text and offsets, proposition, later-reported figure and fact accession, verdict and reason, links; the explanation of the probability predicted at `t0` (M4-10) with its citations |
+| Live claim | What later financial result is predicted, and would it meet the claim? | numerical prediction/quantiles, declared target/transform, unit and period, interval against the asserted threshold, supported probability or "insufficient support", model/data/extraction versions; the explanation (cached, or requested separately for a user-entered claim) |
 | Calibration | How accurate are the numerical predictions and their uncertainty? | MAE/pinball, coverage/width by year and family; probability reliability/Brier only where supported; common-set comparison with numerical and ordinary-LLM baselines |
 | Resolvability ladder | What can and can't be checked? | fulfillment by tier, share not falsifiable, selection-corrected table (M4-03) |
 
@@ -52,6 +52,7 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 | M4-05.6 | Unit and integration tests for the new logic; coverage target for `src/api` stated in M4-07 (>= 50% is what the MS4 course page requires; the 70% target belongs to MS5, M5-02.2) | `tests/api/` | none | todo |
 | M4-05.7 | No-secrets and no-text-in-logs test for the new endpoints; structured error test | tests | none | todo |
 | M4-05.8 | Update `docs/api/README.md` with request / response examples (copied from tests so they cannot rot) | doc | none | todo |
+| M4-05.9 | Serve the M4-10 explanation object (`src/explain/schema/explanation.schema.json`) and include it in the 11-17 freeze. **Cached** explanations come from the serving snapshot on claim detail and live-claim responses. **User-entered claims:** a separate call returns the explanation when ready, so `POST /v1/predict` never waits on an LLM; this call is optional (M4-10.8). **Unavailable:** a typed body with the reason. The template fallback is labelled. Contract tests cover cached, template and unavailable | OpenAPI + `src/api/` + tests | none here (the on-request LLM calls are capped in M4-10.8) | todo |
 
 M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-reported XBRL results, including declared target transformation/unit and missing-result reasons. Open-claim requests contain structured claims and t0 history only; later actuals are available on resolved claim detail, not as prediction inputs. Numerical evaluation tables and calibration summaries are precomputed, versioned and use declared common comparison sets. Extraction is offline few-shot preprocessing (ADR-0005).
 
@@ -90,4 +91,4 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Standard goal added (ADR-0008, proposed). New task M4-05.9 serves the M4-10 explanation; `depends_on` gains M4-10 so the explanation schema is fixed before the 11-17 freeze. Claim detail and Live claim rows list the explanation. Status unchanged. |

@@ -9,9 +9,9 @@ reviewers: []
 internal_due: 2026-11-26
 depends_on: [M4-05]
 course_reqs: [C4.2]
-proposal_refs: ["team proposal MS4: React frontend", "detailed proposal: Application Mock Design, demo script"]
+proposal_refs: ["team proposal MS4: React frontend", "detailed proposal: Application Mock Design, demo script", "ADR-0008 (proposed): explanation of each probability"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-15
 ---
 
 # M4-06 Frontend
@@ -46,6 +46,7 @@ A React application in its own container, reachable at `http://localhost:3000`, 
 | M4-06.7 | Container: multi-stage build (node build, nginx serve) on port 3000 in compose; `docker compose up` brings frontend and API up together with no manual configuration; health check | Dockerfile + compose service | none | todo |
 | M4-06.8 | Demo recording or screenshots of the primary flow: ledger -> a red claim -> an open claim -> calibration -> ladder (the detailed proposal's demo script) | `docs/evidence/ms4/` | none | todo |
 | M4-06.9 | Wording review against AGENTS.md section 5 by someone who did not write the text; the check is a list in `docs/design/wording.md` that the tests grep for (for example, no element labelled "trust score") | checklist + a test | none | todo |
+| M4-06.10 | Explanation panel (M4-10, served by M4-05.9) on Claim detail and Live claim. **Shows:** the text; each citation as a link to the source sentence and filing; the drivers list; the notice "Written by an LLM from the cited sources. It explains the model's probability and does not change it. Not investment advice." **States:** loading, unavailable, and a visible label when the template explanation is shown. The probability shown is the API's prediction field, never a number parsed from the text | component + tests | none | todo |
 
 M4-06.3/.4 show the predicted numerical result with metric, target period, unit and interval; if the model predicts a transformed target, convert it for display using the declared contract. Later first-reported XBRL actuals appear separately on resolved claim detail. M4-06.5 includes numerical error and interval coverage/width, with probability reliability only when supported. UI tests cover these distinctions and unavailable outputs. The sole trained model is the outcome predictor; LLM extraction remains offline preprocessing (ADR-0005).
 
@@ -85,4 +86,4 @@ M4-06.3/.4 show the predicted numerical result with metric, target period, unit 
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Standard goal added (ADR-0008, proposed): new task M4-06.10, the explanation panel on Claim detail and Live claim. Dependencies and status unchanged. |

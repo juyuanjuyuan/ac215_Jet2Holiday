@@ -11,7 +11,7 @@ M2-07 reads M2-09 cached numerical predictions and M2-06 XBRL actuals for a samp
 
 ## Which track are we?
 
-The page distinguishes LLM/RAG workflows from other-modality ingestion/preprocessing plus baseline training/adaptation. Claim Ledger uses LLM inference but is not a retrieval application. D1 remains open: M2-08.1 asks the TF which track applies and whether prompt/few-shot adaptation of an ordinary LLM outcome baseline meets C2.5. The workflow is defined by D1 and the outcome prediction protocol. If fitting is required, M2-09.6 supplies a small outcome regression contingency.
+The page distinguishes LLM/RAG workflows from other-modality ingestion/preprocessing plus baseline training/adaptation. In MS2, Claim Ledger uses LLM inference but is not a retrieval application. The retrieval-augmented explanation layer (M4-10, ADR-0008 proposed) starts in MS4 and does not change this MS2 track question. D1 remains open: M2-08.1 asks the TF which track applies and whether prompt/few-shot adaptation of an ordinary LLM outcome baseline meets C2.5. The workflow is defined by D1 and the outcome prediction protocol. If fitting is required, M2-09.6 supplies a small outcome regression contingency.
 
 ## Course requirements and where each is covered
 

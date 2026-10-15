@@ -11,7 +11,7 @@ depends_on: [M4-02, M4-03, M5-04]
 course_reqs: []
 proposal_refs: ["team proposal MS5: final evaluation adding Q3 2026 claims resolved during the semester", "AGENTS.md section 5: every layer evaluated separately; naive rate next to IPW and bounds"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-15
 ---
 
 # M5-05 Final evaluation and report
@@ -45,6 +45,7 @@ The final numbers exist, each with its sample size and interval, computed on dat
 | M5-05.6 | Final report `docs/report/final-report.md`: problem, data and its caveats (the nine-CIK timezone issue, missed 8-Ks, concept switches), methods per layer (few-shot extraction as preprocessing, XBRL labels, the sole trained outcome task), numerical outcome results plus preprocessing/resolver audits with intervals, calibration and coverage by year and family, comparison with baselines and with existing models, selection bias, limitations (50 large firms, small n, period), wording rules, reproduction commands and run ids, costs, model cards; nulls stated plainly | report | none | todo |
 | M5-05.7 | `docs/report/numbers.md`: one table of every number quoted outside the report (name, value, interval, n, source file, commit); the video script and the blog take numbers only from here; a script checks that each number in the blog draft appears in the table | table + `scripts/check_numbers.py` | none | todo |
 | M5-05.8 | Figures for the video and the blog exported from the report scripts (reliability diagram, coverage by year, ladder, an example ledger) with alt text; no figure shows a statistic without n | `docs/report/figures/` | none | todo |
+| M5-05.9 | Report section for the goals added by ADR-0008. **Explanation layer (M4-10):** automated check rates over all served explanations, the development human audit and the ship decision. A spot audit of explanations for 2025+ claims is reported separately, and only if it was done after M4-02. **Ultimate goal (M5-09):** one paragraph on the D20-D22 decisions, what ran and what did not, any results with every variant, and what continues after the course. It is not presented as advice | report section | none | todo |
 
 ## Acceptance
 
@@ -80,4 +81,4 @@ The final numbers exist, each with its sample size and interval, computed on dat
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Goals added by ADR-0008 (proposed): new task M5-05.9 reports the explanation layer (M4-10) and the state of the ultimate-goal stretch (M5-09). Dependencies and status unchanged. |
