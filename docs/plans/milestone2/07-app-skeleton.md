@@ -3,15 +3,15 @@ title: Wireframes and a minimal working app (API plus static UI) over the sample
 plan_id: M2-07
 milestone: 2
 stage: api/web
-status: proposed
-owner: TBD
+status: in-progress
+owner: emilyyyliuu
 reviewers: []
 internal_due: 2026-10-16
 depends_on: [M2-06, M2-09]
 course_reqs: [C2.6]
 proposal_refs: ["detailed proposal: Application Mock Design, five screens (wireframes to be attached)", "team proposal MS2: app skeleton"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-15
 ---
 
 # M2-07 App skeleton and wireframes
@@ -36,10 +36,10 @@ The five screens are drawn (wireframes), and a minimal app runs in compose: a re
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M2-07.1 | Wireframes of the five screens plus the primary flow (ledger -> red claim -> open claim -> calibration -> ladder) as exported PNG/SVG or a Figma export; keep the source link in the file | `docs/design/wireframes/` + `docs/design/README.md` | none | todo |
-| M2-07.2 | API skeleton `src/api` (FastAPI): `GET /health`, `GET /version` (code commit, processed run id, data versions), `GET /companies`, `GET /companies/{cik}/claims?metric=&horizon=`, `GET /claims/{claim_id}`. Read-only over the sample `resolved_v0` and `processed` tables; every response carries `data_version`; a verdict links to the source filing and sentence; unscorable claims are returned with the reason; one response shape for list and detail; uniform error body; config by environment variables; structured logs without filing text | `src/api/` + `pyproject.toml` + `uv.lock` + Dockerfile | none | todo |
+| M2-07.1 | Wireframes of the five screens plus the primary flow (ledger -> red claim -> open claim -> calibration -> ladder) as exported PNG/SVG or a Figma export; keep the source link in the file | `docs/design/wireframes/` + `docs/design/README.md` | none | doing ([entry](../../worklog/emilyyyliuu/1015.md)) |
+| M2-07.2 | API skeleton `src/api` (FastAPI): `GET /health`, `GET /version` (code commit, processed run id, data versions), `GET /companies`, `GET /companies/{cik}/claims?metric=&horizon=`, `GET /claims/{claim_id}`. Read-only over the sample `resolved_v0` and `processed` tables; every response carries `data_version`; a verdict links to the source filing and sentence; unscorable claims are returned with the reason; one response shape for list and detail; uniform error body; config by environment variables; structured logs without filing text | `src/api/` + `pyproject.toml` + `uv.lock` + Dockerfile | none | doing ([entry](../../worklog/emilyyyliuu/1015.md)) |
 | M2-07.3 | Static frontend (HTML + JS served by nginx): company picker, ledger timeline (green = fulfilled, red = not fulfilled, grey = indeterminate), claim detail panel with source sentence and later-reported figure; loading, empty and error states; footer: "Not investment advice. A miss is not an accusation of bad faith."; sample sizes visible; no single company score | `src/frontend/` + Dockerfile | none | todo |
-| M2-07.4 | API tests with FastAPI's test client against a tiny inline fixture: health, list, detail, unknown id (404 in the uniform error shape), unscorable claim, `data_version` present. These also count toward MS4 coverage | `tests/api/` offline | none | todo |
+| M2-07.4 | API tests with FastAPI's test client against a tiny inline fixture: health, list, detail, unknown id (404 in the uniform error shape), unscorable claim, `data_version` present. These also count toward MS4 coverage | `tests/api/` offline | none | doing ([entry](../../worklog/emilyyyliuu/1015.md)) |
 | M2-07.5 | Screenshot or short recording of the page calling the API in compose; `curl` output of two endpoints | `docs/evidence/ms2/app.png`, `docs/evidence/ms2/curl.txt` | none | todo |
 
 M2-07.2/.3 must expose and display the cached baseline prediction and XBRL actual in separate fields, with metric, target period, unit and respective provenance/model versions. No live LLM call is needed in the sample app. M2-07.4 tests this distinction and the unavailable-prediction state; actuals are not passed back as predictor inputs.
@@ -79,4 +79,4 @@ M2-07.2/.3 must expose and display the cached baseline prediction and XBRL actua
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-15 | emilyyyliuu | claim (not an audit yet) | Took ownership; status `in-progress`; M2-07.1, .2 and .4 `doing`. The decisions for the auditor and the assumptions are not audited yet |
