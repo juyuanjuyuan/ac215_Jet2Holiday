@@ -3,11 +3,20 @@
 For the people who label the M2-04 sheets. Version 1, 2026-10-10, plus **draft v2 additions in section 7 (2026-10-14, decisions 2026-10-15): read section 7 before you label**. Plan: `docs/plans/milestone2/04-extraction-examples-and-audit.md`.
 Field definitions and file formats: `docs/annotation/label_set.md`. The labels map to proposition schema v0 (`src/extract/schema/proposition.schema.json`, ADR-0004).
 
-**What the labels are for (ADR-0005).**
-- They are human-checked references. Some become few-shot examples for the LLM extractor; the rest measure how well that extractor reads sentences.
-- They are not outcome labels. Whether a claim came true is decided later by the resolver, from XBRL facts.
+**What the labels are for (ADR-0005, ADR-0006, ADR-0010).**
+- They are human-checked references, never outcome labels. Whether a claim came true is decided later by the resolver, from XBRL facts.
+- The few-shot examples of the extractor are drafted by an LLM from document excerpts and reviewed by a person (`docs/annotation/examples.md`, ADR-0006).
+- The quality of an extraction run is measured by **people verifying the run's output** (ADR-0010), not by labelling sentences on their own. The sentence rules below (sections 2-7) define what a correct proposition is in both cases. Section 1 has two modes: *blind labelling* (the 30-sentence pilot) and *verification*.
 
 ## 1. Rules of the exercise
+
+**1a. Verification mode (ADR-0010; the normal case from 2026-10-15).** You get a proposition the extractor produced, the verdict and reason of the second LLM call, the exact quote, and the whole filing text with its headings and table rows.
+1. **Check every field against the document**, not against the model. The period, the basis and the comparison base come from the headings and the table header rows, so read them; a field that looks plausible is not a field that is right. Mark each field `correct` or `wrong` and write the corrected value; mark a proposition that should not exist `drop`; confirm or reject each `missed` candidate of the second call.
+2. **Use only the filing.** No actual results, no later filings, no web search, no other AI tool: the proposition must reflect what the text says at `t0`.
+3. **Verify alone.** On rows read by two verifiers, do not discuss them until both are imported; disagreements are adjudicated (section 5).
+4. **Pace.** About 3 minutes per proposition; a table row with a clear header takes less, a 10-K passage more. Write `notes` when the document is ambiguous.
+
+**1b. Blind labelling mode (the pilot sheets; the blind set of the anchoring check).**
 
 1. **Label alone.** Do not talk about rows with the other annotator until both of you have imported your sheets. Disagreements are settled in adjudication (section 5). Agreement is only meaningful between independent readings.
 2. **Use only the row.** Use the sentence, its neighbours, and the grey context columns:
@@ -17,7 +26,7 @@ Field definitions and file formats: `docs/annotation/label_set.md`. The labels m
    - `filing_reports`, the fiscal period the filing reports;
    - `fye_month`, the month the company's fiscal year ends.
 
-   **Do not look anything up.** No actual results, no other filings, no web search, no AI tool: the labels must reflect what the text says at `t0`.
+   **Do not look anything up.** No actual results, no other filings, no web search, no AI tool, and no extractor output: the labels must reflect what the text says at `t0`, and they are compared with the verified labels of the same rows to measure anchoring (ADR-0010).
 3. **Read the text, not your expectation.** Label what is written. If something is ambiguous, pick the closest value, set `confidence = unsure` and say why in `notes`.
 4. **Pace.** About 2 minutes per sentence; most negatives take 20 seconds. Do not edit grey columns or `item_id`, and do not reorder rows.
 
