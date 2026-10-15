@@ -62,7 +62,7 @@ The TF presentation is in the regular weekly TF meeting; the date is not on the 
 | Tier | Tasks |
 |---|---|
 | Course evidence | M2-01/02/03/07/08; C2.5 via baseline scripts/settings/early results in M2-09 subject to TF answer. If required activate M2-09.6 outcome fitting |
-| Project pipeline | M2-04 reviewed examples plus human verification of the run output (ADR-0010); M2-05 document-level few-shot extraction with a verifier call, schema and B0/B1 checks; M2-06 XBRL labels; M2-09 ordinary LLM outcome prediction/scoring |
+| Project pipeline | M2-04 reviewed examples plus human verification of the run output (ADR-0010); M2-05 document-level few-shot extraction with a verifier call and schema v0 (no extraction baselines, ADR-0011); M2-06 XBRL labels; M2-09 ordinary LLM outcome prediction/scoring |
 | Extensions | larger / double-verified verification samples and kappa; the recall read beyond 10 documents; extra prompt variants; app polish |
 
 Cut extensions before core data/label preparation. Use a pilot and a verification sample with explicit sample sizes and uncertainty. Report actual n and any missing submission evidence.

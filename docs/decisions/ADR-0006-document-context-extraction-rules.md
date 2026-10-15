@@ -17,7 +17,7 @@
 **Extractor input and examples.**
 1. Sentence plus neighbours (the M2-05.4 plan). Cheap, but it loses headers and depends on the rule prefilter.
 2. **Document context:** a whole 8-K earnings release, or a 10-K/10-Q MD&A in section chunks. A strong model drafts short examples (excerpt with headings -> propositions with a rationale), humans review them, and a cheaper model extracts with them in JSON. Every proposition carries an exact quote, and code maps the quote back to sentence ids.
-3. A whole document with no examples (zero-shot). Kept as the required zero-shot baseline, not as the extractor.
+3. A whole document with no examples (zero-shot). Kept as the required zero-shot baseline, not as the extractor. _(2026-10-15: the zero-shot baseline is cut by [ADR-0011](ADR-0011-no-extraction-baselines.md); only the predictor has baselines.)_
 
 **The five rules.** The option marked **(chosen)** was decided; the others are recorded so nobody proposes them again without new evidence.
 

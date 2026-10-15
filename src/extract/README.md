@@ -4,7 +4,8 @@ Turns a filing's text from `processed/<run_id>/` (a whole 8-K release; a 10-K/10
 
 State on `main` (2026-10-15):
 - **Present:** the schema contract and its validator (M2-05.2); the annotation tools (M2-04); the examples tooling and `examples_v1` (M2-04.10); the team shard runner `run.py` with the frozen run `ext_doc_v1` (M2-05.4).
-- **Not present:** the rule baselines B0/B1 (M2-05.3; code exists on the unmerged branch `longtimenos/extract-m2-05-baseline-models`), a container, and the export/import of run records for human verification (ADR-0010 follow-up).
+- **Not present:** a container, and the export/import of run records for human verification (ADR-0010 follow-up).
+- **Cut (ADR-0011):** the extraction baselines B0 rules / B1 FinBERT-FLS and the zero-shot prompt variant; only the outcome predictor has baselines. B0/B1 code stays unmerged on `longtimenos/extract-m2-05-baseline-models`.
 
 ## Proposition schema v0 (contract; consumers: resolve M2-06, predict)
 
