@@ -1,0 +1,77 @@
+# ADR-0009: user approved these 22 original-provider indicators on 2026-10-15.
+# Full original packages are retained; incidental series are not selected model inputs.
+schema: 1
+observation_start: '2011-01-01'
+end_year: 2026
+excluded: [UMCSENT, DCOILWTICO, BAA10Y, VIXCLS, NFCI]
+license: US government statistical data; retain provider attribution and notices
+indicators:
+  GDPC1: {frequency: Q, provider: bea, dataset: nipa1, sheet: T10106-Q, code: A191RX, unit: millions of chained 2017 dollars SAAR}
+  PNFI: {frequency: Q, provider: bea, dataset: nipa1, sheet: T10105-Q, code: A008RC, unit: millions of dollars SAAR}
+  PCEC96: {frequency: M, provider: bea, dataset: nipa2, sheet: T20806-M, code: DPCERX, unit: millions of chained 2017 dollars SAAR}
+  PCEPILFE: {frequency: M, provider: bea, dataset: nipa2, sheet: T20804-M, code: DPCCRG, unit: index 2017=100 SA}
+  PAYEMS: {frequency: M, provider: bls, dataset: labor-prices, code: CES0000000001, unit: thousands of persons SA}
+  UNRATE: {frequency: M, provider: bls, dataset: labor-prices, code: LNS14000000, unit: percent SA}
+  CES0500000003: {frequency: M, provider: bls, dataset: labor-prices, code: CES0500000003, unit: dollars per hour SA}
+  CPIAUCSL: {frequency: M, provider: bls, dataset: labor-prices, code: CUSR0000SA0, unit: index 1982-84=100 SA}
+  CPILFESL: {frequency: M, provider: bls, dataset: labor-prices, code: CUSR0000SA0L1E, unit: index 1982-84=100 SA}
+  PPIACO: {frequency: M, provider: bls, dataset: labor-prices, code: WPU00000000, unit: index 1982=100 NSA}
+  RSAFS: {frequency: M, provider: census, dataset: retail, code: Retail and food services sales total SA, unit: millions of dollars SA}
+  NEWORDER: {frequency: M, provider: census, dataset: orders, code: ANXANO, unit: millions of dollars SA}
+  DFF: {frequency: D, provider: federalreserve, dataset: h15, code: RIFSPFF_N.D, unit: percent per year}
+  DGS2: {frequency: D, provider: federalreserve, dataset: h15, code: RIFLGFCY02_N.B, unit: percent per year}
+  DGS10: {frequency: D, provider: federalreserve, dataset: h15, code: RIFLGFCY10_N.B, unit: percent per year}
+  DTWEXBGS: {frequency: D, provider: federalreserve, dataset: h10, code: JRXWTFB_N.B, unit: index January 2006=100; XML UNIT label is stale}
+  DEXCHUS: {frequency: D, provider: federalreserve, dataset: h10, code: RXI_N.B.CH, unit: CNY per USD}
+  DEXUSEU: {frequency: D, provider: federalreserve, dataset: h10, code: RXI$US_N.B.EU, unit: USD per EUR}
+  DEXJPUS: {frequency: D, provider: federalreserve, dataset: h10, code: RXI_N.B.JA, unit: JPY per USD}
+  INDPRO: {frequency: M, provider: federalreserve, dataset: g17, code: B50001, unit: index 2017=100 SA}
+  ICSA: {frequency: W, provider: dol, dataset: claims, code: InitialClaims/SA, unit: persons SA}
+  T5YIE: {frequency: D, provider: treasury, dataset: yield-curves, code: BC_5YEAR minus TC_5YEAR, unit: percentage points; derived by project}
+sources:
+  - {provider: bea, dataset: nipa1, file: Section1All.xlsx, url: 'https://apps.bea.gov/national/Release/XLS/Survey/Section1All_xls.xlsx', kind: bea}
+  - {provider: bea, dataset: nipa2, file: Section2All.xlsx, url: 'https://apps.bea.gov/national/Release/XLS/Survey/Section2All_xls.xlsx', kind: bea}
+  - {provider: bea, dataset: gdp-vintages, file: gdp-gdi-vintage-history.xlsx, url: 'https://apps.bea.gov/national/xls/gdp-gdi-vintage-history.xlsx', kind: gdp-vintages}
+  - {provider: census, dataset: retail, file: mrtssales92-present.xlsx, url: 'https://www.census.gov/retail/mrts/www/mrtssales92-present.xlsx', kind: retail}
+  - {provider: census, dataset: orders, file: naicsnop.xlsx, url: 'https://www.census.gov/manufacturing/m3/prel/historical_data/histshts/naics/naicsnop.xlsx', kind: orders}
+  - {provider: federalreserve, dataset: h15, file: FRB_h15_xml.zip, url: 'https://www.federalreserve.gov/releases/h15/data/FRB_h15_xml.zip', kind: fed}
+  - {provider: federalreserve, dataset: h10, file: FRB_h10_xml.zip, url: 'https://www.federalreserve.gov/releases/h10/data/FRB_h10_xml.zip', kind: fed}
+  - {provider: federalreserve, dataset: g17, file: ip_sa.txt, url: 'https://www.federalreserve.gov/releases/g17/Current/ipdisk/ip_sa.txt', kind: g17}
+  - provider: dol
+    dataset: claims
+    file: national_claims.xml
+    url: https://oui.doleta.gov/unemploy/wkclaims/report.asp
+    method: POST
+    form: {level: us, final_yr: '2027', strtdate: '2011', enddate: '2026', filetype: xml, submit: Submit}
+    kind: claims
+  - provider: bls
+    dataset: labor-prices
+    file: series_2011_2020.json
+    url: https://api.bls.gov/publicAPI/v1/timeseries/data/
+    method: POST
+    json: {seriesid: [CES0000000001, LNS14000000, CES0500000003, CUSR0000SA0, CUSR0000SA0L1E, WPU00000000], startyear: '2011', endyear: '2020'}
+    kind: bls
+  - provider: bls
+    dataset: labor-prices
+    file: series_2021_2026.json
+    url: https://api.bls.gov/publicAPI/v1/timeseries/data/
+    method: POST
+    json: {seriesid: [CES0000000001, LNS14000000, CES0500000003, CUSR0000SA0, CUSR0000SA0L1E, WPU00000000], startyear: '2021', endyear: '2026'}
+    kind: bls
+treasury:
+  url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml
+  curves:
+    nominal: {data: daily_treasury_yield_curve, field: BC_5YEAR}
+    real: {data: daily_treasury_real_yield_curve, field: TC_5YEAR}
+documentation:
+  - {provider: bea, dataset: releases, file: gdp.html, url: 'https://www.bea.gov/data/gdp/gross-domestic-product'}
+  - {provider: bea, dataset: releases, file: pce.html, url: 'https://www.bea.gov/data/income-saving/personal-income'}
+  - {provider: bls, dataset: releases, file: cpi.html, url: 'https://www.bls.gov/bls/news-release/cpi.htm'}
+  - {provider: bls, dataset: releases, file: empsit.html, url: 'https://www.bls.gov/bls/news-release/empsit.htm'}
+  - {provider: bls, dataset: releases, file: ppi.html, url: 'https://www.bls.gov/bls/news-release/ppi.htm'}
+  - {provider: census, dataset: releases, file: retail.html, url: 'https://www.census.gov/retail/sales.html'}
+  - {provider: census, dataset: releases, file: orders.html, url: 'https://www.census.gov/manufacturing/m3/historical_data/index.html'}
+  - {provider: federalreserve, dataset: releases, file: h15.html, url: 'https://www.federalreserve.gov/releases/h15/'}
+  - {provider: federalreserve, dataset: releases, file: h10.html, url: 'https://www.federalreserve.gov/releases/h10/'}
+  - {provider: federalreserve, dataset: releases, file: g17.html, url: 'https://www.federalreserve.gov/releases/g17/default.htm'}
+  - {provider: dol, dataset: releases, file: claims.html, url: 'https://oui.doleta.gov/unemploy/claims_arch.asp'}
