@@ -7,7 +7,7 @@ A map of the pipeline and where each piece lives. It indexes contracts; it does 
 
 Stage directories marked *proposed* do not exist yet; create them with the same shape as `src/process/`.
 
-Macro acquisition (2026-10-15): first-tier scope and create-only bucket addition approved for future predictors ([ADR-0009](decisions/ADR-0009-first-tier-macro-acquisition.md)); source clearance pending, no macro data fetched. [The shared specification](macro-data.md) requires release-date alignment. Revised-vintage feature policy is **TBD** (D23); no consumer schema or current model input changes yet.
+Macro acquisition (2026-10-15): 22 selected first-tier indicators fetched from original agencies and published as `macro_20261015_r1` ([ADR-0009](decisions/ADR-0009-first-tier-macro-acquisition.md), [coverage/evidence](macro-data.md)). Exact responses and manifest are under `raw/macro/`; code-generated Treasury 5Y breakeven is under `processed/macro_20261015_r1/macro/`. Historical vintages are incomplete. Release-date alignment remains required; revised-vintage feature policy is **TBD** (D23), with no current model input/schema changes.
 
 ```mermaid
 flowchart LR
@@ -67,7 +67,7 @@ Dates and tasks: the roadmap `docs/plans/README.md` and `docs/plans/milestoneN/`
 | resolve | revenue resolver v0 | tiers, lineage, label store, split and purge | - | rescoring |
 | predict | ordinary LLM outcome baseline, no weight fitting by default | trained numerical outcome predictor, conformal | outcome experiments, ablations and held-out evaluation | outcome retrain/gate, prospective evaluation |
 | explain (standard goal) | - | optional early start: point-in-time retrieval index | cached LLM + RAG explanations, validators, development audit, served in API v2 (M4-10) | explanations for rescored claims; shown at the booth |
-| recommend (ultimate goal, stretch) | - | - | D20 framing (11-17); D21 macro data, D22 fine-tuning (11-24) | protocol and development baselines (M5-09); fine-tuning and evaluation may continue after the course |
+| recommend (ultimate goal, stretch) | - | - | D20 framing (11-17); D21 acquisition approved; D22 fine-tuning (11-24), D23 feature policy TBD | protocol and development baselines (M5-09); fine-tuning and evaluation may continue after the course |
 | selection, eval | - | - | held-out evaluation, selection correction, trading test (stretch) | final evaluation on the prospective set |
 | api | skeleton | v1 on Cloud Run, logging | v2 contract, tests | on GKE, deploy on merge |
 | frontend | static page, wireframes | - | React, five screens | phone-ready key screens, booth |

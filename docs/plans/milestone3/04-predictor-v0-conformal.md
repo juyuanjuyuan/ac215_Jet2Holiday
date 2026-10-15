@@ -68,7 +68,7 @@ Train the project's only learned task: predict the later realized financial outc
 | Target | realized growth/level; realized minus threshold | choose and document per family before fitting | no binary-label-only substitution |
 | D8 outcome architecture | quantile GBM/linear; numerical outcome LLM fine-tune | structured quantile models initially | freeze the specification, common target/evaluation and compute budget before experiments |
 | Minimum family calibration rows | 30; 50 | 30 if supported | otherwise insufficient support |
-| Macro features (D21/D23) | approved first-tier source after clearance; revised-vintage feature policy TBD | acquisition of 27 indicators approved; model feature/transform choices deferred | [ADR-0009](../../decisions/ADR-0009-first-tier-macro-acquisition.md): align by release date, not reference month; preserve revisions, do not backfill later releases to t0. FRED ML/archive restrictions require source clearance before acquisition |
+| Macro features (D21/D23) | 22 owner-selected original-source indicators; revised-vintage feature policy TBD | source path approved (ADR-0009); feature/transform choices deferred | Release-date alignment; no later releases backfilled to t0. Latest revised raw histories are stored but historical vintages incomplete; the other 5 first-tier indicators deferred. No FRED use |
 
 ## Risks and fallbacks
 
@@ -81,3 +81,4 @@ Train the project's only learned task: predict the later realized financial outc
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-15 | juyuanjuyuan (owner request, Codex) | modify | Team approved first-tier macro acquisition for future predictors alongside other columns (D21, ADR-0009). Revised macro feature policy is explicitly TBD (D23); prediction concerns target achievement, not announcement shock. Release-date alignment and existing t0 rules remain. Source clearance pending; no model/feature code or held-out access. |
+| 2026-10-15 | juyuanjuyuan (owner approval, Codex) | follow | D21 source path approved for the selected 22 original-provider indicators; see ADR-0009 and M5-09.2 completion evidence. D23 revised-value feature policy stays TBD; macro inputs are not automatically joined to model rows. |

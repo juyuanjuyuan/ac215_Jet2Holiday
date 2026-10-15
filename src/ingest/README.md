@@ -7,11 +7,13 @@ Code only. The company list it reads lives in `data/universe/`.
 
 ## Scope
 
-**Sources (for now):** SEC EDGAR only — 10-K, 10-Q, and 8-K filings with Item 2.02 (earnings
+**Claim filing source:** SEC EDGAR — 10-K, 10-Q, and 8-K filings with Item 2.02 (earnings
 results). Forward-looking guidance is extracted from the 8-K press release (Exhibit 99.1) and
 from MD&A sections in the 10-K/10-Q. Fulfillment is later judged against actual reported
 numbers from the XBRL `companyfacts` API. Earnings calls and podcasts are out of scope for now —
 mainly licensing risk, and free transcript sources don't allow scraping/redistribution.
+
+Additional approved raw sources are described in the market/industry and macro sections below.
 
 **Companies:** the 50 largest Nasdaq-listed US companies by market cap as of 2015-12-31
 (`data/universe/universe_ingest.csv`; method and provenance in `data/universe/README.md`).
@@ -149,11 +151,37 @@ Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ..
 Mapped with `Siccodes12`/`Siccodes49` on 2026-10-09, it gives 49 of 50 companies an FF industry: FF12 BusEq 17, Shops 7, Hlth 7, Other 7, Telcm 6, NoDur 3, Durbl 1, Money 1.
 CRSP's security-info history adds a point-in-time SIC per security once fetched.
 
+## Macro snapshots (ADR-0009)
+
+`ingest_macro.py` collects the owner-selected **22 first-tier indicators** from BEA, BLS, Census, Federal Reserve Board, Treasury and DOL. Configuration/mappings/native units are in `config/macro.yaml`; no FRED/ALFRED calls or new API keys. The other 5 first-tier series remain deferred. The code was committed at `ad1dfd3` before publication. No dependency was added.
+
+Run from the repository root (local execution; this macro path has **not been built/run in Docker**):
+
+```sh
+uv run --project src/ingest python src/ingest/ingest_macro.py fetch --out ingest_outputs/macro_runs/macro_20261015_r1 --snapshot macro_20261015_r1
+uv run --project src/ingest python src/ingest/ingest_macro.py check --out ingest_outputs/macro_runs/macro_20261015_r1 --snapshot macro_20261015_r1
+uv run --project src/ingest python src/ingest/ingest_macro.py upload --out ingest_outputs/macro_runs/macro_20261015_r1 --dry-run
+uv run --project src/ingest python src/ingest/ingest_macro.py upload --out ingest_outputs/macro_runs/macro_20261015_r1
+uv run --project src/ingest python src/ingest/ingest_macro.py verify --out ingest_outputs/macro_runs/macro_20261015_r1
+```
+
+`fetch` downloads only and caches exact original bytes; `check` replays cached inputs offline and compares the manifest byte-for-byte. `upload` separately verifies required inputs/hashes and writes create-only (`if_generation_match=0`); changed existing content fails without overwrite. Every upload attempt adds a unique create-only run report. A published snapshot is frozen: a code/config/source change needs a new snapshot id; do not reuse this run id for future live refreshes.
+
+| Artifact | Path / fields |
+|---|---|
+| Original responses | `raw/macro/<provider>/<dataset>/<snapshot>/<file>`; entire original packages retained, incidental series are not selected model inputs |
+| Snapshot manifest | `raw/macro/_manifests/<snapshot>/manifest.json`: exact requests/HTTP retrieval metadata, artifact paths/size/SHA-256, collector/config SHA-256, 22 native-unit indicator mappings, counts/ranges, missing monthly periods, gates, failures and gaps |
+| Derived 5Y breakeven | `processed/<snapshot>/macro/t5yie.csv`: `observation_date,nominal_5y,real_5y,breakeven_pp,source_snapshot`; exact decimal BC_5YEAR − TC_5YEAR on matching dates only; no imputation. Raw Treasury curves retained |
+| Run reports | `runs/macro_<snapshot>_<unique>.json`; no credentials in requests, URLs or metadata |
+
+Gates: all 22 indicators have numeric observations; zero required-source failures; every series starts in 2011 and reaches 2026; unique observation periods; cached and uploaded bytes match SHA-256. Invalid source responses, missing BLS series, wrong Treasury years or conflicting stored objects stop publication. Optional release-index fetch failures remain explicit `gaps`; they do not imply the numerical history failed. `rebuild_manifest.py` recognizes `macro-*` as non-company sources.
+
+2026-10-15: `macro_20261015_r1` published **52 raw objects, 30,323,837 bytes**, plus **1 derived CSV, 175,448 bytes / 3,947 rows**. **53/53 content hashes verified**; rerun reported `exists: 53`, raw digest/generations unchanged. Tests: **51 passed, 0 skipped**. Full [coverage and gaps](../../docs/macro-data.md), [evidence](../../docs/evidence/macro/macro_20261015_r1.json), versions in `data_versions.yaml` (`raw_macro`, `macro_derived`).
+
+**按发布日对齐,不是按它所指的月份。** 3 月的 CPI 在 4 月中旬才发布,特征只能在发布之后使用。 Observation periods, source releases/revisions and retrieval times are distinct; H.10 daily FX observations are released weekly. **D23 remains TBD** for revised values as model columns. These snapshots are latest revised histories plus limited GDP growth-vintage evidence, **not a complete historical PIT feature table**. CPI/core CPI/UNRATE lack 2025-10 in source responses; ICSA portal ends 2026-09-19; retail monthly history ends 2026-08; 3 BLS archive indexes returned 403. No feature joins/training/held-out access.
+
 ## Constraints to keep in mind
 
-- First-tier macro acquisition: as of 2026-10-15, team approved 27 indicators and create-only bucket addition for future outcome predictors. Read [ADR-0009](../../docs/decisions/ADR-0009-first-tier-macro-acquisition.md) and [docs/macro-data.md](../../docs/macro-data.md). **Not fetched; no script or consumed schema exists yet.** FRED's [API terms](https://fred.stlouisfed.org/legal/#prohibitions-fred-api) restrict intended ML/archive use; source clearance/direct-provider approval is pending (D21).
-- **按发布日对齐,不是按它所指的月份。** 3 月的 CPI 在 4 月中旬才发布,特征只能在发布之后使用。 Keep observation periods, releases, revisions and retrieval times distinct, including daily series (H.10 publishes daily FX data weekly).
-- **TBD (D23):** how revised macro vintages become predictor columns is deferred by the owner. Preserve versions; latest snapshots alone are not historical PIT-ready. Later-than-t0 revisions cannot be backfilled under current invariants. This differs from first-reported XBRL resolution labels. No feature joins, training or held-out access in the acquisition task.
 
 - SEC fair access: max 10 req/s (we default to 5), always send a real contact User-Agent.
 - Never hand-edit anything under `processed/`; never overwrite or delete anything under `raw/`

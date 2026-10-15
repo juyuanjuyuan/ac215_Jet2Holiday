@@ -1,9 +1,9 @@
 # ADR-0009: First-tier macro acquisition; feature vintage policy deferred
 
-- Status: accepted (scope and bucket addition only; source clearance remains open)
+- Status: accepted (selected 22 original-provider indicators and create-only publication; feature vintage policy deferred)
 - Date: 2026-10-15
 - Raised by: juyuanjuyuan, in [work log](../worklog/juyuanjuyuan/1015.md)
-- Decided by: the owner reports team agreement on 2026-10-15 and explicitly requests first-tier acquisition into the bucket.
+- Decided by: the owner reports team agreement on 2026-10-15, then explicitly selects the 22-indicator original-provider table and requests storing those data in the bucket (response annotation 1).
 
 ## Context
 
@@ -19,7 +19,7 @@ M3-04 previously defaulted to no macro input; D21 only mentioned the M5-09 stret
 
 ## Decision
 
-Choose option 2. Acquire only the 27 first-tier indicators in [the shared specification](../macro-data.md); no second-tier sources or substitute indicators are included. The existing approval covers create-only writes to `raw/macro/` and a unique run report, without another bucket approval.
+Choose option 2. The first-tier registry has 27 indicators in [the shared specification](../macro-data.md). The owner subsequently narrows this run to the 22 indicators in the original-provider table (BEA, BLS, Census, Federal Reserve Board, Treasury, DOL). The other 5 are deferred; no second-tier sources or substitute indicators are included. The existing approval covers create-only writes to `raw/macro/` and a unique run report, without another bucket approval.
 
 **按发布日对齐,不是按它所指的月份。** 3 月的 CPI 在 4 月中旬才发布,特征只能在发布之后使用。 Observation period, release/availability date, revision date and retrieval time are different fields.
 
@@ -29,9 +29,9 @@ Choose option 2. Acquire only the 27 first-tier indicators in [the shared specif
 
 - Raw acquisition and feature construction remain separate. Preserve response bytes, source notices and revision metadata where available; missing vintage history is an explicit gap, never reconstructed from today's snapshot.
 - Date-only publication evidence cannot establish within-day availability. The eventual feature builder must use a conservative rule or verified release times. Daily frequency does not prove next-day availability (H.10 FX data are released weekly).
-- **Concrete source blocker, verified 2026-10-15:** [FRED terms](https://fred.stlouisfed.org/legal/#prohibitions-fred-api), API prohibitions (k)/(l), restrict ML-related access and storage/archive use. ALFRED is covered too. [BAA10Y notes](https://fred.stlouisfed.org/series/BAA10Y) also contain Moody's-specific restrictions. General team approval does not establish rights from those providers. No FRED acquisition or bucket write has occurred in this task.
-- D21 therefore records scope approval with source clearance pending. The owner has been asked to approve direct original-provider acquisition of the same indicators or provide an existing written FRED permission record. New source access waits for that answer (AGENTS.md 6.1/6.7). No API key is needed until the source path is settled.
-- No existing consumed stage schema changes. The ingest README, STATUS, roadmap, M3-04 and M5-09 are synchronized; model/consumer owners review the eventual feature contract separately.
+- **Concrete source blocker, verified 2026-10-15:** [FRED terms](https://fred.stlouisfed.org/legal/#prohibitions-fred-api), API prohibitions (k)/(l), restrict ML-related access and storage/archive use. ALFRED is covered too. [BAA10Y notes](https://fred.stlouisfed.org/series/BAA10Y) also contain Moody's-specific restrictions. General team approval does not establish rights from those providers. FRED/ALFRED is therefore not used for acquisition; publication uses the owner-approved original-provider sources.
+- D21 records the subsequent explicit original-provider approval and completed 22-indicator acquisition. No new credentials were needed. Latest revised histories and limited GDP vintage evidence are stored; a complete historical-vintage replacement is not claimed. The other 5 indicators remain deferred. Source terms and historical-release gaps remain documented in the manifest.
+- Source responses are create-only under `raw/macro/<provider>/<dataset>/macro_20261015_r1/`, with a snapshot manifest. Treasury nominal/real 5Y raw inputs are retained; their exact-decimal same-date difference is code-generated under `processed/macro_20261015_r1/macro/t5yie.csv`, never placed in raw. No existing consumed stage schema changes. The ingest README, STATUS, roadmap, M3-04 and M5-09 are synchronized; model/consumer owners review the eventual feature contract separately.
 
 ## Rollback plan
 
