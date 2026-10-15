@@ -1,0 +1,40 @@
+# Team extraction run (M2-05.4, ADR-0006). Every shard MUST use this file unchanged: the runner records its sha256 in every
+# output and `pack` refuses to mix outputs made under different config, prompt or example hashes.
+# Change it only through a PR, and then bump run_id.
+
+run_id: ext_doc_v1                     # the upload prefix and the extractor.version of every record
+status: draft                          # draft -> only `run --pilot` is allowed; set to `frozen` (with examples frozen) in a PR before the real run
+processed_run: proc_20261002_r2
+cache_dir: ingest_outputs/extract_cache/proc_20261002_r2   # sentences.parquet, filings.parquet, dim_company.parquet (read-only copies)
+out_dir: ingest_outputs/extractions    # per-filing outputs: <out_dir>/<run_id>[-pilot]/shard_<k>/<accession>.json (gitignored)
+
+model:
+  id: claude-sonnet-5-5                # the same for every teammate; `preflight` and every call check it
+  effort: medium
+runner:
+  kind: claude-cli                     # `claude -p` with the teammate's own Claude Code login; `anthropic-api` reserved for the later workflow
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  timeout_s: 900
+  max_attempts: 3                      # per chunk: a retry on a CLI error, invalid JSON or zero grounded quotes out of a non-empty answer
+  workers: 1                           # parallel calls per teammate; raise to 2-3 only if your plan's limits allow it
+
+input:
+  # 8-K: the whole release text. 10-K / 10-Q: the text processed/ keeps (MD&A and safe harbor), in chunks.
+  chunk_chars: 80000
+  overlap_chars: 3000
+
+prompt: src/extract/prompts/doc_extract_v1.md
+examples:
+  file: data/annotation/examples_v1_drafts.jsonl   # becomes data/annotation/examples_v1.jsonl when frozen
+  status: draft                                    # draft until the human review (docs/annotation/examples.md section 5)
+  ids: [ex_v1_001, ex_v1_003, ex_v1_004, ex_v1_006, ex_v1_008, ex_v1_010, ex_v1_015, ex_v1_018, ex_v1_020, ex_v1_021, ex_v1_022, ex_v1_023, ex_v1_027]
+
+shards:
+  file: data/extraction/shards_v1.json
+  n: 5
+  seed: 20261015
+
+upload:
+  bucket: claimledger
+  prefix: extractions/ext_doc_v1/      # decision D17 (GCS prefixes for derived layers)
+  approved_by: null                    # the bucket owner writes their handle and the date here in a PR; `upload` refuses while null
