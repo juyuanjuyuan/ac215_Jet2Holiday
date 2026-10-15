@@ -3,6 +3,15 @@
 How the human-checked references are sampled, stored and versioned. The labelling rules are in `docs/annotation/guideline.md`; the code is in `src/extract/annotate/` (`python -m src.extract.annotate --help`).
 Plan: `docs/plans/milestone2/04-extraction-examples-and-audit.md`.
 
+**Change of 2026-10-15 (ADR-0010).** The `development_audit` and `final_audit` sheets are **not exported or labelled**: the team verifies the extraction run's output instead of labelling an independent audit set. Of the frozen manifest only the 30 `prompt_example` rows (the pilot, now the blind set of the anchoring check) and the 8 `guideline_example` rows are used. Two roles are added for the verification work and need tooling (follow-up in ADR-0010):
+
+| Role | Rows | Read by | Use |
+|---|---|---|---|
+| `llm_verification` | 100-150 per part (development, final) | one verifier; a 40-row subset of the final part by two | Propositions sampled from a run (first `ext_doc_v1`), shown with the verifier call's verdict, the quote and the whole document; each field marked correct or wrong with the corrected value. The final part is untouched until the run is reported. |
+| `recall_read` | 10-20 documents | one reader each | Whole-document reads: every forward-looking claim in the document is listed and compared with the run's output (M2-04.10). |
+
+Sections 1-3 below describe the frozen manifest `m2_04_v1` as designed; the audit roles in it are kept for the record and for the rollback in ADR-0010.
+
 ## 1. Sampling and roles (frozen manifest)
 
 `data/annotation/m2_04_manifest_v1.json` (in git) is produced by `python -m src.extract.annotate sample`, seed 20261010. Reruns are byte-identical; a different manifest is refused, so a new design is a new version (`_v2`).

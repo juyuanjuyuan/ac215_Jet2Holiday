@@ -1,6 +1,6 @@
 # ADR-0006: Document-context extraction with agent-drafted, human-reviewed examples; five extraction rules
 
-- Status: proposed (decided by longtimenos as the M2-04 owner on 2026-10-13; the M2-05 owner, TBD, and the team confirm in the PR)
+- Status: accepted (decided by longtimenos as the M2-04 owner on 2026-10-13; the team ran the 2-filing pilot and froze `ext_doc_v1` under it on 2026-10-15 and runs the five shards under it; recorded as accepted in the PR that adds ADR-0010, 2026-10-15). The consequence "The audit sets are unchanged" is superseded by [ADR-0010](ADR-0010-human-verification-of-llm-extraction.md): humans verify the LLM output instead of labelling the audit sets.
 - Date: 2026-10-13
 - Raised by: longtimenos, in `docs/worklog/longtimenos/1013.md` (entries "Whole-document extraction trial ..." and "Few-shot examples v1 ...")
 - Decided by: longtimenos, 2026-10-13 (in the session that produced PR 27 and this PR); team confirmation _pending_
@@ -44,7 +44,7 @@
   - The adjudicated pilot sentences can still serve as examples.
   - New examples drafted by the agent are marked `drafted_by` and reviewed by A (and B for the hard cells).
   - Reports name the source of every example.
-  - The audit sets are unchanged.
+  - The audit sets are unchanged. _(2026-10-15: superseded by ADR-0010; the audit sets are replaced by human verification of the run output.)_
   - The audit cannot measure misses on outlook tables (its frame is rule-flagged sentences), so a small whole-document recall read is added (M2-04.10).
 - **Guideline v2** (after the pilot) gets three lines:
   - a reaffirmation sentence is forward-looking, with an empty shell and `notes` naming the earlier guidance;

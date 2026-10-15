@@ -62,10 +62,10 @@ The TF presentation is in the regular weekly TF meeting; the date is not on the 
 | Tier | Tasks |
 |---|---|
 | Course evidence | M2-01/02/03/07/08; C2.5 via baseline scripts/settings/early results in M2-09 subject to TF answer. If required activate M2-09.6 outcome fitting |
-| Project pipeline | M2-04 examples plus independent audit; M2-05 few-shot extraction, schema and B0/B1 checks; M2-06 XBRL labels; M2-09 ordinary LLM outcome prediction/scoring |
-| Extensions | larger/double-annotated audits and kappa; extra prompt variants; app polish |
+| Project pipeline | M2-04 reviewed examples plus human verification of the run output (ADR-0010); M2-05 document-level few-shot extraction with a verifier call, schema and B0/B1 checks; M2-06 XBRL labels; M2-09 ordinary LLM outcome prediction/scoring |
+| Extensions | larger / double-verified verification samples and kappa; the recall read beyond 10 documents; extra prompt variants; app polish |
 
-Cut extensions before core data/label preparation. Use a pilot and independent audit with explicit sample sizes and uncertainty. Report actual n and any missing submission evidence.
+Cut extensions before core data/label preparation. Use a pilot and a verification sample with explicit sample sizes and uncertainty. Report actual n and any missing submission evidence.
 
 ## Exit checklist (the commit hash is only submitted when all are true or the gap is written down)
 
@@ -74,7 +74,7 @@ Cut extensions before core data/label preparation. Use a pilot and independent a
 - [ ] Every container has a Dockerfile **built** (not just written), a `pyproject.toml` and `uv.lock`; image tags and build date recorded in `docs/pipeline.md`.
 - [ ] `docs/pipeline.md` states the data version each container uses.
 - [ ] Baseline table with n, confidence intervals, model versions, seeds, hyperparameters, cost; "next iteration" written.
-- [ ] Prompt-example/audit counts and disjoint accession manifests; kappa only for independent overlap; candidate-frame caveat stated. Outcome baseline predictions are scored against numerical XBRL actuals, not extraction annotations.
+- [ ] Prompt-example and verification-sample counts and disjoint accession manifests; kappa only for independent overlap; blind-vs-verified agreement stated (ADR-0010); recall-read n stated. Outcome baseline predictions are scored against numerical XBRL actuals, not extraction annotations.
 - [ ] D1/TF answer on prompt adaptation documented; C2.5 compliance is not assumed. If fitting required, M2-09.6 evidence exists or shortfall is stated.
 - [ ] Tests: `uv run --project src/<stage> pytest tests/<stage> -q` for each stage; passed, failed and **skipped** counts quoted.
 - [ ] `docs/STATUS.md` stage rows, `docs/architecture.md` contracts (proposition schema), ADRs for decided D-items, and this index are current.
