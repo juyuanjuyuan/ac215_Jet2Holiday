@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#333">
+  <title>Wireframe 5: Resolvability ladder</title>
+  <rect width="1000" height="640" fill="#fff"/>
+  <rect x="0" y="0" width="1000" height="56" fill="#eee" stroke="#999"/>
+  <text x="24" y="35" font-size="20" font-weight="bold">Claim Ledger</text>
+  <text x="640" y="35" fill="#666">Built in MS4 (drawing only in MS2)</text>
+  <text x="24" y="92" font-size="18" font-weight="bold">Resolvability ladder: what can and can't be checked here?</text>
+  <rect x="640" y="72" width="336" height="28" fill="#fff" stroke="#999"/><text x="652" y="91" fill="#888">Company: [company] · or all companies ▾</text>
+  <!-- ladder -->
+  <g font-size="13">
+    <rect x="24" y="120" width="952" height="30" fill="#eee" stroke="#999"/>
+    <text x="36" y="140">Tier</text><text x="136" y="140">What the claim states</text><text x="476" y="140">Claims (n)</text><text x="596" y="140">Fulfilled (same directional test)</text>
+    <rect x="24" y="150" width="952" height="56" fill="#fff" stroke="#999"/>
+    <text x="36" y="183" font-weight="bold">3</text><text x="136" y="174">direction + magnitude + explicit period</text><text x="136" y="194" font-size="11" fill="#666">"revenue to grow 6% to 7% in fiscal 2020"</text>
+    <text x="476" y="183">[n3]</text><rect x="596" y="166" width="260" height="22" fill="#ddd" stroke="#333"/><text x="866" y="183">[r3] ± [ci]</text>
+    <rect x="24" y="206" width="952" height="56" fill="#fff" stroke="#999"/>
+    <text x="36" y="239" font-weight="bold">2</text><text x="136" y="230">direction + period</text><text x="136" y="250" font-size="11" fill="#666">"revenue to grow next year"</text>
+    <text x="476" y="239">[n2]</text><rect x="596" y="222" width="220" height="22" fill="#ddd" stroke="#333"/><text x="866" y="239">[r2] ± [ci]</text>
+    <rect x="24" y="262" width="952" height="56" fill="#fff" stroke="#999"/>
+    <text x="36" y="295" font-weight="bold">1</text><text x="136" y="286">direction, vague period</text><text x="136" y="306" font-size="11" fill="#666">"revenue to grow over time" (scored over a wide window)</text>
+    <text x="476" y="295">[n1]</text><rect x="596" y="278" width="180" height="22" fill="#ddd" stroke="#333"/><text x="866" y="295">[r1] ± [ci]</text>
+    <rect x="24" y="318" width="952" height="56" fill="#fff" stroke="#999"/>
+    <text x="36" y="351" font-weight="bold">0</text><text x="136" y="342">cannot be falsified</text><text x="136" y="362" font-size="11" fill="#666">"we expect strong performance"</text>
+    <text x="476" y="351">[n0]</text><text x="596" y="351" fill="#666">not scored</text>
+  </g>
+  <!-- unscorable breakdown -->
+  <rect x="24" y="392" width="952" height="150" fill="#fafafa" stroke="#999"/>
+  <text x="40" y="416" font-weight="bold">Share of this company's guidance that cannot be checked: [x]% of [n]</text>
+  <rect x="40" y="432" width="900" height="26" fill="#fff" stroke="#333"/>
+  <rect x="40" y="432" width="300" height="26" fill="#bbb"/><rect x="340" y="432" width="220" height="26" fill="#ccc"/><rect x="560" y="432" width="160" height="26" fill="#ddd"/><rect x="720" y="432" width="120" height="26" fill="#eee"/>
+  <g font-size="12"><text x="46" y="476">out-of-scope metric</text><text x="346" y="476">non-GAAP basis</text><text x="566" y="476">no target period</text><text x="726" y="476">no comparison base</text></g>
+  <text x="40" y="512" font-size="12" fill="#666">Each segment opens the list of those claims with their source text. Non-GAAP and operational claims are logged, not scored.</text>
+  <rect x="0" y="600" width="1000" height="40" fill="#eee" stroke="#999"/>
+  <text x="24" y="625" font-size="13">Not investment advice. A miss is not an accusation of bad faith.  ·  data version</text>
+</svg>

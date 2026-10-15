@@ -58,9 +58,13 @@ services:
     environment:
       DATA_VERSION_VAR: DATA_VERSION_API
       STAGE_STATUS_DIR: /out
+      SAMPLE_DIR: /data/sample/processed
+      RESOLVED_PATH: /out/resolve/resolved_v0.parquet
+      PREDICTIONS_PATH: /out/predict/predictions_v0.parquet
     ports:
       - "9000:9000"
     volumes:
+      - ./data/sample:/data/sample:ro
       - ./out:/out:ro
     depends_on:
       resolve:

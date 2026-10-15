@@ -1,23 +1,242 @@
-"""API SKELETON (M2-01): /health and /version. The claim endpoints (companies, claims, verdicts) are M2-07.2.
+"""Claim Ledger read-only API (M2-07.2): companies and claims over the sample data.
 
-Config by environment variables (skills/4-service-and-deploy.md 4.1): GIT_COMMIT (set at build), DATA_VERSION_API (the container's
-start-up line from data_versions.yaml, passed by compose), STAGE_STATUS_DIR (where the batch stages wrote their stage_status.json).
-Every response carries data_version. No verdict is served yet.
+Reads, never writes:
+- SAMPLE_DIR: the sample `processed` tables (dim_company, filings, sentences), default data/sample/processed;
+- RESOLVED_PATH: the resolver output resolved_v0.parquet (M2-06), default out/resolve/resolved_v0.parquet;
+- PREDICTIONS_PATH: cached outcome predictions (M2-09), default out/predict/predictions_v0.parquet.
+A missing resolver or predictions file is not an error: claims are then empty, or shown without a prediction, and the response says why.
+The columns read from the two files are a draft until M2-06 and M2-09 agree to them (src/api/README.md).
+
+Other config: GIT_COMMIT (set at build), DATA_VERSION_API (the container's start-up line from data_versions.yaml, passed by compose),
+STAGE_STATUS_DIR (where the batch stages wrote their stage_status.json). Every response carries data_version.
 """
 from __future__ import annotations
 
 import json
+import logging
 import os
+import re
+import time
 from pathlib import Path
+from typing import Any, Literal
 
-from fastapi import FastAPI
+import pyarrow.parquet as pq
+from fastapi import FastAPI, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
-app = FastAPI(title="Claim Ledger API (skeleton)", version="0.1.0")
+app = FastAPI(title="Claim Ledger API", version="0.2.0")
+log = logging.getLogger("claimledger.api")
+if not log.handlers:
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("%(message)s"))
+    log.addHandler(_h)
+    log.setLevel(logging.INFO)
 
+NOTICE = "Sample data. Not investment advice. A miss is not an accusation of bad faith."
+SCORED_VERDICTS = {"fulfilled", "not_fulfilled", "withdrawn", "indeterminate"}
+MetricFamily = Literal["revenue", "gross_margin", "capex", "other", "none"]
+Horizon = Literal["quarter", "half", "year"]
+
+
+class NotFound(Exception):
+    def __init__(self, message: str):
+        self.message = message
+
+
+# ---- configuration --------------------------------------------------------------------------------------------------
 
 def _data_version() -> str:
     return os.environ.get("DATA_VERSION_API", "unknown")
 
+
+def _sample_dir() -> Path:
+    return Path(os.environ.get("SAMPLE_DIR", "data/sample/processed"))
+
+
+def _resolved_path() -> Path:
+    return Path(os.environ.get("RESOLVED_PATH", "out/resolve/resolved_v0.parquet"))
+
+
+def _predictions_path() -> Path:
+    return Path(os.environ.get("PREDICTIONS_PATH", "out/predict/predictions_v0.parquet"))
+
+
+# ---- table loading (cached per path and modification time) --------------------------------------------------------
+
+_cache: dict[tuple[str, tuple[str, ...]], tuple[float, list[dict[str, Any]]]] = {}
+
+
+def _rows(path: Path, columns: list[str] | None = None) -> list[dict[str, Any]] | None:
+    """Rows of a parquet file as dicts, or None if the file does not exist. Columns missing from the file are returned as None."""
+    if not path.is_file():
+        return None
+    key = (str(path), tuple(columns or ()))
+    mtime = path.stat().st_mtime
+    hit = _cache.get(key)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    present = set(pq.ParquetFile(path).schema_arrow.names)
+    read = [c for c in columns if c in present] if columns else None
+    rows = pq.read_table(path, columns=read).to_pylist()
+    if columns:
+        rows = [{c: r.get(c) for c in columns} for r in rows]
+    _cache[key] = (mtime, rows)
+    return rows
+
+
+def _companies() -> list[dict[str, Any]]:
+    return _rows(_sample_dir() / "dim_company.parquet", ["cik", "ticker_2015", "name_universe", "name_sec_now", "fye_month", "n_10k", "n_10q", "n_8k"]) or []
+
+
+def _filings_by_accession() -> dict[str, dict[str, Any]]:
+    rows = _rows(_sample_dir() / "filings.parquet", ["accession", "cik", "form", "filing_date", "t0_date"]) or []
+    return {r["accession"]: r for r in rows}
+
+
+_sent_index: dict[str, Any] = {"key": None, "text": {}}
+
+
+def _sentence_text(sent_id: str | None) -> str | None:
+    """Source sentence text by sent_id from the sample sentences table (index rebuilt when the file changes)."""
+    path = _sample_dir() / "sentences.parquet"
+    if not sent_id or not path.is_file():
+        return None
+    key = (str(path), path.stat().st_mtime)
+    if _sent_index["key"] != key:
+        t = pq.read_table(path, columns=["sent_id", "text"])
+        _sent_index.update(key=key, text=dict(zip(t.column("sent_id").to_pylist(), t.column("text").to_pylist())))
+    return _sent_index["text"].get(sent_id)
+
+
+# Columns read from the resolver output and the predictions file. DRAFT contract: see src/api/README.md.
+RESOLVED_COLUMNS = [
+    "proposition_id", "cik", "accession", "sent_id", "t0_date", "raw_span",
+    "metric_family", "metric_text", "basis", "target_period", "target_period_kind", "comparison", "base_period",
+    "op", "value", "low", "high", "unit", "conditionality", "unscorable_reason",
+    "verdict", "verdict_reason", "realized_value", "base_value", "fact_accession", "fact_filed_date", "resolver_version",
+]
+PREDICTION_COLUMNS = ["proposition_id", "model_id", "predicted_value", "q10", "q50", "q90", "p_fulfilled", "unit", "created_at"]
+
+
+def _resolved() -> list[dict[str, Any]] | None:
+    return _rows(_resolved_path(), RESOLVED_COLUMNS)
+
+
+def _predictions() -> dict[str, dict[str, Any]] | None:
+    rows = _rows(_predictions_path(), PREDICTION_COLUMNS)
+    return None if rows is None else {r["proposition_id"]: r for r in rows}
+
+
+# ---- response shapes ------------------------------------------------------------------------------------------------
+
+def _iso(v: Any) -> Any:
+    return v.isoformat() if hasattr(v, "isoformat") else v
+
+
+def _filing_url(cik: str | None, accession: str | None) -> str | None:
+    if not cik or not accession:
+        return None
+    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/"
+
+
+def _horizon(target_period: str | None) -> str | None:
+    if not target_period:
+        return None
+    m = re.fullmatch(r"FY\d{4}(?:(Q)[1-4]|(H)[12])?", target_period)
+    if not m:
+        return None
+    return "quarter" if m.group(1) else "half" if m.group(2) else "year"
+
+
+def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, dict[str, Any]],
+                predictions: dict[str, dict[str, Any]] | None) -> dict[str, Any]:
+    """One claim in the one shape used by both the list and the detail endpoint."""
+    filing = filings.get(r["accession"] or "", {})
+    scorable = not r["unscorable_reason"]
+    verdict = r["verdict"] if r["verdict"] in SCORED_VERDICTS else None
+    if not scorable:
+        verdict_block = {"status": "not_scored", "reason": r["unscorable_reason"]}
+    elif verdict is None:
+        verdict_block = {"status": "not_resolved", "reason": r["verdict_reason"] or "no verdict in the resolver output"}
+    else:
+        verdict_block = {"status": verdict, "reason": r["verdict_reason"]}
+    if r["realized_value"] is not None:
+        actual = {"status": "available", "value": r["realized_value"], "base_value": r["base_value"], "unit": r["unit"],
+                  "fact_accession": r["fact_accession"], "reported_on": _iso(r["fact_filed_date"]),
+                  "filing_url": _filing_url(r["cik"], r["fact_accession"]), "reason": None}
+    else:
+        actual = {"status": "not_available", "value": None, "base_value": None, "unit": r["unit"], "fact_accession": None,
+                  "reported_on": None, "filing_url": None,
+                  "reason": r["verdict_reason"] or ("not scored: " + r["unscorable_reason"] if not scorable else "no first-reported fact yet")}
+    p = (predictions or {}).get(r["proposition_id"])
+    if p is not None:
+        prediction = {"status": "available", "model_id": p["model_id"], "value": p["predicted_value"], "q10": p["q10"], "q50": p["q50"],
+                      "q90": p["q90"], "p_fulfilled": p["p_fulfilled"], "unit": p["unit"], "created_at": _iso(p["created_at"]), "reason": None}
+    else:
+        prediction = {"status": "not_available", "model_id": None, "value": None, "q10": None, "q50": None, "q90": None,
+                      "p_fulfilled": None, "unit": None, "created_at": None,
+                      "reason": "no cached predictions file (M2-09 not run)" if predictions is None else "no prediction for this claim"}
+    return {
+        "claim_id": r["proposition_id"],
+        "cik": r["cik"],
+        "ticker": tickers.get(r["cik"]),
+        "claim": {
+            "metric_family": r["metric_family"], "metric_text": r["metric_text"], "basis": r["basis"],
+            "target_period": r["target_period"], "target_period_kind": r["target_period_kind"], "horizon": _horizon(r["target_period"]),
+            "comparison": r["comparison"], "base_period": r["base_period"],
+            "guidance": {"op": r["op"], "value": r["value"], "low": r["low"], "high": r["high"], "unit": r["unit"]},
+            "conditionality": r["conditionality"],
+        },
+        "source": {
+            "accession": r["accession"], "form": filing.get("form"), "t0_date": _iso(r["t0_date"] or filing.get("t0_date")),
+            "sent_id": r["sent_id"], "text": _sentence_text(r["sent_id"]) or r["raw_span"],
+            "filing_url": _filing_url(r["cik"], r["accession"]),
+        },
+        "scorable": scorable,
+        "verdict": verdict_block,
+        "actual": actual,
+        "prediction": prediction,
+        "resolver_version": r["resolver_version"],
+    }
+
+
+# ---- errors, headers and request logs -------------------------------------------------------------------------------
+
+def _error(status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"error": {"status": status, "code": code, "message": message},
+                                                     "data_version": _data_version()})
+
+
+@app.exception_handler(NotFound)
+async def _not_found(_: Request, exc: NotFound) -> JSONResponse:
+    return _error(404, "not_found", exc.message)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return _error(exc.status_code, "not_found" if exc.status_code == 404 else "http_error", str(exc.detail))
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
+    fields = ", ".join(".".join(str(x) for x in e["loc"][1:]) or "request" for e in exc.errors())
+    return _error(422, "invalid_parameter", f"invalid value for: {fields}")
+
+
+@app.middleware("http")
+async def _headers_and_log(request: Request, call_next):
+    start = time.perf_counter()
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    # one structured line per request; never the filing text or query values
+    log.info(json.dumps({"event": "request", "method": request.method, "path": request.url.path,
+                         "status": response.status_code, "ms": round((time.perf_counter() - start) * 1000, 1)}))
+    return response
+
+
+# ---- endpoints ------------------------------------------------------------------------------------------------------
 
 @app.get("/health")
 def health() -> dict:
@@ -31,9 +250,59 @@ def version() -> dict:
     for p in sorted(status_dir.glob("*/stage_status.json")):
         s = json.loads(p.read_text())
         stages[s["stage"]] = {"implemented": s["implemented"], "note": s.get("note", "")}
+    sample_meta = _sample_dir().parent / "SAMPLE.json"
+    processed_run = json.loads(sample_meta.read_text()).get("source_run_id") if sample_meta.is_file() else None
     return {
         "code_commit": os.environ.get("GIT_COMMIT", "unknown"),
         "data_version": _data_version(),
+        "processed_run": processed_run,
+        "resolved_file": _resolved_path().is_file(),
+        "predictions_file": _predictions_path().is_file(),
         "stages": stages,
-        "note": "skeleton (M2-01): no verdicts or predictions are served yet; endpoints arrive with M2-07.2",
+        "note": "M2-07: read-only claim endpoints over the sample data; verdicts come from M2-06, predictions from M2-09",
     }
+
+
+@app.get("/companies")
+def companies() -> dict:
+    resolved = _resolved() or []
+    counts: dict[str, int] = {}
+    for r in resolved:
+        counts[r["cik"]] = counts.get(r["cik"], 0) + 1
+    items = [{
+        "cik": c["cik"], "ticker": c["ticker_2015"], "name": c["name_universe"] or c["name_sec_now"], "fye_month": c["fye_month"],
+        "n_filings": sum(int(c[k] or 0) for k in ("n_10k", "n_10q", "n_8k")), "n_claims": counts.get(c["cik"], 0),
+    } for c in _companies()]
+    return {"data_version": _data_version(), "n": len(items), "items": items, "notice": NOTICE}
+
+
+@app.get("/companies/{cik}/claims")
+def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon: Horizon | None = Query(None)) -> dict:
+    cos = _companies()
+    if cik not in {c["cik"] for c in cos}:
+        raise NotFound(f"company {cik} is not in the sample")
+    resolved = _resolved()
+    note = None
+    if resolved is None:
+        resolved, note = [], "no resolved claims yet: the resolver output (M2-06) does not exist"
+    rows = [r for r in resolved if r["cik"] == cik and (metric is None or r["metric_family"] == metric)
+            and (horizon is None or _horizon(r["target_period"]) == horizon)]
+    tickers = {c["cik"]: c["ticker_2015"] for c in cos}
+    filings, predictions = _filings_by_accession(), _predictions()
+    items = [_claim_item(r, tickers, filings, predictions) for r in rows]
+    if not items and note is None:
+        note = "no claims for this company and filter"
+    return {"data_version": _data_version(), "cik": cik, "filters": {"metric": metric, "horizon": horizon},
+            "n": len(items), "items": items, "note": note, "notice": NOTICE}
+
+
+@app.get("/claims/{claim_id}")
+def claim(claim_id: str) -> dict:
+    resolved = _resolved()
+    if resolved is None:
+        raise NotFound("no resolved claims yet: the resolver output (M2-06) does not exist")
+    r = next((x for x in resolved if x["proposition_id"] == claim_id), None)
+    if r is None:
+        raise NotFound(f"claim {claim_id} not found")
+    tickers = {c["cik"]: c["ticker_2015"] for c in _companies()}
+    return {"data_version": _data_version(), "item": _claim_item(r, tickers, _filings_by_accession(), _predictions()), "notice": NOTICE}
