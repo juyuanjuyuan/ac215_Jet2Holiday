@@ -1,7 +1,11 @@
 # Architecture map
 
 A map of the pipeline and where each piece lives. It indexes contracts; it does not replace them. The detailed design is in
-`docs/requirements/`, updated in scope by accepted [ADR-0005](decisions/ADR-0005-single-outcome-task.md). Outcome prediction is the only learned task; extraction is pretrained LLM few-shot inference. Stage directories marked *proposed* do not exist yet; create them with the same shape as `src/process/`.
+`docs/requirements/`, updated in scope by accepted [ADR-0005](decisions/ADR-0005-single-outcome-task.md). Outcome prediction is the only learned task; extraction is pretrained LLM few-shot inference. Goals added 2026-10-15 ([ADR-0008](decisions/ADR-0008-explanation-and-recommendation-goals.md), proposed):
+- **Standard goal:** a pretrained LLM with point-in-time retrieval explains each served probability. It has no learned weights (M4-10).
+- **Ultimate goal (stretch):** a fine-tuned recommendation LLM, outside ADR-0005's scope (M5-09, gated by D20-D22).
+
+Stage directories marked *proposed* do not exist yet; create them with the same shape as `src/process/`.
 
 ```mermaid
 flowchart LR
@@ -18,6 +22,11 @@ flowchart LR
   G --> I["Track records vs peer base rate"]
   H --> J["API and ledger UI<br/>src/api, frontend (proposed)"]
   I --> J
+  H --> X["LLM + RAG explanation of each probability<br/>point-in-time retrieval, cited; no learned weights<br/>src/explain (proposed, M4-10)"]
+  C --> X
+  G --> X
+  X --> J
+  H -.-> R["Stretch: fine-tuned recommendation LLM<br/>probability + stock data up to t0 + macro at t0<br/>src/recommend (proposed, M5-09; not shown as advice)"]
 ```
 
 Resolved claims contain later first-reported XBRL realized values and derived verdicts. Actual numerical values (or a declared realized-minus-threshold transformation) supply outcome training labels; prior resolved claims also support point-in-time history and track records. Human extraction examples support prompts/audits, and LLM outcome responses are predictions, never labels.
@@ -40,6 +49,7 @@ Resolved claims contain later first-reported XBRL realized values and derived ve
 | Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | schema v0 in `src/extract/schema/proposition.schema.json`, validator `src/extract/schema.py`, ADR-0004 (proposed; resolver/predictor review pending, M2-05.2) |
 | Verdicts (`fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`) and the label store | resolve | predict, track records, API | not yet written (resolve owner) |
 | Prediction output (conformal interval, implied probability, "insufficient support") | predict | API | not yet written (predict owner) |
+| Explanation (text, citations to accession and sentence, drivers, versions; the number copied from the prediction output) | explain | API | not yet written (M4-10.1, `src/explain/schema/explanation.schema.json`; ADR-0008 proposed) |
 
 When you create or change a contract: document it in the producer's README (or a schema file next to it), write an ADR if consumers exist, and update this table.
 
@@ -54,6 +64,8 @@ Dates and tasks: the roadmap `docs/plans/README.md` and `docs/plans/milestoneN/`
 | extract | few-shot inference, B0/B1 checks, schema v0 | versioned batch inference + audit | freeze prompt/model/schema configuration | cached inference of new accessions only |
 | resolve | revenue resolver v0 | tiers, lineage, label store, split and purge | - | rescoring |
 | predict | ordinary LLM outcome baseline, no weight fitting by default | trained numerical outcome predictor, conformal | outcome experiments, ablations and held-out evaluation | outcome retrain/gate, prospective evaluation |
+| explain (standard goal) | - | optional early start: point-in-time retrieval index | cached LLM + RAG explanations, validators, development audit, served in API v2 (M4-10) | explanations for rescored claims; shown at the booth |
+| recommend (ultimate goal, stretch) | - | - | D20 framing (11-17); D21 macro data, D22 fine-tuning (11-24) | protocol and development baselines (M5-09); fine-tuning and evaluation may continue after the course |
 | selection, eval | - | - | held-out evaluation, selection correction, trading test (stretch) | final evaluation on the prospective set |
 | api | skeleton | v1 on Cloud Run, logging | v2 contract, tests | on GKE, deploy on merge |
 | frontend | static page, wireframes | - | React, five screens | phone-ready key screens, booth |
