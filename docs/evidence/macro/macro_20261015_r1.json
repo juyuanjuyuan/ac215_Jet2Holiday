@@ -610,7 +610,7 @@
       "rows": 1076
     }
   ],
-  "release_alignment": "按发布日对齐,不是按它所指的月份。",
+  "release_alignment": "Align by release date, not by the month the data describe.",
   "revision_feature_policy": "TBD (D23)",
   "not_run": [
     "macro feature joins",

@@ -21,7 +21,7 @@ M3-04 previously defaulted to no macro input; D21 only mentioned the M5-09 stret
 
 Choose option 2. The first-tier registry has 27 indicators in [the shared specification](../macro-data.md). The owner subsequently narrows this run to the 22 indicators in the original-provider table (BEA, BLS, Census, Federal Reserve Board, Treasury, DOL). The other 5 are deferred; no second-tier sources or substitute indicators are included. The existing approval covers create-only writes to `raw/macro/` and a unique run report, without another bucket approval.
 
-**按发布日对齐,不是按它所指的月份。** 3 月的 CPI 在 4 月中旬才发布,特征只能在发布之后使用。 Observation period, release/availability date, revision date and retrieval time are different fields.
+**Align by release date, not by the month the data describe.** March CPI is released in mid-April and can become a feature only after its release. Observation period, release/availability date, revision date and retrieval time are different fields.
 
 **TBD — revised macro predictors:** decide later which vintages/transformations to join to claims (D23). The team's preference for revised macroeconomic state is recorded. A revision already published at prediction time can be eligible under the current invariant; a later revision is not made available earlier by this ADR. This is distinct from first-reported XBRL outcome labels. If the prediction time moves beyond claim acceptance, that requires a separate declared task/protocol.
 

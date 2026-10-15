@@ -94,7 +94,7 @@ Documentation updates use a task branch and a reviewed PR. No direct pushes to m
 
 - **D21 acquisition settled for the selected 22 indicators (2026-10-15):** owner explicitly approved original agencies and bucket upload; snapshot `macro_20261015_r1` verified (ADR-0009, PR #37). FRED remains unused. The other 5 first-tier indicators remain deferred, with no substitution.
 
-- **D23, revised macro predictor policy: TBD, explicitly deferred by the owner.** Preserve revisions because target-achievement prediction values the macro state rather than announcement shocks. **按发布日对齐,不是按它所指的月份。** Later-than-t0 releases cannot be backfilled under the current invariant. No feature join, training or held-out access in this task.
+- **D23, revised macro predictor policy: TBD, explicitly deferred by the owner.** Preserve revisions because target-achievement prediction values the macro state rather than announcement shocks. **Align by release date, not by the month the data describe.** Later-than-t0 releases cannot be backfilled under the current invariant. No feature join, training or held-out access in this task.
 
 Left open by the owner on 2026-10-02; the code follows the literal rules for now. Evidence and proposed fixes for 1-5 are in `docs/worklog/juyuan/1002.md#build-and-publish-processed-run-proc_20261002_r2`.
 
