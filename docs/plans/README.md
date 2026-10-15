@@ -150,7 +150,7 @@ The course imposes infrastructure, baseline/training evidence and delivery requi
 
 | Milestone | Course minimum / required evidence | Project data/model work | Stretch |
 |---|---|---|---|
-| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09, subject to TF adaptation answer; activate M2-09.6 outcome fitting only if required | M2-04 examples and verification; M2-05 inference extraction (no extraction baselines, ADR-0011); M2-06 actual outcome labels; M2-09 LLM outcome baseline | larger verification sample; mock-up polish |
+| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09, subject to TF adaptation answer; activate M2-09.6 outcome fitting only if required | M2-04 examples and verification; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 LLM outcome baseline | larger verification sample; mock-up polish |
 | MS3 | M3-03 tracked outcome training/pipeline and C3.3 applicability; M3-04 trained model/API artifact; M3-05/06; M3-01 split/schema | M3-02 batch inference/quality; richer resolver audit/tiers; conformal and development evaluation | extra prompt comparisons or calibration variants |
 | MS4 | M4-05/06/07/08/09 | M4-01 outcome experiments/freeze; M4-02 final evaluation; M4-03 selection analysis; M4-10 explanation of every served probability (standard goal; template fallback if the LLM path is late) | M4-04 trading test; additional outcome experiments; M4-10.8 on-request explanations |
 | MS5 | M5-01/02/03/06/07/08; outcome retrain/promotion evidence | M5-04 versioned incremental extraction/resolution; M5-05 prospective report; explanations for rescored claims (M4-10.7) | HPA, canary rollout; M5-09 ultimate goal (cut first; may continue after the course) |

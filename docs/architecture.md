@@ -63,7 +63,7 @@ Dates and tasks: the roadmap `docs/plans/README.md` and `docs/plans/milestoneN/`
 |---|---|---|---|---|
 | ingest, process | containers, data versions, sample slice | processed r3 if D6/D7 change it | - | incremental ingest, new run, append-only test |
 | annotate | prompt examples + independent quality audit | preprocessing quality checks | final audit only after freeze | - |
-| extract | document-level few-shot inference with a verifier call (`ext_doc_v1`), human verification sample, schema v0; no extraction baselines (ADR-0011) | versioned batch inference + verification report | freeze prompt/model/schema configuration | cached inference of new accessions only |
+| extract | document-level few-shot inference with a verifier call (`ext_doc_v1`), human verification sample, schema v0 (ADR-0006, ADR-0010, ADR-0011) | versioned batch inference + verification report | freeze prompt/model/schema configuration | cached inference of new accessions only |
 | resolve | revenue resolver v0 | tiers, lineage, label store, split and purge | - | rescoring |
 | predict | ordinary LLM outcome baseline, no weight fitting by default | trained numerical outcome predictor, conformal | outcome experiments, ablations and held-out evaluation | outcome retrain/gate, prospective evaluation |
 | explain (standard goal) | - | optional early start: point-in-time retrieval index | cached LLM + RAG explanations, validators, development audit, served in API v2 (M4-10) | explanations for rescored claims; shown at the booth |

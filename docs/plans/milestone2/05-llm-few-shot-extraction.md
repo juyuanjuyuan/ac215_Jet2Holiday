@@ -20,7 +20,7 @@ updated: 2026-10-15
 
 ## Goal
 
-An inference-only LLM reads a filing at document level (a whole 8-K release; a 10-K/10-Q MD&A in chunks) with LLM-drafted, human-reviewed few-shot examples (ADR-0006) and returns proposition schema v0 records grounded by exact quotes; a second LLM call verifies every chunk (keep / fix / drop, plus missed propositions). Humans verify a sample of the output (ADR-0010); that is the run's quality number. The extractor has no model baseline (ADR-0011). The project's outcome-prediction baseline is M2-09, a separate use of an ordinary LLM on structured claims.
+An inference-only LLM reads a filing at document level (a whole 8-K release; a 10-K/10-Q MD&A in chunks) with LLM-drafted, human-reviewed few-shot examples (ADR-0006) and returns proposition schema v0 records grounded by exact quotes; a second LLM call verifies every chunk (keep / fix / drop, plus missed propositions). Humans verify a sample of the output (ADR-0010); that is the run's quality number (ADR-0011). The project's outcome-prediction baseline is M2-09, a separate use of an ordinary LLM on structured claims.
 
 ## Requirement trace
 
@@ -31,8 +31,7 @@ An inference-only LLM reads a filing at document level (a whole 8-K release; a 1
 
 - `src/extract/run.py` + `config/extraction.yaml` + `docs/extraction/shard_runbook.md` are on main (PR 32). Run `ext_doc_v1` is frozen (config, `rules_v1`, `extract_task_v1`, `verify_task_v1`, 13 examples of `examples_v1`, model `claude-sonnet-5-5` through each teammate's Claude Code login, 5 shards x 808 filings).
 - Shard 1 is run and uploaded to `extractions/ext_doc_v1/shard_1/` (808 filings, 9,098 records; `docs/worklog/longtimenos/1015.md`); shards 2, 3 and 4 are running (entries in each runner's `docs/worklog/<handle>/1015.md`, on the shard branches until their PRs merge); shard 5 not started.
-- The config was frozen without the development-audit prompt check it planned; the first quality number for the run comes from the verification sample of M2-04.5 (ADR-0010), not from an audit set.
-- B0/B1 (M2-05.3) were cut on 2026-10-15 (ADR-0011); their code stays on the unmerged branch `longtimenos/extract-m2-05-baseline-models`.
+- The config was frozen without a prompt check on verified rows; the run's first quality number comes from the verification sample of M2-04.5 (ADR-0010).
 
 ## Tasks
 
@@ -41,7 +40,7 @@ An inference-only LLM reads a filing at document level (a whole 8-K release; a 1
 | M2-05.1 | Freeze extraction evaluation protocol: T1-T3 plus target period, comparison, magnitude and basis accuracy; weighted candidate-frame metrics, accession-bootstrap intervals, schema validity and unscorable reasons. Prompt changes use the development part of the verification sample; the final part stays untouched (ADR-0010) | `docs/experiments/ms2-baselines.md` | none | todo |
 | M2-05.2 | Define/version proposition schema v0 with resolve/predict consumer review; changes remain contract changes. Keep source ids and model/prompt provenance | schema + interface ADR | none | in review: v0 + ADR-0004 (proposed) re-landed with few-shot provenance fields ([entry](../../worklog/longtimenos/1010.md), PR 23); `done` when the consumers or the team agree |
 | M2-05.3 | B0 rules and B1 pretrained FinBERT-FLS plus rules as extraction baselines | - | none | **cut** 2026-10-15 (ADR-0011): the extractor is not a learned task and gets no model baseline; code remains unmerged on `longtimenos/extract-m2-05-baseline-models` |
-| M2-05.4 | Few-shot LLM extraction at document level (ADR-0006): input = a whole 8-K release, or the 10-K/10-Q text `processed/` keeps (MD&A and safe harbor) in 80,000-character chunks with 3,000 overlap, plus the fiscal context known at t0; prompt = task + shared rules + the reviewed `examples_v1`; a verifier call per chunk (same model, same rules and examples) returns keep / fix / drop and missed propositions; every proposition carries an exact quote that code grounds to sentence ids. Version instruction, example ids, model, parameters, parser; record their sha256 in every output. No zero-shot variant (ADR-0011) | `src/extract/run.py`, `config/extraction.yaml`, per-filing JSON, shard records + manifests under `extractions/<run_id>/` | **[SIDE EFFECT]** Claude plan usage per teammate; create-only upload approved per shard by the bucket owner | in progress: `ext_doc_v1` frozen 2026-10-15; shard 1 uploaded, shards 2-4 running ([entry](../../worklog/longtimenos/1015.md), PR 32) |
+| M2-05.4 | Few-shot LLM extraction at document level (ADR-0006): input = a whole 8-K release, or the 10-K/10-Q text `processed/` keeps (MD&A and safe harbor) in 80,000-character chunks with 3,000 overlap, plus the fiscal context known at t0; prompt = task + shared rules + the reviewed `examples_v1`; a verifier call per chunk (same model, same rules and examples) returns keep / fix / drop and missed propositions; every proposition carries an exact quote that code grounds to sentence ids. Version instruction, example ids, model, parameters, parser; record their sha256 in every output | `src/extract/run.py`, `config/extraction.yaml`, per-filing JSON, shard records + manifests under `extractions/<run_id>/` | **[SIDE EFFECT]** Claude plan usage per teammate; create-only upload approved per shard by the bucket owner | in progress: `ext_doc_v1` frozen 2026-10-15; shard 1 uploaded, shards 2-4 running ([entry](../../worklog/longtimenos/1015.md), PR 32) |
 | M2-05.5 | Score the run on the human verification sample and the recall reads of M2-04.5/.10 (ADR-0010), development and final parts separately. Predictions and metrics record input/config hashes, code commit, model version, prompt/example hashes, tokens, time and cost. Cache by full input/config identity | JSONL + run record + score table | none | todo (waits for the verified rows) |
 | M2-05.6 | Log every tested prompt and preprocessing method, including failures; planned next iteration addresses period, comparison, multi-number and GAAP errors | experiment log | none | todo |
 | M2-05.7 | Error analysis with examples; use prompt/context/validation improvements as the next iteration in M3-02 | error report | none | todo |
@@ -58,7 +57,7 @@ An inference-only LLM reads a filing at document level (a whole 8-K release; a 1
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | The provider supports structured output and stable model identification | D5 documentation and 20-sentence dry run |
-| 2 | The reviewed examples cover the hard fields the verification sample finds wrong most often | error categories in the verification report; if one field dominates, revise `examples_v2` (no zero-shot comparison: ADR-0011) |
+| 2 | The reviewed examples cover the hard fields the verification sample finds wrong most often | error categories in the verification report; if one field dominates, revise `examples_v2` |
 | 3 | Required context can be assembled without later filings | trace ten inputs to source accessions and fiscal metadata |
 
 ## Decisions for the auditor

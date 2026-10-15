@@ -23,7 +23,7 @@ uv run --project src/extract pytest tests/extract -q -rs     # offline
 
 ## Annotation tools (M2-04, `annotate/`)
 
-Built for the pilot and the audit sheets of the original M2-04 plan. Since ADR-0010 the `development_audit` and `final_audit` sheets are not exported: only the 30-row pilot (`prompt_example`, the blind set of the anchoring check) is still labelled with these tools; verification of the run output needs the export/import described in ADR-0010. Guideline: `docs/annotation/guideline.md` (section 1 has the verification mode). Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
+Sample, export, import, adjudicate and report tools for the M2-04 sheets. The 30-row pilot (`prompt_example`, the blind set of the anchoring check) is labelled with them; the `development_audit` and `final_audit` sheets are not exported (ADR-0010). Verification of the run output needs the export/import described in ADR-0010. Guideline: `docs/annotation/guideline.md` (section 1 has the verification mode). Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
 
 ```bash
 uv run --project src/extract python -m src.extract.annotate sample      # rebuilds the manifest; refuses to change a frozen one
