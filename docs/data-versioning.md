@@ -27,7 +27,7 @@ Every layer has an `id` (human-readable) and a `hash` (one sha256 that changes w
 | `processed` | the run id (`proc_20261002_r2`) | `manifest.json` of the run; the object's own `sha256` metadata holds the same value | `gcloud storage ls -L gs://claimledger/processed/<run_id>/manifest.json` (look for `"sha256"`) |
 | `annotations_seed` | the export id (`seed_v0`) | `seed_candidates.jsonl`; also in the object's `sha256` metadata | `gcloud storage ls -L gs://claimledger/annotations/seed_v0/seed_candidates.jsonl` |
 | `sample` | set when built (M2-01.4) | the tree of every file under `data/sample/` | `python scripts/data_version_line.py --tree data/sample` |
-| `extractions` | the extract run id (`ext_<date>_<tag>`) | none while runs are local only; each run's `metrics.json` records the hashes of its inputs | local input hashes; the stage README and a shared prefix wait for M2-05/D17 |
+| `extractions` | the extract run id (`ext_doc_v1`; earlier local runs `ext_<date>_<tag>`) | sha256 of the published records file(s); per-record `extractor` holds the model, prompt, examples, schema and input sha256 | each shard's `manifest.json`; `gs://claimledger/extractions/<run_id>/` (2026-10-15, shard 1 of 5) |
 | `verdicts`, `model` | planned | artifact/manifest hashes with provenance defined below; artifacts wait for M2-06 and MS3 | |
 
 A manifest is the version of a processed run because it already holds everything else:
