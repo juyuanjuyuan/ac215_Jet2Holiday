@@ -548,7 +548,8 @@ def cmd_preflight(cfg: dict, allow_user_claude_md: bool = False, call: bool = Tr
     return 0
 
 
-def cmd_run(cfg: dict, cfg_sha: str, k: int, limit: int | None, pilot: bool, ctx: Ctx | None = None, handle: str | None = None) -> int:
+def cmd_run(cfg: dict, cfg_sha: str, k: int, limit: int | None, pilot: bool, ctx: Ctx | None = None, handle: str | None = None,
+            start: int = 1) -> int:
     if not pilot:
         assignees = cfg["shards"].get("assignees") or {}
         who = assignees.get(k) or assignees.get(str(k))
@@ -561,8 +562,10 @@ def cmd_run(cfg: dict, cfg_sha: str, k: int, limit: int | None, pilot: bool, ctx
     out = out_dir(cfg, k, pilot)
     out.mkdir(parents=True, exist_ok=True)
     ctx = ctx or make_ctx(cfg, cfg_sha, out)
+    if start < 1:
+        sys.exit("--start is 1-based")
     todo = []
-    for a in shard_list(cfg, k):
+    for a in shard_list(cfg, k)[start - 1:]:  # --start N: skip the first N-1 filings (someone else runs them)
         p = out / f"{a}.json"
         if p.exists():
             prev = json.loads(p.read_text())
@@ -676,6 +679,7 @@ def main(argv: list[str] | None = None) -> int:
             s.add_argument("--pilot", action="store_true")
         if name == "run":
             s.add_argument("--limit", type=int)
+            s.add_argument("--start", type=int, default=1, help="1-based position in the shard list to start from (split a shard between two machines)")
             s.add_argument("--handle", help="your handle; must equal shards.assignees[K] in the config (not needed with --pilot)")
     a = ap.parse_args(argv)
     cfg, cfg_sha = load_config(Path(a.config))
@@ -686,7 +690,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "preflight":
         return cmd_preflight(cfg, a.allow_user_claude_md, not a.no_call)
     if a.cmd == "run":
-        return cmd_run(cfg, cfg_sha, a.shard, a.limit, a.pilot, handle=a.handle)
+        return cmd_run(cfg, cfg_sha, a.shard, a.limit, a.pilot, handle=a.handle, start=a.start)
     if a.cmd == "status":
         return cmd_status(cfg, a.shard, a.pilot)
     if a.cmd == "pack":
