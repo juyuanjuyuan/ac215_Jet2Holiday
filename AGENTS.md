@@ -124,8 +124,9 @@ the skipped count and why (on a machine without a local processed run, the data-
 - Split by **claim issue date**: development before 2025-01-01, held-out test from 2025-01-01. Purge any development claim
   whose outcome was reported on or after the first test issue date. The held-out set is not used for model or hyperparameter
   selection; report every variant you tried, not only the best.
-- Required baselines: base rate per metric family; FinBERT-FLS plus rules; zero-shot LLM with the same schema; for the text-aware
-  predictor, the structured-feature predictor.
+- Required baselines, for the outcome predictor only: the base rate per metric family; the zero-shot pretrained-LLM outcome
+  prediction (M2-09); for the text-aware predictor, the structured-feature predictor. The extractor is not a learned task and has no
+  model baseline; its quality is the human verification of its output (ADR-0010, ADR-0011).
 - Every run logs config, seed, data version (processed run id), code commit and metrics. Each layer is evaluated separately.
 - Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds.
 - Pretrained LLMs may have seen outcomes: evaluate them only on claims resolved after their release.
