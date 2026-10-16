@@ -24,12 +24,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-import pandas as pd
 import pyarrow.parquet as pq
-
-from src.process import xbrl
-
-from . import rule
 
 REPO = Path(__file__).resolve().parents[2]
 NOTE = "skeleton (M2-01): no verdict is computed; the resolver is M2-06"
@@ -54,9 +49,12 @@ def git_commit() -> str | None:
     return r.stdout.strip() or None if r.returncode == 0 else None
 
 
-def load_fin(processed_dir: Path) -> pd.DataFrame:
+def load_fin(processed_dir: Path):
     """fin_periods without the columns that use information published after a period's first report: the resolver
     cannot read *_latest / restated_flag even by mistake (as_of drops them too)."""
+    import pandas as pd
+
+    from src.process import xbrl
     fin = pd.read_parquet(processed_dir / "fin_periods.parquet")
     return fin.drop(columns=[c for c in xbrl.FUTURE_COLS if c in fin.columns])
 
@@ -73,7 +71,10 @@ def load_records(paths: list[Path]) -> list[dict]:
     return recs
 
 
-def resolve_all(recs: list[dict], fin: pd.DataFrame, dim: pd.DataFrame) -> pd.DataFrame:
+def resolve_all(recs: list[dict], fin, dim):
+    import pandas as pd
+
+    from . import rule
     fye = {r.cik: int(r.fye_month) for r in dim.itertuples() if not pd.isna(r.fye_month)}
     last_known = fin.groupby("cik").revenue_first_filed_date.max().to_dict()
     stopped = frozenset(dim.cik[dim.stopped_sec_reporting.fillna(False).astype(bool)]) if "stopped_sec_reporting" in dim.columns else frozenset()
@@ -83,8 +84,9 @@ def resolve_all(recs: list[dict], fin: pd.DataFrame, dim: pd.DataFrame) -> pd.Da
     return df
 
 
-def check(df: pd.DataFrame) -> None:
+def check(df) -> None:
     """Run-time gates: verdict set, point in time for every scored row."""
+    from . import rule
     assert set(df.verdict) <= set(rule.VERDICTS), set(df.verdict)
     assert set(df.reason.dropna()) <= set(rule.REASONS), set(df.reason.dropna()) - set(rule.REASONS)
     scored = df[df.verdict.isin(["fulfilled", "not_fulfilled"])]
@@ -94,7 +96,8 @@ def check(df: pd.DataFrame) -> None:
     assert not df.withdrawal_checked.any()
 
 
-def summary(df: pd.DataFrame, inputs: dict) -> dict:
+def summary(df, inputs: dict) -> dict:
+    from . import rule
     scored = df[df.verdict.isin(["fulfilled", "not_fulfilled"])]
     key = ["cik", "target_label", "quantity", "op", "guided_low", "guided_high"]
     return {
@@ -135,6 +138,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.processed_dir is None:
         ap.error("--propositions needs --processed-dir")
+    # resolve mode only: the skeleton mode above must keep working in the M2-01 image, which has no src/process (M2-06.5)
+    import pandas as pd
+
+    from . import rule
     paths = sorted({Path(p) for pat in args.propositions for p in (glob.glob(pat) or [pat])})
     missing = [p for p in paths if not p.is_file()]
     if missing:

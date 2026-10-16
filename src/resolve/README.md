@@ -1,9 +1,65 @@
-# resolve (skeleton)
+# resolve: revenue guidance -> verdicts from first-reported XBRL (resolver v0, M2-06)
 
-**Status: skeleton from M2-01.** The stage exists so that `docker-compose.yml` can run it; it does **not** resolve claims. The resolver is M2-06
-(`docs/plans/milestone2/06-resolver-v0-revenue.md`, owner not assigned). `run.py` reads the sample processed layer, counts rows and writes `stage_status.json` with `"implemented": false`.
+Owner: paranxia919. Plan: `docs/plans/milestone2/06-resolver-v0-revenue.md`. Rule decision: ADR-0012 (proposed). Rule version `resolve_v0` (`rule.py`).
 
-- Run: `uv run --project src/resolve python -m src.resolve.run --sample-dir data/sample/processed --out-dir out/resolve`
-- Test: `uv run --project src/resolve pytest tests/resolve -q`
-- Container: `src/resolve/Dockerfile` (built and run in the sample stack on 2026-10-10; see `docs/pipeline.md` for the build state).
-- Data versions: `docs/pipeline.md`. Contract of the real stage: the proposition schema (M2-05) in, `resolved_v0.parquet` out (M2-06.2).
+## Inputs and output (contract)
+| | What | Where |
+|---|---|---|
+| in | proposition records, schema v0 (ADR-0004), one JSON per line | `gs://claimledger/extractions/<run_id>/shard_K/shard_K.records.jsonl` (run `ext_doc_v1`) |
+| in | `fin_periods.parquet`, `dim_company.parquet`, `manifest.json` of a processed run | `gs://claimledger/processed/proc_20261002_r2/` |
+| out | `resolved_v0.parquet`: one row per input record, sorted by `proposition_id` | local `--out-dir` (not published to the bucket yet) |
+| out | `resolved_v0.summary.json`: verdict and reason counts, input sha256, rule version, code commit, output sha256 | same folder |
+
+Columns of `resolved_v0.parquet`: `processed_run`, `rule_version`, `proposition_id`, `cik`, `accession`, `doc_type`, `t0_date`, `target_label`, `comparison_type`, `unit`, `op`,
+`magnitude_source`, `conditionality`, `verdict`, `reason` (null iff scored), `quantity` (`level` | `yoy_pct` | `yoy_usd` | `qoq_pct`), `guided_low`, `guided_high` (signed, on the scale of
+`realized`), `realized`, `target_revenue`, `base_revenue`, `within_range`, `above_high`, `period_type`, `period_start`, `period_end`, `derived` (Q4 = FY - 9M), `fact_accession`,
+`base_fact_accession`, `resolved_at` (the date the realized number first became public), `withdrawal_checked` (always false in v0).
+Units: `level` and `yoy_usd` in dollars, growth in percent (10% -> 10).
+
+Cross-stage import: `rule.py` reads facts only through `src.process.xbrl.as_of` and uses `src.process.fiscal` (noted in `src/process/README.md`).
+
+## Rule v0 (ADR-0012)
+1. **Scored** only if revenue, GAAP, resolvability tier 3, no `unscorable_reason`, forward-looking. Otherwise `indeterminate` with the reason.
+2. **Target period**: `FY2021` -> the FY row, `FY2021Q3` -> the Q row with those fiscal labels (Q4 is the derived FY - 9M YTD row). Half years are not mapped.
+3. **Realized**: level + usd -> revenue; yoy + pct -> `revenue_yoy` x 100; qoq / sequential + pct -> `revenue_qoq` x 100; yoy + usd -> revenue minus the prior year's. All first-reported.
+4. **Signs**: a decline written as positive numbers ("down 2% to 3%") is compared as -3 .. -2, and `>=` / `<=` swap; levels are taken as written.
+5. **Predicate**: `between` and `=` -> `fulfilled` iff realized >= low; `>=` -> realized >= value; `<=` -> realized <= value. Equality counts as met. `within_range`, `above_high` are diagnostics.
+6. **Point in time**: `resolved_at` = known date of the realized quantity; the row is re-read through `xbrl.as_of(fin, cik, resolved_at)`. A verdict needs `period_end > t0_date` and `resolved_at > t0_date`.
+7. **`withdrawn`** is never assigned in v0.
+
+Reasons for `indeterminate`, in the order they are checked:
+
+| Reason | Meaning |
+|---|---|
+| `not_forward_looking`, `out_of_scope_metric`, `non_gaap_basis`, `basis_unclear`, `tier_below_3`, `unscorable_by_extractor` | not in v0 scope (from the extractor's fields) |
+| `no_target_period`, `half_year_not_mapped_v0` | no usable fiscal label |
+| `comparison_not_supported_v0`, `unit_not_supported_v0`, `no_magnitude`, `base_period_not_prior_year` | the claim's comparison / unit / numbers have no v0 rule |
+| `company_unknown` | CIK not in `dim_company` |
+| `company_stopped_reporting` | no fact, and the company stopped SEC reporting before the period's results (acquired, private): never resolvable |
+| `not_yet_reported` | no fact, and the period ends after the company's last filing in the processed run: an **open** claim |
+| `fact_missing` | no fact although the company reported later |
+| `target_period_ambiguous` | the fiscal label matches more than one period or an ambiguous one |
+| `revenue_concept_suspect` | D7: the literal revenue rule chose a partial concept for that period |
+| `target_period_ended_before_t0` | the period had ended at t0: a preliminary result, not a forecast |
+| `base_fact_missing` | yoy / qoq not computable (comparison period missing) |
+| `outcome_known_at_t0` | the realized number was public on or before t0 |
+
+Run-time gates (the run stops if one fails): verdicts and reasons in the fixed sets; a reason iff `indeterminate`; every scored row has `resolved_at > t0_date` and `period_end > t0_date`;
+no `proposition_id` repeats.
+
+## Commands (from the repository root)
+```bash
+uv run --project src/resolve pytest tests/resolve -q -rs     # offline, inline fixtures
+# inputs: copies of the bucket objects above in ingest_outputs/resolve_cache/ (gitignored)
+uv run --project src/resolve python -m src.resolve.run \
+    --propositions 'ingest_outputs/resolve_cache/ext_doc_v1/shard_*.records.jsonl' \
+    --processed-dir ingest_outputs/resolve_cache/proc_20261002_r2 --out-dir ingest_outputs/resolve/ext_doc_v1
+```
+Without `--propositions` the command keeps the M2-01 skeleton mode that compose runs on the sample layer (`stage_status.json`, `"implemented": false`); the sample stack has no
+proposition records yet (M2-06.5).
+
+## State (2026-10-16)
+- Rule, CLI and tests done (M2-06.1-.3); first run on all 43,236 `ext_doc_v1` records: report `docs/evidence/ms2/resolver_v0_report.md`. Rerun byte-identical.
+- Not done: the container change (M2-06.5; the Dockerfile still copies only `src/resolve`, but the resolver now imports `src/process`); publishing `resolved_v0.parquet` to the bucket;
+  any comparison with human-verified propositions (ADR-0010, none verified yet).
+- Container: `Dockerfile` built and run as the skeleton on 2026-10-10 (`docs/pipeline.md`); **not rebuilt** with the resolver.

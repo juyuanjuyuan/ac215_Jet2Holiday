@@ -77,3 +77,20 @@ def test_duplicate_proposition_ids_stop_the_run(tmp_path):
     src, proc = _inputs(tmp_path, [rec(low=1, high=2), rec(low=1, high=2)])
     with pytest.raises(SystemExit, match="more than once"):
         run.main(["--propositions", str(src), "--processed-dir", str(proc), "--out-dir", str(tmp_path / "o")])
+
+
+def test_skeleton_mode_does_not_import_src_process(tmp_path):
+    """The M2-01 image copies only src/resolve (M2-06.5 not done): the compose skeleton mode must not need src/process."""
+    import subprocess
+    code = (
+        "import sys\n"
+        "class Block:\n"
+        "    def find_spec(self, name, path=None, target=None):\n"
+        "        if name == 'src.process' or name.startswith('src.process.'): raise ImportError('blocked ' + name)\n"
+        "sys.meta_path.insert(0, Block())\n"
+        "from src.resolve import run\n"
+        f"sys.exit(run.main(['--sample-dir', {str(_sample(tmp_path))!r}, '--out-dir', {str(tmp_path / 'out')!r}]))\n"
+    )
+    r = subprocess.run([sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert json.loads((tmp_path / "out" / "stage_status.json").read_text())["implemented"] is False
