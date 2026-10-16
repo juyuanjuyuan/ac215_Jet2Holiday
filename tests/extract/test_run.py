@@ -240,3 +240,15 @@ def test_per_shard_lists_match_the_partition():
     for k, accs in s["shards"].items():
         rows = (R.ROOT / f"data/extraction/shards_v1/shard_{k}.csv").read_text().splitlines()[1:]
         assert sorted(r.split(",")[0] for r in rows) == sorted(accs)
+
+
+def test_start_skips_the_first_filings(setup):
+    cfg, make, tmp = setup
+    accs = ["0000000001-19-000001", "0000000001-19-000002", "0000000001-19-000003"]
+    (tmp / "shards.json").write_text(json.dumps({"shards": {"1": accs}}))
+    meta = {a: {**META["0000000001-19-000001"], "accession": a} for a in accs}
+    fake = Fake([{"propositions": []}] * 5)
+    ctx = R.make_ctx(cfg, "c" * 64, tmp, runner=fake, meta=meta, doc_loader=lambda a: {"text": TEXT, "sentences": SPANS}, system="SYSTEM",
+                     verifier=Fake([{"reviews": [], "missed": []}] * 5))
+    assert R.cmd_run(cfg, "c" * 64, 1, None, pilot=True, ctx=ctx, start=3) == 0
+    assert sorted(p.stem for p in (tmp / "out" / "ext_doc_v1-pilot" / "shard_1").glob("0*.json")) == [accs[2]]
