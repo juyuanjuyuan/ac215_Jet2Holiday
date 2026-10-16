@@ -8,6 +8,8 @@ Project goal for MS3 (ADR-0005): LLM few-shot batch extraction; resolver with nu
 
 M3-05 specifies numerical targets, units, periods and prediction/actual roles in the API contract and tests. Open-claim inputs contain contemporaneous information; later XBRL actuals remain on resolved claim detail.
 
+2026-10-15: owner approved the 22-indicator original-provider table ([ADR-0009](../../decisions/ADR-0009-first-tier-macro-acquisition.md), D21). Acquisition evidence is linked from M5-09.2; other 5 first-tier indicators deferred. The revised-value feature policy is **TBD** (D23), before M3-04 feature construction. Align by publication date, not reference month; historical vintages remain incomplete and no macro feature builder/training has run.
+
 ## Course requirements and where each is covered
 
 | Id | Course requirement (page text, shortened) | Covered by | Evidence at submission |
