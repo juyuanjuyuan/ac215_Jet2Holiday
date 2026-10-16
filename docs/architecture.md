@@ -1,17 +1,19 @@
 # Architecture map
 
 A map of the pipeline and where each piece lives. It indexes contracts; it does not replace them. The detailed design is in
-`docs/requirements/`, updated in scope by accepted [ADR-0005](decisions/ADR-0005-single-outcome-task.md). Outcome prediction is the only learned task; extraction is pretrained LLM few-shot inference. Goals added 2026-10-15 ([ADR-0008](decisions/ADR-0008-explanation-and-recommendation-goals.md), proposed):
+`docs/requirements/`, updated in scope by accepted [ADR-0005](decisions/ADR-0005-single-outcome-task.md). Outcome prediction is the only learned task; extraction is pretrained LLM few-shot inference at document level, with LLM-drafted, human-reviewed examples and a second LLM call that verifies each chunk ([ADR-0006](decisions/ADR-0006-document-context-extraction-rules.md)); humans verify a sample of the run output ([ADR-0010](decisions/ADR-0010-human-verification-of-llm-extraction.md), proposed). Goals added 2026-10-15 ([ADR-0008](decisions/ADR-0008-explanation-and-recommendation-goals.md), proposed):
 - **Standard goal:** a pretrained LLM with point-in-time retrieval explains each served probability. It has no learned weights (M4-10).
 - **Ultimate goal (stretch):** a fine-tuned recommendation LLM, outside ADR-0005's scope (M5-09, gated by D20-D22).
 
 Stage directories marked *proposed* do not exist yet; create them with the same shape as `src/process/`.
 
+Macro acquisition (2026-10-15): 22 selected first-tier indicators fetched from original agencies and published as `macro_20261015_r1` ([ADR-0009](decisions/ADR-0009-first-tier-macro-acquisition.md), [coverage/evidence](macro-data.md)). Exact responses and manifest are under `raw/macro/`; code-generated Treasury 5Y breakeven is under `processed/macro_20261015_r1/macro/`. Historical vintages are incomplete. Release-date alignment remains required; revised-vintage feature policy is **TBD** (D23), with no current model input/schema changes.
+
 ```mermaid
 flowchart LR
   A["EDGAR filings<br/>src/ingest"] --> B["raw/ (GCS, write-once)"]
   B --> C["processed/ text, sentences, XBRL periods<br/>src/process"]
-  C --> E["LLM few-shot extraction<br/>structured claims; no weight training"]
+  C --> E["LLM few-shot extraction, document level<br/>+ LLM verifier call; humans verify a sample<br/>src/extract (ext_doc_v1 running)"]
   C --> F
   E --> F["Resolver vs XBRL facts<br/>src/resolve (proposed)"]
   F --> G["Label store: resolved claims"]
@@ -29,7 +31,7 @@ flowchart LR
   H -.-> R["Stretch: fine-tuned recommendation LLM<br/>probability + stock data up to t0 + macro at t0<br/>src/recommend (proposed, M5-09; not shown as advice)"]
 ```
 
-Resolved claims contain later first-reported XBRL realized values and derived verdicts. Actual numerical values (or a declared realized-minus-threshold transformation) supply outcome training labels; prior resolved claims also support point-in-time history and track records. Human extraction examples support prompts/audits, and LLM outcome responses are predictions, never labels.
+Resolved claims contain later first-reported XBRL realized values and derived verdicts. Actual numerical values (or a declared realized-minus-threshold transformation) supply outcome training labels; prior resolved claims also support point-in-time history and track records. LLM-drafted, human-reviewed examples go into the extraction prompt, and human verification of the run output measures it (ADR-0006, ADR-0010); LLM outcome responses are predictions, never labels.
 
 ## Three layers, three sources of truth
 
@@ -45,7 +47,7 @@ Resolved claims contain later first-reported XBRL realized values and derived ve
 |---|---|---|---|
 | `raw/` objects and metadata | `src/ingest` | `src/process` | `src/ingest/README.md` |
 | `processed/<run_id>/` tables (`filings`, `sentences`, `fin_periods`, `filing_context`, `dim_company`), manifest | `src/process` | extract, resolve, predict | `src/process/README.md` |
-| `annotations/` exports | annotation task | extraction few-shot examples and independent quality audit | not yet written (annotator owns it) |
+| `annotations/` exports | annotation task | reviewed extraction examples (`examples_v1`) and human verification of the run output (ADR-0010) | `docs/annotation/label_set.md`, `docs/annotation/examples.md` |
 | Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | schema v0 in `src/extract/schema/proposition.schema.json`, validator `src/extract/schema.py`, ADR-0004 (proposed; resolver/predictor review pending, M2-05.2) |
 | Verdicts (`fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`) and the label store | resolve | predict, track records, API | not yet written (resolve owner) |
 | Prediction output (conformal interval, implied probability, "insufficient support") | predict | API | not yet written (predict owner) |
@@ -61,11 +63,11 @@ Dates and tasks: the roadmap `docs/plans/README.md` and `docs/plans/milestoneN/`
 |---|---|---|---|---|
 | ingest, process | containers, data versions, sample slice | processed r3 if D6/D7 change it | - | incremental ingest, new run, append-only test |
 | annotate | prompt examples + independent quality audit | preprocessing quality checks | final audit only after freeze | - |
-| extract | few-shot inference, B0/B1 checks, schema v0 | versioned batch inference + audit | freeze prompt/model/schema configuration | cached inference of new accessions only |
+| extract | document-level few-shot inference with a verifier call (`ext_doc_v1`), human verification sample, schema v0 (ADR-0006, ADR-0010, ADR-0011) | versioned batch inference + verification report | freeze prompt/model/schema configuration | cached inference of new accessions only |
 | resolve | revenue resolver v0 | tiers, lineage, label store, split and purge | - | rescoring |
 | predict | ordinary LLM outcome baseline, no weight fitting by default | trained numerical outcome predictor, conformal | outcome experiments, ablations and held-out evaluation | outcome retrain/gate, prospective evaluation |
 | explain (standard goal) | - | optional early start: point-in-time retrieval index | cached LLM + RAG explanations, validators, development audit, served in API v2 (M4-10) | explanations for rescored claims; shown at the booth |
-| recommend (ultimate goal, stretch) | - | - | D20 framing (11-17); D21 macro data, D22 fine-tuning (11-24) | protocol and development baselines (M5-09); fine-tuning and evaluation may continue after the course |
+| recommend (ultimate goal, stretch) | - | - | D20 framing (11-17); D21 acquisition approved; D22 fine-tuning (11-24), D23 feature policy TBD | protocol and development baselines (M5-09); fine-tuning and evaluation may continue after the course |
 | selection, eval | - | - | held-out evaluation, selection correction, trading test (stretch) | final evaluation on the prospective set |
 | api | skeleton | v1 on Cloud Run, logging | v2 contract, tests | on GKE, deploy on merge |
 | frontend | static page, wireframes | - | React, five screens | phone-ready key screens, booth |

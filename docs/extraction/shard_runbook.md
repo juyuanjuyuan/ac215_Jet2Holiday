@@ -114,6 +114,8 @@ It refuses if anything is pending or failed, or if the outputs disagree on confi
 ## 6. Upload (only after `upload.approved_by` is set)
 ```bash
 git pull
+gcloud auth list                                   # the ACTIVE account must have bucket access (e.g. your Harvard Google account)
+gcloud config set account <that account>           # if needed
 uv run --project src/extract python -m src.extract.run upload --shard K
 ```
 Create-only copy (`gcloud storage cp --no-clobber`) to `gs://claimledger/extractions/ext_doc_v1/shard_K/`: the records file, the manifest and the per-filing outputs. If your account cannot write to the bucket, stop and ask the bucket owner; do not work around it.

@@ -17,15 +17,19 @@ Definitions of every version and how to check it: `docs/data-versioning.md`. The
 | `ingest-edgar` | `src/ingest/Dockerfile`, built; `--dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_edgar:edgar-v0.3@d71655d836ba` |
 | `ingest-market` | `src/ingest/Dockerfile`, built; `kenfrench --dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_kenfrench:market-v0.1/2026-10-09@fdad6b1c2758`, `raw_crsp:market-v0.2/2026-10-14@e1b171a1ce06` (fetched 2026-10-14 from the host with `ingest_market.py crsp-fetch`, not from the container) |
 | `process` | `src/process/Dockerfile`, built; `--stage all` run once in `make run-full` under `proc_compose_dev` (2026-10-10) | full | `raw_edgar:edgar-v0.3@d71655d836ba`, `pilot:pilot-2026-09-28@39f64c07e236`, `universe:data/universe@1244bee56152`, `audit_inputs:ingest_outputs/audit@92ffe44eb130` | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` |
-| `extract` | planned on main (M2-05); a local image was built on one Mac on 2026-10-09 | full | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` | `extractions:ext_20261009_r2` (local only) |
-| `extract` | same | sample | `sample:sample-5co-r2@fa88066a500d` | `extractions` |
-| `resolve` | `src/resolve/Dockerfile`, skeleton, built and run in the sample stack (resolver: M2-06) | full / sample | `processed:proc_20261002_r2@4e2ba10f6d35` or `sample:sample-5co-r2@fa88066a500d`; `extractions` | `verdicts` (planned) |
+| `extract` | planned on main (M2-05); a local image was built on one Mac on 2026-10-09 | full | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` | `extractions:ext_doc_v1@f2126f22e8e7` (shard 1 of 5 published 2026-10-15; written by `src/extract/run.py` on teammates' hosts through Claude Code, not by this container) |
+| `extract` | same | sample | `sample:sample-5co-r2@fa88066a500d` | `extractions:ext_doc_v1@f2126f22e8e7` |
+| `resolve` | `src/resolve/Dockerfile`, skeleton, built and run in the sample stack (resolver: M2-06) | full / sample | `processed:proc_20261002_r2@4e2ba10f6d35` or `sample:sample-5co-r2@fa88066a500d`; `extractions:ext_doc_v1@f2126f22e8e7` | `verdicts` (planned) |
 | `api` | `src/api/Dockerfile`, skeleton, built and run in the sample stack (endpoints: M2-07) | full / sample | `verdicts` | none |
 | `frontend` | `src/frontend/Dockerfile`, skeleton, built and run in the sample stack (pages: M2-07) | full / sample | none (calls the api) | none |
 
 Regenerate the rows with `uv run --with pyyaml python scripts/data_version_line.py --all --profile full`, and `--profile sample`. The table must agree with that output.
 At start-up each container prints the same information as one `DATA_VERSION ...` log line (`docs/data-versioning.md`, section 6). The wiring is written (M2-01.3/.5: `deploy/entrypoint.sh`, the nginx
 `05-data-version.sh`, `make versions`) and was **run on 2026-10-10**: `resolve`, `api` and `frontend` print their line in the sample stack; `ingest-edgar`, `ingest-market` and `process` print theirs in `make run-full` (`docs/evidence/ms2/run_full.log`) and when started with a `--help` override (`PROFILE=full make versions` first). Compose passes `DATA_VERSION_VAR` (the name of the variable that holds the container's line) and the lines come from `.data_versions.env`.
+
+## Local macro acquisition (2026-10-15)
+
+`src/ingest/ingest_macro.py` ran locally, outside compose: official agencies -> `raw_macro:macro-v0.1/macro_20261015_r1@b0ce59c66e1d` plus code-generated `macro_derived:macro_20261015_r1@c4bfba720489`. No existing container reads macro data yet; the macro Docker path was not built/run. The raw and derived artifacts, validation and publication commands are in [the ingest README](../src/ingest/README.md), with [coverage/gaps](macro-data.md). Revised-value feature policy remains TBD (D23); this acquisition is not model training.
 
 ## Planned outcome stages
 

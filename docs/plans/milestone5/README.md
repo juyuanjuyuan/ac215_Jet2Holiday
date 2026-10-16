@@ -5,7 +5,9 @@ Index of the MS5 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 
 Course goal: production-ready deployment on Kubernetes and public communication of results through a live showcase. Late submissions are not accepted. Submit through the course portal: the GitHub repository link (`main`), the video file, the blog post link and the self / peer review forms.
 Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims that resolved during the semester; GKE with CI/CD that deploys on merge (>= 70% coverage); scheduled retraining that ships a new model only if it beats the current one; video, blog, showcase. Explanations of served probabilities (the standard goal, M4-10) are regenerated for rescored claims and shown in the demo.
-Ultimate goal (stretch, added 2026-10-15, [ADR-0008](../../decisions/ADR-0008-explanation-and-recommendation-goals.md) proposed): M5-09 is an LLM fine-tuned to turn the predicted probability, the company's stock data up to `t0` and macro data published by `t0` into an investment recommendation, with labels from returns after the target period. It is not required by 2026-12-11 and may continue after the course. Nothing in it runs before D20-D22, and it is not shown as advice (AGENTS.md section 5).
+Ultimate goal (stretch, added 2026-10-15, [ADR-0008](../../decisions/ADR-0008-explanation-and-recommendation-goals.md) proposed): M5-09 is an LLM fine-tuned to turn the predicted probability, the company's stock data up to `t0` and macro data published by `t0` into an investment recommendation, with labels from returns after the target period. It is not required by 2026-12-11 and may continue after the course. Model work remains gated by D20/D22/D23, and it is not shown as advice (AGENTS.md section 5). Raw macro acquisition has separate D21 approval.
+
+Macro acquisition follows the owner-selected 22-indicator original-provider table ([ADR-0009](../../decisions/ADR-0009-first-tier-macro-acquisition.md), D21; M5-09.2 has completion links). Other 5 first-tier indicators deferred. Revised-value feature construction remains **TBD** (D23); historical vintages are incomplete. M5-09 training remains gated. Publication dates govern alignment, including revisions and daily series.
 
 M5-01/02 deploy and test numerical outcome serving with versioned claims and cached LLM inference; M5-03 alone retrains the outcome model. M5-06 demonstrates a forecast against a separate later XBRL actual and uses frozen caches/artifacts for the offline fallback (ADR-0005).
 
@@ -49,7 +51,7 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 
 | Date | What must be true |
 |---|---|
-| Tue 11-17 | Audit the MS5 plans together with D12/D13. **D10 GKE approval and D11 decided** (cluster creation has lead time). D14 (backfill of missed 8-Ks) decided by Tue 11-10 if possible. D20 (framing of the M5-09 stretch) decided; D21 (macro data) and D22 (fine-tuning) by Tue 11-24. |
+| Tue 11-17 | Audit the MS5 plans together with D12/D13. **D10 GKE approval and D11 decided** (cluster creation has lead time). D14 (backfill of missed 8-Ks) decided by Tue 11-10 if possible. D20 (framing of the M5-09 stretch) decided; D21 original-source acquisition approved for 22 indicators; D22 (fine-tuning) by Tue 11-24, D23 before macro feature construction. |
 | Mon 11-16 - Fri 11-20 | **First incremental ingest** after most Q3 10-Qs are filed (M5-04.2); new `processed/` run; fixed-version LLM few-shot extraction on new filings, with separate inference cap and cached outputs. GKE cluster and manifests started (M5-01.1-.2) if MS4 is on track. |
 | Wed 12-02 | MS4 retrospective. Test the public HTTPS URL and certificate on GKE (M5-01.4): this is where unknowns hide. |
 | Thu 12-03 | CI/CD deploy-on-merge proven by a merge (M5-02.6). |
@@ -90,4 +92,4 @@ Rule that never bends: the held-out data is not used to choose or tune anything;
 | Item | State |
 |---|---|
 | All nine plans | `proposed`, not yet audited (M5-09 added 2026-10-15) |
-| Decisions needed early | D10 (GKE) and D11 by 11-17; D14 by 11-10; D13 by 11-17; D20 by 11-17, D21 and D22 by 11-24 (M5-09 only) |
+| Decisions needed early | D10 (GKE) and D11 by 11-17; D14 by 11-10; D13 by 11-17; D20 by 11-17, D21 approved for 22-indicator acquisition; D22 by 11-24; D23 before macro feature construction |

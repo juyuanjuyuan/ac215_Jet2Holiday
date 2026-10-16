@@ -1,10 +1,11 @@
-# src/extract/: sentences -> proposition records
+# src/extract/: filing text -> proposition records
 
-Turns candidate sentences from `processed/<run_id>/` into proposition records in a fixed schema. ADR-0005: a versioned few-shot LLM does the extraction (plan M2-05). Human-checked references from M2-04 give the prompt examples and an independent audit.
+Turns a filing's text from `processed/<run_id>/` (a whole 8-K release; a 10-K/10-Q MD&A in chunks) into proposition records in a fixed schema, grounded to sentence ids by exact quotes. ADR-0005 and ADR-0006: a versioned few-shot LLM does the extraction with LLM-drafted, human-reviewed examples, and a second LLM call verifies every chunk (plan M2-05). ADR-0010 (proposed): people verify a sample of the run output; no independent audit sheets are labelled.
 
-State on `main` (2026-10-10):
-- **Present:** the schema contract and its validator (M2-05.2).
-- **Not present:** the extractor, the rule baselines B0/B1 (M2-05.3; code exists on the unmerged branch `longtimenos/extract-m2-05-baseline-models`) and a container.
+State on `main` (2026-10-15):
+- **Present:** the schema contract and its validator (M2-05.2); the annotation tools (M2-04); the examples tooling and `examples_v1` (M2-04.10); the team shard runner `run.py` with the frozen run `ext_doc_v1` (M2-05.4).
+- **Not present:** a container, and the export/import of run records for human verification (ADR-0010 follow-up).
+- **Cut (ADR-0011):** the extraction baselines B0 rules / B1 FinBERT-FLS and the zero-shot prompt variant; only the outcome predictor has baselines. B0/B1 code stays unmerged on `longtimenos/extract-m2-05-baseline-models`.
 
 ## Proposition schema v0 (contract; consumers: resolve M2-06, predict)
 
@@ -22,7 +23,7 @@ uv run --project src/extract pytest tests/extract -q -rs     # offline
 
 ## Annotation tools (M2-04, `annotate/`)
 
-The human-checked references are the few-shot examples and the independent audit set of ADR-0005. Guideline: `docs/annotation/guideline.md`. Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
+Sample, export, import, adjudicate and report tools for the M2-04 sheets. The 30-row pilot (`prompt_example`, the blind set of the anchoring check) is labelled with them; the `development_audit` and `final_audit` sheets are not exported (ADR-0010). Verification of the run output needs the export/import described in ADR-0010. Guideline: `docs/annotation/guideline.md` (section 1 has the verification mode). Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
 
 ```bash
 uv run --project src/extract python -m src.extract.annotate sample      # rebuilds the manifest; refuses to change a frozen one
