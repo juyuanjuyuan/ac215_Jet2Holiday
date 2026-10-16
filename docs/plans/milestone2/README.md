@@ -37,7 +37,7 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 | M2-03 A local container environment, setup documentation and a screenshot of running containers | [`03-environment-and-setup.md`](03-environment-and-setup.md) | infra | juyuan | 2026-10-12 | — | done |
 | M2-04 Extraction examples and an independent quality audit | [`04-extraction-examples-and-audit.md`](04-extraction-examples-and-audit.md) | annotate | longtimenos | 2026-10-14 | — | in-progress |
 | M2-05 LLM few-shot extraction and preprocessing quality | [`05-llm-few-shot-extraction.md`](05-llm-few-shot-extraction.md) | extract | TBD | 2026-10-16 | M2-04 | proposed |
-| M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | TBD | 2026-10-16 | M2-05 | proposed |
+| M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | paranxia919 | 2026-10-16 | M2-05 | proposed |
 | M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | [`07-app-skeleton.md`](07-app-skeleton.md) | api/web | TBD | 2026-10-16 | M2-06, M2-09 | proposed |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | [`08-delivery-and-presentation.md`](08-delivery-and-presentation.md) | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | proposed |
 | M2-09 Outcome prediction baseline with a pretrained LLM | [`09-outcome-llm-baseline.md`](09-outcome-llm-baseline.md) | predict | TBD | 2026-10-16 | M2-05, M2-06 | proposed |

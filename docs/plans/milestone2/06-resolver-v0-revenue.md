@@ -4,14 +4,14 @@ plan_id: M2-06
 milestone: 2
 stage: resolve
 status: proposed
-owner: TBD
+owner: paranxia919
 reviewers: []
 internal_due: 2026-10-16
 depends_on: [M2-05]
 course_reqs: [C2.5]
 proposal_refs: ["team proposal MS2: automatically check revenue claims against XBRL", "detailed proposal: week-one checks (Tier-3 count per company-year; GAAP share of gross-margin guidance) and resolution rule"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-16
 ---
 
 # M2-06 Resolver v0 (revenue)
@@ -91,4 +91,4 @@ updated: 2026-10-09
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-16 | paranxia919 (new owner) | claim | Owner set to paranxia919 (was TBD) in this header, the milestone 2 index, the roadmap and `docs/STATUS.md`. Status, tasks and due date unchanged; the owner's follow / modify / reject audit of the task text comes with the first implementation PR. |
