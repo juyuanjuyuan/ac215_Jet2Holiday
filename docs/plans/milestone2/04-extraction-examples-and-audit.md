@@ -32,7 +32,7 @@ Two human contributions to the extraction step, both references and never outcom
 - `annotations/seed_v0/seed_candidates.jsonl` contains 500 rule-flagged candidates with previous/next sentences and empty labels. Of the frozen manifest `m2_04_v1`, the 30 `prompt_example` rows (the pilot) and the 8 `guideline_example` rows are in use; the `development_audit` and `final_audit` rows are not exported (ADR-0010).
 - Pilot: annotator A imported 30/30, annotator B pending (PR 26). These readings are the blind set of the anchoring check (ADR-0010).
 - `examples_v1`: 13 LLM-drafted, human-reviewed examples frozen on 2026-10-15 (`data/annotation/examples_v1.jsonl`, `docs/annotation/examples.md` section 6); used by `ext_doc_v1`.
-- `ext_doc_v1` (M2-05.4): shard 1 run and uploaded (808 filings, 9,098 records), shard 4 run and uploaded (808 filings, 8,231 records), shards 2-3 running. Nothing of its output has been verified by a person yet.
+- `ext_doc_v1` (M2-05.4): shard 1 run and uploaded (808 filings, 9,098 records), shard 3 run and uploaded (808 filings, 8,755 records), shard 4 run and uploaded (808 filings, 8,231 records), shard 2 running. Nothing of its output has been verified by a person yet.
 - The seed frame is restricted to rule-flagged sentences and misses most outlook-table rows (13.1% flagged); verification samples are therefore drawn from the run output, not from the seed.
 
 ## Tasks
