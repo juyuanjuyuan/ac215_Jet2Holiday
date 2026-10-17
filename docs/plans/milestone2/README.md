@@ -7,7 +7,7 @@ Course goal: move from proposal to implementation: reproducible environments, co
 and a working app skeleton informed by the MS1 mock-up. Submit on branch `milestone2` and paste the full commit hash into Canvas.
 Project goal for MS2 (ADR-0005): pretrained LLM outcome baseline on structured claims, scored against actual XBRL results; LLM few-shot extraction with independent quality checks; one-command cached sample pipeline and app skeleton. The baseline uses inference/evaluation; course adaptation interpretation awaits TF.
 
-M2-07 reads M2-09 cached numerical predictions and M2-06 XBRL actuals for a sample claim detail; missing results are shown with reasons. Its UI/backend fallback does not substitute for completed baseline scoring evidence.
+M2-07 reads M2-09 cached numeric-baseline predictions and M2-06 XBRL actuals for a sample claim detail; missing results are shown with reasons. Its UI/backend fallback does not substitute for completed baseline scoring evidence.
 
 ## Which track are we?
 
@@ -40,7 +40,7 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | paranxia919 | 2026-10-16 | M2-05 | done |
 | M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | [`07-app-skeleton.md`](07-app-skeleton.md) | api/web | TBD | 2026-10-16 | M2-06, M2-09 | proposed |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | [`08-delivery-and-presentation.md`](08-delivery-and-presentation.md) | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | proposed |
-| M2-09 Outcome prediction baseline with a pretrained LLM | [`09-outcome-llm-baseline.md`](09-outcome-llm-baseline.md) | predict | ewu18 | 2026-10-16 | M2-05, M2-06 | in-progress |
+| M2-09 Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test | [`09-outcome-llm-baseline.md`](09-outcome-llm-baseline.md) | predict | ewu18 | 2026-10-16 | M2-05, M2-06 | in-progress |
 
 ## Proposed schedule (12 days; adjust at the audit meeting)
 
@@ -62,7 +62,7 @@ The TF presentation is in the regular weekly TF meeting; the date is not on the 
 | Tier | Tasks |
 |---|---|
 | Course evidence | M2-01/02/03/07/08; C2.5 via baseline scripts/settings/early results in M2-09 subject to TF answer. If required activate M2-09.6 outcome fitting |
-| Project pipeline | M2-04 guideline and reviewed examples (`examples_v1`); M2-05 document-level few-shot extraction with a verifier call and schema v0; M2-06 XBRL labels; M2-09 ordinary LLM outcome prediction/scoring |
+| Project pipeline | M2-04 guideline and reviewed examples (`examples_v1`); M2-05 document-level few-shot extraction with a verifier call and schema v0; M2-06 XBRL labels; M2-09 numeric outcome baselines scored on development (the LLM outcome baseline is frozen and scored in M4-02) |
 | Extensions | extra prompt variants; app polish |
 
 Cut extensions before core data/label preparation. Report actual n and any missing submission evidence.
