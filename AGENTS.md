@@ -130,7 +130,8 @@ the skipped count and why (on a machine without a local processed run, the data-
   grounding, verifier-call counts), say that no person checked it, and never call those numbers accuracy.
 - Every run logs config, seed, data version (processed run id), code commit and metrics. Each layer is evaluated separately.
 - Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds.
-- Pretrained LLMs may have seen outcomes: evaluate them only on claims resolved after their release.
+- Pretrained LLMs may have seen outcomes: evaluate them only on claims resolved after the model's documented pretraining cutoff
+  (its release date when no official cutoff is published), with fixed weights, a passed knowledge probe and the disclosure of ADR-0013.
 
 **Product and wording**
 - Never a single company-level "trust score". Show company x metric family x horizon, next to the peer base rate, with an
