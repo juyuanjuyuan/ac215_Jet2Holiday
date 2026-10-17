@@ -83,7 +83,7 @@ def resolve(r, fin=None):
     ("between", 10, 12, 12.5, "fulfilled", False, True),
     ("=", 5, 5, 5.000000000000004, "fulfilled", True, False),  # float noise of a computed growth rate
     ("=", 5, 5, 4.999999999999996, "fulfilled", True, False),
-    ("=", 5, 5, 4.9, "not_fulfilled", False, False),
+    ("=", 5, 5, 4.9, "not_fulfilled", False, False),  # no tolerance passed: the bare predicate
     (">=", 10, 10, 10, "fulfilled", True, False),
     (">=", 10, 10, 9, "not_fulfilled", False, False),
     ("<=", 3, 3, 3, "fulfilled", True, False),
@@ -92,6 +92,23 @@ def resolve(r, fin=None):
 def test_predicate_table(op, low, high, realized, verdict, within, above):
     p = rule.predicate(op, low, high, realized)
     assert (p["verdict"], p["within_range"], p["above_high"]) == (verdict, within, above)
+
+
+@pytest.mark.parametrize("quantity,value,realized,verdict", [
+    ("level", 5_600, 5_545, "fulfilled"),      # 1 % below "approximately $5,600" is met
+    ("level", 5_600, 5_543, "not_fulfilled"),  # just more than 1 % below
+    ("yoy_pct", 8.5, 8.0, "fulfilled"),        # 0.5 point below "about 8.5%"
+    ("yoy_pct", 8.5, 7.99, "not_fulfilled"),
+    ("yoy_pct", -5.0, -5.5, "fulfilled"),      # "down about 5%": the allowance is in the same direction
+])
+def test_point_guidance_tolerance(quantity, value, realized, verdict):
+    tol = rule.point_tolerance("=", quantity, value)
+    p = rule.predicate("=", value, value, realized, tol)
+    assert p["verdict"] == verdict and p["within_range"] == (verdict == "fulfilled")
+
+
+def test_no_tolerance_for_ranges_and_one_sided_claims():
+    assert rule.point_tolerance("between", "level", 100) == rule.point_tolerance(">=", "yoy_pct", 5) == 0.0
 
 
 def test_signed_bounds_negates_declines_written_as_positive_numbers():

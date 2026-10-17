@@ -14,7 +14,8 @@ Pure functions; `run.py` does the I/O. The rule in short (the full text is in `s
    never returns `*_latest` / `restated_flag`. The claim must be made before the outcome: the target period ends after
    `t0_date`, and `resolved_at > t0_date`.
 5. Predicate on signed bounds (a stated decline becomes a negative growth rate): `between` -> fulfilled iff realized >= low;
-   `=` -> realized >= value; `>=` -> realized >= value; `<=` -> realized <= value. `within_range` / `above_high` are diagnostics.
+   `=` -> realized >= value - tolerance (1 % of the amount for dollars, 0.5 point for growth rates); `>=` -> realized >= value;
+   `<=` -> realized <= value. `within_range` / `above_high` are diagnostics.
 6. `withdrawn` is not detected in v0: no row gets it, and `withdrawal_checked` is False on every row.
 """
 from __future__ import annotations
@@ -30,6 +31,8 @@ from src.process import fiscal, xbrl
 
 RULE_VERSION = "resolve_v0"
 EPS = 1e-9  # comparisons of a computed growth rate with a stated one: absorb float noise only (5.000000000000004 vs 5)
+POINT_TOL_REL = 0.01  # point guidance in dollars ("approximately $5.6 billion"): met within 1 % below the stated amount
+POINT_TOL_PCT = 0.5   # point guidance as a growth rate ("about 8.5%"): met within 0.5 percentage point below
 
 VERDICTS = ("fulfilled", "not_fulfilled", "withdrawn", "indeterminate")
 # reasons for `indeterminate`, in the order they are checked
@@ -152,8 +155,17 @@ def signed_bounds(rec: dict, quantity: str) -> tuple[str, float | None, float | 
     return op, float(v), float(v)
 
 
-def predicate(op: str, low: float, high: float, realized: float) -> dict:
-    """Verdict and diagnostics for realized vs the signed guidance (`low == high == value` for single-number ops)."""
+def point_tolerance(op: str, quantity: str, value: float) -> float:
+    """Rounding allowance of a point claim (`=`); 0 for ranges and one-sided claims."""
+    if op != "=":
+        return 0.0
+    return POINT_TOL_PCT if quantity.endswith("_pct") else POINT_TOL_REL * abs(value)
+
+
+def predicate(op: str, low: float, high: float, realized: float, tol: float = 0.0) -> dict:
+    """Verdict and diagnostics for realized vs the signed guidance (`low == high == value` for single-number ops).
+    `tol` widens a point claim to value +- tol."""
+    low, high = low - tol, high + tol
     if op == "between" or op == "=":
         ok = realized >= low - EPS
     elif op == ">=":
@@ -203,7 +215,7 @@ def resolve_one(rec: dict, fin: pd.DataFrame, fye_month: dict[str, int], last_kn
         "comparison_type": (rec.get("comparison") or {}).get("type"), "unit": mag.get("unit"), "op": mag.get("op"),
         "magnitude_source": mag.get("source"), "conditionality": rec.get("conditionality"),
         "verdict": "indeterminate", "reason": None, "quantity": None, "guided_low": None, "guided_high": None,
-        "realized": None, "target_revenue": None, "base_revenue": None, "within_range": None, "above_high": None,
+        "tolerance": None, "realized": None, "target_revenue": None, "base_revenue": None, "within_range": None, "above_high": None,
         "period_type": None, "period_start": None, "period_end": None, "derived": None,
         "fact_accession": None, "base_fact_accession": None, "resolved_at": None, "withdrawal_checked": False,
     }
@@ -265,5 +277,6 @@ def resolve_one(rec: dict, fin: pd.DataFrame, fye_month: dict[str, int], last_kn
     assert not math.isnan(realized), f"{rec['proposition_id']}: realized is NaN at {at}"
 
     out.update(realized=realized, target_revenue=target_rev, fact_accession=pit.revenue_first_accn, resolved_at=at)
-    out.update(predicate(op, lo, hi, realized))
+    tol = point_tolerance(op, quantity, lo)
+    out.update(tolerance=tol, **predicate(op, lo, hi, realized, tol))
     return out

@@ -1,6 +1,6 @@
 # resolve: revenue guidance -> verdicts from first-reported XBRL (resolver v0, M2-06)
 
-Owner: paranxia919. Plan: `docs/plans/milestone2/06-resolver-v0-revenue.md`. Rule decision: ADR-0012 (proposed). Rule version `resolve_v0` (`rule.py`).
+Owner: paranxia919. Plan: `docs/plans/milestone2/06-resolver-v0-revenue.md`. Rule decision: ADR-0012. Rule version `resolve_v0` (`rule.py`).
 
 ## Inputs and output (contract)
 | | What | Where |
@@ -12,7 +12,7 @@ Owner: paranxia919. Plan: `docs/plans/milestone2/06-resolver-v0-revenue.md`. Rul
 
 Columns of `resolved_v0.parquet`: `processed_run`, `rule_version`, `proposition_id`, `cik`, `accession`, `doc_type`, `t0_date`, `target_label`, `comparison_type`, `unit`, `op`,
 `magnitude_source`, `conditionality`, `verdict`, `reason` (null iff scored), `quantity` (`level` | `yoy_pct` | `yoy_usd` | `qoq_pct`), `guided_low`, `guided_high` (signed, on the scale of
-`realized`), `realized`, `target_revenue`, `base_revenue`, `within_range`, `above_high`, `period_type`, `period_start`, `period_end`, `derived` (Q4 = FY - 9M), `fact_accession`,
+`realized`), `tolerance` (point claims), `realized`, `target_revenue`, `base_revenue`, `within_range`, `above_high`, `period_type`, `period_start`, `period_end`, `derived` (Q4 = FY - 9M), `fact_accession`,
 `base_fact_accession`, `resolved_at` (the date the realized number first became public), `withdrawal_checked` (always false in v0).
 Units: `level` and `yoy_usd` in dollars, growth in percent (10% -> 10).
 
@@ -23,7 +23,8 @@ Cross-stage import: `rule.py` reads facts only through `src.process.xbrl.as_of` 
 2. **Target period**: `FY2021` -> the FY row, `FY2021Q3` -> the Q row with those fiscal labels (Q4 is the derived FY - 9M YTD row). Half years are not mapped.
 3. **Realized**: level + usd -> revenue; yoy + pct -> `revenue_yoy` x 100; qoq / sequential + pct -> `revenue_qoq` x 100; yoy + usd -> revenue minus the prior year's. All first-reported.
 4. **Signs**: a decline written as positive numbers ("down 2% to 3%") is compared as -3 .. -2, and `>=` / `<=` swap; levels are taken as written.
-5. **Predicate**: `between` and `=` -> `fulfilled` iff realized >= low; `>=` -> realized >= value; `<=` -> realized <= value. Equality counts as met. `within_range`, `above_high` are diagnostics.
+5. **Predicate**: `between` -> `fulfilled` iff realized >= low; `=` -> realized >= value - tolerance (1 % of the amount for dollars, 0.5 point for growth rates); `>=` -> realized >= value;
+   `<=` -> realized <= value. Equality counts as met. `within_range`, `above_high` are diagnostics.
 6. **Point in time**: `resolved_at` = known date of the realized quantity; the row is re-read through `xbrl.as_of(fin, cik, resolved_at)`. A verdict needs `period_end > t0_date` and `resolved_at > t0_date`.
 7. **`withdrawn`** is never assigned in v0.
 
@@ -58,8 +59,7 @@ uv run --project src/resolve python -m src.resolve.run \
 Without `--propositions` the command keeps the M2-01 skeleton mode that compose runs on the sample layer (`stage_status.json`, `"implemented": false`); the sample stack has no
 proposition records yet (M2-06.5).
 
-## State (2026-10-16)
-- Rule, CLI and tests done (M2-06.1-.3); first run on all 43,236 `ext_doc_v1` records: report `docs/evidence/ms2/resolver_v0_report.md`. Rerun byte-identical.
-- Not done: the container change (M2-06.5; the Dockerfile still copies only `src/resolve`, but the resolver now imports `src/process`); publishing `resolved_v0.parquet` to the bucket;
-  a measure of extraction errors: no person checked the extraction output (ADR-0010 rejected 2026-10-17), so an extraction error passes into a verdict unmeasured.
-- Container: `Dockerfile` built and run as the skeleton on 2026-10-10 (`docs/pipeline.md`); **not rebuilt** with the resolver.
+## State (2026-10-17)
+- M2-06.1-.4 done: rule, CLI, 54 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
+- No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
+- Container: the 2026-10-10 skeleton image is not rebuilt with the resolver (M2-06.5).
