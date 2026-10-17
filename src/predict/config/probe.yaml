@@ -1,0 +1,88 @@
+# Knowledge probe (M2-09.7; protocol docs/experiments/ms2-outcome-baseline.md section 5.1; ADR-0013 condition 4).
+# Fixed before any model output exists. A change after a model has been run is reported, never silent.
+probe_version: probe_v1
+snapshot: macro_20261015_r1          # ADR-0009, approved raw macro snapshot (read only)
+seed: 20261017
+window: {first_public_month: '2023-07', last_public_month: '2026-06'}
+chance: 0.25                         # four numeric options; "I don't know" counts as not correct
+pass_rule: {alpha: 0.05, max_upper_95: 0.35}
+check_cutoffs: ['2023-12', '2024-06', '2024-12']
+
+# Raw objects the generator reads (gs://claimledger/<path>); parsed with the standard library only.
+raw_objects:
+  bls: raw/macro/bls/labor-prices/macro_20261015_r1/series_2021_2026.json
+  h15: raw/macro/federalreserve/h15/macro_20261015_r1/FRB_h15_xml.zip
+  h10: raw/macro/federalreserve/h10/macro_20261015_r1/FRB_h10_xml.zip
+
+# kind month_end: the last published daily value of the month (OBS_STATUS A); public in that month; never revised.
+# kind yoy_pct: 12-month percent change of a monthly index (latest published history); public in the following month.
+# Options: the true value and three others at multiples of `step`, the true value at a seeded uniform rank (1st-4th).
+series:
+  DFF:
+    source: h15
+    code: RIFSPFF_N.D
+    kind: month_end
+    decimals: 2
+    step: 0.25
+    unit: '%'
+    text: What was the effective federal funds rate (Federal Reserve H.15, daily, percent per year) on {date}?
+  DGS10:
+    source: h15
+    code: RIFLGFCY10_N.B
+    kind: month_end
+    decimals: 2
+    step: 0.20
+    unit: '%'
+    text: What was the 10-year US Treasury constant-maturity yield (Federal Reserve H.15, percent per year) on {date}?
+  DEXJPUS:
+    source: h10
+    code: RXI_N.B.JA
+    kind: month_end
+    decimals: 2
+    step: 4.00
+    unit: ' yen per US dollar'
+    text: What was the yen per US dollar exchange rate (Federal Reserve H.10, noon buying rate in New York) on {date}?
+  DEXUSEU:
+    source: h10
+    code: RXI$US_N.B.EU
+    kind: month_end
+    decimals: 4
+    step: 0.0300
+    unit: ' US dollars per euro'
+    text: What was the US dollar per euro exchange rate (Federal Reserve H.10, noon buying rate in New York) on {date}?
+  CPI_YOY:
+    source: bls
+    code: CUSR0000SA0
+    kind: yoy_pct
+    decimals: 1
+    step: 0.4
+    unit: '%'
+    text: What was the 12-month percent change of the US consumer price index for all urban consumers (CPI-U, all items, BLS) for {month}?
+  CORE_CPI_YOY:
+    source: bls
+    code: CUSR0000SA0L1E
+    kind: yoy_pct
+    decimals: 1
+    step: 0.4
+    unit: '%'
+    text: What was the 12-month percent change of the US consumer price index for all urban consumers less food and energy (core CPI-U, BLS) for {month}?
+
+prompt:
+  system: You are answering a short knowledge test. Answer from your own knowledge; no tools are available.
+  user: |-
+    {question}
+
+    A) {A}
+    B) {B}
+    C) {C}
+    D) {D}
+    E) I don't know
+
+    Reply with a single letter (A, B, C, D or E) and nothing else.
+
+# Models. `cutoff` is the provider's documented pretraining cutoff (month). The request model id and endpoint depend on the
+# serving stack (D5) and are passed on the command line; the stack, model id and revision are recorded with every response.
+models:
+  gpt-oss-120b: {role: candidate, cutoff: '2024-06', temperature: 0, max_tokens: 4096, extra_body: {reasoning_effort: medium}}
+  gpt-oss-20b: {role: candidate, cutoff: '2024-06', temperature: 0, max_tokens: 4096, extra_body: {reasoning_effort: medium}}
+  llama-3.3-70b: {role: control, cutoff: '2023-12', temperature: 0, max_tokens: 16, extra_body: {}}
