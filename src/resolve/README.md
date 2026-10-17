@@ -7,7 +7,7 @@ Owner: paranxia919. Plan: `docs/plans/milestone2/06-resolver-v0-revenue.md`. Rul
 |---|---|---|
 | in | proposition records, schema v0 (ADR-0004), one JSON per line | `gs://claimledger/extractions/<run_id>/shard_K/shard_K.records.jsonl` (run `ext_doc_v1`) |
 | in | `fin_periods.parquet`, `dim_company.parquet`, `manifest.json` of a processed run | `gs://claimledger/processed/proc_20261002_r2/` |
-| out | `resolved_v0.parquet`: one row per input record, sorted by `proposition_id` | local `--out-dir` (not published to the bucket yet) |
+| out | `resolved_v0.parquet`: one row per input record, sorted by `proposition_id` | `--out-dir`; the full run is published as `gs://claimledger/labels/resolve_v0/` (layer `verdicts`) |
 | out | `resolved_v0.summary.json`: verdict and reason counts, input sha256, rule version, code commit, output sha256 | same folder |
 
 Columns of `resolved_v0.parquet`: `processed_run`, `rule_version`, `proposition_id`, `cik`, `accession`, `doc_type`, `t0_date`, `target_label`, `comparison_type`, `unit`, `op`,
@@ -56,10 +56,10 @@ uv run --project src/resolve python -m src.resolve.run \
     --propositions 'ingest_outputs/resolve_cache/ext_doc_v1/shard_*.records.jsonl' \
     --processed-dir ingest_outputs/resolve_cache/proc_20261002_r2 --out-dir ingest_outputs/resolve/ext_doc_v1
 ```
-Without `--propositions` the command keeps the M2-01 skeleton mode that compose runs on the sample layer (`stage_status.json`, `"implemented": false`); the sample stack has no
-proposition records yet (M2-06.5).
+Compose runs it on the sample: `--propositions /data/sample/extractions/ext_doc_v1.records.jsonl --processed-dir /data/sample/processed --processed-run sample-5co-r2`.
+The sample records are rebuilt with `scripts/make_sample_extractions.py`. Without `--propositions` the command only writes a `stage_status.json` with `"implemented": false`.
 
 ## State (2026-10-17)
-- M2-06.1-.4 done: rule, CLI, 54 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
+- M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
-- Container: the 2026-10-10 skeleton image is not rebuilt with the resolver (M2-06.5).
+- Container (M2-06.5): `make run` runs the resolver on the sample (`data/sample/extractions`, 2,000 records of the five sample companies) -> `out/resolve/`; built and run 2026-10-17 (arm64).

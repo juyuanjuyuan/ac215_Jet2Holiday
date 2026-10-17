@@ -8,8 +8,8 @@ run, and writes <out-dir>/resolved_v0.parquet (one row per record, sorted by pro
         --propositions 'ingest_outputs/resolve_cache/ext_doc_v1/shard_*.records.jsonl' \
         --processed-dir ingest_outputs/resolve_cache/proc_20261002_r2 --out-dir ingest_outputs/resolve/ext_doc_v1
 
-Without --propositions it keeps the M2-01 skeleton behaviour that compose runs on the sample layer: count the tables and write
-<out-dir>/stage_status.json with "implemented": false (the sample stack has no proposition records yet; M2-06.5).
+Resolve mode also writes <out-dir>/stage_status.json ("implemented": true, verdict counts) for the api's /version. Without --propositions
+the command only counts the sample tables and writes stage_status.json with "implemented": false.
 
     uv run --project src/resolve python -m src.resolve.run --sample-dir data/sample/processed --out-dir out/resolve
 """
@@ -19,6 +19,7 @@ import argparse
 import glob
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from collections import Counter
@@ -45,8 +46,14 @@ def sha256(path: Path) -> str:
 
 
 def git_commit() -> str | None:
-    r = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=REPO)
-    return r.stdout.strip() or None if r.returncode == 0 else None
+    """HEAD of the checkout; in a container (no git, no .git) the GIT_COMMIT variable that compose passes."""
+    try:
+        r = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=REPO)
+    except OSError:
+        r = None
+    if r is not None and r.returncode == 0 and r.stdout.strip():
+        return r.stdout.strip()
+    return os.environ.get("GIT_COMMIT") or None
 
 
 def load_fin(processed_dir: Path):
@@ -121,6 +128,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--propositions", nargs="*", help="proposition JSONL file(s) or glob(s); omit for the skeleton status mode")
     ap.add_argument("--processed-dir", type=Path, help="folder with fin_periods.parquet, dim_company.parquet and manifest.json of a processed run")
+    ap.add_argument("--processed-run", help="data version of --processed-dir when it has no manifest.json (the sample: sample-5co-r2)")
     ap.add_argument("--sample-dir", default="data/sample/processed", type=Path)
     ap.add_argument("--out-dir", default="out/resolve", type=Path)
     args = ap.parse_args(argv)
@@ -138,8 +146,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.processed_dir is None:
         ap.error("--propositions needs --processed-dir")
-    # resolve mode only: the skeleton mode above must keep working in the M2-01 image, which has no src/process (M2-06.5)
-    import pandas as pd
+    import pandas as pd  # resolve mode only, so the status mode needs neither pandas nor src/process
 
     from . import rule
     paths = sorted({Path(p) for pat in args.propositions for p in (glob.glob(pat) or [pat])})
@@ -150,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
     fin = load_fin(args.processed_dir)
     dim = pd.read_parquet(args.processed_dir / "dim_company.parquet")
     manifest = args.processed_dir / "manifest.json"
-    run_id = json.loads(manifest.read_text()).get("run_id") if manifest.is_file() else None
+    run_id = json.loads(manifest.read_text()).get("run_id") if manifest.is_file() else args.processed_run
 
     df = resolve_all(load_records(paths), fin, dim)
     df.insert(0, "processed_run", run_id)
@@ -164,6 +171,9 @@ def main(argv: list[str] | None = None) -> int:
     s = summary(df, inputs)
     s["output_sha256"] = sha256(out)
     (args.out_dir / "resolved_v0.summary.json").write_text(json.dumps(s, indent=1, sort_keys=True, default=str) + "\n")
+    status = {"stage": "resolve", "implemented": True, "rule_version": rule.RULE_VERSION, "processed_run": run_id,
+              "verdicts": s["verdicts"], "output": OUT_NAME, "output_sha256": s["output_sha256"]}
+    (args.out_dir / "stage_status.json").write_text(json.dumps(status, indent=2, sort_keys=True) + "\n")
     print(f"resolve: {s['n_records']} records -> {out}; verdicts {s['verdicts']}; scored {s['scored']['n']} "
           f"({s['scored']['distinct_claims']} distinct claims)")
     return 0

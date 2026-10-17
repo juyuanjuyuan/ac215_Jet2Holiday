@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-16
+updated: 2026-10-17
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -139,10 +139,10 @@ layers:
   sample:
     id: sample-5co-r2
     status: current
-    location: data/sample/processed/ and data/sample/SAMPLE.json (git; parquet subset of proc_20261002_r2, D3 = B)
+    location: data/sample/processed/, data/sample/SAMPLE.json and data/sample/extractions/ (git; subset of proc_20261002_r2, D3 = B, and the ext_doc_v1 records of the same companies)
     hash_of: tree sha256 of every file under data/sample/ (scripts/data_version_line.py --tree data/sample)
-    hash: fa88066a500da06cdec6b6d2b5933ed913c20654b14902d235b53e34fadf0fc7
-    note: "Built 2026-10-10 by scripts/make_sample.py on the owner's Mac from proc_20261002_r2 (manifest sha256 4e2ba10f6d35...): the first five included companies by rank (AAPL, GOOG, MSFT, AMZN, FB), 7.5 MB, 6 files. Contains rows up to t0 2026-07-31, so anything that trains or scores on it applies the 2025-01-01 split. Does not exercise the t0-override path."
+    hash: 14c542fb23431662775a088264096deed985111fbab4e0e699eb242533c8d39e
+    note: "Built 2026-10-10 by scripts/make_sample.py on the owner's Mac from proc_20261002_r2 (manifest sha256 4e2ba10f6d35...): the first five included companies by rank (AAPL, GOOG, MSFT, AMZN, FB), 7.5 MB, 6 files. Contains rows up to t0 2026-07-31, so anything that trains or scores on it applies the 2025-01-01 split. Does not exercise the t0-override path. extractions/ (2026-10-17, scripts/make_sample_extractions.py): the 2,000 ext_doc_v1 records of these five companies, 3.6 MB."
 
   extractions:
     id: ext_doc_v1
@@ -212,7 +212,7 @@ containers:
     stage: resolve
     entrypoint: python -m src.resolve.run
     image: src/resolve/Dockerfile
-    status: "SKELETON (M2-01): reads the sample tables, writes stage_status.json, resolves nothing; image built and run in the sample stack 2026-10-10; the resolver is M2-06"
+    status: "resolver v0 (M2-06, ADR-0012): sample profile reads data/sample/extractions + data/sample/processed, writes out/resolve/resolved_v0.parquet and stage_status.json"
     profiles:
       sample: {reads: [sample, extractions], writes: [verdicts]}
       full: {reads: [processed, extractions], writes: [verdicts]}

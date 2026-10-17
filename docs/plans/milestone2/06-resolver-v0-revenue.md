@@ -3,7 +3,7 @@ title: Resolver v0 - check revenue guidance against first-reported XBRL
 plan_id: M2-06
 milestone: 2
 stage: resolve
-status: in-progress
+status: done
 owner: paranxia919
 reviewers: []
 internal_due: 2026-10-16
@@ -11,7 +11,7 @@ depends_on: [M2-05]
 course_reqs: [C2.5]
 proposal_refs: ["team proposal MS2: automatically check revenue claims against XBRL", "detailed proposal: week-one checks (Tier-3 count per company-year; GAAP share of gross-margin guidance) and resolution rule"]
 created: 2026-10-08
-updated: 2026-10-16
+updated: 2026-10-17
 ---
 
 # M2-06 Resolver v0 (revenue)
@@ -54,7 +54,7 @@ updated: 2026-10-16
 | M2-06.2 | Implement the resolver: input propositions JSONL (M2-05.2 schema) + a `processed/` run (parquet); output `resolved_v0.parquet` with verdict, reason, realized value, base value, fact accession and filing date, `resolved_at` (the filing date that first reported the target period), data versions. Read facts only through the module that implements `as_of` semantics; first-reported values only | `src/resolve/` + `pyproject.toml` + `uv.lock` | none | done: `src/resolve/rule.py`, `run.py` ([entry](../../worklog/paranxia919/1016.md)) |
 | M2-06.3 | Tests with tiny inline fixtures: table-driven predicate cases (point / range / at-least; boundary equality; missing fact; derived Q4; suspect concept); an assertion that `resolved_at` is after the claim's `t0` and the target period ends after `t0`; a test that `*_latest` columns are never read | `tests/resolve/` offline | none | done: `tests/resolve/`, 48 passed offline ([entry](../../worklog/paranxia919/1016.md)) |
 | M2-06.4 | Run on the few-shot LLM propositions (`ext_doc_v1`) for tier-3 revenue claims; report the verdict distribution and the reason distribution on the development split; list the claims blocked by D7; state that no person checked the extraction output, so extraction errors are not separated from resolver errors | report + `resolved_v0.parquet` | none | done: run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md` ([entry](../../worklog/paranxia919/1016.md), PR 49) |
-| M2-06.5 | Container `resolve` for compose: reads the sample `processed` tables, writes `resolved_v0.parquet` and logs its `DATA_VERSION` line (M2-02.2) | Dockerfile + compose service (with M2-01) | none | todo |
+| M2-06.5 | Container `resolve` for compose: reads the sample `processed` tables, writes `resolved_v0.parquet` and logs its `DATA_VERSION` line (M2-02.2) | Dockerfile + compose service (with M2-01) | none | done: image rebuilt and run in `make run` on 2026-10-17 ([entry](../../worklog/paranxia919/1017.md)) |
 
 ## Acceptance
 
@@ -94,3 +94,4 @@ updated: 2026-10-16
 | 2026-10-16 | paranxia919 (new owner) | claim | Owner set to paranxia919 (was TBD) in this header, the milestone 2 index, the roadmap and `docs/STATUS.md`. Status, tasks and due date unchanged; the owner's follow / modify / reject audit of the task text comes with the first implementation PR. |
 | 2026-10-16 | paranxia919 (owner) | follow | Status `in-progress`. Decisions for the auditor taken at the plan's defaults: D7 keep the literal rule; range predicate `>= low end` with `within_range` / `above_high` stored; import `xbrl.as_of`. Recorded in ADR-0012 (proposed), which also lists the open point-guidance tolerance and the rejected predicate options (the plan's reference to ADR 0003 was wrong: ADR-0003 is about market data). M2-06.4 text: the human-verified sample of ADR-0010 replaces the M2-04 audit references, and the B0 comparison is dropped (B0 cut, ADR-0011). M2-06.1-.3 done; M2-06.4 run done, the human-verified comparison pending. |
 | 2026-10-17 | paranxia919 (owner) | modify | ADR-0010 rejected by the team (no human verification of the extraction output): M2-06.4's separate resolution of human-verified propositions is cut and the task is `done`; the report says no person checked the extraction output. Team decision of 2026-10-17 relayed by paranxia919: point guidance gets a rounding tolerance (ADR-0012 option 3). |
+| 2026-10-17 | paranxia919 (owner) | follow | M2-06.5 done (resolver in the sample stack); all tasks done, plan `done`. |

@@ -71,6 +71,17 @@ def test_resolve_writes_parquet_and_summary_and_is_byte_identical(tmp_path):
     assert s["verdicts"] == {"fulfilled": 1, "indeterminate": 1}
     assert s["indeterminate_reasons"] == {"target_period_ended_before_t0": 1}
     assert (outs[0] / "resolved_v0.parquet").read_bytes() == (outs[1] / "resolved_v0.parquet").read_bytes()
+    status = json.loads((outs[0] / "stage_status.json").read_text())
+    assert status["implemented"] is True and status["verdicts"] == {"fulfilled": 1, "indeterminate": 1}
+
+
+def test_processed_run_flag_names_a_folder_without_manifest(tmp_path):
+    src, proc = _inputs(tmp_path, _two_records())
+    (proc / "manifest.json").unlink()
+    out = tmp_path / "o"
+    assert run.main(["--propositions", str(src), "--processed-dir", str(proc), "--processed-run", "sample-5co-r2", "--out-dir", str(out)]) == 0
+    import pandas as pd
+    assert pd.read_parquet(out / "resolved_v0.parquet").processed_run.unique().tolist() == ["sample-5co-r2"]
 
 
 def test_duplicate_proposition_ids_stop_the_run(tmp_path):
@@ -80,7 +91,7 @@ def test_duplicate_proposition_ids_stop_the_run(tmp_path):
 
 
 def test_skeleton_mode_does_not_import_src_process(tmp_path):
-    """The M2-01 image copies only src/resolve (M2-06.5 not done): the compose skeleton mode must not need src/process."""
+    """The status mode needs neither pandas nor src/process."""
     import subprocess
     code = (
         "import sys\n"
@@ -94,3 +105,11 @@ def test_skeleton_mode_does_not_import_src_process(tmp_path):
     r = subprocess.run([sys.executable, "-c", code], cwd=REPO, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert json.loads((tmp_path / "out" / "stage_status.json").read_text())["implemented"] is False
+
+
+def test_git_commit_falls_back_to_the_env_in_a_container(monkeypatch):
+    def no_git(*a, **k):
+        raise FileNotFoundError("git")
+    monkeypatch.setattr(run.subprocess, "run", no_git)
+    monkeypatch.setenv("GIT_COMMIT", "abc123")
+    assert run.git_commit() == "abc123"
