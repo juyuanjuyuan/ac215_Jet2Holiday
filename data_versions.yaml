@@ -230,7 +230,7 @@ containers:
     stage: predict
     entrypoint: python -m src.predict.run
     image: src/predict/Dockerfile
-    status: "M2-09 numeric baselines: Dockerfile and compose service written 2026-10-17; image not built yet (the author's workspace cannot pull Docker Hub images). Sample profile reads out/resolve/resolved_v0.parquet, writes out/predict/"
+    status: "M2-09 numeric baselines: image built and run in the sample stack 2026-10-17 (ewu18's host, linux/amd64, commit b3c321d, exit 0). Sample profile reads out/resolve/resolved_v0.parquet, writes out/predict/"
     profiles:
       sample: {reads: [verdicts], writes: [baselines]}
       full: {reads: [verdicts], writes: [baselines]}
