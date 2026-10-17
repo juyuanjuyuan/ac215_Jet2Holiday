@@ -1,0 +1,302 @@
+{
+ "answer_positions": {
+  "A": 50,
+  "B": 53,
+  "C": 51,
+  "D": 60
+ },
+ "config_sha256": "9cd970a3a87e5cf6a6b4b32572750b5e4fb8d3bd48d55e504f321b350102d90e",
+ "inputs": {
+  "bls": {
+   "object": "raw/macro/bls/labor-prices/macro_20261015_r1/series_2021_2026.json",
+   "sha256": "6fdb09b236630ff9fc01a57d7dad1c0948be67de31bf4a8c312c471daac2df7e"
+  },
+  "h10": {
+   "object": "raw/macro/federalreserve/h10/macro_20261015_r1/FRB_h10_xml.zip",
+   "sha256": "c5b4309593cb217a3bba7d3951621299ff018ed7b8a9554790f52c8e8a5881fd"
+  },
+  "h15": {
+   "object": "raw/macro/federalreserve/h15/macro_20261015_r1/FRB_h15_xml.zip",
+   "sha256": "70395f9ba93f3c16572310883760933754e50c1923a4a00f017c7a8bd89d583f"
+  }
+ },
+ "n_questions": 214,
+ "n_skipped": 2,
+ "no_knowledge_check": {
+  "2023-12": {
+   "drift": {
+    "accuracy": 0.2697,
+    "ci95": [
+     0.206,
+     0.3412
+    ],
+    "correct": 48,
+    "n": 178,
+    "p_above_chance": 0.298174
+   },
+   "persistence": {
+    "accuracy": 0.3596,
+    "ci95": [
+     0.2891,
+     0.4347
+    ],
+    "correct": 64,
+    "n": 178,
+    "p_above_chance": 0.000751
+   },
+   "persistence_by_series": {
+    "CORE_CPI_YOY": {
+     "accuracy": 0.3793,
+     "ci95": [
+      0.2069,
+      0.5774
+     ],
+     "correct": 11,
+     "n": 29,
+     "p_above_chance": 0.085536
+    },
+    "CPI_YOY": {
+     "accuracy": 0.5172,
+     "ci95": [
+      0.3253,
+      0.7055
+     ],
+     "correct": 15,
+     "n": 29,
+     "p_above_chance": 0.001784
+    },
+    "DEXJPUS": {
+     "accuracy": 0.2333,
+     "ci95": [
+      0.0993,
+      0.4228
+     ],
+     "correct": 7,
+     "n": 30,
+     "p_above_chance": 0.651946
+    },
+    "DEXUSEU": {
+     "accuracy": 0.2333,
+     "ci95": [
+      0.0993,
+      0.4228
+     ],
+     "correct": 7,
+     "n": 30,
+     "p_above_chance": 0.651946
+    },
+    "DFF": {
+     "accuracy": 0.5667,
+     "ci95": [
+      0.3743,
+      0.7454
+     ],
+     "correct": 17,
+     "n": 30,
+     "p_above_chance": 0.000216
+    },
+    "DGS10": {
+     "accuracy": 0.2333,
+     "ci95": [
+      0.0993,
+      0.4228
+     ],
+     "correct": 7,
+     "n": 30,
+     "p_above_chance": 0.651946
+    }
+   }
+  },
+  "2024-06": {
+   "drift": {
+    "accuracy": 0.3451,
+    "ci95": [
+     0.2674,
+     0.4294
+    ],
+    "correct": 49,
+    "n": 142,
+    "p_above_chance": 0.007184
+   },
+   "persistence": {
+    "accuracy": 0.4296,
+    "ci95": [
+     0.3469,
+     0.5153
+    ],
+    "correct": 61,
+    "n": 142,
+    "p_above_chance": 2e-06
+   },
+   "persistence_by_series": {
+    "CORE_CPI_YOY": {
+     "accuracy": 0.5217,
+     "ci95": [
+      0.3059,
+      0.7318
+     ],
+     "correct": 12,
+     "n": 23,
+     "p_above_chance": 0.004647
+    },
+    "CPI_YOY": {
+     "accuracy": 0.4783,
+     "ci95": [
+      0.2682,
+      0.6941
+     ],
+     "correct": 11,
+     "n": 23,
+     "p_above_chance": 0.014858
+    },
+    "DEXJPUS": {
+     "accuracy": 0.3333,
+     "ci95": [
+      0.1563,
+      0.5532
+     ],
+     "correct": 8,
+     "n": 24,
+     "p_above_chance": 0.233796
+    },
+    "DEXUSEU": {
+     "accuracy": 0.3333,
+     "ci95": [
+      0.1563,
+      0.5532
+     ],
+     "correct": 8,
+     "n": 24,
+     "p_above_chance": 0.233796
+    },
+    "DFF": {
+     "accuracy": 0.4583,
+     "ci95": [
+      0.2555,
+      0.6718
+     ],
+     "correct": 11,
+     "n": 24,
+     "p_above_chance": 0.021338
+    },
+    "DGS10": {
+     "accuracy": 0.4583,
+     "ci95": [
+      0.2555,
+      0.6718
+     ],
+     "correct": 11,
+     "n": 24,
+     "p_above_chance": 0.021338
+    }
+   }
+  },
+  "2024-12": {
+   "drift": {
+    "accuracy": 0.4057,
+    "ci95": [
+     0.3113,
+     0.5054
+    ],
+    "correct": 43,
+    "n": 106,
+    "p_above_chance": 0.00031
+   },
+   "persistence": {
+    "accuracy": 0.4623,
+    "ci95": [
+     0.3649,
+     0.5618
+    ],
+    "correct": 49,
+    "n": 106,
+    "p_above_chance": 2e-06
+   },
+   "persistence_by_series": {
+    "CORE_CPI_YOY": {
+     "accuracy": 0.5294,
+     "ci95": [
+      0.2781,
+      0.7702
+     ],
+     "correct": 9,
+     "n": 17,
+     "p_above_chance": 0.012385
+    },
+    "CPI_YOY": {
+     "accuracy": 0.4118,
+     "ci95": [
+      0.1844,
+      0.6708
+     ],
+     "correct": 7,
+     "n": 17,
+     "p_above_chance": 0.107082
+    },
+    "DEXJPUS": {
+     "accuracy": 0.5,
+     "ci95": [
+      0.2602,
+      0.7398
+     ],
+     "correct": 9,
+     "n": 18,
+     "p_above_chance": 0.019348
+    },
+    "DEXUSEU": {
+     "accuracy": 0.3333,
+     "ci95": [
+      0.1334,
+      0.5901
+     ],
+     "correct": 6,
+     "n": 18,
+     "p_above_chance": 0.282549
+    },
+    "DFF": {
+     "accuracy": 0.7778,
+     "ci95": [
+      0.5236,
+      0.9359
+     ],
+     "correct": 14,
+     "n": 18,
+     "p_above_chance": 4e-06
+    },
+    "DGS10": {
+     "accuracy": 0.2222,
+     "ci95": [
+      0.0641,
+      0.4764
+     ],
+     "correct": 4,
+     "n": 18,
+     "p_above_chance": 0.694311
+    }
+   }
+  }
+ },
+ "per_series": {
+  "CORE_CPI_YOY": 35,
+  "CPI_YOY": 35,
+  "DEXJPUS": 36,
+  "DEXUSEU": 36,
+  "DFF": 36,
+  "DGS10": 36
+ },
+ "probe_version": "probe_v1",
+ "prompt_hash": "9d7047e385fe8d05",
+ "questions_sha256": "d1ed9634b933ec6159fedb7c191813a8d9cd46d823e672718696bbbb9206defc",
+ "seed": 20261017,
+ "skipped": [
+  {
+   "qid": "probe_v1:CPI_YOY:2025-11",
+   "reason": "observation missing in the snapshot (not imputed)"
+  },
+  {
+   "qid": "probe_v1:CORE_CPI_YOY:2025-11",
+   "reason": "observation missing in the snapshot (not imputed)"
+  }
+ ],
+ "snapshot": "macro_20261015_r1"
+}
