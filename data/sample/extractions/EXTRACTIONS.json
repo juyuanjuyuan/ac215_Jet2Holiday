@@ -1,0 +1,40 @@
+{
+  "companies": [
+    {
+      "cik": "0000320193",
+      "rank": 1,
+      "ticker": "AAPL"
+    },
+    {
+      "cik": "0001652044",
+      "rank": 2,
+      "ticker": "GOOG"
+    },
+    {
+      "cik": "0000789019",
+      "rank": 3,
+      "ticker": "MSFT"
+    },
+    {
+      "cik": "0001018724",
+      "rank": 4,
+      "ticker": "AMZN"
+    },
+    {
+      "cik": "0001326801",
+      "rank": 5,
+      "ticker": "FB"
+    }
+  ],
+  "output": "ext_doc_v1.records.jsonl",
+  "output_sha256": "a7d6413c8d27db2e30c1cfda17895d2fa5a5b432442b71dcb58b58bbb78a6104",
+  "records": 2000,
+  "source_run": "ext_doc_v1",
+  "source_shards": {
+    "shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+    "shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+    "shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+    "shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+    "shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2"
+  }
+}
