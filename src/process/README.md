@@ -80,6 +80,9 @@ Feature definitions
 * **Point in time**: `xbrl.as_of(fin_periods, cik, t0_date)` returns only rows whose revenue was first filed on or before `t0_date` (date resolution), blanks every derived field whose own `known_date_*` is later, and never returns `*_latest` / `restated_flag`.
   `filing_context` is built only through `as_of`. Windows need full length (4 quarters for the mean, 8 for the std; sample standard deviation, ddof = 1) or the feature is null.
   The same reporting period tagged with start dates a few days apart in different filings (≤ 7 days, end ≤ 3 days) is merged into one period before "first reported / latest" are taken.
+* **Consumer contract (resolve, M2-06, ADR-0012):** `src/resolve/rule.py` imports `xbrl.as_of`, `xbrl.FUTURE_COLS` and `fiscal.add_months` / `month_end`, and reads these `fin_periods` columns:
+  `cik`, `period_start`, `period_end`, `period_type`, `fiscal_year`, `fiscal_quarter`, `derived`, `period_status`, `revenue_concept_suspect`, `revenue_first_reported`,
+  `revenue_first_filed_date`, `revenue_first_accn`, `revenue_yoy`, `revenue_qoq`, `known_date_revenue`, `known_date_yoy`, `known_date_qoq`. Changing them is a contract change: keep `tests/resolve` passing.
 
 ## Docker
 `Dockerfile` (build from the repo root) was built on 2026-10-10 (`linux/arm64`, and once for `linux/amd64`). `--stage all` ran in it once on the same day (`make run-full`, run id `proc_compose_dev`, about 2 min 20 s in an 8 GB VM, `gates_failed: []`): its five tables equal those of `proc_20261002_r2`, and its manifest has no git commit because the image has no `.git` (`docs/evidence/ms2/run_full_check.md`). State and sizes: `docs/pipeline.md`. Since M2-01 its entrypoint goes through `deploy/entrypoint.sh`, which prints the container's `DATA_VERSION` line first; `make run-full` runs it with `--stage all` under a new run id and never the `upload` stage. No DVC is configured in the repo, so none was initialised.
