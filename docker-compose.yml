@@ -1,6 +1,6 @@
 # Claim Ledger: the pipeline as containers (M2-01.5, course items C2.2/C2.3).  Run it with `make run` (Docker + make only).
 #
-#   make run        sample profile (default): no credentials, no network at run time. resolve (skeleton) -> api -> frontend
+#   make run        sample profile (default): no credentials, no network at run time. resolve -> predict -> api -> frontend
 #   make run-full   full profile: needs mounted Application Default Credentials and the local raw cache; ingest in --dry-run only, then process
 #
 # Build state of every image: docs/pipeline.md.  NOT run yet unless that file says so.
@@ -49,6 +49,23 @@ services:
       - ./out:/out
     restart: "no"
 
+  predict:
+    build:
+      context: .
+      dockerfile: src/predict/Dockerfile
+    image: claimledger-predict:dev
+    <<: *data-version
+    environment:
+      DATA_VERSION_VAR: DATA_VERSION_PREDICT
+    # M2-09 numeric baselines on the resolver's sample output (development rows only; held-out rows are never read)
+    command: ["--resolved", "/out/resolve/resolved_v0.parquet", "--out-dir", "/out/predict"]
+    volumes:
+      - ./out:/out
+    depends_on:
+      resolve:
+        condition: service_completed_successfully
+    restart: "no"
+
   api:
     build:
       context: .
@@ -66,6 +83,8 @@ services:
       - ./out:/out:ro
     depends_on:
       resolve:
+        condition: service_completed_successfully
+      predict:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "/opt/venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:9000/health', timeout=3)"]
