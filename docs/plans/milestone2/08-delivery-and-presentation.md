@@ -11,7 +11,7 @@ depends_on: [M2-01, M2-02, M2-03, M2-05, M2-07, M2-09]
 course_reqs: [C2.7, C2.8]
 proposal_refs: []
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-17
 ---
 
 # M2-08 Delivery and presentation
@@ -40,7 +40,7 @@ The `milestone2` branch points at a verified commit, the full hash is on Canvas 
 | M2-08.1 | Ask the TF: which track (D1), the rubric if any, the presentation slot, whether a screenshot of a local Docker host is enough for C2.1, whether the course template repo exists yet; whether a scripted ordinary-LLM outcome baseline with structured claims and prompt/few-shot adaptation satisfies C2.5 without weight fitting. Record the exact answer; if fitting is required, activate only the outcome regression contingency M2-09.6. Write the answers into the Audit log of M2-08 and into the roadmap Calendar | answers recorded | none | todo |
 | M2-08.2 | Branch protocol: all work merges to `main` through PRs; at the freeze create `milestone2` from the chosen `main` commit (`git branch milestone2 <hash>` then push); tag `ms2-submit`; never commit directly to `milestone2`, never force-push. If the course needs fixes after the tag, fix on `main` by PR and move `milestone2` forward with a fast-forward | branch + tag | pushes a branch and a tag (outward-facing; the team agrees first) | todo |
 | M2-08.3 | Milestone README section: how to run, what is new in MS2, data versions, where the evidence is, known gaps (what was not built / not run / not verified), skipped test counts | root `README.md` section "Milestone 2" | none | todo |
-| M2-08.4 | Evidence pack inventory: instances screenshot, run log, sample trace, prompt/audit report, ordinary LLM outcome baseline log scored against XBRL actuals, recorded TF adaptation answer, resolver audit, app screenshot, curl output, test outputs. Each file has a date and the commit it was produced from | `docs/evidence/ms2/README.md` | none | todo |
+| M2-08.4 | Evidence pack inventory: instances screenshot, run log, sample trace, prompt-example list and extraction run record (no human verification, ADR-0010 rejected), ordinary LLM outcome baseline log scored against XBRL actuals, recorded TF adaptation answer, resolver audit, app screenshot, curl output, test outputs. Each file has a date and the commit it was produced from | `docs/evidence/ms2/README.md` | none | todo |
 | M2-08.5 | Cold-run rehearsal on a clean clone by someone who did not write the code, on their own machine with Docker Desktop; fix and rerun until green; paste the run into the evidence log. Also carries the cut M2-03.5: start from `docs/setup.md` as written, record the elapsed time and every stumble, fold the stumbles back into the doc and replace the "not a clean machine" caveat in the header of `docs/evidence/ms2/run.log` | cold-run record | none | todo |
 | M2-08.6 | Slides (15 minutes): problem and users 2; architecture and data layers 3; live or recorded pipeline run 4; annotation and baselines (with the intervals and caveats) 3; app skeleton 1; plan for MS3 and risks 2. Keep the outline in the repo, the deck in the team drive | `docs/slides/ms2.md` (outline + link) | none | todo |
 | M2-08.7 | Q&A list: one page of likely questions with the file to open for each (for example: why create-only uploads and where is that enforced; what is t0 and where is it computed; how is the sample built and what does it not cover; how is the data version recorded; what does the baseline table not tell us; how does a request flow through the API). Every member reads it before the session | `docs/slides/ms2-qa.md` | none | todo |
@@ -79,4 +79,4 @@ The `milestone2` branch points at a verified commit, the full hash is on Canvas 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-10 | juyuan (owner) | modify | M2-08.5 also carries the content of M2-03.5 (cut in plan M2-03): follow `docs/setup.md` on a clean machine, record time and stumbles, update the doc and the `run.log` header. |
-| | | | |
+| 2026-10-17 | juyuanjuyuan (team decision; agent session) | modify | M2-04 and M2-05 closed without human verification of the extraction output (ADR-0010 rejected): M2-08.4 lists the prompt-example list and the extraction run record instead of an audit report. The slides and Q&A must say that extraction quality is automated checks only. |

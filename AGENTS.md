@@ -126,7 +126,8 @@ the skipped count and why (on a machine without a local processed run, the data-
   selection; report every variant you tried, not only the best.
 - Required baselines, for the outcome predictor only: the base rate per metric family; the zero-shot pretrained-LLM outcome
   prediction (M2-09); for the text-aware predictor, the structured-feature predictor. The extractor is not a learned task and has no
-  model baseline; its quality is the human verification of its output (ADR-0010, ADR-0011).
+  model baseline (ADR-0011), and nobody verifies its output (ADR-0010 rejected): report its automated checks (schema validity, quote
+  grounding, verifier-call counts), say that no person checked it, and never call those numbers accuracy.
 - Every run logs config, seed, data version (processed run id), code commit and metrics. Each layer is evaluated separately.
 - Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds.
 - Pretrained LLMs may have seen outcomes: evaluate them only on claims resolved after their release.
