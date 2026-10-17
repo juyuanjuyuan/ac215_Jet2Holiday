@@ -40,7 +40,7 @@ The page gives no rubric or point values for MS2: ask the TF (open item M2-08.1)
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | [`06-resolver-v0-revenue.md`](06-resolver-v0-revenue.md) | resolve | paranxia919 | 2026-10-16 | M2-05 | done |
 | M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | [`07-app-skeleton.md`](07-app-skeleton.md) | api/web | TBD | 2026-10-16 | M2-06, M2-09 | proposed |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | [`08-delivery-and-presentation.md`](08-delivery-and-presentation.md) | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | proposed |
-| M2-09 Outcome prediction baseline with a pretrained LLM | [`09-outcome-llm-baseline.md`](09-outcome-llm-baseline.md) | predict | TBD | 2026-10-16 | M2-05, M2-06 | proposed |
+| M2-09 Outcome prediction baseline with a pretrained LLM | [`09-outcome-llm-baseline.md`](09-outcome-llm-baseline.md) | predict | ewu18 | 2026-10-16 | M2-05, M2-06 | in-progress |
 
 ## Proposed schedule (12 days; adjust at the audit meeting)
 
@@ -85,6 +85,6 @@ Cut extensions before core data/label preparation. Report actual n and any missi
 
 | Item | State |
 |---|---|
-| Plans | M2-03 `done` 2026-10-10 (owner juyuan, audited by the owner 2026-10-09: follow; M2-03.5 cut); M2-01 is owned by juyuan and `in-progress` since 2026-10-10 (written, nothing built or run); M2-02 `done` 2026-10-10 (owner longtimenos since 2026-10-09, handed over by juyuan; audited by the new owner: modify); M2-04 `done` 2026-10-17 (owner longtimenos; pilot, human verification, recall read and GCS publication cut by team decision, ADR-0010 rejected); M2-05 `done` 2026-10-17 (owner longtimenos; `ext_doc_v1` complete, PR 47; evaluation tasks cut with ADR-0010); M2-06 owner paranxia919, `proposed` on main; M2-07 to M2-09 `proposed`, no owner, not yet audited; ADR-0005 defines single-outcome scope |
+| Plans | M2-03 `done` 2026-10-10 (owner juyuan, audited by the owner 2026-10-09: follow; M2-03.5 cut); M2-01 is owned by juyuan and `in-progress` since 2026-10-10 (written, nothing built or run); M2-02 `done` 2026-10-10 (owner longtimenos since 2026-10-09, handed over by juyuan; audited by the new owner: modify); M2-04 `done` 2026-10-17 (owner longtimenos; pilot, human verification, recall read and GCS publication cut by team decision, ADR-0010 rejected); M2-05 `done` 2026-10-17 (owner longtimenos; `ext_doc_v1` complete, PR 47; evaluation tasks cut with ADR-0010); M2-06 `done` 2026-10-17 (owner paranxia919); M2-09 `in-progress` since 2026-10-17 (owner ewu18, audited by the owner: follow; 0 development claims eligible for the current model's release-date rule, model open under D5); M2-07 and M2-08 `proposed`, no owner, not yet audited; ADR-0005 defines single-outcome scope |
 | Decided | D2 (a), D3 = B, D10 for MS2 = no cloud spend: ADR-0002. D9: ADR-0001 |
 | Decisions needed before building | D1, D15 (by 10-10); D5 (10-12, separate extraction and outcome baseline pilots); D7 (before any new processed run). D6 (by 10-27) — see roadmap section 7. |

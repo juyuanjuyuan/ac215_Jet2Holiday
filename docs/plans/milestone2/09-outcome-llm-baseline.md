@@ -3,15 +3,15 @@ title: Outcome prediction baseline with a pretrained LLM
 plan_id: M2-09
 milestone: 2
 stage: predict
-status: proposed
-owner: TBD
-reviewers: []
+status: in-progress
+owner: ewu18
+reviewers: [ewu18]
 internal_due: 2026-10-16
 depends_on: [M2-05, M2-06]
 course_reqs: [C2.5]
 proposal_refs: ["ADR-0005: single outcome prediction task"]
 created: 2026-10-09
-updated: 2026-10-09
+updated: 2026-10-17
 ---
 
 # M2-09 Outcome prediction baseline with a pretrained LLM
@@ -28,10 +28,11 @@ Measure an ordinary pretrained LLM's ability to predict later financial results 
 - [MS2 course page](https://harvard-iacs.github.io/2026-AC215/milestone2/), checked 2026-10-09, asks for training/adaptation scripts. Whether prompt/few-shot adaptation meets that requirement is not defined on the page. M2-08.1 must obtain and record a TF answer; this inference baseline alone is not declared course-approved.
 - The project baseline uses pretrained LLM inference/evaluation; tracked outcome training is planned in MS3. M2-09.6 covers a TF-required fitted baseline.
 
-## Current state (as of 2026-10-09)
+## Current state (as of 2026-10-17)
 
-- Structured claims are the output of M2-05; realized labels require M2-06. No outcome baseline code or scores exist.
-- Model/provider and budget are pending D5. Model release dates determine which resolved claims can support uncontaminated LLM evaluation (AGENTS.md section 5).
+- Inputs exist: `ext_doc_v1` structured claims (M2-05, 43,236 records) and resolver v0 verdicts with realized values (M2-06, `gs://claimledger/labels/resolve_v0/`). On development rows (t0 before 2025-01-01) the resolver scores 1,998 rows, which are 1,192 distinct claims (1,066 fulfilled, 126 not fulfilled); duplicates are not merged (ADR-0006).
+- No outcome baseline code or scores exist; `src/predict/` holds a `pyproject.toml` only.
+- Release-date check (assumption 1): the team's current model `claude-sonnet-5-5` has a June 2026 knowledge cutoff and was released after the last fact in `proc_20261002_r2` (2026-09-24), so no development claim is eligible for its evaluation. The model for M2-09.3 is open (D5).
 
 ## Tasks
 
@@ -76,4 +77,4 @@ Measure an ordinary pretrained LLM's ability to predict later financial results 
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-17 | ewu18 (owner) | follow | Took ownership; status `in-progress`. Assumption 1 checked: 0 development claims are resolved after the release of `claude-sonnet-5-5`, so the M2-09.3 model is open (D5). Numeric baselines of M2-09.4 proceed on the development set. |
