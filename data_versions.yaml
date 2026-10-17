@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-15
+updated: 2026-10-16
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -146,12 +146,14 @@ layers:
 
   extractions:
     id: ext_doc_v1
-    status: current                    # partial: shard 1 of 5 published 2026-10-15
-    location: gs://claimledger/extractions/ext_doc_v1/shard_<k>/ (shard_<k>.records.jsonl, shard_<k>.manifest.json, per-filing outputs under shard_<k>/shard_<k>/)
-    hash_of: sha256 of the published records file; while only shard 1 exists, its shard_1.records.jsonl. Replaced by a digest over the five shard records files once all are published
-    hash: f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c
-    shards: {1: {records: 9098, filings_ok: 808, records_sha256: f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c}}
-    note: Document-context LLM extraction (ADR-0006) with Claude Code claude-sonnet-5-5 + verifier, config src/extract/config/extraction.yaml (frozen 2026-10-15, sha256 5617e8a9...), examples_v1. Earlier local-only B0/B1 baseline run ext_20261009_r2 stays in ingest_outputs/extract_runs/. Prefix extractions/ taken for D17 by longtimenos.
+    status: current                    # complete: shards 1-5 published 2026-10-15/16
+    location: gs://claimledger/extractions/ext_doc_v1/shard_<k>/ (shard_<k>.records.jsonl, shard_<k>.manifest.json, per-filing outputs under shard_<k>/shard_<k>/), k = 1..5
+    hash_of: sha256 over the lines "shard_<k>.records.jsonl|<sha256 of that file>" for k = 1..5
+    hash: baf1e06d547c4bdc37d5eb83b29543c9b418fbdee46d18ff4e9f262a3c52c053
+    records: 43236
+    filings_ok: 4040
+    shards: {1: f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c, 2: 6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85, 3: dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec, 4: dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669, 5: be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2}
+    note: Document-context LLM extraction (ADR-0006) with Claude Code claude-sonnet-5-5 + verifier; one frozen config for all shards (src/extract/config/extraction.yaml, sha256 5617e8a9...), examples_v1. Shard runners - 1 longtimenos, 2 juyuanjuyuan (1-150) + longtimenos (151-808), 3 ewu18, 4 paranxia919, 5 emilyyyliuu. Verified 2026-10-16 (docs/worklog/longtimenos/1016.md). Earlier local-only B0/B1 run ext_20261009_r2 stays in ingest_outputs/extract_runs/.
 
   verdicts:
     id: none
