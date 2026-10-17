@@ -1,9 +1,9 @@
 # ADR-0004: Proposition schema v0 (the record extract hands to resolve and predict)
 
-- Status: proposed (needs the resolve and predict owners, both TBD on 2026-10-10, or the team, to agree in the PR)
+- Status: accepted 2026-10-17 (team decision, recorded by juyuanjuyuan: `ext_doc_v1` is written in schema v0 and the M2-06 resolver v0 reads it; the predict owner is TBD). Proposed 2026-10-10
 - Date: 2026-10-09; revised 2026-10-10 for ADR-0005
 - Raised by: longtimenos, first in the closed PR 14 (`docs/worklog/longtimenos/1009.md`, entry "M2-05: extraction baselines ..."), re-landed in `docs/worklog/longtimenos/1010.md` (entry "M2-05.2: proposition schema v0 ...") for task M2-05.2
-- Decided by: _pending_
+- Decided by: the team, recorded 2026-10-17 by juyuanjuyuan (plan M2-05, task M2-05.2)
 
 ## Context
 `docs/architecture.md` lists the proposition record as a contract with no file behind it: "example record in the detailed proposal; freeze it as an ADR plus a schema file when extract starts".

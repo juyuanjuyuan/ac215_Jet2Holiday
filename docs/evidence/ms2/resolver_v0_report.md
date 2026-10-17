@@ -65,9 +65,9 @@ and raise the development fulfillment rate of point claims from 80 % to 89 %. Th
   INTU FY2021 Q2 and FY2020 Q3 after the tax-season moves; EA FY2019; ILMN FY2022), and their revenue concept is the same as for other periods (`revenue_alt_ratio` 1.0).
 - D7 (literal revenue rule): the 8 suspect CHTR periods (FY2022-25) have no in-scope revenue guidance in `ext_doc_v1`, so D7 changes no verdict in v0.
 - Extraction errors pass through: e.g. a row of an earnings table (`Revenue | $6,644 | $7,163 | ... | $7,903`) was extracted as FY2022 Q1 guidance of $7.903 billion.
-  Separating extraction errors from resolver errors needs the human-verified sample of ADR-0010, which has no verified rows yet.
+  No person checked the extraction output (team decision, ADR-0010 rejected 2026-10-17), so extraction errors are neither counted nor separated from resolver errors.
 
 ## Not done
-- Comparison against human-verified propositions (ADR-0010) and the B0 diagnostic of the original plan (B0 cut by ADR-0011).
+- Any human check of the propositions (ADR-0010 rejected) and the B0 diagnostic of the original plan (B0 cut by ADR-0011).
 - Withdrawal detection (`withdrawn` is never assigned in v0); half-year targets; yoy against a base other than the prior year.
 - Publishing `resolved_v0.parquet` to the bucket; the container (M2-06.5).

@@ -11,7 +11,7 @@ depends_on: [M2-04, M2-05]
 course_reqs: []
 proposal_refs: ["ADR-0005: few-shot extraction as preprocessing", "M2-05: versioned proposition schema and extraction audit"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-17
 ---
 
 # M3-02 LLM few-shot batch extraction and quality control
@@ -30,7 +30,7 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 ## Current state (as of 2026-10-09)
 
 - 145,546 rule-flagged candidates, 11,130 with revenue/gross-margin in_scope_metric in the current processed run. Counts are sentences, not claims; scope and coverage must be checked.
-- M2-05 supplies prompt prototypes and an independent audit. D5 supplies model/provider and separate batch-inference cap; D17 supplies the publication prefix.
+- M2-05 supplies the frozen prompt, `examples_v1` and the complete `ext_doc_v1` run; M2-04 and M2-05 supply no human audit or verification (ADR-0010 rejected 2026-10-17), so M3-02.2 starts from nothing. D5 supplies model/provider and separate batch-inference cap; D17 supplies the publication prefix.
 
 ## Tasks
 
@@ -75,4 +75,4 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-17 | juyuanjuyuan (team decision; agent session) | modify | Current state: M2-04/M2-05 closed without a human audit or verification of the extraction output (ADR-0010 rejected). Tasks unchanged: whether M3-02.2 and .5 keep an independent extraction quality set is for this plan's owner and audit. |

@@ -61,5 +61,5 @@ proposition records yet (M2-06.5).
 ## State (2026-10-16)
 - Rule, CLI and tests done (M2-06.1-.3); first run on all 43,236 `ext_doc_v1` records: report `docs/evidence/ms2/resolver_v0_report.md`. Rerun byte-identical.
 - Not done: the container change (M2-06.5; the Dockerfile still copies only `src/resolve`, but the resolver now imports `src/process`); publishing `resolved_v0.parquet` to the bucket;
-  any comparison with human-verified propositions (ADR-0010, none verified yet).
+  a measure of extraction errors: no person checked the extraction output (ADR-0010 rejected 2026-10-17), so an extraction error passes into a verdict unmeasured.
 - Container: `Dockerfile` built and run as the skeleton on 2026-10-10 (`docs/pipeline.md`); **not rebuilt** with the resolver.
