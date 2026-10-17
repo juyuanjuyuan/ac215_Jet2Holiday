@@ -1,6 +1,6 @@
 # ADR-0010: Humans verify the LLM's extraction output; the independent audit sets are replaced
 
-- Status: proposed (team decision of 2026-10-14; the M2-04 owner, the M2-05 owner and the bucket owner confirm in the PR)
+- Status: rejected 2026-10-17 (team decision, recorded by juyuanjuyuan; see "Rejection" at the end). Proposed 2026-10-15 after the team sync of 2026-10-14
 - Date: 2026-10-15
 - Raised by: ewu18, in `docs/worklog/ewu18/1015.md` (entry "Align the extraction plans, ADRs and READMEs with the team's 2026-10-14 decisions")
 - Decided by: team sync 2026-10-14 (verbal); recorded here; confirmation in the PR that adds this file
@@ -45,3 +45,9 @@
 ## Rollback plan
 
 - The seed candidates, the frozen manifest and the export/import tools still exist, so the independent audit of option 1 can be run later on the same 500-candidate pool if a reviewer or the course staff asks for an unanchored number. The verification results are not lost; they become a second measurement.
+
+## Rejection (2026-10-17)
+
+- The team decided not to verify the extraction output in any form: no verification sample, no anchoring check, no recall read. The M2-04 pilot, the audit sheets and the GCS publication of M2-04.8 are cut too. M2-04 and M2-05 are closed as `done` with those tasks `cut`; the MS2 deliverables are the guideline, the tools, `examples_v1` and the complete `ext_doc_v1` run (PR 47).
+- What holds is option 3 above: the verifier call is the only review of `ext_doc_v1`. The reasons option 3 was rejected still state its limits: the two calls share one model's blind spots, and no number in a report may be called accuracy. Reports give execution counts, schema validity, quote grounding and the verifier call's keep / fix / drop / added counts, and say that no person checked the output (AGENTS.md section 5).
+- The rollback plan above still applies: the seed candidates, the frozen manifest and the tools exist if a reviewer or the course staff asks for a human-measured number.

@@ -5,7 +5,7 @@ This folder holds plans only: what the team intends to do. What people did is re
 **The roadmap and the detailed plans are one document set: when you change one, you change the other in the same PR** (AGENTS.md section 9, summarized in section 9 below).
 
 Written 2026-10-08 from the four course pages (https://harvard-iacs.github.io/2026-AC215/milestone2/ ... `milestone5/`), `docs/requirements/` and the repo state of that day.
-Implementation plans remain **proposals for the team to audit**. The learning scope is decided in [ADR-0005](../decisions/ADR-0005-single-outcome-task.md): outcome prediction is the only learned task; extraction uses pretrained LLM few-shot inference at document level with LLM-drafted, human-reviewed examples and a verifier call ([ADR-0006](../decisions/ADR-0006-document-context-extraction-rules.md)), and people verify a sample of its output instead of labelling an audit set ([ADR-0010](../decisions/ADR-0010-human-verification-of-llm-extraction.md), proposed). MS2 course wording was checked on 2026-10-09; D1 tracks whether prompt adaptation satisfies its baseline requirement.
+Implementation plans remain **proposals for the team to audit**. The learning scope is decided in [ADR-0005](../decisions/ADR-0005-single-outcome-task.md): outcome prediction is the only learned task; extraction uses pretrained LLM few-shot inference at document level with LLM-drafted, human-reviewed examples and a verifier call ([ADR-0006](../decisions/ADR-0006-document-context-extraction-rules.md)); nobody verifies its output ([ADR-0010](../decisions/ADR-0010-human-verification-of-llm-extraction.md) rejected 2026-10-17), so it is reported with automated checks only. MS2 course wording was checked on 2026-10-09; D1 tracks whether prompt adaptation satisfies its baseline requirement.
 
 **Project goals (updated 2026-10-15, [ADR-0008](../decisions/ADR-0008-explanation-and-recommendation-goals.md), proposed).**
 
@@ -55,8 +55,8 @@ Goal: one-command no-network sample pipeline from processed data through cached 
 | M2-01 Containerize every pipeline component and run the pipeline with one command | `milestone2/01-containers-and-compose.md` | mlops | juyuan | 2026-10-16 | M2-02 | C2.2, C2.3 | in-progress |
 | M2-02 Record the data version every container reads and writes | `milestone2/02-data-versioning.md` | mlops | longtimenos | 2026-10-13 | — | C2.4 | done |
 | M2-03 A local container environment, setup documentation and a screenshot of running containers | `milestone2/03-environment-and-setup.md` | infra | juyuan | 2026-10-12 | — | C2.1 | done |
-| M2-04 Extraction examples and an independent quality audit | `milestone2/04-extraction-examples-and-audit.md` | annotate | longtimenos | 2026-10-14 | — | C2.5 | in-progress |
-| M2-05 LLM few-shot extraction and preprocessing quality | `milestone2/05-llm-few-shot-extraction.md` | extract | TBD | 2026-10-16 | M2-04 | C2.5 | proposed |
+| M2-04 Extraction guideline and reviewed few-shot examples | `milestone2/04-extraction-examples-and-audit.md` | annotate | longtimenos | 2026-10-14 | — | C2.5 | done |
+| M2-05 LLM few-shot extraction and preprocessing quality | `milestone2/05-llm-few-shot-extraction.md` | extract | longtimenos | 2026-10-16 | M2-04 | C2.5 | done |
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | `milestone2/06-resolver-v0-revenue.md` | resolve | paranxia919 | 2026-10-16 | M2-05 | C2.5 | proposed |
 | M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | `milestone2/07-app-skeleton.md` | api/web | TBD | 2026-10-16 | M2-06, M2-09 | C2.6 | proposed |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | `milestone2/08-delivery-and-presentation.md` | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | C2.7, C2.8 | proposed |
@@ -108,7 +108,7 @@ Goal: GKE deployment with a scaling demo; CI/CD that deploys on merge with >= 70
 
 ```mermaid
 flowchart LR
-  M204["M2-04 prompt examples + independent audit"] --> M205["M2-05 few-shot extraction"]
+  M204["M2-04 guideline + reviewed prompt examples"] --> M205["M2-05 few-shot extraction"]
   M205 --> M206["M2-06 XBRL resolver v0"]
   M205 --> M209["M2-09 ordinary LLM outcome baseline"]
   M206 --> M209
@@ -146,16 +146,16 @@ The standard goal (M4-10) runs beside the predictor. Its retrieval index and poi
 
 ## 5. Scope tiers (what to cut first)
 
-The course imposes infrastructure, baseline/training evidence and delivery requirements. Prompt adaptation's MS2 compliance remains unconfirmed until D1/M2-08.1 records the TF answer; the extraction pilot and audit support independent preprocessing quality evidence.
+The course imposes infrastructure, baseline/training evidence and delivery requirements. Prompt adaptation's MS2 compliance remains unconfirmed until D1/M2-08.1 records the TF answer; extraction quality is reported with automated checks only, because nobody verifies the extraction output (ADR-0010 rejected).
 
 | Milestone | Course minimum / required evidence | Project data/model work | Stretch |
 |---|---|---|---|
-| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09, subject to TF adaptation answer; activate M2-09.6 outcome fitting only if required | M2-04 examples and verification; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 LLM outcome baseline | larger verification sample; mock-up polish |
+| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09, subject to TF adaptation answer; activate M2-09.6 outcome fitting only if required | M2-04 reviewed examples; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 LLM outcome baseline | mock-up polish |
 | MS3 | M3-03 tracked outcome training/pipeline and C3.3 applicability; M3-04 trained model/API artifact; M3-05/06; M3-01 split/schema | M3-02 batch inference/quality; richer resolver audit/tiers; conformal and development evaluation | extra prompt comparisons or calibration variants |
 | MS4 | M4-05/06/07/08/09 | M4-01 outcome experiments/freeze; M4-02 final evaluation; M4-03 selection analysis; M4-10 explanation of every served probability (standard goal; template fallback if the LLM path is late) | M4-04 trading test; additional outcome experiments; M4-10.8 on-request explanations |
 | MS5 | M5-01/02/03/06/07/08; outcome retrain/promotion evidence | M5-04 versioned incremental extraction/resolution; M5-05 prospective report; explanations for rescored claims (M4-10.7) | HPA, canary rollout; M5-09 ultimate goal (cut first; may continue after the course) |
 
-The learning task is numerical outcome prediction. The standard goal adds no learned weights. The ultimate goal (M5-09) would add a second learned task only after D22. People review the LLM-drafted extraction examples and verify a sample of the extraction output (ADR-0006, ADR-0010); LLM extraction outputs supply structured inputs; later XBRL actuals supply training and evaluation labels.
+The learning task is numerical outcome prediction. The standard goal adds no learned weights. The ultimate goal (M5-09) would add a second learned task only after D22. People review the LLM-drafted extraction examples (ADR-0006); nobody verifies the extraction output (ADR-0010 rejected); LLM extraction outputs supply structured inputs; later XBRL actuals supply training and evaluation labels.
 
 ## 6. Starting state (as of 2026-10-08)
 
@@ -205,7 +205,7 @@ Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/T
 | D21 | First-tier macro acquisition for outcome predictors and M5-09 | owner-selected original providers for 22 indicators; remaining 5 deferred; no FRED acquisition | original source histories + available revision evidence, create-only raw; D23 decides features later | approved 2026-10-15 | M3-04, M5-09 | ADR-0009; original-source approval; [M5-09.2 / work log](../worklog/juyuanjuyuan/1015.md), [PR #37](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/37) |
 | D22 | Fine-tuning the M5-09 recommendation LLM: base model, where it runs, compute, licence of CRSP-derived rows | LoRA on an open-weights model in our GCP project; a hosted fine-tuning API (sends CRSP-derived rows to a third party); prompted baseline only | open weights + LoRA in our project, only after development-fold baselines and a separate D10 budget line; weights not published | 2026-11-24 (go/no-go before the course ends) | M5-09 | |
 | D23 | How revised macro data becomes predictor columns | latest revision already released at prediction time; first-release comparison; separately declared dynamic prediction time | **TBD**; team values revised macro state for target achievement; release-date alignment remains required, no later revisions backfilled to t0 | before macro feature construction/training | M3-04, M5-09 | deferred by owner 2026-10-15; ADR-0009 |
-| D24 | Which stages need model baselines | all four of the original AGENTS.md list; zero-shot extraction prompt only; predictor baselines only | predictor only: base rate per family, M2-09 zero-shot LLM outcome prediction, structured-feature predictor; the extractor has none (its quality is the ADR-0010 verification) | decided 2026-10-15 | M2-05, M2-09, M3-04, M4-01 | ADR-0011 (proposed) |
+| D24 | Which stages need model baselines | all four of the original AGENTS.md list; zero-shot extraction prompt only; predictor baselines only | predictor only: base rate per family, M2-09 zero-shot LLM outcome prediction, structured-feature predictor; the extractor has none (and no human verification: ADR-0010 rejected 2026-10-17) | decided 2026-10-15 | M2-05, M2-09, M3-04, M4-01 | ADR-0011 (proposed) |
 
 ## 8. Cross-cutting rules every plan inherits
 
@@ -294,3 +294,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-10-15 | Extraction wording aligned with the team decision of 2026-10-14 and the running `ext_doc_v1`: document-level input, LLM-drafted and human-reviewed examples (ADR-0006 accepted), a verifier call, and human verification of the run output instead of independent audit sets (ADR-0010, proposed). M2-04 and M2-05 task text replaced in place; headers, index rows and roadmap rows unchanged | ewu18 (team decision, agent session) | PR (this branch, `ewu18/extract-align-docs-ext-doc-v1`) |
 | 2026-10-15 | Baselines are required for the outcome predictor only (ADR-0011, proposed): AGENTS.md section 5 rewritten, M2-05.3 cut, the zero-shot extraction variant removed, D24 added | ewu18 (team decision, agent session) | PR (branch `ewu18/docs-no-extraction-baselines`, stacked on #42) |
 | 2026-10-16 | M2-06 owner set to paranxia919 (was TBD); plan, milestone 2 index and STATUS updated together | paranxia919 (`docs/worklog/paranxia919/1016.md`) | this PR |
+| 2026-10-17 | M2-04 and M2-05 closed as `done`: the team changed both plans while working and delivered the guideline, tools, `examples_v1` and the complete `ext_doc_v1` run (PR 47). Team decision: no human verification of the extraction output (ADR-0010 rejected), so the M2-04 pilot, verification, recall read and GCS publication and the M2-05 evaluation tasks are cut; ADR-0004 accepted; M2-05 owner longtimenos. M2-04 retitled. AGENTS.md section 5, the MS2 index (C2.5 evidence, scope tiers, exit checklist), the scope-tier table, D24, M2-08.4 and M3-02 updated. M2-06.4 (resolving human-audited references) is left to its owner paranxia919, whose open resolver branch edits that plan | juyuanjuyuan (team decision, `docs/worklog/juyuanjuyuan/1017.md`) | [PR #48](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/48) |

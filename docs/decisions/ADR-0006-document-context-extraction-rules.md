@@ -1,6 +1,6 @@
 # ADR-0006: Document-context extraction with agent-drafted, human-reviewed examples; five extraction rules
 
-- Status: accepted (decided by longtimenos as the M2-04 owner on 2026-10-13; the team ran the 2-filing pilot and froze `ext_doc_v1` under it on 2026-10-15 and runs the five shards under it; recorded as accepted in the PR that adds ADR-0010, 2026-10-15). The consequence "The audit sets are unchanged" is superseded by [ADR-0010](ADR-0010-human-verification-of-llm-extraction.md): humans verify the LLM output instead of labelling the audit sets.
+- Status: accepted (decided by longtimenos as the M2-04 owner on 2026-10-13; the team ran the 2-filing pilot and froze `ext_doc_v1` under it on 2026-10-15 and runs the five shards under it; recorded as accepted in the PR that adds ADR-0010, 2026-10-15). The consequence "The audit sets are unchanged" is superseded by [ADR-0010](ADR-0010-human-verification-of-llm-extraction.md): humans verify the LLM output instead of labelling the audit sets. ADR-0010 was itself rejected on 2026-10-17, so neither the audit sets nor a human verification is done.
 - Date: 2026-10-13
 - Raised by: longtimenos, in `docs/worklog/longtimenos/1013.md` (entries "Whole-document extraction trial ..." and "Few-shot examples v1 ...")
 - Decided by: longtimenos, 2026-10-13 (in the session that produced PR 27 and this PR); team confirmation _pending_
