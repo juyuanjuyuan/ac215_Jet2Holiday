@@ -137,6 +137,8 @@ def test_no_knowledge_check_flags_a_flat_series(raw, tmp_path):
     by = check["2023-12"]["persistence_by_series"]["DFF"]
     assert 0 < by["accuracy"] < 1
     assert set(check) == set(cfg["check_cutoffs"])
+    assert set(check["2024-06"]["drift_by_series"]) == set(cfg["series"])
+    assert sum(v["n"] for v in check["2024-06"]["drift_by_series"].values()) == check["2024-06"]["drift"]["n"]
 
 
 def test_statistics():

@@ -231,6 +231,7 @@ def no_knowledge_check(cfg: dict, data: dict, questions: list[dict]) -> dict:
     for cutoff in cfg["check_cutoffs"]:
         res = {"persistence": [], "drift": []}
         by_series: dict[str, list[int]] = {}
+        drift_by_series: dict[str, list[int]] = {}
         for q in questions:
             if q["public_month"] <= cutoff:
                 continue
@@ -244,9 +245,12 @@ def no_knowledge_check(cfg: dict, data: dict, questions: list[dict]) -> dict:
                 by_series.setdefault(q["series"], []).append(hit)
             f = drift_forecast(history_at(spec, data, cutoff), month_diff(q["public_month"], cutoff))
             if f is not None:
-                res["drift"].append(int(nearest(vals, f) == truth))
+                hit = int(nearest(vals, f) == truth)
+                res["drift"].append(hit)
+                drift_by_series.setdefault(q["series"], []).append(hit)
         out[cutoff] = {name: summarize(hits, cfg["chance"]) for name, hits in res.items()}
         out[cutoff]["persistence_by_series"] = {s: summarize(h, cfg["chance"]) for s, h in sorted(by_series.items())}
+        out[cutoff]["drift_by_series"] = {s: summarize(h, cfg["chance"]) for s, h in sorted(drift_by_series.items())}
     return out
 
 
@@ -442,11 +446,15 @@ def build_report(manifest: dict, check: dict) -> str:
               "answered from knowledge, not from extrapolation.", "",
               "| Cutoff | Persistence | 12-month drift |", "|---|---|---|"]
     lines += [f"| {c} | {fmt_stat(v['persistence'])} | {fmt_stat(v['drift'])} |" for c, v in check.items()]
-    lines += ["", "Persistence by series:", "", "| Cutoff | " + " | ".join(manifest["per_series"]) + " |",
-              "|---|" + "---|" * len(manifest["per_series"])]
-    for c, v in check.items():
-        cells = [f"{v['persistence_by_series'].get(s, {}).get('accuracy', float('nan')):.0%}" for s in manifest["per_series"]]
-        lines.append(f"| {c} | " + " | ".join(cells) + " |")
+    for name in ("persistence", "drift"):
+        lines += ["", f"{name.capitalize()} by series (accuracy, n):", "",
+                  "| Cutoff | " + " | ".join(manifest["per_series"]) + " |", "|---|" + "---|" * len(manifest["per_series"])]
+        for c, v in check.items():
+            cells = []
+            for s in manifest["per_series"]:
+                st = v[f"{name}_by_series"].get(s, {})
+                cells.append(f"{st['accuracy']:.0%} ({st['n']})" if st.get("n") else "n = 0")
+            lines.append(f"| {c} | " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
 
