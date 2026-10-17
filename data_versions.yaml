@@ -156,11 +156,13 @@ layers:
     note: Document-context LLM extraction (ADR-0006) with Claude Code claude-sonnet-5-5 + verifier; one frozen config for all shards (src/extract/config/extraction.yaml, sha256 5617e8a9...), examples_v1. Shard runners - 1 longtimenos, 2 juyuanjuyuan (1-150) + longtimenos (151-808), 3 ewu18, 4 paranxia919, 5 emilyyyliuu. Verified 2026-10-16 (docs/worklog/longtimenos/1016.md). Earlier local-only B0/B1 run ext_20261009_r2 stays in ingest_outputs/extract_runs/.
 
   verdicts:
-    id: none
-    status: planned
-    location: decided by D17 (resolve output)
-    hash_of: to be defined with resolve v0 (M2-06)
-    hash: null
+    id: resolve_v0
+    status: current                    # published 2026-10-17 (M2-06, ADR-0012)
+    location: gs://claimledger/labels/resolve_v0/ (resolved_v0.parquet, resolved_v0.summary.json)
+    hash_of: sha256 of resolved_v0.parquet
+    hash: 8a6317e9b3996d000d3529a210d5b46481df8cd11714a05c18b9b7314468ba6e
+    records: 43236
+    note: "Rule resolve_v0 (src/resolve, code a1ded39) over extractions ext_doc_v1 (hash baf1e06d...) and processed proc_20261002_r2 fin_periods; 2,288 rows scored. The summary holds the input sha256s. Prefix taken as D17's labels/ option."
 
   model:
     id: none
