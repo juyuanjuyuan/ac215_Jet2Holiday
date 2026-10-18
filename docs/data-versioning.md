@@ -46,10 +46,11 @@ These fields define future version manifests. They are not completed runs, new d
 |---|---|---|
 | `extractions` | provider/model id and release date; prompt, few-shot example, schema and processed-input hashes; output hash and run id | M2-05 / M3-02 few-shot preprocessing; no trained extraction artifact |
 | `verdicts` | resolver/config/schema versions; extraction and XBRL input hashes; first-report accession/time and numerical target definition; output hash | M2-06 / M3-01 |
-| `outcome_llm_baseline` | pretrained model id and release date; prompt/input/output hashes; target, feature and evaluation-split versions; later XBRL actual-label version | M2-09; not registered in `data_versions.yaml` yet |
+| `baselines` | input `verdicts` sha256, processed run, rule version, claim key, folds, seed, bootstrap count and code commit, all in `metrics.json` | M2-09 numeric baselines; registered as `local-only` (not published) |
+| `outcome_llm_baseline` | pretrained model id and release date (before 2025-01-01); prompt/input/output hashes; target, feature and evaluation-split versions; later XBRL actual-label version | M2-09.3, scored once in M4-02; not registered in `data_versions.yaml` yet |
 | `model` | trained outcome predictor artifact hash; target/features; training/calibration data and split versions; config, seed and code commit | M3-03 / M3-04 |
 
-M2-01/M2-09 add baseline/cache entries to `data_versions.yaml` and the matching pipeline table when implemented. Model and baseline input versions pin information available at claim issue time; actual-label versions separately pin later first-reported XBRL facts. Prompt-example/audit annotations measure extraction quality and do not supply outcome training labels. Existing local extraction input hashes and current data hashes remain as recorded above.
+M2-09 registered the `baselines` layer and the `predict` container (2026-10-17); the LLM baseline cache is added with M2-09.3. Model and baseline input versions pin information available at claim issue time; actual-label versions separately pin later first-reported XBRL facts. Prompt-example/audit annotations measure extraction quality and do not supply outcome training labels. Existing local extraction input hashes and current data hashes remain as recorded above.
 
 ## 2. Two hash formulas
 

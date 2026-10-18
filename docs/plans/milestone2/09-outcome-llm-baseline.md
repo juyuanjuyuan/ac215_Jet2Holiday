@@ -1,79 +1,87 @@
 ---
-title: Outcome prediction baseline with a pretrained LLM
+title: Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test
 plan_id: M2-09
 milestone: 2
 stage: predict
-status: proposed
-owner: TBD
-reviewers: []
+status: in-progress
+owner: ewu18
+reviewers: [ewu18]
 internal_due: 2026-10-16
 depends_on: [M2-05, M2-06]
 course_reqs: [C2.5]
 proposal_refs: ["ADR-0005: single outcome prediction task"]
 created: 2026-10-09
-updated: 2026-10-09
+updated: 2026-10-17
 ---
 
-# M2-09 Outcome prediction baseline with a pretrained LLM
+# M2-09 Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test
 
 > Part of this milestone ([index](README.md), [roadmap](../README.md)). Synchronize headers, index and roadmap in the same PR (AGENTS.md section 9). Scope decision: [ADR-0005](../../decisions/ADR-0005-single-outcome-task.md).
 
 ## Goal
 
-Measure an ordinary pretrained LLM's ability to predict later financial results from structured claims, without weight training. Its outputs are predictions, not training labels. Compare them against first-reported XBRL realized values produced by resolver v0. This is the initial baseline for the project's only learned task.
+Give the project's only learned task (outcome prediction, ADR-0005) the baselines it is compared against, scored against first-reported XBRL realized values from resolver v0:
+
+- **On development** (claims issued before 2025-01-01): four numeric baselines that need no LLM, built and scored now. They are the comparison set while the trained predictor is developed (M3-04, M4-01).
+- **On the held-out test** (claims issued from 2025-01-01): an ordinary pretrained LLM on structured claims, frozen now and scored once in M4-02 together with the frozen predictor and the numeric baselines.
+
+The LLM is not scored on development because no development claim is eligible under the release-date rule (AGENTS.md section 5; see Current state).
 
 ## Requirement trace
 
 - C2.5 early baseline experiments, datasets, settings/model versions and a documented next iteration.
-- [MS2 course page](https://harvard-iacs.github.io/2026-AC215/milestone2/), checked 2026-10-09, asks for training/adaptation scripts. Whether prompt/few-shot adaptation meets that requirement is not defined on the page. M2-08.1 must obtain and record a TF answer; this inference baseline alone is not declared course-approved.
-- The project baseline uses pretrained LLM inference/evaluation; tracked outcome training is planned in MS3. M2-09.6 covers a TF-required fitted baseline.
+- [MS2 course page](https://harvard-iacs.github.io/2026-AC215/milestone2/), checked 2026-10-09, asks for training/adaptation scripts. Whether numeric baselines plus a frozen, unscored LLM pipeline meet that requirement is not defined on the page. M2-08.1 must obtain and record a TF answer (D1); compliance is not assumed.
+- AGENTS.md section 5 required baselines for the outcome predictor: the base rate per metric family (here), the zero-shot pretrained-LLM outcome prediction (here, scored in M4-02), the structured-feature predictor (M3-04).
 
-## Current state (as of 2026-10-09)
+## Current state (as of 2026-10-17)
 
-- Structured claims are the output of M2-05; realized labels require M2-06. No outcome baseline code or scores exist.
-- Model/provider and budget are pending D5. Model release dates determine which resolved claims can support uncontaminated LLM evaluation (AGENTS.md section 5).
+- Inputs exist: `ext_doc_v1` structured claims (M2-05) and resolver v0 verdicts with realized values (M2-06, `gs://claimledger/labels/resolve_v0/`). Development scored rows after the purge (`resolved_at` before 2025-01-01): 1,877 (1,665 fulfilled, 212 not fulfilled); 121 more are purged. Duplicates are not merged upstream (ADR-0006), so the claim identity is defined in the protocol.
+- Release-date check (assumption 1): `claude-sonnet-5-5` (knowledge cutoff June 2026) was released after the last fact in `proc_20261002_r2` (2026-09-24), so 0 development claims are eligible for it. Earlier open-weights models leave 21-199 distinct eligible development claims with 0-11 misses (`docs/worklog/ewu18/1017.md`). Every held-out outcome is reported from 2025 on, so any model released before 2025-01-01 is eligible on the whole held-out test without changing the rule.
+- Team decision 2026-10-17: development uses the numeric baselines only; the LLM baseline is scored only on the held-out test in M4-02.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M2-09.1 | Write protocol before runs: input is claim fields plus only historical context available at t0; primary output is a realized value/change in a declared unit, optionally lower/median/upper quantiles and a fulfillment probability. Labels are actual first-reported XBRL results, never LLM responses | `docs/experiments/ms2-outcome-baseline.md` | none | todo |
-| M2-09.2 | Build a development-only evaluation dataset from resolver v0; issue-date split, purge by resolved_at, reject missing/indeterminate outcomes from numeric scoring with reason counts. No held-out labels loaded | `src/predict/data.py` + offline leakage tests | none | todo |
-| M2-09.3 | LLM inference script consumes structured claims, outputs validated numeric predictions, caches full request/response and records model/release date, prompt hash, inputs, settings, tokens, cost and commit. Compare zero-shot with a small few-shot variant only if its examples come from an earlier development block and each example outcome was already reported before the evaluated claim's t0 | `src/predict/baselines/llm.py` + config | **[SIDE EFFECT]** API calls under D5; 20-claim dry run first | todo |
-| M2-09.4 | Score numerical predictions against XBRL realized labels: MAE and, if quantiles exist, pinball loss, coverage and width; probability Brier/reliability only if probabilities are emitted. Compare with guidance midpoint, prior historical surprise and development base rate. Report n, errors, failed calls and intervals; no silent dropping | same-split baseline table | none | todo |
-| M2-09.5 | Container/reproduction recipe; offline fixture and cached outputs for the no-network sample profile; planned MS3 iteration is fitting the outcome predictor and calibrating uncertainty | Dockerfile + run/evidence | none | todo |
-| M2-09.6 | Record TF answer about D1/C2.5. If weight fitting is required, implement a minimal outcome regression baseline on the same development labels and document it before submission. Activate only in response to the recorded requirement | TF answer; conditional outcome fit/evaluation script | none locally | todo |
+| M2-09.1 | Protocol written before any scoring: claim identity and de-duplication, development set and purge, time-ordered folds, targets per `quantity` and their units, the four numeric baselines, metrics and intervals, and the frozen LLM baseline (model released before 2025-01-01, prompt, inputs known at t0, output schema, decoding) | `docs/experiments/ms2-outcome-baseline.md` | none | done 2026-10-17: `docs/experiments/ms2-outcome-baseline.md` (`docs/worklog/ewu18/1017.md`, PR #51) |
+| M2-09.2 | Development-only evaluation set from resolver v0: t0 before 2025-01-01 applied when reading, purge by `resolved_at`, one row per claim, exclusion counts by reason. No held-out row is loaded. Offline leakage tests | `src/predict/data.py` + `tests/predict/` | none | done 2026-10-17: `src/predict/data.py`, 19 offline tests incl. leakage (`docs/worklog/ewu18/1017.md`, PR #51) |
+| M2-09.3 | LLM baseline inference script on structured claims: validated numeric output, cached request/response, model id and release date, prompt hash, inputs, settings, tokens and commit recorded. On development only a format and unit smoke test on at most 20 claims, never compared with realized values. The model is chosen under D5 and must be released before 2025-01-01; its score is produced once in M4-02 (M4-02.8) | `src/predict/llm.py` + config | **[SIDE EFFECT]** smoke-test calls or local GPU under D5 | todo |
+| M2-09.4 | Numeric baselines on development, scored on the same claims: always fulfilled, development base rate per metric family (fit on earlier folds), guidance midpoint, prior surprise (company history resolved before t0). Numeric error per `quantity`, Brier, accuracy, recall on not fulfilled, n and company-clustered bootstrap intervals; every exclusion counted | `src/predict/baselines.py`, `src/predict/run.py`, baseline table | none | done 2026-10-17: 1,128 development claims, 864 evaluated, rerun byte-identical; `docs/evidence/ms2/outcome_baselines_dev.md` (`docs/worklog/ewu18/1017.md`, PR #51) |
+| M2-09.5 | Container and compose service for the no-network sample profile; `data_versions.yaml` and `docs/pipeline.md` rows; planned MS3 iteration is the trained predictor (M3-04) | Dockerfile + run evidence | none | done 2026-10-17: Dockerfile, compose service, `data_versions.yaml` (`baselines`, `predict`) and `docs/pipeline.md` rows written 2026-10-17; image built and run in `make run` on ewu18's host 2026-10-17 15:40 EDT (commit `b3c321d`, linux/amd64, 970 MB / 231 MB, predict exit 0, api and frontend healthy); `docs/worklog/ewu18/1017.md`, PR #51 |
+| M2-09.6 | Record the TF answer about D1/C2.5. If weight fitting is required, add a minimal fitted outcome regression on the same development folds before submission; activate only in response to the recorded requirement | TF answer; conditional fit | none locally | todo |
 
 ## Acceptance
 
-- End-to-end trace shows a structured claim, a prediction made without its outcome, and the later XBRL realized label used solely by the scorer.
-- All baselines use the same declared evaluation set. LLM results are scored only on claims resolved after the chosen model's release; report excluded counts, and no score if none are eligible. This release filter supplements rather than replaces the project time split.
-- Cache/model/prompt/input versions reproduce scoring; live provider determinism is not assumed.
-- D1 answer or explicitly unverified compliance is shown in the submission evidence. No inaccurate claim that inference-only scripts necessarily satisfy the course requirement.
+- The four numeric baselines are scored on one declared development set with n, intervals and exclusion counts; a rerun with the same input and seed reproduces the table exactly.
+- Leakage tests pass: no row with t0 from 2025-01-01 is read; every scored claim has `resolved_at` before 2025-01-01; prior-surprise history uses only claims resolved before each claim's t0; fold training sets are purged at the fold start.
+- The LLM baseline (model, release date, prompt, inputs, output schema, decoding) is written in the protocol and smoke-tested for format; no development LLM score exists. Its score appears only in M4-02, on claims resolved after the model's release, with exclusions counted.
+- The D1 answer, or explicitly unverified compliance, is shown in the submission evidence.
 
 ## Assumptions to verify
 
 | # | Assumption | How to check |
 |---|---|---|
-| 1 | Enough development outcomes postdate the selected model release | count before choosing model or launching evaluation |
-| 2 | The LLM can produce numeric predictions with consistent units | 20-claim dry run and schema/unit checks |
-| 3 | Prompt adaptation is acceptable under C2.5 | TF answer in M2-08 audit log |
+| 1 | Held-out outcomes postdate the chosen LLM's release | model card release date before 2025-01-01; checked again in M4-02.1 |
+| 2 | The LLM produces numeric predictions with consistent units | 20-claim smoke test, schema and unit checks, no scoring |
+| 3 | Numeric baselines plus a frozen LLM pipeline are acceptable under C2.5 | TF answer in the M2-08 audit log |
+| 4 | The claim identity of the protocol collapses repeated rows without merging different claims | counts in `data.py` output vs `resolved_v0.summary.json` |
 
 ## Decisions for the auditor
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| Initial baseline | ordinary LLM on claims; fitted regression | ordinary LLM as requested by the team | fitted predictor remains MS3, subject to TF contingency |
-| D5 prediction calls | provider/model/release date and capped calls | fixed model, small dry run first | predictions must remain separate from extraction prompts and XBRL labels |
+| Baselines on development | numeric baselines only; numeric plus an LLM on release-eligible subsets; numeric plus a time-sliced LLM (would need an AGENTS.md section 5 change) | numeric only (team decision 2026-10-17) | the trained predictor is compared with the LLM only in M4-02 (M3-04.3, M4-01.3 updated) |
+| D5 LLM for M4-02 | an open-weights or hosted model released before 2025-01-01 | pending | must be fixed in the protocol before any held-out access |
 
 ## Risks and fallbacks
 
-- A recent model may have no eligible pre-2025 resolved outcomes. Choose an appropriate earlier model where available; otherwise report the limitation and use eligible numeric baselines. Do not relax the release-date rule.
-- Numeric output is not a calibrated probability. Evaluate each output type on its own terms.
-- Delayed resolver data blocks scoring, not inference smoke tests; label the unscored result clearly.
+- The predictor is first compared with the LLM in M4-02, when it can no longer be changed. The numeric baselines (guidance midpoint especially) are the bar during development.
+- About 89 % of development claims are fulfilled: report Brier and recall on not fulfilled next to accuracy; always-fulfilled sets the accuracy bar.
+- Numeric output is not a calibrated probability; each output type is scored on its own terms.
 
 ## Audit log
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-17 | ewu18 (owner) | follow | Took ownership; status `in-progress`. Assumption 1 checked: 0 development claims are resolved after the release of `claude-sonnet-5-5`. |
+| 2026-10-17 | ewu18 (owner; team decision in the group chat) | modify | Development uses numeric baselines only; the LLM baseline is frozen now and scored once on the held-out test in M4-02 with a model released before 2025-01-01. Always-fulfilled added as a fourth numeric baseline (proposed by a teammate). Title, goal, tasks, acceptance and assumptions replaced; M3-04.3 and M4-01.3 updated to match. |

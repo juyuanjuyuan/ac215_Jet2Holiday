@@ -164,6 +164,15 @@ layers:
     records: 43236
     note: "Rule resolve_v0 (src/resolve, code a1ded39) over extractions ext_doc_v1 (hash baf1e06d...) and processed proc_20261002_r2 fin_periods; 2,288 rows scored. The summary holds the input sha256s. Prefix taken as D17's labels/ option."
 
+  baselines:
+    id: m2_09_numeric_v1
+    status: local-only                 # written to out/predict (sample) or ingest_outputs/predict/ (full run on a teammate's host); not published
+    location: "out/predict/ (compose sample profile) and ingest_outputs/predict/m2_09_dev/ (full development run, ewu18's host): baselines_dev.parquet, metrics.json, report.md"
+    hash_of: sha256 of metrics.json (it records the input sha256, processed run, rule version, config, seed and code commit)
+    hash: null
+    reads: [verdicts]
+    note: "M2-09 numeric outcome baselines on development (protocol docs/experiments/ms2-outcome-baseline.md): B1 always fulfilled, B2 base rate, B3 guidance midpoint, B4 prior surprise. Full development run 2026-10-17 at code ba0dd6e over verdicts resolve_v0@8a6317e9b399: 1,128 claims, 864 evaluated; rerun byte-identical (metrics.json sha256 5af31d5a...); report docs/evidence/ms2/outcome_baselines_dev.md. Held-out rows are never read. The LLM outcome baseline is scored only in M4-02 and is not part of this layer."
+
   model:
     id: none
     status: planned
@@ -216,6 +225,15 @@ containers:
     profiles:
       sample: {reads: [sample, extractions], writes: [verdicts]}
       full: {reads: [processed, extractions], writes: [verdicts]}
+
+  predict:
+    stage: predict
+    entrypoint: python -m src.predict.run
+    image: src/predict/Dockerfile
+    status: "M2-09 numeric baselines: image built and run in the sample stack 2026-10-17 (ewu18's host, linux/amd64, commit b3c321d, exit 0). Sample profile reads out/resolve/resolved_v0.parquet, writes out/predict/"
+    profiles:
+      sample: {reads: [verdicts], writes: [baselines]}
+      full: {reads: [verdicts], writes: [baselines]}
 
   api:
     stage: api

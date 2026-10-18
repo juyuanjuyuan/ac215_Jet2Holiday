@@ -65,7 +65,7 @@ An inference-only LLM reads a filing at document level (a whole 8-K release; a 1
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| D1 course track/adaptation | TF accepts prompt-adapted outcome baseline; requires a fitted baseline | ask in M2-08.1; M2-09 implements the initial LLM baseline | M2-09.6 provides fitted outcome regression if required |
+| D1 course track/adaptation | TF accepts prompt-adapted outcome baseline; requires a fitted baseline | ask in M2-08.1; M2-09 implements the numeric baselines and freezes the LLM baseline | M2-09.6 provides fitted outcome regression if required |
 | D5 | provider, model, extraction and prediction call caps | separate capped line items | no bulk calls before approval |
 | Schema freeze | v0 with consumer review; later version | decided 2026-10-17: v0 (ADR-0004 accepted) | resolver and predictor consume the same schema |
 
@@ -84,3 +84,4 @@ An inference-only LLM reads a filing at document level (a whole 8-K release; a 1
 | 2026-10-15 | ewu18 (team decision of 2026-10-14; M2-05 owner TBD, longtimenos ran the tooling) | modify | Task text replaced in place to match `ext_doc_v1` as frozen and run (document-level input, reviewed examples, verifier call; AGENTS.md section 9 rule 10): M2-05.4/.5, M2-05.1 wording, goal, current state, acceptance, assumptions and risks. Scoring moves from an audit set to the human verification sample (ADR-0010). Header unchanged. |
 | 2026-10-15 | ewu18 (team decision of 2026-10-15) | modify | ADR-0011: only the predictor has baselines. M2-05.3 cut, the zero-shot variant removed from .4/.5, goal, current state, acceptance and assumption 2 replaced in place. Header unchanged. |
 | 2026-10-17 | juyuanjuyuan (team decision; agent session) | modify | Plan closed as `done`; owner set to longtimenos (was TBD), who built the shard runner, ran shards 1 and 2 and checked the complete run. The team decided not to verify the extraction output (ADR-0010 rejected): .1, .5, .6 and .7 cut with reasons; .2 done (ADR-0004 accepted); .4 done (PR 47). Goal, current state, acceptance, assumption 2, the schema decision and one risk replaced in place (AGENTS.md section 9 rule 10). Header, MS2 index and roadmap rows synchronized. |
+| 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | D1 row: M2-09 now delivers numeric baselines on development and a frozen LLM baseline scored in M4-02. |

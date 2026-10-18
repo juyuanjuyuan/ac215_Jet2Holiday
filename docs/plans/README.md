@@ -48,7 +48,7 @@ Plan ids are `M<milestone>-<nn>`. Owners are `TBD` until the team assigns them a
 
 ### MS2 — due 2026-10-20: "it runs from one command, and a baseline exists"
 
-Goal: one-command no-network sample pipeline from processed data through cached few-shot extraction, an ordinary LLM outcome prediction and XBRL scoring to the app skeleton. Live calls are explicit/capped. Human examples and independent audits check preprocessing; M2-09 reports the outcome baseline without weight training. D1/TF confirms the course interpretation of adaptation.
+Goal: one-command no-network sample pipeline from processed data through cached few-shot extraction, XBRL scoring and the numeric outcome baselines to the app skeleton. Live calls are explicit/capped. Human examples and independent audits check preprocessing; M2-09 reports the outcome baseline without weight training. D1/TF confirms the course interpretation of adaptation.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|---|
@@ -60,7 +60,7 @@ Goal: one-command no-network sample pipeline from processed data through cached 
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | `milestone2/06-resolver-v0-revenue.md` | resolve | paranxia919 | 2026-10-16 | M2-05 | C2.5 | done |
 | M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | `milestone2/07-app-skeleton.md` | api/web | TBD | 2026-10-16 | M2-06, M2-09 | C2.6 | proposed |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | `milestone2/08-delivery-and-presentation.md` | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | C2.7, C2.8 | proposed |
-| M2-09 Outcome prediction baseline with a pretrained LLM | `milestone2/09-outcome-llm-baseline.md` | predict | TBD | 2026-10-16 | M2-05, M2-06 | C2.5 | proposed |
+| M2-09 Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test | `milestone2/09-outcome-llm-baseline.md` | predict | ewu18 | 2026-10-16 | M2-05, M2-06 | C2.5 | in-progress |
 ### MS3 — due 2026-11-12: "a working backend"
 
 Goal: versioned LLM few-shot batch extraction; resolver v1 and XBRL numerical label store; trained outcome predictor with uncertainty compared with the ordinary LLM baseline; tracked Vertex outcome training/pipeline; prediction API on Cloud Run with logs/tests. No trained extractor.
@@ -110,7 +110,7 @@ Goal: GKE deployment with a scaling demo; CI/CD that deploys on merge with >= 70
 flowchart LR
   M204["M2-04 guideline + reviewed prompt examples"] --> M205["M2-05 few-shot extraction"]
   M205 --> M206["M2-06 XBRL resolver v0"]
-  M205 --> M209["M2-09 ordinary LLM outcome baseline"]
+  M205 --> M209["M2-09 outcome baselines (numeric on dev, LLM on test)"]
   M206 --> M209
   M206 --> M207["M2-07 app skeleton: prediction vs actual"]
   M209 --> M207
@@ -150,7 +150,7 @@ The course imposes infrastructure, baseline/training evidence and delivery requi
 
 | Milestone | Course minimum / required evidence | Project data/model work | Stretch |
 |---|---|---|---|
-| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09, subject to TF adaptation answer; activate M2-09.6 outcome fitting only if required | M2-04 reviewed examples; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 LLM outcome baseline | mock-up polish |
+| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09, subject to TF adaptation answer; activate M2-09.6 outcome fitting only if required | M2-04 reviewed examples; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 numeric outcome baselines on development (LLM baseline frozen, scored in M4-02) | mock-up polish |
 | MS3 | M3-03 tracked outcome training/pipeline and C3.3 applicability; M3-04 trained model/API artifact; M3-05/06; M3-01 split/schema | M3-02 batch inference/quality; richer resolver audit/tiers; conformal and development evaluation | extra prompt comparisons or calibration variants |
 | MS4 | M4-05/06/07/08/09 | M4-01 outcome experiments/freeze; M4-02 final evaluation; M4-03 selection analysis; M4-10 explanation of every served probability (standard goal; template fallback if the LLM path is late) | M4-04 trading test; additional outcome experiments; M4-10.8 on-request explanations |
 | MS5 | M5-01/02/03/06/07/08; outcome retrain/promotion evidence | M5-04 versioned incremental extraction/resolution; M5-05 prospective report; explanations for rescored claims (M4-10.7) | HPA, canary rollout; M5-09 ultimate goal (cut first; may continue after the course) |
@@ -297,3 +297,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-10-17 | M2-04 and M2-05 closed as `done`: the team changed both plans while working and delivered the guideline, tools, `examples_v1` and the complete `ext_doc_v1` run (PR 47). Team decision: no human verification of the extraction output (ADR-0010 rejected), so the M2-04 pilot, verification, recall read and GCS publication and the M2-05 evaluation tasks are cut; ADR-0004 accepted; M2-05 owner longtimenos. M2-04 retitled. AGENTS.md section 5, the MS2 index (C2.5 evidence, scope tiers, exit checklist), the scope-tier table, D24, M2-08.4 and M3-02 updated. M2-06.4 (resolving human-audited references) is left to its owner paranxia919, whose open resolver branch edits that plan | juyuanjuyuan (team decision, `docs/worklog/juyuanjuyuan/1017.md`) | [PR #48](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/48) |
 | 2026-10-17 | M2-06 `in-progress`: resolver v0 built and run on `ext_doc_v1`; rule ADR-0012 (proposed); M2-06.4's human-verified comparison cut with ADR-0010's rejection | paranxia919 (`docs/worklog/paranxia919/1016.md`, `1017.md`) | PR 49 |
 | 2026-10-17 | M2-06 `done`: resolver v0 in the sample stack (M2-06.5); verdicts published as `labels/resolve_v0/` | paranxia919 (`docs/worklog/paranxia919/1017.md`) | container PR |
+| 2026-10-17 | M2-09 rescoped by team decision: development uses four numeric baselines (always fulfilled, base rate, guidance midpoint, prior surprise); the pretrained-LLM outcome baseline has no eligible development claims under the release-date rule and is scored once on the held-out test in M4-02 with a model released before 2025-01-01. Updated the M2-09 title, MS2 goal and scope tier, the dependency graph label, M2-01.7, M2-07, M2-08.1, M3-04.3/.6, M4-01.3 and the MS2 index | ewu18 (M2-09 owner) | [PR #51](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/51) |
