@@ -80,7 +80,7 @@ services:
       SAMPLE_DIR: /data/sample/processed
       RESOLVED_PATH: /out/resolve/resolved_v0.parquet
       EXTRACTIONS_PATH: /data/sample/extractions/ext_doc_v1.records.jsonl
-      PREDICTIONS_PATH: /out/predict/predictions_v0.parquet
+      PREDICTIONS_PATH: /out/predict/baselines_dev.parquet
     ports:
       - "9000:9000"
     volumes:

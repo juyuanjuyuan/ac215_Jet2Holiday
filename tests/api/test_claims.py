@@ -85,9 +85,11 @@ def client(tmp_path, monkeypatch):
         _rec("p5", target_period={"label": "FY2020Q3", "kind": "explicit"}, comparison={"type": "yoy", "base_period": "FY2019Q3"},
              magnitude={"op": ">=", "value": 5.0, "low": None, "high": None, "unit": "pct", "source": "stated"}),
     ]) + "\n")
-    preds = tmp_path / "out" / "predict" / "predictions_v0.parquet"
-    _write(preds, [{"proposition_id": "p1", "model_id": "llm-test", "predicted_value": 10.8e9, "q10": 10.1e9, "q50": 10.8e9,
-                    "q90": 11.6e9, "p_fulfilled": 0.8, "unit": "usd", "created_at": dt.datetime(2020, 1, 30, 22, 0)}])
+    preds = tmp_path / "out" / "predict" / "baselines_dev.parquet"
+    _write(preds, [{"proposition_id": "p1", "b1_p": 1.0, "b1_label": 1, "b2_p": 0.9, "b2_label": 1, "b2_n_train": 21.0,
+                    "b3_pred": 10.5e9, "b3_label": 1, "b4_pred": 10.8e9, "b4_label": 1, "b4_n_history": 7, "b4_fallback": False},
+                   {"proposition_id": "p4", "b1_p": 1.0, "b1_label": 1, "b2_p": 0.9, "b2_label": 1, "b2_n_train": 21.0,
+                    "b3_pred": 11.0e9, "b3_label": 1, "b4_pred": 11.0e9, "b4_label": 1, "b4_n_history": 0, "b4_fallback": True}])
     monkeypatch.setenv("SAMPLE_DIR", str(sample))
     monkeypatch.setenv("RESOLVED_PATH", str(resolved))
     monkeypatch.setenv("EXTRACTIONS_PATH", str(records))
@@ -124,9 +126,14 @@ def test_fulfilled_claim_links_source_and_keeps_prediction_apart_from_actual(cli
     assert item["source"]["filing_url"] == "https://www.sec.gov/Archives/edgar/data/1/000000000120000001/"
     assert item["actual"]["status"] == "available" and item["actual"]["value"] == 10.5e9
     assert item["actual"]["fact_accession"] == "0000000001-20-000009"
-    assert item["prediction"]["status"] == "available" and item["prediction"]["value"] == 10.8e9
-    assert item["prediction"]["model_id"] == "llm-test"
-    assert item["actual"]["value"] != item["prediction"]["value"]
+    pred = item["prediction"]
+    assert pred["status"] == "available" and pred["source"] == "m2_09_numeric_baselines" and pred["unit"] == "usd"
+    by_id = {b["id"]: b for b in pred["baselines"]}
+    assert list(by_id) == ["b1", "b2", "b3", "b4"]
+    assert by_id["b3"]["value"] == 10.5e9 and by_id["b4"]["value"] == 10.8e9 and by_id["b1"]["p_fulfilled"] == 1.0
+    assert by_id["b2"]["note"] == "fit on 21 earlier claims" and by_id["b4"]["note"] == "7 earlier resolved claims of this company"
+    assert by_id["b3"]["implied_fulfilled"] is True
+    assert item["actual"]["value"] == 10.5e9 and "value" not in pred  # the actual is never inside the prediction block
 
 
 def test_unscorable_claim_is_returned_with_its_reason(client):
@@ -141,8 +148,8 @@ def test_missing_fact_and_missing_prediction_say_why(client):
     assert item["verdict"] == {"status": "indeterminate", "reason": "not_yet_reported"}
     assert item["actual"] == {"status": "not_available", "value": None, "base_value": None, "unit": "usd", "fact_accession": None,
                               "reported_on": None, "filing_url": None, "reason": "not_yet_reported"}
-    assert item["prediction"]["status"] == "not_available"
-    assert item["prediction"]["reason"] == "no prediction for this claim"
+    assert item["prediction"]["status"] == "not_available" and item["prediction"]["baselines"] == []
+    assert item["prediction"]["reason"].startswith("no baseline row")
 
 
 def test_filters_by_metric_and_horizon(client):
@@ -180,7 +187,7 @@ def test_without_predictions_file_every_prediction_is_marked_unavailable(client,
     monkeypatch.setenv("PREDICTIONS_PATH", str(tmp_path / "absent.parquet"))
     item = client.get("/claims/p1").json()["item"]
     assert item["prediction"]["status"] == "not_available"
-    assert "M2-09 not run" in item["prediction"]["reason"]
+    assert item["prediction"]["reason"] == "no baselines file (M2-09 not run)"
 
 
 def test_version_reports_processed_run_and_files(client):
@@ -214,3 +221,20 @@ def test_without_the_record_file_the_verdict_stays_and_the_claim_text_is_empty(c
     item = client.get("/claims/p1").json()["item"]
     assert item["verdict"]["status"] == "fulfilled" and item["actual"]["value"] == 10.5e9
     assert item["claim"]["metric_family"] is None and item["source"]["sent_id"] is None
+
+
+def test_baseline_fallback_is_flagged(client):
+    pred = client.get("/claims/p4").json()["item"]["prediction"]
+    b4 = next(b for b in pred["baselines"] if b["id"] == "b4")
+    assert b4["note"] == "too little company history: falls back to the guidance midpoint"
+
+
+def test_reasons_for_claims_without_a_baseline_row():
+    from src.api.main import _prediction_block
+
+    def row(t0):
+        return {"proposition_id": "x", "t0_date": t0, "actual_unit": "usd", "unit": "usd"}
+    assert "held-out" in _prediction_block(row(dt.date(2025, 2, 1)), {})["reason"]
+    assert "before 2018" in _prediction_block(row(dt.date(2016, 2, 1)), {})["reason"]
+    assert _prediction_block(row(dt.date(2020, 2, 1)), {})["reason"].startswith("no baseline row")
+    assert _prediction_block(row(dt.date(2020, 2, 1)), None)["reason"] == "no baselines file (M2-09 not run)"

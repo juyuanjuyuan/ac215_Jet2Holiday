@@ -5,9 +5,10 @@ Reads, never writes:
 - RESOLVED_PATH: the resolver output resolved_v0.parquet (M2-06), default out/resolve/resolved_v0.parquet;
 - EXTRACTIONS_PATH: the extraction records (schema v0 JSONL, ext_doc_v1) the resolver ran on, default data/sample/extractions/ext_doc_v1.records.jsonl;
   the resolver output has the verdicts and numbers, the records have the claim fields and the source sentence, joined by proposition_id;
-- PREDICTIONS_PATH: cached outcome predictions (M2-09), default out/predict/predictions_v0.parquet.
+- PREDICTIONS_PATH: the M2-09 numeric baselines on development claims (baselines_dev.parquet), default out/predict/baselines_dev.parquet;
+  one row per evaluation claim at its first issue (t0 2018-2024), keyed by proposition_id; held-out rows (t0 from 2025) are never in it.
 A missing resolver or predictions file is not an error: claims are then empty, or shown without a prediction, and the response says why.
-A missing extraction file only leaves the claim fields and the source sentence empty. The prediction columns are a draft until M2-09 agrees to them (src/api/README.md).
+A missing extraction file only leaves the claim fields and the source sentence empty. A claim without a baseline row is shown without a prediction and the reason.
 
 Other config: GIT_COMMIT (set at build), DATA_VERSION_API (the container's start-up line from data_versions.yaml, passed by compose),
 STAGE_STATUS_DIR (where the batch stages wrote their stage_status.json). Every response carries data_version.
@@ -66,7 +67,7 @@ def _extractions_path() -> Path:
 
 
 def _predictions_path() -> Path:
-    return Path(os.environ.get("PREDICTIONS_PATH", "out/predict/predictions_v0.parquet"))
+    return Path(os.environ.get("PREDICTIONS_PATH", "out/predict/baselines_dev.parquet"))
 
 
 # ---- table loading (cached per path and modification time) --------------------------------------------------------
@@ -116,12 +117,15 @@ def _sentence_text(sent_id: str | None) -> str | None:
     return _sent_index["text"].get(sent_id)
 
 
-# Columns read from the real resolver output (src/resolve/README.md) and from the cached predictions file (DRAFT, src/api/README.md).
+# Columns read from the real resolver output (src/resolve/README.md) and from the M2-09 baselines file (src/predict/README.md).
 RESOLVER_COLUMNS = [
     "proposition_id", "cik", "accession", "t0_date", "comparison_type", "unit", "op", "conditionality", "verdict", "reason",
     "quantity", "guided_low", "guided_high", "realized", "base_revenue", "fact_accession", "resolved_at", "rule_version",
 ]
-PREDICTION_COLUMNS = ["proposition_id", "model_id", "predicted_value", "q10", "q50", "q90", "p_fulfilled", "unit", "created_at"]
+PREDICTION_COLUMNS = ["proposition_id", "b1_p", "b1_label", "b2_p", "b2_label", "b2_n_train", "b3_pred", "b3_label",
+                      "b4_pred", "b4_label", "b4_n_history", "b4_fallback"]
+BASELINE_FIRST_EVAL_YEAR = 2018   # M2-09 default: earlier claims have no history, so no baseline row
+HELD_OUT_FROM = "2025-01-01"      # the held-out test; M2-09 never loads these rows
 # unit of the realized number by the resolver's `quantity`
 REALIZED_UNIT = {"level": "usd", "yoy_usd": "usd", "yoy_pct": "pct", "qoq_pct": "pct"}
 
@@ -198,6 +202,42 @@ def _horizon(target_period: str | None) -> str | None:
     return "quarter" if m.group(1) else "half" if m.group(2) else "year"
 
 
+def _prediction_block(r: dict[str, Any], predictions: dict[str, dict[str, Any]] | None) -> dict[str, Any]:
+    """The M2-09 baseline estimates for a claim, kept apart from the actual; or why there are none."""
+    unit = r["actual_unit"] or r["unit"]
+    p = (predictions or {}).get(r["proposition_id"])
+    if p is None:
+        t0 = str(_iso(r["t0_date"]) or "")
+        if predictions is None:
+            reason = "no baselines file (M2-09 not run)"
+        elif t0 >= HELD_OUT_FROM:
+            reason = "held-out period (t0 from 2025): baselines are not scored on it before the final evaluation"
+        elif t0 and int(t0[:4]) < BASELINE_FIRST_EVAL_YEAR:
+            reason = f"before {BASELINE_FIRST_EVAL_YEAR}: baselines need earlier history"
+        else:
+            reason = "no baseline row: not scored, not the first issue of this claim, or too little history"
+        return {"status": "not_available", "source": "m2_09_numeric_baselines", "unit": None, "baselines": [], "reason": reason}
+
+    def implied(label: Any) -> bool | None:
+        return None if label is None else bool(label)
+    note4 = None
+    if p["b4_fallback"]:
+        note4 = "too little company history: falls back to the guidance midpoint"
+    elif p["b4_n_history"] is not None:
+        note4 = f"{p['b4_n_history']} earlier resolved claims of this company"
+    baselines = [
+        {"id": "b1", "name": "always fulfilled", "kind": "probability", "value": None, "p_fulfilled": p["b1_p"],
+         "implied_fulfilled": implied(p["b1_label"]), "note": None},
+        {"id": "b2", "name": "development base rate", "kind": "probability", "value": None, "p_fulfilled": p["b2_p"],
+         "implied_fulfilled": implied(p["b2_label"]), "note": None if p["b2_n_train"] is None else f"fit on {int(p['b2_n_train'])} earlier claims"},
+        {"id": "b3", "name": "guidance midpoint", "kind": "number", "value": p["b3_pred"], "p_fulfilled": None,
+         "implied_fulfilled": implied(p["b3_label"]), "note": None},
+        {"id": "b4", "name": "prior surprise", "kind": "number", "value": p["b4_pred"], "p_fulfilled": None,
+         "implied_fulfilled": implied(p["b4_label"]), "note": note4},
+    ]
+    return {"status": "available", "source": "m2_09_numeric_baselines", "unit": unit, "baselines": baselines, "reason": None}
+
+
 def _status(r: dict[str, Any]) -> str:
     """The claim's status as shown in the item: not_scored (extractor marked it unscorable), a resolver verdict, or not_resolved."""
     if r["unscorable_reason"]:
@@ -230,14 +270,7 @@ def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, d
         actual = {"status": "not_available", "value": None, "base_value": None, "unit": r["unit"], "fact_accession": None,
                   "reported_on": None, "filing_url": None,
                   "reason": r["verdict_reason"] or ("not scored: " + r["unscorable_reason"] if not scorable else "no first-reported fact yet")}
-    p = (predictions or {}).get(r["proposition_id"])
-    if p is not None:
-        prediction = {"status": "available", "model_id": p["model_id"], "value": p["predicted_value"], "q10": p["q10"], "q50": p["q50"],
-                      "q90": p["q90"], "p_fulfilled": p["p_fulfilled"], "unit": p["unit"], "created_at": _iso(p["created_at"]), "reason": None}
-    else:
-        prediction = {"status": "not_available", "model_id": None, "value": None, "q10": None, "q50": None, "q90": None,
-                      "p_fulfilled": None, "unit": None, "created_at": None,
-                      "reason": "no cached predictions file (M2-09 not run)" if predictions is None else "no prediction for this claim"}
+    prediction = _prediction_block(r, predictions)
     return {
         "claim_id": r["proposition_id"],
         "cik": r["cik"],

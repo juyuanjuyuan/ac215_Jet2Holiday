@@ -69,6 +69,9 @@
   .box .big { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
   .box.na { background: #f8fafc; color: var(--muted); }
   .box .why { font-size: .88rem; }
+  .bl { display: flex; justify-content: space-between; gap: .75rem; font-size: .9rem; padding: .15rem 0; border-bottom: 1px dashed var(--line); }
+  .bl-name { color: var(--muted); } .bl-val { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+  .bl-note { font-size: .78rem; color: var(--muted); margin: -.05rem 0 .2rem; }
   .box dl { grid-template-columns: 1fr; gap: 0; } .box dd { margin-bottom: .3rem; }
   footer { max-width: 66rem; margin: 1.5rem auto 1.5rem; padding: .75rem 1.25rem 0; font-size: .78rem; color: var(--muted); border-top: 1px solid var(--line); }
   footer div + div { margin-top: .15rem; }
@@ -275,19 +278,24 @@
     pair.appendChild(ab);
 
     var pb = el("div", "box" + (p.status === "available" ? "" : " na"));
-    pb.appendChild(el("h4", null, "Model prediction"));
+    pb.appendChild(el("h4", null, "Baseline estimates (development period)"));
     if (p.status === "available") {
-      pb.appendChild(el("div", "big", money(p.value, p.unit)));
-      var pl = el("dl");
-      row(pl, "Model", p.model_id);
-      row(pl, "Range (10-90%)", money(p.q10, p.unit) + " to " + money(p.q90, p.unit));
-      pb.appendChild(pl);
+      var list = el("div", "baselines");
+      p.baselines.forEach(function (b) {
+        var line = el("div", "bl");
+        line.appendChild(el("span", "bl-name", b.name));
+        var val = b.kind === "probability" ? Math.round(b.p_fulfilled * 100) + " % fulfilled" : money(b.value, p.unit);
+        line.appendChild(el("span", "bl-val", val));
+        list.appendChild(line);
+        if (b.note) list.appendChild(el("div", "bl-note", b.note));
+      });
+      pb.appendChild(list);
     } else {
       pb.appendChild(el("div", "why", "Not available: " + (p.reason || "no reason given")));
     }
     pair.appendChild(pb);
     d.appendChild(pair);
-    d.appendChild(el("p", "hint", "Resolver: " + (it.resolver_version || "unknown") + ". The prediction is shown apart from the actual and never merged with it."));
+    d.appendChild(el("p", "hint", "Resolver: " + (it.resolver_version || "unknown") + ". Baseline estimates are shown apart from the actual and never merged with it."));
   }
 
   // ---- loading --------------------------------------------------------------------------------------------------
