@@ -1,7 +1,7 @@
 # Build log of the project images (M2-01.6)
 
 Written 2026-10-10 13:19 EDT on the owner's Mac (Apple Silicon, Docker Desktop 4.90.0, engine 29.7.2 `linux/arm64`, Compose 5.5.1) by an agent session.
-The raw terminal output of the cold build and of the runs is in [`run.log`](run.log); this file is the table. The earlier builds of the same day (first `make run` at 01:19-01:26 EDT, ingest and process at 11:20 EDT, the temporary amd64 builds) are described in [`docs/pipeline.md`](../../pipeline.md) "Build state".
+The raw terminal output of the cold build and of the runs is in the 2026-10-10 version of [`run.log`](run.log) (git history, commit `c12effc`; the current `run.log` is the 2026-10-18 rebuild of seven images, summarised in `docs/pipeline.md` "Build state"); this file is the table. The earlier builds of the same day (first `make run` at 01:19-01:26 EDT, ingest and process at 11:20 EDT, the temporary amd64 builds) are described in [`docs/pipeline.md`](../../pipeline.md) "Build state".
 
 ## Native images (`linux/arm64`), state after the 13:15 EDT no-cache rebuild at commit `53b15eb`
 

@@ -4,7 +4,7 @@
 #   make run-full   full profile: needs mounted Application Default Credentials and the local raw cache; ingest in --dry-run only, then process
 #
 # Build state of every image: docs/pipeline.md.  NOT run yet unless that file says so.
-# The extract stage (src/extract, owner longtimenos) is not on main yet: its service is the commented block below.
+# The extract stage (src/extract, owner longtimenos) is on main but has no Dockerfile: its service is the commented block below (plan M2-01, M2-01.3).
 
 name: claimledger
 
@@ -27,7 +27,7 @@ services:
     command: ["sh", "-c", "python scripts/data_version_line.py --env --profile ${PROFILE:-sample} > .data_versions.env"]
 
   # ---- sample profile: the default services ------------------------------------------------------------------------
-  # extract:   # enable after the M2-05 extract branch merges (src/extract/Dockerfile); then add it to resolve's depends_on
+  # extract:   # enable once src/extract/Dockerfile exists (it would need the claude CLI and credentials to re-run ext_doc_v1); then add it to resolve's depends_on
   #   build: {context: ., dockerfile: src/extract/Dockerfile}
   #   <<: *data-version
   #   environment: {DATA_VERSION_VAR: DATA_VERSION_EXTRACT}
