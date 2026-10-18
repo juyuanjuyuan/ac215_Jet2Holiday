@@ -1,14 +1,15 @@
-# src/extract/: sentences -> proposition records
+# src/extract/: filing text -> proposition records
 
-Turns candidate sentences from `processed/<run_id>/` into proposition records in a fixed schema. ADR-0005: a versioned few-shot LLM does the extraction (plan M2-05). Human-checked references from M2-04 give the prompt examples and an independent audit.
+Turns a filing's text from `processed/<run_id>/` (a whole 8-K release; a 10-K/10-Q MD&A in chunks) into proposition records in a fixed schema, grounded to sentence ids by exact quotes. ADR-0005 and ADR-0006: a versioned few-shot LLM does the extraction with LLM-drafted, human-reviewed examples, and a second LLM call verifies every chunk (plan M2-05). Nobody verifies the run output and no audit sheets are labelled (ADR-0010 rejected 2026-10-17).
 
-State on `main` (2026-10-10):
-- **Present:** the schema contract and its validator (M2-05.2).
-- **Not present:** the extractor, the rule baselines B0/B1 (M2-05.3; code exists on the unmerged branch `longtimenos/extract-m2-05-baseline-models`) and a container.
+State on `main` (2026-10-17):
+- **Present:** the schema contract and its validator (M2-05.2); the annotation tools (M2-04); the examples tooling and `examples_v1` (M2-04.10); the team shard runner `run.py` with the frozen run `ext_doc_v1` (M2-05.4), complete since 2026-10-16: 5 shards, 4,040 filings, 43,236 records in `gs://claimledger/extractions/ext_doc_v1/` (PR 47).
+- **Not present:** a container; the duplicate merge and the reaffirmation linker (ADR-0006).
+- **Cut (ADR-0011):** the extraction baselines B0 rules / B1 FinBERT-FLS and the zero-shot prompt variant; only the outcome predictor has baselines. B0/B1 code stays unmerged on `longtimenos/extract-m2-05-baseline-models`.
 
 ## Proposition schema v0 (contract; consumers: resolve M2-06, predict)
 
-`schema/proposition.schema.json` is JSON Schema 2020-12, `schema_version: "v0"`. The fields and the reasoning are in ADR-0004 (proposed). `schema.py` validates a record:
+`schema/proposition.schema.json` is JSON Schema 2020-12, `schema_version: "v0"`. The fields and the reasoning are in ADR-0004 (accepted). `schema.py` validates a record:
 - `schema.errors(record)` returns `[]` for a valid record;
 - on top of JSON Schema it checks `char_end > char_start`, consistent `magnitude` fields, and that `proposition_id` starts with `source.sent_id`.
 
@@ -22,7 +23,7 @@ uv run --project src/extract pytest tests/extract -q -rs     # offline
 
 ## Annotation tools (M2-04, `annotate/`)
 
-The human-checked references are the few-shot examples and the independent audit set of ADR-0005. Guideline: `docs/annotation/guideline.md`. Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
+Sample, export, import, adjudicate and report tools for the M2-04 sheets. Annotator A labelled the 30-row pilot (`prompt_example`) with them; the pilot, the audit sheets and human verification of the run output are cut (M2-04, ADR-0010 rejected 2026-10-17). The tools stay for a later rollback. Guideline: `docs/annotation/guideline.md` (section 1 has the verification mode). Roles, files and provenance: `docs/annotation/label_set.md`. Frozen sampling manifest: `data/annotation/m2_04_manifest_v1.json`.
 
 ```bash
 uv run --project src/extract python -m src.extract.annotate sample      # rebuilds the manifest; refuses to change a frozen one
@@ -43,3 +44,34 @@ The tools read local copies in `ingest_outputs/extract_cache/proc_20261002_r2/`:
 - `filings.parquet` and `dim_company.parquet`.
 
 Get them read-only with `gcloud storage cp` from the same paths under `gs://claimledger/` (`processed/proc_20261002_r2/...` and `annotations/seed_v0/...`). Nothing is uploaded: publication is M2-04.8 and needs the owner's approval.
+
+## Few-shot examples v1 (M2-04.10, `examples/`) and the whole-document trial (`trial/`)
+
+Document-context extraction (ADR-0006) uses agent-drafted, human-reviewed examples. Spec: `docs/annotation/examples.md`.
+
+```bash
+uv run --project src/extract python -m src.extract.examples.select      # candidate anchors per coverage cell -> data/annotation/examples_v1_candidates.json
+uv run --project src/extract python -m src.extract.examples.show P01    # print candidate windows for the drafter
+uv run --project src/extract python -m src.extract.examples.check <drafts.jsonl>   # excerpt, quotes, schema v0 -> data/annotation/examples_v1_drafts.jsonl
+uv run --project src/extract python -m src.extract.examples.review      # review sheet in ingest_outputs/annotation_work/
+```
+
+`trial/` holds the exploration of 2026-10-13 (`docs/evidence/ms2/doc_level_trial.md`):
+- `doc_text.py` rebuilds a filing's text with sentence offsets;
+- `ground.py` maps quotes back to sentence ids and builds schema-v0 records.
+
+All of these read the same local copies of `processed/` as the annotation tools.
+
+## Team extraction run (M2-05.4, `run.py`)
+
+Each teammate runs one of 5 shards (`data/extraction/shards_v1/shard_K.csv`, assignee in the config) with their own Claude Code login. Every chunk is extracted and then reviewed by a second agent (same rules and examples). Every shard uses the same config: model `claude-sonnet-5-5`, prompt, examples and output schema (`config/extraction.yaml`). **Runbook: `docs/extraction/shard_runbook.md`.**
+
+```bash
+uv run --project src/extract python -m src.extract.run preflight
+uv run --project src/extract python -m src.extract.run run --shard K --handle H [--limit N] [--pilot]   # resumable; waits out usage limits
+uv run --project src/extract python -m src.extract.run status --shard K
+uv run --project src/extract python -m src.extract.run pack --shard K
+uv run --project src/extract python -m src.extract.run upload --shard K                      # create-only, needs upload.approved_by
+```
+
+`run` refuses a non-pilot run while the config or examples are `draft`. Outputs: `ingest_outputs/extractions/<run_id>/shard_K/` (gitignored).

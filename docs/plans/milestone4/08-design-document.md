@@ -11,7 +11,7 @@ depends_on: [M4-05, M4-06]
 course_reqs: [C4.1]
 proposal_refs: ["docs/architecture.md", "detailed proposal: Technical Approach and Application Mock Design"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-15
 ---
 
 # M4-08 Application design document
@@ -47,7 +47,7 @@ updated: 2026-10-09
 | M4-08.8 | Verification pass by someone who did not write it: for each claim in the document, open the file it points to; list discrepancies and fix them; record the pass in the Audit log | verification record | none | todo |
 | M4-08.9 | Update `docs/architecture.md` (remove "proposed" for stages that now exist; add the new prefixes and contracts) and link the two documents | edit | none | todo |
 
-M4-08.2/.3/.4 must document ADR-0005's single learned task: processed sentences -> LLM few-shot structured claims; claims plus t0 history -> outcome predictor inputs; later first-reported XBRL facts -> numerical training/evaluation labels. Human annotations supply examples/audits, and ordinary-LLM outcome responses supply baseline predictions. Show separate inference caches/configs and the trained predictor artifact. M4-08.5/.6 use numerical forecast/unit/period outputs and keep resolved actuals separate from open-claim inputs.
+M4-08.2/.3/.4 must document ADR-0005's single learned task: processed sentences -> LLM few-shot structured claims; claims plus t0 history -> outcome predictor inputs; later first-reported XBRL facts -> numerical training/evaluation labels. Human annotations supply examples/audits, and ordinary-LLM outcome responses supply baseline predictions. Show separate inference caches/configs and the trained predictor artifact. M4-08.5/.6 use numerical forecast/unit/period outputs and keep resolved actuals separate from open-claim inputs. The explanation layer (M4-10, ADR-0008 proposed) is drawn as its own component in M4-08.2/.4: point-in-time retrieval index, generator, validators, template fallback and cache. It is separate from the trained predictor and has no learned weights. M4-08.5's live-claim sequence shows the explanation call separately from the prediction call.
 
 ## Acceptance
 
@@ -81,4 +81,4 @@ M4-08.2/.3/.4 must document ADR-0005's single learned task: processed sentences 
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Standard goal added (ADR-0008, proposed): the design document draws the M4-10 explanation layer as its own component and sequence. Tasks, dependencies and status unchanged. |

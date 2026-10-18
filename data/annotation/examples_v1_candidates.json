@@ -1,0 +1,1445 @@
+{
+ "seed": 20261013,
+ "k": 3,
+ "max_per_company": 3,
+ "pool": {
+  "filings": 3087,
+  "rule": "t0_date < 2025-01-01, accession not in annotations/seed_v0"
+ },
+ "cells": [
+  {
+   "cell": "P01",
+   "kind": "positive",
+   "teaches": "outlook table: period and GAAP/non-GAAP in the header rows, 'Approximately'",
+   "filter": [
+    "8-K",
+    "press_release_outlook",
+    "table_row"
+   ],
+   "regex": "^(total )?(net )?(revenue|revenues|net sales|sales)\\s*\\|.*\\$\\s?[\\d.,]+\\s*(billion|million)?.*\\|",
+   "extra": "doc_has_nongaap_header"
+  },
+  {
+   "cell": "P02",
+   "kind": "positive",
+   "teaches": "outlook table: scale only in a header '(in millions)'",
+   "filter": [
+    "8-K",
+    "press_release_outlook",
+    "table_row"
+   ],
+   "regex": "^(total )?(net )?(revenue|revenues|net sales|capital expenditures|gross margin)[^|]*\\|\\s*\\$?\\s?[\\d,]+(\\.\\d+)?\\s*(-|to|\u2013)?\\s*\\$?[\\d,.]*\\s*(\\||$)",
+   "extra": "doc_has_in_millions"
+  },
+  {
+   "cell": "P03",
+   "kind": "positive",
+   "teaches": "prose guidance: range, growth, named fiscal year",
+   "filter": [
+    "8-K",
+    null,
+    "para"
+   ],
+   "regex": "(revenue|net sales).{0,80}(grow|growth|increase).{0,40}\\d+(\\.\\d+)?\\s?%\\s*(to|-|\u2013|and)\\s*\\d+(\\.\\d+)?\\s?%.{0,60}(fiscal|full[- ]year|20\\d\\d)",
+   "extra": null
+  },
+  {
+   "cell": "P04",
+   "kind": "positive",
+   "teaches": "relative period computed from filing_reports",
+   "filter": [
+    "8-K",
+    null,
+    "para"
+   ],
+   "regex": "(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,80}(next quarter|second half|current quarter|coming quarter|first half).{0,80}(revenue|net sales|gross margin|capital expenditures)",
+   "extra": null
+  },
+  {
+   "cell": "P05",
+   "kind": "positive",
+   "teaches": "fiscal year not ending in December",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,100}fiscal (20\\d\\d|year).{0,80}(revenue|net sales|gross margin|capital expenditures).{0,80}\\d",
+   "extra": "fye_not_december"
+  },
+  {
+   "cell": "P06",
+   "kind": "positive",
+   "teaches": "gross margin guidance (level % or change in bps; GAAP or non-GAAP)",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "gross margin.{0,80}(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan)|(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,80}gross margin.{0,60}(\\d+(\\.\\d+)?\\s?%|basis points|bps)",
+   "extra": null
+  },
+  {
+   "cell": "P07",
+   "kind": "positive",
+   "teaches": "capital expenditures guidance",
+   "filter": [
+    null,
+    null,
+    null
+   ],
+   "regex": "(capital expenditures|capital spending|capex).{0,80}(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,80}\\$\\s?[\\d.,]+|(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,60}(capital expenditures|capital spending|capex).{0,60}\\$\\s?[\\d.,]+",
+   "extra": null
+  },
+  {
+   "cell": "P08",
+   "kind": "positive",
+   "teaches": "band words (mid-single-digit, low-teens, double-digit)",
+   "filter": [
+    null,
+    null,
+    null
+   ],
+   "regex": "(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,100}((low|mid|high)[- ]single[- ]digit|(low|mid|high)[- ](teens|double[- ]digit)|double[- ]digit)",
+   "extra": null
+  },
+  {
+   "cell": "P09",
+   "kind": "positive",
+   "teaches": "decline, or a range crossing zero",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,80}(revenue|net sales|gross margin).{0,60}(decline|decrease|down)\\s.{0,30}\\d+(\\.\\d+)?\\s?%",
+   "extra": null
+  },
+  {
+   "cell": "P10",
+   "kind": "positive",
+   "teaches": "assumption stated with the guidance ('assuming current exchange rates')",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "(assum(es|ing)|based on current (foreign )?(exchange|currency)).{0,120}(revenue|gross margin|net sales)|(revenue|gross margin|net sales).{0,120}assum(es|ing)",
+   "extra": null
+  },
+  {
+   "cell": "P11",
+   "kind": "positive",
+   "teaches": "several metrics in one sentence (revenue and EPS)",
+   "filter": [
+    "8-K",
+    null,
+    "para"
+   ],
+   "regex": "(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,60}(revenue|net sales).{0,120}(earnings per share|EPS)",
+   "extra": null
+  },
+  {
+   "cell": "P12",
+   "kind": "positive",
+   "teaches": "organic / constant currency growth guidance (non-GAAP)",
+   "filter": [
+    null,
+    null,
+    null
+   ],
+   "regex": "(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,80}(organic|constant[- ]currency).{0,60}(revenue|sales|growth)",
+   "extra": null
+  },
+  {
+   "cell": "P13",
+   "kind": "positive",
+   "teaches": "vague horizon ('long term', 'over time')",
+   "filter": [
+    null,
+    null,
+    null
+   ],
+   "regex": "(expect|anticipat|outlook|guidance|forecast|project|estimate|target|plan).{0,80}(revenue|net sales|gross margin).{0,80}(long[- ]term|over time|coming years)",
+   "extra": null
+  },
+  {
+   "cell": "P14",
+   "kind": "positive",
+   "teaches": "10-K/10-Q MD&A guidance wording",
+   "filter": [
+    "10-K|10-Q",
+    "mdna",
+    "para"
+   ],
+   "regex": "we (expect|anticipate).{0,80}(capital expenditures|gross margin|revenue|net sales).{0,100}(fiscal|20\\d\\d)",
+   "extra": null
+  },
+  {
+   "cell": "P15",
+   "kind": "positive",
+   "teaches": "reaffirmed / unchanged guidance without values (rule 1)",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "(reaffirm|reiterat|unchanged|maintain(s|ing)? (its|our)).{0,60}(guidance|outlook)|(guidance|outlook).{0,60}(reaffirm|reiterat|unchanged)",
+   "extra": null
+  },
+  {
+   "cell": "P16",
+   "kind": "positive",
+   "teaches": "outlook-wide caveat stated once (rule 4)",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "(outlook|guidance) (does not|do not|excludes?|doesn't) (include|reflect|contemplate).{0,120}(acquisition|divestiture|business combination|transaction)",
+   "extra": null
+  },
+  {
+   "cell": "P17",
+   "kind": "positive",
+   "teaches": "non-financial plan (rule 3): launches, openings, completions",
+   "filter": [
+    "8-K",
+    null,
+    "para"
+   ],
+   "regex": "(expect|plan)s? to (open|launch|ship|introduce|complete|close).{0,80}(stores|products|restaurants|facilit|acquisition|in (fiscal )?20\\d\\d)",
+   "extra": null
+  },
+  {
+   "cell": "N01",
+   "kind": "negative",
+   "teaches": "safe-harbor / risk list",
+   "filter": [
+    null,
+    null,
+    null
+   ],
+   "regex": ".",
+   "extra": "is_safe_harbor"
+  },
+  {
+   "cell": "N02",
+   "kind": "negative",
+   "teaches": "past results with expectation words",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "(exceeded|above|in line with|ahead of|below|consistent with) (the high end of )?(our |its )?(prior )?(guidance|expectations|outlook)",
+   "extra": null
+  },
+  {
+   "cell": "N03",
+   "kind": "negative",
+   "teaches": "non-GAAP outlook disclaimer or definition",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "(unable|not able) to (reconcile|provide a reconciliation)|without unreasonable effort",
+   "extra": null
+  },
+  {
+   "cell": "N04",
+   "kind": "negative",
+   "teaches": "webcast / call / release logistics",
+   "filter": [
+    "8-K",
+    null,
+    null
+   ],
+   "regex": "(webcast|conference call).{0,80}(will|available)",
+   "extra": null
+  },
+  {
+   "cell": "N05",
+   "kind": "negative",
+   "teaches": "accounting estimates and policies",
+   "filter": [
+    "10-K|10-Q",
+    "mdna",
+    "para"
+   ],
+   "regex": "(estimates and assumptions|critical accounting (policies|estimates)).{0,120}(future|projected|forecast)",
+   "extra": null
+  },
+  {
+   "cell": "M01",
+   "kind": "mixed",
+   "teaches": "actual results next to the outlook (only the outlook is output)",
+   "filter": [
+    "8-K",
+    "press_release_outlook",
+    null
+   ],
+   "regex": "^(business |financial |fiscal \\d{4} |full[- ]year |\\w+ quarter )?(outlook|guidance)\\b.{0,40}$",
+   "extra": null
+  }
+ ],
+ "candidates": [
+  {
+   "cell": "P01",
+   "anchor_sent_id": "4b092c4ff424e264018b",
+   "accession": "0000050863-19-000012",
+   "cik": "0000050863",
+   "ticker": "INTC",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2019-04-25",
+   "filing_reports": "FY2019Q1",
+   "anchor_line": 51,
+   "window_lines": [
+    43,
+    57
+   ],
+   "n_matches": 258
+  },
+  {
+   "cell": "P01",
+   "anchor_sent_id": "55236cb71c7e57f71b97",
+   "accession": "0001234452-16-000350",
+   "cik": "0000804328",
+   "ticker": "QCOM",
+   "fye_month": 9,
+   "form": "8-K",
+   "t0_date": "2016-01-27",
+   "filing_reports": "FY2016Q1",
+   "anchor_line": 67,
+   "window_lines": [
+    59,
+    73
+   ],
+   "n_matches": 258
+  },
+  {
+   "cell": "P01",
+   "anchor_sent_id": "4bc559e63cda4e3794d2",
+   "accession": "0000050863-18-000012",
+   "cik": "0000050863",
+   "ticker": "INTC",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2018-04-26",
+   "filing_reports": "FY2018Q1",
+   "anchor_line": 49,
+   "window_lines": [
+    41,
+    55
+   ],
+   "n_matches": 258
+  },
+  {
+   "cell": "P02",
+   "anchor_sent_id": "4eb3be047777f0105e95",
+   "accession": "0001065088-21-000009",
+   "cik": "0001065088",
+   "ticker": "EBAY",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2021-04-28",
+   "filing_reports": "FY2021Q1",
+   "anchor_line": 252,
+   "window_lines": [
+    244,
+    258
+   ],
+   "n_matches": 241
+  },
+  {
+   "cell": "P02",
+   "anchor_sent_id": "2ef38e729f4165cb2eae",
+   "accession": "0001065280-17-000041",
+   "cik": "0001065280",
+   "ticker": "NFLX",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2017-07-17",
+   "filing_reports": "FY2017Q2",
+   "anchor_line": 27,
+   "window_lines": [
+    19,
+    33
+   ],
+   "n_matches": 241
+  },
+  {
+   "cell": "P02",
+   "anchor_sent_id": "1c405ce8336da710ebb7",
+   "accession": "0001065280-17-000172",
+   "cik": "0001065280",
+   "ticker": "NFLX",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2017-10-16",
+   "filing_reports": "FY2017Q3",
+   "anchor_line": 7,
+   "window_lines": [
+    1,
+    13
+   ],
+   "n_matches": 241
+  },
+  {
+   "cell": "P03",
+   "anchor_sent_id": "3c0f05786adcf4e782f5",
+   "accession": "0000875320-20-000003",
+   "cik": "0000875320",
+   "ticker": "VRTX",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2020-01-30",
+   "filing_reports": "FY2019Q4",
+   "anchor_line": 57,
+   "window_lines": [
+    49,
+    63
+   ],
+   "n_matches": 41
+  },
+  {
+   "cell": "P03",
+   "anchor_sent_id": "2b17a90734a156e9354e",
+   "accession": "0001110803-23-000028",
+   "cik": "0001110803",
+   "ticker": "ILMN",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2023-04-25",
+   "filing_reports": "FY2023Q1",
+   "anchor_line": 78,
+   "window_lines": [
+    70,
+    84
+   ],
+   "n_matches": 41
+  },
+  {
+   "cell": "P03",
+   "anchor_sent_id": "d2106da06a5ee937a366",
+   "accession": "0001018724-23-000016",
+   "cik": "0001018724",
+   "ticker": "AMZN",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2023-10-26",
+   "filing_reports": "FY2023Q3",
+   "anchor_line": 83,
+   "window_lines": [
+    75,
+    89
+   ],
+   "n_matches": 41
+  },
+  {
+   "cell": "P04",
+   "anchor_sent_id": "ecba3a9510d52a7fdbc8",
+   "accession": "0001065280-21-000143",
+   "cik": "0001065280",
+   "ticker": "NFLX",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2021-04-20",
+   "filing_reports": "FY2021Q1",
+   "anchor_line": 107,
+   "window_lines": [
+    99,
+    113
+   ],
+   "n_matches": 3
+  },
+  {
+   "cell": "P04",
+   "anchor_sent_id": "549872ba8e9b7df954f7",
+   "accession": "0001110803-23-000060",
+   "cik": "0001110803",
+   "ticker": "ILMN",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2023-08-09",
+   "filing_reports": "FY2023Q2",
+   "anchor_line": 18,
+   "window_lines": [
+    10,
+    24
+   ],
+   "n_matches": 3
+  },
+  {
+   "cell": "P05",
+   "anchor_sent_id": "a815d45b0c8d314ae2ef",
+   "accession": "0000008670-19-000017",
+   "cik": "0000008670",
+   "ticker": "ADP",
+   "fye_month": 6,
+   "form": "8-K",
+   "t0_date": "2019-07-31",
+   "filing_reports": "FY2019Q4",
+   "anchor_line": 7,
+   "window_lines": [
+    1,
+    13
+   ],
+   "n_matches": 11
+  },
+  {
+   "cell": "P05",
+   "anchor_sent_id": "1333b2415b1ae77e13f9",
+   "accession": "0001171843-18-000760",
+   "cik": "0000008670",
+   "ticker": "ADP",
+   "fye_month": 6,
+   "form": "8-K",
+   "t0_date": "2018-01-31",
+   "filing_reports": "FY2018Q2",
+   "anchor_line": 37,
+   "window_lines": [
+    29,
+    43
+   ],
+   "n_matches": 11
+  },
+  {
+   "cell": "P05",
+   "anchor_sent_id": "67ffe5e0983a69305a02",
+   "accession": "0001728949-19-000034",
+   "cik": "0000804328",
+   "ticker": "QCOM",
+   "fye_month": 9,
+   "form": "8-K",
+   "t0_date": "2019-05-01",
+   "filing_reports": "FY2019Q2",
+   "anchor_line": 69,
+   "window_lines": [
+    61,
+    75
+   ],
+   "n_matches": 11
+  },
+  {
+   "cell": "P06",
+   "anchor_sent_id": "f3982b59cd2e795ad7ae",
+   "accession": "0000050863-16-000150",
+   "cik": "0000050863",
+   "ticker": "INTC",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2016-10-18",
+   "filing_reports": "FY2016Q3",
+   "anchor_line": 479,
+   "window_lines": [
+    471,
+    485
+   ],
+   "n_matches": 115
+  },
+  {
+   "cell": "P06",
+   "anchor_sent_id": "cf97e0be426972f7b53a",
+   "accession": "0001193125-21-225746",
+   "cik": "0000789019",
+   "ticker": "MSFT",
+   "fye_month": 6,
+   "form": "8-K",
+   "t0_date": "2021-07-27",
+   "filing_reports": "FY2021Q4",
+   "anchor_line": 303,
+   "window_lines": [
+    295,
+    309
+   ],
+   "n_matches": 115
+  },
+  {
+   "cell": "P06",
+   "anchor_sent_id": "6de9aca3cf01f322f230",
+   "accession": "0000882095-22-000003",
+   "cik": "0000882095",
+   "ticker": "GILD",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2022-02-01",
+   "filing_reports": "FY2021Q4",
+   "anchor_line": 269,
+   "window_lines": [
+    261,
+    275
+   ],
+   "n_matches": 115
+  },
+  {
+   "cell": "P07",
+   "anchor_sent_id": "cb96b8caee619a03daec",
+   "accession": "0001091667-23-000024",
+   "cik": "0001091667",
+   "ticker": "CHTR",
+   "fye_month": 12,
+   "form": "10-K",
+   "t0_date": "2023-01-27",
+   "filing_reports": "FY2022",
+   "anchor_line": 208,
+   "window_lines": [
+    200,
+    214
+   ],
+   "n_matches": 452
+  },
+  {
+   "cell": "P07",
+   "anchor_sent_id": "5a0b25283a82188a482c",
+   "accession": "0001532176-20-000008",
+   "cik": "0000872589",
+   "ticker": "REGN",
+   "fye_month": 12,
+   "form": "10-K",
+   "t0_date": "2020-02-07",
+   "filing_reports": "FY2019",
+   "anchor_line": 226,
+   "window_lines": [
+    218,
+    232
+   ],
+   "n_matches": 452
+  },
+  {
+   "cell": "P07",
+   "anchor_sent_id": "df5084de0bcfb4f1cf63",
+   "accession": "0001564590-20-019931",
+   "cik": "0001318605",
+   "ticker": "TSLA",
+   "fye_month": 12,
+   "form": "10-Q",
+   "t0_date": "2020-04-30",
+   "filing_reports": "FY2020Q1",
+   "anchor_line": 32,
+   "window_lines": [
+    24,
+    38
+   ],
+   "n_matches": 452
+  },
+  {
+   "cell": "P08",
+   "anchor_sent_id": "89c80faf309dc7ba16ad",
+   "accession": "0000875045-24-000025",
+   "cik": "0000875045",
+   "ticker": "BIIB",
+   "fye_month": 12,
+   "form": "10-Q",
+   "t0_date": "2024-08-01",
+   "filing_reports": "FY2024Q2",
+   "anchor_line": 167,
+   "window_lines": [
+    159,
+    173
+   ],
+   "n_matches": 128
+  },
+  {
+   "cell": "P08",
+   "anchor_sent_id": "559eb9d0fb6dad9ff87d",
+   "accession": "0001193125-18-027414",
+   "cik": "0001103982",
+   "ticker": "MDLZ",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2018-01-31",
+   "filing_reports": "FY2017Q4",
+   "anchor_line": 63,
+   "window_lines": [
+    55,
+    69
+   ],
+   "n_matches": 128
+  },
+  {
+   "cell": "P08",
+   "anchor_sent_id": "79cd5c51461ef8dff507",
+   "accession": "0000875045-24-000004",
+   "cik": "0000875045",
+   "ticker": "BIIB",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2024-02-13",
+   "filing_reports": "FY2023Q4",
+   "anchor_line": 14,
+   "window_lines": [
+    6,
+    20
+   ],
+   "n_matches": 128
+  },
+  {
+   "cell": "P09",
+   "anchor_sent_id": "7895418704513b60a069",
+   "accession": "0000006201-22-000004",
+   "cik": "0000006201",
+   "ticker": "AAL",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2022-01-11",
+   "filing_reports": "FY2021Q4",
+   "anchor_line": 6,
+   "window_lines": [
+    1,
+    12
+   ],
+   "n_matches": 18
+  },
+  {
+   "cell": "P09",
+   "anchor_sent_id": "3afaccf2ac68c50a52c7",
+   "accession": "0001110803-23-000085",
+   "cik": "0001110803",
+   "ticker": "ILMN",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2023-11-09",
+   "filing_reports": "FY2023Q3",
+   "anchor_line": 16,
+   "window_lines": [
+    8,
+    22
+   ],
+   "n_matches": 18
+  },
+  {
+   "cell": "P09",
+   "anchor_sent_id": "cbffa6ea31d582547c19",
+   "accession": "0001633917-20-000091",
+   "cik": "0001633917",
+   "ticker": "PYPL",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2020-05-06",
+   "filing_reports": "FY2020Q1",
+   "anchor_line": 1,
+   "window_lines": [
+    1,
+    7
+   ],
+   "n_matches": 18
+  },
+  {
+   "cell": "P10",
+   "anchor_sent_id": "cacbd311c2571279fc67",
+   "accession": "0001058290-19-000014",
+   "cik": "0001058290",
+   "ticker": "CTSH",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2019-05-02",
+   "filing_reports": "FY2019Q1",
+   "anchor_line": 32,
+   "window_lines": [
+    24,
+    38
+   ],
+   "n_matches": 30
+  },
+  {
+   "cell": "P10",
+   "anchor_sent_id": "571dd08392f29810a51b",
+   "accession": "0000875045-22-000003",
+   "cik": "0000875045",
+   "ticker": "BIIB",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2022-02-03",
+   "filing_reports": "FY2021Q4",
+   "anchor_line": 64,
+   "window_lines": [
+    56,
+    70
+   ],
+   "n_matches": 30
+  },
+  {
+   "cell": "P10",
+   "anchor_sent_id": "82bb893a2124133368d2",
+   "accession": "0001326801-24-000044",
+   "cik": "0001326801",
+   "ticker": "FB",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2024-04-24",
+   "filing_reports": "FY2024Q1",
+   "anchor_line": 26,
+   "window_lines": [
+    18,
+    32
+   ],
+   "n_matches": 30
+  },
+  {
+   "cell": "P11",
+   "anchor_sent_id": "fca64dee5910474903c2",
+   "accession": "0000097476-20-000025",
+   "cik": "0000097476",
+   "ticker": "TXN",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2020-07-21",
+   "filing_reports": "FY2020Q2",
+   "anchor_line": 11,
+   "window_lines": [
+    3,
+    17
+   ],
+   "n_matches": 278
+  },
+  {
+   "cell": "P11",
+   "anchor_sent_id": "04b044d8b19b7e1e27a5",
+   "accession": "0001234452-16-000482",
+   "cik": "0000804328",
+   "ticker": "QCOM",
+   "fye_month": 9,
+   "form": "8-K",
+   "t0_date": "2016-07-20",
+   "filing_reports": "FY2016Q3",
+   "anchor_line": 176,
+   "window_lines": [
+    168,
+    182
+   ],
+   "n_matches": 278
+  },
+  {
+   "cell": "P11",
+   "anchor_sent_id": "ba667d1e47ecae67f6a2",
+   "accession": "0001103982-24-000011",
+   "cik": "0001103982",
+   "ticker": "MDLZ",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2024-01-30",
+   "filing_reports": "FY2023Q4",
+   "anchor_line": 340,
+   "window_lines": [
+    332,
+    346
+   ],
+   "n_matches": 278
+  },
+  {
+   "cell": "P12",
+   "anchor_sent_id": "3c4ea7f27b5fba5f6708",
+   "accession": "0001637459-22-000156",
+   "cik": "0001637459",
+   "ticker": "KHC",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2022-07-27",
+   "filing_reports": "FY2022Q2",
+   "anchor_line": 41,
+   "window_lines": [
+    33,
+    47
+   ],
+   "n_matches": 183
+  },
+  {
+   "cell": "P12",
+   "anchor_sent_id": "d3e0071f2e8def442f60",
+   "accession": "0001193125-17-245459",
+   "cik": "0001103982",
+   "ticker": "MDLZ",
+   "fye_month": 12,
+   "form": "10-Q",
+   "t0_date": "2017-08-02",
+   "filing_reports": "FY2017Q2",
+   "anchor_line": 64,
+   "window_lines": [
+    56,
+    70
+   ],
+   "n_matches": 183
+  },
+  {
+   "cell": "P12",
+   "anchor_sent_id": "0b9c2fc6fd845e463da5",
+   "accession": "0001637459-21-000043",
+   "cik": "0001637459",
+   "ticker": "KHC",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2021-04-29",
+   "filing_reports": "FY2021Q1",
+   "anchor_line": 38,
+   "window_lines": [
+    30,
+    44
+   ],
+   "n_matches": 183
+  },
+  {
+   "cell": "P13",
+   "anchor_sent_id": "858bab9ec6eacf085291",
+   "accession": "0001075531-21-000044",
+   "cik": "0001075531",
+   "ticker": "PCLN",
+   "fye_month": 12,
+   "form": "10-Q",
+   "t0_date": "2021-08-04",
+   "filing_reports": "FY2021Q2",
+   "anchor_line": 27,
+   "window_lines": [
+    19,
+    33
+   ],
+   "n_matches": 65
+  },
+  {
+   "cell": "P13",
+   "anchor_sent_id": "ee750f21fb08bfd5c0f0",
+   "accession": "0001058290-19-000009",
+   "cik": "0001058290",
+   "ticker": "CTSH",
+   "fye_month": 12,
+   "form": "10-K",
+   "t0_date": "2019-02-19",
+   "filing_reports": "FY2018",
+   "anchor_line": 120,
+   "window_lines": [
+    112,
+    126
+   ],
+   "n_matches": 65
+  },
+  {
+   "cell": "P13",
+   "anchor_sent_id": "479eb5571eba756dea72",
+   "accession": "0001075531-21-000030",
+   "cik": "0001075531",
+   "ticker": "PCLN",
+   "fye_month": 12,
+   "form": "10-Q",
+   "t0_date": "2021-05-05",
+   "filing_reports": "FY2021Q1",
+   "anchor_line": 28,
+   "window_lines": [
+    20,
+    34
+   ],
+   "n_matches": 65
+  },
+  {
+   "cell": "P14",
+   "anchor_sent_id": "903f754dfdf3ac59aa7d",
+   "accession": "0000712515-22-000011",
+   "cik": "0000712515",
+   "ticker": "EA",
+   "fye_month": 3,
+   "form": "10-K",
+   "t0_date": "2022-05-25",
+   "filing_reports": "FY2022",
+   "anchor_line": 200,
+   "window_lines": [
+    192,
+    206
+   ],
+   "n_matches": 365
+  },
+  {
+   "cell": "P14",
+   "anchor_sent_id": "71a970c0a06a8437409a",
+   "accession": "0000875320-16-000067",
+   "cik": "0000875320",
+   "ticker": "VRTX",
+   "fye_month": 12,
+   "form": "10-K",
+   "t0_date": "2016-02-16",
+   "filing_reports": "FY2015",
+   "anchor_line": 78,
+   "window_lines": [
+    70,
+    84
+   ],
+   "n_matches": 365
+  },
+  {
+   "cell": "P14",
+   "anchor_sent_id": "acdfc177b6fe438183f5",
+   "accession": "0000008670-21-000035",
+   "cik": "0000008670",
+   "ticker": "ADP",
+   "fye_month": 6,
+   "form": "10-Q",
+   "t0_date": "2021-10-29",
+   "filing_reports": "FY2022Q1",
+   "anchor_line": 216,
+   "window_lines": [
+    208,
+    222
+   ],
+   "n_matches": 365
+  },
+  {
+   "cell": "P15",
+   "anchor_sent_id": "b1bb6dc828555d1b8c31",
+   "accession": "0001283699-19-000075",
+   "cik": "0001283699",
+   "ticker": "TMUS",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2019-04-25",
+   "filing_reports": "FY2019Q1",
+   "anchor_line": 628,
+   "window_lines": [
+    620,
+    634
+   ],
+   "n_matches": 306
+  },
+  {
+   "cell": "P15",
+   "anchor_sent_id": "225a0c6511870d3ed8cd",
+   "accession": "0000318154-22-000053",
+   "cik": "0000318154",
+   "ticker": "AMGN",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2022-11-03",
+   "filing_reports": "FY2022Q3",
+   "anchor_line": 134,
+   "window_lines": [
+    126,
+    140
+   ],
+   "n_matches": 306
+  },
+  {
+   "cell": "P15",
+   "anchor_sent_id": "8c787b2a2e1036a715c6",
+   "accession": "0000896878-17-000028",
+   "cik": "0000896878",
+   "ticker": "INTU",
+   "fye_month": 7,
+   "form": "8-K",
+   "t0_date": "2017-02-23",
+   "filing_reports": "FY2017Q2",
+   "anchor_line": 348,
+   "window_lines": [
+    340,
+    354
+   ],
+   "n_matches": 306
+  },
+  {
+   "cell": "P16",
+   "anchor_sent_id": "24608c62abc762686973",
+   "accession": "0001193125-19-291002",
+   "cik": "0000858877",
+   "ticker": "CSCO",
+   "fye_month": 7,
+   "form": "8-K",
+   "t0_date": "2019-11-13",
+   "filing_reports": "FY2020Q1",
+   "anchor_line": 357,
+   "window_lines": [
+    349,
+    363
+   ],
+   "n_matches": 113
+  },
+  {
+   "cell": "P16",
+   "anchor_sent_id": "526c5af956ad168c6ee8",
+   "accession": "0000318154-24-000033",
+   "cik": "0000318154",
+   "ticker": "AMGN",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2024-08-06",
+   "filing_reports": "FY2024Q2",
+   "anchor_line": 502,
+   "window_lines": [
+    494,
+    508
+   ],
+   "n_matches": 113
+  },
+  {
+   "cell": "P16",
+   "anchor_sent_id": "e241518f1c7a0536cb64",
+   "accession": "0001193125-22-223250",
+   "cik": "0000858877",
+   "ticker": "CSCO",
+   "fye_month": 7,
+   "form": "8-K",
+   "t0_date": "2022-08-17",
+   "filing_reports": "FY2022Q4",
+   "anchor_line": 433,
+   "window_lines": [
+    425,
+    439
+   ],
+   "n_matches": 113
+  },
+  {
+   "cell": "P17",
+   "anchor_sent_id": "edfe03a5b91e55098081",
+   "accession": "0000829224-16-000059",
+   "cik": "0000829224",
+   "ticker": "SBUX",
+   "fye_month": 9,
+   "form": "8-K",
+   "t0_date": "2016-04-21",
+   "filing_reports": "FY2016Q2",
+   "anchor_line": 130,
+   "window_lines": [
+    122,
+    136
+   ],
+   "n_matches": 41
+  },
+  {
+   "cell": "P17",
+   "anchor_sent_id": "211a75be40c229cdf472",
+   "accession": "0001193125-17-318448",
+   "cik": "0001618921",
+   "ticker": "WBA",
+   "fye_month": 8,
+   "form": "8-K",
+   "t0_date": "2017-10-25",
+   "filing_reports": "FY2017Q4",
+   "anchor_line": 34,
+   "window_lines": [
+    26,
+    40
+   ],
+   "n_matches": 41
+  },
+  {
+   "cell": "P17",
+   "anchor_sent_id": "c9240f7c543d344f5736",
+   "accession": "0000898173-18-000066",
+   "cik": "0000898173",
+   "ticker": "ORLY",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2018-02-07",
+   "filing_reports": "FY2017Q4",
+   "anchor_line": 15,
+   "window_lines": [
+    7,
+    21
+   ],
+   "n_matches": 41
+  },
+  {
+   "cell": "N01",
+   "anchor_sent_id": "b2e9afb81bd9509b187d",
+   "accession": "0001193125-16-551218",
+   "cik": "0000006201",
+   "ticker": "AAL",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2016-04-22",
+   "filing_reports": "FY2016Q1",
+   "anchor_line": 75,
+   "window_lines": [
+    67,
+    81
+   ],
+   "n_matches": 29622
+  },
+  {
+   "cell": "N01",
+   "anchor_sent_id": "1473fd8a2ab15fcfaae4",
+   "accession": "0001065088-18-000042",
+   "cik": "0001065088",
+   "ticker": "EBAY",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2018-10-30",
+   "filing_reports": "FY2018Q3",
+   "anchor_line": 45,
+   "window_lines": [
+    37,
+    51
+   ],
+   "n_matches": 29622
+  },
+  {
+   "cell": "N01",
+   "anchor_sent_id": "c7a7673d598afb2b2a8c",
+   "accession": "0000899866-18-000131",
+   "cik": "0000899866",
+   "ticker": "ALXN",
+   "fye_month": 12,
+   "form": "10-Q",
+   "t0_date": "2018-10-24",
+   "filing_reports": "FY2018Q3",
+   "anchor_line": 3,
+   "window_lines": [
+    1,
+    9
+   ],
+   "n_matches": 29622
+  },
+  {
+   "cell": "N02",
+   "anchor_sent_id": "8f0dfb270d39344e5aef",
+   "accession": "0001193125-22-261830",
+   "cik": "0001618921",
+   "ticker": "WBA",
+   "fye_month": 8,
+   "form": "8-K",
+   "t0_date": "2022-10-13",
+   "filing_reports": "FY2022Q4",
+   "anchor_line": 3,
+   "window_lines": [
+    1,
+    9
+   ],
+   "n_matches": 224
+  },
+  {
+   "cell": "N02",
+   "anchor_sent_id": "65a3af3ac6e5f2aeeb24",
+   "accession": "0001157523-17-000117",
+   "cik": "0001011006",
+   "ticker": "YHOO",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2017-01-23",
+   "filing_reports": "FY2016Q4",
+   "anchor_line": 63,
+   "window_lines": [
+    55,
+    69
+   ],
+   "n_matches": 224
+  },
+  {
+   "cell": "N02",
+   "anchor_sent_id": "92c9f1c682892b899520",
+   "accession": "0000712515-19-000040",
+   "cik": "0000712515",
+   "ticker": "EA",
+   "fye_month": 3,
+   "form": "8-K",
+   "t0_date": "2019-07-30",
+   "filing_reports": "FY2020Q1",
+   "anchor_line": 5,
+   "window_lines": [
+    1,
+    11
+   ],
+   "n_matches": 224
+  },
+  {
+   "cell": "N03",
+   "anchor_sent_id": "5ee7a8455fd4286d99f2",
+   "accession": "0001193125-24-169687",
+   "cik": "0001618921",
+   "ticker": "WBA",
+   "fye_month": 8,
+   "form": "8-K",
+   "t0_date": "2024-06-27",
+   "filing_reports": "FY2024Q3",
+   "anchor_line": 208,
+   "window_lines": [
+    200,
+    214
+   ],
+   "n_matches": 591
+  },
+  {
+   "cell": "N03",
+   "anchor_sent_id": "6ee5f8004a7740243e79",
+   "accession": "0001637459-21-000124",
+   "cik": "0001637459",
+   "ticker": "KHC",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2021-10-27",
+   "filing_reports": "FY2021Q3",
+   "anchor_line": 45,
+   "window_lines": [
+    37,
+    51
+   ],
+   "n_matches": 591
+  },
+  {
+   "cell": "N03",
+   "anchor_sent_id": "052634c62871e2106279",
+   "accession": "0001283699-23-000133",
+   "cik": "0001283699",
+   "ticker": "TMUS",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2023-07-27",
+   "filing_reports": "FY2023Q2",
+   "anchor_line": 201,
+   "window_lines": [
+    193,
+    207
+   ],
+   "n_matches": 591
+  },
+  {
+   "cell": "N04",
+   "anchor_sent_id": "502b9d5bd2dd5780a87a",
+   "accession": "0001091667-18-000061",
+   "cik": "0001091667",
+   "ticker": "CHTR",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2018-04-27",
+   "filing_reports": "FY2018Q1",
+   "anchor_line": 140,
+   "window_lines": [
+    132,
+    146
+   ],
+   "n_matches": 1724
+  },
+  {
+   "cell": "N04",
+   "anchor_sent_id": "1785c41cae8fc4c65d4e",
+   "accession": "0001564590-22-034639",
+   "cik": "0001318605",
+   "ticker": "TSLA",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2022-10-19",
+   "filing_reports": "FY2022Q3",
+   "anchor_line": 28,
+   "window_lines": [
+    20,
+    28
+   ],
+   "n_matches": 1724
+  },
+  {
+   "cell": "N04",
+   "anchor_sent_id": "81b042740fb9b13b4ab9",
+   "accession": "0000875320-18-000026",
+   "cik": "0000875320",
+   "ticker": "VRTX",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2018-10-24",
+   "filing_reports": "FY2018Q3",
+   "anchor_line": 254,
+   "window_lines": [
+    246,
+    260
+   ],
+   "n_matches": 1724
+  },
+  {
+   "cell": "N05",
+   "anchor_sent_id": "2f769494754e28aa3be5",
+   "accession": "0001047469-18-001114",
+   "cik": "0000718877",
+   "ticker": "ATVI",
+   "fye_month": 12,
+   "form": "10-K",
+   "t0_date": "2018-02-27",
+   "filing_reports": "FY2017",
+   "anchor_line": 677,
+   "window_lines": [
+    669,
+    683
+   ],
+   "n_matches": 178
+  },
+  {
+   "cell": "N05",
+   "anchor_sent_id": "d023fb0d7d785805674d",
+   "accession": "0001058290-23-000027",
+   "cik": "0001058290",
+   "ticker": "CTSH",
+   "fye_month": 12,
+   "form": "10-K",
+   "t0_date": "2023-02-15",
+   "filing_reports": "FY2022",
+   "anchor_line": 234,
+   "window_lines": [
+    226,
+    237
+   ],
+   "n_matches": 178
+  },
+  {
+   "cell": "N05",
+   "anchor_sent_id": "6a07c08b8f60d6650f3c",
+   "accession": "0001018724-22-000023",
+   "cik": "0001018724",
+   "ticker": "AMZN",
+   "fye_month": 12,
+   "form": "10-Q",
+   "t0_date": "2022-10-27",
+   "filing_reports": "FY2022Q3",
+   "anchor_line": 8,
+   "window_lines": [
+    1,
+    14
+   ],
+   "n_matches": 178
+  },
+  {
+   "cell": "M01",
+   "anchor_sent_id": "0ee5a73af60e239c7c30",
+   "accession": "0000712515-18-000038",
+   "cik": "0000712515",
+   "ticker": "EA",
+   "fye_month": 3,
+   "form": "8-K",
+   "t0_date": "2018-07-26",
+   "filing_reports": "FY2019Q1",
+   "anchor_line": 189,
+   "window_lines": [
+    181,
+    195
+   ],
+   "n_matches": 60
+  },
+  {
+   "cell": "M01",
+   "anchor_sent_id": "aa34acd37746c7c92548",
+   "accession": "0001104659-20-090290",
+   "cik": "0000718877",
+   "ticker": "ATVI",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2020-08-04",
+   "filing_reports": "FY2020Q2",
+   "anchor_line": 463,
+   "window_lines": [
+    455,
+    469
+   ],
+   "n_matches": 60
+  },
+  {
+   "cell": "M01",
+   "anchor_sent_id": "f4e57bc7591dc5d3cce4",
+   "accession": "0001104659-21-012239",
+   "cik": "0000718877",
+   "ticker": "ATVI",
+   "fye_month": 12,
+   "form": "8-K",
+   "t0_date": "2021-02-04",
+   "filing_reports": "FY2020Q4",
+   "anchor_line": 528,
+   "window_lines": [
+    520,
+    534
+   ],
+   "n_matches": 60
+  }
+ ]
+}

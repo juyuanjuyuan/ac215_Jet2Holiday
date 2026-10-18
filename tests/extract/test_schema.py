@@ -86,6 +86,8 @@ def test_extra_field_rejected():
     (lambda r: r["magnitude"].update(low=90e9), "low must not exceed high"),
     (lambda r: r["magnitude"].update(source="none"), "source 'none' needs"),
     (lambda r: r.update(proposition_id="ffffffffffffffffffff#1"), "must start with source.sent_id"),
+    (lambda r: r.update(reaffirmation={"refers_to": "the guidance of the Q4 report"}), "empty shell"),
+    (lambda r: r.update(duplicate_of=r["proposition_id"]), "must point to another record"),
 ])
 def test_cross_field_checks(mutate, expect):
     r = copy.deepcopy(record())
@@ -95,3 +97,16 @@ def test_cross_field_checks(mutate, expect):
 
 def test_schema_sha256_is_stable():
     assert schema.schema_sha256() == schema.schema_sha256() and len(schema.schema_sha256()) == 64
+
+
+def test_adr0006_fields_valid():
+    """general_caveat, reaffirmation and duplicate_of (ADR-0006) are optional and validate when set."""
+    r = copy.deepcopy(record())
+    r["general_caveat"] = "does not include the potential impact of any business combinations"
+    r["duplicate_of"] = r["source"]["sent_id"] + "#9"
+    assert schema.errors(r) == []
+    r["magnitude"] = {"op": None, "value": None, "low": None, "high": None, "unit": None, "source": "none"}
+    r["reaffirmation"] = {"refers_to": "what was provided with the Q4 report", "linked_proposition_ids": None}
+    assert schema.errors(r) == []
+    r["reaffirmation"] = {"refers_to": "x", "extra": 1}
+    assert any("reaffirmation" in e for e in schema.errors(r))

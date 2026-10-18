@@ -20,12 +20,14 @@ Every layer has an `id` (human-readable) and a `hash` (one sha256 that changes w
 |---|---|---|---|
 | `universe` | `data/universe` | the tree of `universe.csv` and `universe_ingest.csv` (formula in section 2) | `python scripts/data_version_line.py --tree data/universe/universe.csv data/universe/universe_ingest.csv` |
 | `raw_edgar`, `raw_kenfrench`, `raw_crsp` | fetcher version (`edgar-v0.3`; `market-v0.1/<fetch date>`) | the object digest of the prefix (section 2) | `uv run --project src/ingest python scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/` |
+| `raw_macro` | `macro-v0.1/macro_20261015_r1` | object digest of `raw/macro/` | `uv run --project src/ingest python scripts/raw_digest.py raw/macro/` |
+| `macro_derived` | `macro_20261015_r1` | code-generated Treasury 5Y breakeven CSV | verify its SHA-256 against the snapshot manifest and object metadata |
 | `pilot` | `pilot-2026-09-28` | the object digest of `pilot/` | `... scripts/raw_digest.py pilot/` |
 | `audit_inputs` | `ingest_outputs/audit` | the tree of the six `AUDIT_FILES` of `src/process/common.py` | `python scripts/data_version_line.py --tree <the six paths>` |
 | `processed` | the run id (`proc_20261002_r2`) | `manifest.json` of the run; the object's own `sha256` metadata holds the same value | `gcloud storage ls -L gs://claimledger/processed/<run_id>/manifest.json` (look for `"sha256"`) |
 | `annotations_seed` | the export id (`seed_v0`) | `seed_candidates.jsonl`; also in the object's `sha256` metadata | `gcloud storage ls -L gs://claimledger/annotations/seed_v0/seed_candidates.jsonl` |
 | `sample` | set when built (M2-01.4) | the tree of every file under `data/sample/` | `python scripts/data_version_line.py --tree data/sample` |
-| `extractions` | the extract run id (`ext_<date>_<tag>`) | none while runs are local only; each run's `metrics.json` records the hashes of its inputs | local input hashes; the stage README and a shared prefix wait for M2-05/D17 |
+| `extractions` | the extract run id (`ext_doc_v1`; earlier local runs `ext_<date>_<tag>`) | sha256 of the published records file(s); per-record `extractor` holds the model, prompt, examples, schema and input sha256 | each shard's `manifest.json`; `gs://claimledger/extractions/<run_id>/` (all 5 shards, 2026-10-16; layer digest over the five records files) |
 | `verdicts`, `model` | planned | artifact/manifest hashes with provenance defined below; artifacts wait for M2-06 and MS3 | |
 
 A manifest is the version of a processed run because it already holds everything else:
@@ -58,7 +60,7 @@ M2-01/M2-09 add baseline/cache entries to `data_versions.yaml` and the matching 
 - **Tree hash** (git-tracked files and the sample). sha256 over the lines `<repo-relative posix path>\t<file sha256>\n`, sorted by path.
   - This is the formula of the processed text tree (`text.tree_sha256_of_path_and_file_sha256`).
 
-## 3. Current versions (as of 2026-10-10)
+## 3. Current versions (macro addition verified 2026-10-15; earlier layers keep their stated check dates)
 
 The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw_edgar` on 2026-10-10):
 
@@ -68,6 +70,8 @@ The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw
 | `raw_edgar_r2` | `edgar-v0.3`, 4,192 objects, 7,806,285,704 bytes, digest `bc87d4c2...`, superseded | `raw_digest.py` on the bucket gave the same digest as r2's manifest on 2026-10-09 and again on 2026-10-10 before the three filings were added, so **`raw/edgar*` had not changed since r2 was built**. Raw objects are only added, never replaced, so this state is a subset of the current `raw_edgar`; `processed` reads this layer
 | `raw_kenfrench` | `market-v0.1/2026-10-09`, 6 objects, 433,764 bytes, digest `fdad6b1c...` | `raw_digest.py raw/kenfrench/` |
 | `raw_crsp` | `market-v0.2/2026-10-14`, 151 objects, 49,239,399 bytes, digest `e1b171a1...`; daily to 2026-06-30 (`crsp_q_stock`) | `raw_digest.py raw/crsp/` (2026-10-14) |
+| `raw_macro` | `macro-v0.1/macro_20261015_r1`, 52 objects, 30,323,837 bytes, digest `b0ce59c6...` | all source/manifest hashes read back; idempotent rerun leaves raw digest unchanged ([evidence](evidence/macro/macro_20261015_r1.json)); historical vintages incomplete |
+| `macro_derived` | `macro_20261015_r1`, one CSV, 3,947 rows, sha256 `c4bfba72...` | exact-decimal Treasury nominal/real 5Y difference; published hash matches local bytes |
 | `pilot` | 449 objects, digest `39f64c07...`, stale | `raw_digest.py pilot/` |
 | `processed` | `proc_20261002_r2`, manifest sha256 `4e2ba10f...` | `shasum -a 256` of a local copy equals the object's `sha256` metadata |
 | `annotations_seed` | `seed_v0`, 500 rows, sha256 `00540d93...`, labels empty | local copy and object metadata agree |

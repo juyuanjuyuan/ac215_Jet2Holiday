@@ -23,7 +23,7 @@ REQUIRED = ("source_type", "source_url", "license", "sha256", "retrieved_at", "f
 REQUIRED_FOR_COMPANY = ("cik",)
 REQUIRED_FOR_FILINGS = ("accession", "published_at")
 # Market/industry objects that belong to no single company (ADR-0003): no cik.
-NON_COMPANY_TYPES = ("kenfrench-", "crsp-links")
+NON_COMPANY_TYPES = ("kenfrench-", "crsp-links", "macro-")
 FILING_TYPES = {"10-K", "10-Q", "8-K-2.02"}
 
 

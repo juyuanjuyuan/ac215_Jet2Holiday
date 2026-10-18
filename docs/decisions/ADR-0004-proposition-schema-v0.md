@@ -1,9 +1,9 @@
 # ADR-0004: Proposition schema v0 (the record extract hands to resolve and predict)
 
-- Status: proposed (needs the resolve and predict owners, both TBD on 2026-10-10, or the team, to agree in the PR)
+- Status: accepted 2026-10-17 (team decision, recorded by juyuanjuyuan: `ext_doc_v1` is written in schema v0 and the M2-06 resolver v0 reads it; the predict owner is TBD). Proposed 2026-10-10
 - Date: 2026-10-09; revised 2026-10-10 for ADR-0005
 - Raised by: longtimenos, first in the closed PR 14 (`docs/worklog/longtimenos/1009.md`, entry "M2-05: extraction baselines ..."), re-landed in `docs/worklog/longtimenos/1010.md` (entry "M2-05.2: proposition schema v0 ...") for task M2-05.2
-- Decided by: _pending_
+- Decided by: the team, recorded 2026-10-17 by juyuanjuyuan (plan M2-05, task M2-05.2)
 
 ## Context
 `docs/architecture.md` lists the proposition record as a contract with no file behind it: "example record in the detailed proposal; freeze it as an ADR plus a schema file when extract starts".
@@ -54,3 +54,4 @@ The schema is a file in git. Rolling back means keeping `v0` and not adopting a 
 |---|---|---|
 | 2026-10-09 | v0 drafted in PR 14 (closed unmerged on 2026-10-10 by the ADR-0005 replan) | M2-05.2 |
 | 2026-10-10 | Re-landed alone (no baselines). Optional `extractor.provider`, `parameters`, `prompt_sha256`, `examples_id`, `examples_sha256`, `schema_sha256`, `input_sha256`; optional `unscorable_reason`; validator checks magnitude consistency and `proposition_id` prefix | ADR-0005 (few-shot LLM provenance), M2-04.1 (unscorable reason) |
+| 2026-10-13 | Optional `general_caveat`, `reaffirmation` (`refers_to`, `linked_proposition_ids`) and `duplicate_of`. Validator: a reaffirmation record has magnitude source `none`; `duplicate_of` points to another record | ADR-0006 (document-context extraction rules) |

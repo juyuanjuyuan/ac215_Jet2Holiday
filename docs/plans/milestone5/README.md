@@ -4,7 +4,10 @@ Index of the MS5 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 **Sync rule:** a change here and a change in the roadmap or in a plan file go in the same PR (AGENTS.md section 9).
 
 Course goal: production-ready deployment on Kubernetes and public communication of results through a live showcase. Late submissions are not accepted. Submit through the course portal: the GitHub repository link (`main`), the video file, the blog post link and the self / peer review forms.
-Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims that resolved during the semester; GKE with CI/CD that deploys on merge (>= 70% coverage); scheduled retraining that ships a new model only if it beats the current one; video, blog, showcase.
+Project goal for MS5 (team proposal): final evaluation adding Q3-2026 claims that resolved during the semester; GKE with CI/CD that deploys on merge (>= 70% coverage); scheduled retraining that ships a new model only if it beats the current one; video, blog, showcase. Explanations of served probabilities (the standard goal, M4-10) are regenerated for rescored claims and shown in the demo.
+Ultimate goal (stretch, added 2026-10-15, [ADR-0008](../../decisions/ADR-0008-explanation-and-recommendation-goals.md) proposed): M5-09 is an LLM fine-tuned to turn the predicted probability, the company's stock data up to `t0` and macro data published by `t0` into an investment recommendation, with labels from returns after the target period. It is not required by 2026-12-11 and may continue after the course. Model work remains gated by D20/D22/D23, and it is not shown as advice (AGENTS.md section 5). Raw macro acquisition has separate D21 approval.
+
+Macro acquisition follows the owner-selected 22-indicator original-provider table ([ADR-0009](../../decisions/ADR-0009-first-tier-macro-acquisition.md), D21; M5-09.2 has completion links). Other 5 first-tier indicators deferred. Revised-value feature construction remains **TBD** (D23); historical vintages are incomplete. M5-09 training remains gated. Publication dates govern alignment, including revisions and daily series.
 
 M5-01/02 deploy and test numerical outcome serving with versioned claims and cached LLM inference; M5-03 alone retrains the outcome model. M5-06 demonstrates a forecast against a separate later XBRL actual and uses frozen caches/artifacts for the offline fallback (ADR-0005).
 
@@ -42,12 +45,13 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 | M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | [`06-showcase.md`](06-showcase.md) | web/mlops | TBD | 2026-12-09 | M5-01, M5-05 | proposed |
 | M5-07 Six-minute video, 600-800 word Medium post, self and peer review forms, and the submission package | [`07-video-blog-peer-review.md`](07-video-blog-peer-review.md) | docs | TBD | 2026-12-09 | M5-05, M5-06 | proposed |
 | M5-08 Release gate, final README, repository hygiene and teardown plan | [`08-release-gate-and-final-repo.md`](08-release-gate-and-final-repo.md) | docs | TBD | 2026-12-09 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | proposed |
+| M5-09 Ultimate goal (stretch) - an LLM fine-tuned to turn the predicted probability, point-in-time stock data and macro data into an investment recommendation | [`09-investment-recommendation-llm-stretch.md`](09-investment-recommendation-llm-stretch.md) | predict | TBD | 2026-12-09 | M3-04, M4-02 | proposed |
 
 ## Proposed schedule (it overlaps MS4 on purpose)
 
 | Date | What must be true |
 |---|---|
-| Tue 11-17 | Audit the MS5 plans together with D12/D13. **D10 GKE approval and D11 decided** (cluster creation has lead time). D14 (backfill of missed 8-Ks) decided by Tue 11-10 if possible. |
+| Tue 11-17 | Audit the MS5 plans together with D12/D13. **D10 GKE approval and D11 decided** (cluster creation has lead time). D14 (backfill of missed 8-Ks) decided by Tue 11-10 if possible. D20 (framing of the M5-09 stretch) decided; D21 original-source acquisition approved for 22 indicators; D22 (fine-tuning) by Tue 11-24, D23 before macro feature construction. |
 | Mon 11-16 - Fri 11-20 | **First incremental ingest** after most Q3 10-Qs are filed (M5-04.2); new `processed/` run; fixed-version LLM few-shot extraction on new filings, with separate inference cap and cached outputs. GKE cluster and manifests started (M5-01.1-.2) if MS4 is on track. |
 | Wed 12-02 | MS4 retrospective. Test the public HTTPS URL and certificate on GKE (M5-01.4): this is where unknowns hide. |
 | Thu 12-03 | CI/CD deploy-on-merge proven by a merge (M5-02.6). |
@@ -65,9 +69,9 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 |---|---|
 | Course minimum (never cut) | M5-01.1-.5, .8; M5-02.1, .2, .3, .4, .6; M5-03.1-.4, .6, .7 (thresholds documented; a promotion and a rejection demonstrated; a promoted model reaches the API; the code-change trigger .3 is the course's "code updates"); M5-06 (public URL, QR code, booth kit, fallbacks); M5-07; M5-08 |
 | Team extension (the team's own proposal; the course page does not ask) | M5-04 (incremental ingest, rescoring, prospective set); M5-05 (final evaluation, report); M5-03 new-data trigger (.5) |
-| Stretch | HPA autoscaling demonstration; canary rollout; a daily scheduler in production; extension goals of the team proposal (not planned) |
+| Stretch | M5-09 ultimate goal (recommendation LLM; may continue after the course); HPA autoscaling demonstration; canary rollout; a daily scheduler in production; other extension goals of the team proposal (not planned) |
 
-Cut order: stretch, then the scheduled trigger (manual `workflow_dispatch` is enough for the course), then the prospective-set evaluation (report the held-out result of M4-02 and explain), then the final-report polish; never the release gate, the video, the blog or the booth.
+Cut order: stretch (M5-09 first), then the scheduled trigger (manual `workflow_dispatch` is enough for the course), then the prospective-set evaluation (report the held-out result of M4-02 and explain), then the final-report polish; never the release gate, the video, the blog or the booth.
 Rule that never bends: the held-out data is not used to choose or tune anything; every promotion decision uses development folds only.
 
 ## Exit checklist
@@ -81,10 +85,11 @@ Rule that never bends: the held-out data is not used to choose or tune anything;
 - [ ] Video: MP4, at least 720p, 6 minutes at most (checked with `ffprobe`); blog: 600-800 words, published, general audience, visuals; self and peer review forms done.
 - [ ] Showcase: public URL on GCP answers from a phone on mobile data; QR code scanned on two phones; fallbacks tested; two rehearsals done.
 - [ ] Release gate A-D recorded; anything not run is marked "not released"; `docs/STATUS.md` final; cloud teardown plan with owners.
+- [ ] M5-09 (stretch): its state is written (decisions D20-D22, what ran, what did not, what continues after the course); nothing is presented as investment advice unless D20 (b) and the AGENTS.md change were merged.
 
 ## Audit status
 
 | Item | State |
 |---|---|
-| All eight plans | `proposed`, not yet audited |
-| Decisions needed early | D10 (GKE) and D11 by 11-17; D14 by 11-10; D13 by 11-17 |
+| All nine plans | `proposed`, not yet audited (M5-09 added 2026-10-15) |
+| Decisions needed early | D10 (GKE) and D11 by 11-17; D14 by 11-10; D13 by 11-17; D20 by 11-17, D21 approved for 22-indicator acquisition; D22 by 11-24; D23 before macro feature construction |

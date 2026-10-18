@@ -37,3 +37,8 @@ The MS2 course page requests baseline training/adaptation without defining wheth
 ## Validation and rollback
 
 Audit extraction hard fields separately from resolver accuracy and numerical outcome performance. Report actual sample sizes, unavailable results and eligible comparison sets. Restore a previous versioned inference configuration or predictor artifact through the documented rollback flow; changes to learning scope or architecture require owner review and an updated specification.
+
+## Related decisions
+
+- 2026-10-15: [ADR-0008](ADR-0008-explanation-and-recommendation-goals.md) (proposed) adds two goals. The first is an LLM + RAG explanation of each predicted probability; it has no learned weights, so this ADR's single learned task holds. The second is a stretch goal, a fine-tuned investment-recommendation LLM, which would be a second learned task outside this ADR's scope and is gated by D20-D22.
+- 2026-10-15: [ADR-0006](ADR-0006-document-context-extraction-rules.md) (accepted) and [ADR-0010](ADR-0010-human-verification-of-llm-extraction.md) (proposed) amend the extraction method decided here, as the team runs it in `ext_doc_v1`: the input is a document (an 8-K release, a 10-K/10-Q MD&A in chunks), not a sentence; the few-shot examples are drafted by an LLM and reviewed by a human; a second LLM call verifies every chunk; and humans verify the LLM's output instead of labelling an independent audit set. The learning task is unchanged.

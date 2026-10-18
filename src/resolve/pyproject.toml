@@ -1,9 +1,11 @@
 [project]
 name = "resolve"
 version = "0.1.0"
-description = "Claim Ledger resolve stage: propositions + processed/ XBRL facts -> verdicts. SKELETON (M2-01); the resolver is M2-06"
+description = "Claim Ledger resolve stage: schema-v0 propositions + first-reported XBRL revenue (processed/ fin_periods) -> verdicts (resolver v0, M2-06)"
 requires-python = ">=3.12"
 dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.2",
     "pyarrow>=15",
 ]
 

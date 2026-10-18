@@ -7,6 +7,8 @@ Claim Ledger extracts structured forward-looking claims, resolves them against l
 - LLM few-shot extraction produces structured claims. Human references provide examples and an independent quality audit.
 - Outcome prediction reads claims and history available at t0. Later XBRL realized values supply training/evaluation labels; ordinary-LLM responses are baseline predictions.
 - Metric families, universe, verdicts, source restrictions and time splits follow `AGENTS.md` section 5.
+- Standard goal (added 2026-10-15, [ADR-0008](../decisions/ADR-0008-explanation-and-recommendation-goals.md), proposed): a pretrained LLM with point-in-time retrieval explains each predicted probability, with citations. It is neither a label nor a prediction, it has no learned weights, and the number it explains is copied by code.
+- Ultimate goal (stretch, not required by the course deadline): an LLM fine-tuned on the probability, the company's stock data up to t0 and macro data published by t0, with labels from the company's and the market's returns after the target period, producing an investment recommendation. Both proposals and `AGENTS.md` section 5 say "no investment advice"; D20 decides how this is framed, and until then its output is a research statistic only.
 
 ## Project source documents
 
@@ -27,6 +29,8 @@ Use the current roadmap and ADRs for implementation choices and course dates. So
 | Training and tracking | Vertex AI outcome training/pipeline and Weights & Biases (M3-03) |
 | Serving | Cloud Run in MS3, GKE in MS5; authentication under D11 |
 | Trading test | MS4 stretch; D12 go/no-go with approved market data |
+| Explanation of each probability | M4-10 (standard goal); D19 selects generator, embeddings, index and call cap |
+| Investment recommendation (stretch) | M5-09; D20 framing, D21 macro data source, D22 fine-tuning base model, compute and licence |
 | Metric families | Revenue first; second family under D6 based on GAAP-checkable guidance support |
 
 ## Data caveats

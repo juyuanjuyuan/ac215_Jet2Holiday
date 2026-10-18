@@ -41,7 +41,9 @@ services:
     <<: *data-version
     environment:
       DATA_VERSION_VAR: DATA_VERSION_RESOLVE
-    command: ["--sample-dir", "/data/sample/processed", "--out-dir", "/out/resolve"]
+      GIT_COMMIT: ${GIT_COMMIT:-unknown}
+    command: ["--propositions", "/data/sample/extractions/ext_doc_v1.records.jsonl", "--processed-dir", "/data/sample/processed",
+              "--processed-run", "sample-5co-r2", "--out-dir", "/out/resolve"]
     volumes:
       - ./data/sample:/data/sample:ro
       - ./out:/out

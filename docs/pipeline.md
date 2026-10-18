@@ -17,15 +17,19 @@ Definitions of every version and how to check it: `docs/data-versioning.md`. The
 | `ingest-edgar` | `src/ingest/Dockerfile`, built; `--dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_edgar:edgar-v0.3@d71655d836ba` |
 | `ingest-market` | `src/ingest/Dockerfile`, built; `kenfrench --dry-run` run once in `make run-full` (2026-10-10) | full | `universe:data/universe@1244bee56152` | `raw_kenfrench:market-v0.1/2026-10-09@fdad6b1c2758`, `raw_crsp:market-v0.2/2026-10-14@e1b171a1ce06` (fetched 2026-10-14 from the host with `ingest_market.py crsp-fetch`, not from the container) |
 | `process` | `src/process/Dockerfile`, built; `--stage all` run once in `make run-full` under `proc_compose_dev` (2026-10-10) | full | `raw_edgar:edgar-v0.3@d71655d836ba`, `pilot:pilot-2026-09-28@39f64c07e236`, `universe:data/universe@1244bee56152`, `audit_inputs:ingest_outputs/audit@92ffe44eb130` | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` |
-| `extract` | planned on main (M2-05); a local image was built on one Mac on 2026-10-09 | full | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` | `extractions:ext_20261009_r2` (local only) |
-| `extract` | same | sample | `sample:sample-5co-r2@fa88066a500d` | `extractions` |
-| `resolve` | `src/resolve/Dockerfile`, skeleton, built and run in the sample stack (resolver: M2-06) | full / sample | `processed:proc_20261002_r2@4e2ba10f6d35` or `sample:sample-5co-r2@fa88066a500d`; `extractions` | `verdicts` (planned) |
+| `extract` | planned on main (M2-05); a local image was built on one Mac on 2026-10-09 | full | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` | `extractions:ext_doc_v1@baf1e06d547c` (all 5 shards published 2026-10-16; written by `src/extract/run.py` on teammates' hosts through Claude Code, not by this container) |
+| `extract` | same | sample | `sample:sample-5co-r2@fa88066a500d` | `extractions:ext_doc_v1@baf1e06d547c` |
+| `resolve` | `src/resolve/Dockerfile`, resolver v0 (M2-06), built and run in the sample stack 2026-10-17 | full / sample | `processed:proc_20261002_r2@4e2ba10f6d35` or `sample:sample-5co-r2@14c542fb2343`; `extractions:ext_doc_v1@baf1e06d547c` | `verdicts:resolve_v0@8a6317e9b399` |
 | `api` | `src/api/Dockerfile`, skeleton, built and run in the sample stack (endpoints: M2-07) | full / sample | `verdicts` | none |
 | `frontend` | `src/frontend/Dockerfile`, skeleton, built and run in the sample stack (pages: M2-07) | full / sample | none (calls the api) | none |
 
 Regenerate the rows with `uv run --with pyyaml python scripts/data_version_line.py --all --profile full`, and `--profile sample`. The table must agree with that output.
 At start-up each container prints the same information as one `DATA_VERSION ...` log line (`docs/data-versioning.md`, section 6). The wiring is written (M2-01.3/.5: `deploy/entrypoint.sh`, the nginx
 `05-data-version.sh`, `make versions`) and was **run on 2026-10-10**: `resolve`, `api` and `frontend` print their line in the sample stack; `ingest-edgar`, `ingest-market` and `process` print theirs in `make run-full` (`docs/evidence/ms2/run_full.log`) and when started with a `--help` override (`PROFILE=full make versions` first). Compose passes `DATA_VERSION_VAR` (the name of the variable that holds the container's line) and the lines come from `.data_versions.env`.
+
+## Local macro acquisition (2026-10-15)
+
+`src/ingest/ingest_macro.py` ran locally, outside compose: official agencies -> `raw_macro:macro-v0.1/macro_20261015_r1@b0ce59c66e1d` plus code-generated `macro_derived:macro_20261015_r1@c4bfba720489`. No existing container reads macro data yet; the macro Docker path was not built/run. The raw and derived artifacts, validation and publication commands are in [the ingest README](../src/ingest/README.md), with [coverage/gaps](macro-data.md). Revised-value feature policy remains TBD (D23); this acquisition is not model training.
 
 ## Planned outcome stages
 
@@ -41,7 +45,7 @@ Every Python container has its own uv project (`pyproject.toml` + `uv.lock`, `uv
 | `ingest-edgar` | full | `src/ingest/Dockerfile`, `src/ingest` | `python src/ingest/ingest_edgar.py ... --dry-run` | SEC EDGAR, `data/universe`, bucket (credentials mounted) | nothing (dry-run) | | `DATA_VERSION_INGEST_EDGAR` |
 | `ingest-market` | full | same image | `python src/ingest/ingest_market.py kenfrench --dry-run` | Ken French site, bucket | nothing (dry-run) | | `DATA_VERSION_INGEST_MARKET` |
 | `process` | full | `src/process/Dockerfile`, `src/process` | `python -m src.process.run --stage all --run-id $PROCESS_RUN_ID` | local raw cache (`ingest_outputs/raw_cache`), bucket `pilot/` (QC), six audit files | `ingest_outputs/processed_local/<run id>/` (never uploaded) | | `DATA_VERSION_PROCESS` |
-| `resolve` | sample | `src/resolve/Dockerfile`, `src/resolve` | `python -m src.resolve.run` (skeleton) | `data/sample/processed` | `out/resolve/stage_status.json` | | `DATA_VERSION_RESOLVE` |
+| `resolve` | sample | `src/resolve/Dockerfile`, `src/resolve`, `src/process` | `python -m src.resolve.run --propositions ...` | `data/sample/extractions`, `data/sample/processed` | `out/resolve/resolved_v0.parquet`, `stage_status.json` | | `DATA_VERSION_RESOLVE` |
 | `api` | sample | `src/api/Dockerfile`, `src/api` | `uvicorn src.api.main:app` (skeleton) | `out/*/stage_status.json` | | 9000 | `DATA_VERSION_API` |
 | `frontend` | sample | `src/frontend/Dockerfile` (nginx) | nginx; `/api/` proxied to `api:9000` | | | 3000 | `DATA_VERSION_FRONTEND` |
 | `versions` (helper, `make versions`) | tools | `deploy/versions.Dockerfile` | `scripts/data_version_line.py --env` | `data_versions.yaml` | `.data_versions.env` | | |
@@ -53,16 +57,16 @@ Every Python container has its own uv project (`pyproject.toml` + `uv.lock`, `uv
 ## DAG (sample profile, `make run`)
 
 ```
-data/sample/processed/ (committed, scripts/make_sample.py)
+data/sample/processed/ (scripts/make_sample.py) + data/sample/extractions/ (scripts/make_sample_extractions.py), committed
         |
         v
-  resolve (skeleton) --writes--> out/resolve/stage_status.json
+  resolve (resolver v0) --writes--> out/resolve/resolved_v0.parquet, stage_status.json
         |  service_completed_successfully
         v
   api (:9000, /health healthy) --healthy--> frontend (:3000)
 ```
 
-The extract stage is not in the chain yet (`longtimenos`, M2-05), and no stage computes a verdict, a prediction or a label: resolve, api and frontend are **skeletons** (M2-06, M2-07, M2-09 have no owners yet).
+Extraction is not re-run in the chain: the sample reads the committed `ext_doc_v1` records of the five companies. resolve computes verdicts (M2-06); api and frontend are **skeletons** and no stage computes a prediction (M2-07, M2-09).
 The sample trace of M2-01.7 (source sentence -> proposition -> outcome prediction -> XBRL label -> API) therefore cannot be produced from this chain today; `docs/evidence/ms2/sample_trace.md` will say which links exist.
 
 ## Run
@@ -106,7 +110,7 @@ State after the **no-cache rebuild of 2026-10-10 13:15 EDT at commit `53b15ebb1f
 | Image | Run | Size, native | `linux/amd64`, emulated on the same Mac (13:16 EDT) |
 |---|---|---|---|
 | `claimledger-versions` | by `make versions` (helper), exit 0 | 219 MB / 47.6 MB | built and run (content 47.4 MB) |
-| `claimledger-resolve` | in the sample stack, exit 0 (5 tables, 150,705 rows read) | 690 MB / 170 MB | run in the amd64 sample stack, exit 0 (content 176 MB) |
+| `claimledger-resolve` | resolver v0 rebuilt 2026-10-17 on paranxia919's Mac (arm64): in the sample stack, exit 0 (2,000 records, 204 scored) | 950 MB / 222 MB | not rebuilt for amd64 since 2026-10-10 |
 | `claimledger-api` | in the sample stack, healthy, `/health` 200 | 305 MB / 72.4 MB | run in the amd64 sample stack, healthy, `/health` 200 (content 73.3 MB) |
 | `claimledger-frontend` | in the sample stack, healthy, `/` and `/api/health` 200 | 76 MB / 21.8 MB | run in the amd64 sample stack, healthy, `/api/health` 200 through nginx (content 21.0 MB) |
 | `claimledger-ingest` | `make run-full` 2026-10-10 (finished 15:03 EDT): `ingest-edgar --dry-run` and `ingest-market kenfrench --dry-run`, 0 failures; earlier `--help` only | 422 MB / 96.6 MB | built and `--help` run at 11:21-11:23 EDT (content 94 MB); not part of the 13:16 stack |
@@ -140,7 +144,7 @@ The `ingest` and `process` builds were deferred on 2026-10-10 and brought back t
 - **A container run cannot record its git commit**: the `process` manifest of `proc_compose_dev` has empty `git_branch` and `git_commit` (the image has no `.git`); only `src_process_tree_sha256` identifies the code. Decision for `process`'s owner: pass the commit in as a build argument or an environment variable if run manifests must name a commit.
 - **The `DATA_VERSION` line of `process` names `processed:proc_20261002_r2` under `writes=`**, but a compose run writes a new run id (`proc_compose_dev`). `data_versions.yaml` is M2-02's file (`longtimenos`).
 - **amd64 is tested only by emulation.** All five Dockerfiles built for `linux/amd64` on 2026-10-10. The sample stack (`versions`, `resolve`, `api`, `frontend`) ran as an emulated amd64 compose stack at 13:16 EDT; `ingest` and `process` as amd64 were run with `--help` only (11:21-11:23 EDT). No amd64 image has run on a real amd64 host (assumption 4 of plan M2-01).
-- **resolve, api and frontend are skeletons**; `extract` is not on `main`; `predict` has no container. The sample trace stops at the later reported figure (`docs/evidence/ms2/sample_trace.md`).
+- **api and frontend are skeletons**; `predict` has no container. The sample trace stops at the later reported figure (`docs/evidence/ms2/sample_trace.md`).
 - **The sample does not exercise the t0-override path** and holds rows up to t0 2026-07-31 (use the 2025-01-01 split before scoring or training on it).
 - **No clean-machine cold run** yet (M2-08.5). `docs/evidence/ms2/run.log` is a fresh local clone with a no-cache image rebuild, but on the owner's Mac, which has uv and gcloud installed and already held the base images (so the base-image pull was not exercised).
 - **No build on a second host** (`longtimenos`' Mac, plan M2-01.6).

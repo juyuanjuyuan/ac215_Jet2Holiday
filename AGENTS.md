@@ -124,8 +124,10 @@ the skipped count and why (on a machine without a local processed run, the data-
 - Split by **claim issue date**: development before 2025-01-01, held-out test from 2025-01-01. Purge any development claim
   whose outcome was reported on or after the first test issue date. The held-out set is not used for model or hyperparameter
   selection; report every variant you tried, not only the best.
-- Required baselines: base rate per metric family; FinBERT-FLS plus rules; zero-shot LLM with the same schema; for the text-aware
-  predictor, the structured-feature predictor.
+- Required baselines, for the outcome predictor only: the base rate per metric family; the zero-shot pretrained-LLM outcome
+  prediction (M2-09); for the text-aware predictor, the structured-feature predictor. The extractor is not a learned task and has no
+  model baseline (ADR-0011), and nobody verifies its output (ADR-0010 rejected): report its automated checks (schema validity, quote
+  grounding, verifier-call counts), say that no person checked it, and never call those numbers accuracy.
 - Every run logs config, seed, data version (processed run id), code commit and metrics. Each layer is evaluated separately.
 - Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds.
 - Pretrained LLMs may have seen outcomes: evaluate them only on claims resolved after their release.
@@ -188,3 +190,8 @@ A milestone plan is not a log entry: it says what to do, the work log (section 2
 7. **Shared record.** Anything that changes a stage's state still updates `docs/STATUS.md` (section 3/8); a roadmap-level change also adds a row to the roadmap's Change log.
 8. **Precedence.** A milestone plan never overrides sections 5 and 6 of this file. If a plan conflicts with them, this file wins: fix the plan and record the conflict in its Audit log.
 9. **Maintenance PRs** (editing the roadmap or milestone plans only) are docs-only, need no work log entry (log them anyway when it is more than a typo), and still go through a PR with a reviewer other than the author. The PR template has a checkbox for this rule.
+10. **Replace superseded plans in place.** Plan Markdown (including the roadmap, milestone plans and planning drafts) must present
+    only the current proposal. Replace outdated text directly, including earlier AI-generated assumptions; do not retain the old
+    proposal alongside the new one or append a competing version. Git history preserves earlier versions. Required Audit/Change log
+    entries should briefly state the change and reason without reproducing obsolete proposals. ADRs and work logs retain their
+    existing history rules; the sync rule and ask-first requirements still apply.

@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-14
+updated: 2026-10-17
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -70,6 +70,31 @@ layers:
     generation_range: [1792001141838240, 1792001195990930]
     note: ADR-0003. WRDS schema crsp_q_stock (quarterly vintage), CRSP daily max date 2026-06-30; links src/ingest/config/crsp_links.csv (53 reviewed yes, 2 no). Run report runs/run_report_market_2026-10-14T180635Z_69bc86.json. Fetched by longtimenos, write approved by longtimenos on behalf of the team (docs/worklog/longtimenos/1014.md). Licensed data, never in git, images or the app. Not read by any processed run yet.
 
+  raw_macro:
+    id: macro-v0.1/macro_20261015_r1
+    status: current
+    location: gs://claimledger/raw/macro/
+    hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/macro/)
+    hash: b0ce59c66e1d02865660e397f3091ffebf738b01504b09045605f3d5ae9b7848
+    objects: 52
+    bytes: 30323837
+    fetcher: macro-v0.1
+    generation_range: [1792081162790842, 1792081176978983]
+    manifest_sha256: 52ae67710c60c396a1d97144bd634f3134f7e515793c1d4fb6c21e2c5e654f11
+    note: "ADR-0009; owner-approved 22 original-agency indicators. 51 exact source responses plus manifest, latest revised histories and GDP growth vintage evidence; not complete historical vintages. Three optional BLS release-index pages returned 403; CPI/core CPI/UNRATE lack October 2025. ICSA portal history ends 2026-09-19; retail history ends 2026-08. Release-date alignment required; feature vintage policy TBD (D23). Verification docs/evidence/macro/macro_20261015_r1.json. Not consumed by current models."
+
+  macro_derived:
+    id: macro_20261015_r1
+    status: current
+    location: gs://claimledger/processed/macro_20261015_r1/macro/t5yie.csv
+    hash_of: sha256 of t5yie.csv (also the object's sha256 metadata)
+    hash: c4bfba72048994a1837cdb95564feb5ab39ba3436aa7244b16f543f1b73b0049
+    objects: 1
+    bytes: 175448
+    rows: 3947
+    reads: [raw_macro]
+    note: "Code-generated nominal 5-year minus real 5-year Treasury yield, exact decimal subtraction on matching dates only, percentage points; no imputation. Latest source vintage, availability times not inferred; not historical PIT-ready. No container reads this layer yet."
+
   pilot:
     id: pilot-2026-09-28
     status: stale
@@ -114,25 +139,30 @@ layers:
   sample:
     id: sample-5co-r2
     status: current
-    location: data/sample/processed/ and data/sample/SAMPLE.json (git; parquet subset of proc_20261002_r2, D3 = B)
+    location: data/sample/processed/, data/sample/SAMPLE.json and data/sample/extractions/ (git; subset of proc_20261002_r2, D3 = B, and the ext_doc_v1 records of the same companies)
     hash_of: tree sha256 of every file under data/sample/ (scripts/data_version_line.py --tree data/sample)
-    hash: fa88066a500da06cdec6b6d2b5933ed913c20654b14902d235b53e34fadf0fc7
-    note: "Built 2026-10-10 by scripts/make_sample.py on the owner's Mac from proc_20261002_r2 (manifest sha256 4e2ba10f6d35...): the first five included companies by rank (AAPL, GOOG, MSFT, AMZN, FB), 7.5 MB, 6 files. Contains rows up to t0 2026-07-31, so anything that trains or scores on it applies the 2025-01-01 split. Does not exercise the t0-override path."
+    hash: 14c542fb23431662775a088264096deed985111fbab4e0e699eb242533c8d39e
+    note: "Built 2026-10-10 by scripts/make_sample.py on the owner's Mac from proc_20261002_r2 (manifest sha256 4e2ba10f6d35...): the first five included companies by rank (AAPL, GOOG, MSFT, AMZN, FB), 7.5 MB, 6 files. Contains rows up to t0 2026-07-31, so anything that trains or scores on it applies the 2025-01-01 split. Does not exercise the t0-override path. extractions/ (2026-10-17, scripts/make_sample_extractions.py): the 2,000 ext_doc_v1 records of these five companies, 3.6 MB."
 
   extractions:
-    id: ext_20261009_r2
-    status: local-only
-    location: ingest_outputs/extract_runs/<run_id>/ on the machine that ran it (gitignored; not published)
-    hash_of: none until published; metrics.json of the run records the input hashes
-    hash: null
-    note: M2-05 baselines B0/B1 on the 500 seed sentences. A shared prefix for derived layers is decision D17.
+    id: ext_doc_v1
+    status: current                    # complete: shards 1-5 published 2026-10-15/16
+    location: gs://claimledger/extractions/ext_doc_v1/shard_<k>/ (shard_<k>.records.jsonl, shard_<k>.manifest.json, per-filing outputs under shard_<k>/shard_<k>/), k = 1..5
+    hash_of: sha256 over the lines "shard_<k>.records.jsonl|<sha256 of that file>" for k = 1..5
+    hash: baf1e06d547c4bdc37d5eb83b29543c9b418fbdee46d18ff4e9f262a3c52c053
+    records: 43236
+    filings_ok: 4040
+    shards: {1: f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c, 2: 6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85, 3: dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec, 4: dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669, 5: be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2}
+    note: Document-context LLM extraction (ADR-0006) with Claude Code claude-sonnet-5-5 + verifier; one frozen config for all shards (src/extract/config/extraction.yaml, sha256 5617e8a9...), examples_v1. Shard runners - 1 longtimenos, 2 juyuanjuyuan (1-150) + longtimenos (151-808), 3 ewu18, 4 paranxia919, 5 emilyyyliuu. Verified 2026-10-16 (docs/worklog/longtimenos/1016.md). Earlier local-only B0/B1 run ext_20261009_r2 stays in ingest_outputs/extract_runs/.
 
   verdicts:
-    id: none
-    status: planned
-    location: decided by D17 (resolve output)
-    hash_of: to be defined with resolve v0 (M2-06)
-    hash: null
+    id: resolve_v0
+    status: current                    # published 2026-10-17 (M2-06, ADR-0012)
+    location: gs://claimledger/labels/resolve_v0/ (resolved_v0.parquet, resolved_v0.summary.json)
+    hash_of: sha256 of resolved_v0.parquet
+    hash: 8a6317e9b3996d000d3529a210d5b46481df8cd11714a05c18b9b7314468ba6e
+    records: 43236
+    note: "Rule resolve_v0 (src/resolve, code a1ded39) over extractions ext_doc_v1 (hash baf1e06d...) and processed proc_20261002_r2 fin_periods; 2,288 rows scored. The summary holds the input sha256s. Prefix taken as D17's labels/ option."
 
   model:
     id: none
@@ -182,7 +212,7 @@ containers:
     stage: resolve
     entrypoint: python -m src.resolve.run
     image: src/resolve/Dockerfile
-    status: "SKELETON (M2-01): reads the sample tables, writes stage_status.json, resolves nothing; image built and run in the sample stack 2026-10-10; the resolver is M2-06"
+    status: "resolver v0 (M2-06, ADR-0012): sample profile reads data/sample/extractions + data/sample/processed, writes out/resolve/resolved_v0.parquet and stage_status.json"
     profiles:
       sample: {reads: [sample, extractions], writes: [verdicts]}
       full: {reads: [processed, extractions], writes: [verdicts]}
