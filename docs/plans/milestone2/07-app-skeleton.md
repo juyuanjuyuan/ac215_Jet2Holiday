@@ -20,7 +20,7 @@ updated: 2026-10-15
 
 ## Goal
 
-The five screens are drawn (wireframes), and a minimal app runs in compose: a read-only FastAPI service over sample claims, cached M2-09 outcome predictions and later XBRL actuals. A static page shows one company's ledger and a claim detail that distinguishes the prediction from the realized numerical result. Extraction is LLM few-shot preprocessing (ADR-0005).
+The five screens are drawn (wireframes), and a minimal app runs in compose: a read-only FastAPI service over sample claims, cached M2-09 baseline outcome predictions (numeric baselines) and later XBRL actuals. A static page shows one company's ledger and a claim detail that distinguishes the prediction from the realized numerical result. Extraction is LLM few-shot preprocessing (ADR-0005).
 
 ## Requirement trace
 
@@ -49,7 +49,7 @@ M2-07.2/.3 must expose and display the cached baseline prediction and XBRL actua
 - After `make run`, `http://localhost:3000` shows the ledger for a sample company and the claim detail loads from the API; `http://localhost:9000/health` returns OK.
 - `uv run --project src/api pytest tests/api -q` passes offline; quote passed / failed / skipped.
 - The wireframes cover all five screens and the flow; the page does not claim anything the data does not support (it shows sample data and says so).
-- One sample detail compares an M2-09 numerical prediction with its later XBRL actual; unavailable predictions/results are shown with reasons, never fabricated.
+- One sample detail compares an M2-09 numeric-baseline prediction with its later XBRL actual; unavailable predictions/results are shown with reasons, never fabricated.
 
 ## Assumptions to verify
 
@@ -80,3 +80,4 @@ M2-07.2/.3 must expose and display the cached baseline prediction and XBRL actua
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-15 | emilyyyliuu | claim (not an audit yet) | Took ownership; status `in-progress`; M2-07.1, .2 and .4 `doing`. The decisions for the auditor and the assumptions are not audited yet |
+| 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | The cached M2-09 predictions are numeric-baseline predictions (guidance midpoint, prior surprise); the LLM outcome baseline is scored only in M4-02. Owner and status unchanged. |

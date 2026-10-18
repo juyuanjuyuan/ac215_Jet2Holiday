@@ -20,7 +20,7 @@ updated: 2026-10-09
 
 ## Goal
 
-Select and freeze a supported outcome predictor using development data only, with a small predeclared comparison of model/feature/calibration variants. Use the ordinary LLM on structured claims as a reference baseline.
+Select and freeze a supported outcome predictor using development data only, with a small predeclared comparison of model/feature/calibration variants. Use the M2-09 numeric baselines as the development reference; the ordinary LLM on structured claims is a reference baseline in M4-02 only.
 
 ## Requirement trace
 
@@ -29,7 +29,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 
 ## Current state (as of 2026-10-09)
 
-- M3-04 will deliver the outcome predictor, chronological development folds and conformal calibration. M2-09 delivers the ordinary LLM outcome baseline; M3-02 delivers inference-only structured claims.
+- M3-04 will deliver the outcome predictor, chronological development folds and conformal calibration. M2-09 delivers the numeric baselines on development and the frozen ordinary LLM outcome baseline (scored in M4-02); M3-02 delivers inference-only structured claims.
 - D8 supplies the outcome architecture, D10 the approved experiment budget, and D5 any uncached baseline inference cap.
 
 ## Tasks
@@ -38,7 +38,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 |---|---|---|---|---|
 | M4-01.1 | Pre-register a compact outcome experiment matrix: simple/quantile models, claim fields only vs plus t0 history, calibration choices, fixed seeds and time-ordered validation. Select by a declared numeric metric such as pinball loss, subject to coverage/minimum-n gates; simpler model breaks ties | `docs/experiments/ms4-predictor-protocol.md` | none | todo |
 | M4-01.2 | Run configurations through the existing predictor pipeline; log dataset/split hashes, extraction version, seed, code, targets/units, numerical/probability metrics, time and cost | predictor configs + tracked runs | **[SIDE EFFECT]** Vertex spend under D10 if used | todo |
-| M4-01.3 | Execute only the predeclared development runs; record every run including failures; score the cached LLM baseline on the same eligible rows and report release-date exclusions | experiment table | capped compute/API spend | todo |
+| M4-01.3 | Execute only the predeclared development runs; record every run including failures; compare with the M2-09 numeric baselines on the same rows; the LLM outcome baseline has no eligible development rows and is scored only in M4-02 | experiment table | capped compute/API spend | todo |
 | M4-01.4 | Analyze performance and uncertainty versus baselines, by family/year with n; distinguish zero-shot/few-shot prediction from trained prediction and preprocessing errors | `docs/experiments/ms4-predictor.md` | none | todo |
 | M4-01.5 | Ablations: remove company history, remove prior resolved track record, compare calibration choices. Do not alter target labels or split per variant; prompt experiments use development rows only | ablation table | declared compute budget | todo |
 | M4-01.6 | Freeze predictor artifact/hash, training/calibration versions, feature builder, and extraction model/prompt/example/schema hashes. Publish any batch extraction/label-store updates create-only before M4-02; freeze LLM outcome baseline configuration too | `data_versions.yaml`, model card, immutable manifests | **[SIDE EFFECT]** publication; D17 approval | todo |
@@ -74,4 +74,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | M4-01.3 compares with the M2-09 numeric baselines; the LLM outcome baseline has no eligible development rows and is scored only in M4-02. |

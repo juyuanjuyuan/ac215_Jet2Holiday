@@ -20,6 +20,7 @@ Definitions of every version and how to check it: `docs/data-versioning.md`. The
 | `extract` | planned on main (M2-05); a local image was built on one Mac on 2026-10-09 | full | `processed:proc_20261002_r2@4e2ba10f6d35`, `annotations_seed:seed_v0@00540d937631` | `extractions:ext_doc_v1@baf1e06d547c` (all 5 shards published 2026-10-16; written by `src/extract/run.py` on teammates' hosts through Claude Code, not by this container) |
 | `extract` | same | sample | `sample:sample-5co-r2@fa88066a500d` | `extractions:ext_doc_v1@baf1e06d547c` |
 | `resolve` | `src/resolve/Dockerfile`, resolver v0 (M2-06), built and run in the sample stack 2026-10-17 | full / sample | `processed:proc_20261002_r2@4e2ba10f6d35` or `sample:sample-5co-r2@14c542fb2343`; `extractions:ext_doc_v1@baf1e06d547c` | `verdicts:resolve_v0@8a6317e9b399` |
+| `predict` | `src/predict/Dockerfile`, M2-09 numeric baselines; built and run in the sample stack 2026-10-17 | full / sample | `verdicts:resolve_v0@8a6317e9b399` | `baselines:m2_09_numeric_v1(local-only)` (not published) |
 | `api` | `src/api/Dockerfile`, skeleton, built and run in the sample stack (endpoints: M2-07) | full / sample | `verdicts` | none |
 | `frontend` | `src/frontend/Dockerfile`, skeleton, built and run in the sample stack (pages: M2-07) | full / sample | none (calls the api) | none |
 
@@ -31,14 +32,14 @@ At start-up each container prints the same information as one `DATA_VERSION ...`
 
 `src/ingest/ingest_macro.py` ran locally, outside compose: official agencies -> `raw_macro:macro-v0.1/macro_20261015_r1@b0ce59c66e1d` plus code-generated `macro_derived:macro_20261015_r1@c4bfba720489`. No existing container reads macro data yet; the macro Docker path was not built/run. The raw and derived artifacts, validation and publication commands are in [the ingest README](../src/ingest/README.md), with [coverage/gaps](macro-data.md). Revised-value feature policy remains TBD (D23); this acquisition is not model training.
 
-## Planned outcome stages
+## Outcome stages
 
-ADR-0005 defines few-shot extraction as preprocessing and outcome prediction as the learned task. M2-01/M2-09 will add the outcome baseline container and cached predictions, then extend the API's reads and the matching `data_versions.yaml` profiles/table in one PR. The existing table records the currently registered containers; it does not claim that baseline inference, resolver execution or an API is already implemented. The baseline and future trained predictor use later first-reported XBRL numerical actuals as labels. Planned version fields are defined in `docs/data-versioning.md`.
+ADR-0005 defines few-shot extraction as preprocessing and outcome prediction as the learned task. `predict` (M2-09) computes the four numeric outcome baselines on development rows (protocol `docs/experiments/ms2-outcome-baseline.md`); held-out rows are never read. The pretrained-LLM outcome baseline is frozen in the protocol and scored once on the held-out test in M4-02; it has no container yet. The api does not read the baseline output yet (M2-07).
 
 ## Container inventory (M2-01.1)
 
 Every Python container has its own uv project (`pyproject.toml` + `uv.lock`, `uv sync --frozen`) and is built from the repository root. `frontend` is nginx with static files and has no Python, hence no `pyproject.toml`.
-`predict` has a uv project only: its code, Dockerfile and compose service arrive with M2-09. `extract` is owned by `longtimenos` and is not on `main` yet (see the commented block in `docker-compose.yml`).
+`extract` is owned by `longtimenos` and is not on `main` yet (see the commented block in `docker-compose.yml`).
 
 | Container (compose service) | Profile | Dockerfile / uv project | Entrypoint (after `deploy/entrypoint.sh`) | Reads | Writes | Port | Line variable |
 |---|---|---|---|---|---|---|---|
@@ -46,6 +47,7 @@ Every Python container has its own uv project (`pyproject.toml` + `uv.lock`, `uv
 | `ingest-market` | full | same image | `python src/ingest/ingest_market.py kenfrench --dry-run` | Ken French site, bucket | nothing (dry-run) | | `DATA_VERSION_INGEST_MARKET` |
 | `process` | full | `src/process/Dockerfile`, `src/process` | `python -m src.process.run --stage all --run-id $PROCESS_RUN_ID` | local raw cache (`ingest_outputs/raw_cache`), bucket `pilot/` (QC), six audit files | `ingest_outputs/processed_local/<run id>/` (never uploaded) | | `DATA_VERSION_PROCESS` |
 | `resolve` | sample | `src/resolve/Dockerfile`, `src/resolve`, `src/process` | `python -m src.resolve.run --propositions ...` | `data/sample/extractions`, `data/sample/processed` | `out/resolve/resolved_v0.parquet`, `stage_status.json` | | `DATA_VERSION_RESOLVE` |
+| `predict` | sample | `src/predict/Dockerfile`, `src/predict`, `src/resolve`, `src/process` | `python -m src.predict.run --resolved /out/resolve/resolved_v0.parquet` | `out/resolve/resolved_v0.parquet` | `out/predict/baselines_dev.parquet`, `metrics.json`, `report.md` | | `DATA_VERSION_PREDICT` |
 | `api` | sample | `src/api/Dockerfile`, `src/api` | `uvicorn src.api.main:app` (skeleton) | `out/*/stage_status.json` | | 9000 | `DATA_VERSION_API` |
 | `frontend` | sample | `src/frontend/Dockerfile` (nginx) | nginx; `/api/` proxied to `api:9000` | | | 3000 | `DATA_VERSION_FRONTEND` |
 | `versions` (helper, `make versions`) | tools | `deploy/versions.Dockerfile` | `scripts/data_version_line.py --env` | `data_versions.yaml` | `.data_versions.env` | | |
@@ -63,10 +65,13 @@ data/sample/processed/ (scripts/make_sample.py) + data/sample/extractions/ (scri
   resolve (resolver v0) --writes--> out/resolve/resolved_v0.parquet, stage_status.json
         |  service_completed_successfully
         v
+  predict (M2-09 numeric baselines, development rows only) --writes--> out/predict/baselines_dev.parquet, metrics.json, report.md
+        |  service_completed_successfully
+        v
   api (:9000, /health healthy) --healthy--> frontend (:3000)
 ```
 
-Extraction is not re-run in the chain: the sample reads the committed `ext_doc_v1` records of the five companies. resolve computes verdicts (M2-06); api and frontend are **skeletons** and no stage computes a prediction (M2-07, M2-09).
+Extraction is not re-run in the chain: the sample reads the committed `ext_doc_v1` records of the five companies. resolve computes verdicts (M2-06); predict computes the numeric baseline predictions (M2-09); api and frontend are **skeletons** (M2-07).
 The sample trace of M2-01.7 (source sentence -> proposition -> outcome prediction -> XBRL label -> API) therefore cannot be produced from this chain today; `docs/evidence/ms2/sample_trace.md` will say which links exist.
 
 ## Run
@@ -111,6 +116,7 @@ State after the **no-cache rebuild of 2026-10-10 13:15 EDT at commit `53b15ebb1f
 |---|---|---|---|
 | `claimledger-versions` | by `make versions` (helper), exit 0 | 219 MB / 47.6 MB | built and run (content 47.4 MB) |
 | `claimledger-resolve` | resolver v0 rebuilt 2026-10-17 on paranxia919's Mac (arm64): in the sample stack, exit 0 (2,000 records, 204 scored) | 950 MB / 222 MB | not rebuilt for amd64 since 2026-10-10 |
+| `claimledger-predict` | M2-09 numeric baselines, built 2026-10-17 on ewu18's host (WSL2, Docker 29.6.2, `linux/amd64` native) at commit `b3c321d7e9f6565e8ec54f7a73703991fa9e0fd5`: in the sample stack (`make run`, 15:40 EDT), exit 0 (100 development claims, 76 evaluated; `baselines_dev.parquet`, `metrics.json`, `report.md` in `out/predict/`) | not built on arm64 | 970 MB / 231 MB, on a real amd64 host (not emulated) |
 | `claimledger-api` | in the sample stack, healthy, `/health` 200 | 305 MB / 72.4 MB | run in the amd64 sample stack, healthy, `/health` 200 (content 73.3 MB) |
 | `claimledger-frontend` | in the sample stack, healthy, `/` and `/api/health` 200 | 76 MB / 21.8 MB | run in the amd64 sample stack, healthy, `/api/health` 200 through nginx (content 21.0 MB) |
 | `claimledger-ingest` | `make run-full` 2026-10-10 (finished 15:03 EDT): `ingest-edgar --dry-run` and `ingest-market kenfrench --dry-run`, 0 failures; earlier `--help` only | 422 MB / 96.6 MB | built and `--help` run at 11:21-11:23 EDT (content 94 MB); not part of the 13:16 stack |
@@ -144,7 +150,7 @@ The `ingest` and `process` builds were deferred on 2026-10-10 and brought back t
 - **A container run cannot record its git commit**: the `process` manifest of `proc_compose_dev` has empty `git_branch` and `git_commit` (the image has no `.git`); only `src_process_tree_sha256` identifies the code. Decision for `process`'s owner: pass the commit in as a build argument or an environment variable if run manifests must name a commit.
 - **The `DATA_VERSION` line of `process` names `processed:proc_20261002_r2` under `writes=`**, but a compose run writes a new run id (`proc_compose_dev`). `data_versions.yaml` is M2-02's file (`longtimenos`).
 - **amd64 is tested only by emulation.** All five Dockerfiles built for `linux/amd64` on 2026-10-10. The sample stack (`versions`, `resolve`, `api`, `frontend`) ran as an emulated amd64 compose stack at 13:16 EDT; `ingest` and `process` as amd64 were run with `--help` only (11:21-11:23 EDT). No amd64 image has run on a real amd64 host (assumption 4 of plan M2-01).
-- **api and frontend are skeletons**; `predict` has no container. The sample trace stops at the later reported figure (`docs/evidence/ms2/sample_trace.md`).
+- **api and frontend are skeletons**; `predict` (M2-09 numeric baselines) runs in the sample stack, but the api does not read its output yet. The sample trace stops at the later reported figure (`docs/evidence/ms2/sample_trace.md`).
 - **The sample does not exercise the t0-override path** and holds rows up to t0 2026-07-31 (use the 2025-01-01 split before scoring or training on it).
 - **No clean-machine cold run** yet (M2-08.5). `docs/evidence/ms2/run.log` is a fresh local clone with a no-cache image rebuild, but on the owner's Mac, which has uv and gcloud installed and already held the base images (so the base-image pull was not exercised).
 - **No build on a second host** (`longtimenos`' Mac, plan M2-01.6).
