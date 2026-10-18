@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-17
+updated: 2026-10-18
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -210,11 +210,11 @@ containers:
 
   extract:
     stage: extract
-    entrypoint: python -m src.extract.run
+    entrypoint: "python -m src.extract.replay (sample, in the image); python -m src.extract.run (full, on a host with the Claude Code CLI)"
     image: src/extract/Dockerfile
-    status: planned on main (M2-05); local image built and run on one Mac on 2026-10-09, PR 14 closed without merging
+    status: "ext_doc_v1 made on the team's hosts with src.extract.run through the Claude Code CLI (M2-05), not in a container. Sample profile (M2-01.3, 2026-10-18): src/extract/Dockerfile runs src.extract.replay, which checks the committed sample records and writes out/extract/ (no LLM call)"
     profiles:
-      sample: {reads: [sample], writes: [extractions]}
+      sample: {reads: [sample, extractions], writes: []}
       full: {reads: [processed, annotations_seed], writes: [extractions]}
 
   resolve:

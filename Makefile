@@ -1,7 +1,7 @@
 # Claim Ledger: one command for the pipeline (M2-01.5, course item C2.3).
 # Needs only Docker (Compose v2) and make. Written for GNU Make 3.81 (the one macOS ships): no .ONESHELL, no $(file ...), no grouped targets.
 #
-#   make run        build and start the sample stack (resolve -> predict -> api -> frontend); api on :9000, frontend on :3000
+#   make run        build and start the sample stack (extract replay -> resolve -> predict -> api -> frontend); api on :9000, frontend on :3000
 #   make run-full   full profile (owner's Mac): ingest dry-runs + process; needs SEC_USER_AGENT, mounted gcloud credentials and the raw cache
 #   make logs       all container logs (the DATA_VERSION lines are the first line of each)
 #   make test       unit tests of every stage (needs uv on the host)
