@@ -44,11 +44,12 @@ logs:
 	$(COMPOSE) logs --no-color
 
 test:
-	uv run --project src/ingest pytest tests/ingest -q -rs
-	uv run --project src/process pytest tests/process -q -rs
-	uv run --project src/resolve pytest tests/resolve -q -rs
-	uv run --project src/predict pytest tests/predict -q -rs
-	uv run --project src/api pytest tests/api -q -rs
+	uv run --project src/ingest python -m pytest tests/ingest -q -rs
+	uv run --project src/process python -m pytest tests/process -q -rs
+	uv run --project src/resolve python -m pytest tests/resolve -q -rs
+	uv run --project src/predict python -m pytest tests/predict -q -rs
+	uv run --project src/api python -m pytest tests/api -q -rs
+	uv run --project src/extract python -m pytest tests/extract -q -rs
 	uv run --with pytest --with pyyaml python -m pytest tests/scripts -q -rs
 
 clean:
