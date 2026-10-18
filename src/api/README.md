@@ -26,24 +26,22 @@ A claim item keeps four things apart:
 |---|---|---|
 | `SAMPLE_DIR` | `data/sample/processed` | sample `dim_company`, `filings`, `sentences` parquet |
 | `RESOLVED_PATH` | `out/resolve/resolved_v0.parquet` | resolver output (M2-06); absent = no claims |
+| `EXTRACTIONS_PATH` | `data/sample/extractions/ext_doc_v1.records.jsonl` | the extraction records the resolver ran on; claim fields and source sentence; absent = verdicts without claim text |
 | `PREDICTIONS_PATH` | `out/predict/predictions_v0.parquet` | cached outcome predictions (M2-09); absent = no predictions |
 | `DATA_VERSION_API` | `unknown` | the start-up line from `data_versions.yaml`, passed by compose |
 | `GIT_COMMIT` | `unknown` | build argument |
 | `STAGE_STATUS_DIR` | `out` | where the batch stages write `stage_status.json` |
 
-## Columns read from the resolver and predictions files: DRAFT contract
+## Inputs: what is read from where
 
-**Not agreed yet.** M2-06 and M2-09 have no owner; whoever takes them must confirm or change these columns (a stage contract, AGENTS.md section 3). The API tolerates missing columns (read as null), so a partial file degrades to "not available", not to an error.
+- `resolved_v0.parquet` (M2-06, real columns, `src/resolve/README.md`): `proposition_id`, `cik`, `accession`, `t0_date`, `comparison_type`, `unit`, `op`, `conditionality`, `verdict`, `reason`, `quantity`, `guided_low`, `guided_high`, `realized`, `base_revenue`, `fact_accession`, `resolved_at`, `rule_version`. These give the verdict, the reason and the realized number. The unit of `realized` follows `quantity` (`level`, `yoy_usd` in usd; `yoy_pct`, `qoq_pct` in percent).
+- `ext_doc_v1.records.jsonl` (schema v0), joined to the resolver rows by `proposition_id`: `source.sent_id`, `raw_span`, `metric.{family,concept,basis}`, `target_period.{label,kind}`, `comparison.{type,base_period}`, `magnitude.{op,value,low,high,unit}`, `conditionality`, `unscorable_reason`. These give the claim as extracted and the source sentence. The API does not ask M2-06 to change its output; it joins the two files itself.
+- Claim status shown: `not_scored` when the extractor marked the proposition unscorable; otherwise the resolver's verdict; `not_resolved` if the row has none. Counted as **scored**: `fulfilled`, `not_fulfilled`, `withdrawn` (not `indeterminate`, not `not_scored`). `GET /companies/{cik}/claims` returns `counts` (propositions, scored, by status) before the `scored` filter, so the sample size is always visible, and accepts `scored=true|false`.
 
-`resolved_v0.parquet`, one row per proposition:
-`proposition_id`, `cik`, `accession`, `sent_id`, `t0_date`, `raw_span`, `metric_family`, `metric_text`, `basis`, `target_period`, `target_period_kind`, `comparison`, `base_period`, `op`, `value`, `low`, `high`, `unit`, `conditionality`, `unscorable_reason`, `verdict`, `verdict_reason`, `realized_value`, `base_value`, `fact_accession`, `fact_filed_date`, `resolver_version`.
-Units follow schema v0 (usd in dollars, pct in percent); `realized_value` is in the claim's unit (a growth claim's realized growth, a level claim's realized level).
-
-`predictions_v0.parquet`, one row per proposition:
-`proposition_id`, `model_id`, `predicted_value`, `q10`, `q50`, `q90`, `p_fulfilled`, `unit`, `created_at`.
+`predictions_v0.parquet` (M2-09), one row per proposition, is still a **DRAFT contract**: `proposition_id`, `model_id`, `predicted_value`, `q10`, `q50`, `q90`, `p_fulfilled`, `unit`, `created_at`. Not agreed yet: whoever owns M2-09 must confirm or change these columns (a stage contract, AGENTS.md section 3). Missing columns read as null, so a partial file degrades to "not available".
 
 ## Run and test
 
 - Run: `SAMPLE_DIR=data/sample/processed uv run --project src/api uvicorn src.api.main:app --port 9000` from the repo root, or `make run` for the whole sample stack (api on `localhost:9000`).
-- Test: `uv run --project src/api pytest tests/api -q` (offline, 13 tests on 2026-10-15). `tests/api/test_claims.py` uses a **synthetic** fixture written to a temp directory; it is for tests only, never for the demo.
+- Test: `uv run --project src/api pytest tests/api -q` (offline, 16 tests on 2026-10-18). `tests/api/test_claims.py` uses a **synthetic** fixture with the real resolver column names, written to a temp directory; it is for tests only, never for the demo.
 - Container: `src/api/Dockerfile`, built from the repo root. The skeleton image was built and run in the sample stack on 2026-10-10 (`docs/pipeline.md`); **the M2-07 version (with `pyarrow`) has not been built yet**.

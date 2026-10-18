@@ -4,6 +4,7 @@ Company names, accessions, sentences and numbers below are invented. The fixture
 prediction, a claim with no first-reported fact, an unscorable (non-GAAP) claim, and a claim without a cached prediction.
 """
 import datetime as dt
+import json
 import sys
 from pathlib import Path
 
@@ -27,15 +28,31 @@ def _write(path: Path, rows: list[dict]) -> None:
     pq.write_table(pa.Table.from_pylist(rows), path)
 
 
-def _claim(pid, **kw):
-    base = {"proposition_id": pid, "cik": CIK_A, "accession": "0000000001-20-000001", "sent_id": "s1", "t0_date": dt.date(2020, 1, 30),
-            "raw_span": "span", "metric_family": "revenue", "metric_text": "revenue", "basis": "GAAP", "target_period": "FY2020Q2",
-            "target_period_kind": "explicit", "comparison": "level", "base_period": None, "op": "between", "value": None,
-            "low": 10e9, "high": 11e9, "unit": "usd", "conditionality": "unconditional", "unscorable_reason": None,
-            "verdict": "fulfilled", "verdict_reason": None, "realized_value": 10.5e9, "base_value": None,
-            "fact_accession": "0000000001-20-000009", "fact_filed_date": dt.date(2020, 7, 30), "resolver_version": "resolve-test"}
+def _res(pid, **kw):
+    """One row of resolved_v0.parquet with the real column names (src/resolve/README.md)."""
+    base = {"processed_run": "proc_test", "rule_version": "resolve_v0", "proposition_id": pid, "cik": CIK_A,
+            "accession": "0000000001-20-000001", "doc_type": "8-K", "t0_date": dt.date(2020, 1, 30), "target_label": "FY2020Q2",
+            "comparison_type": "level", "unit": "usd", "op": "between", "magnitude_source": "stated", "conditionality": "unconditional",
+            "verdict": "fulfilled", "reason": None, "quantity": "level", "guided_low": 10e9, "guided_high": 11e9, "tolerance": None,
+            "realized": 10.5e9, "target_revenue": 10.5e9, "base_revenue": None, "within_range": True, "above_high": False,
+            "period_type": "quarter", "period_start": dt.date(2020, 4, 1), "period_end": dt.date(2020, 6, 30), "derived": False,
+            "fact_accession": "0000000001-20-000009", "base_fact_accession": None, "resolved_at": dt.date(2020, 7, 30),
+            "withdrawal_checked": False}
     base.update(kw)
     return base
+
+
+def _rec(pid, **kw):
+    """One schema-v0 extraction record (the fields the API reads)."""
+    rec = {"proposition_id": pid, "cik": CIK_A,
+           "source": {"accession": "0000000001-20-000001", "sent_id": "s1", "t0_date": "2020-01-30"},
+           "raw_span": "We expect second quarter revenue of $10 billion to $11 billion.",
+           "metric": {"family": "revenue", "concept": "revenue", "basis": "GAAP"},
+           "target_period": {"label": "FY2020Q2", "kind": "explicit"}, "comparison": {"type": "level", "base_period": None},
+           "magnitude": {"op": "between", "value": None, "low": 10e9, "high": 11e9, "unit": "usd", "source": "stated"},
+           "conditionality": "unconditional", "unscorable_reason": None}
+    rec.update(kw)
+    return rec
 
 
 @pytest.fixture()
@@ -51,19 +68,29 @@ def client(tmp_path, monkeypatch):
     (tmp_path / "sample" / "SAMPLE.json").write_text('{"source_run_id": "proc_test"}')
     resolved = tmp_path / "out" / "resolve" / "resolved_v0.parquet"
     _write(resolved, [
-        _claim("p1"),
-        _claim("p2", target_period="FY2020", verdict="indeterminate", verdict_reason="missing_fact", realized_value=None,
-               fact_accession=None, fact_filed_date=None),
-        _claim("p3", basis="non_GAAP", metric_text="organic revenue", unscorable_reason="non_gaap_basis", verdict=None,
-               realized_value=None, fact_accession=None, fact_filed_date=None),
-        _claim("p4", metric_family="capex", metric_text="capital expenditures", target_period="FY2020H2", verdict="not_fulfilled",
-               realized_value=12e9),
+        _res("p1"),
+        _res("p2", target_label="FY2020", verdict="indeterminate", reason="not_yet_reported", realized=None, quantity=None,
+             fact_accession=None, resolved_at=None),
+        _res("p3", verdict="indeterminate", reason="non_gaap_basis", realized=None, quantity=None, fact_accession=None, resolved_at=None),
+        _res("p4", target_label="FY2020H2", verdict="not_fulfilled", realized=12e9),
+        _res("p5", quantity="yoy_pct", comparison_type="yoy", unit="pct", op=">=", guided_low=5.0, guided_high=None, realized=7.2),
     ])
+    records = tmp_path / "records.jsonl"
+    records.write_text("\n".join(json.dumps(r) for r in [
+        _rec("p1"),
+        _rec("p2", target_period={"label": "FY2020", "kind": "explicit"}),
+        _rec("p3", metric={"family": "revenue", "concept": "organic revenue", "basis": "non_GAAP"}, unscorable_reason="non_gaap_basis"),
+        _rec("p4", metric={"family": "capex", "concept": "capital expenditures", "basis": "GAAP"},
+             target_period={"label": "FY2020H2", "kind": "explicit"}),
+        _rec("p5", target_period={"label": "FY2020Q3", "kind": "explicit"}, comparison={"type": "yoy", "base_period": "FY2019Q3"},
+             magnitude={"op": ">=", "value": 5.0, "low": None, "high": None, "unit": "pct", "source": "stated"}),
+    ]) + "\n")
     preds = tmp_path / "out" / "predict" / "predictions_v0.parquet"
     _write(preds, [{"proposition_id": "p1", "model_id": "llm-test", "predicted_value": 10.8e9, "q10": 10.1e9, "q50": 10.8e9,
                     "q90": 11.6e9, "p_fulfilled": 0.8, "unit": "usd", "created_at": dt.datetime(2020, 1, 30, 22, 0)}])
     monkeypatch.setenv("SAMPLE_DIR", str(sample))
     monkeypatch.setenv("RESOLVED_PATH", str(resolved))
+    monkeypatch.setenv("EXTRACTIONS_PATH", str(records))
     monkeypatch.setenv("PREDICTIONS_PATH", str(preds))
     monkeypatch.setenv("DATA_VERSION_API", DV)
     return TestClient(app)
@@ -75,13 +102,13 @@ def test_companies_list_has_counts_and_data_version(client):
     body = r.json()
     assert body["data_version"] == DV and body["n"] == 2
     a = next(c for c in body["items"] if c["cik"] == CIK_A)
-    assert a == {"cik": CIK_A, "ticker": "AAA", "name": "Company A", "fye_month": 12, "n_filings": 8, "n_claims": 4}
+    assert a == {"cik": CIK_A, "ticker": "AAA", "name": "Company A", "fye_month": 12, "n_filings": 8, "n_claims": 5}
     assert "Not investment advice" in body["notice"]
 
 
 def test_claim_list_and_detail_share_one_shape(client):
     listed = client.get(f"/companies/{CIK_A}/claims").json()
-    assert listed["n"] == 4 and listed["note"] is None
+    assert listed["n"] == 5 and listed["note"] is None
     detail = client.get("/claims/p1").json()
     assert detail["data_version"] == DV
     item = next(i for i in listed["items"] if i["claim_id"] == "p1")
@@ -111,9 +138,9 @@ def test_unscorable_claim_is_returned_with_its_reason(client):
 
 def test_missing_fact_and_missing_prediction_say_why(client):
     item = client.get("/claims/p2").json()["item"]
-    assert item["verdict"] == {"status": "indeterminate", "reason": "missing_fact"}
+    assert item["verdict"] == {"status": "indeterminate", "reason": "not_yet_reported"}
     assert item["actual"] == {"status": "not_available", "value": None, "base_value": None, "unit": "usd", "fact_accession": None,
-                              "reported_on": None, "filing_url": None, "reason": "missing_fact"}
+                              "reported_on": None, "filing_url": None, "reason": "not_yet_reported"}
     assert item["prediction"]["status"] == "not_available"
     assert item["prediction"]["reason"] == "no prediction for this claim"
 
@@ -123,7 +150,7 @@ def test_filters_by_metric_and_horizon(client):
     assert ids("?metric=capex") == ["p4"]
     assert ids("?horizon=year") == ["p2"]
     assert ids("?horizon=half") == ["p4"]
-    assert ids("?metric=revenue&horizon=quarter") == ["p1", "p3"]
+    assert ids("?metric=revenue&horizon=quarter") == ["p1", "p3", "p5"]
 
 
 def test_unknown_ids_give_uniform_404(client):
@@ -160,3 +187,30 @@ def test_version_reports_processed_run_and_files(client):
     body = client.get("/version").json()
     assert body["processed_run"] == "proc_test"
     assert body["resolved_file"] is True and body["predictions_file"] is True
+
+
+def test_claim_fields_come_from_the_record_and_the_numbers_from_the_resolver(client):
+    item = client.get("/claims/p5").json()["item"]
+    assert item["claim"]["metric_family"] == "revenue" and item["claim"]["base_period"] == "FY2019Q3"
+    assert item["claim"]["guidance"] == {"op": ">=", "value": 5.0, "low": None, "high": None, "unit": "pct"}
+    assert item["verdict"]["status"] == "fulfilled"
+    assert item["actual"]["value"] == 7.2 and item["actual"]["unit"] == "pct"
+    assert item["resolver_version"] == "resolve_v0"
+    assert client.get("/claims/p1").json()["item"]["actual"]["unit"] == "usd"
+
+
+def test_list_reports_sample_sizes_and_filters_scored_claims(client):
+    body = client.get(f"/companies/{CIK_A}/claims").json()
+    assert body["counts"] == {"propositions": 5, "scored": 3, "by_status": {"fulfilled": 2, "not_fulfilled": 1, "indeterminate": 1, "not_scored": 1}}
+    scored = client.get(f"/companies/{CIK_A}/claims?scored=true").json()
+    assert sorted(i["claim_id"] for i in scored["items"]) == ["p1", "p4", "p5"]
+    assert scored["counts"]["propositions"] == 5
+    unscored = client.get(f"/companies/{CIK_A}/claims?scored=false").json()
+    assert sorted(i["claim_id"] for i in unscored["items"]) == ["p2", "p3"]
+
+
+def test_without_the_record_file_the_verdict_stays_and_the_claim_text_is_empty(client, monkeypatch, tmp_path):
+    monkeypatch.setenv("EXTRACTIONS_PATH", str(tmp_path / "absent.jsonl"))
+    item = client.get("/claims/p1").json()["item"]
+    assert item["verdict"]["status"] == "fulfilled" and item["actual"]["value"] == 10.5e9
+    assert item["claim"]["metric_family"] is None and item["source"]["sent_id"] is None

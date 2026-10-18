@@ -3,9 +3,11 @@
 Reads, never writes:
 - SAMPLE_DIR: the sample `processed` tables (dim_company, filings, sentences), default data/sample/processed;
 - RESOLVED_PATH: the resolver output resolved_v0.parquet (M2-06), default out/resolve/resolved_v0.parquet;
+- EXTRACTIONS_PATH: the extraction records (schema v0 JSONL, ext_doc_v1) the resolver ran on, default data/sample/extractions/ext_doc_v1.records.jsonl;
+  the resolver output has the verdicts and numbers, the records have the claim fields and the source sentence, joined by proposition_id;
 - PREDICTIONS_PATH: cached outcome predictions (M2-09), default out/predict/predictions_v0.parquet.
 A missing resolver or predictions file is not an error: claims are then empty, or shown without a prediction, and the response says why.
-The columns read from the two files are a draft until M2-06 and M2-09 agree to them (src/api/README.md).
+A missing extraction file only leaves the claim fields and the source sentence empty. The prediction columns are a draft until M2-09 agrees to them (src/api/README.md).
 
 Other config: GIT_COMMIT (set at build), DATA_VERSION_API (the container's start-up line from data_versions.yaml, passed by compose),
 STAGE_STATUS_DIR (where the batch stages wrote their stage_status.json). Every response carries data_version.
@@ -59,6 +61,10 @@ def _resolved_path() -> Path:
     return Path(os.environ.get("RESOLVED_PATH", "out/resolve/resolved_v0.parquet"))
 
 
+def _extractions_path() -> Path:
+    return Path(os.environ.get("EXTRACTIONS_PATH", "data/sample/extractions/ext_doc_v1.records.jsonl"))
+
+
 def _predictions_path() -> Path:
     return Path(os.environ.get("PREDICTIONS_PATH", "out/predict/predictions_v0.parquet"))
 
@@ -110,18 +116,60 @@ def _sentence_text(sent_id: str | None) -> str | None:
     return _sent_index["text"].get(sent_id)
 
 
-# Columns read from the resolver output and the predictions file. DRAFT contract: see src/api/README.md.
-RESOLVED_COLUMNS = [
-    "proposition_id", "cik", "accession", "sent_id", "t0_date", "raw_span",
-    "metric_family", "metric_text", "basis", "target_period", "target_period_kind", "comparison", "base_period",
-    "op", "value", "low", "high", "unit", "conditionality", "unscorable_reason",
-    "verdict", "verdict_reason", "realized_value", "base_value", "fact_accession", "fact_filed_date", "resolver_version",
+# Columns read from the real resolver output (src/resolve/README.md) and from the cached predictions file (DRAFT, src/api/README.md).
+RESOLVER_COLUMNS = [
+    "proposition_id", "cik", "accession", "t0_date", "comparison_type", "unit", "op", "conditionality", "verdict", "reason",
+    "quantity", "guided_low", "guided_high", "realized", "base_revenue", "fact_accession", "resolved_at", "rule_version",
 ]
 PREDICTION_COLUMNS = ["proposition_id", "model_id", "predicted_value", "q10", "q50", "q90", "p_fulfilled", "unit", "created_at"]
+# unit of the realized number by the resolver's `quantity`
+REALIZED_UNIT = {"level": "usd", "yoy_usd": "usd", "yoy_pct": "pct", "qoq_pct": "pct"}
+
+_records_cache: dict[str, Any] = {"key": None, "rows": {}}
+
+
+def _records() -> dict[str, dict[str, Any]]:
+    """Extraction records by proposition_id (index rebuilt when the file changes); empty if the file does not exist."""
+    path = _extractions_path()
+    if not path.is_file():
+        return {}
+    key = (str(path), path.stat().st_mtime)
+    if _records_cache["key"] != key:
+        rows = {}
+        with path.open() as f:
+            for line in f:
+                if line.strip():
+                    rec = json.loads(line)
+                    rows[rec["proposition_id"]] = rec
+        _records_cache.update(key=key, rows=rows)
+    return _records_cache["rows"]
 
 
 def _resolved() -> list[dict[str, Any]] | None:
-    return _rows(_resolved_path(), RESOLVED_COLUMNS)
+    """One flat row per proposition: the resolver's verdict and numbers joined with the claim fields and the source text of its record."""
+    res = _rows(_resolved_path(), RESOLVER_COLUMNS)
+    if res is None:
+        return None
+    recs = _records()
+    out = []
+    for r in res:
+        rec = recs.get(r["proposition_id"]) or {}
+        src, metric, target = rec.get("source") or {}, rec.get("metric") or {}, rec.get("target_period") or {}
+        comp, mag = rec.get("comparison") or {}, rec.get("magnitude") or {}
+        out.append({
+            "proposition_id": r["proposition_id"], "cik": r["cik"], "accession": r["accession"] or src.get("accession"),
+            "sent_id": src.get("sent_id"), "t0_date": r["t0_date"] or src.get("t0_date"), "raw_span": rec.get("raw_span"),
+            "metric_family": metric.get("family"), "metric_text": metric.get("concept"), "basis": metric.get("basis"),
+            "target_period": target.get("label"), "target_period_kind": target.get("kind"),
+            "comparison": comp.get("type") or r["comparison_type"], "base_period": comp.get("base_period"),
+            "op": mag.get("op") or r["op"], "value": mag.get("value"), "low": mag.get("low"), "high": mag.get("high"),
+            "unit": mag.get("unit") or r["unit"], "conditionality": rec.get("conditionality") or r["conditionality"],
+            "unscorable_reason": rec.get("unscorable_reason"),
+            "verdict": r["verdict"], "verdict_reason": r["reason"],
+            "realized_value": r["realized"], "base_value": r["base_revenue"], "actual_unit": REALIZED_UNIT.get(r["quantity"]),
+            "fact_accession": r["fact_accession"], "fact_filed_date": r["resolved_at"], "resolver_version": r["rule_version"],
+        })
+    return out
 
 
 def _predictions() -> dict[str, dict[str, Any]] | None:
@@ -150,6 +198,18 @@ def _horizon(target_period: str | None) -> str | None:
     return "quarter" if m.group(1) else "half" if m.group(2) else "year"
 
 
+def _status(r: dict[str, Any]) -> str:
+    """The claim's status as shown in the item: not_scored (extractor marked it unscorable), a resolver verdict, or not_resolved."""
+    if r["unscorable_reason"]:
+        return "not_scored"
+    return r["verdict"] if r["verdict"] in SCORED_VERDICTS else "not_resolved"
+
+
+def _is_scored(r: dict[str, Any]) -> bool:
+    """Counted as scored: a verdict that says whether the guidance was met (not indeterminate, not unscorable)."""
+    return _status(r) in {"fulfilled", "not_fulfilled", "withdrawn"}
+
+
 def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, dict[str, Any]],
                 predictions: dict[str, dict[str, Any]] | None) -> dict[str, Any]:
     """One claim in the one shape used by both the list and the detail endpoint."""
@@ -163,7 +223,7 @@ def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, d
     else:
         verdict_block = {"status": verdict, "reason": r["verdict_reason"]}
     if r["realized_value"] is not None:
-        actual = {"status": "available", "value": r["realized_value"], "base_value": r["base_value"], "unit": r["unit"],
+        actual = {"status": "available", "value": r["realized_value"], "base_value": r["base_value"], "unit": r["actual_unit"] or r["unit"],
                   "fact_accession": r["fact_accession"], "reported_on": _iso(r["fact_filed_date"]),
                   "filing_url": _filing_url(r["cik"], r["fact_accession"]), "reason": None}
     else:
@@ -277,7 +337,8 @@ def companies() -> dict:
 
 
 @app.get("/companies/{cik}/claims")
-def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon: Horizon | None = Query(None)) -> dict:
+def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon: Horizon | None = Query(None),
+                   scored: bool | None = Query(None)) -> dict:
     cos = _companies()
     if cik not in {c["cik"] for c in cos}:
         raise NotFound(f"company {cik} is not in the sample")
@@ -287,13 +348,18 @@ def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon:
         resolved, note = [], "no resolved claims yet: the resolver output (M2-06) does not exist"
     rows = [r for r in resolved if r["cik"] == cik and (metric is None or r["metric_family"] == metric)
             and (horizon is None or _horizon(r["target_period"]) == horizon)]
+    counts = {"propositions": len(rows), "scored": sum(_is_scored(r) for r in rows), "by_status": {}}
+    for r in rows:
+        counts["by_status"][_status(r)] = counts["by_status"].get(_status(r), 0) + 1
+    if scored is not None:
+        rows = [r for r in rows if _is_scored(r) == scored]
     tickers = {c["cik"]: c["ticker_2015"] for c in cos}
     filings, predictions = _filings_by_accession(), _predictions()
     items = [_claim_item(r, tickers, filings, predictions) for r in rows]
     if not items and note is None:
         note = "no claims for this company and filter"
-    return {"data_version": _data_version(), "cik": cik, "filters": {"metric": metric, "horizon": horizon},
-            "n": len(items), "items": items, "note": note, "notice": NOTICE}
+    return {"data_version": _data_version(), "cik": cik, "filters": {"metric": metric, "horizon": horizon, "scored": scored},
+            "counts": counts, "n": len(items), "items": items, "note": note, "notice": NOTICE}
 
 
 @app.get("/claims/{claim_id}")

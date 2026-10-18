@@ -3,38 +3,300 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Claim Ledger (skeleton)</title>
+<title>Claim Ledger (sample data)</title>
 <style>
-  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
-  code { background: #f1f1f1; padding: 0 .25em; }
-  .state { padding: .5rem .75rem; border-left: 4px solid #999; background: #f7f7f7; }
-  .ok { border-color: #2e7d32; } .err { border-color: #c62828; }
-  footer { margin-top: 2rem; font-size: .875rem; color: #555; }
+  :root { --green: #2e7d32; --red: #c62828; --grey: #8d8d8d; --line: #d9d9d9; --bg: #fafafa; }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; color: #1a1a1a; background: var(--bg); }
+  header, main, footer { max-width: 62rem; margin: 0 auto; padding: 0 1rem; }
+  h1 { margin: 1rem 0 .25rem; font-size: 1.5rem; }
+  h2 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; }
+  .banner { padding: .5rem .75rem; margin: .5rem 0; border-left: 4px solid #b26a00; background: #fff4e0; font-size: .9rem; }
+  .state { padding: .5rem .75rem; border-left: 4px solid var(--grey); background: #f0f0f0; margin: .75rem 0; }
+  .state.err { border-color: var(--red); background: #fdeaea; }
+  .controls { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; margin: .75rem 0; }
+  label { display: flex; flex-direction: column; font-size: .8rem; color: #444; gap: .15rem; }
+  select { font: inherit; padding: .25rem .4rem; }
+  label.check { flex-direction: row; align-items: center; gap: .4rem; font-size: .9rem; }
+  .counts { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .5rem 0; font-size: .9rem; }
+  .counts span b { font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .85rem; margin: .25rem 0 .5rem; }
+  .dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; vertical-align: middle; margin-right: .3rem; }
+  .fulfilled { background: var(--green); } .not_fulfilled { background: var(--red); }
+  .indeterminate, .not_scored, .not_resolved { background: var(--grey); } .withdrawn { background: #6a1b9a; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  @media (max-width: 52rem) { .layout { grid-template-columns: 1fr; } }
+  .timeline { border: 1px solid var(--line); background: #fff; max-height: 34rem; overflow: auto; }
+  .row { display: grid; grid-template-columns: 5.5rem 1fr; gap: .5rem; padding: .35rem .6rem; border-bottom: 1px solid #eee; }
+  .row .when { color: #555; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .claims { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .claim-btn { border: 2px solid transparent; border-radius: 4px; padding: .2rem .45rem; font: inherit; font-size: .8rem; color: #fff; cursor: pointer; }
+  .claim-btn.indeterminate, .claim-btn.not_scored, .claim-btn.not_resolved { background: var(--grey); }
+  .claim-btn[aria-pressed="true"] { border-color: #000; }
+  .claim-btn:focus-visible { outline: 3px solid #1565c0; outline-offset: 1px; }
+  .panel { border: 1px solid var(--line); background: #fff; padding: .75rem 1rem; }
+  .panel h3 { margin: .75rem 0 .25rem; font-size: .95rem; }
+  .panel h3:first-child { margin-top: 0; }
+  blockquote { margin: .25rem 0; padding: .25rem .75rem; border-left: 3px solid var(--line); color: #333; }
+  dl { display: grid; grid-template-columns: 9rem 1fr; gap: .15rem .75rem; margin: .25rem 0; font-size: .9rem; }
+  dt { color: #555; } dd { margin: 0; overflow-wrap: anywhere; }
+  .box { border: 1px solid var(--line); padding: .5rem .75rem; margin: .5rem 0; }
+  .box.na { background: #f6f6f6; color: #444; }
+  .tag { font-size: .8rem; padding: .05rem .4rem; border-radius: 3px; color: #fff; }
+  footer { margin: 2rem auto 1.5rem; font-size: .85rem; color: #444; border-top: 1px solid var(--line); padding-top: .75rem; }
 </style>
 </head>
 <body>
-<h1>Claim Ledger</h1>
-<p><strong>Skeleton (Milestone 2, M2-01).</strong> This page only shows that the frontend container can reach the API container.
-There are no claims, verdicts or predictions here yet; they arrive with M2-07.</p>
+<header>
+  <h1>Claim Ledger</h1>
+  <div class="banner"><b>Sample data.</b> Five companies, not a production dataset. Not investment advice.
+    A miss is not an accusation of bad faith.</div>
+  <div class="banner">Claims were extracted by an LLM (few-shot, with a second verifier call). <b>No person has checked the extraction;</b>
+    errors pass into the verdicts unmeasured, and the numbers on this page are counts, not accuracy.</div>
+</header>
 
-<h2>API</h2>
-<p id="health" class="state">Loading <code>/api/health</code> &hellip;</p>
-<pre id="version">Loading <code>/api/version</code> &hellip;</pre>
+<main>
+  <div class="controls">
+    <label>Company <select id="company" disabled><option>Loading&hellip;</option></select></label>
+    <label>Metric family
+      <select id="metric"><option value="">all</option><option>revenue</option><option>gross_margin</option><option>capex</option><option>other</option><option>none</option></select></label>
+    <label>Horizon
+      <select id="horizon"><option value="">all</option><option>quarter</option><option>half</option><option>year</option></select></label>
+    <label class="check"><input type="checkbox" id="scoredOnly" checked> Show scored claims only</label>
+  </div>
 
-<footer>Not investment advice. A miss is not an accusation of bad faith. Sample data only.</footer>
+  <div id="status" class="state" role="status">Loading companies&hellip;</div>
+  <div id="summary" hidden>
+    <div class="counts" id="counts"></div>
+    <div class="legend">
+      <span><i class="dot fulfilled"></i>fulfilled</span><span><i class="dot not_fulfilled"></i>not fulfilled</span>
+      <span><i class="dot withdrawn"></i>withdrawn</span><span><i class="dot indeterminate"></i>indeterminate / not scored</span>
+    </div>
+  </div>
+
+  <div class="layout" id="layout" hidden>
+    <section aria-label="Ledger">
+      <h2>Ledger (by date the claim was made)</h2>
+      <div class="timeline" id="timeline"></div>
+      <p style="font-size:.85rem;color:#444">Peer base rate: not available yet. There is no single company score; read the counts per metric family and horizon.</p>
+    </section>
+    <section aria-label="Claim detail">
+      <h2>Claim detail</h2>
+      <div class="panel" id="detail"><p>Select a claim in the ledger.</p></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Not investment advice. A miss is not an accusation of bad faith. Sample data only.
+  <div id="versions">Versions: loading&hellip;</div>
+</footer>
 
 <script>
-  function show(id, ok, text) {
-    var el = document.getElementById(id);
-    el.textContent = text;
-    if (id === "health") el.className = "state " + (ok ? "ok" : "err");
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { items: [], selected: null };
+  var STATUS_LABEL = { fulfilled: "fulfilled", not_fulfilled: "not fulfilled", withdrawn: "withdrawn",
+                       indeterminate: "indeterminate", not_scored: "not scored", not_resolved: "not resolved" };
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = text;
+    return e;
   }
-  fetch("/api/health").then(function (r) { return r.json(); })
-    .then(function (b) { show("health", b.status === "ok", "API: " + b.status + " | " + b.data_version); })
-    .catch(function (e) { show("health", false, "API not reachable: " + e); });
-  fetch("/api/version").then(function (r) { return r.json(); })
-    .then(function (b) { show("version", true, JSON.stringify(b, null, 2)); })
-    .catch(function (e) { show("version", false, "Version not available: " + e); });
+  function api(path) {
+    return fetch("/api" + path).then(function (r) {
+      return r.json().then(function (b) {
+        if (!r.ok) throw new Error((b.error && b.error.message) || ("HTTP " + r.status));
+        return b;
+      });
+    });
+  }
+  function setStatus(msg, isErr) {
+    var s = $("status");
+    s.textContent = msg || "";
+    s.hidden = !msg;
+    s.className = "state" + (isErr ? " err" : "");
+  }
+  function money(v, unit) {
+    if (v === null || v === undefined) return "not available";
+    if (unit === "pct") return v.toFixed(1) + " %";
+    if (unit === "usd") return "$" + (Math.abs(v) >= 1e9 ? (v / 1e9).toFixed(2) + " billion" : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + " million" : v.toLocaleString());
+    return String(v) + (unit ? " " + unit : "");
+  }
+  function guidance(g) {
+    if (!g || !g.op) return "not stated";
+    if (g.low !== null && g.high !== null) return money(g.low, g.unit) + " to " + money(g.high, g.unit);
+    var sym = { ">=": "at least ", "<=": "at most ", "=": "about " }[g.op] || (g.op + " ");
+    return sym + money(g.value !== null ? g.value : (g.low !== null ? g.low : g.high), g.unit);
+  }
+  function link(href, text) {
+    var a = el("a", null, text);
+    a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+    return a;
+  }
+  function row(dl, k, v) {
+    dl.appendChild(el("dt", null, k));
+    var dd = el("dd");
+    if (v instanceof Node) dd.appendChild(v); else dd.textContent = v === null || v === undefined || v === "" ? "not available" : v;
+    dl.appendChild(dd);
+  }
+
+  // ---- ledger ---------------------------------------------------------------------------------------------------
+  function renderCounts(c, n) {
+    var box = $("counts");
+    box.textContent = "";
+    var parts = [["propositions", c.propositions], ["scored", c.scored]];
+    ["fulfilled", "not_fulfilled", "withdrawn", "indeterminate", "not_scored"].forEach(function (k) {
+      if (c.by_status[k]) parts.push([STATUS_LABEL[k], c.by_status[k]]);
+    });
+    parts.forEach(function (p) {
+      var s = el("span", null, p[0] + ": ");
+      s.appendChild(el("b", null, String(p[1])));
+      box.appendChild(s);
+    });
+    if (c.scored < 5) box.appendChild(el("span", null, "(fewer than 5 scored claims: too few to say anything about this selection)"));
+    $("summary").hidden = false;
+  }
+
+  function renderTimeline() {
+    var tl = $("timeline");
+    tl.textContent = "";
+    var items = state.items.slice().sort(function (a, b) { return (a.source.t0_date || "").localeCompare(b.source.t0_date || ""); });
+    if (!items.length) { tl.appendChild(el("div", "state", "No claims for this company and filter.")); return; }
+    var byDate = {};
+    items.forEach(function (it) { (byDate[it.source.t0_date || "unknown"] = byDate[it.source.t0_date || "unknown"] || []).push(it); });
+    Object.keys(byDate).forEach(function (d) {
+      var r = el("div", "row");
+      r.appendChild(el("div", "when", d));
+      var wrap = el("div", "claims");
+      byDate[d].forEach(function (it) {
+        var st = it.verdict.status;
+        var b = el("button", "claim-btn " + st, (it.claim.metric_family || "?") + " " + (it.claim.target_period || ""));
+        b.type = "button";
+        b.title = STATUS_LABEL[st] || st;
+        b.setAttribute("aria-label", (it.ticker || "") + " " + (it.claim.metric_family || "") + " " + (it.claim.target_period || "") + ": " + (STATUS_LABEL[st] || st));
+        b.setAttribute("aria-pressed", String(state.selected === it.claim_id));
+        b.addEventListener("click", function () { select(it.claim_id); });
+        wrap.appendChild(b);
+      });
+      r.appendChild(wrap);
+      tl.appendChild(r);
+    });
+  }
+
+  // ---- claim detail ---------------------------------------------------------------------------------------------
+  function select(id) {
+    state.selected = id;
+    renderTimeline();
+    var d = $("detail");
+    d.textContent = "";
+    d.appendChild(el("p", null, "Loading claim…"));
+    api("/claims/" + encodeURIComponent(id)).then(function (b) { renderDetail(b.item); })
+      .catch(function (e) { d.textContent = ""; d.appendChild(el("div", "state err", "Could not load this claim: " + e.message)); });
+  }
+
+  function renderDetail(it) {
+    var d = $("detail");
+    d.textContent = "";
+    var v = it.verdict, a = it.actual, p = it.prediction, c = it.claim, s = it.source;
+
+    d.appendChild(el("h3", null, "What was said"));
+    var q = el("blockquote", null, s.text || "Source sentence not available.");
+    d.appendChild(q);
+    var src = el("dl");
+    row(src, "Company", it.ticker);
+    row(src, "Filing", (s.form || "filing") + ", made public " + (s.t0_date || "date not available"));
+    if (s.filing_url) row(src, "Source", link(s.filing_url, "open the filing on sec.gov"));
+    d.appendChild(src);
+
+    d.appendChild(el("h3", null, "The claim, as extracted"));
+    var cl = el("dl");
+    row(cl, "Metric", (c.metric_family || "?") + (c.metric_text ? " (" + c.metric_text + ")" : "") + ", " + (c.basis || "basis not stated"));
+    row(cl, "Target period", (c.target_period || "not stated") + (c.horizon ? " (" + c.horizon + ")" : ""));
+    row(cl, "Comparison", (c.comparison || "?") + (c.base_period ? " vs " + c.base_period : ""));
+    row(cl, "Guidance", guidance(c.guidance));
+    row(cl, "Conditionality", c.conditionality);
+    d.appendChild(cl);
+
+    d.appendChild(el("h3", null, "Verdict"));
+    var vb = el("div", "box");
+    var tag = el("span", "tag " + v.status, STATUS_LABEL[v.status] || v.status);
+    vb.appendChild(tag);
+    vb.appendChild(el("span", null, v.reason ? "  reason: " + v.reason : ""));
+    d.appendChild(vb);
+
+    d.appendChild(el("h3", null, "Actual (first-reported XBRL)"));
+    var ab = el("div", "box" + (a.status === "available" ? "" : " na"));
+    if (a.status === "available") {
+      var al = el("dl");
+      row(al, "Reported value", money(a.value, a.unit));
+      row(al, "First public", a.reported_on);
+      if (a.filing_url) row(al, "Reported in", link(a.filing_url, "open the filing on sec.gov"));
+      ab.appendChild(al);
+    } else {
+      ab.textContent = "Not available: " + (a.reason || "no reason given");
+    }
+    d.appendChild(ab);
+
+    d.appendChild(el("h3", null, "Model prediction (separate from the actual)"));
+    var pb = el("div", "box" + (p.status === "available" ? "" : " na"));
+    if (p.status === "available") {
+      var pl = el("dl");
+      row(pl, "Model", p.model_id);
+      row(pl, "Predicted", money(p.value, p.unit));
+      row(pl, "Range (10-90%)", money(p.q10, p.unit) + " to " + money(p.q90, p.unit));
+      pb.appendChild(pl);
+    } else {
+      pb.textContent = "Not available: " + (p.reason || "no reason given");
+    }
+    d.appendChild(pb);
+    d.appendChild(el("p", null, "Resolver: " + (it.resolver_version || "unknown") + ". Verdicts come from the first-reported value only; a miss is not an accusation of bad faith."));
+  }
+
+  // ---- loading --------------------------------------------------------------------------------------------------
+  function loadClaims() {
+    var cik = $("company").value;
+    if (!cik) return;
+    var q = [];
+    if ($("metric").value) q.push("metric=" + encodeURIComponent($("metric").value));
+    if ($("horizon").value) q.push("horizon=" + encodeURIComponent($("horizon").value));
+    if ($("scoredOnly").checked) q.push("scored=true");
+    setStatus("Loading claims…");
+    $("layout").hidden = true; $("summary").hidden = true;
+    state.selected = null;
+    api("/companies/" + encodeURIComponent(cik) + "/claims" + (q.length ? "?" + q.join("&") : "")).then(function (b) {
+      state.items = b.items;
+      setStatus(b.note && !b.items.length ? b.note : "");
+      renderCounts(b.counts, b.n);
+      $("layout").hidden = false;
+      renderTimeline();
+      $("detail").textContent = "";
+      $("detail").appendChild(el("p", null, "Select a claim in the ledger."));
+    }).catch(function (e) { setStatus("Could not load claims: " + e.message, true); });
+  }
+
+  api("/companies").then(function (b) {
+    var sel = $("company");
+    sel.textContent = "";
+    if (!b.items.length) { setStatus("No companies in the sample."); return; }
+    b.items.forEach(function (c) {
+      var o = el("option", null, c.ticker + " – " + c.name + " (" + c.n_claims + " propositions)");
+      o.value = c.cik;
+      sel.appendChild(o);
+    });
+    sel.disabled = false;
+    loadClaims();
+  }).catch(function (e) { setStatus("The API is not reachable: " + e.message, true); });
+
+  ["company", "metric", "horizon", "scoredOnly"].forEach(function (id) { $(id).addEventListener("change", loadClaims); });
+
+  api("/version").then(function (b) {
+    $("versions").textContent = "Versions: code " + b.code_commit + "; data " + b.data_version + "; processed run " + (b.processed_run || "unknown");
+  }).catch(function () { $("versions").textContent = "Versions: not available"; });
+})();
 </script>
 </body>
 </html>
