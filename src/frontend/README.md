@@ -14,4 +14,4 @@ Files:
 - `05-data-version.sh` prints the container's `DATA_VERSION` line at start-up, like the other containers.
 
 - Run: `make run` (frontend on `localhost:3000`; it waits for the API to be healthy).
-- Checked on 2026-10-18 **without Docker**: the page against the local API on the real sample (`out/resolve_sample` from `src.resolve.run`), rendered in headless Chrome: ledger, counts and a not-fulfilled claim detail look as described above. The nginx image with this page was **not built** and `make run` was **not run** on this machine.
+- Checked on 2026-10-18: `make run` (sample profile, Docker Desktop 29.8.0, Apple silicon / linux-aarch64, commit `bed1f9d`) built the four images and started the stack; `docker compose ps` shows api and frontend healthy, `curl localhost:9000/health` and `curl localhost:3000/api/health` return ok, `localhost:3000/` returns 200, and through nginx the API returns the same counts as the local run (AAPL 296 propositions, 17 scored). Not yet checked in a container: the M2-09 predictions (the file does not exist yet), a clean-machine build, and an amd64 build.
