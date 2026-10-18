@@ -1,4 +1,4 @@
-"""Skeleton checks for src/api (M2-01): /health and /version, offline."""
+"""Checks for src/api: /health and /version, offline (M2-01; /version note updated in M2-07)."""
 import json
 import sys
 from pathlib import Path
@@ -29,4 +29,4 @@ def test_version_lists_stage_status_and_says_skeleton(monkeypatch, tmp_path):
     body = client.get("/version").json()
     assert body["code_commit"] == "abc123"
     assert body["stages"]["resolve"]["implemented"] is False
-    assert "skeleton" in body["note"]
+    assert "M2-07" in body["note"]

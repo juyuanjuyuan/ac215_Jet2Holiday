@@ -1,10 +1,11 @@
 [project]
 name = "api"
 version = "0.1.0"
-description = "Claim Ledger read-only API. SKELETON (M2-01): /health and /version only; the endpoints are M2-07.2"
+description = "Claim Ledger read-only API (M2-07): companies and claims over the sample data"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
+    "pyarrow>=17",
     "uvicorn>=0.30",
 ]
 

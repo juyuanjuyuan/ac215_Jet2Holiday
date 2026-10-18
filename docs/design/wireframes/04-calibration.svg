@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#333">
+  <title>Wireframe 4: Calibration</title>
+  <rect width="1000" height="640" fill="#fff"/>
+  <rect x="0" y="0" width="1000" height="56" fill="#eee" stroke="#999"/>
+  <text x="24" y="35" font-size="20" font-weight="bold">Claim Ledger</text>
+  <text x="640" y="35" fill="#666">Built in MS3-MS4 (drawing only in MS2)</text>
+  <text x="24" y="92" font-size="18" font-weight="bold">Calibration: can the probabilities be trusted?</text>
+  <text x="24" y="116" font-size="13" fill="#666">Development folds only (claims issued before 2025-01-01). Held-out results appear only after the final evaluation.</text>
+  <!-- reliability diagram -->
+  <rect x="24" y="132" width="460" height="400" fill="#fff" stroke="#999"/>
+  <text x="40" y="156" font-weight="bold">Reliability diagram</text>
+  <line x1="80" y1="490" x2="460" y2="490" stroke="#999"/><line x1="80" y1="490" x2="80" y2="180" stroke="#999"/>
+  <line x1="80" y1="490" x2="460" y2="180" stroke="#bbb" stroke-dasharray="5 4"/>
+  <polyline points="80,470 160,420 240,350 320,270 400,220 460,190" fill="none" stroke="#333" stroke-width="2"/>
+  <g fill="#333"><circle cx="160" cy="420" r="4"/><circle cx="240" cy="350" r="4"/><circle cx="320" cy="270" r="4"/><circle cx="400" cy="220" r="4"/></g>
+  <text x="200" y="518" font-size="12">predicted P(fulfilled)</text>
+  <text x="30" y="330" font-size="12" transform="rotate(-90 30 330)">observed rate</text>
+  <text x="300" y="470" font-size="12" fill="#666">bars: n per bin</text>
+  <!-- model vs base rate -->
+  <rect x="508" y="132" width="468" height="180" fill="#fff" stroke="#999"/>
+  <text x="524" y="156" font-weight="bold">Model versus base rate</text>
+  <g font-size="13">
+    <rect x="524" y="168" width="436" height="26" fill="#eee" stroke="#999"/>
+    <text x="534" y="186">Predictor</text><text x="704" y="186">Brier</text><text x="784" y="186">MAE (pp)</text><text x="884" y="186">n</text>
+    <text x="534" y="214">Peer base rate</text><text x="704" y="214">[b0]</text><text x="784" y="214">—</text><text x="884" y="214">[n]</text>
+    <text x="534" y="238">Guidance midpoint</text><text x="704" y="238">—</text><text x="784" y="238">[m0]</text><text x="884" y="238">[n]</text>
+    <text x="534" y="262">LLM baseline (M2-09)</text><text x="704" y="262">[b1]</text><text x="784" y="262">[m1]</text><text x="884" y="262">[n eligible]</text>
+    <text x="534" y="286">Trained model</text><text x="704" y="286">[b2]</text><text x="784" y="286">[m2]</text><text x="884" y="286">[n]</text>
+  </g>
+  <text x="524" y="304" font-size="11" fill="#666">Every variant tried is listed, not only the best. 95% intervals on hover.</text>
+  <!-- coverage by year -->
+  <rect x="508" y="324" width="468" height="208" fill="#fff" stroke="#999"/>
+  <text x="524" y="348" font-weight="bold">Interval coverage by year (target 90%)</text>
+  <line x1="540" y1="500" x2="950" y2="500" stroke="#999"/>
+  <line x1="540" y1="390" x2="950" y2="390" stroke="#d9534f" stroke-dasharray="5 4"/><text x="900" y="384" font-size="11" fill="#d9534f">90%</text>
+  <g fill="#bbb" stroke="#333">
+    <rect x="560" y="400" width="40" height="100"/><rect x="630" y="395" width="40" height="105"/><rect x="700" y="410" width="40" height="90"/>
+    <rect x="770" y="388" width="40" height="112"/><rect x="840" y="420" width="40" height="80"/>
+  </g>
+  <g font-size="11" fill="#666"><text x="564" y="518">2018</text><text x="634" y="518">2019</text><text x="704" y="518">2020</text><text x="774" y="518">2021</text><text x="844" y="518">2022</text></g>
+  <text x="24" y="560" font-size="12" fill="#666">Shapes are placeholders. Selection bias: naive fulfilment rate shown next to IPW estimate and assumption-free bounds.</text>
+  <rect x="0" y="600" width="1000" height="40" fill="#eee" stroke="#999"/>
+  <text x="24" y="625" font-size="13">Not investment advice. A miss is not an accusation of bad faith.  ·  model version · data version</text>
+</svg>
