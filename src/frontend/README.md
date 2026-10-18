@@ -4,7 +4,7 @@
 - the counts first: propositions, scored, and by status (fulfilled, not fulfilled, withdrawn, indeterminate, not scored); a note when fewer than 5 claims are scored. There is **no single company score**, and the peer base rate is shown as "not available yet" (M3);
 - the ledger: claims by the date they were made, colored green (fulfilled), red (not fulfilled), grey (indeterminate / not scored); filters for metric family, horizon and "scored claims only";
 - the claim detail: the source sentence with a link to the filing on sec.gov, the claim as extracted, the verdict with its reason, the **actual** (first-reported XBRL value, when and in which filing) and the **model prediction** in separate boxes. The prediction says "not available" and why until the M2-09 file exists; nothing is filled in with a guess;
-- loading, empty and error states; the banners and footer: sample data, not investment advice, a miss is not an accusation of bad faith, and that nobody has checked the LLM extraction (ADR-0010 rejected), so the numbers are counts and not accuracy; code and data versions from `/api/version`.
+- loading, empty and error states; a header that says "Sample data"; the footer: sample data, not investment advice, a miss is not an accusation of bad faith, that the claims were extracted by an LLM and not checked by a person (the figures are counts, not accuracy; ADR-0010 rejected), and the code and data versions from `/api/version`. The long banners were removed on 2026-10-18 to declutter the page; the required wording stays once, in the footer (AGENTS.md section 5).
 
 Text that comes from the data is written with `textContent`, never as HTML. React comes in M4-06. There is no Python here, so no `pyproject.toml`, no `uv.lock` and no unit test.
 

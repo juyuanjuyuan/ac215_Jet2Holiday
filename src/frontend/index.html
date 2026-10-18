@@ -5,90 +5,114 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claim Ledger (sample data)</title>
 <style>
-  :root { --green: #2e7d32; --red: #c62828; --grey: #8d8d8d; --line: #d9d9d9; --bg: #fafafa; }
+  :root {
+    --bg: #f4f6f9; --card: #fff; --ink: #1c2430; --muted: #5d6b7c; --line: #e3e8ef; --brand: #1f3a5f;
+    --green: #1f8a4c; --green-bg: #e6f4ec; --red: #c93c37; --red-bg: #fbe9e8; --grey: #7b8794; --grey-bg: #eef0f3;
+    --purple: #6b3fa0; --purple-bg: #f0e9f8; --accent: #2563eb;
+  }
   * { box-sizing: border-box; }
-  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; color: #1a1a1a; background: var(--bg); }
-  header, main, footer { max-width: 62rem; margin: 0 auto; padding: 0 1rem; }
-  h1 { margin: 1rem 0 .25rem; font-size: 1.5rem; }
-  h2 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; }
-  .banner { padding: .5rem .75rem; margin: .5rem 0; border-left: 4px solid #b26a00; background: #fff4e0; font-size: .9rem; }
-  .state { padding: .5rem .75rem; border-left: 4px solid var(--grey); background: #f0f0f0; margin: .75rem 0; }
-  .state.err { border-color: var(--red); background: #fdeaea; }
-  .controls { display: flex; flex-wrap: wrap; gap: .75rem 1rem; align-items: end; margin: .75rem 0; }
-  label { display: flex; flex-direction: column; font-size: .8rem; color: #444; gap: .15rem; }
-  select { font: inherit; padding: .25rem .4rem; }
-  label.check { flex-direction: row; align-items: center; gap: .4rem; font-size: .9rem; }
-  .counts { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .5rem 0; font-size: .9rem; }
-  .counts span b { font-variant-numeric: tabular-nums; }
-  .legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; font-size: .85rem; margin: .25rem 0 .5rem; }
-  .dot { display: inline-block; width: .8rem; height: .8rem; border-radius: 50%; vertical-align: middle; margin-right: .3rem; }
-  .fulfilled { background: var(--green); } .not_fulfilled { background: var(--red); }
-  .indeterminate, .not_scored, .not_resolved { background: var(--grey); } .withdrawn { background: #6a1b9a; }
-  .layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
-  @media (max-width: 52rem) { .layout { grid-template-columns: 1fr; } }
-  .timeline { border: 1px solid var(--line); background: #fff; max-height: 34rem; overflow: auto; }
-  .row { display: grid; grid-template-columns: 5.5rem 1fr; gap: .5rem; padding: .35rem .6rem; border-bottom: 1px solid #eee; }
-  .row .when { color: #555; font-size: .85rem; font-variant-numeric: tabular-nums; }
-  .claims { display: flex; flex-wrap: wrap; gap: .3rem; }
-  .claim-btn { border: 2px solid transparent; border-radius: 4px; padding: .2rem .45rem; font: inherit; font-size: .8rem; color: #fff; cursor: pointer; }
-  .claim-btn.indeterminate, .claim-btn.not_scored, .claim-btn.not_resolved { background: var(--grey); }
-  .claim-btn[aria-pressed="true"] { border-color: #000; }
-  .claim-btn:focus-visible { outline: 3px solid #1565c0; outline-offset: 1px; }
-  .panel { border: 1px solid var(--line); background: #fff; padding: .75rem 1rem; }
-  .panel h3 { margin: .75rem 0 .25rem; font-size: .95rem; }
-  .panel h3:first-child { margin-top: 0; }
-  blockquote { margin: .25rem 0; padding: .25rem .75rem; border-left: 3px solid var(--line); color: #333; }
-  dl { display: grid; grid-template-columns: 9rem 1fr; gap: .15rem .75rem; margin: .25rem 0; font-size: .9rem; }
-  dt { color: #555; } dd { margin: 0; overflow-wrap: anywhere; }
-  .box { border: 1px solid var(--line); padding: .5rem .75rem; margin: .5rem 0; }
-  .box.na { background: #f6f6f6; color: #444; }
-  .tag { font-size: .8rem; padding: .05rem .4rem; border-radius: 3px; color: #fff; }
-  footer { margin: 2rem auto 1.5rem; font-size: .85rem; color: #444; border-top: 1px solid var(--line); padding-top: .75rem; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  .top { background: var(--brand); color: #fff; }
+  .top > div { max-width: 66rem; margin: 0 auto; padding: 1rem 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  .top h1 { margin: 0; font-size: 1.35rem; letter-spacing: .01em; }
+  .top p { margin: 0; color: #c9d6e8; font-size: .9rem; flex: 1 1 18rem; }
+  .pill { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); padding: .15rem .65rem; border-radius: 999px; font-size: .8rem; }
+  main { max-width: 66rem; margin: 0 auto; padding: 1rem 1.25rem 0; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(20,30,50,.04); }
+  .controls { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: end; padding: .85rem 1rem; }
+  label { display: flex; flex-direction: column; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); gap: .2rem; }
+  select { font: inherit; font-size: .95rem; text-transform: none; letter-spacing: 0; color: var(--ink); padding: .4rem .6rem; border: 1px solid #cdd5df; border-radius: 8px; background: #fff; min-width: 9rem; }
+  select:focus-visible, input:focus-visible { outline: 3px solid #93b4f5; outline-offset: 1px; }
+  label.check { flex-direction: row; align-items: center; gap: .5rem; text-transform: none; letter-spacing: 0; font-size: .92rem; color: var(--ink); padding-bottom: .35rem; }
+  .state { padding: .65rem .9rem; margin: .9rem 0; border-radius: 10px; background: var(--grey-bg); color: var(--muted); }
+  .state.err { background: var(--red-bg); color: #8e2723; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: .6rem; margin: .9rem 0 .5rem; }
+  .stat { padding: .6rem .85rem; border-left: 4px solid var(--grey); }
+  .card.stat { border-top-color: var(--line); border-right-color: var(--line); border-bottom-color: var(--line); }
+  .stat b { display: block; font-size: 1.6rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .card.stat.fulfilled { border-left-color: var(--green); } .card.stat.not_fulfilled { border-left-color: var(--red); }
+  .card.stat.withdrawn { border-left-color: var(--purple); } .card.stat.total { border-left-color: var(--brand); } .card.stat.scored { border-left-color: var(--accent); }
+  .hint { font-size: .85rem; color: var(--muted); margin: .25rem 0 0; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 1rem; align-items: start; margin-top: .75rem; }
+  @media (max-width: 54rem) { .layout { grid-template-columns: 1fr; } }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 .5rem; }
+  .timeline { max-height: 36rem; overflow: auto; padding: .25rem 0; }
+  .year { position: sticky; top: 0; background: #f8fafc; border-bottom: 1px solid var(--line); border-top: 1px solid var(--line); padding: .2rem 1rem; font-weight: 600; font-size: .85rem; color: var(--brand); }
+  .year:first-child { border-top: 0; }
+  .row { display: grid; grid-template-columns: 5.6rem 1fr; gap: .5rem; padding: .35rem 1rem; align-items: center; }
+  .when { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .claims { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .chip { display: inline-flex; align-items: center; gap: .4rem; font: inherit; font-size: .82rem; padding: .22rem .6rem; border-radius: 999px; border: 1px solid transparent; cursor: pointer; background: var(--grey-bg); color: var(--ink); }
+  .chip::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--grey); }
+  .chip.fulfilled { background: var(--green-bg); } .chip.fulfilled::before { background: var(--green); }
+  .chip.not_fulfilled { background: var(--red-bg); } .chip.not_fulfilled::before { background: var(--red); }
+  .chip.withdrawn { background: var(--purple-bg); } .chip.withdrawn::before { background: var(--purple); }
+  .chip:hover { border-color: #b8c3d1; }
+  .chip[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .chip:focus-visible { outline: 3px solid #93b4f5; outline-offset: 1px; }
+  .detail { padding: 1rem 1.15rem; }
+  .detail .head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+  .detail .head b { font-size: 1.1rem; }
+  .tag { font-size: .78rem; font-weight: 600; padding: .12rem .55rem; border-radius: 999px; background: var(--grey-bg); color: var(--muted); }
+  .tag.fulfilled { background: var(--green-bg); color: var(--green); } .tag.not_fulfilled { background: var(--red-bg); color: var(--red); }
+  .tag.withdrawn { background: var(--purple-bg); color: var(--purple); }
+  .detail h3 { margin: 1rem 0 .35rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  blockquote { margin: 0; padding: .6rem .85rem; background: #f8fafc; border-left: 4px solid var(--brand); border-radius: 0 8px 8px 0; font-size: 1rem; }
+  dl { display: grid; grid-template-columns: 8.5rem 1fr; gap: .2rem .75rem; margin: .4rem 0 0; font-size: .9rem; }
+  dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; }
+  a { color: var(--accent); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+  @media (max-width: 40rem) { .pair { grid-template-columns: 1fr; } }
+  .box { border: 1px solid var(--line); border-radius: 10px; padding: .65rem .8rem; }
+  .box h4 { margin: 0 0 .3rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .box .big { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .box.na { background: #f8fafc; color: var(--muted); }
+  .box .why { font-size: .88rem; }
+  .box dl { grid-template-columns: 1fr; gap: 0; } .box dd { margin-bottom: .3rem; }
+  footer { max-width: 66rem; margin: 1.5rem auto 1.5rem; padding: .75rem 1.25rem 0; font-size: .78rem; color: var(--muted); border-top: 1px solid var(--line); }
+  footer div + div { margin-top: .15rem; }
 </style>
 </head>
 <body>
-<header>
+<div class="top"><div>
   <h1>Claim Ledger</h1>
-  <div class="banner"><b>Sample data.</b> Five companies, not a production dataset. Not investment advice.
-    A miss is not an accusation of bad faith.</div>
-  <div class="banner">Claims were extracted by an LLM (few-shot, with a second verifier call). <b>No person has checked the extraction;</b>
-    errors pass into the verdicts unmeasured, and the numbers on this page are counts, not accuracy.</div>
-</header>
+  <p>What companies said they expected, and what they reported later.</p>
+  <span class="pill">Sample data</span>
+</div></div>
 
 <main>
-  <div class="controls">
+  <div class="card controls">
     <label>Company <select id="company" disabled><option>Loading&hellip;</option></select></label>
     <label>Metric family
       <select id="metric"><option value="">all</option><option>revenue</option><option>gross_margin</option><option>capex</option><option>other</option><option>none</option></select></label>
     <label>Horizon
       <select id="horizon"><option value="">all</option><option>quarter</option><option>half</option><option>year</option></select></label>
-    <label class="check"><input type="checkbox" id="scoredOnly" checked> Show scored claims only</label>
+    <label class="check"><input type="checkbox" id="scoredOnly" checked> Scored claims only</label>
   </div>
 
   <div id="status" class="state" role="status">Loading companies&hellip;</div>
   <div id="summary" hidden>
-    <div class="counts" id="counts"></div>
-    <div class="legend">
-      <span><i class="dot fulfilled"></i>fulfilled</span><span><i class="dot not_fulfilled"></i>not fulfilled</span>
-      <span><i class="dot withdrawn"></i>withdrawn</span><span><i class="dot indeterminate"></i>indeterminate / not scored</span>
-    </div>
+    <div class="stats" id="counts"></div>
+    <p class="hint" id="hint" hidden></p>
   </div>
 
   <div class="layout" id="layout" hidden>
     <section aria-label="Ledger">
-      <h2>Ledger (by date the claim was made)</h2>
-      <div class="timeline" id="timeline"></div>
-      <p style="font-size:.85rem;color:#444">Peer base rate: not available yet. There is no single company score; read the counts per metric family and horizon.</p>
+      <h2>Ledger, by the date the claim was made</h2>
+      <div class="card timeline" id="timeline"></div>
+      <p class="hint">Peer base rate: not available yet. There is no single company score; read the counts per metric family and horizon.</p>
     </section>
     <section aria-label="Claim detail">
       <h2>Claim detail</h2>
-      <div class="panel" id="detail"><p>Select a claim in the ledger.</p></div>
+      <div class="card detail" id="detail"><p class="hint">Select a claim in the ledger.</p></div>
     </section>
   </div>
 </main>
 
 <footer>
-  Not investment advice. A miss is not an accusation of bad faith. Sample data only.
+  <div>Sample data. Not investment advice. A miss is not an accusation of bad faith.</div>
+  <div>Claims were extracted by an LLM and not checked by a person; the figures above are counts, not accuracy.</div>
   <div id="versions">Versions: loading&hellip;</div>
 </footer>
 
@@ -145,19 +169,22 @@
   }
 
   // ---- ledger ---------------------------------------------------------------------------------------------------
-  function renderCounts(c, n) {
+  function renderCounts(c) {
     var box = $("counts");
     box.textContent = "";
-    var parts = [["propositions", c.propositions], ["scored", c.scored]];
+    var cards = [["total", "propositions", c.propositions], ["scored", "scored", c.scored]];
     ["fulfilled", "not_fulfilled", "withdrawn", "indeterminate", "not_scored"].forEach(function (k) {
-      if (c.by_status[k]) parts.push([STATUS_LABEL[k], c.by_status[k]]);
+      if (c.by_status[k]) cards.push([k, STATUS_LABEL[k], c.by_status[k]]);
     });
-    parts.forEach(function (p) {
-      var s = el("span", null, p[0] + ": ");
-      s.appendChild(el("b", null, String(p[1])));
+    cards.forEach(function (p) {
+      var s = el("div", "card stat " + p[0]);
+      s.appendChild(el("b", null, String(p[2])));
+      s.appendChild(el("span", null, p[1]));
       box.appendChild(s);
     });
-    if (c.scored < 5) box.appendChild(el("span", null, "(fewer than 5 scored claims: too few to say anything about this selection)"));
+    var hint = $("hint");
+    hint.hidden = c.scored >= 5;
+    hint.textContent = c.scored < 5 ? "Fewer than 5 scored claims in this selection: too few to say anything about it." : "";
     $("summary").hidden = false;
   }
 
@@ -166,15 +193,21 @@
     tl.textContent = "";
     var items = state.items.slice().sort(function (a, b) { return (a.source.t0_date || "").localeCompare(b.source.t0_date || ""); });
     if (!items.length) { tl.appendChild(el("div", "state", "No claims for this company and filter.")); return; }
-    var byDate = {};
-    items.forEach(function (it) { (byDate[it.source.t0_date || "unknown"] = byDate[it.source.t0_date || "unknown"] || []).push(it); });
-    Object.keys(byDate).forEach(function (d) {
+    var byDate = {}, order = [];
+    items.forEach(function (it) {
+      var d = it.source.t0_date || "unknown";
+      if (!byDate[d]) { byDate[d] = []; order.push(d); }
+      byDate[d].push(it);
+    });
+    var lastYear = null;
+    order.forEach(function (d) {
+      if (d.slice(0, 4) !== lastYear) { lastYear = d.slice(0, 4); tl.appendChild(el("div", "year", lastYear)); }
       var r = el("div", "row");
-      r.appendChild(el("div", "when", d));
+      r.appendChild(el("div", "when", d.slice(5)));
       var wrap = el("div", "claims");
       byDate[d].forEach(function (it) {
         var st = it.verdict.status;
-        var b = el("button", "claim-btn " + st, (it.claim.metric_family || "?") + " " + (it.claim.target_period || ""));
+        var b = el("button", "chip " + st, (it.claim.metric_family || "?") + " " + (it.claim.target_period || ""));
         b.type = "button";
         b.title = STATUS_LABEL[st] || st;
         b.setAttribute("aria-label", (it.ticker || "") + " " + (it.claim.metric_family || "") + " " + (it.claim.target_period || "") + ": " + (STATUS_LABEL[st] || st));
@@ -193,7 +226,7 @@
     renderTimeline();
     var d = $("detail");
     d.textContent = "";
-    d.appendChild(el("p", null, "Loading claim…"));
+    d.appendChild(el("p", "hint", "Loading claim…"));
     api("/claims/" + encodeURIComponent(id)).then(function (b) { renderDetail(b.item); })
       .catch(function (e) { d.textContent = ""; d.appendChild(el("div", "state err", "Could not load this claim: " + e.message)); });
   }
@@ -203,11 +236,15 @@
     d.textContent = "";
     var v = it.verdict, a = it.actual, p = it.prediction, c = it.claim, s = it.source;
 
+    var head = el("div", "head");
+    head.appendChild(el("b", null, (it.ticker || "") + "  " + (c.metric_family || "?") + " " + (c.target_period || "")));
+    head.appendChild(el("span", "tag " + v.status, STATUS_LABEL[v.status] || v.status));
+    d.appendChild(head);
+    if (v.reason) d.appendChild(el("p", "hint", "Reason: " + v.reason));
+
     d.appendChild(el("h3", null, "What was said"));
-    var q = el("blockquote", null, s.text || "Source sentence not available.");
-    d.appendChild(q);
+    d.appendChild(el("blockquote", null, s.text || "Source sentence not available."));
     var src = el("dl");
-    row(src, "Company", it.ticker);
     row(src, "Filing", (s.form || "filing") + ", made public " + (s.t0_date || "date not available"));
     if (s.filing_url) row(src, "Source", link(s.filing_url, "open the filing on sec.gov"));
     d.appendChild(src);
@@ -221,39 +258,36 @@
     row(cl, "Conditionality", c.conditionality);
     d.appendChild(cl);
 
-    d.appendChild(el("h3", null, "Verdict"));
-    var vb = el("div", "box");
-    var tag = el("span", "tag " + v.status, STATUS_LABEL[v.status] || v.status);
-    vb.appendChild(tag);
-    vb.appendChild(el("span", null, v.reason ? "  reason: " + v.reason : ""));
-    d.appendChild(vb);
+    d.appendChild(el("h3", null, "Later outcome and model"));
+    var pair = el("div", "pair");
 
-    d.appendChild(el("h3", null, "Actual (first-reported XBRL)"));
     var ab = el("div", "box" + (a.status === "available" ? "" : " na"));
+    ab.appendChild(el("h4", null, "Actual (first-reported XBRL)"));
     if (a.status === "available") {
+      ab.appendChild(el("div", "big", money(a.value, a.unit)));
       var al = el("dl");
-      row(al, "Reported value", money(a.value, a.unit));
       row(al, "First public", a.reported_on);
-      if (a.filing_url) row(al, "Reported in", link(a.filing_url, "open the filing on sec.gov"));
+      if (a.filing_url) row(al, "Reported in", link(a.filing_url, "open the filing"));
       ab.appendChild(al);
     } else {
-      ab.textContent = "Not available: " + (a.reason || "no reason given");
+      ab.appendChild(el("div", "why", "Not available: " + (a.reason || "no reason given")));
     }
-    d.appendChild(ab);
+    pair.appendChild(ab);
 
-    d.appendChild(el("h3", null, "Model prediction (separate from the actual)"));
     var pb = el("div", "box" + (p.status === "available" ? "" : " na"));
+    pb.appendChild(el("h4", null, "Model prediction"));
     if (p.status === "available") {
+      pb.appendChild(el("div", "big", money(p.value, p.unit)));
       var pl = el("dl");
       row(pl, "Model", p.model_id);
-      row(pl, "Predicted", money(p.value, p.unit));
       row(pl, "Range (10-90%)", money(p.q10, p.unit) + " to " + money(p.q90, p.unit));
       pb.appendChild(pl);
     } else {
-      pb.textContent = "Not available: " + (p.reason || "no reason given");
+      pb.appendChild(el("div", "why", "Not available: " + (p.reason || "no reason given")));
     }
-    d.appendChild(pb);
-    d.appendChild(el("p", null, "Resolver: " + (it.resolver_version || "unknown") + ". Verdicts come from the first-reported value only; a miss is not an accusation of bad faith."));
+    pair.appendChild(pb);
+    d.appendChild(pair);
+    d.appendChild(el("p", "hint", "Resolver: " + (it.resolver_version || "unknown") + ". The prediction is shown apart from the actual and never merged with it."));
   }
 
   // ---- loading --------------------------------------------------------------------------------------------------
@@ -270,11 +304,11 @@
     api("/companies/" + encodeURIComponent(cik) + "/claims" + (q.length ? "?" + q.join("&") : "")).then(function (b) {
       state.items = b.items;
       setStatus(b.note && !b.items.length ? b.note : "");
-      renderCounts(b.counts, b.n);
+      renderCounts(b.counts);
       $("layout").hidden = false;
       renderTimeline();
       $("detail").textContent = "";
-      $("detail").appendChild(el("p", null, "Select a claim in the ledger."));
+      $("detail").appendChild(el("p", "hint", "Select a claim in the ledger."));
     }).catch(function (e) { setStatus("Could not load claims: " + e.message, true); });
   }
 
