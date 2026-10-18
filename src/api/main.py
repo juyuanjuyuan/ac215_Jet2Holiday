@@ -124,6 +124,7 @@ RESOLVER_COLUMNS = [
 ]
 PREDICTION_COLUMNS = ["proposition_id", "b1_p", "b1_label", "b2_p", "b2_label", "b2_n_train", "b3_pred", "b3_label",
                       "b4_pred", "b4_label", "b4_n_history", "b4_fallback"]
+BASELINE_VERDICTS = {"fulfilled", "not_fulfilled"}   # M2-09 builds baselines on these scored verdicts only
 BASELINE_FIRST_EVAL_YEAR = 2018   # M2-09 default: earlier claims have no history, so no baseline row
 HELD_OUT_FROM = "2025-01-01"      # the held-out test; M2-09 never loads these rows
 # unit of the realized number by the resolver's `quantity`
@@ -212,10 +213,14 @@ def _prediction_block(r: dict[str, Any], predictions: dict[str, dict[str, Any]] 
             reason = "no baselines file (M2-09 not run)"
         elif t0 >= HELD_OUT_FROM:
             reason = "held-out period (t0 from 2025): baselines are not scored on it before the final evaluation"
+        elif r["verdict"] not in BASELINE_VERDICTS or r["unscorable_reason"]:
+            reason = ("this claim was not scored (no fulfilled / not fulfilled verdict), so there is no outcome to build "
+                      "baselines on; M2-09 only covers scored claims")
         elif t0 and int(t0[:4]) < BASELINE_FIRST_EVAL_YEAR:
             reason = f"before {BASELINE_FIRST_EVAL_YEAR}: baselines need earlier history"
         else:
-            reason = "no baseline row: not scored, not the first issue of this claim, or too little history"
+            reason = ("the same guidance was mentioned more than once; M2-09 keeps one row per claim, on its first mention "
+                      "(or this claim was purged or had too little history)")
         return {"status": "not_available", "source": "m2_09_numeric_baselines", "unit": None, "baselines": [], "reason": reason}
 
     def implied(label: Any) -> bool | None:

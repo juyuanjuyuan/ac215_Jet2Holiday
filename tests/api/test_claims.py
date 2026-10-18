@@ -149,7 +149,7 @@ def test_missing_fact_and_missing_prediction_say_why(client):
     assert item["actual"] == {"status": "not_available", "value": None, "base_value": None, "unit": "usd", "fact_accession": None,
                               "reported_on": None, "filing_url": None, "reason": "not_yet_reported"}
     assert item["prediction"]["status"] == "not_available" and item["prediction"]["baselines"] == []
-    assert item["prediction"]["reason"].startswith("no baseline row")
+    assert "was not scored" in item["prediction"]["reason"]
 
 
 def test_filters_by_metric_and_horizon(client):
@@ -232,9 +232,11 @@ def test_baseline_fallback_is_flagged(client):
 def test_reasons_for_claims_without_a_baseline_row():
     from src.api.main import _prediction_block
 
-    def row(t0):
-        return {"proposition_id": "x", "t0_date": t0, "actual_unit": "usd", "unit": "usd"}
+    def row(t0, verdict="fulfilled", unscorable=None):
+        return {"proposition_id": "x", "t0_date": t0, "actual_unit": "usd", "unit": "usd", "verdict": verdict, "unscorable_reason": unscorable}
     assert "held-out" in _prediction_block(row(dt.date(2025, 2, 1)), {})["reason"]
+    assert "was not scored" in _prediction_block(row(dt.date(2020, 2, 1), verdict="indeterminate"), {})["reason"]
+    assert "was not scored" in _prediction_block(row(dt.date(2020, 2, 1), unscorable="non_gaap_basis"), {})["reason"]
     assert "before 2018" in _prediction_block(row(dt.date(2016, 2, 1)), {})["reason"]
-    assert _prediction_block(row(dt.date(2020, 2, 1)), {})["reason"].startswith("no baseline row")
+    assert "mentioned more than once" in _prediction_block(row(dt.date(2020, 2, 1)), {})["reason"]
     assert _prediction_block(row(dt.date(2020, 2, 1)), None)["reason"] == "no baselines file (M2-09 not run)"
