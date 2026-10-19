@@ -51,6 +51,7 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | M2-09.5 | Container and compose service for the no-network sample profile; `data_versions.yaml` and `docs/pipeline.md` rows; planned MS3 iteration is the trained predictor (M3-04) | Dockerfile + run evidence | none | done 2026-10-17: Dockerfile, compose service, `data_versions.yaml` (`baselines`, `predict`) and `docs/pipeline.md` rows written 2026-10-17; image built and run in `make run` on ewu18's host 2026-10-17 15:40 EDT (commit `b3c321d`, linux/amd64, 970 MB / 231 MB, predict exit 0, api and frontend healthy); `docs/worklog/ewu18/1017.md`, PR #51 |
 | M2-09.6 | Record the TF answer about D1/C2.5. If weight fitting is required, add a minimal fitted outcome regression on the same development folds before submission; activate only in response to the recorded requirement | TF answer; conditional fit | none locally | done 2026-10-18: the TF confirmed the setup meets C2.5, no fitting needed (ADR-0014; `docs/worklog/ewu18/1018.md`) |
 | M2-09.7 | Knowledge probe | none | none | cut 2026-10-18: team decision (ADR-0013 option 4 rejected); the first question set failed its own gate before any model call, and a valid probe needs a new design the team judged not worth the time before M4-02 |
+| M2-09.8 | gpt-oss-120b on the held-out test now (team decision, ADR-0015): `llm.py heldout` (held-out rows read only with `--approval ADR-0015`) and `score`; gpt-oss-120b smoke test on 20 development claims first; Vertex AI, paid by ewu18; gpt-oss-20b on the same claims later | scores and evidence in `docs/evidence/ms2/llm_heldout/` | **[SIDE EFFECT]** Vertex AI calls, paid by ewu18 (team decision 2026-10-19) | in progress: code written (PR stacked on #60); run pending |
 
 ## Acceptance
 
@@ -73,7 +74,7 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Baselines on development | numeric baselines only; numeric plus an LLM on release-eligible subsets; numeric plus a time-sliced LLM (would need an AGENTS.md section 5 change) | numeric only (team decision 2026-10-17) | the trained predictor is compared with the LLM only in M4-02 (M3-04.3, M4-01.3 updated) |
-| D5 LLM for M4-02 | release-date rule (Llama 3.3 70B, GPT-4o-2024-11-20); documented-cutoff rule (gpt-oss-120b/20b, Llama 4) | decided 2026-10-18: gpt-oss-120b and gpt-oss-20b under the documented-cutoff rule, no knowledge probe (ADR-0013, accepted) | AGENTS.md section 5 reworded; both models reported; serving (Vertex AI managed API or GPU) approved separately |
+| D5 LLM for M4-02 | release-date rule (Llama 3.3 70B, GPT-4o-2024-11-20); documented-cutoff rule (gpt-oss-120b/20b, Llama 4) | decided 2026-10-18: gpt-oss-120b and gpt-oss-20b under the documented-cutoff rule, no knowledge probe (ADR-0013, accepted); 2026-10-19: gpt-oss-120b on Vertex AI, scored on the held-out test now (ADR-0015) | AGENTS.md section 5 reworded; both models reported; serving (Vertex AI managed API or GPU) approved separately |
 
 ## Risks and fallbacks
 
@@ -93,3 +94,4 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | 2026-10-18 | ewu18 (owner; team decision) | modify | ADR-0013 accepted (team, 2026-10-18; PR #52 merged): "proposed" removed from the goal and the D5 row. |
 | 2026-10-18 | ewu18 (owner) | follow | TF answer recorded (ADR-0014): M2-09.6 done without fitting; requirement trace, assumption 3 and acceptance updated. |
 | 2026-10-18 | ewu18 (owner) | follow | M2-09.3 in progress: inference code written; serving per protocol section 5 (20b local Ollama, 120b hosted, paid by ewu18). |
+| 2026-10-19 | ewu18 (owner; team decision) | modify | New task M2-09.8: gpt-oss-120b scored on the held-out test now (ADR-0015) instead of only in M4-02; D5 row updated (Vertex AI, paid by ewu18). |
