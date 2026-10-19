@@ -1,0 +1,9 @@
+start: 2026-10-18 21:25:17 EDT
+chip: Apple M5 (arm64), macOS 26.6, RAM 24 GB
+Docker version 29.8.0, build 88096ef
+Docker Compose version v5.5.1
+server 29.8.0 linux/aarch64 cpus=10 mem=8319504384
+GNU Make 3.81
+
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+welcome-to-docker Up 4 hours

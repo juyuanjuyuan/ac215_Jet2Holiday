@@ -1,0 +1,25 @@
+# setup.md section 3, URL exactly as written in docs/setup.md line 52
+$ GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/juyuanjuyuan/ac215_Jet2Holidy.git | head -1
+5dcce2e65e8e7b076d8fe80bf5dd8dab16f1481f	HEAD
+# (main has moved since the run: HEAD is now 5dcce2e; the cold run used 73f784d, see 02-clone.txt)
+
+# section 4, run as written
+$ docker version
+Client:
+ Version:           29.8.0
+ API version:       1.56
+ Go version:        go1.26.8
+ Git commit:        88096ef
+ Built:             Thu Sep  3 21:49:43 2026
+ OS/Arch:           darwin/arm64
+ Context:           desktop-linux
+
+Server: Docker Desktop 4.92.0 (240144)
+ Engine:
+  Version:          29.8.0
+$ docker compose version
+Docker Compose version v5.5.1
+$ docker ps
+CONTAINER ID   IMAGE                             COMMAND                  CREATED       STATUS       PORTS                                     NAMES
+a5723253cf49   docker/welcome-to-docker:latest   "/docker-entrypoint.…"   4 hours ago   Up 4 hours   0.0.0.0:8088->80/tcp, [::]:8088->80/tcp   welcome-to-docker
+

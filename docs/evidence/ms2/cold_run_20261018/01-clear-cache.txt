@@ -1,0 +1,26 @@
+$ docker image rm python:3.13-slim nginx:1.27-alpine
+Error response from daemon: No such image: python:3.13-slim
+Error response from daemon: No such image: nginx:1.27-alpine
+exit=1
+
+$ docker image rm claimledger-{api,predict,frontend,resolve,versions}:dev   (extra, for a true cold build)
+Untagged: claimledger-api:dev
+Deleted: sha256:1bf1cb1a18d5d711d875d58201d705e34e4462e9a0375d255462d015a088add9
+Untagged: claimledger-predict:dev
+Deleted: sha256:df7a5403ebea8b7d14e68cdd368d881c2cdebbc3a8e39d7b1d17dc1884f20c06
+Untagged: claimledger-frontend:dev
+Deleted: sha256:dfa6f868dfbc1741b1a3e14e359b2e9350fdc051943389c367c9cb6b8a11d00f
+Untagged: claimledger-resolve:dev
+Deleted: sha256:2178f9e020913de91e99bc373c060670f867979644da2ceb7ed2bd80337c0339
+Untagged: claimledger-versions:dev
+Deleted: sha256:1bb772caca8c2d14af058f2165fac7d22a7ecc5cccfcd51a9aa29814f8281a46
+exit=0
+
+$ docker builder prune -af
+vs9lxbcfau4vjv9xqxjea8hqx               	true 	6.264MB   	4 hours ago
+qyhi868wtibjl8t55d9u8v344               	true 	12.84MB   	4 hours ago
+s06m9rhp9mgl7znsgyj6r7dp3               	true 	139.7MB   	4 hours ago
+Total:	3.276GB
+
+$ docker images
+docker/welcome-to-docker:latest 22.9MB

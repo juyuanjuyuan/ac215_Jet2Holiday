@@ -1,0 +1,471 @@
+$ docker compose --profile full --profile tools build
+start 2026-10-18 21:27:38 EDT
+ Image claimledger-resolve:dev Building 
+ Image claimledger-ingest:dev Building 
+ Image claimledger-extract:dev Building 
+ Image claimledger-ingest:dev Building 
+ Image claimledger-process:dev Building 
+ Image claimledger-api:dev Building 
+ Image claimledger-predict:dev Building 
+ Image claimledger-versions:dev Building 
+ Image claimledger-frontend:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 4.37kB done
+#1 DONE 0.0s
+
+#2 [predict internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.27kB done
+#2 DONE 0.0s
+
+#3 [extract internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.24kB done
+#3 DONE 0.0s
+
+#4 [resolve internal] load build definition from Dockerfile
+#4 transferring dockerfile: 1.10kB done
+#4 DONE 0.0s
+
+#5 [api internal] load build definition from Dockerfile
+#5 transferring dockerfile: 989B done
+#5 DONE 0.0s
+
+#6 [ingest-market internal] load build definition from Dockerfile
+#6 transferring dockerfile: 1.22kB done
+#6 DONE 0.0s
+
+#7 [versions internal] load build definition from versions.Dockerfile
+#7 transferring dockerfile: 507B done
+#7 DONE 0.0s
+
+#8 [process internal] load build definition from Dockerfile
+#8 transferring dockerfile: 1.39kB done
+#8 DONE 0.0s
+
+#9 [frontend internal] load build definition from Dockerfile
+#9 transferring dockerfile: 735B done
+#9 DONE 0.0s
+
+#10 [process internal] load metadata for docker.io/library/python:3.13-slim
+#10 ...
+
+#11 [frontend internal] load metadata for docker.io/library/nginx:1.27-alpine
+#11 DONE 0.2s
+
+#10 [ingest-edgar internal] load metadata for docker.io/library/python:3.13-slim
+#10 DONE 0.3s
+
+#12 [frontend internal] load build context
+#12 transferring context: 19.93kB done
+#12 DONE 0.0s
+
+#13 [frontend 1/4] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#13 resolve docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10 0.0s done
+#13 DONE 0.0s
+
+#14 [api internal] load build context
+#14 transferring context: 92.20kB done
+#14 DONE 0.0s
+
+#15 [predict internal] load build context
+#15 transferring context: 3.28kB done
+#15 DONE 0.0s
+
+#16 [extract internal] load build context
+#16 transferring context: 1.93kB done
+#16 DONE 0.0s
+
+#17 [ingest-edgar internal] load build context
+#17 transferring context: 290.55kB 0.0s done
+#17 DONE 0.0s
+
+#18 [versions 2/3] RUN pip install --no-cache-dir pyyaml==6.0.2
+#18 CACHED
+
+#19 [versions 3/3] WORKDIR /repo
+#19 CACHED
+
+#20 [predict 6/9] COPY src/predict src/predict
+#20 CACHED
+
+#21 [predict 8/9] COPY src/process src/process
+#21 CACHED
+
+#22 [predict 7/9] COPY src/resolve src/resolve
+#22 CACHED
+
+#23 [predict 5/9] RUN uv sync --project src/predict --frozen --no-dev
+#23 CACHED
+
+#24 [predict 4/9] COPY src/predict/pyproject.toml src/predict/uv.lock src/predict/
+#24 CACHED
+
+#25 [predict 9/9] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#25 CACHED
+
+#26 [frontend 3/4] COPY src/frontend/index.html /usr/share/nginx/html/index.html
+#26 CACHED
+
+#27 [frontend 2/4] COPY src/frontend/nginx.conf /etc/nginx/conf.d/default.conf
+#27 CACHED
+
+#28 [extract 4/7] COPY src/extract/pyproject.toml src/extract/uv.lock src/extract/
+#28 CACHED
+
+#29 [extract 6/7] COPY src/extract src/extract
+#29 CACHED
+
+#30 [extract 5/7] RUN uv sync --project src/extract --frozen --no-dev
+#30 CACHED
+
+#31 [extract 7/7] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#31 CACHED
+
+#32 [extract 2/9] RUN pip install --no-cache-dir uv==0.12.5
+#32 CACHED
+
+#33 [frontend 4/4] COPY --chmod=755 src/frontend/05-data-version.sh /docker-entrypoint.d/05-data-version.sh
+#33 CACHED
+
+#34 [resolve 3/9] WORKDIR /app
+#34 CACHED
+
+#35 [process 1/3] FROM docker.io/library/python:3.13-slim@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f
+#35 resolve docker.io/library/python:3.13-slim@sha256:70729b46c69b4f1e97c4822c1af3df53a1476cf5ddc6c087c0c10bc3a5678c2f 0.0s done
+#35 CACHED
+
+#36 [process internal] load build context
+#36 transferring context: 520.42kB 0.0s done
+#36 DONE 0.0s
+
+#37 [resolve internal] load build context
+#37 transferring context: 563.87kB 0.0s done
+#37 DONE 0.0s
+
+#38 [resolve 5/8] RUN uv sync --project src/resolve --frozen --no-dev
+#38 CACHED
+
+#39 [resolve 6/8] COPY src/resolve src/resolve
+#39 CACHED
+
+#40 [resolve 4/8] COPY src/resolve/pyproject.toml src/resolve/uv.lock src/resolve/
+#40 CACHED
+
+#41 [resolve 7/8] COPY src/process src/process
+#41 CACHED
+
+#42 [resolve 8/8] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#42 CACHED
+
+#43 [ingest-edgar 4/8] COPY src/ingest/pyproject.toml src/ingest/uv.lock src/ingest/
+#43 DONE 0.0s
+
+#44 [process 4/8] COPY src/process/pyproject.toml src/process/uv.lock src/process/
+#44 DONE 0.0s
+
+#45 [resolve] exporting to image
+#45 exporting layers done
+#45 exporting manifest sha256:0967b10fa12c7b9dc80910495c52bf436858d05ed1af8ae55e58d3f8321ecdd0 0.0s done
+#45 exporting config sha256:b3972704eab769a635252a0b8e7bb829f9ea0a0bdbcefcfe5f6152ff6ac347e4 done
+#45 exporting attestation manifest sha256:58af2303b5228dadcc566689755d5eaab0d6849e134be20782ff8b9b50154bd5 0.0s done
+#45 exporting manifest list sha256:546ce0d58b76bcfc0f1f31644fb92e90ea27bb1cb153dedf15248dd5452f37dc done
+#45 naming to docker.io/library/claimledger-resolve:dev done
+#45 unpacking to docker.io/library/claimledger-resolve:dev done
+#45 DONE 0.1s
+
+#46 [versions] exporting to image
+#46 exporting layers done
+#46 exporting manifest sha256:056555d9ceae969e3f69cbed88b16d0df1890caaaad8928b4fe7db63d4ab33ee done
+#46 exporting config sha256:6dde79e4f874f747c225b72c5c3f9174c361c2dd3536135be341926518f81217 done
+#46 exporting attestation manifest sha256:cc9d324000b7a4a47296c9738c745aa3503ccf4be9b81b5410b7427a2d1c5494 0.0s done
+#46 exporting manifest list sha256:fd3042a5fb77f0d0857096695bdd870c09803e1af8de323ccdc1c8009187ec81 0.0s done
+#46 naming to docker.io/library/claimledger-versions:dev done
+#46 unpacking to docker.io/library/claimledger-versions:dev done
+#46 DONE 0.1s
+
+#47 [extract] exporting to image
+#47 exporting layers done
+#47 exporting manifest sha256:c6bdddd3bd7a1a9327f47c887b3be050900404ee88a7fd4f6d4eb67be1360737 done
+#47 exporting config sha256:021772da182a6608440ddc581f09d13747bb05c7ad6d95a06fffc5fb39c32248 done
+#47 exporting attestation manifest sha256:ba10c42aba8e885495f5b4bc51fa003a09e67ee54d8919ba19f7ba1d3826b4d8 0.0s done
+#47 exporting manifest list sha256:2c0ef047df71420b1036a44161e413e8f7e9bdae3f5e168c51b8ec09404c60f5 0.0s done
+#47 naming to docker.io/library/claimledger-extract:dev done
+#47 unpacking to docker.io/library/claimledger-extract:dev done
+#47 DONE 0.1s
+
+#48 [frontend] exporting to image
+#48 exporting layers done
+#48 exporting manifest sha256:8bc797de3caa22f5533d8a15bbe4c0069db51d23647f03fcaafddd388f728d9f done
+#48 exporting config sha256:b71dc912cc096e9422cbcbd0188524472e20276b727037b01c3a9705c5ef01dd done
+#48 exporting attestation manifest sha256:b1cb035e03a429d8cb9e24c2aab680619ec57ec1dcc57faae506296a4fdf2ce6 0.0s done
+#48 exporting manifest list sha256:b8b50f847c275ab1b5e58a947bac7947b84d1fe9ec32d802bcf0ea70c63c295f 0.0s done
+#48 naming to docker.io/library/claimledger-frontend:dev done
+#48 unpacking to docker.io/library/claimledger-frontend:dev 0.0s done
+#48 DONE 0.1s
+
+#49 [predict] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:ceb070ad1d254fb1604fbdb67de6dfb49085671d0fd6753bd1e0ab0a975ca9fd done
+#49 exporting config sha256:15c66e5e777f8bc995b72a421a97743910c3064833ca788463e93049ea901afe done
+#49 exporting attestation manifest sha256:e28cce4f5903af8bf2124ec32fd7c067e22b0c4f10ee50cff50f418dff1281d7 0.0s done
+#49 exporting manifest list sha256:da2e5ed8622be16462482e172b98768b6bb8d70666e112e75079acffae9cb525 0.0s done
+#49 naming to docker.io/library/claimledger-predict:dev done
+#49 unpacking to docker.io/library/claimledger-predict:dev 0.0s done
+#49 DONE 0.1s
+
+#50 [versions] resolving provenance for metadata file
+#50 DONE 0.0s
+
+#51 [extract] resolving provenance for metadata file
+#51 DONE 0.0s
+
+#52 [resolve] resolving provenance for metadata file
+#52 DONE 0.0s
+
+#53 [predict] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#54 [frontend] resolving provenance for metadata file
+#54 DONE 0.0s
+
+#55 [ingest-edgar 5/8] RUN uv sync --project src/ingest --frozen --no-dev
+#55 0.214 Using CPython 3.13.16 interpreter at: /usr/local/bin/python3
+#55 0.214 Creating virtual environment at: /opt/venv
+#55 0.419 Downloading psycopg-binary (6.5MiB)
+#55 0.420 Downloading cryptography (4.5MiB)
+#55 3.072  Downloaded cryptography
+#55 4.725  Downloaded psycopg-binary
+#55 4.726 Prepared 24 packages in 4.50s
+#55 4.849 Installed 24 packages in 123ms
+#55 4.849  + certifi==2026.7.22
+#55 4.849  + cffi==2.1.1
+#55 4.849  + charset-normalizer==3.5.1
+#55 4.849  + cryptography==50.0.1
+#55 4.850  + google-api-core==2.39.0
+#55 4.850  + google-auth==2.58.1
+#55 4.850  + google-cloud-core==2.7.0
+#55 4.850  + google-cloud-storage==3.15.0
+#55 4.850  + google-crc32c==1.9.0
+#55 4.850  + google-resumable-media==2.10.2
+#55 4.850  + googleapis-common-protos==1.75.4
+#55 4.850  + idna==3.20
+#55 4.850  + opentelemetry-api==1.45.0
+#55 4.850  + proto-plus==1.28.4
+#55 4.850  + protobuf==7.36.2
+#55 4.850  + psycopg==3.3.6
+#55 4.850  + psycopg-binary==3.3.6
+#55 4.850  + pyasn1==0.6.4
+#55 4.850  + pyasn1-modules==0.4.2
+#55 4.850  + pycparser==3.0
+#55 4.850  + pyyaml==6.0.3
+#55 4.850  + requests==2.34.2
+#55 4.850  + typing-extensions==4.16.0
+#55 4.850  + urllib3==2.8.0
+#55 DONE 5.0s
+
+#56 [ingest-edgar 6/8] COPY src/ingest src/ingest
+#56 DONE 0.0s
+
+#57 [ingest-edgar 7/8] COPY data/universe data/universe
+#57 DONE 0.0s
+
+#58 [ingest-edgar 8/8] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#58 DONE 0.0s
+
+#59 [ingest-edgar] exporting to image
+#59 exporting layers
+#59 exporting layers 1.5s done
+#59 exporting manifest sha256:2ebcf98f17419337a7c158ec02f20c3429e078f8d6257148b845d91efbcef342 done
+#59 exporting config sha256:f955c83b72f76961d46a7579ee76b46261752dfb8a9bfac018ec1dcf23514eda done
+#59 exporting attestation manifest sha256:1a3c57cd63dd1fe8bc9694f382a2a5796d69fa95b1733a4e9bd1a32ac8cfcb6a done
+#59 exporting manifest list sha256:42aee45f678ab4ca02e3ca61fe30eb62267007eb923bc199f7226d170338b188 done
+#59 naming to docker.io/library/claimledger-ingest:dev done
+#59 unpacking to docker.io/library/claimledger-ingest:dev
+#59 unpacking to docker.io/library/claimledger-ingest:dev 0.5s done
+#59 DONE 1.9s
+
+#60 [ingest-market] exporting to image
+#60 exporting layers 1.5s done
+#60 exporting manifest sha256:9b80253e80ed3f5b5aa289acc712df75a18370e0f606c8568e3702d2a6a6479f done
+#60 exporting config sha256:576c2c48b790da59606f14facad6d1201731fefcc42d4ccefaeeca8fc7049fb4 done
+#60 exporting attestation manifest sha256:5c9727c684d3a03bab5f93960b6a357bef8dacc8a5450bebb17a17ffc7ad53a8 done
+#60 exporting manifest list sha256:022fb14b84242b8b8512fb55c9f14e64768730c75321f3ab6a0ad397f9be1526 done
+#60 naming to docker.io/library/claimledger-ingest:dev done
+#60 unpacking to docker.io/library/claimledger-ingest:dev 0.4s done
+#60 DONE 1.9s
+
+#61 [ingest-edgar] resolving provenance for metadata file
+#61 DONE 0.0s
+
+#62 [ingest-market] resolving provenance for metadata file
+#62 DONE 0.0s
+
+#63 [process 5/8] RUN uv sync --project src/process --frozen --no-dev
+#63 0.196 Using CPython 3.13.16 interpreter at: /usr/local/bin/python3
+#63 0.196 Creating virtual environment at: /opt/venv
+#63 0.406 Downloading lxml (4.8MiB)
+#63 0.407 Downloading cryptography (4.5MiB)
+#63 0.408 Downloading pandas (9.8MiB)
+#63 0.408 Downloading pyarrow (44.6MiB)
+#63 0.408 Downloading numpy (15.0MiB)
+#63 ...
+
+#64 [api 2/7] RUN pip install --no-cache-dir uv==0.12.5
+#64 1.178 Collecting uv==0.12.5
+#64 1.477   Downloading uv-0.12.5-py3-none-manylinux_2_28_aarch64.whl.metadata (11 kB)
+#64 1.587 Downloading uv-0.12.5-py3-none-manylinux_2_28_aarch64.whl (22.4 MB)
+#64 7.139    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 22.4/22.4 MB 4.2 MB/s  0:00:05
+#64 7.182 Installing collected packages: uv
+#64 7.318 Successfully installed uv-0.12.5
+#64 7.318 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#64 DONE 7.4s
+
+#65 [api 3/7] WORKDIR /app
+#65 DONE 0.0s
+
+#66 [api 4/7] COPY src/api/pyproject.toml src/api/uv.lock src/api/
+#66 DONE 0.0s
+
+#67 [api 5/7] RUN uv sync --project src/api --frozen --no-dev
+#67 0.142 Using CPython 3.13.16 interpreter at: /usr/local/bin/python3
+#67 0.142 Creating virtual environment at: /opt/venv
+#67 0.344 Downloading pyarrow (48.5MiB)
+#67 0.344 Downloading pydantic-core (2.0MiB)
+#67 1.085  Downloaded pydantic-core
+#67 ...
+
+#63 [process 5/8] RUN uv sync --project src/process --frozen --no-dev
+#63 9.684  Downloaded lxml
+#63 9.705  Downloaded cryptography
+#63 23.06  Downloaded pandas
+#63 27.27  Downloaded numpy
+#63 37.11  Downloaded pyarrow
+#63 37.11 Prepared 29 packages in 36.91s
+#63 ...
+
+#67 [api 5/7] RUN uv sync --project src/api --frozen --no-dev
+#67 30.07  Downloaded pyarrow
+#67 30.07 Prepared 15 packages in 29.92s
+#67 30.49 Installed 15 packages in 415ms
+#67 30.49  + annotated-doc==0.0.5
+#67 30.49  + annotated-types==0.8.0
+#67 30.49  + anyio==4.15.1
+#67 30.49  + click==8.5.0
+#67 30.49  + fastapi==0.143.0
+#67 30.49  + h11==0.16.0
+#67 30.49  + idna==3.20
+#67 30.49  + opentelemetry-api==1.45.1
+#67 30.49  + pyarrow==26.0.0
+#67 30.49  + pydantic==2.14.0
+#67 30.49  + pydantic-core==2.50.0
+#67 30.49  + starlette==1.7.0
+#67 30.49  +#67 ...
+
+#63 [process 5/8] RUN uv sync --project src/process --frozen --no-dev
+#63 37.73 Installed 29 packages in 617ms
+#63 37.73  + certifi==2026.7.22
+#63 37.73  + cffi==2.1.1
+#63 37.73  + charset-normalizer==3.5.2
+#63 37.73  + cryptography==50.0.2
+#63 37.73  + google-api-core==2.40.0
+#63 37.73  + google-auth==2.59.1
+#63 37.73  + google-cloud-core==2.8.0
+#63 37.73  + google-cloud-storage==3.16.0
+#63 37.73  + google-crc32c==1.9.0
+#63 37.73  + google-resumable-media==2.11.0
+#63 37.73  + googleapis-common-protos==1.75.5
+#63 37.73  + idna==3.20
+#63 37.73  + lxml==6.1.3
+#63 37.73  + numpy==2.5.3
+#63 37.73  + opentelemetry-api==1.45.0
+#63 37.73  + pandas==3.0.6
+#63 37.73  + proto-plus==1.29.0
+#63 37.73  + protobuf==7.36.2
+#63 37.73  + pyarrow==25.0.1
+#63 37.73  + pyasn1==0.6.4
+#63 37.73  + pyasn1-modules==0.4.2
+#63 37.73  + pycparser==3.0
+#63 37.73  + python-dateutil==2.9.0.post0
+#63 37.73  + pyyaml==6.0.3
+#63 37.73  + requests==2.34.2
+#63 37.73  + six==1.17.0
+#63 37.73  + typing-extensions==4.16.0
+#63 37.73  + tzdata==2026.4
+#63 37.73  + urllib3==2.8.0
+#63 DONE 38.0s
+
+#67 [api 5/7] RUN uv sync --project src/api --frozen --no-dev
+#67 30.49  + typing-extensions==4.16.0
+#67 30.49  + typing-inspection==0.4.4
+#67 30.49  + uvicorn==0.54.0
+#67 DONE 30.6s
+
+#68 [process 6/8] COPY src/process src/process
+#68 DONE 0.0s
+
+#69 [api 6/7] COPY src/api src/api
+#69 DONE 0.0s
+
+#70 [process 7/8] COPY data/universe data/universe
+#70 DONE 0.0s
+
+#71 [api 7/7] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#71 DONE 0.0s
+
+#72 [process 8/8] COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
+#72 DONE 0.0s
+
+#73 [process] exporting to image
+#73 exporting layers
+#73 ...
+
+#74 [api] exporting to image
+#74 exporting layers 4.8s done
+#74 exporting manifest sha256:6771b5068c2ba73d5aefffc4a740ed2573a985fdff70ebc569afa85b3dbbae38 done
+#74 exporting config sha256:65255bf901b58731f7faa33ee8e921c812abafbefb107cc17e9fbb5e5973a94f done
+#74 exporting attestation manifest sha256:b6d288c0be25c06bf563eb34b9b52d1ca5092ab1058830c7a2c58d5e4d075f57 done
+#74 exporting manifest list sha256:bce5a9ef856436173ab20e87c2f171927df6e79e6fccb350cab2d5088103a9e3 done
+#74 naming to docker.io/library/claimledger-api:dev done
+#74 unpacking to docker.io/library/claimledger-api:dev 1.0s done
+#74 DONE 5.8s
+
+#75 [api] resolving provenance for metadata file
+#75 DONE 0.0s
+
+#73 [process] exporting to image
+#73 exporting layers 8.0s done
+#73 exporting manifest sha256:ce717f66dbdfa68881788aceeae465a2bf8616ac329b942e264c772f155eb2f4 done
+#73 exporting config sha256:65ce1a86d23f2e54055ab60ce671b94623fd46bc143d679e963254e33c205381 done
+#73 exporting attestation manifest sha256:3a6bdfd6ae96ee114492dac4fab4a29026aa6f97eaa910fabf79f4dbfbed4c52 done
+#73 exporting manifest list sha256:837477cda69807676aa2f8c9c39cdea92a496d5028471d684dc3ec058d6105b1 done
+#73 naming to docker.io/library/claimledger-process:dev done
+#73 unpacking to docker.io/library/claimledger-process:dev
+#73 unpacking to docker.io/library/claimledger-process:dev 1.7s done
+#73 DONE 9.7s
+
+#76 [process] resolving provenance for metadata file
+#76 DONE 0.0s
+ Image claimledger-extract:dev Built 
+ Image claimledger-resolve:dev Built 
+ Image claimledger-ingest:dev Built 
+ Image claimledger-predict:dev Built 
+ Image claimledger-versions:dev Built 
+ Image claimledger-frontend:dev Built 
+ Image claimledger-ingest:dev Built 
+ Image claimledger-process:dev Built 
+ Image claimledger-api:dev Built 
+real 49.11
+user 0.46
+sys 0.42
+build exit=0
+end   2026-10-18 21:28:28 EDT
+
+$ docker image ls 'claimledger-*'
+IMAGE                      ID             DISK USAGE   CONTENT SIZE   EXTRA
+claimledger-api:dev        bce5a9ef8564        720MB          176MB        
+claimledger-extract:dev    2c0ef047df71        967MB          225MB   U    
+claimledger-frontend:dev   b8b50f847c27         76MB         21.8MB   U    
+claimledger-ingest:dev     022fb14b8424        423MB         96.6MB        
+claimledger-predict:dev    da2e5ed8622b        950MB          222MB   U    
+claimledger-process:dev    837477cda698       1.04GB          241MB        
+claimledger-resolve:dev    546ce0d58b76        950MB          222MB   U    
+claimledger-versions:dev   fd3042a5fb77        219MB         47.6MB        

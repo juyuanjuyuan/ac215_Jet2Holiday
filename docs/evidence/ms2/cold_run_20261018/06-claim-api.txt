@@ -1,0 +1,48 @@
+$ curl -s "localhost:3000/api/claims/3229e7efe9973497f5e5%231"   # the claim clicked in the screenshot
+{
+ "ticker": "AAPL",
+ "target_period": "FY2019Q3",
+ "guidance": {
+  "op": "between",
+  "value": null,
+  "low": 52500000000,
+  "high": 54500000000,
+  "unit": "usd"
+ },
+ "verdict": {
+  "status": "fulfilled",
+  "reason": null
+ },
+ "actual": {
+  "status": "available",
+  "value": 53809000000.0,
+  "unit": "usd",
+  "reported_on": "2019-07-31"
+ },
+ "baselines": [
+  [
+   "b1",
+   "always fulfilled",
+   null,
+   1.0
+  ],
+  [
+   "b2",
+   "development base rate",
+   null,
+   1.0
+  ],
+  [
+   "b3",
+   "guidance midpoint",
+   53500000000.0,
+   null
+  ],
+  [
+   "b4",
+   "prior surprise",
+   53908201431.69203,
+   null
+  ]
+ ]
+}

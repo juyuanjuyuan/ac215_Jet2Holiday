@@ -1,0 +1,27 @@
+$ docker compose ps -a
+NAME                     IMAGE                      COMMAND                  SERVICE    CREATED          STATUS                      PORTS
+claimledger-api-1        claimledger-api:dev        "deploy/entrypoint.s…"   api        21 seconds ago   Up 13 seconds (healthy)     0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+claimledger-extract-1    claimledger-extract:dev    "deploy/entrypoint.s…"   extract    22 seconds ago   Exited (0) 20 seconds ago   
+claimledger-frontend-1   claimledger-frontend:dev   "/docker-entrypoint.…"   frontend   21 seconds ago   Up 8 seconds (healthy)      0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+claimledger-predict-1    claimledger-predict:dev    "deploy/entrypoint.s…"   predict    21 seconds ago   Exited (0) 13 seconds ago   
+claimledger-resolve-1    claimledger-resolve:dev    "deploy/entrypoint.s…"   resolve    21 seconds ago   Exited (0) 19 seconds ago   
+
+$ curl -s localhost:9000/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-18"}
+$ curl -s localhost:3000/api/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-18"}
+frontend / -> 200
+
+$ docker image ls 'claimledger-*'
+IMAGE                      ID             DISK USAGE   CONTENT SIZE   EXTRA
+claimledger-api:dev        f867a7f1d57d        720MB          176MB   U    
+claimledger-extract:dev    863c2f95e87e        967MB          225MB   U    
+claimledger-frontend:dev   f5833575711e         76MB         21.8MB   U    
+claimledger-predict:dev    4dac6e01b0a3        950MB          222MB   U    
+claimledger-resolve:dev    bd53ae14f952        950MB          222MB   U    
+claimledger-versions:dev   575271a663d9        219MB         47.6MB        
+
+$ git rev-parse HEAD; uname -m; date
+73f784d6ccc1158712659b59dadf45cddf57a270
+arm64
+Sun Oct 18 21:27:11 EDT 2026
