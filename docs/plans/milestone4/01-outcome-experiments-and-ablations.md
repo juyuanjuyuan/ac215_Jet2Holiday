@@ -38,7 +38,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 |---|---|---|---|---|
 | M4-01.1 | Pre-register a compact outcome experiment matrix: simple/quantile models, claim fields only vs plus t0 history, calibration choices, fixed seeds and time-ordered validation. Select by a declared numeric metric such as pinball loss, subject to coverage/minimum-n gates; simpler model breaks ties | `docs/experiments/ms4-predictor-protocol.md` | none | todo |
 | M4-01.2 | Run configurations through the existing predictor pipeline; log dataset/split hashes, extraction version, seed, code, targets/units, numerical/probability metrics, time and cost | predictor configs + tracked runs | **[SIDE EFFECT]** Vertex spend under D10 if used | todo |
-| M4-01.3 | Execute only the predeclared development runs; record every run including failures; compare with the M2-09 numeric baselines on the same rows; the LLM outcome baseline has no eligible development rows and is scored only in M4-02 | experiment table | capped compute/API spend | todo |
+| M4-01.3 | Execute only the predeclared development runs; record every run including failures; compare with the M2-09 numeric baselines on the same rows; the LLM outcome baseline is not scored on development (team decision of 2026-10-17) and is scored only in M4-02 | experiment table | capped compute/API spend | todo |
 | M4-01.4 | Analyze performance and uncertainty versus baselines, by family/year with n; distinguish zero-shot/few-shot prediction from trained prediction and preprocessing errors | `docs/experiments/ms4-predictor.md` | none | todo |
 | M4-01.5 | Ablations: remove company history, remove prior resolved track record, compare calibration choices. Do not alter target labels or split per variant; prompt experiments use development rows only | ablation table | declared compute budget | todo |
 | M4-01.6 | Freeze predictor artifact/hash, training/calibration versions, feature builder, and extraction model/prompt/example/schema hashes. Publish any batch extraction/label-store updates create-only before M4-02; freeze LLM outcome baseline configuration too | `data_versions.yaml`, model card, immutable manifests | **[SIDE EFFECT]** publication; D17 approval | todo |
@@ -56,7 +56,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 |---|---|---|
 | 1 | Development sample supports the comparison | counts/intervals by family and chronological fold |
 | 2 | Predictor pipeline can reproduce configuration | M3-03 command and tolerance |
-| 3 | LLM baseline has eligible post-release outcomes | model release filter and comparison-set manifest |
+| 3 | LLM baselines have eligible held-out outcomes after their documented pretraining cutoff (ADR-0013) | cutoff filter and comparison-set manifest |
 
 ## Decisions for the auditor
 
@@ -75,3 +75,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | M4-01.3 compares with the M2-09 numeric baselines; the LLM outcome baseline has no eligible development rows and is scored only in M4-02. |
+| 2026-10-17 | ewu18 (M2-09 owner; team discussion) | modify | M4-01.3 and assumption 3 follow ADR-0013 (proposed): LLM eligibility by documented pretraining cutoff; the LLM baseline stays off development by team decision. |

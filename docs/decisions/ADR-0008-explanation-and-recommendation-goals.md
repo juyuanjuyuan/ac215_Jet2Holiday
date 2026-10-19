@@ -17,6 +17,7 @@ Constraints the decision must keep:
 
 - ADR-0005: outcome prediction is the only learned task, and LLM outputs are predictions, never labels.
 - AGENTS.md section 5: point-in-time inputs (`t0` = EDGAR acceptance time); split by issue date with purge; pretrained LLMs are evaluated only on outcomes after their release; **"Not investment advice ... Say so wherever results are shown."** The team proposal says the same: "we only report the prediction results as references for the general users, and give no investment advice."
+  (2026-10-17: the LLM evaluation rule is proposed to change from release date to documented pretraining cutoff in [ADR-0013](ADR-0013-llm-outcome-baseline-eligibility-and-models.md).)
 - AGENTS.md section 6: a new data source (macro data), GPU/Vertex spend (fine-tuning), bulk LLM calls, licensing (CRSP is licensed, ADR-0003) and any use of the held-out set are ask-first.
 - CRSP rows stay out of git, images, public artifacts, third-party requests and the app (ADR-0003). Only derived statistics are published.
 
