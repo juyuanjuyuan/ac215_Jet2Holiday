@@ -77,8 +77,10 @@ def sha256_text(s: str) -> str:
 
 
 def prompt_hash(cfg: dict) -> str:
+    """Hash of everything that shapes a response: templates, history sizes, decoding and seed."""
     return sha256_text(json.dumps({"v": cfg["prompt_version"], "system": SYSTEM, "developer": DEVELOPER, "user": USER,
-                                   "history": cfg["history"]}, sort_keys=True))[:16]
+                                   "history": cfg["history"], "decoding": cfg["decoding"], "seed": cfg["seed"]},
+                                  sort_keys=True))[:16]
 
 
 # ---------- data (development only) ----------
@@ -260,11 +262,12 @@ def request_for(cfg: dict, model: str, backend: str, request_model: str, p: dict
     dec = cfg["decoding"]
     if backend == "ollama":
         return "/api/generate", {"model": request_model, "prompt": harmony(cfg, model, p), "raw": True, "stream": False,
-                                 "options": {"temperature": dec["temperature"], "seed": cfg["seed"], "num_ctx": dec["num_ctx"],
+                                 "options": {"temperature": dec["temperature"], "top_p": dec["top_p"], "seed": cfg["seed"], "num_ctx": dec["num_ctx"],
                                              "num_predict": dec["max_tokens"]}}
     if backend == "openai":
         dev = f"Current date: {p['t0']}\n\n" + p["developer"]  # chat APIs set their own system date; the t0 date is stated here too
-        return "/chat/completions", {"model": request_model, "temperature": dec["temperature"], "max_tokens": dec["max_tokens"],
+        return "/chat/completions", {"model": request_model, "temperature": dec["temperature"], "top_p": dec["top_p"],
+                                     "max_tokens": dec["max_tokens"],
                                      "reasoning_effort": dec["reasoning"], "seed": cfg["seed"],
                                      "messages": [{"role": "system", "content": dev}, {"role": "user", "content": p["user"]}]}
     raise ValueError(f"unknown backend {backend}")
@@ -291,6 +294,11 @@ def safe_name(claim_id: str) -> str:
 def run_calls(cfg: dict, prompts: list[dict], model: str, backend: str, base_url: str, request_model: str, serving: str,
               out_dir: Path, execute: bool, api_key_env: str | None = None, gcloud_token: bool = False, http=http_json) -> dict:
     target = out_dir / "responses" / model
+    stale = sorted(f.name for f in target.glob("*.json") if json.loads(f.read_text()).get("prompt_hash") != prompt_hash(cfg)) \
+        if target.exists() else []
+    if stale:
+        raise SystemExit(f"{len(stale)} cached responses in {target} were made with other settings (prompt hash differs); "
+                         "move them to another folder before running again")
     todo = [p for p in prompts if not (target / safe_name(p["claim_id"])).exists()]
     path, example = request_for(cfg, model, backend, request_model, todo[0]) if todo else (None, None)
     plan = {"model": model, "backend": backend, "endpoint": base_url, "request_model": request_model, "serving": serving,

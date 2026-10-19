@@ -161,7 +161,7 @@ def test_dry_run_makes_no_call(setup, tmp_path):
 
     plan = llm.run_calls(cfg, prompts, "gpt-oss-20b", "ollama", "http://x", "gpt-oss:20b", "test", tmp_path, False, http=boom)
     assert plan["to_call"] == len(prompts) and plan["example_request"]["raw"] is True
-    assert plan["example_request"]["options"]["temperature"] == 0
+    assert plan["example_request"]["options"]["temperature"] == 1.0 and plan["example_request"]["options"]["top_p"] == 1.0
     assert not (tmp_path / "responses").exists()
 
 
@@ -215,3 +215,14 @@ def test_http_error_stops_without_caching(setup, tmp_path):
 
     plan = llm.run_calls(cfg, prompts, "gpt-oss-20b", "ollama", "http://x", "gpt-oss:20b", "t", tmp_path, True, http=http)
     assert plan["called"] == 0 and not list((tmp_path / "responses" / "gpt-oss-20b").glob("*.json"))
+
+
+def test_cache_from_other_settings_is_refused(setup, tmp_path):
+    cfg, rows, claims, _ = setup
+    prompts = [prompt_for(cfg, rows, claims, pid) for pid in claims["proposition_id"]]
+    target = tmp_path / "responses" / "gpt-oss-20b"
+    target.mkdir(parents=True)
+    (target / "old.json").write_text(json.dumps({"claim_id": "x", "prompt_hash": "0000000000000000"}))
+    http, _ = fake_ollama(lambda b: "{}")
+    with pytest.raises(SystemExit, match="other settings"):
+        llm.run_calls(cfg, prompts, "gpt-oss-20b", "ollama", "http://x", "gpt-oss:20b", "t", tmp_path, True, http=http)

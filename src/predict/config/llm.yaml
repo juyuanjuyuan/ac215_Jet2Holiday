@@ -16,9 +16,10 @@ models:
 
 decoding:
   reasoning: medium                    # harmony "Reasoning: medium" (the model default)
-  temperature: 0
+  temperature: 1.0                    # OpenAI's recommendation for gpt-oss (README: temperature=1.0, top_p=1.0);
+  top_p: 1.0                          # greedy decoding looped until the token limit in the smoke test (2026-10-19)
   num_ctx: 16384                       # ollama context window
-  max_tokens: 8192                     # reasoning plus the answer
+  max_tokens: 4096                     # reasoning plus the answer; a call that hits it counts as a failure
 
 # Smoke test (development only): format and unit checks, never compared with realized values.
 smoke:
