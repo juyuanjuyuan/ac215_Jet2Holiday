@@ -58,7 +58,7 @@ Goal: one-command no-network sample pipeline from processed data through cached 
 | M2-04 Extraction guideline and reviewed few-shot examples | `milestone2/04-extraction-examples-and-audit.md` | annotate | longtimenos | 2026-10-14 | — | C2.5 | done |
 | M2-05 LLM few-shot extraction and preprocessing quality | `milestone2/05-llm-few-shot-extraction.md` | extract | longtimenos | 2026-10-16 | M2-04 | C2.5 | done |
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | `milestone2/06-resolver-v0-revenue.md` | resolve | paranxia919 | 2026-10-16 | M2-05 | C2.5 | done |
-| M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | `milestone2/07-app-skeleton.md` | api/web | TBD | 2026-10-16 | M2-06, M2-09 | C2.6 | proposed |
+| M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | `milestone2/07-app-skeleton.md` | api/web | emilyyyliuu | 2026-10-16 | M2-06, M2-09 | C2.6 | done |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | `milestone2/08-delivery-and-presentation.md` | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | C2.7, C2.8 | proposed |
 | M2-09 Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test | `milestone2/09-outcome-llm-baseline.md` | predict | ewu18 | 2026-10-16 | M2-05, M2-06 | C2.5 | in-progress |
 ### MS3 — due 2026-11-12: "a working backend"

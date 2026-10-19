@@ -1,0 +1,101 @@
+# M2-07.5: curl output from the sample stack (make run, Docker Desktop, commit 5109759); JSON abbreviated with python3 -m json.tool | head
+
+$ curl -s localhost:9000/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-17"}
+
+$ curl -s "localhost:3000/api/claims/3229e7efe9973497f5e5%231"   # via nginx; AAPL FY2019Q3 revenue guidance, verdict, actual and the M2-09 baselines
+{
+    "data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-17",
+    "item": {
+        "claim_id": "3229e7efe9973497f5e5#1",
+        "cik": "0000320193",
+        "ticker": "AAPL",
+        "claim": {
+            "metric_family": "revenue",
+            "metric_text": null,
+            "basis": "GAAP",
+            "target_period": "FY2019Q3",
+            "target_period_kind": "explicit",
+            "horizon": "quarter",
+            "comparison": "level",
+            "base_period": null,
+            "guidance": {
+                "op": "between",
+                "value": null,
+                "low": 52500000000,
+                "high": 54500000000,
+                "unit": "usd"
+            },
+            "conditionality": "unconditional"
+        },
+        "source": {
+            "accession": "0000320193-19-000063",
+            "form": "8-K",
+            "t0_date": "2019-04-30",
+            "sent_id": "3229e7efe9973497f5e5",
+            "text": "\u2022 revenue between $52.5 billion and $54.5 billion",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019319000063/"
+        },
+        "scorable": true,
+        "verdict": {
+            "status": "fulfilled",
+            "reason": null
+        },
+        "actual": {
+            "status": "available",
+            "value": 53809000000.0,
+            "base_value": null,
+            "unit": "usd",
+            "fact_accession": "0000320193-19-000076",
+            "reported_on": "2019-07-31",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/320193/000032019319000076/",
+            "reason": null
+        },
+        "prediction": {
+            "status": "available",
+            "source": "m2_09_numeric_baselines",
+            "unit": "usd",
+            "baselines": [
+                {
+                    "id": "b1",
+                    "name": "always fulfilled",
+                    "kind": "probability",
+                    "value": null,
+                    "p_fulfilled": 1.0,
+                    "implied_fulfilled": true,
+                    "note": null
+                },
+                {
+                    "id": "b2",
+                    "name": "development base rate",
+                    "kind": "probability",
+                    "value": null,
+                    "p_fulfilled": 1.0,
+                    "implied_fulfilled": true,
+                    "note": "fit on 33 earlier claims"
+                },
+                {
+                    "id": "b3",
+                    "name": "guidance midpoint",
+                    "kind": "number",
+                    "value": 53500000000.0,
+                    "p_fulfilled": null,
+                    "implied_fulfilled": true,
+                    "note": null
+                },
+                {
+                    "id": "b4",
+                    "name": "prior surprise",
+                    "kind": "number",
+                    "value": 53908201431.69203,
+                    "p_fulfilled": null,
+                    "implied_fulfilled": true,
+                    "note": "12 earlier resolved claims of this company"
+                }
+            ],
+            "reason": null
+        },
+        "resolver_version": "resolve_v0"
+    },
+    "notice": "Sample data. Not investment advice. A miss is not an accusation of bad faith."
+}

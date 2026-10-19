@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#333">
+  <title>Wireframe 2: Claim detail</title>
+  <rect width="1000" height="640" fill="#fff"/>
+  <rect x="0" y="0" width="1000" height="56" fill="#eee" stroke="#999"/>
+  <text x="24" y="35" font-size="20" font-weight="bold">Claim Ledger</text>
+  <text x="640" y="35" fill="#666">← back to the company ledger</text>
+  <text x="24" y="92" font-size="18" font-weight="bold">Claim detail: why was this claim scored this way?</text>
+  <rect x="760" y="72" width="216" height="32" fill="#d9534f" stroke="#333"/>
+  <text x="776" y="93" fill="#fff" font-weight="bold">Verdict: not fulfilled</text>
+  <!-- source -->
+  <rect x="24" y="116" width="952" height="104" fill="#fafafa" stroke="#999"/>
+  <text x="40" y="140" font-weight="bold">What the company said (source text)</text>
+  <text x="40" y="164" font-style="italic">"We expect second quarter revenue to be in the range of $[low] billion to $[high] billion."</text>
+  <text x="40" y="188" font-size="12" fill="#666">8-K, accepted [t0 date] (t0) · accession [0000000000-00-000000] · section: press release outlook</text>
+  <text x="40" y="208" font-size="12" fill="#1a5fb4" text-decoration="underline">Open the filing on sec.gov</text>
+  <!-- structured proposition -->
+  <rect x="24" y="232" width="464" height="226" fill="#fff" stroke="#999"/>
+  <text x="40" y="256" font-weight="bold">Structured claim (extracted)</text>
+  <g font-size="13">
+    <text x="40" y="282">Metric</text><text x="200" y="282">revenue (GAAP)</text>
+    <text x="40" y="306">Target period</text><text x="200" y="306">FY2020Q2 (explicit)</text>
+    <text x="40" y="330">Comparison</text><text x="200" y="330">level</text>
+    <text x="40" y="354">Guidance</text><text x="200" y="354">between $[low] and $[high]</text>
+    <text x="40" y="378">Conditionality</text><text x="200" y="378">unconditional</text>
+    <text x="40" y="402">Extractor</text><text x="200" y="402">[model] · examples_v1</text>
+    <text x="40" y="426" fill="#666">Scorable: yes (or the reason it is not)</text>
+  </g>
+  <!-- actual vs prediction, kept separate -->
+  <rect x="512" y="232" width="464" height="108" fill="#fff" stroke="#999"/>
+  <text x="528" y="256" font-weight="bold">What was later reported (XBRL, first reported)</text>
+  <g font-size="13">
+    <text x="528" y="282">Actual revenue FY2020Q2</text><text x="760" y="282">$[actual]</text>
+    <text x="528" y="306">Reported in</text><text x="760" y="306">10-Q, [date], [accession]</text>
+    <text x="528" y="330">Rule</text><text x="760" y="330">actual &lt; low end → not fulfilled</text>
+  </g>
+  <rect x="512" y="350" width="464" height="108" fill="#fff" stroke="#999" stroke-dasharray="6 3"/>
+  <text x="528" y="374" font-weight="bold">Model prediction made at t0 (separate from the actual)</text>
+  <g font-size="13">
+    <text x="528" y="400">Predicted (median)</text><text x="760" y="400">$[q50]  [q10 – q90]</text>
+    <text x="528" y="424">P(fulfilled)</text><text x="760" y="424">[p]</text>
+    <text x="528" y="448" fill="#666">Model: [baseline id] · or "prediction not available: [reason]"</text>
+  </g>
+  <!-- bar comparing guidance range, actual and prediction -->
+  <text x="24" y="490" font-weight="bold">Guidance range vs actual</text>
+  <line x1="60" y1="530" x2="940" y2="530" stroke="#999"/>
+  <rect x="420" y="518" width="300" height="24" fill="#ddd" stroke="#333"/><text x="500" y="512" font-size="12">guidance range</text>
+  <line x1="360" y1="506" x2="360" y2="554" stroke="#d9534f" stroke-width="3"/><text x="320" y="572" font-size="12">actual</text>
+  <line x1="470" y1="510" x2="470" y2="550" stroke="#333" stroke-dasharray="3 2"/><text x="450" y="572" font-size="12">predicted</text>
+  <rect x="0" y="600" width="1000" height="40" fill="#eee" stroke="#999"/>
+  <text x="24" y="625" font-size="13">Not investment advice. A miss is not an accusation of bad faith.  ·  code commit · data version · resolver version</text>
+</svg>
