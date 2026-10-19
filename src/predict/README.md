@@ -14,7 +14,8 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
   (structured claim, quarterly revenue through `src.process.xbrl.as_of`, earlier claims resolved before t0), call gpt-oss (Ollama raw harmony
   prompt, or an OpenAI-compatible API), validate the JSON answer and cache every call. `smoke` reads development rows only and is a dry run
   unless `--execute`; `report` checks format and units only.
-- **Not yet:** LLM scores (M2-09.3 smoke test, then M4-02; gpt-oss-120b and gpt-oss-20b predeclared under ADR-0013 (no knowledge probe), scored once in M4-02 on the held-out test)
+- **Smoke test** (2026-10-19): gpt-oss-20b on a local Ollama, 20/20 valid answers on development claims (`docs/evidence/ms2/llm_smoke/`).
+- **Not yet:** LLM scores ( gpt-oss-120b and gpt-oss-20b predeclared under ADR-0013 (no knowledge probe), scored once in M4-02 on the held-out test)
   and the trained predictor (M3-04).
 
 ## Inputs and outputs (contract)
