@@ -249,9 +249,20 @@ def test_every_committed_work_log_file_passes_the_real_rules():
         assert e == [] and w == [], (rel, e, w)
 
 
+def _git_ignored_under(rel_dir: str) -> set[Path]:
+    """Files git ignores under rel_dir (e.g. a macOS .DS_Store): they can never be committed. Empty set outside a git checkout."""
+    try:
+        out = subprocess.run(["git", "-C", str(REPO), "ls-files", "--others", "--ignored", "--exclude-standard", "--", rel_dir],
+                             capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    return {REPO / line for line in out.splitlines() if line}
+
+
 def test_only_log_files_live_under_a_handle_directory():
+    ignored = _git_ignored_under("docs/worklog")
     for p in (REPO / "docs" / "worklog").rglob("*"):
-        if p.is_file() and p.name not in ("README.md", "TEMPLATE.md"):
+        if p.is_file() and p not in ignored and p.name not in ("README.md", "TEMPLATE.md"):
             assert cw.parse_path(p.relative_to(REPO).as_posix()), p
 
 

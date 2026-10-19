@@ -62,4 +62,4 @@ The sample records are rebuilt with `scripts/make_sample_extractions.py`. Withou
 ## State (2026-10-17)
 - M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
-- Container (M2-06.5): `make run` runs the resolver on the sample (`data/sample/extractions`, 2,000 records of the five sample companies) -> `out/resolve/`; built and run 2026-10-17 (arm64).
+- Container (M2-06.5): `make run` runs the resolver on the sample (`data/sample/extractions`, 2,000 records of the five sample companies) -> `out/resolve/`; built and run 2026-10-17 (arm64; and on a real linux/amd64 host, ewu18) and 2026-10-18 (arm64; `docs/pipeline.md`).

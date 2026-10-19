@@ -1,10 +1,11 @@
 # Claim Ledger: the pipeline as containers (M2-01.5, course items C2.2/C2.3).  Run it with `make run` (Docker + make only).
 #
-#   make run        sample profile (default): no credentials, no network at run time. resolve -> predict -> api -> frontend
+#   make run        sample profile (default): no credentials, no network at run time. extract (replay) -> resolve -> predict -> api -> frontend
 #   make run-full   full profile: needs mounted Application Default Credentials and the local raw cache; ingest in --dry-run only, then process
 #
 # Build state of every image: docs/pipeline.md.  NOT run yet unless that file says so.
-# The extract stage (src/extract, owner longtimenos) is not on main yet: its service is the commented block below.
+# The extract service replays the committed ext_doc_v1 sample (no LLM call, no credentials; M2-01.3 option A). ext_doc_v1 itself was made on the team's hosts
+# through the Claude Code CLI (M2-05), so the full extraction has no compose service.
 
 name: claimledger
 
@@ -27,11 +28,21 @@ services:
     command: ["sh", "-c", "python scripts/data_version_line.py --env --profile ${PROFILE:-sample} > .data_versions.env"]
 
   # ---- sample profile: the default services ------------------------------------------------------------------------
-  # extract:   # enable after the M2-05 extract branch merges (src/extract/Dockerfile); then add it to resolve's depends_on
-  #   build: {context: ., dockerfile: src/extract/Dockerfile}
-  #   <<: *data-version
-  #   environment: {DATA_VERSION_VAR: DATA_VERSION_EXTRACT}
-  #   volumes: ["./data/sample:/data/sample:ro", "./out:/out"]
+  extract:
+    build:
+      context: .
+      dockerfile: src/extract/Dockerfile
+    image: claimledger-extract:dev
+    <<: *data-version
+    environment:
+      DATA_VERSION_VAR: DATA_VERSION_EXTRACT
+    # checks the committed sample records (sha256 = EXTRACTIONS.json, schema v0, unique ids) and writes out/extract/; no LLM call
+    command: ["--records", "/data/sample/extractions/ext_doc_v1.records.jsonl", "--manifest", "/data/sample/extractions/EXTRACTIONS.json",
+              "--out-dir", "/out/extract"]
+    volumes:
+      - ./data/sample:/data/sample:ro
+      - ./out:/out
+    restart: "no"
 
   resolve:
     build:
@@ -47,6 +58,9 @@ services:
     volumes:
       - ./data/sample:/data/sample:ro
       - ./out:/out
+    depends_on:
+      extract:
+        condition: service_completed_successfully
     restart: "no"
 
   predict:

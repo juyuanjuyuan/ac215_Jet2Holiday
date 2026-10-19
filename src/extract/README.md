@@ -2,9 +2,10 @@
 
 Turns a filing's text from `processed/<run_id>/` (a whole 8-K release; a 10-K/10-Q MD&A in chunks) into proposition records in a fixed schema, grounded to sentence ids by exact quotes. ADR-0005 and ADR-0006: a versioned few-shot LLM does the extraction with LLM-drafted, human-reviewed examples, and a second LLM call verifies every chunk (plan M2-05). Nobody verifies the run output and no audit sheets are labelled (ADR-0010 rejected 2026-10-17).
 
-State on `main` (2026-10-17):
+State on `main` (2026-10-17; container line 2026-10-18):
 - **Present:** the schema contract and its validator (M2-05.2); the annotation tools (M2-04); the examples tooling and `examples_v1` (M2-04.10); the team shard runner `run.py` with the frozen run `ext_doc_v1` (M2-05.4), complete since 2026-10-16: 5 shards, 4,040 filings, 43,236 records in `gs://claimledger/extractions/ext_doc_v1/` (PR 47).
-- **Not present:** a container; the duplicate merge and the reaffirmation linker (ADR-0006).
+- **Container (M2-01.3, 2026-10-18):** `Dockerfile` runs `replay.py`, the first service of `make run`: it checks the committed `data/sample/extractions/` records (sha256 against `EXTRACTIONS.json`, record count, schema v0, unique ids, run id) and writes `out/extract/stage_status.json` and `replay_summary.json`. No LLM call and no credentials: the image has no Claude Code CLI, so `run.py run|preflight` cannot work in it; `ext_doc_v1` itself was made on the team's hosts. Tests: `tests/extract/test_replay.py`.
+- **Not present:** the duplicate merge and the reaffirmation linker (ADR-0006).
 - **Cut (ADR-0011):** the extraction baselines B0 rules / B1 FinBERT-FLS and the zero-shot prompt variant; only the outcome predictor has baselines. B0/B1 code stays unmerged on `longtimenos/extract-m2-05-baseline-models`.
 
 ## Proposition schema v0 (contract; consumers: resolve M2-06, predict)

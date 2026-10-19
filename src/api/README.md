@@ -44,4 +44,4 @@ A claim item keeps four things apart:
 
 - Run: `SAMPLE_DIR=data/sample/processed uv run --project src/api uvicorn src.api.main:app --port 9000` from the repo root, or `make run` for the whole sample stack (api on `localhost:9000`).
 - Test: `uv run --project src/api pytest tests/api -q` (offline, 18 tests on 2026-10-18). `tests/api/test_claims.py` uses a **synthetic** fixture with the real resolver column names, written to a temp directory; it is for tests only, never for the demo.
-- Container: `src/api/Dockerfile`, built from the repo root. The skeleton image was built and run in the sample stack on 2026-10-10 (`docs/pipeline.md`); **the M2-07 version (with `pyarrow`) has not been built yet**.
+- Container: `src/api/Dockerfile`, built from the repo root. The skeleton image was built and run in the sample stack on 2026-10-10; the M2-07 version was built and run in `make run` on 2026-10-18 (emilyyyliuu's Mac at `5109759`; owner's Mac at `62d9ad3`, both arm64); not yet on amd64 (`docs/pipeline.md`).
