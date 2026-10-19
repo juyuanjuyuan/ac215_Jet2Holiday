@@ -1,9 +1,9 @@
 # ADR-0013: LLM outcome baselines are eligible by documented pretraining cutoff; gpt-oss-120b and gpt-oss-20b are the predeclared baselines
 
-- Status: proposed (team discussion of 2026-10-17 in the group chat; revised 2026-10-18: knowledge probe cancelled, see Options 4; accepted when a teammate other than the author approves the PR that adds this file and changes AGENTS.md section 5)
+- Status: accepted 2026-10-18 (discussed in the group chat on 2026-10-17; agreed by the team in person on 2026-10-18, including the cancelled knowledge probe, see Options 4; merged in PR #52)
 - Date: 2026-10-17
 - Raised by: ewu18, in `docs/worklog/ewu18/1017.md` (entry "LLM outcome baseline: eligibility rule and models")
-- Decided by: pending (PR review)
+- Decided by: the team, 2026-10-18
 
 ## Context
 

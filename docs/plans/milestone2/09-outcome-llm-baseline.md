@@ -23,7 +23,7 @@ updated: 2026-10-17
 Give the project's only learned task (outcome prediction, ADR-0005) the baselines it is compared against, scored against first-reported XBRL realized values from resolver v0:
 
 - **On development** (claims issued before 2025-01-01): four numeric baselines that need no LLM, built and scored now. They are the comparison set while the trained predictor is developed (M3-04, M4-01).
-- **On the held-out test** (claims issued from 2025-01-01): two pretrained LLMs on structured claims, gpt-oss-120b and gpt-oss-20b, frozen now and scored once in M4-02 together with the frozen predictor and the numeric baselines (ADR-0013, proposed: eligibility by documented pretraining cutoff, June 2024 for both).
+- **On the held-out test** (claims issued from 2025-01-01): two pretrained LLMs on structured claims, gpt-oss-120b and gpt-oss-20b, frozen now and scored once in M4-02 together with the frozen predictor and the numeric baselines (ADR-0013: eligibility by documented pretraining cutoff, June 2024 for both).
 
 The LLM is not scored on development (team decision of 2026-10-17; see Current state).
 
@@ -73,7 +73,7 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Baselines on development | numeric baselines only; numeric plus an LLM on release-eligible subsets; numeric plus a time-sliced LLM (would need an AGENTS.md section 5 change) | numeric only (team decision 2026-10-17) | the trained predictor is compared with the LLM only in M4-02 (M3-04.3, M4-01.3 updated) |
-| D5 LLM for M4-02 | release-date rule (Llama 3.3 70B, GPT-4o-2024-11-20); documented-cutoff rule (gpt-oss-120b/20b, Llama 4) | gpt-oss-120b and gpt-oss-20b under the documented-cutoff rule (ADR-0013, proposed) | AGENTS.md section 5 reworded; both models reported; serving (Vertex AI managed API or GPU) approved separately |
+| D5 LLM for M4-02 | release-date rule (Llama 3.3 70B, GPT-4o-2024-11-20); documented-cutoff rule (gpt-oss-120b/20b, Llama 4) | decided 2026-10-18: gpt-oss-120b and gpt-oss-20b under the documented-cutoff rule, no knowledge probe (ADR-0013, accepted) | AGENTS.md section 5 reworded; both models reported; serving (Vertex AI managed API or GPU) approved separately |
 
 ## Risks and fallbacks
 
@@ -90,3 +90,4 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | 2026-10-17 | ewu18 (owner; team decision in the group chat) | modify | Development uses numeric baselines only; the LLM baseline is frozen now and scored once on the held-out test in M4-02 with a model released before 2025-01-01. Always-fulfilled added as a fourth numeric baseline (proposed by a teammate). Title, goal, tasks, acceptance and assumptions replaced; M3-04.3 and M4-01.3 updated to match. |
 | 2026-10-17 | ewu18 (owner; team discussion) | modify | LLM eligibility by documented pretraining cutoff (ADR-0013, proposed; AGENTS.md section 5 reworded in the same PR); gpt-oss-120b and gpt-oss-20b predeclared for M4-02; M2-09.3 settings fixed; M2-09.7 knowledge probe added; assumption 1, acceptance, D5 row and risks updated. |
 | 2026-10-18 | ewu18 (owner; team decision) | modify | Knowledge probe cancelled (ADR-0013 option 4 rejected): M2-09.7 cut, protocol section 5.1 removed; acceptance, assumption 1 and risks follow; gpt-oss-120b and gpt-oss-20b stay the predeclared LLM baselines. |
+| 2026-10-18 | ewu18 (owner; team decision) | modify | ADR-0013 accepted (team, 2026-10-18; PR #52 merged): "proposed" removed from the goal and the D5 row. |

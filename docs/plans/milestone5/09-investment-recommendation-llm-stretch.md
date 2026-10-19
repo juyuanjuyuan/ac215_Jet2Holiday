@@ -35,7 +35,7 @@ It outputs a recommendation for the company's stock over a declared horizon rela
 
 - Owner request of 2026-10-15 (ADR-0008): the "ultimate goal", allowed to finish after the project deadline.
 - Team proposal, Extension Goals: "Trading-strategy backtest based on our predictions", "Fine-tune an open-weight ... model on our labels". Team proposal, Interpretation: "give no investment advice". This **conflicts** with the request and is settled by D20.
-- AGENTS.md section 5: not investment advice (conflict, D20); `t0` = acceptance time and point-in-time inputs; split by issue date with purge; held-out once per frozen candidate; pretrained LLMs evaluated only on outcomes after their documented pretraining cutoff (ADR-0013, proposed; release date when none is published); report every variant. Section 6 items 1 (new data source: macro), 3 (GPU/Vertex spend), 6 (held-out) and 7 (licensing: CRSP rows in training) are ask-first.
+- AGENTS.md section 5: not investment advice (conflict, D20); `t0` = acceptance time and point-in-time inputs; split by issue date with purge; held-out once per frozen candidate; pretrained LLMs evaluated only on outcomes after their documented pretraining cutoff (ADR-0013; release date when none is published); report every variant. Section 6 items 1 (new data source: macro), 3 (GPU/Vertex spend), 6 (held-out) and 7 (licensing: CRSP rows in training) are ask-first.
 - `skills/3-model-experiment.md` 3.2, 3.5, 3.6 (trading-test rules: entry no earlier than the trading day after acceptance; every variant; net of costs; factor-adjusted alpha; intervals).
 
 ## Current state (as of 2026-10-15)

@@ -10,7 +10,7 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
   during development (M3-04, M4-01).
 - **Container** (M2-09.5): `src/predict/Dockerfile` and the compose service `predict` (sample profile: reads `out/resolve/resolved_v0.parquet`,
   writes `out/predict/`; runs after `resolve`, before `api`). Built and run in `make run` on 2026-10-17 (commit `b3c321d`, linux/amd64) and 2026-10-18 (arm64; `docs/pipeline.md`).
-- **Not yet:** the LLM outcome baseline (M2-09.3; gpt-oss-120b and gpt-oss-20b predeclared under ADR-0013 (proposed; no knowledge probe), scored once in M4-02 on the held-out test)
+- **Not yet:** the LLM outcome baseline (M2-09.3; gpt-oss-120b and gpt-oss-20b predeclared under ADR-0013 (no knowledge probe), scored once in M4-02 on the held-out test)
   and the trained predictor (M3-04).
 
 ## Inputs and outputs (contract)
