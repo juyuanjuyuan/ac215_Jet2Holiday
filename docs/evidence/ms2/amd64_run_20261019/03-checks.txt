@@ -1,0 +1,15 @@
+$ docker compose ps -a
+NAME                     IMAGE                      COMMAND                  SERVICE    CREATED          STATUS                      PORTS
+claimledger-api-1        claimledger-api:dev        "deploy/entrypoint.s…"   api        49 seconds ago   Up 19 seconds (healthy)     0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+claimledger-extract-1    claimledger-extract:dev    "deploy/entrypoint.s…"   extract    51 seconds ago   Exited (0) 46 seconds ago   
+claimledger-frontend-1   claimledger-frontend:dev   "/docker-entrypoint.…"   frontend   49 seconds ago   Up 13 seconds (healthy)     0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+claimledger-predict-1    claimledger-predict:dev    "deploy/entrypoint.s…"   predict    49 seconds ago   Exited (0) 19 seconds ago   
+claimledger-resolve-1    claimledger-resolve:dev    "deploy/entrypoint.s…"   resolve    50 seconds ago   Exited (0) 38 seconds ago   
+
+$ curl -s localhost:9000/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-18"}
+$ curl -s localhost:9000/version
+{"code_commit":"9ce1a019658b3256f232c01b749ce246e7059d59","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-18","processed_run":"proc_20261002_r2","resolved_file":true,"predictions_file":true,"stages":{"extract":{"implemented":true,"note":"replay of the committed ext_doc_v1 sample (no LLM call); the run itself was made on the team's hosts (M2-05)"},"resolve":{"implemented":true,"note":""}},"note":"M2-07: read-only claim endpoints over the sample data; verdicts come from M2-06, predictions from M2-09"}
+$ curl -s -o /dev/null -w '%{http_code}\n' localhost:3000/
+200
+

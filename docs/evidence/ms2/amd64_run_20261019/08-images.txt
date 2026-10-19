@@ -1,0 +1,32 @@
+$ for i in extract resolve predict api frontend ingest process versions; do docker image inspect claimledger-$i:dev --format "$i {{.Architecture}} {{.Size}}"; done
+extract amd64 233748942
+resolve amd64 230767730
+predict amd64 230799211
+api amd64 182839154
+frontend amd64 20982423
+ingest amd64 94014959
+process amd64 249899857
+versions amd64 47396328
+exit=0
+
+$ docker image ls 'claimledger-*'
+IMAGE                      ID             DISK USAGE   CONTENT SIZE   EXTRA
+claimledger-api:dev        8a9302bc6b6f        741MB          183MB        
+claimledger-extract:dev    01e80851d99a        987MB          234MB   U    
+claimledger-frontend:dev   9a6d29db9854       73.7MB           21MB   U    
+claimledger-ingest:dev     5ee4aa4527fe        394MB           94MB        
+claimledger-predict:dev    faeb56d586a2        971MB          231MB   U    
+claimledger-process:dev    ebced5a4ad11       1.06GB          250MB        
+claimledger-resolve:dev    7546863217be        970MB          231MB   U    
+claimledger-versions:dev   279f13335ebb        193MB         47.4MB        
+exit=0
+
+
+# Note: the build above ran outside make, so GIT_COMMIT was not exported and the api image was rebuilt and re-tagged with GIT_COMMIT=unknown.
+# The running api container (from make run) kept its own image, which is why /version in 03-checks.txt shows the cloned commit.
+$ docker inspect claimledger-api-1 --format '{{.Image}}'
+sha256:27de719080f947c532b5f95f054f8ff6f5966f3efd767360b590d46f6d28ab50
+$ docker image inspect claimledger-api:dev --format '{{.Id}}'
+sha256:8a9302bc6b6f462aaeed33ab50a097c9edde2c735d134577cc640d8780262aaa
+$ docker image inspect claimledger-api:dev --format '{{range .Config.Env}}{{println .}}{{end}}' | grep GIT_COMMIT
+GIT_COMMIT=unknown

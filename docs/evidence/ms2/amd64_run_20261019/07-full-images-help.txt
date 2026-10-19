@@ -1,0 +1,69 @@
+$ docker run --rm claimledger-ingest:dev
+DATA_VERSION container=unknown (no line passed; start the stack with make run)
+usage: ingest_edgar.py [-h] --bucket BUCKET [--prefix PREFIX]
+                       (--tickers TICKERS [TICKERS ...] |
+                       --tickers-file TICKERS_FILE |
+                       --universe-csv UNIVERSE_CSV) [--start START]
+                       --user-agent USER_AGENT [--max-rps MAX_RPS] [--dry-run]
+
+Claim Ledger raw-layer ingest: EDGAR -> GCS
+
+options:
+  -h, --help            show this help message and exit
+  --bucket BUCKET       bucket name (with or without gs://)
+  --prefix PREFIX       layer prefix for raw objects (default raw/)
+  --tickers TICKERS [TICKERS ...]
+  --tickers-file TICKERS_FILE
+                        one ticker per line
+  --universe-csv UNIVERSE_CSV
+                        csv with a `cik,ticker` header; companies are looked
+                        up by CIK
+  --start START         earliest filing date, YYYY-MM-DD
+  --user-agent USER_AGENT
+                        e.g. "ClaimLedger AC215 you@g.harvard.edu"
+  --max-rps MAX_RPS
+  --dry-run             plan only: fetch indexes, write nothing
+exit=0
+
+$ docker run --rm claimledger-ingest:dev src/ingest/ingest_market.py --help
+DATA_VERSION container=unknown (no line passed; start the stack with make run)
+usage: ingest_market.py [-h] [--config CONFIG]
+                        {kenfrench,crsp-probe,crsp-link,crsp-fetch} ...
+
+Claim Ledger raw-layer ingest: market and industry data -> GCS (ADR-0003)
+
+positional arguments:
+  {kenfrench,crsp-probe,crsp-link,crsp-fetch}
+    kenfrench           Ken French industry definitions and daily factors ->
+                        raw/kenfrench/
+    crsp-probe          read-only: CRSP tables, columns and coverage visible
+                        to this WRDS account
+    crsp-link           CIK -> PERMNO candidates ->
+                        src/ingest/config/crsp_links.csv
+    crsp-fetch          reviewed links -> raw/crsp/
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG
+exit=0
+
+$ docker run --rm claimledger-process:dev --help
+DATA_VERSION container=unknown (no line passed; start the stack with make run)
+usage: python -m src.process.run [-h] --stage {clean,text,xbrl,qc,all,upload}
+                                 --run-id RUN_ID [--workers WORKERS]
+                                 [--compare-with COMPARE_WITH]
+
+options:
+  -h, --help            show this help message and exit
+  --stage {clean,text,xbrl,qc,all,upload}
+  --run-id RUN_ID
+  --workers WORKERS
+  --compare-with COMPARE_WITH
+                        qc: run id of an earlier run on the same input; every
+                        table and text file must be byte-identical
+exit=0
+
+$ docker run --rm --entrypoint /opt/venv/bin/python claimledger-process:dev -c "import platform, pandas, pyarrow; print(platform.machine(), pandas.__version__, pyarrow.__version__)"
+x86_64 3.0.6 25.0.1
+exit=0
+
