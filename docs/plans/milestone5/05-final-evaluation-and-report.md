@@ -25,7 +25,7 @@ The final numbers exist, each with its sample size and interval, computed on dat
 ## Requirement trace
 
 - Project (no course item): **team extension** (team proposal MS5: final evaluation with the Q3-2026 claims); it supports the repository grade (technical depth), the video and the blog, which must not contradict each other.
-- AGENTS.md section 5: held-out used once per frozen candidate; LLMs only on claims resolved after their documented pretraining cutoff (ADR-0013, proposed; release date when none is published); report the naive rate beside IPW and bounds; a miss is not an accusation of bad faith; not investment advice.
+- AGENTS.md section 5: held-out used once per frozen candidate; LLMs only on claims resolved after their documented pretraining cutoff (ADR-0013; release date when none is published); report the naive rate beside IPW and bounds; a miss is not an accusation of bad faith; not investment advice.
 - Decision D13: prospective claims are reported separately, never merged into the 2025+ held-out score.
 
 ## Current state (as of 2026-10-08)
