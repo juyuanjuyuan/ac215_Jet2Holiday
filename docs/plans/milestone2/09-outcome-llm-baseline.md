@@ -38,7 +38,7 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 - Inputs exist: `ext_doc_v1` structured claims (M2-05) and resolver v0 verdicts with realized values (M2-06, `gs://claimledger/labels/resolve_v0/`). Development scored rows after the purge (`resolved_at` before 2025-01-01): 1,877 (1,665 fulfilled, 212 not fulfilled); 121 more are purged. Duplicates are not merged upstream (ADR-0006), so the claim identity is defined in the protocol.
 - Release-date check (assumption 1): `claude-sonnet-5-5` (knowledge cutoff June 2026) was released after the last fact in `proc_20261002_r2` (2026-09-24), so 0 development claims are eligible for it. Earlier open-weights models leave 21-199 distinct eligible development claims with 0-11 misses (`docs/worklog/ewu18/1017.md`). Every held-out outcome is reported from 2025 on, so any model released before 2025-01-01 is eligible on the whole held-out test without changing the rule.
 - Team decision 2026-10-17: development uses the numeric baselines only; the LLM baseline is scored only on the held-out test in M4-02.
-- Model choice (2026-10-17, team discussion; ADR-0013 proposed): eligibility by the provider's documented pretraining cutoff instead of the release date, with fixed weights, a knowledge probe and disclosure; gpt-oss-120b and gpt-oss-20b (official cutoff June 2024, released 2025-08-05, Apache 2.0) are both predeclared and both reported.
+- Model choice (2026-10-17, team discussion; ADR-0013 proposed): eligibility by the provider's documented pretraining cutoff instead of the release date, with fixed weights and disclosure; gpt-oss-120b and gpt-oss-20b (official cutoff June 2024, released 2025-08-05, Apache 2.0) are both predeclared and both reported.
 
 ## Tasks
 
@@ -50,20 +50,20 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | M2-09.4 | Numeric baselines on development, scored on the same claims: always fulfilled, development base rate per metric family (fit on earlier folds), guidance midpoint, prior surprise (company history resolved before t0). Numeric error per `quantity`, Brier, accuracy, recall on not fulfilled, n and company-clustered bootstrap intervals; every exclusion counted | `src/predict/baselines.py`, `src/predict/run.py`, baseline table | none | done 2026-10-17: 1,128 development claims, 864 evaluated, rerun byte-identical; `docs/evidence/ms2/outcome_baselines_dev.md` (`docs/worklog/ewu18/1017.md`, PR #51) |
 | M2-09.5 | Container and compose service for the no-network sample profile; `data_versions.yaml` and `docs/pipeline.md` rows; planned MS3 iteration is the trained predictor (M3-04) | Dockerfile + run evidence | none | done 2026-10-17: Dockerfile, compose service, `data_versions.yaml` (`baselines`, `predict`) and `docs/pipeline.md` rows written 2026-10-17; image built and run in `make run` on ewu18's host 2026-10-17 15:40 EDT (commit `b3c321d`, linux/amd64, 970 MB / 231 MB, predict exit 0, api and frontend healthy); `docs/worklog/ewu18/1017.md`, PR #51 |
 | M2-09.6 | Record the TF answer about D1/C2.5. If weight fitting is required, add a minimal fitted outcome regression on the same development folds before submission; activate only in response to the recorded requirement | TF answer; conditional fit | none locally | todo |
-| M2-09.7 | Knowledge probe (protocol section 5.1): about 200 dated multiple-choice questions from 2023-07 to 2026-06, mostly first-release macro values from `raw/macro/`, never about the 50 universe companies; run on both gpt-oss models and on Llama 3.3 70B as a control; pass rule fixed in the protocol. A model that fails is dropped before held-out access | probe set, script, results in `docs/evidence/` | **[SIDE EFFECT]** a few hundred short model calls under D5 | todo |
+| M2-09.7 | Knowledge probe | none | none | cut 2026-10-18: team decision (ADR-0013 option 4 rejected); the first question set failed its own gate before any model call, and a valid probe needs a new design the team judged not worth the time before M4-02 |
 
 ## Acceptance
 
 - The four numeric baselines are scored on one declared development set with n, intervals and exclusion counts; a rerun with the same input and seed reproduces the table exactly.
 - Leakage tests pass: no row with t0 from 2025-01-01 is read; every scored claim has `resolved_at` before 2025-01-01; prior-surprise history uses only claims resolved before each claim's t0; fold training sets are purged at the fold start.
-- The LLM baselines (gpt-oss-120b and gpt-oss-20b: weights revision, documented cutoff, serving, prompt, inputs, output schema, decoding) are written in the protocol, pass the knowledge probe and are smoke-tested for format; no development LLM score exists. Their scores appear only in M4-02, on claims whose outcome became public after the documented cutoff, with exclusions counted and the ADR-0013 disclosure.
+- The LLM baselines (gpt-oss-120b and gpt-oss-20b: weights revision, documented cutoff, serving, prompt, inputs, output schema, decoding) are written in the protocol and smoke-tested for format; no development LLM score exists. Their scores appear only in M4-02, on claims whose outcome became public after the documented cutoff, with exclusions counted and the ADR-0013 disclosure (documented cutoff only, no knowledge probe).
 - The D1 answer, or explicitly unverified compliance, is shown in the submission evidence.
 
 ## Assumptions to verify
 
 | # | Assumption | How to check |
 |---|---|---|
-| 1 | Held-out outcomes postdate the chosen LLMs' documented pretraining cutoff | gpt-oss model card (June 2024) vs the first held-out outcome date; knowledge probe (M2-09.7); checked again in M4-02.1 |
+| 1 | Held-out outcomes postdate the chosen LLMs' documented pretraining cutoff | gpt-oss model card (June 2024) vs the first held-out outcome date; checked again in M4-02.1. Not verifiable beyond the provider's statement (no knowledge probe, ADR-0013) |
 | 2 | The LLM produces numeric predictions with consistent units | 20-claim smoke test, schema and unit checks, no scoring |
 | 3 | Numeric baselines plus a frozen LLM pipeline are acceptable under C2.5 | TF answer in the M2-08 audit log |
 | 4 | The claim identity of the protocol collapses repeated rows without merging different claims | counts in `data.py` output vs `resolved_v0.summary.json` |
@@ -80,7 +80,7 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 - The predictor is first compared with the LLM in M4-02, when it can no longer be changed. The numeric baselines (guidance midpoint especially) are the bar during development.
 - About 89 % of development claims are fulfilled: report Brier and recall on not fulfilled next to accuracy; always-fulfilled sets the accuracy bar.
 - Numeric output is not a calibrated probability; each output type is scored on its own terms.
-- gpt-oss post-training data dates are not published; the knowledge probe lowers but cannot remove that risk. Fallback: if a model fails the probe, it is dropped before held-out access; Llama 3.3 70B (release-date eligible) is the replacement.
+- gpt-oss post-training data dates are not published and no knowledge probe is run, so knowledge of 2025 outcomes cannot be ruled out; every reported score says so (ADR-0013 disclosure). Fallback if the team reverses ADR-0013 before M4-02: Llama 3.3 70B (release-date eligible).
 
 ## Audit log
 
@@ -89,3 +89,4 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | 2026-10-17 | ewu18 (owner) | follow | Took ownership; status `in-progress`. Assumption 1 checked: 0 development claims are resolved after the release of `claude-sonnet-5-5`. |
 | 2026-10-17 | ewu18 (owner; team decision in the group chat) | modify | Development uses numeric baselines only; the LLM baseline is frozen now and scored once on the held-out test in M4-02 with a model released before 2025-01-01. Always-fulfilled added as a fourth numeric baseline (proposed by a teammate). Title, goal, tasks, acceptance and assumptions replaced; M3-04.3 and M4-01.3 updated to match. |
 | 2026-10-17 | ewu18 (owner; team discussion) | modify | LLM eligibility by documented pretraining cutoff (ADR-0013, proposed; AGENTS.md section 5 reworded in the same PR); gpt-oss-120b and gpt-oss-20b predeclared for M4-02; M2-09.3 settings fixed; M2-09.7 knowledge probe added; assumption 1, acceptance, D5 row and risks updated. |
+| 2026-10-18 | ewu18 (owner; team decision) | modify | Knowledge probe cancelled (ADR-0013 option 4 rejected): M2-09.7 cut, protocol section 5.1 removed; acceptance, assumption 1 and risks follow; gpt-oss-120b and gpt-oss-20b stay the predeclared LLM baselines. |

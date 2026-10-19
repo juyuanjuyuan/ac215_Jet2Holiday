@@ -56,7 +56,7 @@ The implied label applies `src.resolve.rule.predicate` (with the claim's `tolera
 
 ## 5. The LLM outcome baseline (frozen here, scored in M4-02)
 
-An LLM may be scored on a claim only if its outcome became public after the model's documented pretraining cutoff (its release date when no official cutoff is published), with fixed weights, a passed knowledge probe and a disclosure in every reported score (AGENTS.md section 5, ADR-0013, proposed). Every held-out outcome is public from 2025 on, so a documented cutoff up to December 2024 makes a model eligible on the whole held-out test. No development claim is scored with an LLM (team decision of 2026-10-17).
+An LLM may be scored on a claim only if its outcome became public after the model's documented pretraining cutoff (its release date when no official cutoff is published), with fixed weights and a disclosure in every reported score (AGENTS.md section 5, ADR-0013, proposed). No knowledge probe is run (ADR-0013, option 4 rejected); the disclosure says so. Every held-out outcome is public from 2025 on, so a documented cutoff up to December 2024 makes a model eligible on the whole held-out test. No development claim is scored with an LLM (team decision of 2026-10-17).
 
 - **Models (predeclared, both reported):** `gpt-oss-120b` and `gpt-oss-20b` (OpenAI, Apache 2.0). Official cutoff: "Our model has a knowledge cutoff of June 2024" (gpt-oss model card, section 2.4, https://deploymentsafety.openai.com/gpt-oss, published 2025-08-05). Post-training data dates are not published; every reported score says so.
 - **Weights and serving:** the Hugging Face repositories `openai/gpt-oss-120b` and `openai/gpt-oss-20b` at a recorded revision (native MXFP4 weights), served either by the Vertex AI managed open-model API or by a recorded local runtime (vLLM or llama.cpp, version and quantization recorded). The serving choice is fixed here before any held-out access (D5, a **[SIDE EFFECT]** approved separately).
@@ -65,15 +65,6 @@ An LLM may be scored on a claim only if its outcome became public after the mode
 - **Output:** JSON `{"predicted_value": number in the quantity's unit, "p_fulfilled": number in [0, 1]}`, schema-validated; an invalid answer is counted as a failure, never dropped silently. The reasoning text is cached but never scored.
 - **Decoding:** temperature 0 (or the serving stack's deterministic setting), one call per claim, full request and response cached with the prompt hash, model revision, serving stack, settings and token counts.
 - **Development use:** a format and unit smoke test on at most 20 claims, never compared with realized values. **Scoring:** once, in M4-02 (M4-02.8), on the same held-out claims as the predictor and the numeric baselines, with exclusions counted.
-
-### 5.1 Knowledge probe (gate before any held-out access)
-
-Checks condition 4 of ADR-0013: the model should not know dated facts from after its stated cutoff.
-
-- **Questions:** about 200 four-option multiple-choice questions plus an "I don't know" option, 5 to 10 per month from 2023-07 to 2026-06. Most are first-release US macro values from the team's approved `raw/macro/` snapshot (`macro_20261015_r1`, release-date aligned, ADR-0009), e.g. a month's unemployment rate or CPI change as first published; distractors are the true value shifted by fixed steps. The rest are dated public events with a cited source. **No question uses any of the 50 universe companies or any claim, filing or outcome of the project.** Questions, answers, sources and the generator are committed before the probe runs.
-- **Runs:** each gpt-oss model with the settings above, plus Llama 3.3 70B (documented cutoff December 2023, released 2024-12-06) as a control whose accuracy should fall after its own cutoff.
-- **Pass rule (fixed now):** accuracy on questions about months after the stated cutoff is not significantly above chance (one-sided binomial test at 5 % against 25 %, and the upper end of the 95 % interval at most 35 %), while accuracy before the cutoff is clearly above chance (otherwise the probe itself is not informative). A model that fails is dropped before held-out access and the failure is reported.
-- **Limit:** a probe measures recall of dated facts; it cannot prove that no later information shaped the model. Reported with the scores.
 
 ## 6. Reproducibility
 
@@ -91,3 +82,4 @@ It writes `baselines_dev.parquet` (one row per evaluation claim with every basel
 |---|---|---|
 | 2026-10-17 | First version | M2-09.1 |
 | 2026-10-17 | Section 5: eligibility by documented pretraining cutoff (ADR-0013, proposed); gpt-oss-120b and gpt-oss-20b predeclared; harmony settings fixed; section 5.1 knowledge probe added. No baseline had been scored with an LLM | team discussion of 2026-10-17 |
+| 2026-10-18 | Section 5.1 (knowledge probe) removed: team decision to cancel the probe after the first question set failed its own gate (ADR-0013 option 4, rejected); the disclosure now states that no probe was run. No model had been called | team decision of 2026-10-18 |

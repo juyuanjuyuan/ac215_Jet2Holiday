@@ -61,7 +61,7 @@ The final numbers exist, each with its sample size and interval, computed on dat
 | 1 | The prospective set contains enough resolved claims for at least some cells | M5-04.6 diff report |
 | 2 | The M4-02 access log shows no tuning on held-out | the log and W&B filters |
 | 3 | The candidate hashes did not change since M4-02 (or changes are logged) | `data_versions.yaml` history |
-| 4 | LLM baselines have a documented pretraining cutoff (or release date) and a passed knowledge probe | M4-02.8 table, M2-09.7 |
+| 4 | LLM baselines have a documented pretraining cutoff (or release date), and the report says no knowledge probe was run (ADR-0013) | M4-02.8 table |
 
 ## Decisions for the auditor
 
@@ -83,3 +83,4 @@ The final numbers exist, each with its sample size and interval, computed on dat
 |---|---|---|---|
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Goals added by ADR-0008 (proposed): new task M5-05.9 reports the explanation layer (M4-10) and the state of the ultimate-goal stretch (M5-09). Dependencies and status unchanged. |
 | 2026-10-17 | ewu18 (M2-09 owner; team discussion) | modify | LLM eligibility wording and assumption 4 follow ADR-0013 (proposed). |
+| 2026-10-18 | ewu18 (M2-09 owner; team decision) | modify | Assumption 4: knowledge probe cancelled (ADR-0013 option 4 rejected); the report states that no probe was run. |

@@ -20,7 +20,7 @@ If you are choosing between tools the proposals disagree on (experiment tracker,
 - **Point-in-time features**: a company's track record at `t0` counts only claims resolved before `t0`. Macro and price features likewise.
 - The held-out set is used once per frozen candidate, for the final evaluation. Model selection and tuning use development folds that respect time order.
 - Claims issued in 2026 whose horizon has not passed are live claims, not test data.
-- LLMs may have seen the realised outcomes in pretraining: evaluate them only on claims resolved after the model's documented pretraining cutoff (its release date when no official cutoff is published), under the conditions of ADR-0013 (fixed weights, knowledge probe), and say so in the result.
+- LLMs may have seen the realised outcomes in pretraining: evaluate them only on claims resolved after the model's documented pretraining cutoff (its release date when no official cutoff is published), under the conditions of ADR-0013 (fixed weights, disclosure that no knowledge probe was run), and say so in the result.
 - Write a leakage check as a test (assert split boundaries, assert purge, assert no feature timestamp after `t0`).
 
 ## 3.3 Baselines that must be reported
