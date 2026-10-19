@@ -1,0 +1,21 @@
+$ make down
+start 21:28:33
+ Container claimledger-predict-1 Removing 
+ Container claimledger-predict-1 Removed 
+ Container claimledger-resolve-1 Stopping 
+ Container claimledger-resolve-1 Stopped 
+ Container claimledger-resolve-1 Removing 
+ Container claimledger-resolve-1 Removed 
+ Container claimledger-extract-1 Stopping 
+ Container claimledger-extract-1 Stopped 
+ Container claimledger-extract-1 Removing 
+ Container claimledger-extract-1 Removed 
+ Network claimledger_default Removing 
+ Network claimledger_default Removed 
+make exit=
+$ docker compose ps -a
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+$ curl localhost:3000 / localhost:9000
+3000 -> 000
+9000 -> 000
+end   2026-10-18 21:28:34 EDT

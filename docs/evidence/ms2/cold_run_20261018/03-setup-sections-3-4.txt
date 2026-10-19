@@ -1,0 +1,30 @@
+# setup.md section 3, URL exactly as written in docs/setup.md line 52
+$ GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/juyuanjuyuan/ac215_Jet2Holidy.git
+73f784d6ccc1158712659b59dadf45cddf57a270	HEAD
+49ac3f8734f0b8f7a95f521af4c1d015c710c79d	refs/heads/claude/sharp-clarke-x5n6gk
+0c65f9164e0dc00e8216a68a7a7c065bfbb059fa	refs/heads/emilyyyliuu/extract-m2-05-shard-5
+exit=
+
+# section 4, run as written, in a default shell (docker not on PATH on this Mac)
+$ docker version
+env: docker version: No such file or directory
+$ docker compose version
+env: docker compose version: No such file or directory
+$ docker ps
+env: docker ps: No such file or directory
+
+# section 4 again with ~/.docker/bin added to PATH
+$ docker version
+Client:
+ Version:           29.8.0
+ OS/Arch:           darwin/arm64
+Server: Docker Desktop 4.92.0 (240144)
+  Version:          29.8.0
+  OS/Arch:          linux/arm64
+  Version:          v2.3.5
+  Version:          1.5.1
+$ docker compose version
+Docker Compose version v5.5.1
+$ docker ps
+CONTAINER ID   IMAGE                             COMMAND                  CREATED       STATUS       PORTS                                     NAMES
+a5723253cf49   docker/welcome-to-docker:latest   "/docker-entrypoint.…"   4 hours ago   Up 4 hours   0.0.0.0:8088->80/tcp, [::]:8088->80/tcp   welcome-to-docker
