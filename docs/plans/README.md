@@ -141,16 +141,16 @@ flowchart LR
 ```
 
 Critical path: validate prompt examples/schema -> extract structured claims -> resolve actual XBRL outcomes -> build chronological training/calibration data -> train/compare outcome predictors -> freeze pipeline -> final evaluation. The MS2 ordinary-LLM baseline uses the same outcome task but no weight fitting. Inference costs are separately capped under D5; outcome training uses the approved D10 compute budget.
-Start now: D1/TF answer on baseline adaptation, D5 model/release-date and API caps, and a development sample that can be resolved. Complete label-schema/split work on resolver v0 while batch extraction continues. D6/D7 and the MS3 CPU-training/cloud budget remain due 2026-10-27.
+Start now: D5 model/release-date and API caps, and a development sample that can be resolved. Complete label-schema/split work on resolver v0 while batch extraction continues. D6/D7 and the MS3 CPU-training/cloud budget remain due 2026-10-27.
 The standard goal (M4-10) runs beside the predictor. Its retrieval index and point-in-time filter can start in MS3 from `processed/` and the label store. The generator needs the predictor's artifact (M3-04), and the explanation schema must be fixed before the API v2 freeze on 2026-11-17. M5-09 is off the critical path.
 
 ## 5. Scope tiers (what to cut first)
 
-The course imposes infrastructure, baseline/training evidence and delivery requirements. Prompt adaptation's MS2 compliance remains unconfirmed until D1/M2-08.1 records the TF answer; extraction quality is reported with automated checks only, because nobody verifies the extraction output (ADR-0010 rejected).
+The course imposes infrastructure, baseline/training evidence and delivery requirements. The TF confirmed on 2026-10-18 that rule-based baselines on development plus the LLM baseline on the held-out test meet the MS2 baseline requirement (D1, ADR-0014); extraction quality is reported with automated checks only, because nobody verifies the extraction output (ADR-0010 rejected).
 
 | Milestone | Course minimum / required evidence | Project data/model work | Stretch |
 |---|---|---|---|
-| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09, subject to TF adaptation answer; activate M2-09.6 outcome fitting only if required | M2-04 reviewed examples; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 numeric outcome baselines on development (LLM baseline frozen, scored in M4-02) | mock-up polish |
+| MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09 (confirmed by the TF, ADR-0014; no M2-09.6 fitting) | M2-04 reviewed examples; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 numeric outcome baselines on development (LLM baseline frozen, scored in M4-02) | mock-up polish |
 | MS3 | M3-03 tracked outcome training/pipeline and C3.3 applicability; M3-04 trained model/API artifact; M3-05/06; M3-01 split/schema | M3-02 batch inference/quality; richer resolver audit/tiers; conformal and development evaluation | extra prompt comparisons or calibration variants |
 | MS4 | M4-05/06/07/08/09 | M4-01 outcome experiments/freeze; M4-02 final evaluation; M4-03 selection analysis; M4-10 explanation of every served probability (standard goal; template fallback if the LLM path is late) | M4-04 trading test; additional outcome experiments; M4-10.8 on-request explanations |
 | MS5 | M5-01/02/03/06/07/08; outcome retrain/promotion evidence | M5-04 versioned incremental extraction/resolution; M5-05 prospective report; explanations for rescored claims (M4-10.7) | HPA, canary rollout; M5-09 ultimate goal (cut first; may continue after the course) |
@@ -183,7 +183,7 @@ Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/T
 
 | ID | Question | Options | Suggested default | Decide by | Blocks | Decided |
 |---|---|---|---|---|---|---|
-| D1 | MS2 track and meaning of baseline adaptation | non-RAG prediction workflow; LLM/RAG course route; TF-approved exception | Ask TF whether scripted ordinary LLM + structured claims / few-shot adaptation meets C2.5. If fitting required, use M2-09.6 outcome regression | 2026-10-10 | M2-05, M2-08, M2-09 | pending TF; scope ADR-0005 |
+| D1 | MS2 track and meaning of baseline adaptation | non-RAG prediction workflow; LLM/RAG course route; TF-approved exception | Ask TF whether scripted ordinary LLM + structured claims / few-shot adaptation meets C2.5. If fitting required, use M2-09.6 outcome regression | 2026-10-10 | M2-05, M2-08, M2-09 | decided 2026-10-18: TF confirmed rule-based baselines on development plus the LLM baseline on the held-out test meet C2.5; no fitting (ADR-0014); scope ADR-0005 |
 | D2 | Data versioning | (a) run ids + manifests + `data_versions.yaml` only; (b) (a) plus DVC pointer files; (c) full DVC with remote | (a) | 2026-10-10 | M2-01, M2-02 | ADR-0002 |
 | D3 | How the one-command run gets input without credentials | A: raw sample -> process (needs process changes); B: start from a processed sample, process container runs only in `full` profile | B | 2026-10-10 | M2-01 | ADR-0002 |
 | D4 | Experiment tracker | W&B (team proposal, named by the course) vs another | W&B | 2026-10-27 | M3-03 | |
@@ -301,3 +301,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-10-17 | LLM outcome-baseline eligibility proposed to change from release date to documented pretraining cutoff (ADR-0013, proposed; AGENTS.md section 5 and `skills/3` reworded); gpt-oss-120b and gpt-oss-20b predeclared for M4-02; M2-09.7 knowledge probe added. Updated D5, M2-09, M3-04.3, M4-01, M4-02, M5-05, M5-09 and the protocol | ewu18 (M2-09 owner) | [PR #52](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/52) |
 | 2026-10-18 | Knowledge probe for the LLM outcome baselines cancelled (team decision; ADR-0013 option 4 rejected): M2-09.7 cut, protocol section 5.1 removed, AGENTS.md section 5 and `skills/3` no longer require a probe; gpt-oss-120b and gpt-oss-20b stay predeclared. M2-09, M4-02 and M5-05 synced | team decision, ewu18 (M2-09 owner) |
 | 2026-10-18 | ADR-0013 accepted (team, 2026-10-18; PR #52 merged): LLM outcome baselines eligible by documented pretraining cutoff, no knowledge probe; gpt-oss-120b and gpt-oss-20b. "proposed" removed from current text in plans, protocol, STATUS and the predict README | ewu18 |
+| 2026-10-18 | D1 decided by the TF's answer (ADR-0014): rule-based baselines on development plus the LLM baseline on the held-out test meet the MS2 baseline requirement; M2-09.6 closed without fitting. MS2 index, M2-08, M2-09 and STATUS synced | ewu18 |

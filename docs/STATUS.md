@@ -103,7 +103,7 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 3. `level_guidance_flag`: numeric range or level guidance without a direction word is `pre_tier` 0 (2,051 sentences). Confirm or add a rule.
 4. D7 checks gate only periods first reported on or after 2016-01-01. Confirm.
 5. YHOO 10-Q of 2017-05-09 is `in_scope=false`. Confirm.
-6. Outcome architecture, inference provider/caps and MS2 TF adaptation interpretation remain open under D8, D5 and D1. See `docs/requirements/README.md` and the roadmap for current implementation choices.
+6. Outcome architecture and inference provider/caps remain open under D8 and D5. The MS2 baseline question (D1) was answered by the TF on 2026-10-18 (ADR-0014). See `docs/requirements/README.md` and the roadmap for current implementation choices.
 7. Goals added 2026-10-15 (ADR-0008, proposed, needs a teammate's agreement):
    - D19, the explanation stack (by 2026-11-10);
    - D20, the framing of the recommendation stretch against AGENTS.md section 5 and the team proposal's "give no investment advice" (by 2026-11-17);
