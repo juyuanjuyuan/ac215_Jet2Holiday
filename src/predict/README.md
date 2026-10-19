@@ -10,7 +10,11 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
   during development (M3-04, M4-01).
 - **Container** (M2-09.5): `src/predict/Dockerfile` and the compose service `predict` (sample profile: reads `out/resolve/resolved_v0.parquet`,
   writes `out/predict/`; runs after `resolve`, before `api`). Built and run in `make run` on 2026-10-17 (commit `b3c321d`, linux/amd64) and 2026-10-18 (arm64; `docs/pipeline.md`).
-- **Not yet:** the LLM outcome baseline (M2-09.3; gpt-oss-120b and gpt-oss-20b predeclared under ADR-0013 (no knowledge probe), scored once in M4-02 on the held-out test)
+- **LLM outcome baseline** (M2-09.3, in progress): `llm.py` + `config/llm.yaml` build the protocol section 5 prompt from information public at t0
+  (structured claim, quarterly revenue through `src.process.xbrl.as_of`, earlier claims resolved before t0), call gpt-oss (Ollama raw harmony
+  prompt, or an OpenAI-compatible API), validate the JSON answer and cache every call. `smoke` reads development rows only and is a dry run
+  unless `--execute`; `report` checks format and units only.
+- **Not yet:** LLM scores (M2-09.3 smoke test, then M4-02; gpt-oss-120b and gpt-oss-20b predeclared under ADR-0013 (no knowledge probe), scored once in M4-02 on the held-out test)
   and the trained predictor (M3-04).
 
 ## Inputs and outputs (contract)
@@ -33,6 +37,14 @@ uv run --project src/predict pytest tests/predict -q -rs                     # o
 uv run --project src/predict python -m src.predict.run \
     --resolved ingest_outputs/resolve_labels/resolved_v0.parquet --out-dir ingest_outputs/predict/m2_09_dev
 ```
+LLM smoke test (development, at most 20 claims; the sample resolver output is enough):
+```bash
+uv run --project src/predict python -m src.predict.llm smoke --resolved <resolved_v0.parquet> --processed-dir data/sample/processed \
+    --model gpt-oss-20b --backend ollama --base-url http://localhost:11434 --serving "<Ollama version, machine>" \
+    --out-dir docs/evidence/ms2/llm_smoke                     # dry run; add --execute to call the model
+uv run --project src/predict python -m src.predict.llm report --out-dir docs/evidence/ms2/llm_smoke --model gpt-oss-20b
+```
+
 `--seed` (default 20261017), `--bootstrap` (default 2000 company-clustered resamples), `--first-eval-year` (default 2018) and `--min-history`
 (default 2) are recorded in `metrics.json`. The same input and seed reproduce the three files byte for byte.
 Without `--resolved` the command writes only `stage_status.json` (`"implemented": false`).
