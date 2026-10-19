@@ -211,10 +211,12 @@ def test_http_error_stops_without_caching(setup, tmp_path):
     def http(url, body, headers=None):
         if body is None:
             return 200, {}
-        return 500, {"error": "boom"}
+        return 400, {"error": "bad request"}                       # not retried
 
-    plan = llm.run_calls(cfg, prompts, "gpt-oss-20b", "ollama", "http://x", "gpt-oss:20b", "t", tmp_path, True, http=http)
-    assert plan["called"] == 0 and not list((tmp_path / "responses" / "gpt-oss-20b").glob("*.json"))
+    plan = llm.run_calls(cfg, prompts, "gpt-oss-20b", "ollama", "http://x", "gpt-oss:20b", "t", tmp_path, True, http=http,
+                         sleep=lambda s: pytest.fail("a 400 must not be retried"))
+    assert plan["called"] == 0 and plan["stopped_on"]["http_status"] == 400
+    assert not list((tmp_path / "responses" / "gpt-oss-20b").glob("*.json"))
 
 
 def test_cache_from_other_settings_is_refused(setup, tmp_path):
@@ -281,3 +283,27 @@ def test_heldout_dry_run_records_frozen_settings(setup, tmp_path, monkeypatch):
     assert plan["execute"] is False and plan["to_call"] == 1
     assert plan["frozen"]["prompt_hash"] == llm.prompt_hash(llm.load_config()) and plan["input"]["approval"] == "ADR-0015"
     assert plan["example_request"]["reasoning_effort"] == "medium" and "Current date: 2025-02-01" in plan["example_request"]["messages"][0]["content"]
+
+
+def test_rate_limit_is_retried_with_backoff(setup, tmp_path):
+    cfg, rows, claims, _ = setup
+    prompts = [prompt_for(cfg, rows, claims, pid) for pid in claims["proposition_id"]][:1]
+    replies = iter([(429, {"error": "throttled"}), (503, {"error": "busy"}),
+                    (200, {"choices": [{"message": {"content": '{"predicted_value": 1, "p_fulfilled": 0.5}'}, "finish_reason": "stop"}],
+                           "usage": {"prompt_tokens": 10, "completion_tokens": 5}})])
+    waits = []
+    plan = llm.run_calls(cfg, prompts, "gpt-oss-120b", "openai", "http://x", "m", "t", tmp_path, True,
+                         http=lambda *a: next(replies), sleep=waits.append)
+    assert plan["called"] == 1 and waits == [15, 30] and "stopped_on" not in plan
+    rec = json.loads(next((tmp_path / "responses" / "gpt-oss-120b").glob("*.json")).read_text())
+    assert rec["http_attempts"] == 3 and rec["answer"]["p_fulfilled"] == 0.5
+
+
+def test_persistent_rate_limit_stops_and_reports(setup, tmp_path):
+    cfg, rows, claims, _ = setup
+    prompts = [prompt_for(cfg, rows, claims, pid) for pid in claims["proposition_id"]]
+    waits = []
+    plan = llm.run_calls(cfg, prompts, "gpt-oss-120b", "openai", "http://x", "m", "t", tmp_path, True,
+                         http=lambda *a: (429, {"error": "throttled"}), sleep=waits.append)
+    assert plan["called"] == 0 and plan["stopped_on"]["http_status"] == 429 and plan["stopped_on"]["attempts"] == 6
+    assert waits == [15, 30, 60, 120, 240]

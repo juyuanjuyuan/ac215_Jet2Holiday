@@ -22,6 +22,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -230,6 +231,13 @@ def parse_answer(text: str | None) -> tuple[dict | None, str | None]:
     return None, "no JSON object"
 
 
+# Transport retries: the same request is sent again after a rate-limit or server error (no response was received, so the
+# experiment is unchanged). Waits double: 15, 30, 60, 120, 240 s.
+RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_ATTEMPTS = 6
+RETRY_FIRST_WAIT_S = 15
+
+
 def http_json(url: str, body: dict | None, headers: dict | None = None, timeout: float = 1800.0) -> tuple[int, dict]:
     req = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(),
                                  method="GET" if body is None else "POST",
@@ -292,7 +300,8 @@ def safe_name(claim_id: str) -> str:
 
 
 def run_calls(cfg: dict, prompts: list[dict], model: str, backend: str, base_url: str, request_model: str, serving: str,
-              out_dir: Path, execute: bool, api_key_env: str | None = None, gcloud_token: bool = False, http=http_json) -> dict:
+              out_dir: Path, execute: bool, api_key_env: str | None = None, gcloud_token: bool = False, http=http_json,
+              sleep=time.sleep) -> dict:
     target = out_dir / "responses" / model
     stale = sorted(f.name for f in target.glob("*.json") if json.loads(f.read_text()).get("prompt_hash") != prompt_hash(cfg)) \
         if target.exists() else []
@@ -313,9 +322,19 @@ def run_calls(cfg: dict, prompts: list[dict], model: str, backend: str, base_url
     for p in todo:
         path, body = request_for(cfg, model, backend, request_model, p)
         started = dt.datetime.now(dt.timezone.utc).isoformat()
-        status, resp = http(base_url.rstrip("/") + path, body, auth_header(api_key_env, gcloud_token))
+        attempts = 0
+        while True:
+            attempts += 1
+            status, resp = http(base_url.rstrip("/") + path, body, auth_header(api_key_env, gcloud_token))
+            if status in RETRY_STATUS and attempts < RETRY_ATTEMPTS:
+                wait = RETRY_FIRST_WAIT_S * 2 ** (attempts - 1)
+                print(f"{p['claim_id']}: HTTP {status}; retry {attempts}/{RETRY_ATTEMPTS - 1} in {wait} s", file=sys.stderr)
+                sleep(wait)
+                continue
+            break
         if status != 200:
             print(f"{p['claim_id']}: HTTP {status} {str(resp)[:200]}; stopping (nothing cached for this claim)", file=sys.stderr)
+            plan["stopped_on"] = {"claim_id": p["claim_id"], "http_status": status, "attempts": attempts}
             break
         comp = read_completion(backend, resp)
         answer, err = parse_answer(comp["final"])
@@ -323,7 +342,8 @@ def run_calls(cfg: dict, prompts: list[dict], model: str, backend: str, base_url
                "serving": serving, "serving_info": info, "prompt_hash": prompt_hash(cfg), "prompt_version": cfg["prompt_version"],
                "requested_at": started, "t0": p["t0"], "finish": comp["finish"], "final_marker": comp["final_marker"],
                "tokens_in": comp["tokens_in"], "tokens_out": comp["tokens_out"], "answer": answer, "error": err,
-               "final": comp["final"], "raw": comp["raw"], "reasoning": comp["reasoning"], "request": body}
+               "final": comp["final"], "raw": comp["raw"], "reasoning": comp["reasoning"], "request": body,
+               "http_attempts": attempts}
         (target / safe_name(p["claim_id"])).write_text(json.dumps(rec, indent=1, sort_keys=True))
         done += 1
         print(f"{done}/{len(todo)} {p['claim_id']}: {'ok' if answer else err}", file=sys.stderr)
@@ -564,6 +584,8 @@ def cmd_heldout(args, cfg) -> None:
                      "processed_dir": str(proc), "counts": counts, "approval": APPROVAL}
     (out / f"plan_{args.model}.json").write_text(json.dumps(plan, indent=1, sort_keys=True, default=str) + "\n")
     print(json.dumps({k: v for k, v in plan.items() if k != "example_request"}, indent=1, default=str))
+    if plan.get("stopped_on"):
+        raise SystemExit(f"stopped on an HTTP error: {plan['stopped_on']} (cached answers are kept; rerun to continue)")
 
 
 def cmd_score(args, cfg) -> None:
