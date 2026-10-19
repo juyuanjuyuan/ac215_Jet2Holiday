@@ -7,7 +7,7 @@ Output of the commands, in the order they were run. Fresh clone of `main` at `73
 | `00-machine-and-start.txt` | machine, versions, start time |
 | `01-clear-cache.txt` | `docker image rm` of the base images (they were not there), the project images, `docker builder prune -af` |
 | `02-clone.txt` | `git clone`, commit hash |
-| `03-setup-sections-3-4.txt` | the commands of `docs/setup.md` sections 3 and 4 as written |
+| `03-setup-sections-3-4.txt` | the commands of `docs/setup.md` sections 3 and 4 as written (section 4 in a login zsh; regenerated 21:40 after a wrong first version, see the log's correction) |
 | `04-make-run.txt` | `make run` with the full build log (38 s) |
 | `05-checks.txt` | `docker compose ps -a`, `curl .../health`, images, commit, arch |
 | `06-page.png`, `06-claim-api.txt` | the page after a scripted click on one claim (headless Chrome through a local proxy to :3000), and the API answer for that claim |

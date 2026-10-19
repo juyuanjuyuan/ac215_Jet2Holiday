@@ -1,30 +1,26 @@
 # setup.md section 3, URL exactly as written in docs/setup.md line 52
-$ GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/juyuanjuyuan/ac215_Jet2Holidy.git
-73f784d6ccc1158712659b59dadf45cddf57a270	HEAD
-49ac3f8734f0b8f7a95f521af4c1d015c710c79d	refs/heads/claude/sharp-clarke-x5n6gk
-0c65f9164e0dc00e8216a68a7a7c065bfbb059fa	refs/heads/emilyyyliuu/extract-m2-05-shard-5
-exit=
+$ GIT_TERMINAL_PROMPT=0 git ls-remote https://github.com/juyuanjuyuan/ac215_Jet2Holidy.git | head -1
+5dcce2e65e8e7b076d8fe80bf5dd8dab16f1481f	HEAD
+# (main has moved since the run: HEAD is now 5dcce2e; the cold run used 73f784d, see 02-clone.txt)
 
-# section 4, run as written, in a default shell (docker not on PATH on this Mac)
-$ docker version
-env: docker version: No such file or directory
-$ docker compose version
-env: docker compose version: No such file or directory
-$ docker ps
-env: docker ps: No such file or directory
-
-# section 4 again with ~/.docker/bin added to PATH
+# section 4, run as written in a login zsh (as a new terminal would; regenerated 2026-10-18 21:40)
 $ docker version
 Client:
  Version:           29.8.0
+ API version:       1.56
+ Go version:        go1.26.8
+ Git commit:        88096ef
+ Built:             Thu Sep  3 21:49:43 2026
  OS/Arch:           darwin/arm64
+ Context:           desktop-linux
+
 Server: Docker Desktop 4.92.0 (240144)
+ Engine:
   Version:          29.8.0
-  OS/Arch:          linux/arm64
-  Version:          v2.3.5
-  Version:          1.5.1
 $ docker compose version
 Docker Compose version v5.5.1
 $ docker ps
 CONTAINER ID   IMAGE                             COMMAND                  CREATED       STATUS       PORTS                                     NAMES
 a5723253cf49   docker/welcome-to-docker:latest   "/docker-entrypoint.…"   4 hours ago   Up 4 hours   0.0.0.0:8088->80/tcp, [::]:8088->80/tcp   welcome-to-docker
+
+# note: the first version of this file ran section 4 with a stripped PATH and looked as if docker were missing; that was wrong, see docs/worklog/emilyyyliuu/1018.md (Outcome (1), 21:40 correction)
