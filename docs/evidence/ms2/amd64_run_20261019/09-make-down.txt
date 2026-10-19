@@ -1,0 +1,38 @@
+$ make down
+docker compose down --remove-orphans
+ Container claimledger-frontend-1 Stopping 
+ Container claimledger-frontend-1 Stopped 
+ Container claimledger-frontend-1 Removing 
+ Container claimledger-frontend-1 Removed 
+ Container claimledger-api-1 Stopping 
+ Container claimledger-api-1 Stopped 
+ Container claimledger-api-1 Removing 
+ Container claimledger-api-1 Removed 
+ Container claimledger-predict-1 Stopping 
+ Container claimledger-predict-1 Stopped 
+ Container claimledger-predict-1 Removing 
+ Container claimledger-predict-1 Removed 
+ Container claimledger-resolve-1 Stopping 
+ Container claimledger-resolve-1 Stopped 
+ Container claimledger-resolve-1 Removing 
+ Container claimledger-resolve-1 Removed 
+ Container claimledger-extract-1 Stopping 
+ Container claimledger-extract-1 Stopped 
+ Container claimledger-extract-1 Removing 
+ Container claimledger-extract-1 Removed 
+ Network claimledger_default Removing 
+ Network claimledger_default Removed 
+exit=0
+
+$ docker compose ps -a
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+exit=0
+
+$ (ss -ltn | grep -E ':(3000|9000)\b') || echo 'ports 3000/9000 closed'
+ports 3000/9000 closed
+exit=0
+
+$ date
+Mon Oct 19 01:55:06 EDT 2026
+exit=0
+

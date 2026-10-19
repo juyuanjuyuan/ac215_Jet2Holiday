@@ -1,0 +1,7 @@
+$ docker compose ps -a   # in the old checkout
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+# nothing running there, so no make down
+$ git clone https://github.com/juyuanjuyuan/ac215_Jet2Holiday.git amd64-run && cd amd64-run
+Cloning into 'amd64-run'...
+$ git log -1 --format=%H
+9ce1a019658b3256f232c01b749ce246e7059d59

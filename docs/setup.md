@@ -7,7 +7,7 @@ Course item: C2.1 (environment that supports containers, setup documentation, sc
 A GCP server is planned for later; it needs its own approval and plan, and nothing below depends on it (see section 8 for the one thing to keep in mind).
 
 **What works today (as of 2026-10-09):** the Docker engine, the Python stages without Docker, and bucket access are verified on the owner's Mac (section 7).
-**Run on the owner's Mac on 2026-10-10 (M2-01):** `make run` (sample profile) and the six project images; `make run-full` ran once (ingest `--dry-run`, `process --stage all`; `docs/evidence/ms2/run_full_check.md`). **Not run:** a cold run on a clean machine. Section 5 says what is verified.
+**Run on the owner's Mac on 2026-10-10 (M2-01):** `make run` (sample profile) and the six project images; `make run-full` ran once (ingest `--dry-run`, `process --stage all`; `docs/evidence/ms2/run_full_check.md`). **Cold run (M2-08.5, 2026-10-18):** a fresh clone with the base images, the project images and the build cache removed, on a second Mac (arm64; not a clean machine, `uv`, `gcloud` and Docker were already set up): `make run` exit 0 in 38 s, `extract`, `resolve` and `predict` `Exited (0)`, `api` and `frontend` healthy, the page shows a verdict and the baselines of a claim (`docs/evidence/ms2/cold_run_20261018/`). **Not run:** a machine with only Docker and make, and `linux/amd64`. Section 5 says what is verified.
 
 ## 1. What you need
 
@@ -49,8 +49,8 @@ Reading is enough for everything in MS2. Writes to `gs://claimledger` (publishin
 ## 3. Clone and check the Python side
 
 ```bash
-git clone https://github.com/juyuanjuyuan/ac215_Jet2Holidy.git
-cd ac215_Jet2Holidy
+git clone https://github.com/juyuanjuyuan/ac215_Jet2Holiday.git
+cd ac215_Jet2Holiday
 uv run --project src/process pytest tests/process -q -rs
 ```
 
@@ -69,10 +69,10 @@ This proves the engine is up. It does **not** prove that a project image builds 
 
 ## 5. Run the pipeline (sample profile run on the owner's Mac)
 
-As of 2026-10-10 `make run` built and ran the sample stack on the owner's Mac (`resolve` exited 0, `api` and `frontend` healthy). That Mac has `uv` and `gcloud` installed, so this is **not** a clean-clone run: nobody has yet run it on a machine with only Docker and make (M2-08.5). The build state of every image is in `docs/pipeline.md` ("Build state", "Known gaps").
+As of 2026-10-10 `make run` built and ran the sample stack on the owner's Mac (`resolve` exited 0, `api` and `frontend` healthy). That Mac has `uv` and `gcloud` installed, so this is **not** a clean-clone run. On 2026-10-18 `make run` also ran from a fresh clone on a second Mac after the images and the build cache were removed (M2-08.5; that Mac had `uv` and `gcloud` too): exit 0 in 38 s, `extract`, `resolve` and `predict` `Exited (0)`, `api` and `frontend` healthy. Nobody has yet run it on a machine with only Docker and make, or on `linux/amd64`. The build state of every image is in `docs/pipeline.md` ("Build state", "Known gaps").
 
 ```bash
-make run          # needs only Docker and make: builds the images, starts resolve -> api -> frontend, waits until healthy
+make run          # needs only Docker and make: builds the images, starts extract -> resolve -> predict -> api -> frontend, waits until healthy
 curl -s localhost:9000/health
 open http://localhost:3000/
 make down         # make clean also deletes out/ and .data_versions.env
@@ -96,8 +96,8 @@ By GitHub handle; no e-mail addresses in the repository. "Granted" is the owner'
 
 ```bash
 git checkout main && git pull
-make run                               # builds the images, starts resolve -> api -> frontend, waits until healthy
-docker compose ps                      # api and frontend must say healthy; resolve Exited (0)
+make run                               # builds the images, starts extract -> resolve -> predict -> api -> frontend, waits until healthy
+docker compose ps -a                   # api and frontend must say healthy; extract, resolve and predict Exited (0)
 curl -s localhost:9000/health          # {"status":"ok",...}
 docker image ls 'claimledger-*'        # tags and sizes
 git rev-parse HEAD; uname -m; date     # commit, architecture, date
