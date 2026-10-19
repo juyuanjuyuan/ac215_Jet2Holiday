@@ -51,7 +51,7 @@ Plan ids are `M<milestone>-<nn>`. Owners are `TBD` until the team assigns them a
 Goal: one-command no-network sample pipeline from processed data through cached few-shot extraction, XBRL scoring and the numeric outcome baselines to the app skeleton. Live calls are explicit/capped. Human examples and independent audits check preprocessing; M2-09 reports the outcome baseline without weight training. D1/TF confirms the course interpretation of adaptation.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
-|---|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | M2-01 Containerize every pipeline component and run the pipeline with one command | `milestone2/01-containers-and-compose.md` | mlops | juyuan | 2026-10-16 | M2-02 | C2.2, C2.3 | in-progress |
 | M2-02 Record the data version every container reads and writes | `milestone2/02-data-versioning.md` | mlops | longtimenos | 2026-10-13 | — | C2.4 | done |
 | M2-03 A local container environment, setup documentation and a screenshot of running containers | `milestone2/03-environment-and-setup.md` | infra | juyuan | 2026-10-12 | — | C2.1 | done |
@@ -66,7 +66,7 @@ Goal: one-command no-network sample pipeline from processed data through cached 
 Goal: versioned LLM few-shot batch extraction; resolver v1 and XBRL numerical label store; trained outcome predictor with uncertainty compared with the ordinary LLM baseline; tracked Vertex outcome training/pipeline; prediction API on Cloud Run with logs/tests. No trained extractor.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
-|---|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | `milestone3/01-resolver-v1-and-label-store.md` | resolve | TBD | 2026-11-03 | M2-06, M3-02 | (project) | proposed |
 | M3-02 LLM few-shot batch extraction and quality control | `milestone3/02-llm-batch-extraction.md` | extract | TBD | 2026-11-02 | M2-04, M2-05 | (project) | proposed |
 | M3-03 Outcome training, experiment tracking and Vertex pipeline | `milestone3/03-vertex-pipeline-and-tracking.md` | mlops | TBD | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | C3.1, C3.2, C3.3, C3.5 | proposed |
@@ -78,7 +78,7 @@ Goal: versioned LLM few-shot batch extraction; resolver v1 and XBRL numerical la
 Goal: React frontend with the five screens; API v2 with a frozen contract; GitHub Actions CI with tests and >= 50% coverage on API/backend; the application design document; outcome predictor experiments, feature/calibration ablations and pipeline freeze; the one-time held-out evaluation; selection correction; trading test per decision D12; an LLM + RAG explanation of every probability the app shows (standard goal, M4-10).
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
-|---|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | TBD | 2026-11-23 | M3-01, M3-03, M3-04 | (project) | proposed |
 | M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | TBD | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | proposed |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | TBD | 2026-11-27 | M3-01, M3-02 | (project) | proposed |
@@ -94,7 +94,7 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 Goal: GKE deployment with a scaling demo; CI/CD that deploys on merge with >= 70% coverage; retraining and promotion gated by thresholds; incremental ingest and rescoring with Q3-2026 claims; final evaluation; booth with public URL and QR code; 6-minute video, blog, peer review. Ultimate goal (stretch, may continue after the course): M5-09.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
-|---|---|---|---|---|---|---|---|---|
+|---|---|---|---|---|---|---|---|
 | M5-01 Deploy the application on GKE, document the commands, and demonstrate manual scaling | `milestone5/01-gke-deployment-and-scaling.md` | mlops | TBD | 2026-12-04 | M4-07, M4-09 | C5.1 | proposed |
 | M5-02 CI/CD - tests on every container and PR, 70% coverage, deploy to GKE on merge to main | `milestone5/02-cicd-and-coverage.md` | mlops | TBD | 2026-12-04 | M4-07, M5-01 | C5.2 | proposed |
 | M5-03 ML workflow - automated retraining and a promotion gate so only qualifying models deploy | `milestone5/03-ml-workflow-retrain-and-gates.md` | mlops | TBD | 2026-12-04 | M3-03, M5-02, M5-04 | C5.3 | proposed |
@@ -299,6 +299,6 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-10-17 | M2-06 `done`: resolver v0 in the sample stack (M2-06.5); verdicts published as `labels/resolve_v0/` | paranxia919 (`docs/worklog/paranxia919/1017.md`) | container PR |
 | 2026-10-17 | M2-09 rescoped by team decision: development uses four numeric baselines (always fulfilled, base rate, guidance midpoint, prior surprise); the pretrained-LLM outcome baseline has no eligible development claims under the release-date rule and is scored once on the held-out test in M4-02 with a model released before 2025-01-01. Updated the M2-09 title, MS2 goal and scope tier, the dependency graph label, M2-01.7, M2-07, M2-08.1, M3-04.3/.6, M4-01.3 and the MS2 index | ewu18 (M2-09 owner) | [PR #51](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/51) |
 | 2026-10-17 | LLM outcome-baseline eligibility proposed to change from release date to documented pretraining cutoff (ADR-0013, proposed; AGENTS.md section 5 and `skills/3` reworded); gpt-oss-120b and gpt-oss-20b predeclared for M4-02; M2-09.7 knowledge probe added. Updated D5, M2-09, M3-04.3, M4-01, M4-02, M5-05, M5-09 and the protocol | ewu18 (M2-09 owner) | [PR #52](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/52) |
-| 2026-10-18 | Knowledge probe for the LLM outcome baselines cancelled (team decision; ADR-0013 option 4 rejected): M2-09.7 cut, protocol section 5.1 removed, AGENTS.md section 5 and `skills/3` no longer require a probe; gpt-oss-120b and gpt-oss-20b stay predeclared. M2-09, M4-02 and M5-05 synced | team decision, ewu18 (M2-09 owner) |
-| 2026-10-18 | ADR-0013 accepted (team, 2026-10-18; PR #52 merged): LLM outcome baselines eligible by documented pretraining cutoff, no knowledge probe; gpt-oss-120b and gpt-oss-20b. "proposed" removed from current text in plans, protocol, STATUS and the predict README | ewu18 |
-| 2026-10-18 | D1 decided by the TF's answer (ADR-0014): rule-based baselines on development plus the LLM baseline on the held-out test meet the MS2 baseline requirement; M2-09.6 closed without fitting. MS2 index, M2-08, M2-09 and STATUS synced | ewu18 |
+| 2026-10-18 | Knowledge probe for the LLM outcome baselines cancelled (team decision; ADR-0013 option 4 rejected): M2-09.7 cut, protocol section 5.1 removed, AGENTS.md section 5 and `skills/3` no longer require a probe; gpt-oss-120b and gpt-oss-20b stay predeclared. M2-09, M4-02 and M5-05 synced | team decision, ewu18 (M2-09 owner) | [PR #52](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/52) |
+| 2026-10-18 | ADR-0013 accepted (team, 2026-10-18; PR #52 merged): LLM outcome baselines eligible by documented pretraining cutoff, no knowledge probe; gpt-oss-120b and gpt-oss-20b. "proposed" removed from current text in plans, protocol, STATUS and the predict README | ewu18 | [PR #57](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/57) |
+| 2026-10-18 | D1 decided by the TF's answer (ADR-0014): rule-based baselines on development plus the LLM baseline on the held-out test meet the MS2 baseline requirement; M2-09.6 closed without fitting. MS2 index, M2-08, M2-09 and STATUS synced | ewu18 | [PR #58](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/58) |
