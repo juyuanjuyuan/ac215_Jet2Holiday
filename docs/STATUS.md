@@ -112,7 +112,7 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 8. ADR-0010 **rejected** 2026-10-17 (team decision): nobody verifies the LLM extraction output and no audit sets are labelled; M2-04 and M2-05 closed `done` with those tasks cut; AGENTS.md section 5 changed in the same PR, which needs a reviewer other than the author. ADR-0004 (schema v0) accepted the same day.
 9. ADR-0011 (proposed 2026-10-15, team decision of 2026-10-15): baselines are required for the outcome predictor only; AGENTS.md section 5 changed in the same PR; needs a reviewer other than the author.
 10. ADR-0013 (accepted 2026-10-18, team decision): pretrained LLMs are evaluated only on claims resolved after the model's documented pretraining cutoff (release date when none is published), with fixed weights and disclosure (knowledge probe rejected 2026-10-18); gpt-oss-120b and gpt-oss-20b are the predeclared LLM outcome baselines for M4-02. AGENTS.md section 5 and `skills/3` reworded (PR #52, merged 2026-10-18). Still open: serving for the LLM runs (D5).
-11. ADR-0015 (accepted 2026-10-19, team decision): gpt-oss-120b is scored on the held-out test now, before the predictor exists (M2-09.8, Vertex AI, paid by ewu18). The predictor work may not use held-out claims or these results (ADR-0015 condition 4).
+11. ADR-0015 (accepted 2026-10-19, team decision): gpt-oss-120b is scored on the held-out test now, before the predictor exists (M2-09.8, Vertex AI in the team project `ac215-508218`, D5 cap $10 agreed by juyuanjuyuan). The predictor work may not use held-out claims or these results (ADR-0015 condition 4).
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 

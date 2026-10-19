@@ -3,7 +3,7 @@
 - Status: accepted
 - Date: 2026-10-19
 - Raised by: ewu18, in `docs/worklog/ewu18/1019.md` (entry "LLM outcome baseline on the held-out test now ...")
-- Decided by: the team, 2026-10-19 (group chat); AGENTS.md section 6.6 asks for exactly this team decision
+- Decided by: the team, 2026-10-19 (group chat); AGENTS.md section 6.6 asks for exactly this team decision. Billing in the team project with a $10 cap: juyuanjuyuan, 2026-10-19
 
 ## Context
 - AGENTS.md section 5: the held-out test (claims issued from 2025-01-01) is used once per frozen candidate, for the final evaluation;
@@ -11,7 +11,7 @@
   outcome baseline once in M4-02, together with the frozen predictor and the numeric baselines.
 - The LLM baseline needs no training: its model (gpt-oss-120b, ADR-0013), prompt, inputs, output schema and decoding are fixed in the
   protocol and in `src/predict/config/llm.yaml`. The team wants its held-out score now (for MS2/MS3 reporting and to settle the
-  serving cost), run on Vertex AI and paid by ewu18.
+  serving cost), run on Vertex AI in the team project `ac215-508218`.
 
 ## Options
 1. Keep the plan: score the LLM baseline only in M4-02.
@@ -38,7 +38,7 @@ Option 3, under these conditions:
 - The team sees held-out results months before M4-02; any later choice that could be influenced by them is a risk that condition 4
   limits but cannot remove, and the final report says so.
 - M2-09 gets a held-out task (M2-09.8); M4-02.8 reuses this score; protocol section 5 "Scoring" and STATUS change. D5: gpt-oss-120b is
-  served by Vertex AI (model `openai/gpt-oss-120b-maas`), paid by ewu18.
+  served by Vertex AI (model `openai/gpt-oss-120b-maas`) in the team project `ac215-508218`, billed to the team's billing account with a D5 cap of $10 for this run (agreed by juyuanjuyuan, the project's billing owner, on 2026-10-19). Model API calls fall under D5, not under ADR-0002's "no cloud spend" for MS2 compute (roadmap D10 row: "API calls are separately capped under D5").
 
 ## Rollback plan
 None for the knowledge gained. If the team reverses this before the run, nothing has been read. After the run, the result stays
