@@ -1,0 +1,97 @@
+$ curl -s 'localhost:3000/api/claims/6da5f7e5122fd22a1cba%231' | python3 -m json.tool
+{
+    "data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-18",
+    "item": {
+        "claim_id": "6da5f7e5122fd22a1cba#1",
+        "cik": "0001326801",
+        "ticker": "FB",
+        "claim": {
+            "metric_family": "revenue",
+            "metric_text": null,
+            "basis": "GAAP",
+            "target_period": "FY2022Q1",
+            "target_period_kind": "explicit",
+            "horizon": "quarter",
+            "comparison": "level",
+            "base_period": null,
+            "guidance": {
+                "op": "between",
+                "value": null,
+                "low": 27000000000,
+                "high": 29000000000,
+                "unit": "usd"
+            },
+            "conditionality": "unconditional"
+        },
+        "source": {
+            "accession": "0001326801-22-000015",
+            "form": "8-K",
+            "t0_date": "2022-02-02",
+            "sent_id": "6da5f7e5122fd22a1cba",
+            "text": "We expect first quarter 2022 total revenue to be in the range of $27-29 billion, which represents 3-11% year-over-year growth.",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680122000015/"
+        },
+        "scorable": true,
+        "verdict": {
+            "status": "fulfilled",
+            "reason": null
+        },
+        "actual": {
+            "status": "available",
+            "value": 27908000000.0,
+            "base_value": null,
+            "unit": "usd",
+            "fact_accession": "0001326801-22-000057",
+            "reported_on": "2022-04-28",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/1326801/000132680122000057/",
+            "reason": null
+        },
+        "prediction": {
+            "status": "available",
+            "source": "m2_09_numeric_baselines",
+            "unit": "usd",
+            "baselines": [
+                {
+                    "id": "b1",
+                    "name": "always fulfilled",
+                    "kind": "probability",
+                    "value": null,
+                    "p_fulfilled": 1.0,
+                    "implied_fulfilled": true,
+                    "note": null
+                },
+                {
+                    "id": "b2",
+                    "name": "development base rate",
+                    "kind": "probability",
+                    "value": null,
+                    "p_fulfilled": 0.9682539682539683,
+                    "implied_fulfilled": true,
+                    "note": "fit on 63 earlier claims"
+                },
+                {
+                    "id": "b3",
+                    "name": "guidance midpoint",
+                    "kind": "number",
+                    "value": 28000000000.0,
+                    "p_fulfilled": null,
+                    "implied_fulfilled": true,
+                    "note": null
+                },
+                {
+                    "id": "b4",
+                    "name": "prior surprise",
+                    "kind": "number",
+                    "value": 28000000000.0,
+                    "p_fulfilled": null,
+                    "implied_fulfilled": true,
+                    "note": "too little company history: falls back to the guidance midpoint"
+                }
+            ],
+            "reason": null
+        },
+        "resolver_version": "resolve_v0"
+    },
+    "notice": "Sample data. Not investment advice. A miss is not an accusation of bad faith."
+}
+

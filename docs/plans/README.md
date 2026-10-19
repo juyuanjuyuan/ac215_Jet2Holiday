@@ -52,7 +52,7 @@ Goal: one-command no-network sample pipeline from processed data through cached 
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|
-| M2-01 Containerize every pipeline component and run the pipeline with one command | `milestone2/01-containers-and-compose.md` | mlops | juyuan | 2026-10-16 | M2-02 | C2.2, C2.3 | in-progress |
+| M2-01 Containerize every pipeline component and run the pipeline with one command | `milestone2/01-containers-and-compose.md` | mlops | juyuan | 2026-10-16 | M2-02 | C2.2, C2.3 | done |
 | M2-02 Record the data version every container reads and writes | `milestone2/02-data-versioning.md` | mlops | longtimenos | 2026-10-13 | — | C2.4 | done |
 | M2-03 A local container environment, setup documentation and a screenshot of running containers | `milestone2/03-environment-and-setup.md` | infra | juyuan | 2026-10-12 | — | C2.1 | done |
 | M2-04 Extraction guideline and reviewed few-shot examples | `milestone2/04-extraction-examples-and-audit.md` | annotate | longtimenos | 2026-10-14 | — | C2.5 | done |
@@ -302,3 +302,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-10-18 | Knowledge probe for the LLM outcome baselines cancelled (team decision; ADR-0013 option 4 rejected): M2-09.7 cut, protocol section 5.1 removed, AGENTS.md section 5 and `skills/3` no longer require a probe; gpt-oss-120b and gpt-oss-20b stay predeclared. M2-09, M4-02 and M5-05 synced | team decision, ewu18 (M2-09 owner) | [PR #52](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/52) |
 | 2026-10-18 | ADR-0013 accepted (team, 2026-10-18; PR #52 merged): LLM outcome baselines eligible by documented pretraining cutoff, no knowledge probe; gpt-oss-120b and gpt-oss-20b. "proposed" removed from current text in plans, protocol, STATUS and the predict README | ewu18 | [PR #57](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/57) |
 | 2026-10-18 | D1 decided by the TF's answer (ADR-0014): rule-based baselines on development plus the LLM baseline on the held-out test meet the MS2 baseline requirement; M2-09.6 closed without fitting. MS2 index, M2-08, M2-09 and STATUS synced | ewu18 | [PR #58](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/58) |
+| 2026-10-19 | M2-01 `done` (roll-up authorized by the owner juyuanjuyuan): M2-01.6 closed by ewu18's real amd64 run of `main` `9ce1a01` (all eight images, sample stack with extract and the M2-07 app, ingest and process `--help`) with emilyyyliuu's M2-08.5 cold run as the arm64 second host. MS2 index, `docs/pipeline.md` and STATUS synced | ewu18 | [PR #62](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/62) |
