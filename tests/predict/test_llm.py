@@ -211,10 +211,12 @@ def test_http_error_stops_without_caching(setup, tmp_path):
     def http(url, body, headers=None):
         if body is None:
             return 200, {}
-        return 500, {"error": "boom"}
+        return 400, {"error": "bad request"}                       # not retried
 
-    plan = llm.run_calls(cfg, prompts, "gpt-oss-20b", "ollama", "http://x", "gpt-oss:20b", "t", tmp_path, True, http=http)
-    assert plan["called"] == 0 and not list((tmp_path / "responses" / "gpt-oss-20b").glob("*.json"))
+    plan = llm.run_calls(cfg, prompts, "gpt-oss-20b", "ollama", "http://x", "gpt-oss:20b", "t", tmp_path, True, http=http,
+                         sleep=lambda s: pytest.fail("a 400 must not be retried"))
+    assert plan["called"] == 0 and plan["stopped_on"]["http_status"] == 400
+    assert not list((tmp_path / "responses" / "gpt-oss-20b").glob("*.json"))
 
 
 def test_cache_from_other_settings_is_refused(setup, tmp_path):
@@ -226,3 +228,84 @@ def test_cache_from_other_settings_is_refused(setup, tmp_path):
     http, _ = fake_ollama(lambda b: "{}")
     with pytest.raises(SystemExit, match="other settings"):
         llm.run_calls(cfg, prompts, "gpt-oss-20b", "ollama", "http://x", "gpt-oss:20b", "t", tmp_path, True, http=http)
+
+
+# ---------- held-out run (ADR-0015) ----------
+
+def test_heldout_needs_the_recorded_approval():
+    with pytest.raises(SystemExit, match="ADR-0015"):
+        llm.require_approval(None)
+    llm.require_approval("ADR-0015")
+
+
+def test_heldout_claims_and_prompt(setup):
+    cfg, _, _, path = setup
+    rows = llm.read_all_rows(path)
+    claims, counts = llm.heldout_claims(rows, "2024-06")
+    assert list(claims["proposition_id"]) == ["held#1"] and counts["claims"] == 1
+    assert (claims["t0_date"] >= pd.Timestamp("2025-01-01")).all()
+    c = next(claims.itertuples())
+    p = llm.build_prompt(cfg, c, rows, fin_frame(), dim_frame())
+    assert "777777777777" not in p["user"] + p["developer"]           # its own outcome never enters the prompt
+    payload = json.loads(p["user"].split("\n", 1)[1].rsplit("\n\nGive", 1)[0])
+    assert all(e["result_public_on"] < "2025-02-01" for e in payload["earlier_claims"])  # history strictly before t0
+    assert len(payload["earlier_claims"]) >= 1                         # development claims resolved earlier are allowed
+
+
+def test_score_counts_invalid_answers_as_failures():
+    claims = pd.DataFrame({
+        "proposition_id": ["a", "b", "c", "d"], "cik": ["1", "1", "2", "2"], "quantity": ["level"] * 4, "op": ["between"] * 4,
+        "guided_low": [100.0] * 4, "guided_high": [110.0] * 4, "tolerance": [0.0] * 4, "midpoint": [105.0] * 4,
+        "realized": [104.0, 99.0, 108.0, 101.0], "fulfilled": [1, 0, 1, 1]})
+    recs = {"a": {"answer": {"predicted_value": 104.0, "p_fulfilled": 0.9}},
+            "b": {"answer": {"predicted_value": 98.0, "p_fulfilled": 0.2}},
+            "c": {"answer": None, "error": "no JSON object"}}            # d has no response at all
+    sc = llm.score_heldout(claims, recs, n_boot=50)
+    assert sc["n_claims"] == 4 and sc["n_valid"] == 2
+    acc = sc["classification"]["llm_p_fulfilled"]["point"]["accuracy"]
+    assert acc == 0.5                                                  # a and b right, c and d counted wrong
+    assert sc["classification"]["B1_always_fulfilled"]["point"]["accuracy"] == 0.75
+    assert sc["numeric"]["level|llm"]["point"]["n"] == 2               # numeric error on valid answers only
+
+
+def test_heldout_dry_run_records_frozen_settings(setup, tmp_path, monkeypatch):
+    _, _, _, path = setup
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    fin_frame().to_parquet(proc / "fin_periods.parquet")
+    dim_frame().to_parquet(proc / "dim_company.parquet")
+    monkeypatch.setattr(llm, "http_json", lambda *a, **k: (_ for _ in ()).throw(AssertionError("network call in a dry run")))
+    out = tmp_path / "out"
+    llm.main(["heldout", "--approval", "ADR-0015", "--resolved", str(path), "--processed-dir", str(proc), "--model", "gpt-oss-120b",
+              "--backend", "openai", "--base-url", "https://example.invalid/v1", "--request-model", "openai/gpt-oss-120b-maas",
+              "--serving", "test", "--out-dir", str(out)])
+    plan = json.loads((out / "plan_gpt-oss-120b.json").read_text())
+    assert plan["execute"] is False and plan["to_call"] == 1
+    assert plan["frozen"]["prompt_hash"] == llm.prompt_hash(llm.load_config()) and plan["input"]["approval"] == "ADR-0015"
+    assert "/" not in plan["input"]["processed_dir"] and "/" not in plan["input"]["resolved"]   # no local absolute paths
+    assert set(plan["input"]["processed_sha256"]) == {"fin_periods.parquet", "dim_company.parquet"}
+    assert plan["example_request"]["reasoning_effort"] == "medium" and "Current date: 2025-02-01" in plan["example_request"]["messages"][0]["content"]
+
+
+def test_rate_limit_is_retried_with_backoff(setup, tmp_path):
+    cfg, rows, claims, _ = setup
+    prompts = [prompt_for(cfg, rows, claims, pid) for pid in claims["proposition_id"]][:1]
+    replies = iter([(429, {"error": "throttled"}), (503, {"error": "busy"}),
+                    (200, {"choices": [{"message": {"content": '{"predicted_value": 1, "p_fulfilled": 0.5}'}, "finish_reason": "stop"}],
+                           "usage": {"prompt_tokens": 10, "completion_tokens": 5}})])
+    waits = []
+    plan = llm.run_calls(cfg, prompts, "gpt-oss-120b", "openai", "http://x", "m", "t", tmp_path, True,
+                         http=lambda *a: next(replies), sleep=waits.append)
+    assert plan["called"] == 1 and waits == [15, 30] and "stopped_on" not in plan
+    rec = json.loads(next((tmp_path / "responses" / "gpt-oss-120b").glob("*.json")).read_text())
+    assert rec["http_attempts"] == 3 and rec["answer"]["p_fulfilled"] == 0.5
+
+
+def test_persistent_rate_limit_stops_and_reports(setup, tmp_path):
+    cfg, rows, claims, _ = setup
+    prompts = [prompt_for(cfg, rows, claims, pid) for pid in claims["proposition_id"]]
+    waits = []
+    plan = llm.run_calls(cfg, prompts, "gpt-oss-120b", "openai", "http://x", "m", "t", tmp_path, True,
+                         http=lambda *a: (429, {"error": "throttled"}), sleep=waits.append)
+    assert plan["called"] == 0 and plan["stopped_on"]["http_status"] == 429 and plan["stopped_on"]["attempts"] == 6
+    assert waits == [15, 30, 60, 120, 240]

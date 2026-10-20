@@ -1,0 +1,57 @@
+{
+ "backend": "openai",
+ "called": 107,
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "execute": true,
+ "frozen": {
+  "code_commit": "5e8a4f1efbe47c1636bd3b712d85f73c6e57e6cd",
+  "config_sha256": "42538c709694188f9129132ee32a111af7031f48912afb0e6a078294af7ba67a",
+  "decoding": {
+   "max_tokens": 4096,
+   "num_ctx": 16384,
+   "reasoning": "medium",
+   "temperature": 1.0,
+   "top_p": 1.0
+  },
+  "prompt_hash": "7b49c881e174ee99",
+  "prompt_version": "llm_v1",
+  "seed": 20261017
+ },
+ "input": {
+  "approval": "ADR-0015",
+  "counts": {
+   "claims": 174,
+   "claims_by_quantity": {
+    "level": 109,
+    "yoy_pct": 65
+   },
+   "claims_by_verdict": {
+    "fulfilled": 168,
+    "not_fulfilled": 6
+   },
+   "conflicting_rows": 0,
+   "heldout_rows": 6176,
+   "indeterminate_by_reason": {
+    "basis_unclear": 1,
+    "non_gaap_basis": 153,
+    "not_yet_reported": 101,
+    "out_of_scope_metric": 5577,
+    "target_period_ended_before_t0": 14,
+    "tier_below_3": 39,
+    "unscorable_by_extractor": 1
+   },
+   "ineligible_rows_outcome_before_cutoff": 0,
+   "scored_rows": 290
+  },
+  "processed_dir": "~/claimledger_inputs/proc_20261002_r2",
+  "resolved": "ingest_outputs/resolve_labels/resolved_v0.parquet",
+  "resolved_sha256": "8a6317e9b3996d000d3529a210d5b46481df8cd11714a05c18b9b7314468ba6e"
+ },
+ "model": "gpt-oss-120b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompts": 174,
+ "request_model": "openai/gpt-oss-120b-maas",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "serving_info": {},
+ "to_call": 107
+}

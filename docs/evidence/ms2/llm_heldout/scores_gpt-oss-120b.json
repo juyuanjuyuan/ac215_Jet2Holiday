@@ -1,0 +1,221 @@
+{
+ "disclosure": "Eligibility rests on the provider's documented pretraining cutoff (June 2024) only; post-training data dates are not published and no knowledge probe was run, so knowledge of later outcomes cannot be ruled out (ADR-0013). Scored on the held-out test before the outcome predictor existed (ADR-0015). Not investment advice; a guidance miss is not an accusation of bad faith. No person checked the extraction output (ADR-0010 rejected).",
+ "run": {
+  "counts": {
+   "claims": 174,
+   "claims_by_quantity": {
+    "level": 109,
+    "yoy_pct": 65
+   },
+   "claims_by_verdict": {
+    "fulfilled": 168,
+    "not_fulfilled": 6
+   },
+   "conflicting_rows": 0,
+   "heldout_rows": 6176,
+   "indeterminate_by_reason": {
+    "basis_unclear": 1,
+    "non_gaap_basis": 153,
+    "not_yet_reported": 101,
+    "out_of_scope_metric": 5577,
+    "target_period_ended_before_t0": 14,
+    "tier_below_3": 39,
+    "unscorable_by_extractor": 1
+   },
+   "ineligible_rows_outcome_before_cutoff": 0,
+   "scored_rows": 290
+  },
+  "frozen": {
+   "code_commit": "5e8a4f1efbe47c1636bd3b712d85f73c6e57e6cd",
+   "config_sha256": "42538c709694188f9129132ee32a111af7031f48912afb0e6a078294af7ba67a",
+   "decoding": {
+    "max_tokens": 4096,
+    "num_ctx": 16384,
+    "reasoning": "medium",
+    "temperature": 1.0,
+    "top_p": 1.0
+   },
+   "prompt_hash": "7b49c881e174ee99",
+   "prompt_version": "llm_v1",
+   "seed": 20261017
+  },
+  "request_model": "openai/gpt-oss-120b-maas",
+  "resolved_sha256": "8a6317e9b3996d000d3529a210d5b46481df8cd11714a05c18b9b7314468ba6e",
+  "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+  "tokens_in": 341487,
+  "tokens_out": 146784
+ },
+ "scores": {
+  "classification": {
+   "B1_always_fulfilled": {
+    "ci95": {
+     "accuracy": [
+      0.9016312553925798,
+      1.0
+     ],
+     "brier": [
+      0.0,
+      0.09836874460742015
+     ],
+     "recall_not_fulfilled": [
+      0.0,
+      0.0
+     ]
+    },
+    "point": {
+     "accuracy": 0.9655172413793104,
+     "auc": null,
+     "brier": 0.034482758620689655,
+     "n": 174,
+     "precision_not_fulfilled": null,
+     "recall_not_fulfilled": 0.0
+    }
+   },
+   "B3_guidance_midpoint": {
+    "ci95": {
+     "accuracy": [
+      0.9016312553925798,
+      1.0
+     ],
+     "recall_not_fulfilled": [
+      0.0,
+      0.0
+     ]
+    },
+    "point": {
+     "accuracy": 0.9655172413793104,
+     "n": 174,
+     "precision_not_fulfilled": null,
+     "recall_not_fulfilled": 0.0
+    }
+   },
+   "llm_p_fulfilled": {
+    "ci95": {
+     "accuracy": [
+      0.7712548849326966,
+      0.9108351026185421
+     ],
+     "auc": [
+      0.7846989633173843,
+      0.9716527974040928
+     ],
+     "brier": [
+      0.10667339388871998,
+      0.1748244128567268
+     ],
+     "precision_not_fulfilled": [
+      0.0,
+      0.36
+     ],
+     "recall_not_fulfilled": [
+      0.3333333333333333,
+      1.0
+     ]
+    },
+    "point": {
+     "accuracy": 0.8390804597701149,
+     "auc": 0.8854166666666666,
+     "brier": 0.14145114942528736,
+     "n": 174,
+     "precision_not_fulfilled": 0.13333333333333333,
+     "recall_not_fulfilled": 0.6666666666666666
+    }
+   },
+   "llm_predicted_value": {
+    "ci95": {
+     "accuracy": [
+      0.8,
+      0.9298245614035088
+     ],
+     "precision_not_fulfilled": [
+      0.0,
+      0.4102941176470586
+     ],
+     "recall_not_fulfilled": [
+      0.3333333333333333,
+      1.0
+     ]
+    },
+    "point": {
+     "accuracy": 0.867816091954023,
+     "n": 174,
+     "precision_not_fulfilled": 0.16,
+     "recall_not_fulfilled": 0.6666666666666666
+    }
+   }
+  },
+  "n_claims": 174,
+  "n_companies": 24,
+  "n_valid": 172,
+  "numeric": {
+   "level|B3_guidance_midpoint": {
+    "ci95": {
+     "mean_ape": [
+      0.016416919079447666,
+      0.030030508128836737
+     ],
+     "median_ape": [
+      0.013046457337288197,
+      0.023105248763124343
+     ]
+    },
+    "point": {
+     "mean_ape": 0.02212417422539586,
+     "median_ape": 0.018156579374499833,
+     "n": 108
+    }
+   },
+   "level|llm": {
+    "ci95": {
+     "mean_ape": [
+      0.01933317480197002,
+      0.03802821709643447
+     ],
+     "median_ape": [
+      0.012390324381525335,
+      0.02951732220024903
+     ]
+    },
+    "point": {
+     "mean_ape": 0.027903715952997964,
+     "median_ape": 0.01813183283180142,
+     "n": 108
+    }
+   },
+   "yoy_pct|B3_guidance_midpoint": {
+    "ci95": {
+     "mean_abs_error_pp": [
+      1.5161868119781434,
+      3.481452885787531
+     ],
+     "median_abs_error_pp": [
+      0.8992228518585641,
+      3.1494557222712594
+     ]
+    },
+    "point": {
+     "mean_abs_error_pp": 2.3755508818870696,
+     "median_abs_error_pp": 1.7110279606995817,
+     "n": 64
+    }
+   },
+   "yoy_pct|llm": {
+    "ci95": {
+     "mean_abs_error_pp": [
+      1.822244809447627,
+      3.3012083368508707
+     ],
+     "median_abs_error_pp": [
+      1.2433818558526148,
+      3.197145091904579
+     ]
+    },
+    "point": {
+     "mean_abs_error_pp": 2.4097587993130976,
+     "median_abs_error_pp": 1.9707374944058937,
+     "n": 64
+    }
+   }
+  }
+ }
+}

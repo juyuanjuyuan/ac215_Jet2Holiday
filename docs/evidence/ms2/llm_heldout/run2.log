@@ -1,0 +1,180 @@
+1/107 bca53faadc5622bfdb03#2: ok
+2/107 979e161d8dfd435e6acb#1: ok
+3/107 f715a251e07da26427c1#1: ok
+4/107 44cd1f5c7ac076088410#1: ok
+5/107 727add32ca07c83b595d#1: ok
+6/107 8a8d94a6f46e16394a3d#1: ok
+7/107 911efdfd3f6eb3d2e3f7#1: ok
+8/107 fec9cd3d2fa0f475c3b6#1: ok
+9/107 a26fc408cf94f8f62b2e#1: ok
+10/107 aa0e8d00d7be11bdeb88#1: ok
+11/107 02aea7cf21a8ddad0486#1: ok
+12/107 2b084b06c54caaf84fc3#1: ok
+13/107 6a48427ee895e8c14f36#6: ok
+14/107 6a48427ee895e8c14f36#7: ok
+15/107 03431680b85830cd49b6#1: ok
+16/107 bc58d6124c4c46507a9c#1: ok
+17/107 0ab6dadd90534c183310#1: ok
+18/107 0ab6dadd90534c183310#2: ok
+19/107 23b00d45d3785edd35a5#4: ok
+20/107 23b00d45d3785edd35a5#5: ok
+21/107 b57465bb96cfd8a88a7a#1: ok
+22/107 49038a3c1b4bfff1dcc9#1: ok
+23/107 92cb13c43e603612fa17#1: ok
+24/107 92cb13c43e603612fa17#2: ok
+453e033555f6bd11813c#1: HTTP 429; retry 1/5 in 15 s
+25/107 453e033555f6bd11813c#1: ok
+26/107 10495aedd2c5ae03de3f#1: ok
+27/107 aabc08cfb1e3fa117330#1: ok
+28/107 c0b91d1c6b014a37d13a#1: ok
+29/107 00245783129dc170cc25#1: ok
+30/107 1388e15cb65dc46698bd#1: ok
+31/107 3dd9f94a06f19dbf7547#2: ok
+32/107 6ce1d32fbd148a4a846d#1: ok
+33/107 9e7faa3baf4e851eb3cf#1: ok
+34/107 3cef9888923674503d25#1: ok
+8ba4ede173920dc1aeeb#1: HTTP 429; retry 1/5 in 15 s
+8ba4ede173920dc1aeeb#1: HTTP 429; retry 2/5 in 30 s
+8ba4ede173920dc1aeeb#1: HTTP 429; retry 3/5 in 60 s
+35/107 8ba4ede173920dc1aeeb#1: ok
+36/107 a80770288c4c331a67e1#1: ok
+37/107 8d7b54ac9bd0a041a96f#1: ok
+a32103ff53a39b5ba110#1: HTTP 429; retry 1/5 in 15 s
+38/107 a32103ff53a39b5ba110#1: ok
+39/107 a8b231ff4827813b59f5#1: ok
+40/107 ba5f325103417463f901#1: ok
+41/107 ba5f325103417463f901#2: ok
+42/107 de5c329813f675b0746d#1: ok
+43/107 78ab24014e6a1b70b919#1: ok
+44/107 2ae4d41cc33b78314647#1: ok
+297c5c9df058c7beffbe#7: HTTP 429; retry 1/5 in 15 s
+297c5c9df058c7beffbe#7: HTTP 429; retry 2/5 in 30 s
+45/107 297c5c9df058c7beffbe#7: ok
+297c5c9df058c7beffbe#8: HTTP 429; retry 1/5 in 15 s
+46/107 297c5c9df058c7beffbe#8: ok
+47/107 0712a87f1900791f7254#1: ok
+48/107 18de59ee5f8a40ee758b#1: ok
+18de59ee5f8a40ee758b#2: HTTP 429; retry 1/5 in 15 s
+49/107 18de59ee5f8a40ee758b#2: ok
+50/107 18de59ee5f8a40ee758b#5: ok
+18de59ee5f8a40ee758b#7: HTTP 429; retry 1/5 in 15 s
+51/107 18de59ee5f8a40ee758b#7: ok
+3bd7f3228cbed396a03c#1: HTTP 429; retry 1/5 in 15 s
+3bd7f3228cbed396a03c#1: HTTP 429; retry 2/5 in 30 s
+52/107 3bd7f3228cbed396a03c#1: ok
+53/107 3bd7f3228cbed396a03c#2: ok
+f588b85ca4aaba71f222#1: HTTP 429; retry 1/5 in 15 s
+54/107 f588b85ca4aaba71f222#1: ok
+55/107 e0569f2bb8f420a1b1f9#1: ok
+7c7f65d2a324c9660ae1#1: HTTP 429; retry 1/5 in 15 s
+56/107 7c7f65d2a324c9660ae1#1: ok
+57/107 7c7f65d2a324c9660ae1#2: ok
+03c32ee27e46927b2fe5#1: HTTP 429; retry 1/5 in 15 s
+58/107 03c32ee27e46927b2fe5#1: ok
+59/107 d1cf5643cca1701c1301#1: ok
+60/107 117fade82a29b53541d5#1: ok
+61/107 416fe4a0347a948273e3#1: ok
+62/107 9016bcb97dead97bcc7e#1: ok
+63/107 348a9130ec494b43fe18#1: ok
+64/107 44b4eda6afafb4984c70#1: ok
+65/107 89e57f1fadba8c0829ee#1: ok
+66/107 fe0d4cade5764c40a26c#1: ok
+67/107 a5a4355a5e5406768d6e#1: ok
+68/107 1e7e9faff4c5cdbdf4cc#1: ok
+69/107 c5686d495d4f18a68216#1: ok
+70/107 90a1a961b18e5a2eee98#1: ok
+71/107 1219ddd8c2424aaf80e7#3: ok
+72/107 3af7f749b6927196ecac#1: ok
+73/107 364b7077c0c045e10034#1: ok
+74/107 21bb3643017a2e2211fe#1: ok
+75/107 2b2458d9c30bc26203f7#1: ok
+76/107 2b2458d9c30bc26203f7#2: ok
+77/107 2e10e8d31bda7833388e#1: ok
+78/107 2e10e8d31bda7833388e#2: ok
+79/107 4fcbc37f6b06e9fcebde#1: ok
+80/107 a3016416f8f6f130dfb0#1: ok
+81/107 00090694c51551025cf6#1: ok
+82/107 358e67c491e6101757d9#1: ok
+83/107 f890fcc04e624abc7122#6: ok
+84/107 7b84d27bd34144f820c4#1: ok
+85/107 7d783b951abf8a5450c5#1: ok
+86/107 4ad864e7b83b4a3c69ec#1: ok
+87/107 23d170132725769e7133#1: ok
+88/107 9da8fcbe6a412fcf0e08#1: ok
+89/107 b3529932839c615d9799#1: ok
+90/107 15d83422b53fd60261e2#1: ok
+91/107 391ea6a0f2595de89e6a#1: ok
+92/107 0f6911920836d5d9d57d#1: ok
+93/107 836f924132ad25e53031#6: ok
+94/107 208c77c43c2efd46ce15#1: ok
+95/107 1a838df1c34c45f43f2c#1: ok
+96/107 f6767f47bc9ebf8e86bb#1: ok
+97/107 f6767f47bc9ebf8e86bb#2: ok
+98/107 2413b7b9d44f03568f03#1: no JSON object
+99/107 52624b58b1524cb4c0e9#1: ok
+1418c1cb32a7bf3da8cb#1: HTTP 429; retry 1/5 in 15 s
+100/107 1418c1cb32a7bf3da8cb#1: ok
+101/107 2ddad5e57fd714894de0#1: ok
+102/107 2cf93ffd63d29fcf0bc1#1: ok
+103/107 5fc293f103c178e378cf#1: ok
+104/107 7a1539535b158c1f8731#1: ok
+105/107 7a1539535b158c1f8731#2: ok
+106/107 d18745414fadea04532d#1: ok
+107/107 7506ad5e2c2e3241cb76#1: ok
+{
+ "model": "gpt-oss-120b",
+ "backend": "openai",
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "request_model": "openai/gpt-oss-120b-maas",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompts": 174,
+ "to_call": 107,
+ "execute": true,
+ "serving_info": {},
+ "called": 107,
+ "frozen": {
+  "code_commit": "5e8a4f1efbe47c1636bd3b712d85f73c6e57e6cd",
+  "config_sha256": "42538c709694188f9129132ee32a111af7031f48912afb0e6a078294af7ba67a",
+  "prompt_hash": "7b49c881e174ee99",
+  "prompt_version": "llm_v1",
+  "decoding": {
+   "reasoning": "medium",
+   "temperature": 1.0,
+   "top_p": 1.0,
+   "num_ctx": 16384,
+   "max_tokens": 4096
+  },
+  "seed": 20261017
+ },
+ "input": {
+  "resolved": "ingest_outputs/resolve_labels/resolved_v0.parquet",
+  "resolved_sha256": "8a6317e9b3996d000d3529a210d5b46481df8cd11714a05c18b9b7314468ba6e",
+  "processed_dir": "~/claimledger_inputs/proc_20261002_r2",
+  "counts": {
+   "heldout_rows": 6176,
+   "indeterminate_by_reason": {
+    "basis_unclear": 1,
+    "non_gaap_basis": 153,
+    "not_yet_reported": 101,
+    "out_of_scope_metric": 5577,
+    "target_period_ended_before_t0": 14,
+    "tier_below_3": 39,
+    "unscorable_by_extractor": 1
+   },
+   "scored_rows": 290,
+   "ineligible_rows_outcome_before_cutoff": 0,
+   "conflicting_rows": 0,
+   "claims": 174,
+   "claims_by_quantity": {
+    "level": 109,
+    "yoy_pct": 65
+   },
+   "claims_by_verdict": {
+    "fulfilled": 168,
+    "not_fulfilled": 6
+   }
+  },
+  "approval": "ADR-0015"
+ }
+}

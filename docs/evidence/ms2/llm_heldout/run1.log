@@ -1,0 +1,125 @@
+1/174 cec8d62e11c6efaaa5b0#2: ok
+2/174 0431d1e9750a16a50426#1: ok
+3/174 7c3cf31748ff6cbe9a53#1: ok
+4/174 a1cc998d43c6e33148e2#1: ok
+5/174 a24c1ba2ef3f37845b76#1: ok
+6/174 d05c76f17db1fa7da0fc#1: ok
+7/174 0cee4024b2bfd46ef9cf#3: ok
+8/174 0cee4024b2bfd46ef9cf#4: ok
+9/174 0c82a0b466cef8f88713#1: ok
+10/174 925b9cd0b9714706775c#1: ok
+11/174 df256bf8a0b13a3595cc#1: ok
+12/174 3b2191e5368ae07d9d7c#1: ok
+13/174 73aee3b43457961e7867#1: ok
+14/174 8ae3018a95f9aedeb51c#1: ok
+15/174 090b47cbc641b0e2a74a#1: ok
+16/174 1cb02ad322c941384bac#1: ok
+17/174 4ad849d1649a5c79b1db#1: ok
+18/174 c9c2ea3cf379e5b91159#1: ok
+19/174 c0728b5e12345a5ab484#1: ok
+20/174 762338510da11038c3f8#1: ok
+21/174 762338510da11038c3f8#2: ok
+22/174 a3c481cfe3e3cbbd07e6#1: ok
+23/174 a3c481cfe3e3cbbd07e6#2: empty
+24/174 bd8a426f35f46f6926f5#1: ok
+25/174 bd8a426f35f46f6926f5#2: ok
+26/174 57b4bea5d69d89bebc40#1: ok
+27/174 22b5ec88a66a77e1bdfc#1: ok
+28/174 1366062d3ddd9665d3fd#1: ok
+29/174 c2e5c33bf8e5f63a209d#1: ok
+30/174 165ea03c75a60f638e01#1: ok
+31/174 47daf6a466211e3d08af#1: ok
+32/174 517dc5be5bc2d16ae33c#1: ok
+33/174 f575f97b6496577a708a#1: ok
+34/174 0d6f0b4cba15208f073e#1: ok
+35/174 2b290b0665fc58b2abbe#1: ok
+36/174 5dd564130af6b6ca1bf5#1: ok
+37/174 5dd564130af6b6ca1bf5#2: ok
+38/174 9561a03d884865b36807#2: ok
+39/174 76bc33b171ed825367a9#1: ok
+40/174 50cad1a39cae697a0df3#1: ok
+41/174 77de1a248ff3cc79fa51#1: ok
+42/174 1ddd29c1195b4a5b337a#1: ok
+43/174 92c7753ac88a3bcddf70#1: ok
+44/174 9bdf372d4a5aabca8097#1: ok
+45/174 b2c7113decca8d1a11e5#1: ok
+46/174 eb7bed2070885e1948c8#1: ok
+47/174 5ab50e9af8be80180d2f#1: ok
+48/174 e42b518bf43e0154b308#1: ok
+49/174 f23a29e8bf3bac1dfd73#1: ok
+50/174 cad7f737c740febfe07b#1: ok
+51/174 40ad4130782afad2e9e5#1: ok
+52/174 40ad4130782afad2e9e5#2: ok
+53/174 c06f922db3800c9baa0a#1: ok
+54/174 c06f922db3800c9baa0a#2: ok
+55/174 4bc24d656f3d258c36a8#1: ok
+56/174 c4a12e4c9b849f52d032#1: ok
+57/174 241f50c25974a69e2269#1: ok
+58/174 241f50c25974a69e2269#2: ok
+59/174 5b215c7001feb55c181c#1: ok
+60/174 06000f10fdac4a3b689f#1: ok
+61/174 1ade0f918c53d52fd1a1#1: ok
+62/174 5c935012c3ecb30a2a4b#1: ok
+63/174 b7d0612fbb17e17da822#1: ok
+64/174 21368cfe998c2aa5725a#1: ok
+65/174 8d63c4d5df3083ac1a7a#1: ok
+66/174 9905fc15249475eaeb1b#2: ok
+67/174 bca53faadc5622bfdb03#1: ok
+bca53faadc5622bfdb03#2: HTTP 429 {'error': '[{\n  "error": {\n    "code": 429,\n    "message": "The request is throttled due to too many concurrent requests.",\n    "status": "RESOURCE_EXHAUSTED"\n  }\n}\n]'}; stopping (nothing cached for this claim)
+{
+ "model": "gpt-oss-120b",
+ "backend": "openai",
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "request_model": "openai/gpt-oss-120b-maas",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompts": 174,
+ "to_call": 174,
+ "execute": true,
+ "serving_info": {},
+ "called": 67,
+ "frozen": {
+  "code_commit": "b4dac5cb0e63716c2313d343adedb535714c469c",
+  "config_sha256": "42538c709694188f9129132ee32a111af7031f48912afb0e6a078294af7ba67a",
+  "prompt_hash": "7b49c881e174ee99",
+  "prompt_version": "llm_v1",
+  "decoding": {
+   "reasoning": "medium",
+   "temperature": 1.0,
+   "top_p": 1.0,
+   "num_ctx": 16384,
+   "max_tokens": 4096
+  },
+  "seed": 20261017
+ },
+ "input": {
+  "resolved": "ingest_outputs/resolve_labels/resolved_v0.parquet",
+  "resolved_sha256": "8a6317e9b3996d000d3529a210d5b46481df8cd11714a05c18b9b7314468ba6e",
+  "processed_dir": "~/claimledger_inputs/proc_20261002_r2",
+  "counts": {
+   "heldout_rows": 6176,
+   "indeterminate_by_reason": {
+    "basis_unclear": 1,
+    "non_gaap_basis": 153,
+    "not_yet_reported": 101,
+    "out_of_scope_metric": 5577,
+    "target_period_ended_before_t0": 14,
+    "tier_below_3": 39,
+    "unscorable_by_extractor": 1
+   },
+   "scored_rows": 290,
+   "ineligible_rows_outcome_before_cutoff": 0,
+   "conflicting_rows": 0,
+   "claims": 174,
+   "claims_by_quantity": {
+    "level": 109,
+    "yoy_pct": 65
+   },
+   "claims_by_verdict": {
+    "fulfilled": 168,
+    "not_fulfilled": 6
+   }
+  },
+  "approval": "ADR-0015"
+ }
+}

@@ -22,6 +22,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -230,6 +231,13 @@ def parse_answer(text: str | None) -> tuple[dict | None, str | None]:
     return None, "no JSON object"
 
 
+# Transport retries: the same request is sent again after a rate-limit or server error (no response was received, so the
+# experiment is unchanged). Waits double: 15, 30, 60, 120, 240 s.
+RETRY_STATUS = {429, 500, 502, 503, 504}
+RETRY_ATTEMPTS = 6
+RETRY_FIRST_WAIT_S = 15
+
+
 def http_json(url: str, body: dict | None, headers: dict | None = None, timeout: float = 1800.0) -> tuple[int, dict]:
     req = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(),
                                  method="GET" if body is None else "POST",
@@ -292,7 +300,8 @@ def safe_name(claim_id: str) -> str:
 
 
 def run_calls(cfg: dict, prompts: list[dict], model: str, backend: str, base_url: str, request_model: str, serving: str,
-              out_dir: Path, execute: bool, api_key_env: str | None = None, gcloud_token: bool = False, http=http_json) -> dict:
+              out_dir: Path, execute: bool, api_key_env: str | None = None, gcloud_token: bool = False, http=http_json,
+              sleep=time.sleep) -> dict:
     target = out_dir / "responses" / model
     stale = sorted(f.name for f in target.glob("*.json") if json.loads(f.read_text()).get("prompt_hash") != prompt_hash(cfg)) \
         if target.exists() else []
@@ -313,9 +322,19 @@ def run_calls(cfg: dict, prompts: list[dict], model: str, backend: str, base_url
     for p in todo:
         path, body = request_for(cfg, model, backend, request_model, p)
         started = dt.datetime.now(dt.timezone.utc).isoformat()
-        status, resp = http(base_url.rstrip("/") + path, body, auth_header(api_key_env, gcloud_token))
+        attempts = 0
+        while True:
+            attempts += 1
+            status, resp = http(base_url.rstrip("/") + path, body, auth_header(api_key_env, gcloud_token))
+            if status in RETRY_STATUS and attempts < RETRY_ATTEMPTS:
+                wait = RETRY_FIRST_WAIT_S * 2 ** (attempts - 1)
+                print(f"{p['claim_id']}: HTTP {status}; retry {attempts}/{RETRY_ATTEMPTS - 1} in {wait} s", file=sys.stderr)
+                sleep(wait)
+                continue
+            break
         if status != 200:
             print(f"{p['claim_id']}: HTTP {status} {str(resp)[:200]}; stopping (nothing cached for this claim)", file=sys.stderr)
+            plan["stopped_on"] = {"claim_id": p["claim_id"], "http_status": status, "attempts": attempts}
             break
         comp = read_completion(backend, resp)
         answer, err = parse_answer(comp["final"])
@@ -323,7 +342,8 @@ def run_calls(cfg: dict, prompts: list[dict], model: str, backend: str, base_url
                "serving": serving, "serving_info": info, "prompt_hash": prompt_hash(cfg), "prompt_version": cfg["prompt_version"],
                "requested_at": started, "t0": p["t0"], "finish": comp["finish"], "final_marker": comp["final_marker"],
                "tokens_in": comp["tokens_in"], "tokens_out": comp["tokens_out"], "answer": answer, "error": err,
-               "final": comp["final"], "raw": comp["raw"], "reasoning": comp["reasoning"], "request": body}
+               "final": comp["final"], "raw": comp["raw"], "reasoning": comp["reasoning"], "request": body,
+               "http_attempts": attempts}
         (target / safe_name(p["claim_id"])).write_text(json.dumps(rec, indent=1, sort_keys=True))
         done += 1
         print(f"{done}/{len(todo)} {p['claim_id']}: {'ok' if answer else err}", file=sys.stderr)
@@ -384,7 +404,142 @@ def report_md(model: str, rep: dict) -> str:
         "Not investment advice. A guidance miss is not an accusation of bad faith.", ""])
 
 
+# ---------- held-out run and score (ADR-0015: team decision of 2026-10-19) ----------
+
+APPROVAL = "ADR-0015"
+HELDOUT_REQUIRED = ("cik", "proposition_id", "t0_date", "verdict", "realized", "resolved_at")
+
+
+def require_approval(value: str | None) -> None:
+    if value != APPROVAL:
+        raise SystemExit(f"the held-out test is read only for the decision recorded in {APPROVAL} (AGENTS.md section 6.6); "
+                         f"pass --approval {APPROVAL}")
+
+
+def read_all_rows(path: str | Path) -> pd.DataFrame:
+    """All resolver rows (development and held-out). Only for the ADR-0015 run: held-out claims need the history before their t0."""
+    df = pq.read_table(path, columns=READ_COLS).to_pandas()
+    for c in DATE_COLS:
+        df[c] = pd.to_datetime(df[c])
+    return df
+
+
+def cutoff_end(month: str) -> pd.Timestamp:
+    return pd.Timestamp(month + "-01") + pd.offsets.MonthEnd(0)
+
+
+def heldout_claims(rows: pd.DataFrame, documented_cutoff: str) -> tuple[pd.DataFrame, dict]:
+    """One row per scored held-out claim (first issue), eligible only if its outcome became public after the documented cutoff."""
+    h = rows[rows["t0_date"] >= pd.Timestamp(data.DEV_END)]
+    counts: dict = {"heldout_rows": int(len(h))}
+    indet = h[h["verdict"] == "indeterminate"]
+    counts["indeterminate_by_reason"] = {str(k): int(v) for k, v in sorted(indet["reason"].value_counts().items())}
+    scored = h[h["verdict"].isin(data.SCORED)].copy()
+    counts["scored_rows"] = int(len(scored))
+    late = scored["resolved_at"] > cutoff_end(documented_cutoff)
+    counts["ineligible_rows_outcome_before_cutoff"] = int((~late).sum())
+    scored = scored[late]
+    g = scored.groupby(data.CLAIM_KEY, dropna=False)
+    conflict = (g["verdict"].transform("nunique") > 1) | (g["realized"].transform("nunique") > 1) \
+        | (g["resolved_at"].transform("nunique") > 1)
+    counts["conflicting_rows"] = int(conflict.sum())
+    kept = scored[~conflict].copy()
+    kept["n_mentions"] = kept.groupby(data.CLAIM_KEY, dropna=False)["proposition_id"].transform("size")
+    kept = kept.sort_values(["t0_date", "accession", "proposition_id"], kind="mergesort")
+    claims = kept.drop_duplicates(data.CLAIM_KEY, keep="first").copy()
+    claims["fulfilled"] = (claims["verdict"] == "fulfilled").astype(int)
+    claims["midpoint"] = (claims["guided_low"] + claims["guided_high"]) / 2.0
+    claims = claims.sort_values(["t0_date", "cik", "accession", "proposition_id"], kind="mergesort").reset_index(drop=True)
+    counts["claims"] = int(len(claims))
+    counts["claims_by_quantity"] = {str(k): int(v) for k, v in sorted(claims["quantity"].value_counts().items())}
+    counts["claims_by_verdict"] = {str(k): int(v) for k, v in sorted(claims["verdict"].value_counts().items())}
+    return claims, counts
+
+
+def git_commit() -> str | None:
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
+                              cwd=Path(__file__).resolve().parent).stdout.strip()
+    except Exception:
+        return None
+
+
+def frozen_settings(cfg: dict, config_path: Path) -> dict:
+    return {"code_commit": git_commit(), "config_sha256": hashlib.sha256(Path(config_path).read_bytes()).hexdigest(),
+            "prompt_hash": prompt_hash(cfg), "prompt_version": cfg["prompt_version"], "decoding": cfg["decoding"], "seed": cfg["seed"]}
+
+
+def score_heldout(claims: pd.DataFrame, recs: dict[str, dict], n_boot: int = 2000, seed: int = 20261017) -> dict:
+    """LLM scores on the held-out claims, with always-fulfilled and guidance-midpoint references on the same claims.
+
+    An invalid or missing answer counts as a failure: a wrong label for accuracy, p = 0.5 for the Brier score, and it is left out
+    of the numeric error (counted)."""
+    from . import baselines, metrics
+    df = claims.copy().reset_index(drop=True)
+    ans = [recs.get(cid, {}).get("answer") for cid in df["proposition_id"]]
+    df["valid"] = [a is not None for a in ans]
+    df["llm_p"] = [a["p_fulfilled"] if a else 0.5 for a in ans]
+    df["llm_pred"] = [a["predicted_value"] if a else float("nan") for a in ans]
+    y = df["fulfilled"]
+    df["llm_label_p"] = ((df["llm_p"] >= 0.5).astype(int)).where(df["valid"], 1 - y)
+    implied = baselines.implied_label(df, df["llm_pred"].fillna(df["midpoint"]))
+    df["llm_label_value"] = implied.where(df["valid"], 1 - y)
+    df["b3_label"] = baselines.implied_label(df, df["midpoint"])
+    fns = {
+        "llm_p_fulfilled": lambda d: metrics.classification(d["fulfilled"], d["llm_label_p"], d["llm_p"]),
+        "llm_predicted_value": lambda d: metrics.classification(d["fulfilled"], d["llm_label_value"]),
+        "B1_always_fulfilled": lambda d: metrics.classification(d["fulfilled"], [1] * len(d), [1.0] * len(d)),
+        "B3_guidance_midpoint": lambda d: metrics.classification(d["fulfilled"], d["b3_label"]),
+    }
+    out = {"n_claims": int(len(df)), "n_valid": int(df["valid"].sum()), "n_companies": int(df["cik"].nunique()),
+           "classification": {k: {"point": f(df), "ci95": metrics.bootstrap(df, f, n=n_boot, seed=seed)} for k, f in fns.items()},
+           "numeric": {}}
+    for q in data.NUMERIC_QUANTITIES:
+        sub = df[(df["quantity"] == q) & df["valid"]].reset_index(drop=True)
+        if sub.empty:
+            continue
+        for name, col in (("llm", "llm_pred"), ("B3_guidance_midpoint", "midpoint")):
+            f = (lambda c: (lambda d: metrics.numeric(q, d["realized"], d[c])))(col)
+            out["numeric"][f"{q}|{name}"] = {"point": f(sub), "ci95": metrics.bootstrap(sub, f, n=n_boot, seed=seed)}
+    return out
+
+
+DISCLOSURE = ("Eligibility rests on the provider's documented pretraining cutoff (June 2024) only; post-training data dates are not "
+              "published and no knowledge probe was run, so knowledge of later outcomes cannot be ruled out (ADR-0013). Scored on the "
+              "held-out test before the outcome predictor existed (ADR-0015). Not investment advice; a guidance miss is not an "
+              "accusation of bad faith. No person checked the extraction output (ADR-0010 rejected).")
+
+
+def heldout_report_md(model: str, run: dict, sc: dict) -> str:
+    def fmt(v):
+        return "n/a" if v is None else (f"{v:.3f}" if isinstance(v, float) else str(v))
+    lines = [f"# LLM outcome baseline on the held-out test: `{model}`", "", DISCLOSURE, "",
+             f"Run: {json.dumps(run, default=str)}", "",
+             f"Claims {sc['n_claims']} ({sc['n_companies']} companies); valid answers {sc['n_valid']}. 95 % intervals resample companies.", "",
+             "| Predictor | n | accuracy | recall not fulfilled | precision not fulfilled | Brier |", "|---|---|---|---|---|---|"]
+    for k, v in sc["classification"].items():
+        p, ci = v["point"], v["ci95"]
+        cell = lambda m: fmt(p.get(m)) + (f" [{ci[m][0]:.3f}, {ci[m][1]:.3f}]" if m in ci else "")
+        lines.append(f"| {k} | {p['n']} | {cell('accuracy')} | {cell('recall_not_fulfilled')} | {cell('precision_not_fulfilled')} | "
+                     f"{cell('brier') if 'brier' in p else '-'} |")
+    if sc["numeric"]:
+        lines += ["", "| Quantity and predictor | n | mean error | median error |", "|---|---|---|---|"]
+        for k, v in sc["numeric"].items():
+            p = v["point"]
+            mean_k = next(m for m in p if m.startswith("mean_"))
+            med_k = next(m for m in p if m.startswith("median_"))
+            lines.append(f"| {k} | {p['n']} | {fmt(p[mean_k])} ({mean_k[5:]}) | {fmt(p[med_k])} |")
+    return "\n".join(lines) + "\n"
+
+
 # ---------- CLI ----------
+
+def input_record(resolved: str | Path, proc: Path) -> dict:
+    """Input files by name and sha256 only: no local absolute paths in committed evidence."""
+    sha = lambda f: hashlib.sha256(Path(f).read_bytes()).hexdigest()
+    return {"resolved": Path(resolved).name, "resolved_sha256": sha(resolved), "processed_dir": proc.name,
+            "processed_sha256": {f: sha(proc / f) for f in ("fin_periods.parquet", "dim_company.parquet")}}
+
 
 def cmd_smoke(args, cfg) -> None:
     rows = read_dev_rows(args.resolved)
@@ -398,7 +553,7 @@ def cmd_smoke(args, cfg) -> None:
     (out / "prompts.jsonl").write_text("".join(json.dumps(p, sort_keys=True) + "\n" for p in prompts))
     plan = run_calls(cfg, prompts, args.model, args.backend, args.base_url, args.request_model or cfg["models"][args.model]["ollama_tag"],
                      args.serving, out, args.execute, args.api_key_env, args.gcloud_token)
-    plan["input"] = {"resolved": str(args.resolved), "processed_dir": str(proc), "claims_available": int(len(claims)),
+    plan["input"] = {**input_record(args.resolved, proc), "claims_available": int(len(claims)),
                      "selected": [p["claim_id"] for p in prompts]}
     (out / f"plan_{args.model}.json").write_text(json.dumps(plan, indent=1, sort_keys=True, default=str) + "\n")
     print(json.dumps({k: v for k, v in plan.items() if k != "example_request"}, indent=1, default=str))
@@ -415,6 +570,51 @@ def cmd_report(args, cfg) -> None:
     (out / f"smoke_{args.model}.json").write_text(json.dumps(rep, indent=1, sort_keys=True) + "\n")
     (out / f"smoke_{args.model}.md").write_text(report_md(args.model, rep))
     print(report_md(args.model, rep))
+
+
+def cmd_heldout(args, cfg) -> None:
+    require_approval(args.approval)
+    rows = read_all_rows(args.resolved)
+    claims, counts = heldout_claims(rows, cfg["models"][args.model]["documented_cutoff"])
+    if args.limit:
+        claims = claims.head(args.limit)
+    proc = Path(args.processed_dir)
+    fin, dim = pd.read_parquet(proc / "fin_periods.parquet"), pd.read_parquet(proc / "dim_company.parquet")
+    prompts = [build_prompt(cfg, c, rows, fin, dim) for c in claims.itertuples()]
+    out = Path(args.out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "prompts.jsonl").write_text("".join(json.dumps(p, sort_keys=True) + "\n" for p in prompts))
+    plan = run_calls(cfg, prompts, args.model, args.backend, args.base_url, args.request_model, args.serving, out, args.execute,
+                     args.api_key_env, args.gcloud_token)
+    plan["frozen"] = frozen_settings(cfg, Path(args.config))
+    plan["input"] = {**input_record(args.resolved, proc), "counts": counts, "approval": APPROVAL}
+    (out / f"plan_{args.model}.json").write_text(json.dumps(plan, indent=1, sort_keys=True, default=str) + "\n")
+    print(json.dumps({k: v for k, v in plan.items() if k != "example_request"}, indent=1, default=str))
+    if plan.get("stopped_on"):
+        raise SystemExit(f"stopped on an HTTP error: {plan['stopped_on']} (cached answers are kept; rerun to continue)")
+
+
+def cmd_score(args, cfg) -> None:
+    require_approval(args.approval)
+    out = Path(args.out_dir)
+    rows = read_all_rows(args.resolved)
+    claims, counts = heldout_claims(rows, cfg["models"][args.model]["documented_cutoff"])
+    asked = {json.loads(x)["claim_id"] for x in (out / "prompts.jsonl").read_text().splitlines() if x.strip()}
+    claims = claims[claims["proposition_id"].isin(asked)]
+    recs = {}
+    for f in sorted((out / "responses" / args.model).glob("*.json")):
+        r = json.loads(f.read_text())
+        recs[r["claim_id"]] = r
+    sc = score_heldout(claims, recs, n_boot=args.bootstrap, seed=cfg["seed"])
+    plan = json.loads((out / f"plan_{args.model}.json").read_text())
+    run = {"frozen": plan.get("frozen"), "serving": plan.get("serving"), "request_model": plan.get("request_model"),
+           "resolved_sha256": hashlib.sha256(Path(args.resolved).read_bytes()).hexdigest(), "counts": counts,
+           "tokens_in": sum(r.get("tokens_in") or 0 for r in recs.values()),
+           "tokens_out": sum(r.get("tokens_out") or 0 for r in recs.values())}
+    (out / f"scores_{args.model}.json").write_text(json.dumps({"run": run, "scores": sc, "disclosure": DISCLOSURE}, indent=1,
+                                                              sort_keys=True, default=str) + "\n")
+    (out / f"scores_{args.model}.md").write_text(heldout_report_md(args.model, run, sc))
+    print(heldout_report_md(args.model, run, sc))
 
 
 def main(argv=None) -> int:
@@ -437,9 +637,29 @@ def main(argv=None) -> int:
     r = sub.add_parser("report", help="format and unit checks of cached smoke responses")
     r.add_argument("--out-dir", required=True)
     r.add_argument("--model", required=True)
+    h = sub.add_parser("heldout", help="held-out run (ADR-0015 only; dry run unless --execute)")
+    h.add_argument("--approval", required=True, help="must be ADR-0015")
+    h.add_argument("--resolved", required=True)
+    h.add_argument("--processed-dir", required=True)
+    h.add_argument("--model", required=True, choices=["gpt-oss-20b", "gpt-oss-120b"])
+    h.add_argument("--backend", required=True, choices=["ollama", "openai"])
+    h.add_argument("--base-url", required=True)
+    h.add_argument("--request-model", required=True)
+    h.add_argument("--serving", required=True)
+    h.add_argument("--out-dir", required=True)
+    h.add_argument("--limit", type=int)
+    h.add_argument("--execute", action="store_true")
+    h.add_argument("--api-key-env")
+    h.add_argument("--gcloud-token", action="store_true")
+    sc = sub.add_parser("score", help="score cached held-out answers (ADR-0015 only)")
+    sc.add_argument("--approval", required=True)
+    sc.add_argument("--resolved", required=True)
+    sc.add_argument("--out-dir", required=True)
+    sc.add_argument("--model", required=True)
+    sc.add_argument("--bootstrap", type=int, default=2000)
     args = ap.parse_args(argv)
     cfg = load_config(Path(args.config))
-    cmd_smoke(args, cfg) if args.cmd == "smoke" else cmd_report(args, cfg)
+    {"smoke": cmd_smoke, "report": cmd_report, "heldout": cmd_heldout, "score": cmd_score}[args.cmd](args, cfg)
     return 0
 
 
