@@ -282,6 +282,8 @@ def test_heldout_dry_run_records_frozen_settings(setup, tmp_path, monkeypatch):
     plan = json.loads((out / "plan_gpt-oss-120b.json").read_text())
     assert plan["execute"] is False and plan["to_call"] == 1
     assert plan["frozen"]["prompt_hash"] == llm.prompt_hash(llm.load_config()) and plan["input"]["approval"] == "ADR-0015"
+    assert "/" not in plan["input"]["processed_dir"] and "/" not in plan["input"]["resolved"]   # no local absolute paths
+    assert set(plan["input"]["processed_sha256"]) == {"fin_periods.parquet", "dim_company.parquet"}
     assert plan["example_request"]["reasoning_effort"] == "medium" and "Current date: 2025-02-01" in plan["example_request"]["messages"][0]["content"]
 
 

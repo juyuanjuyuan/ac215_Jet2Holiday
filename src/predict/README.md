@@ -15,7 +15,9 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
   prompt, or an OpenAI-compatible API), validate the JSON answer and cache every call. `smoke` reads development rows only and is a dry run
   unless `--execute`; `report` checks format and units only.
 - **Smoke test** (2026-10-19): gpt-oss-20b on a local Ollama, 20/20 valid answers on development claims (`docs/evidence/ms2/llm_smoke/`).
-- **Not yet:** LLM scores ( gpt-oss-120b and gpt-oss-20b predeclared under ADR-0013 (no knowledge probe), scored once in M4-02 on the held-out test)
+- **Held-out run** (ADR-0015, 2026-10-19): gpt-oss-120b on Vertex AI, 174 held-out claims, accuracy 0.839 vs 0.966 always fulfilled
+  (`docs/evidence/ms2/llm_heldout/scores_gpt-oss-120b.md`). `heldout` reads held-out rows only with `--approval ADR-0015`; `score` adds the references.
+- **Not yet:** gpt-oss-20b held-out run; LLM scores in M4-02 on the final claim set ( gpt-oss-120b and gpt-oss-20b predeclared under ADR-0013 (no knowledge probe), scored once in M4-02 on the held-out test)
   and the trained predictor (M3-04).
 
 ## Inputs and outputs (contract)

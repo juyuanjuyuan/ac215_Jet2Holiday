@@ -534,6 +534,13 @@ def heldout_report_md(model: str, run: dict, sc: dict) -> str:
 
 # ---------- CLI ----------
 
+def input_record(resolved: str | Path, proc: Path) -> dict:
+    """Input files by name and sha256 only: no local absolute paths in committed evidence."""
+    sha = lambda f: hashlib.sha256(Path(f).read_bytes()).hexdigest()
+    return {"resolved": Path(resolved).name, "resolved_sha256": sha(resolved), "processed_dir": proc.name,
+            "processed_sha256": {f: sha(proc / f) for f in ("fin_periods.parquet", "dim_company.parquet")}}
+
+
 def cmd_smoke(args, cfg) -> None:
     rows = read_dev_rows(args.resolved)
     claims = dev_claims(rows)
@@ -546,7 +553,7 @@ def cmd_smoke(args, cfg) -> None:
     (out / "prompts.jsonl").write_text("".join(json.dumps(p, sort_keys=True) + "\n" for p in prompts))
     plan = run_calls(cfg, prompts, args.model, args.backend, args.base_url, args.request_model or cfg["models"][args.model]["ollama_tag"],
                      args.serving, out, args.execute, args.api_key_env, args.gcloud_token)
-    plan["input"] = {"resolved": str(args.resolved), "processed_dir": str(proc), "claims_available": int(len(claims)),
+    plan["input"] = {**input_record(args.resolved, proc), "claims_available": int(len(claims)),
                      "selected": [p["claim_id"] for p in prompts]}
     (out / f"plan_{args.model}.json").write_text(json.dumps(plan, indent=1, sort_keys=True, default=str) + "\n")
     print(json.dumps({k: v for k, v in plan.items() if k != "example_request"}, indent=1, default=str))
@@ -580,8 +587,7 @@ def cmd_heldout(args, cfg) -> None:
     plan = run_calls(cfg, prompts, args.model, args.backend, args.base_url, args.request_model, args.serving, out, args.execute,
                      args.api_key_env, args.gcloud_token)
     plan["frozen"] = frozen_settings(cfg, Path(args.config))
-    plan["input"] = {"resolved": str(args.resolved), "resolved_sha256": hashlib.sha256(Path(args.resolved).read_bytes()).hexdigest(),
-                     "processed_dir": str(proc), "counts": counts, "approval": APPROVAL}
+    plan["input"] = {**input_record(args.resolved, proc), "counts": counts, "approval": APPROVAL}
     (out / f"plan_{args.model}.json").write_text(json.dumps(plan, indent=1, sort_keys=True, default=str) + "\n")
     print(json.dumps({k: v for k, v in plan.items() if k != "example_request"}, indent=1, default=str))
     if plan.get("stopped_on"):
