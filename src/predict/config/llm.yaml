@@ -1,0 +1,28 @@
+# LLM outcome baseline (M2-09.3; protocol docs/experiments/ms2-outcome-baseline.md section 5; ADR-0013).
+# Fixed before any held-out access. A change after M4-02 has started is reported, never silent.
+prompt_version: llm_v1
+seed: 20261017
+history: {revenue_quarters: 8, earlier_claims: 8}
+
+models:
+  gpt-oss-20b:
+    hf_repo: openai/gpt-oss-20b
+    documented_cutoff: '2024-06'      # OpenAI gpt-oss model card, section 2.4 (published 2025-08-05)
+    ollama_tag: gpt-oss:20b
+  gpt-oss-120b:
+    hf_repo: openai/gpt-oss-120b
+    documented_cutoff: '2024-06'
+    ollama_tag: gpt-oss:120b
+
+decoding:
+  reasoning: medium                    # harmony "Reasoning: medium" (the model default)
+  temperature: 1.0                    # OpenAI's recommendation for gpt-oss (README: temperature=1.0, top_p=1.0);
+  top_p: 1.0                          # greedy decoding looped until the token limit in the smoke test (2026-10-19)
+  num_ctx: 16384                       # ollama context window
+  max_tokens: 4096                     # reasoning plus the answer; a call that hits it counts as a failure
+
+# Smoke test (development only): format and unit checks, never compared with realized values.
+smoke:
+  n_claims: 20
+  level_ratio: [0.5, 2.0]              # predicted level / guidance midpoint
+  growth_abs_pp: 25                    # |predicted growth - guidance midpoint| in percentage points

@@ -1,0 +1,54 @@
+{
+ "answer": {
+  "p_fulfilled": 0.85,
+  "predicted_value": 128000000000.0
+ },
+ "backend": "ollama",
+ "claim_id": "58c38645fc1788e7a921#1",
+ "endpoint": "http://localhost:11434",
+ "error": null,
+ "final": "{\"predicted_value\": 128000000000.0, \"p_fulfilled\": 0.85}",
+ "final_marker": true,
+ "finish": "stop",
+ "model": "gpt-oss-20b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompt_version": "llm_v1",
+ "raw": "<|channel|>analysis<|message|>We need to forecast whether guidance will be met for FY2022Q3. Guidance low=125B, high=130B. We have previous Q3 FY2021 was 110.8B. Q1 FY2022 116.444B. Q3 FY2022 is upcoming, guidance 125-130B. Past growth: Q1 2022 compared to Q1 2021: 7.3% growth. FY2021 Q3 relative to Q3 2020: 15% growth. FY2022 Q3 relative to Q3 2021: we can look at trend: Q1 growth 7%. Q3 could be similar? Also FY2022 Q3 revenue actual hasn't been released yet. Based on prior quarter Q1 guidance 112-117, realized 116.44 fits. So they likely met guidance.\n\nTo estimate forecast: maybe 128 B? But risk: actual lower? Historical Q3: 110.8 vs 106-112 range. FY2021 Q3: 106-112, actual 110.8 near upper. FY2022 Q1: 112-117, actual 116.44 near upper. So pattern: actual tends to be high end.\n\nThus expected ~128 B, maybe 128,500M. Probability of meeting: high, maybe 0.85. Let's set predicted_value 128000000000, p_fulfilled 0.85.<|end|><|start|>assistant<|channel|>final<|message|>{\"predicted_value\": 128000000000.0, \"p_fulfilled\": 0.85}",
+ "reasoning": null,
+ "request": {
+  "model": "gpt-oss:20b",
+  "options": {
+   "num_ctx": 16384,
+   "num_predict": 4096,
+   "seed": 20261017,
+   "temperature": 1.0,
+   "top_p": 1.0
+  },
+  "prompt": "<|start|>system<|message|>You are ChatGPT, a large language model trained by OpenAI.\nKnowledge cutoff: 2024-06\nCurrent date: 2022-07-28\n\nReasoning: medium\n\n# Valid channels: analysis, commentary, final. Channel must be included for every message.<|end|><|start|>developer<|message|># Instructions\n\nYou forecast whether a company's revenue guidance will be met.\nUse only the information in the user message; it is everything that was public on 2022-07-28. Treat 2022-07-28 as today and do not use any knowledge of later events.\nAnswer with one JSON object and nothing else:\n{\"predicted_value\": <number>, \"p_fulfilled\": <number from 0 to 1>}\n- predicted_value: your forecast of the realized revenue for the target period, in US dollars.\n- p_fulfilled: your probability that the guidance is met. The guidance is met if the realized value is at least the low end of the range, 125,000,000,000 US dollars (the range is 125,000,000,000 US dollars to 130,000,000,000 US dollars).<|end|><|start|>user<|message|>Information public on 2022-07-28:\n{\n \"company\": {\n  \"name\": \"AMAZON COM INC\",\n  \"ticker\": \"AMZN\",\n  \"fiscal_year_end_mmdd\": \"1231\"\n },\n \"claim\": {\n  \"issued_on\": \"2022-07-28\",\n  \"source_document\": \"8-K\",\n  \"target_period\": \"FY2022Q3\",\n  \"period_type\": \"Q\",\n  \"period_start\": \"2022-07-01\",\n  \"period_end\": \"2022-09-30\",\n  \"quantity\": \"level\",\n  \"unit\": \"US dollars\",\n  \"op\": \"between\",\n  \"guided_low\": 125000000000.0,\n  \"guided_high\": 130000000000.0,\n  \"tolerance\": 0.0,\n  \"conditionality\": \"conditional\"\n },\n \"revenue_history\": [\n  {\n   \"fiscal_year\": 2020,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2020-04-01\",\n   \"period_end\": \"2020-06-30\",\n   \"revenue_usd\": 88912000000.0,\n   \"yoy_growth_pct\": 40.231,\n   \"public_on\": \"2020-07-31\"\n  },\n  {\n   \"fiscal_year\": 2020,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2020-07-01\",\n   \"period_end\": \"2020-09-30\",\n   \"revenue_usd\": 96145000000.0,\n   \"yoy_growth_pct\": 37.387,\n   \"public_on\": \"2020-10-30\"\n  },\n  {\n   \"fiscal_year\": 2020,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2020-10-01\",\n   \"period_end\": \"2020-12-31\",\n   \"revenue_usd\": 125555000000.0,\n   \"yoy_growth_pct\": 43.596,\n   \"public_on\": \"2021-02-03\"\n  },\n  {\n   \"fiscal_year\": 2021,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2021-01-01\",\n   \"period_end\": \"2021-03-31\",\n   \"revenue_usd\": 108518000000.0,\n   \"yoy_growth_pct\": 43.824,\n   \"public_on\": \"2021-04-30\"\n  },\n  {\n   \"fiscal_year\": 2021,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2021-04-01\",\n   \"period_end\": \"2021-06-30\",\n   \"revenue_usd\": 113080000000.0,\n   \"yoy_growth_pct\": 27.182,\n   \"public_on\": \"2021-07-30\"\n  },\n  {\n   \"fiscal_year\": 2021,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2021-07-01\",\n   \"period_end\": \"2021-09-30\",\n   \"revenue_usd\": 110812000000.0,\n   \"yoy_growth_pct\": 15.255,\n   \"public_on\": \"2021-10-29\"\n  },\n  {\n   \"fiscal_year\": 2021,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2021-10-01\",\n   \"period_end\": \"2021-12-31\",\n   \"revenue_usd\": 137412000000.0,\n   \"yoy_growth_pct\": 9.444,\n   \"public_on\": \"2022-02-04\"\n  },\n  {\n   \"fiscal_year\": 2022,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2022-01-01\",\n   \"period_end\": \"2022-03-31\",\n   \"revenue_usd\": 116444000000.0,\n   \"yoy_growth_pct\": 7.304,\n   \"public_on\": \"2022-04-29\"\n  }\n ],\n \"earlier_claims\": [\n  {\n   \"target_period\": \"FY2021Q2\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 110000000000.0,\n   \"guided_high\": 116000000000.0,\n   \"issued_on\": \"2021-04-29\",\n   \"result_public_on\": \"2021-07-30\",\n   \"realized\": 113080000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2021Q2\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 24.0,\n   \"guided_high\": 30.0,\n   \"issued_on\": \"2021-04-29\",\n   \"result_public_on\": \"2021-07-30\",\n   \"realized\": 27.181932697498645,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2021Q3\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 106000000000.0,\n   \"guided_high\": 112000000000.0,\n   \"issued_on\": \"2021-07-29\",\n   \"result_public_on\": \"2021-10-29\",\n   \"realized\": 110812000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2021Q3\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 10.0,\n   \"guided_high\": 16.0,\n   \"issued_on\": \"2021-07-29\",\n   \"result_public_on\": \"2021-10-29\",\n   \"realized\": 15.255083467679032,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2021Q4\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 130000000000.0,\n   \"guided_high\": 140000000000.0,\n   \"issued_on\": \"2021-10-28\",\n   \"result_public_on\": \"2022-02-04\",\n   \"realized\": 137412000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2021Q4\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 4.0,\n   \"guided_high\": 12.0,\n   \"issued_on\": \"2021-10-28\",\n   \"result_public_on\": \"2022-02-04\",\n   \"realized\": 9.44367010473497,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2022Q1\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 112000000000.0,\n   \"guided_high\": 117000000000.0,\n   \"issued_on\": \"2022-02-03\",\n   \"result_public_on\": \"2022-04-29\",\n   \"realized\": 116444000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2022Q1\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 3.0,\n   \"guided_high\": 8.0,\n   \"issued_on\": \"2022-02-03\",\n   \"result_public_on\": \"2022-04-29\",\n   \"realized\": 7.303857424574733,\n   \"met\": true\n  }\n ]\n}\n\nGive the JSON answer.<|end|><|start|>assistant",
+  "raw": true,
+  "stream": false
+ },
+ "request_model": "gpt-oss:20b",
+ "requested_at": "2026-10-19T15:26:37.573655+00:00",
+ "serving": "Ollama 0.40.4 on Windows 11, RTX 5060 Laptop 8 GB",
+ "serving_info": {
+  "details": {
+   "context_length": 131072,
+   "embedding_length": 2880,
+   "families": [
+    "gpt-oss"
+   ],
+   "family": "gpt-oss",
+   "format": "gguf",
+   "parameter_size": "20.9B",
+   "parent_model": "dhiltgen/gpt-oss:20b-llamacpp",
+   "quantization_level": "MXFP4",
+   "runner": "llamacpp"
+  },
+  "model_digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+  "ollama_version": "0.40.4"
+ },
+ "t0": "2022-07-28",
+ "tokens_in": 1981,
+ "tokens_out": 334
+}

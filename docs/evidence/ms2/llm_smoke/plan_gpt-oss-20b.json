@@ -1,0 +1,56 @@
+{
+ "backend": "ollama",
+ "called": 20,
+ "endpoint": "http://localhost:11434",
+ "execute": true,
+ "input": {
+  "claims_available": 100,
+  "processed_dir": "data/sample/processed",
+  "resolved": "/tmp/llm_smoke_resolve/resolved_v0.parquet",
+  "selected": [
+   "e244f3a8b932620e26b2#1",
+   "56b2c7eb585785f0e086#2",
+   "18baff9999eafb9e5698#2",
+   "5ad9f76b53478d12b63f#2",
+   "6da5f7e5122fd22a1cba#2",
+   "293395124ec808616eea#1",
+   "394959be8d5b2a9bfc85#2",
+   "c66a850b25ca39da1e43#1",
+   "dc9975ae32040664fc26#1",
+   "58c38645fc1788e7a921#1",
+   "996f52838a1d0cc3be51#1",
+   "7a636e5cf581aa0f46c4#1",
+   "7ba9c4275ba983d8fc03#1",
+   "05ab290b51cf3acb0ca0#2",
+   "61bcf4452e3a79d306e7#1",
+   "682343a7842c0ecfc6d1#1",
+   "9ad4f0c13a21db9385ad#1",
+   "a982267f00138b3137bb#1",
+   "5ffbeabcee26ba466f20#1",
+   "cf2167521fb45bbd49ad#1"
+  ]
+ },
+ "model": "gpt-oss-20b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompts": 20,
+ "request_model": "gpt-oss:20b",
+ "serving": "Ollama 0.40.4 on Windows 11, RTX 5060 Laptop 8 GB",
+ "serving_info": {
+  "details": {
+   "context_length": 131072,
+   "embedding_length": 2880,
+   "families": [
+    "gpt-oss"
+   ],
+   "family": "gpt-oss",
+   "format": "gguf",
+   "parameter_size": "20.9B",
+   "parent_model": "dhiltgen/gpt-oss:20b-llamacpp",
+   "quantization_level": "MXFP4",
+   "runner": "llamacpp"
+  },
+  "model_digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+  "ollama_version": "0.40.4"
+ },
+ "to_call": 20
+}

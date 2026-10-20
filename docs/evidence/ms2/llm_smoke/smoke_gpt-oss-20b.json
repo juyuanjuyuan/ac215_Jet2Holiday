@@ -1,0 +1,254 @@
+{
+ "errors": [],
+ "final_marker_found": 20,
+ "invalid": 0,
+ "missing": 0,
+ "n_prompts": 20,
+ "note": "Format and unit checks only; realized values were not read or compared.",
+ "prompt_hash": "7b49c881e174ee99",
+ "request_model": "gpt-oss:20b",
+ "rows": [
+  {
+   "claim_id": "e244f3a8b932620e26b2#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1981,
+   "tokens_out": 856,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "56b2c7eb585785f0e086#2",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "yoy_pct",
+   "status": "valid",
+   "tokens_in": 1970,
+   "tokens_out": 1146,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "18baff9999eafb9e5698#2",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "yoy_pct",
+   "status": "valid",
+   "tokens_in": 1970,
+   "tokens_out": 652,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "5ad9f76b53478d12b63f#2",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "yoy_pct",
+   "status": "valid",
+   "tokens_in": 1970,
+   "tokens_out": 590,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "6da5f7e5122fd22a1cba#2",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "yoy_pct",
+   "status": "valid",
+   "tokens_in": 1164,
+   "tokens_out": 547,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "293395124ec808616eea#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1787,
+   "tokens_out": 1581,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "394959be8d5b2a9bfc85#2",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "yoy_pct",
+   "status": "valid",
+   "tokens_in": 1970,
+   "tokens_out": 739,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "c66a850b25ca39da1e43#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1174,
+   "tokens_out": 595,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "dc9975ae32040664fc26#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1991,
+   "tokens_out": 1471,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "58c38645fc1788e7a921#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1981,
+   "tokens_out": 334,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "996f52838a1d0cc3be51#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1981,
+   "tokens_out": 1209,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "7a636e5cf581aa0f46c4#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1981,
+   "tokens_out": 332,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "7ba9c4275ba983d8fc03#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1579,
+   "tokens_out": 1254,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "05ab290b51cf3acb0ca0#2",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "yoy_pct",
+   "status": "valid",
+   "tokens_in": 1970,
+   "tokens_out": 663,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "61bcf4452e3a79d306e7#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1991,
+   "tokens_out": 2115,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "682343a7842c0ecfc6d1#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1981,
+   "tokens_out": 550,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "9ad4f0c13a21db9385ad#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1889,
+   "tokens_out": 2072,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "a982267f00138b3137bb#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1988,
+   "tokens_out": 1094,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "5ffbeabcee26ba466f20#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1981,
+   "tokens_out": 1144,
+   "unit_ok": true
+  },
+  {
+   "claim_id": "cf2167521fb45bbd49ad#1",
+   "error": null,
+   "final_marker": true,
+   "finish": "stop",
+   "quantity": "level",
+   "status": "valid",
+   "tokens_in": 1981,
+   "tokens_out": 1840,
+   "unit_ok": true
+  }
+ ],
+ "serving": "Ollama 0.40.4 on Windows 11, RTX 5060 Laptop 8 GB",
+ "serving_info": {
+  "details": {
+   "context_length": 131072,
+   "embedding_length": 2880,
+   "families": [
+    "gpt-oss"
+   ],
+   "family": "gpt-oss",
+   "format": "gguf",
+   "parameter_size": "20.9B",
+   "parent_model": "dhiltgen/gpt-oss:20b-llamacpp",
+   "quantization_level": "MXFP4",
+   "runner": "llamacpp"
+  },
+  "model_digest": "f38aa0c53da5f8c49d08c43a99df24ff53167fe68e24664a7777288e7656fdfe",
+  "ollama_version": "0.40.4"
+ },
+ "tokens_out_median": 1094,
+ "unit_bad": 0,
+ "unit_ok": 20,
+ "valid_json": 20
+}
