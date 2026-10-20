@@ -4,6 +4,7 @@
 - Date: 2026-10-17
 - Raised by: ewu18, in `docs/worklog/ewu18/1017.md` (entry "LLM outcome baseline: eligibility rule and models")
 - Decided by: the team, 2026-10-18
+- Revised: 2026-10-19, [ADR-0015](ADR-0015-llm-baseline-scored-on-heldout-early.md) withdraws gpt-oss-20b before any held-out run; gpt-oss-120b is the only LLM outcome baseline.
 
 ## Context
 

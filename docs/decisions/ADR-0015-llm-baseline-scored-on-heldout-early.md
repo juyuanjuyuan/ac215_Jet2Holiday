@@ -1,6 +1,6 @@
 # ADR-0015: The gpt-oss-120b outcome baseline is scored on the held-out test now, before the predictor exists
 
-- Status: accepted
+- Status: accepted (condition 2 revised 2026-10-19: gpt-oss-20b withdrawn)
 - Date: 2026-10-19
 - Raised by: ewu18, in `docs/worklog/ewu18/1019.md` (entry "LLM outcome baseline on the held-out test now ...")
 - Decided by: the team, 2026-10-19 (group chat); AGENTS.md section 6.6 asks for exactly this team decision. Billing in the team project with a $10 cap: juyuanjuyuan, 2026-10-19
@@ -22,8 +22,10 @@
 Option 3, under these conditions:
 1. **Frozen before any held-out row is read:** code commit, `config/llm.yaml`, the prompt hash and the serving stack (Vertex AI model
    id, region) are recorded in the run's plan file. A change after the run is a new variant: rerun, report both, never replace.
-2. **One model now:** gpt-oss-120b. gpt-oss-20b stays predeclared (ADR-0013: both reported) and is run on the same claims later with
-   the same settings.
+2. **One model:** gpt-oss-120b is the LLM outcome baseline. gpt-oss-20b, predeclared in ADR-0013, is withdrawn and not run on the
+   held-out test (revised 2026-10-19 by ewu18, M2-09 owner, after the gpt-oss-120b held-out scores were known; reason: one LLM
+   reference is enough, and a 20b run on a local GPU takes hours). It was never scored on the held-out test, so no result is left
+   out; its development smoke test stays in `docs/evidence/ms2/llm_smoke/`. Every report that shows the LLM baseline says so.
 3. **Labels only in the scorer:** prompts are built from information public at each claim's t0; realized values and verdicts of the
    asked claims are read only by `score`.
 4. **The predictor may not use it:** held-out claims, their labels and these LLM results are not used for predictor features, model
