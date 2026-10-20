@@ -1,0 +1,43 @@
+{
+ "answer": {
+  "p_fulfilled": 0.8,
+  "predicted_value": 20.0
+ },
+ "backend": "openai",
+ "claim_id": "394959be8d5b2a9bfc85#2",
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "error": null,
+ "final": "{\"predicted_value\": 20.0, \"p_fulfilled\": 0.8}",
+ "final_marker": true,
+ "finish": "stop",
+ "model": "gpt-oss-120b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompt_version": "llm_v1",
+ "raw": "{\"predicted_value\": 20.0, \"p_fulfilled\": 0.8}",
+ "reasoning": "We need to forecast FY2017 Q2 yoy percent growth (Q2 2017 vs Q2 2016). The guidance is between 16% and 24%, conditional. Use info up to 2017-04-27. We have historical yoy growth for Q2 2015 (19.9%), Q2 2016 (31.14%). Q2 2017 is upcoming quarter Apr-Jun 2017; we have Q1 2017? Not provided. Q4 2016 yoy 22.36%. Trend: Q2 yoy went from 19.9% (Q2 2015) to 31.1% (Q2 2016) a big jump. Q3 yoy dropped to 29.0% (Q3 2016), Q4 yoy 22.36% (Q4 2016). So Q2 2017 might be somewhere between Q1 2017 unknown but trend maybe decreasing after Q2 2016 high. Q1 2017 yoy growth likely around maybe 28%? Not given. However Q2 guidance lowered to 16-24%, suggests management expects slowdown.\n\nBased on pattern, after high 31% in Q2 2016, Q3 29, Q4 22, maybe Q1 2017 around 20-25, Q2 2017 maybe 18-22.\n\nThus median forecast maybe 20% yoy.\n\nProbability of meeting guidance (>=16%) is high, maybe 0.8.\n\nNeed predicted_value: forecasted realized yoy %.\n\nSet predicted_value = 20.0.\n\np_fulfilled = 0.8.\n\nReturn JSON.",
+ "request": {
+  "max_tokens": 4096,
+  "messages": [
+   {
+    "content": "Current date: 2017-04-27\n\nYou forecast whether a company's revenue guidance will be met.\nUse only the information in the user message; it is everything that was public on 2017-04-27. Treat 2017-04-27 as today and do not use any knowledge of later events.\nAnswer with one JSON object and nothing else:\n{\"predicted_value\": <number>, \"p_fulfilled\": <number from 0 to 1>}\n- predicted_value: your forecast of the realized year-over-year revenue growth for the target period, in percent (5 means 5%).\n- p_fulfilled: your probability that the guidance is met. The guidance is met if the realized value is at least the low end of the range, 16 percent (the range is 16 percent to 24 percent).",
+    "role": "system"
+   },
+   {
+    "content": "Information public on 2017-04-27:\n{\n \"company\": {\n  \"name\": \"AMAZON COM INC\",\n  \"ticker\": \"AMZN\",\n  \"fiscal_year_end_mmdd\": \"1231\"\n },\n \"claim\": {\n  \"issued_on\": \"2017-04-27\",\n  \"source_document\": \"8-K\",\n  \"target_period\": \"FY2017Q2\",\n  \"period_type\": \"Q\",\n  \"period_start\": \"2017-04-01\",\n  \"period_end\": \"2017-06-30\",\n  \"quantity\": \"yoy_pct\",\n  \"unit\": \"percent (5 means 5%)\",\n  \"op\": \"between\",\n  \"guided_low\": 16.0,\n  \"guided_high\": 24.0,\n  \"tolerance\": 0.0,\n  \"conditionality\": \"conditional\"\n },\n \"revenue_history\": [\n  {\n   \"fiscal_year\": 2015,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2015-01-01\",\n   \"period_end\": \"2015-03-31\",\n   \"revenue_usd\": 22717000000.0,\n   \"yoy_growth_pct\": 15.075,\n   \"public_on\": \"2015-04-24\"\n  },\n  {\n   \"fiscal_year\": 2015,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2015-04-01\",\n   \"period_end\": \"2015-06-30\",\n   \"revenue_usd\": 23185000000.0,\n   \"yoy_growth_pct\": 19.881,\n   \"public_on\": \"2015-07-24\"\n  },\n  {\n   \"fiscal_year\": 2015,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2015-07-01\",\n   \"period_end\": \"2015-09-30\",\n   \"revenue_usd\": 25358000000.0,\n   \"yoy_growth_pct\": 23.223,\n   \"public_on\": \"2015-10-23\"\n  },\n  {\n   \"fiscal_year\": 2015,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2015-10-01\",\n   \"period_end\": \"2015-12-31\",\n   \"revenue_usd\": 35747000000.0,\n   \"yoy_growth_pct\": 21.883,\n   \"public_on\": \"2016-01-29\"\n  },\n  {\n   \"fiscal_year\": 2016,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2016-01-01\",\n   \"period_end\": \"2016-03-31\",\n   \"revenue_usd\": 29128000000.0,\n   \"yoy_growth_pct\": 28.221,\n   \"public_on\": \"2016-04-29\"\n  },\n  {\n   \"fiscal_year\": 2016,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2016-04-01\",\n   \"period_end\": \"2016-06-30\",\n   \"revenue_usd\": 30404000000.0,\n   \"yoy_growth_pct\": 31.137,\n   \"public_on\": \"2016-07-29\"\n  },\n  {\n   \"fiscal_year\": 2016,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2016-07-01\",\n   \"period_end\": \"2016-09-30\",\n   \"revenue_usd\": 32714000000.0,\n   \"yoy_growth_pct\": 29.009,\n   \"public_on\": \"2016-10-28\"\n  },\n  {\n   \"fiscal_year\": 2016,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2016-10-01\",\n   \"period_end\": \"2016-12-31\",\n   \"revenue_usd\": 43741000000.0,\n   \"yoy_growth_pct\": 22.363,\n   \"public_on\": \"2017-02-10\"\n  }\n ],\n \"earlier_claims\": [\n  {\n   \"target_period\": \"FY2016Q1\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 26500000000.0,\n   \"guided_high\": 29000000000.0,\n   \"issued_on\": \"2016-01-28\",\n   \"result_public_on\": \"2016-04-29\",\n   \"realized\": 29128000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2016Q1\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 17.0,\n   \"guided_high\": 28.0,\n   \"issued_on\": \"2016-01-28\",\n   \"result_public_on\": \"2016-04-29\",\n   \"realized\": 28.221155962495036,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2016Q2\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 28000000000.0,\n   \"guided_high\": 30500000000.0,\n   \"issued_on\": \"2016-04-28\",\n   \"result_public_on\": \"2016-07-29\",\n   \"realized\": 30404000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2016Q2\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 21.0,\n   \"guided_high\": 32.0,\n   \"issued_on\": \"2016-04-28\",\n   \"result_public_on\": \"2016-07-29\",\n   \"realized\": 31.136510675005404,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2016Q3\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 31000000000.0,\n   \"guided_high\": 33500000000.0,\n   \"issued_on\": \"2016-07-28\",\n   \"result_public_on\": \"2016-10-28\",\n   \"realized\": 32714000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2016Q3\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 22.0,\n   \"guided_high\": 32.0,\n   \"issued_on\": \"2016-07-28\",\n   \"result_public_on\": \"2016-10-28\",\n   \"realized\": 29.008596892499416,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2016Q4\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 42000000000.0,\n   \"guided_high\": 45500000000.0,\n   \"issued_on\": \"2016-10-27\",\n   \"result_public_on\": \"2017-02-10\",\n   \"realized\": 43741000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2016Q4\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 17.0,\n   \"guided_high\": 27.0,\n   \"issued_on\": \"2016-10-27\",\n   \"result_public_on\": \"2017-02-10\",\n   \"realized\": 22.362715752370832,\n   \"met\": true\n  }\n ]\n}\n\nGive the JSON answer.",
+    "role": "user"
+   }
+  ],
+  "model": "openai/gpt-oss-120b-maas",
+  "reasoning_effort": "medium",
+  "seed": 20261017,
+  "temperature": 1.0,
+  "top_p": 1.0
+ },
+ "request_model": "openai/gpt-oss-120b-maas",
+ "requested_at": "2026-10-19T22:58:44.769755+00:00",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "serving_info": {},
+ "t0": "2017-04-27",
+ "tokens_in": 1981,
+ "tokens_out": 379
+}
