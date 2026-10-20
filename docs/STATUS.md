@@ -113,6 +113,7 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 9. ADR-0011 (proposed 2026-10-15, team decision of 2026-10-15): baselines are required for the outcome predictor only; AGENTS.md section 5 changed in the same PR; needs a reviewer other than the author.
 10. ADR-0013 (accepted 2026-10-18, team decision): pretrained LLMs are evaluated only on claims resolved after the model's documented pretraining cutoff (release date when none is published), with fixed weights and disclosure (knowledge probe rejected 2026-10-18); gpt-oss-120b is the LLM outcome baseline (gpt-oss-20b withdrawn 2026-10-19, ADR-0015). AGENTS.md section 5 and `skills/3` reworded (PR #52, merged 2026-10-18). Still open: serving for the LLM runs (D5).
 11. ADR-0015 (accepted 2026-10-19, team decision): gpt-oss-120b is scored on the held-out test now, before the predictor exists (M2-09.8, Vertex AI in the team project `ac215-508218`, D5 cap $10 agreed by juyuanjuyuan). The predictor work may not use held-out claims or these results (ADR-0015 condition 4).
+12. D25 (open, proposal of 2026-10-19): add companies beyond the 50 largest Nasdaq companies of 2015, because almost all guidance in the current set is met (few misses). Changes an AGENTS.md section 5 invariant (section 6.1): needs a team decision, an ADR and the AGENTS.md edit before any ingest; the MS2 baseline numbers and the held-out set would change. Next LLM baseline variant with macro context: M2-09.9, blocked by D23.
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 
