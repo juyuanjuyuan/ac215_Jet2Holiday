@@ -1,6 +1,7 @@
 # ADR-0010: Humans verify the LLM's extraction output; the independent audit sets are replaced
 
 - Status: rejected 2026-10-17 (team decision, recorded by juyuanjuyuan; see "Rejection" at the end). Proposed 2026-10-15 after the team sync of 2026-10-14
+- 2026-10-22: the statement in "Rejection" that nobody checks the extraction output is superseded by [ADR-0016](ADR-0016-extraction-output-reviewed-by-people.md) (proposed): the `ext_doc_v1` output was reviewed by team members, and the review is to be recorded.
 - Date: 2026-10-15
 - Raised by: ewu18, in `docs/worklog/ewu18/1015.md` (entry "Align the extraction plans, ADRs and READMEs with the team's 2026-10-14 decisions")
 - Decided by: team sync 2026-10-14 (verbal); recorded here; confirmation in the PR that adds this file
