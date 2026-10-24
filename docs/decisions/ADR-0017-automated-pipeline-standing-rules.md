@@ -1,6 +1,6 @@
 # ADR-0017: An automated pipeline from the company list to verdicts, under standing rules
 
-- Status: proposed (needs the team's agreement in the PR that adds this file; it changes AGENTS.md sections 2, 3, 5 and 6)
+- Status: proposed (needs the team's agreement in the PR that adds this file; it changes AGENTS.md sections 2, 5 and 6)
 - Date: 2026-10-24
 - Raised by: juyuanjuyuan, in `docs/worklog/juyuanjuyuan/1024.md`
 - Decided by: _pending_ (the owner's answers of 2026-10-24, below; team agreement in the PR)
@@ -52,7 +52,7 @@ follow the decision form):
 | A2 | Added companies use the frozen `ext_doc_v1` configuration (model `claude-sonnet-5-5`, prompts, `examples_v1`) under a new run id, so every claim stays comparable. Any change of model, prompt, examples or runner, including the switch to Vertex AI, is a new run id and is first compared with the current runner on the same sample of filings. Retiring the model means one re-extraction of every company, approved separately. |
 | A3 | Approving a company approves up to $25 of extraction for it, at list price. A company that would exceed it stops and waits for a person. |
 | A4 | New filings of existing companies: up to $40 per quarter at list price. On the school accounts, A3 and A4 are usage caps measured at list price, not money spent. |
-| B1 | The pipeline has one service account with read and create-only access to `gs://claimledger`: Storage Object Viewer and Storage Object Creator on the bucket, no delete permission, so it cannot overwrite or delete. It is used without a key file in the cloud, and by impersonation from the operator's own login on a local machine (the extraction runner, while it uses the school accounts). No service-account key files. |
+| B1 | The pipeline runs under the operator's own Google account, with the bucket access the bucket owner grants per account (AGENTS.md section 3): no service account, no key files. The create-only rule then rests on the code, not necessarily on the account's roles: every write the pipeline makes uses `if_generation_match=0` or `gcloud storage cp --no-clobber`. Two uploads do not today, the `runs/` reports of `src/ingest/ingest_edgar.py:320` and `src/ingest/ingest_market.py:150` (plain uploads under a random name); the orchestrator PR makes them create-only. On `403` or `Reauthentication failed` the run stops until the operator logs in again (AGENTS.md section 3). |
 | B2 | The SEC User-Agent contact is the owner's email, read from the environment (ADR-0001, D9). |
 | C1 | Create-only writes by the pipeline under `raw/`, `processed/<run_id>/`, `extractions/<run_id>/`, `labels/<version>/` and `runs/` are approved in advance. Deleting or overwriting stays a person's call (AGENTS.md section 5). |
 | C2 | D17: derived layers keep separate top-level prefixes, as used now (`extractions/`, `labels/`; later `models/`, `serving/`). |
@@ -63,16 +63,18 @@ follow the decision form):
 | F1 | People set the selection rule (D25: fixed in advance, keyed by CIK, chosen as of a fixed date, delisted companies kept); code builds the list; merging the PR that adds the list starts the pipeline. |
 | F2 | The pipeline runs when the company list changes; there is no schedule. Each such run also ingests new filings of the companies already in the list (ingest is idempotent), within A4. The two M5-04 windows (2026-11-16 to 2026-11-20, and 2026-12-04) are started by hand. |
 
-Three details come from the review of the answers on 2026-10-24 and are not yet confirmed by the owner: impersonation on a local
-machine (B1), the comparison before any runner switch (A2), and the refresh of existing companies plus the manual M5-04 starts (F2).
-Confirm or change them in the PR.
+The owner changed B1 the same day: the form's answer was a dedicated read and create-only service account, dropped as one more account
+to create and manage. Two details come from the review of the answers and are not yet confirmed by the owner: the comparison before any
+runner switch (A2), and the refresh of existing companies plus the manual M5-04 starts (F2). Confirm or change them in the PR.
 
-Not covered: the D25 selection rule itself, and how the held-out set (M4-02) and the ADR-0015 run treat added companies.
+Not covered: the D25 selection rule itself; how the held-out set (M4-02) and the ADR-0015 run treat added companies; the identity of a run
+that leaves a person's machine (personal logins stay on their owner's machine, AGENTS.md section 3; M3-03.3 plans a least-privilege
+identity for Vertex AI jobs).
 
 ## Consequences
 
-- **AGENTS.md (this PR):** section 2 (`pipeline-bot` entries), section 3 (the service account), section 5 (the universe changes only
-  through an accepted selection-rule ADR; the pipeline's create-only writes), section 6 items 1, 3 and 5 (the standing exceptions).
+- **AGENTS.md (this PR):** section 2 (`pipeline-bot` entries), section 5 (the universe changes only through an accepted selection-rule
+  ADR; the pipeline's create-only writes), section 6 items 1, 3 and 5 (the standing exceptions). Section 3 stays as it is (B1).
 - **Building it** (separate PRs, each with its own work log entry; stage owners tagged):
   1. Extraction (`src/extract`, owner longtimenos): a single-runner mode without shards; only accessions no earlier run extracted;
      the A3 and A4 caps checked against the reported cost.
@@ -82,15 +84,15 @@ Not covered: the D25 selection rule itself, and how the held-out set (M4-02) and
      (the SGML header for 8-Ks; the EDGAR index page for 10-K/10-Q, which ingest would store), so `t0_overrides.yaml` is no longer
      written by hand; per-company gate failures (D2).
   4. Universe builder: code that turns the D25 rule into `data/universe/` rows.
-  5. Orchestrator: chains the stages by run id, writes the `pipeline-bot` entry, publishes create-only and opens the version PR.
-  6. GCP: the service account and its bucket roles (the bucket owner).
+  5. Orchestrator: chains the stages by run id, writes the `pipeline-bot` entry, publishes create-only (including the two `runs/`
+     report uploads of ingest, B1) and opens the version PR.
 - **On acceptance, before merge** (AGENTS.md section 9): the roadmap register rows D5 (extraction provider and caps), D17 (decided) and
   D25 (the process part), the plans that list them, `docs/architecture.md` (prefixes) and `docs/STATUS.md`.
 - **Easier:** adding companies and the M5-04 increments without repeating the audit and the extraction by hand.
-  **Harder:** the audit stage is new code to maintain, and while extraction uses the school accounts a person still keeps the runner
-  going (logins, machine awake, restarts) until the switch to Vertex AI.
+  **Harder:** the audit stage is new code to maintain. The pipeline runs on a person's machine under that person's logins, so that person
+  keeps it going (logins, machine awake, restarts), and an overwrite is prevented by the code, not necessarily by the account's roles (B1).
 
 ## Rollback plan
 
-Remove the service account's bucket roles, return AGENTS.md sections 2, 3, 5 and 6 to their previous wording in a reviewed PR, and mark
-this ADR `rejected` or `superseded`. Objects already written stay (create-only), identified by their run ids.
+Stop running the pipeline, return AGENTS.md sections 2, 5 and 6 to their previous wording in a reviewed PR, and mark this ADR `rejected`
+or `superseded`. Objects already written stay (create-only), identified by their run ids.

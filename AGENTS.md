@@ -66,8 +66,7 @@ Work log rules (full text and entry format: `docs/worklog/README.md`):
 - **Write down what is not in the code.** Data caveats, why a number is what it is, what was tried: your entry's Outcome, STATUS, or
   the stage README. Not chat, not agent memory.
 - **Credentials stay on your machine.** Never commit keys, tokens, service-account files, `.env`, or gcloud config.
-  Access to the `claimledger` bucket is granted per Google account by the bucket owner. The automated pipeline uses one service account
-  with read and create-only access (ADR-0017): without a key file in the cloud, by impersonation on a local machine. If you get `403` or
+  Access to the `claimledger` bucket is granted per Google account by the bucket owner. If you get `403` or
   `Reauthentication failed`, stop and ask your human to run `gcloud auth login` / `gcloud auth application-default login`;
   do not work around it.
 
