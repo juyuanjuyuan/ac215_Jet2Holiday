@@ -19,11 +19,10 @@ from multiprocessing import Pool
 from pathlib import Path
 
 from . import sgml
-from .common import CACHE, RunDir, save_blocks, sha256_bytes
+from .common import CACHE, EIGHT_K_TYPES, SOURCE_TYPES, RunDir, form_of, save_blocks, sha256_bytes
 from .htmltext import Block, blocks_to_text, html_to_blocks, looks_like_html, plain_to_blocks
 from .mdna import locate_mdna
 
-SOURCE_TYPES = {"10-K", "10-Q", "8-K-2.02"}
 _SCRIPT_ANY = re.compile(r"<script\b", re.I)
 
 
@@ -46,7 +45,7 @@ def build_tasks(inventory: list[dict]) -> tuple[list[dict], list[dict]]:
         tasks.append({
             "object": r["name"], "size": r["size"], "generation": r["generation"], "sha256": r["sha256"],
             "cik": md["cik"], "accession": md["accession"], "source_type": md["source_type"],
-            "form": md.get("form") or md["source_type"].replace("-2.02", ""),
+            "form": form_of(md),
         })
     return tasks, rejects
 
@@ -127,7 +126,7 @@ def clean_one(task: dict) -> dict:
     """Worker. Returns a result dict with ok=True and the cleaning facts, or ok=False and a reason."""
     try:
         b = (CACHE / task["object"]).read_bytes()
-        if task["source_type"] == "8-K-2.02":
+        if task["source_type"] in EIGHT_K_TYPES:
             info, blocks = _clean_8k(b)
         else:
             info, blocks = _clean_periodic(b, task["form"])

@@ -28,6 +28,8 @@ Expected counts live in `config/expectations.yaml`; if raw/ grows, change that f
   `cleaned_sha256` = SHA-256 of that stripped HTML (so a pilot/ and a raw/ copy of the same filing fetched on different days hash equal);
   `text_sha256` = SHA-256 of the cleaned text file. For an 8-K, `cleaned_sha256` is the SHA-256 of the `|`-joined SHA-256s of the payloads of the documents that were used.
 * 8-K: every `<DOCUMENT>` is parsed; release = all `EX-99*` documents, else `EX-1`, else the 8-K body (`source_used` = ex99 / ex1 / body_only).
+  This holds for all three raw 8-K source types (`8-K-2.02`, and since `edgar-v0.4` `8-K-earnings` / `8-K-guidance`, ADR-0018); they all get
+  `form` = `8-K`, and `filings.parquet` keeps the raw `source_type`. No processed run has read the two new types yet (audit tables first, ADR-0017).
   GRAPHIC / ZIP / XML / EXCEL / JSON / EX-101.* payloads are never decoded. `report_date` of an 8-K is the event date, not a fiscal period end;
   its `period_end` / `fiscal_*` come from the periodic filing that reports that quarter (`period_basis` = periodic_match, else fye_rule).
 * One block per line. `para` = paragraph (block-level tags and `<br>` end it). `table` = one row of a data table, cells joined `a | b | c`,

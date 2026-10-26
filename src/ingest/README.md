@@ -8,7 +8,8 @@ Code only. The company list it reads lives in `data/universe/`.
 ## Scope
 
 **Claim filing source:** SEC EDGAR — 10-K, 10-Q, and 8-K filings with Item 2.02 (earnings
-results). Forward-looking guidance is extracted from the 8-K press release (Exhibit 99.1) and
+results), plus (since `edgar-v0.4`, D14, ADR-0018) 8-Ks without Item 2.02 whose press release is an
+earnings release or a guidance update. Forward-looking guidance is extracted from the 8-K press release (Exhibit 99.1) and
 from MD&A sections in the 10-K/10-Q. Fulfillment is later judged against actual reported
 numbers from the XBRL `companyfacts` API. Earnings calls and podcasts are out of scope for now —
 mainly licensing risk, and free transcript sources don't allow scraping/redistribution.
@@ -50,7 +51,7 @@ public derived dataset (not raw filings, which may carry redistribution restrict
 raw/edgar-index/submissions/{cik10}/{YYYY-MM-DD}/{name}.json   # submissions snapshot (defines what SHOULD exist)
 raw/edgar-xbrl/companyfacts/{cik10}/{YYYY-MM-DD}.json          # XBRL companyfacts snapshot (live view, so dated)
 raw/edgar/{cik10}/{accession}/{primaryDocument}                # 10-K / 10-Q primary doc (contains MD&A)
-raw/edgar/{cik10}/{accession}/{accession}.txt                  # 8-K full submission (contains EX-99.1 guidance)
+raw/edgar/{cik10}/{accession}/{accession}.txt                  # 8-K full submission (contains EX-99.1 guidance); see 8-K source types
 raw/universe/...                                                # sources used to build the company list
 raw/kenfrench/{dataset}/{YYYY-MM-DD}/{file}.zip                 # Ken French Data Library file (ingest_market.py, ADR-0003)
 raw/crsp/{cik10}/{YYYY-MM-DD}/{daily,secinfo,delist}.csv       # CRSP rows for the CIK's PERMNOs (ingest_market.py; licensed, see below)
@@ -63,6 +64,19 @@ Every object carries metadata: `source_type`, `source_url`, `cik`, `ticker`, `ac
 `rebuild_manifest.py` reconstructs a full manifest from object metadata alone, no external
 record needed.
 
+### 8-K source types (contract read by `src/process`)
+
+| `source_type` | Selected by | Extra metadata |
+|---|---|---|
+| `8-K-2.02` | the submissions index: form `8-K` with Item 2.02 (all fetchers) | none |
+| `8-K-earnings` | `edgar-v0.4` release scan: no Item 2.02, Item 7.01, 8.01 or 9.01, and the title of the first press-release exhibit (EX-99*, then EX-1*, else the 8-K body) reports results for a period | `release_rule` (`release-title-v1`), `release_doc` (the document type read), `release_match` (the title words that matched) |
+| `8-K-guidance` | the same scan: the title issues, raises, lowers, reaffirms or updates guidance or an outlook, or is an "Investor (Relations) Update" (AAL) | as above |
+
+The classifier is `releases.py`; its measured behaviour on the audit's hand-read data is in its docstring and in
+`tests/ingest/test_releases.py`. Every candidate the scan read is listed in the run report under `release_scan` (accession, items,
+kept source type or `not_a_release`, outcome), so a reviewer or the audit stage can check the decisions from the stored bytes.
+A stored object keeps the decision and rule it was stored with; a later rule version only adds objects.
+
 ## Scripts
 
 - `ingest_edgar.py` — the fetcher. Takes a company list (`--tickers`, `--tickers-file`, or
@@ -70,7 +84,11 @@ record needed.
   ticker map), pulls submissions + companyfacts + filings, writes to `raw/` under
   create-only semantics. Idempotent — rerunning skips anything already stored, so an
   interrupted run just needs to be restarted. Respects SEC fair-access limits (default 5
-  req/s). `--dry-run` plans without writing.
+  req/s). `--dry-run` plans without writing (it still reads the release-scan candidates from SEC).
+  The SEC contact comes from `--user-agent` or `$SEC_USER_AGENT` (ADR-0017 B2). The release scan reads every candidate on
+  every run (about 3,100 SEC requests for the 50 companies since 2016); `--release-scan-since YYYY-MM-DD` limits it for
+  incremental runs, `--no-release-scan` gives the `edgar-v0.3` selection, and `--release-scan-only` runs the scan alone
+  (no snapshots, no other filings; the D14 backfill, so what `process` reads for existing filings does not change).
 - `ingest_market.py` — market and industry data (ADR-0003); see "Market and industry data" below.
 - `rebuild_manifest.py` — read-only. Walks the bucket, checks every object has required
   metadata, and writes a manifest CSV. Used both to verify the raw layer and as the input to

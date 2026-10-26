@@ -18,6 +18,18 @@ UNIVERSE_CSV = REPO / "data" / "universe" / "universe.csv"
 UNIVERSE_INGEST_CSV = REPO / "data" / "universe" / "universe_ingest.csv"
 INVENTORY = CACHE / "_inventory_raw.jsonl"
 
+# Raw source types (src/ingest/README.md). The 8-K types are all full submissions whose release text is the EX-99* exhibit:
+# Item 2.02, or an earnings release / guidance update filed without Item 2.02 (edgar-v0.4, ADR-0018).
+EIGHT_K_TYPES = frozenset({"8-K-2.02", "8-K-earnings", "8-K-guidance"})
+SOURCE_TYPES = frozenset({"10-K", "10-Q"}) | EIGHT_K_TYPES
+
+
+def form_of(md: dict) -> str:
+    """SEC form of a raw object: its `form` metadata, else derived from the source type."""
+    st = md["source_type"]
+    return md.get("form") or ("8-K" if st in EIGHT_K_TYPES else st)
+
+
 AUDIT_FILES = {
     "classification": AUDIT / "c2_published_at_classification.csv",
     "report": AUDIT / "audit_report.md",

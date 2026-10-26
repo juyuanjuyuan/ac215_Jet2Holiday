@@ -15,7 +15,7 @@ import pandas as pd
 import yaml
 
 from . import fiscal, t0
-from .common import AUDIT_FILES, CACHE, UNIVERSE_CSV
+from .common import AUDIT_FILES, CACHE, EIGHT_K_TYPES, UNIVERSE_CSV, form_of
 from .gates import Gates
 
 CONFIG = Path(__file__).parent / "config"
@@ -88,7 +88,7 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
         r = inv_by_obj[c["object"]]
         md = r["metadata"]
         cik = md["cik"]
-        form = md.get("form") or md["source_type"].replace("-2.02", "")
+        form = form_of(md)
         published_raw = md["published_at"]
         t0_date, rule = t0.compute_t0(published_raw, cik, overrides)
         hdr = c.get("hdr_acceptance_datetime")
@@ -111,7 +111,7 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
     df = pd.DataFrame(rows).sort_values(["cik", "filing_date", "accession"]).reset_index(drop=True)
 
     # ---- A3 assertions ---------------------------------------------------------------------------------
-    k8 = df[df.source_type == "8-K-2.02"]
+    k8 = df[df.source_type.isin(EIGHT_K_TYPES)]
     mism = k8[k8.t0_date != k8.hdr_acceptance_date]
     gates.record("A3.8k_t0_equals_sgml_header_date", len(mism) == 0 and len(k8) > 0, f"{len(k8)} of {len(k8)}", f"{len(k8)-len(mism)} of {len(k8)}",
                  detail=("; ".join(mism.accession.head(10)) if len(mism) else ""))
@@ -123,11 +123,11 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
     # ---- fiscal year / quarter --------------------------------------------------------------------------
     fye_m = {cik: (fiscal.fye_month(m) if m else None) for cik, m in fye.items()}
     fy, fq, fy_end, pend, pbasis = [], [], [], [], []
-    per = df[df.source_type != "8-K-2.02"]
+    per = df[~df.source_type.isin(EIGHT_K_TYPES)]
     per_by_cik = {cik: g.sort_values("filing_date") for cik, g in per.groupby("cik")}
     for r in df.itertuples():
         m = fye_m.get(r.cik)
-        if r.source_type != "8-K-2.02":
+        if r.source_type not in EIGHT_K_TYPES:
             fp = fiscal.fiscal_period(r.report_date, m) if (m and r.report_date) else None
             pe, basis = r.report_date, "report_date"
         else:
