@@ -1,0 +1,103 @@
+# src/audit/: the independent audit of a raw state
+
+Writes, for any raw state and any CIK list, the per-filing tables and the expected counts that `src/process` checks
+(ADR-0017 D1, build PR 2). It is the other side of every `process` gate that compares against "the audit": separate code, no
+import from `src/process`, its own reading of the raw bytes and of SEC's EDGAR index pages. It replaces the one-off scripts of the
+2026-09-29 raw audit (`ingest_outputs/audit/scripts/`), whose rules it ports unchanged (`parse.py` names the script each rule came from).
+It never writes to the bucket.
+
+```
+python -m src.audit.run run --run-id audit_YYYYMMDD_rN (--inventory PATH | --list-bucket) [--ciks all|universe|FILE|CIK,...]
+                            [--cache DIR ...] [--download-to DIR] [--offline] [--compare-with DIR] [--workers 8]
+python -m src.audit.run compare DIR_A DIR_B
+python -m src.audit.run seed-referee --from <the 2026-09-29 audit's c2_referee_results.csv>    # one-time, done 2026-10-27
+```
+Run from the repo root with the stage environment: `uv run --project src/audit python -m src.audit.run ...`.
+Tests: `uv run --project src/audit pytest tests/audit -q` (offline: synthetic objects, fakes for the bucket and SEC, and the
+committed run checked against the committed r2 tables).
+
+## Reads
+
+| Input | Where | Notes |
+|---|---|---|
+| Raw state | `--inventory`: a saved inventory jsonl (`src/process/fetch_raw.py` writes `ingest_outputs/raw_cache/_inventory_raw.jsonl`), or `--list-bucket`: a metadata listing of `gs://claimledger/raw/edgar/`, `raw/edgar-index/`, `raw/edgar-xbrl/` under the operator's ADC (ADR-0017 B1), saved to `<run>/_work/inventory_raw.jsonl` (local) | identified in the manifest by the digest of `scripts/raw_digest.py` (comparable with `data_versions.yaml`) |
+| CIKs | `--ciks`: `all` (default: every CIK under `raw/edgar/`, which is what `process` reads), `universe` (`data/universe/universe.csv` included rows), a file, or a list | |
+| Raw bytes | the `--cache` roots in order (same layout as the `process` cache), else a read-only download pinned to the listed generation into `--download-to` | every object's SHA-256 is checked against its metadata; `--offline` stops on anything missing |
+| SEC acceptance times | `ingest_outputs/audit/sec_cache/edgar_index_accepted.csv` (tracked): "Accepted" (US Eastern) and "Filing Date" of each filing's EDGAR index page; filings not in it are read from SEC | 5 requests/s, User-Agent from `$SEC_USER_AGENT` (ADR-0017 B2); seeded with the 4,059 readings of 2026-09-29/30 (`source` = `raw_audit_2026-09-30`), 64 added on 2026-10-27 (`source` = `audit_20261027_r1`) |
+| Expectations template | `src/process/config/expectations.yaml` (`--expectations-template`) | only the derived keys are replaced (below) |
+| Carried table | `ingest_outputs/audit/f2_sweep_results.csv` (`config/audit.yaml` `carried`) | copied unchanged: the 2026-09-30 SEC sweep of 644 non-2.02 8-Ks of the 50 companies; ingest's release scan now does its job (ADR-0018); `process` reads it only for gate D9 |
+| Rules | `config/audit.yaml` | MD&A naive-span threshold (6,000 characters), carried files, derived keys, SEC rate |
+
+## Writes: `ingest_outputs/audit/runs/<run_id>/`
+
+The first five files carry the names and columns of `AUDIT_FILES` in `src/process/common.py` (with `audit_report.md`, the sixth), so
+a run directory can stand in for `ingest_outputs/audit/`; `expectations.yaml` has every key of `src/process/config/expectations.yaml`.
+**`src/process` does not read run directories yet**: it reads the committed r2 tables in `ingest_outputs/audit/` and its own
+`config/expectations.yaml`. Pointing it at a run is a change to `process` (ADR-0017 build PR 3, ask first).
+
+| File | Rows (one per) | Order | Columns `process` uses |
+|---|---|---|---|
+| `c2_published_at_classification.csv` | filing (10-K, 10-Q, `8-K-2.02`, `8-K-earnings`, `8-K-guidance`) | object name | `accession`, `class` (gate A3) |
+| `8k_exhibits.csv` | 8-K of any of the three types | object name | `accession`, `types` (gate D5) |
+| `d1_outliers_perdoc.csv` | 10-K/10-Q whose naive MD&A span is < 6,000 characters (audit F4) | ticker, filing date | `name` (gate D4) |
+| `companyfacts_per_filing.csv` | 10-K/10-Q, revenue / gross profit / cost concepts tagged with its accession in the latest companyfacts snapshot | ticker, object name | none (must exist) |
+| `f2_sweep_results.csv` | carried, see above | as committed | `ticker`, `accession`, `items`, `filing_date`, `opening_text` (gate D9) |
+| `t0_acceptance.csv` | filing: `acceptance_et` (SGML header for an 8-K, index page otherwise), `t0_date` (its New York day), `class`, `published_minus_acceptance_hours` | object name | **new, not read by `process`**; the per-filing t0 ADR-0017 build item 3 needs |
+| `expectations.yaml` | the template with `filings_total`, `filings_by_form`, `periodic_total`, `n_companies`, `sgml_shell_docs`, `source_used`, `mdna_regression_total`, `mdna_regression_by_ticker` measured on this state (gates D1, D2, D4, D5); every other key copied | template order | all |
+| `audit_report.md` | generated summary: raw state, t0 classes, tables, counts, gates, comparison | | none (must exist) |
+| `gates.json`, `manifest.json`, `comparison.json` | the gates below; inputs (raw digest, CIK hash, template and carried hashes), code hash, git commit, output hashes, counts, acquisition (downloads, SEC requests); `--compare-with` result | | |
+
+`class` in `c2_published_at_classification.csv`: `(a) correct UTC` when `published_at` is the true UTC instant of SEC's Eastern
+acceptance time, `(b) ET wall-clock labelled Z` when it is that Eastern wall clock with a `Z`, `(c) other` otherwise. The acceptance
+time is the 8-K's SGML header (`basis` = `header(ET) vs published_at, all 8-Ks`; the header is checked against the index page) or the
+10-K/10-Q's index page (`basis` = `EDGAR index page (referee)`).
+
+Determinism: rerunning a state gives byte-identical tables and `expectations.yaml` (tested); `manifest.json` also records what the run
+had to fetch, which differs between a first run and a rerun.
+
+## Gates (`gates.json`; any failure makes the run exit 1)
+
+| Gate | Fails when |
+|---|---|
+| `raw_objects_usable` | an object under `raw/edgar/` of an audited CIK has an unsupported source type or lacks `cik`, `accession`, `filing_date`, `published_at` or `sha256` |
+| `sha256_matches_metadata` | an object's bytes do not hash to its metadata (filings and companyfacts) |
+| `no_sec_error_pages` | a stored object is an SEC error page |
+| `8k_sgml_header_parsed` | an 8-K lacks a 14-digit acceptance time, or its header accession / CIK / SGML wrapper differ from the object |
+| `referee_present_every_filing`, `referee_filing_date_equals_stored` | a filing has no index-page reading, or SEC's filing date differs from the stored one |
+| `8k_header_is_eastern_per_referee` | an 8-K's SGML header time differs from its index page "Accepted" time |
+| `every_filing_class_a_or_b` | a filing is class `(c)`. `process` maps every class other than (b) to the UTC rule, so this gate is the only one that stops on it |
+| `no_company_with_mixed_classes` | a CIK has filings of more than one class: `process`'s per-CIK t0 rule (`config/t0_overrides.yaml`) cannot represent it |
+| `accession_unique` | two objects share an accession |
+| evidence only: `companyfacts_snapshot_per_company`, `ciks_without_filings`, `periodic_ends_with_html` | listed, never fail |
+
+## Runs so far (2026-10-27, `docs/worklog/juyuanjuyuan/1027.md`, evidence `docs/evidence/audit/`)
+
+- **r2 state** (the 4,192 objects `proc_20261002_r2` read; local cache, `--offline`, no SEC request): all five tables are
+  **byte-identical** to the committed `ingest_outputs/audit/` files and `expectations.yaml` to `src/process/config/expectations.yaml`;
+  raw digest `bc87d4c2d6a7` = `raw_edgar_r2`; 12 of 12 gates pass. Not committed as a run (it equals the committed tables).
+- **`audit_20261027_r1`**, the current state (4,256 objects, digest `3b83dcba079e` = `raw_edgar`): the 64 filings with no audit rows
+  get rows (`c2` 4,059 -> 4,123, `8k_exhibits` 2,091 -> 2,154, `companyfacts_per_filing` 1,968 -> 1,969; the 97 MD&A outliers
+  unchanged), 0 earlier rows changed, earlier rows in the same order. Expected counts: 4,123 filings (10-K 499, 10-Q 1,470, 8-K 2,154),
+  periodic 1,969, `source_used` ex99 2,126 / ex1 3 / body_only 25. **Two gates fail** (the stage did its job):
+  - `every_filing_class_a_or_b`: the COST 10-K `0000909832-26-000093` and the REGN 8-K `0001104659-26-113895` (both stored 2026-10-10)
+    carry a `published_at` 4 hours after the true UTC instant (class (c)). For COST the `process` rule would give t0 2026-10-07; SEC
+    accepted it on 2026-10-06 at 21:13 ET.
+  - `no_company_with_mixed_classes`: SIRI and CELG (two of the nine override CIKs) have release-scan 8-Ks (stored 2026-10-27) whose
+    `published_at` is true UTC, next to their older Eastern-as-`Z` filings; COST and REGN through the (c) filings.
+  - Cause, checked against SEC's submissions API on 2026-10-27 (4 requests): it now returns true UTC for every SIRI and CELG filing,
+    including the ones stored as Eastern-as-`Z`, and the true value for the COST and REGN filings. SEC has corrected the field since
+    2026-09-29; `raw/` keeps the strings as fetched. So `published_at` is reliable per fetch date, not per CIK.
+
+## Limits
+
+- `f2_sweep_results.csv` is carried, not recomputed, and covers only the 50 companies (see Reads).
+- The MD&A outlier set is the naive splitter's measure plus the per-document metrics of `open_rest.py`; the original audit's reading of
+  each of the 97 documents by an agent is not repeated for new documents (a new outlier is listed with its metrics, not judged).
+- `companyfacts_per_filing.csv` uses the latest companyfacts snapshot in the inventory (2026-09-29 for all 50): a filing accepted later
+  (the COST 10-K) has no concepts until ingest stores a newer snapshot.
+- The 4,059 r2 index-page readings come from the 2026-09-29/30 audit and are not re-read.
+
+## Docker
+
+`Dockerfile` (build from the repo root): the stage's code, `data/universe/`, and `src/process/config/expectations.yaml` as the default
+template; mount `ingest_outputs/` and the raw cache. Build state: see `docs/worklog/juyuanjuyuan/1027.md`.

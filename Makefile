@@ -50,6 +50,7 @@ test:
 	uv run --project src/predict python -m pytest tests/predict -q -rs
 	uv run --project src/api python -m pytest tests/api -q -rs
 	uv run --project src/extract python -m pytest tests/extract -q -rs
+	uv run --project src/audit python -m pytest tests/audit -q -rs
 	uv run --with pytest --with pyyaml python -m pytest tests/scripts -q -rs
 
 clean:
