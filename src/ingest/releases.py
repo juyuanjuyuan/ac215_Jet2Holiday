@@ -14,7 +14,7 @@ press-release exhibits (EX-99*, then EX-1*) or, when there is none, of the 8-K b
 
 Measured on the audit's hand-read data (tests/ingest/test_releases.py): of the 644 non-2.02 8-Ks the audit opened, 30 are
 flagged (all 7 confirmed releases, all 18 AAL updates, 5 other guidance releases) and nothing the audit called a release is
-missed. On the 2,091 8-K-2.02 releases already in raw/ (a recall proxy; some are not releases) 1,922 are flagged.
+missed. On the 2,091 8-K-2.02 releases already in raw/ (a recall proxy; some are not releases) 1,915 are flagged.
 """
 from __future__ import annotations
 

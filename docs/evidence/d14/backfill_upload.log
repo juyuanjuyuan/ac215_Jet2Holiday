@@ -1,0 +1,131 @@
+== AAPL (CIK 0000320193)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 34, 'created': 1}
+== GOOG (CIK 0001652044)
+   expected: {}  running stats: {'release_scan_rejected': 87, 'created': 1}
+== MSFT (CIK 0000789019)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 132, 'created': 2}
+== AMZN (CIK 0001018724)
+   expected: {}  running stats: {'release_scan_rejected': 178, 'created': 2}
+== FB (CIK 0001326801)
+   expected: {}  running stats: {'release_scan_rejected': 213, 'created': 2}
+== INTC (CIK 0000050863)
+   expected: {'8-K-guidance': 3}  running stats: {'release_scan_rejected': 310, 'created': 5}
+== GILD (CIK 0000882095)
+   expected: {}  running stats: {'release_scan_rejected': 362, 'created': 5}
+== CMCSA (CIK 0001166691)
+   expected: {'8-K-earnings': 1}  running stats: {'release_scan_rejected': 461, 'created': 6}
+== CSCO (CIK 0000858877)
+   expected: {}  running stats: {'release_scan_rejected': 525, 'created': 6}
+== AMGN (CIK 0000318154)
+   expected: {}  running stats: {'release_scan_rejected': 587, 'created': 6}
+== SBUX (CIK 0000829224)
+   expected: {}  running stats: {'release_scan_rejected': 655, 'created': 6}
+== WBA (CIK 0001618921)
+   expected: {}  running stats: {'release_scan_rejected': 765, 'created': 6}
+== CELG (CIK 0000816284)
+   expected: {'8-K-guidance': 2}  running stats: {'release_scan_rejected': 824, 'created': 8}
+== KHC (CIK 0001637459)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 898, 'created': 9}
+== QCOM (CIK 0000804328)
+   expected: {'8-K-earnings': 1}  running stats: {'release_scan_rejected': 949, 'created': 10}
+== COST (CIK 0000909832)
+   expected: {}  running stats: {'release_scan_rejected': 1013, 'created': 10}
+== MDLZ (CIK 0001103982)
+   expected: {'8-K-guidance': 5}  running stats: {'release_scan_rejected': 1125, 'created': 15}
+== PCLN (CIK 0001075531)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 1203, 'created': 16}
+== BIIB (CIK 0000875045)
+   expected: {'8-K-earnings': 1}  running stats: {'release_scan_rejected': 1251, 'created': 17}
+== TXN (CIK 0000097476)
+   expected: {}  running stats: {'release_scan_rejected': 1291, 'created': 17}
+== ESRX (CIK 0001532063)
+   expected: {}  running stats: {'release_scan_rejected': 1330, 'created': 17}
+== REGN (CIK 0000872589)
+   expected: {}  running stats: {'release_scan_rejected': 1347, 'created': 17}
+== FOXA (CIK 0001308161)
+   expected: {}  running stats: {'release_scan_rejected': 1395, 'created': 17}
+== NFLX (CIK 0001065280)
+   expected: {}  running stats: {'release_scan_rejected': 1433, 'created': 17}
+== ADBE (CIK 0000796343)
+   expected: {}  running stats: {'release_scan_rejected': 1478, 'created': 17}
+== PYPL (CIK 0001633917)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 1532, 'created': 18}
+== ALXN (CIK 0000899866)
+   expected: {}  running stats: {'release_scan_rejected': 1565, 'created': 18}
+== ADP (CIK 0000008670)
+   expected: {}  running stats: {'release_scan_rejected': 1597, 'created': 18}
+== CTSH (CIK 0001058290)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 1623, 'created': 19}
+== EBAY (CIK 0001065088)
+   expected: {'8-K-guidance': 2}  running stats: {'release_scan_rejected': 1684, 'created': 21}
+== CME (CIK 0001156375)
+   expected: {}  running stats: {'release_scan_rejected': 1742, 'created': 21}
+== YHOO (CIK 0001011006)
+   expected: {}  running stats: {'release_scan_rejected': 1783, 'created': 21}
+== MNST (CIK 0000865752)
+   expected: {}  running stats: {'release_scan_rejected': 1824, 'created': 21}
+== VRTX (CIK 0000875320)
+   expected: {}  running stats: {'release_scan_rejected': 1846, 'created': 21}
+== TMUS (CIK 0001283699)
+   expected: {'8-K-guidance': 2, '8-K-earnings': 1}  running stats: {'release_scan_rejected': 1977, 'created': 24}
+== TSLA (CIK 0001318605)
+   expected: {}  running stats: {'release_scan_rejected': 2039, 'created': 24}
+== ATVI (CIK 0000718877)
+   expected: {}  running stats: {'release_scan_rejected': 2074, 'created': 24}
+== AAL (CIK 0000006201)
+   expected: {'8-K-guidance': 23}  running stats: {'release_scan_rejected': 2225, 'created': 47}
+== DISH (CIK 0001001082)
+   expected: {}  running stats: {'release_scan_rejected': 2298, 'created': 47}
+== ILMN (CIK 0001110803)
+   expected: {'8-K-earnings': 1, '8-K-guidance': 1}  running stats: {'release_scan_rejected': 2356, 'created': 49}
+== INTU (CIK 0000896878)
+   expected: {'8-K-guidance': 2}  running stats: {'release_scan_rejected': 2389, 'created': 51}
+== ORLY (CIK 0000898173)
+   expected: {'8-K-earnings': 1}  running stats: {'release_scan_rejected': 2513, 'created': 52}
+== AMAT (CIK 0000006951)
+   expected: {'8-K-earnings': 1, '8-K-guidance': 1}  running stats: {'release_scan_rejected': 2550, 'created': 54}
+== ROST (CIK 0000745732)
+   expected: {}  running stats: {'release_scan_rejected': 2572, 'created': 54}
+== EA (CIK 0000712515)
+   expected: {}  running stats: {'release_scan_rejected': 2655, 'created': 54}
+== FISV (CIK 0000798354)
+   expected: {}  running stats: {'release_scan_rejected': 2723, 'created': 54}
+== CHTR (CIK 0001091667)
+   expected: {}  running stats: {'release_scan_rejected': 2854, 'created': 54}
+== SIRI (CIK 0000908937)
+   expected: {'8-K-guidance': 4, '8-K-earnings': 3}  running stats: {'release_scan_rejected': 2947, 'created': 61}
+== CERN (CIK 0000804753)
+   expected: {}  running stats: {'release_scan_rejected': 2995, 'created': 61}
+== INCY (CIK 0000879169)
+   expected: {}  running stats: {'release_scan_rejected': 3028, 'created': 61}
+
+release scan: 3089 candidates read, 61 kept
+  AAL    8-K-guidance   23
+  AAPL   8-K-guidance   1
+  AMAT   8-K-earnings   1
+  AMAT   8-K-guidance   1
+  BIIB   8-K-earnings   1
+  CELG   8-K-guidance   2
+  CMCSA  8-K-earnings   1
+  CTSH   8-K-guidance   1
+  EBAY   8-K-guidance   2
+  ILMN   8-K-earnings   1
+  ILMN   8-K-guidance   1
+  INTC   8-K-guidance   3
+  INTU   8-K-guidance   2
+  KHC    8-K-guidance   1
+  MDLZ   8-K-guidance   5
+  MSFT   8-K-guidance   1
+  ORLY   8-K-earnings   1
+  PCLN   8-K-guidance   1
+  PYPL   8-K-guidance   1
+  QCOM   8-K-earnings   1
+  SIRI   8-K-earnings   3
+  SIRI   8-K-guidance   4
+  TMUS   8-K-earnings   1
+  TMUS   8-K-guidance   2
+
+stats: {'release_scan_rejected': 3028, 'created': 61}
+failures: 0
+report: run_report_2026-10-27T015125Z_b2e78b.json (also uploaded to runs/run_report_2026-10-27T015125Z_b2e78b.json)
+exit 0

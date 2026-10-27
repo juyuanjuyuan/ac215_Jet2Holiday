@@ -44,15 +44,18 @@ Option 4, from fetcher `edgar-v0.4` on:
 - **Record:** the run report lists every candidate read under `release_scan`, kept or not, so the decisions can be re-checked
   from the stored bytes (by a person, or by the audit stage of ADR-0017 D1).
 - **Backfill:** one `edgar-v0.4` run over the 50 companies with `--start 2016-01-01`, create-only. Companies added under D25 get
-  the same rule in their first run.
+  the same rule in their first run. Done 2026-10-27 01:51 UTC: 3,089 candidates read (one filed after the dry run, not kept), 61
+  created (exactly the dry-run list), 0 failures, `runs/run_report_2026-10-27T015125Z_b2e78b.json`; `raw/edgar*` is 4,256 objects,
+  digest `3b83dcba...` (`data_versions.yaml`), and the 4,195 earlier objects alone still give `d71655d8...`
+  (`docs/evidence/d14/backfill_upload.log`, `docs/worklog/juyuanjuyuan/1026.md`).
 
 Measured before adoption (`tests/ingest/test_releases.py`, `docs/worklog/juyuanjuyuan/1025.md`):
 
 | Check | Result |
 |---|---|
 | The audit's 644 hand-read non-2.02 8-Ks | 30 flagged: all 7 confirmed releases, all 18 AAL IR updates, 5 other guidance releases (SIRI 2021 guidance, INTC 2016 revenue outlook raise, CTSH and MDLZ reaffirmations, TMUS 2026 multi-year outlook). No release the audit found is missed; no flag is a non-release by its title |
-| The 2,091 stored 8-K-2.02 release exhibits (recall proxy) | 1,922 flagged (91.9 %). Misses are mostly not releases (TSLA delivery reports, Altaba statements, REGN conference decks, ILMN transcripts) or titles without a period or result word (NFLX letters, some TMUS releases) |
-| SEC-only dry run over all non-2.02 candidates of the 50 companies | _filled in from the dry run_ |
+| The 2,091 stored 8-K-2.02 release exhibits (recall proxy) | 1,915 flagged (91.6 %). Misses are mostly not releases (TSLA delivery reports, Altaba statements, REGN conference decks, ILMN transcripts) or titles without a period or result word (NFLX letters, some TMUS releases) |
+| SEC-only dry run over all non-2.02 candidates of the 50 companies (2026-10-25) | 3,088 candidates read (2016-01-01 to 2026-10-25), 3,171 SEC requests, 0 errors. 61 kept: 10 `8-K-earnings`, 51 `8-K-guidance` (AAL 23, SIRI 7, MDLZ 5, INTC 3, TMUS 3; CELG, EBAY, ILMN, INTU, AMAT 2 each; PCLN, AAPL, MSFT, CMCSA, KHC, QCOM, BIIB, PYPL, CTSH, ORLY 1 each); every kept title is listed in `docs/evidence/d14/release_scan_dryrun.md`. A first version of the rule kept 83; the 22 dropped were AAL monthly traffic results, notices of a coming release or call, a divestiture's historical results, a merger's accretion estimate and a "Press Release" heading. Labels known to be imperfect, kept: QCOM 2018 (NXP deal, EPS target) and ILMN 2025 (EPS guidance) are guidance-like but labelled earnings; TMUS 2023-01-04 is a preliminary customer-results release |
 
 ## Consequences
 

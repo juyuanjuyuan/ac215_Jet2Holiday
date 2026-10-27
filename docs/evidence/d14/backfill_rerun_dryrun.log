@@ -1,0 +1,131 @@
+== AAPL (CIK 0000320193)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 34, 'skipped_existing': 1}
+== GOOG (CIK 0001652044)
+   expected: {}  running stats: {'release_scan_rejected': 87, 'skipped_existing': 1}
+== MSFT (CIK 0000789019)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 132, 'skipped_existing': 2}
+== AMZN (CIK 0001018724)
+   expected: {}  running stats: {'release_scan_rejected': 178, 'skipped_existing': 2}
+== FB (CIK 0001326801)
+   expected: {}  running stats: {'release_scan_rejected': 213, 'skipped_existing': 2}
+== INTC (CIK 0000050863)
+   expected: {'8-K-guidance': 3}  running stats: {'release_scan_rejected': 310, 'skipped_existing': 5}
+== GILD (CIK 0000882095)
+   expected: {}  running stats: {'release_scan_rejected': 362, 'skipped_existing': 5}
+== CMCSA (CIK 0001166691)
+   expected: {'8-K-earnings': 1}  running stats: {'release_scan_rejected': 461, 'skipped_existing': 6}
+== CSCO (CIK 0000858877)
+   expected: {}  running stats: {'release_scan_rejected': 525, 'skipped_existing': 6}
+== AMGN (CIK 0000318154)
+   expected: {}  running stats: {'release_scan_rejected': 587, 'skipped_existing': 6}
+== SBUX (CIK 0000829224)
+   expected: {}  running stats: {'release_scan_rejected': 655, 'skipped_existing': 6}
+== WBA (CIK 0001618921)
+   expected: {}  running stats: {'release_scan_rejected': 765, 'skipped_existing': 6}
+== CELG (CIK 0000816284)
+   expected: {'8-K-guidance': 2}  running stats: {'release_scan_rejected': 824, 'skipped_existing': 8}
+== KHC (CIK 0001637459)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 898, 'skipped_existing': 9}
+== QCOM (CIK 0000804328)
+   expected: {'8-K-earnings': 1}  running stats: {'release_scan_rejected': 949, 'skipped_existing': 10}
+== COST (CIK 0000909832)
+   expected: {}  running stats: {'release_scan_rejected': 1013, 'skipped_existing': 10}
+== MDLZ (CIK 0001103982)
+   expected: {'8-K-guidance': 5}  running stats: {'release_scan_rejected': 1125, 'skipped_existing': 15}
+== PCLN (CIK 0001075531)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 1203, 'skipped_existing': 16}
+== BIIB (CIK 0000875045)
+   expected: {'8-K-earnings': 1}  running stats: {'release_scan_rejected': 1251, 'skipped_existing': 17}
+== TXN (CIK 0000097476)
+   expected: {}  running stats: {'release_scan_rejected': 1291, 'skipped_existing': 17}
+== ESRX (CIK 0001532063)
+   expected: {}  running stats: {'release_scan_rejected': 1330, 'skipped_existing': 17}
+== REGN (CIK 0000872589)
+   expected: {}  running stats: {'release_scan_rejected': 1347, 'skipped_existing': 17}
+== FOXA (CIK 0001308161)
+   expected: {}  running stats: {'release_scan_rejected': 1395, 'skipped_existing': 17}
+== NFLX (CIK 0001065280)
+   expected: {}  running stats: {'release_scan_rejected': 1433, 'skipped_existing': 17}
+== ADBE (CIK 0000796343)
+   expected: {}  running stats: {'release_scan_rejected': 1478, 'skipped_existing': 17}
+== PYPL (CIK 0001633917)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 1532, 'skipped_existing': 18}
+== ALXN (CIK 0000899866)
+   expected: {}  running stats: {'release_scan_rejected': 1565, 'skipped_existing': 18}
+== ADP (CIK 0000008670)
+   expected: {}  running stats: {'release_scan_rejected': 1597, 'skipped_existing': 18}
+== CTSH (CIK 0001058290)
+   expected: {'8-K-guidance': 1}  running stats: {'release_scan_rejected': 1623, 'skipped_existing': 19}
+== EBAY (CIK 0001065088)
+   expected: {'8-K-guidance': 2}  running stats: {'release_scan_rejected': 1684, 'skipped_existing': 21}
+== CME (CIK 0001156375)
+   expected: {}  running stats: {'release_scan_rejected': 1742, 'skipped_existing': 21}
+== YHOO (CIK 0001011006)
+   expected: {}  running stats: {'release_scan_rejected': 1783, 'skipped_existing': 21}
+== MNST (CIK 0000865752)
+   expected: {}  running stats: {'release_scan_rejected': 1824, 'skipped_existing': 21}
+== VRTX (CIK 0000875320)
+   expected: {}  running stats: {'release_scan_rejected': 1846, 'skipped_existing': 21}
+== TMUS (CIK 0001283699)
+   expected: {'8-K-guidance': 2, '8-K-earnings': 1}  running stats: {'release_scan_rejected': 1977, 'skipped_existing': 24}
+== TSLA (CIK 0001318605)
+   expected: {}  running stats: {'release_scan_rejected': 2039, 'skipped_existing': 24}
+== ATVI (CIK 0000718877)
+   expected: {}  running stats: {'release_scan_rejected': 2074, 'skipped_existing': 24}
+== AAL (CIK 0000006201)
+   expected: {'8-K-guidance': 23}  running stats: {'release_scan_rejected': 2225, 'skipped_existing': 47}
+== DISH (CIK 0001001082)
+   expected: {}  running stats: {'release_scan_rejected': 2298, 'skipped_existing': 47}
+== ILMN (CIK 0001110803)
+   expected: {'8-K-earnings': 1, '8-K-guidance': 1}  running stats: {'release_scan_rejected': 2356, 'skipped_existing': 49}
+== INTU (CIK 0000896878)
+   expected: {'8-K-guidance': 2}  running stats: {'release_scan_rejected': 2389, 'skipped_existing': 51}
+== ORLY (CIK 0000898173)
+   expected: {'8-K-earnings': 1}  running stats: {'release_scan_rejected': 2513, 'skipped_existing': 52}
+== AMAT (CIK 0000006951)
+   expected: {'8-K-earnings': 1, '8-K-guidance': 1}  running stats: {'release_scan_rejected': 2550, 'skipped_existing': 54}
+== ROST (CIK 0000745732)
+   expected: {}  running stats: {'release_scan_rejected': 2572, 'skipped_existing': 54}
+== EA (CIK 0000712515)
+   expected: {}  running stats: {'release_scan_rejected': 2655, 'skipped_existing': 54}
+== FISV (CIK 0000798354)
+   expected: {}  running stats: {'release_scan_rejected': 2723, 'skipped_existing': 54}
+== CHTR (CIK 0001091667)
+   expected: {}  running stats: {'release_scan_rejected': 2854, 'skipped_existing': 54}
+== SIRI (CIK 0000908937)
+   expected: {'8-K-guidance': 4, '8-K-earnings': 3}  running stats: {'release_scan_rejected': 2947, 'skipped_existing': 61}
+== CERN (CIK 0000804753)
+   expected: {}  running stats: {'release_scan_rejected': 2995, 'skipped_existing': 61}
+== INCY (CIK 0000879169)
+   expected: {}  running stats: {'release_scan_rejected': 3028, 'skipped_existing': 61}
+
+release scan: 3089 candidates read, 61 kept
+  AAL    8-K-guidance   23
+  AAPL   8-K-guidance   1
+  AMAT   8-K-earnings   1
+  AMAT   8-K-guidance   1
+  BIIB   8-K-earnings   1
+  CELG   8-K-guidance   2
+  CMCSA  8-K-earnings   1
+  CTSH   8-K-guidance   1
+  EBAY   8-K-guidance   2
+  ILMN   8-K-earnings   1
+  ILMN   8-K-guidance   1
+  INTC   8-K-guidance   3
+  INTU   8-K-guidance   2
+  KHC    8-K-guidance   1
+  MDLZ   8-K-guidance   5
+  MSFT   8-K-guidance   1
+  ORLY   8-K-earnings   1
+  PCLN   8-K-guidance   1
+  PYPL   8-K-guidance   1
+  QCOM   8-K-earnings   1
+  SIRI   8-K-earnings   3
+  SIRI   8-K-guidance   4
+  TMUS   8-K-earnings   1
+  TMUS   8-K-guidance   2
+
+stats: {'release_scan_rejected': 3028, 'skipped_existing': 61}
+failures: 0
+report: run_report_2026-10-27T020313Z_0b0ba5.json
+exit 0

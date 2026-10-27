@@ -5,7 +5,9 @@ SEC-only, read-only (no bucket access, nothing written): every 8-K filed 2016-01
 3,088 candidates, 0 fetch errors, 3,171 SEC requests at 5/s. The texts were cached locally, so the rule changes after the first pass
 were measured on the same 3,088 documents. **61 would be stored**: 51 guidance, 10 earnings.
 
-Not yet uploaded. The upload is `ingest_edgar.py --release-scan-only --start 2016-01-01` (create-only, no snapshots, no other filings).
+Uploaded 2026-10-27 01:51 UTC with `ingest_edgar.py --release-scan-only --start 2016-01-01` (create-only, no snapshots, no other
+filings): 61 created, exactly this list; log `backfill_upload.log` in this directory, report
+`runs/run_report_2026-10-27T015125Z_b2e78b.json`.
 
 | Ticker | Accession | Filed | Items | Document | Class | Title words matched |
 |---|---|---|---|---|---|---|

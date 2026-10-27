@@ -23,16 +23,16 @@ layers:
     note: 50 included companies of 135 examined (data/universe/README.md); keyed by CIK.
 
   raw_edgar:
-    id: edgar-v0.3
+    id: edgar-v0.4
     status: current
     location: gs://claimledger/raw/edgar/, raw/edgar-index/, raw/edgar-xbrl/
     hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/)
-    hash: d71655d836ba7e7ed7e01e005f0303ad3aedaf134452ad9a1b682f6daf52c97e
-    objects: 4195
-    bytes: 7808105496
-    fetcher: edgar-v0.3
-    generation_range: [1790640101709292, 1791668100154611]
-    note: "Recomputed from the bucket on 2026-10-10 (docs/evidence/ms2/raw_add_3_filings.log). The state of raw_edgar_r2 plus 3 filings added on 2026-10-10, create-only, by docs/evidence/ms2/add_missing_filings.py with the fetcher's own code: COST 10-K 0000909832-26-000093, REGN 8-K 0001104659-26-113895, TSLA 8-K 0001628280-26-064366 (all accepted after the 2026-09-29 raw run). No companyfacts or submissions snapshot was written, so the fetcher id stays edgar-v0.3 and no processed run has read these three yet."
+    hash: 3b83dcba079eeb0ec4022b3658e40a75e0f9e960da9df0a326819c9cf05f3905
+    objects: 4256
+    bytes: 7834565923
+    fetcher: edgar-v0.3 (4,195 objects), edgar-v0.4 (61)
+    generation_range: [1790640101709292, 1793065858662960]
+    note: "Recomputed from the bucket on 2026-10-27 UTC (docs/worklog/juyuanjuyuan/1026.md). The 2026-10-10 state (raw_edgar_r2 plus 3 filings added that day, create-only: COST 10-K 0000909832-26-000093, REGN 8-K 0001104659-26-113895, TSLA 8-K 0001628280-26-064366; 4,195 objects, digest d71655d836ba..., docs/evidence/ms2/raw_add_3_filings.log) plus 61 8-Ks without Item 2.02 stored by the edgar-v0.4 release scan (D14, ADR-0018; 10 8-K-earnings, 51 8-K-guidance; docs/evidence/d14/backfill_upload.log), create-only, filings only (no submissions or companyfacts snapshot). The 4,195 edgar-v0.3 objects alone still give digest d71655d836ba... No processed run has read the 3 + 61 added filings yet."
 
   raw_edgar_r2:
     id: edgar-v0.3
