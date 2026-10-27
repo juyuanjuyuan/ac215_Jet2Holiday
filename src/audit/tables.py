@@ -1,0 +1,217 @@
+"""Rows of the per-filing tables, in the column order and row order of the 2026-09-29 audit (c2_population.py, cd_analyze.py,
+open_rest.py, d3_facts.py). Every function is pure: inputs are the selected filings and what parse.py read from their bytes.
+
+Row order: c2 and 8k_exhibits by raw object name (the order of a bucket listing); d1_outliers by (ticker, filing_date), stable on
+object name; companyfacts_per_filing by ticker, then the company's 10-K/10-Q in object-name order.
+"""
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
+
+from . import parse
+from .common import EIGHT_K_TYPES, PERIODIC_TYPES
+
+ET = ZoneInfo("America/New_York")
+CLASS_A = "(a) correct UTC"
+CLASS_B = "(b) ET wall-clock labelled Z"
+CLASS_C = "(c) other"
+UNCLASSIFIED = "unclassified (no acceptance time)"
+BASIS_8K = "header(ET) vs published_at, all 8-Ks"
+BASIS_INDEX = "EDGAR index page (referee)"
+
+C2_FIELDS = ["ticker", "source_type", "accession", "filing_date", "published_at", "class", "basis", "pub_date_minus_filing_date_days"]
+EXHIBIT_FIELDS = ["accession", "ticker", "filing_date", "types", "class", "ex99_variants", "n_docs", "main_body_len", "main_kw_results",
+                  "main_kw_outlook", "main_kw_guidance", "main_kw_expects", "main_body_has_results_text", "hdr_type", "hdr_accession_ok",
+                  "hdr_cik_ok", "starts_sgml", "ends_sgml", "err_strings", "hdr_items", "size", "name"]
+OUTLIER_FIELDS = ["ticker", "form", "filing_date", "liq_headings", "cmp_near_liq", "reduced_disclosure_cover", "narrative_title", "name"]
+COMPANYFACTS_FIELDS = ["ticker", "accession", "form", "report_date", "filing_date", "rev_now", "rev_prior", "gp_now", "gp_prior",
+                       "cost_now", "cost_prior", "filed_eq_filing_date"]
+
+
+def published(s: str) -> datetime:
+    """`published_at` as written (e.g. 2018-01-25T12:30:24.000Z) as a naive datetime; the `Z` is not trusted (audit F1)."""
+    s = s.strip()
+    return datetime.fromisoformat(s[:-1] if s.endswith("Z") else s).replace(tzinfo=None)
+
+
+def et_to_utc(naive: datetime) -> datetime:
+    return naive.replace(tzinfo=ET).astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def classify(published_at: str, accepted_et: datetime | None) -> str:
+    """(a) published_at is the true UTC instant of an Eastern acceptance time; (b) it is the Eastern wall clock labelled Z."""
+    if accepted_et is None:
+        return UNCLASSIFIED
+    p = published(published_at)
+    if p == et_to_utc(accepted_et):
+        return CLASS_A
+    if p == accepted_et:
+        return CLASS_B
+    return CLASS_C
+
+
+def header_et(hdr_acceptance: str | None) -> datetime | None:
+    """SGML <ACCEPTANCE-DATETIME> (US Eastern wall clock, verified against the index page on all 2,091 r2 8-Ks)."""
+    if not hdr_acceptance or len(hdr_acceptance) != 14:
+        return None
+    return datetime.strptime(hdr_acceptance, "%Y%m%d%H%M%S")
+
+
+def index_et(referee: dict | None) -> datetime | None:
+    return datetime.strptime(referee["index_accepted_et"], "%Y-%m-%d %H:%M:%S") if referee else None
+
+
+def classification_rows(filings: list[dict], results: dict[str, dict], referee: dict[str, dict | None]) -> list[dict]:
+    rows = []
+    for f in filings:
+        if f["source_type"] in EIGHT_K_TYPES:
+            cls, basis = classify(f["published_at"], header_et(results[f["name"]]["hdr_acceptance"])), BASIS_8K
+        else:
+            cls, basis = classify(f["published_at"], index_et(referee.get(f["accession"]))), BASIS_INDEX
+        drift = (published(f["published_at"]).date() - date.fromisoformat(f["filing_date"])).days
+        rows.append({"ticker": f["ticker"], "source_type": f["source_type"], "accession": f["accession"], "filing_date": f["filing_date"],
+                     "published_at": f["published_at"], "class": cls, "basis": basis, "pub_date_minus_filing_date_days": drift})
+    return rows
+
+
+def acceptance_rows(filings: list[dict], results: dict[str, dict], referee: dict[str, dict | None], c2: list[dict]) -> list[dict]:
+    """t0 per filing from SEC's own acceptance time, independent of `published_at` (new in this stage, not read by process yet).
+    `acceptance_et` is the SGML header for an 8-K, else the EDGAR index page; `t0_date` is its New York calendar day; the offset is
+    `published_at` minus the true UTC instant, in hours (0 = class (a), -4/-5 = class (b), anything else = class (c))."""
+    rows = []
+    for f, r in zip(filings, c2):
+        if f["source_type"] in EIGHT_K_TYPES:
+            acc, src = header_et(results[f["name"]]["hdr_acceptance"]), "sgml_header"
+        else:
+            acc, src = index_et(referee.get(f["accession"])), "edgar_index_page"
+        off = "" if acc is None else round((published(f["published_at"]) - et_to_utc(acc)).total_seconds() / 3600, 2)
+        rows.append({"cik": f["cik"], "ticker": f["ticker"], "accession": f["accession"], "source_type": f["source_type"],
+                     "filing_date": f["filing_date"], "published_at": f["published_at"],
+                     "acceptance_et": acc.isoformat(sep=" ") if acc else "", "acceptance_source": src,
+                     "t0_date": acc.date().isoformat() if acc else "", "class": r["class"], "published_minus_acceptance_hours": off})
+    return rows
+
+
+ACCEPTANCE_FIELDS = ["cik", "ticker", "accession", "source_type", "filing_date", "published_at", "acceptance_et", "acceptance_source",
+                     "t0_date", "class", "published_minus_acceptance_hours"]
+
+
+def exhibit_rows(filings: list[dict], results: dict[str, dict]) -> list[dict]:
+    rows = []
+    for f in filings:
+        if f["source_type"] not in EIGHT_K_TYPES:
+            continue
+        x = results[f["name"]]
+        types = x["types"]
+        ex99 = [t for t in types if t.startswith("EX-99")]
+        cls = parse.exhibit_class(types)
+        kw = x["main_kw"] or {}
+        body_results = bool(kw) and any(kw.get(k, 0) > 0 for k in parse.KW)
+        rows.append({"accession": f["accession"], "ticker": f["ticker"], "filing_date": f["filing_date"], "types": "|".join(types), "class": cls,
+                     "ex99_variants": "|".join(ex99), "n_docs": len(types), "main_body_len": kw.get("text_len", ""),
+                     "main_kw_results": kw.get("results", ""), "main_kw_outlook": kw.get("outlook", ""), "main_kw_guidance": kw.get("guidance", ""),
+                     "main_kw_expects": kw.get("expects", ""), "main_body_has_results_text": body_results if cls == "no EX-99" else "",
+                     "hdr_type": x["hdr_type"], "hdr_accession_ok": x["hdr_accession"] == f["accession"], "hdr_cik_ok": f["cik"] in x["hdr_ciks"],
+                     "starts_sgml": x["starts_sgml"], "ends_sgml": x["ends_sgml"], "err_strings": "|".join(x["err_strings"]),
+                     "hdr_items": "|".join(x["hdr_items"]), "size": f["size"], "name": f["name"]})
+    return rows
+
+
+def outlier_rows(filings: list[dict], results: dict[str, dict]) -> list[dict]:
+    sus = [f for f in filings if f["source_type"] in PERIODIC_TYPES and results[f["name"]]["outlier"] is not None]
+    rows = []
+    for f in sorted(sus, key=lambda f: (f["ticker"], f["filing_date"])):
+        o = results[f["name"]]["outlier"]
+        rows.append({"ticker": f["ticker"], "form": f["form"], "filing_date": f["filing_date"], **o, "name": f["name"]})
+    return rows
+
+
+def periodic_by_cik(filings: list[dict]) -> dict[str, list[tuple[str, str, str, str]]]:
+    """cik -> [(accession, form, report_date, filing_date)] of its 10-K/10-Q, in object-name order, one per accession."""
+    out: dict[str, dict] = defaultdict(dict)
+    for f in filings:
+        if f["source_type"] in PERIODIC_TYPES:
+            out[f["cik"]].setdefault(f["accession"], (f["accession"], f["form"], f["report_date"], f["filing_date"]))
+    return {cik: list(d.values()) for cik, d in out.items()}
+
+
+def companyfacts_rows(per_cik: dict[str, list[dict]], tickers: dict[str, str]) -> list[dict]:
+    rows = []
+    for cik in sorted(per_cik, key=lambda c: (tickers[c], c)):
+        for x in per_cik[cik]:
+            rows.append({"ticker": tickers[cik], **{k: (";".join(v) if isinstance(v, list) else v) for k, v in x.items()}})
+    return rows
+
+
+# ---------------------------------------------------------------------------------------------- expected counts
+
+def derived_counts(filings: list[dict], results: dict[str, dict], exhibits: list[dict], outliers: list[dict]) -> dict:
+    """The counts src/process gates D1, D2, D4 and D5 compare against (keys of its config/expectations.yaml)."""
+    per = [f for f in filings if f["source_type"] in PERIODIC_TYPES]
+    by_form = Counter(f["form"] for f in filings)
+    src = Counter(parse.release_source(results[r["name"]]["types"]) for r in exhibits)
+    reg = Counter(r["ticker"] for r in outliers)
+    return {
+        "filings_total": len(filings),
+        "filings_by_form": {k: by_form[k] for k in ("10-K", "10-Q", "8-K") if by_form[k]} | {k: v for k, v in sorted(by_form.items()) if k not in ("10-K", "10-Q", "8-K")},
+        "periodic_total": len(per),
+        "n_companies": len({f["cik"] for f in filings}),
+        "sgml_shell_docs": sum(1 for f in per if results[f["name"]]["starts_document_tag"]),
+        "source_used": {k: src[k] for k in ("ex99", "ex1", "body_only")},
+        "mdna_regression_total": len(outliers),
+        "mdna_regression_by_ticker": dict(sorted(reg.items(), key=lambda kv: (-kv[1], kv[0]))),
+    }
+
+
+# ---------------------------------------------------------------------------------------------- the audit's own gates
+
+def gates(filings: list[dict], results: dict[str, dict], referee: dict[str, dict | None], c2: list[dict], problems: list[dict],
+          ciks: list[str], facts: dict[str, dict]) -> list[dict]:
+    """Checks that must hold for the tables to mean what process assumes. Any failed gate makes the run exit non-zero."""
+    G = []
+
+    def rec(name, ok, expected, actual, detail=""):
+        G.append({"gate": name, "passed": bool(ok), "expected": expected, "actual": actual, "detail": detail})
+
+    rec("raw_objects_usable", not problems, 0, len(problems), "; ".join(f"{p['object']} {p['reason']}" for p in problems[:10]))
+    objs = [f["name"] for f in filings] + [r["name"] for r in facts.values()]
+    bad_sha = [n for n in objs if not results[n]["sha_ok"]]
+    rec("sha256_matches_metadata", not bad_sha, f"{len(objs)} of {len(objs)}", f"{len(objs) - len(bad_sha)} of {len(objs)}", "; ".join(bad_sha[:10]))
+    errs = [f["name"] for f in filings if results[f["name"]]["err_strings"]]
+    rec("no_sec_error_pages", not errs, 0, len(errs), "; ".join(errs[:10]))
+    k8 = [f for f in filings if f["source_type"] in EIGHT_K_TYPES]
+    hdr_bad = [f["accession"] for f in k8 if header_et(results[f["name"]]["hdr_acceptance"]) is None
+               or results[f["name"]]["hdr_accession"] != f["accession"] or f["cik"] not in results[f["name"]]["hdr_ciks"]
+               or not (results[f["name"]]["starts_sgml"] and results[f["name"]]["ends_sgml"])]
+    rec("8k_sgml_header_parsed", not hdr_bad, f"{len(k8)} of {len(k8)}", f"{len(k8) - len(hdr_bad)} of {len(k8)}", "; ".join(hdr_bad[:10]))
+    with_ref = [f for f in filings if referee.get(f["accession"])]
+    rec("referee_present_every_filing", len(with_ref) == len(filings), f"{len(filings)} of {len(filings)}", f"{len(with_ref)} of {len(filings)}",
+        "; ".join(f["accession"] for f in filings if not referee.get(f["accession"]))[:600])
+    fd_bad = [f["accession"] for f in with_ref if referee[f["accession"]]["index_filing_date"] != f["filing_date"]]
+    rec("referee_filing_date_equals_stored", not fd_bad, 0, len(fd_bad), "; ".join(fd_bad[:10]))
+    k8_ref = [f for f in k8 if referee.get(f["accession"]) and header_et(results[f["name"]]["hdr_acceptance"])]
+    hdr_ne = [f["accession"] for f in k8_ref if header_et(results[f["name"]]["hdr_acceptance"]) != index_et(referee[f["accession"]])]
+    rec("8k_header_is_eastern_per_referee", not hdr_ne, f"{len(k8_ref)} of {len(k8_ref)}", f"{len(k8_ref) - len(hdr_ne)} of {len(k8_ref)}", "; ".join(hdr_ne[:10]))
+    unclassified = [f"{r['ticker']} {r['accession']} {r['source_type']} {r['class']}" for r in c2 if r["class"] not in (CLASS_A, CLASS_B)]
+    rec("every_filing_class_a_or_b", not unclassified, 0, len(unclassified), "; ".join(unclassified[:10]))
+    by_cik = defaultdict(set)
+    acc_cik = {f["accession"]: f["cik"] for f in filings}
+    for r in c2:
+        by_cik[acc_cik[r["accession"]]].add(r["class"])
+    tick = {f["cik"]: f["ticker"] for f in filings}
+    mixed = sorted(c for c, s in by_cik.items() if len(s) > 1)
+    rec("no_company_with_mixed_classes", not mixed, 0, len(mixed), "; ".join(f"{tick[c]} {c}" for c in mixed))
+    dup = [a for a, n in Counter(f["accession"] for f in filings).items() if n > 1]
+    rec("accession_unique", not dup, 0, len(dup), "; ".join(dup[:10]))
+    no_facts = sorted({f["cik"] for f in filings} - set(facts))
+    G.append({"gate": "companyfacts_snapshot_per_company", "passed": True, "expected": "listed", "actual": len(no_facts), "detail": " ".join(no_facts),
+              "kind": "evidence"})
+    no_filings = sorted(set(ciks) - {f["cik"] for f in filings})
+    G.append({"gate": "ciks_without_filings", "passed": True, "expected": "listed", "actual": len(no_filings), "detail": " ".join(no_filings),
+              "kind": "evidence"})
+    no_close = [f["name"] for f in filings if f["source_type"] in PERIODIC_TYPES and not results[f["name"]]["tail_has_html_close"]]
+    G.append({"gate": "periodic_ends_with_html", "passed": True, "expected": "listed", "actual": len(no_close), "detail": "; ".join(no_close[:10]),
+              "kind": "evidence"})
+    return G

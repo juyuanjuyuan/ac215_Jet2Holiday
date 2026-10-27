@@ -1,0 +1,22 @@
+# Rules of the audit stage that are decisions, not code. Hashed into every run's manifest (code_sha256).
+version: 1
+
+# Audit F4 (MD&A regression set): a 10-K/10-Q whose naive "Item 7" / "Item 2" heading splitter yields a span shorter than this
+# many characters of text is listed in d1_outliers_perdoc.csv with its per-document check (2026-09-29 audit: 97 documents).
+mdna_naive_span_min_chars: 6000
+
+# Tables the audit carries unchanged into every run instead of recomputing them (path relative to the repo root).
+# f2_sweep_results.csv is the 2026-09-30 SEC sweep of 644 non-2.02 8-Ks of the 50 companies (audit F2). Its purpose, finding
+# earnings releases outside Item 2.02, is now ingest's release scan (edgar-v0.4, ADR-0018); process reads it only for gate D9
+# (AAL "Investor Relations Update" 8-Ks). It covers the 50 companies of data/universe/ and nothing else.
+carried:
+  f2_sweep_results.csv: ingest_outputs/audit/f2_sweep_results.csv
+
+# Keys of src/process/config/expectations.yaml that this stage derives from the raw state. Every other key of that file is a
+# decision or a fixed audit fact and is copied unchanged from the template (ADR-0017 D1).
+derived_expectations: [filings_total, filings_by_form, periodic_total, n_companies, sgml_shell_docs, source_used,
+                       mdna_regression_total, mdna_regression_by_ticker]
+
+# SEC fair access (AGENTS.md section 5): requests per second for the EDGAR index-page referee; the User-Agent comes from
+# $SEC_USER_AGENT (ADR-0017 B2), never from this repo.
+sec_max_rps: 5
