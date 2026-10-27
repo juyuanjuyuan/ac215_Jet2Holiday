@@ -69,7 +69,7 @@ Cut extra variants before data quality, leakage checks, trained-model evidence o
 - [ ] `uv run --project src/<stage> pytest tests/<stage> -q` for each stage: passed / failed / **skipped** quoted; API coverage number quoted.
 - [ ] Leakage tests pass: split boundary, purge, no feature timestamp after `t0`, held-out untouched (assert).
 - [ ] README: reproduce training, deploy, run the pipeline, access the API; "changes since MS2".
-- [ ] ADRs for D4, D5 provider/caps, D11, D17, ADR-0005 and the proposition schema; `docs/STATUS.md` rows current; costs recorded.
+- [ ] ADRs for D4, D5 provider/caps (extraction: ADR-0017), D11, D17 (ADR-0017), ADR-0005 and the proposition schema; `docs/STATUS.md` rows current; costs recorded.
 - [ ] Known gaps written (not built, not run, not verified).
 
 ## Audit status
@@ -77,4 +77,4 @@ Cut extra variants before data quality, leakage checks, trained-model evidence o
 | Item | State |
 |---|---|
 | All six plans | implementation remains `proposed`; scope updated by ADR-0005, no implementation marked done |
-| Decisions needed before building | D4, D5 inference caps, D6, D7, D8 outcome architecture, D10 CPU training, D11, D17 (10-27); C3.3 applicability in M3-03.9 |
+| Decisions needed before building | D4, D6, D7, D8 outcome architecture, D10 CPU training, D11 (10-27); C3.3 applicability in M3-03.9. Decided 2026-10-27 by ADR-0017: D5 for extraction (A1-A4) and D17 (C2) |

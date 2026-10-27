@@ -41,6 +41,24 @@ Resolved claims contain later first-reported XBRL realized values and derived ve
 | 2. Prediction | For an open claim, what is the outcome distribution? | Labels from layer 1 | Out-of-sample calibration and conformal coverage |
 | 3. Track record | How reliable is this company on metric X over horizon h? | Counting over layer 1 | Bookkeeping, always shown with peer base rates |
 
+## GCS layout (`gs://claimledger/`)
+
+Top-level prefixes (D17, decided in [ADR-0017](decisions/ADR-0017-automated-pipeline-standing-rules.md) C2): every derived layer gets its
+own prefix, written by code, create-only. Create-only writes by the pipeline under `raw/`, `processed/`, `extractions/`, `labels/` and
+`runs/` are approved in advance (ADR-0017 C1); deleting or overwriting stays a person's call. Current contents: `docs/STATUS.md`
+"Data layers".
+
+| Prefix | Layer | Producer |
+|---|---|---|
+| `raw/` | source documents and snapshots (`edgar/`, `edgar-index/`, `edgar-xbrl/`, `kenfrench/`, `crsp/`, `macro/`), write-once | `src/ingest` |
+| `processed/<run_id>/` | processed tables and manifest, a new run id every time | `src/process`; the macro snapshot `src/ingest/ingest_macro.py` |
+| `annotations/` | seed candidates and annotation exports, append-only | `src/process` upload (`seed_v0`), annotation tools |
+| `extractions/<run_id>/` | extraction records and manifest | `src/extract` |
+| `labels/<version>/` | verdicts and the label store | `src/resolve` |
+| `runs/` | run reports | `src/ingest` |
+| `models/`, `serving/` | later: predictor artifacts and pointers, serving snapshots | predict, api (not created yet) |
+| `pilot/` | stale pilot of 5 tickers, not read by any stage; deletion pending the owner | - |
+
 ## Contracts (where each interface is documented)
 
 | Interface | Producer | Consumer | Documented in |

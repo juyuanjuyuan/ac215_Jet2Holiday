@@ -11,7 +11,7 @@ depends_on: [M2-01, M2-02, M2-03, M3-01, M3-04]
 course_reqs: [C3.1, C3.2, C3.3, C3.5]
 proposal_refs: ["team proposal MS3: training and an automated pipeline on Vertex AI, tracked in Weights & Biases", "detailed proposal: every run logs config, seed, data version, metrics"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-27
 ---
 
 # M3-03 Outcome training, experiment tracking and Vertex pipeline
@@ -68,7 +68,7 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 |---|---|---|---|
 | D4 tracker | W&B; equivalent | W&B pending ADR | one shared run contract |
 | D10 training budget | CPU machine/time/cap; different compute | CPU predictor first | resource cap follows the selected outcome architecture |
-| D17 artifacts | approved prefix layout | create-only versions and pointers | publication awaits owner decision |
+| D17 artifacts | approved prefix layout | decided 2026-10-27: separate top-level prefixes (`models/` later), create-only versions and pointers (ADR-0017 C2) | layout recorded in `docs/architecture.md` |
 
 ## Risks and fallbacks
 
@@ -80,4 +80,5 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D17 row: decided, separate top-level prefixes (ADR-0017 C2, accepted 2026-10-27). Tasks unchanged. |
 | | | | |

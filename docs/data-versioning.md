@@ -89,7 +89,7 @@ The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw
 2. **The seed object says it came from r1.** `annotations/seed_v0/seed_candidates.jsonl` was created by the r1 upload; its metadata says `run_id: proc_20261002_r1`. The r2 upload produced a byte-identical file and found the object already there (`seed.status = exists_same` in `processed/proc_20261002_r2/qc/upload_report.json`). Same bytes, so the seed belongs to r2 as well.
 3. **`raw/` is not one version any more.** Since 2026-10-09 it also holds `raw/kenfrench/`, which no processed run reads. Versions are therefore per source prefix. The r2 digest covers exactly `raw/edgar/`, `raw/edgar-index/` and `raw/edgar-xbrl/`.
 4. **The audit inputs entered git after r2.** The r2 manifest does not record their hashes, so the tracked files cannot be proven to be the bytes r2 read. Gate D5 (`differences_vs_audit = 0`) shows the outputs agree with them.
-5. **Extraction runs are local.** `ext_*` runs exist only on the machine that ran them, until D17 decides a shared prefix. Their `metrics.json` records the processed run id and the sha256 of every input.
+5. **Extraction runs are published under `extractions/<run_id>/`.** D17 is decided (ADR-0017 C2, 2026-10-27): derived layers keep separate top-level prefixes (`extractions/`, `labels/`). A run's `metrics.json` records the processed run id and the sha256 of every input.
 
 ## 5. Bumping a version
 

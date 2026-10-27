@@ -1,9 +1,10 @@
 # ADR-0017: An automated pipeline from the company list to verdicts, under standing rules
 
-- Status: proposed (needs the team's agreement in the PR that adds this file; it changes AGENTS.md sections 2, 5 and 6)
+- Status: accepted 2026-10-27 (it changes AGENTS.md sections 2, 5 and 6; those edits merged with this file in PR #66)
 - Date: 2026-10-24
 - Raised by: juyuanjuyuan, in `docs/worklog/juyuanjuyuan/1024.md`
-- Decided by: _pending_ (the owner's answers of 2026-10-24, below; team agreement in the PR)
+- Decided by: the team, 2026-10-27, on the owner's answers of 2026-10-24 (below), relayed by juyuanjuyuan in the agent session; the
+  owner confirmed A2 and F2 the same day. The PR that sets this status is the record
 - Related: D25 (company set), D17 (derived-layer prefixes), D5 (LLM provider and caps), M5-04 (incremental update), ADR-0001
 
 ## Context
@@ -64,8 +65,8 @@ follow the decision form):
 | F2 | The pipeline runs when the company list changes; there is no schedule. Each such run also ingests new filings of the companies already in the list (ingest is idempotent), within A4. The two M5-04 windows (2026-11-16 to 2026-11-20, and 2026-12-04) are started by hand. |
 
 The owner changed B1 the same day: the form's answer was a dedicated read and create-only service account, dropped as one more account
-to create and manage. Two details come from the review of the answers and are not yet confirmed by the owner: the comparison before any
-runner switch (A2), and the refresh of existing companies plus the manual M5-04 starts (F2). Confirm or change them in the PR.
+to create and manage. Two details came from the review of the answers, and the owner confirmed both on 2026-10-27: the comparison before
+any runner switch (A2), and the refresh of existing companies plus the manual M5-04 starts (F2).
 
 Not covered: the D25 selection rule itself; how the held-out set (M4-02) and the ADR-0015 run treat added companies; the identity of a run
 that leaves a person's machine (personal logins stay on their owner's machine, AGENTS.md section 3; M3-03.3 plans a least-privilege
