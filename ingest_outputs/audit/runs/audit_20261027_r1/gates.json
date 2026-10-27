@@ -1,0 +1,96 @@
+[
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": 0,
+  "gate": "raw_objects_usable",
+  "passed": true
+ },
+ {
+  "actual": "4173 of 4173",
+  "detail": "",
+  "expected": "4173 of 4173",
+  "gate": "sha256_matches_metadata",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": 0,
+  "gate": "no_sec_error_pages",
+  "passed": true
+ },
+ {
+  "actual": "2154 of 2154",
+  "detail": "",
+  "expected": "2154 of 2154",
+  "gate": "8k_sgml_header_parsed",
+  "passed": true
+ },
+ {
+  "actual": "4123 of 4123",
+  "detail": "",
+  "expected": "4123 of 4123",
+  "gate": "referee_present_every_filing",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": 0,
+  "gate": "referee_filing_date_equals_stored",
+  "passed": true
+ },
+ {
+  "actual": "2154 of 2154",
+  "detail": "",
+  "expected": "2154 of 2154",
+  "gate": "8k_header_is_eastern_per_referee",
+  "passed": true
+ },
+ {
+  "actual": 2,
+  "detail": "REGN 0001104659-26-113895 8-K-2.02 (c) other; COST 0000909832-26-000093 10-K (c) other",
+  "expected": 0,
+  "gate": "every_filing_class_a_or_b",
+  "passed": false
+ },
+ {
+  "actual": 4,
+  "detail": "CELG 0000816284; REGN 0000872589; SIRI 0000908937; COST 0000909832",
+  "expected": 0,
+  "gate": "no_company_with_mixed_classes",
+  "passed": false
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": 0,
+  "gate": "accession_unique",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": "listed",
+  "gate": "companyfacts_snapshot_per_company",
+  "kind": "evidence",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": "listed",
+  "gate": "ciks_without_filings",
+  "kind": "evidence",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": "listed",
+  "gate": "periodic_ends_with_html",
+  "kind": "evidence",
+  "passed": true
+ }
+]

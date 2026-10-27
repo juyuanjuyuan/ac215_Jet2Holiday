@@ -74,7 +74,8 @@ had to fetch, which differs between a first run and a rerun.
 
 - **r2 state** (the 4,192 objects `proc_20261002_r2` read; local cache, `--offline`, no SEC request): all five tables are
   **byte-identical** to the committed `ingest_outputs/audit/` files and `expectations.yaml` to `src/process/config/expectations.yaml`;
-  raw digest `bc87d4c2d6a7` = `raw_edgar_r2`; 12 of 12 gates pass. Not committed as a run (it equals the committed tables).
+  raw digest `bc87d4c2d6a7` = `raw_edgar_r2`; 13 of 13 gates pass (3 evidence only). Not committed as a run (it equals the committed
+  tables). The same run inside the image gives the same files.
 - **`audit_20261027_r1`**, the current state (4,256 objects, digest `3b83dcba079e` = `raw_edgar`): the 64 filings with no audit rows
   get rows (`c2` 4,059 -> 4,123, `8k_exhibits` 2,091 -> 2,154, `companyfacts_per_filing` 1,968 -> 1,969; the 97 MD&A outliers
   unchanged), 0 earlier rows changed, earlier rows in the same order. Expected counts: 4,123 filings (10-K 499, 10-Q 1,470, 8-K 2,154),
@@ -100,4 +101,6 @@ had to fetch, which differs between a first run and a rerun.
 ## Docker
 
 `Dockerfile` (build from the repo root): the stage's code, `data/universe/`, and `src/process/config/expectations.yaml` as the default
-template; mount `ingest_outputs/` and the raw cache. Build state: see `docs/worklog/juyuanjuyuan/1027.md`.
+template; mount `ingest_outputs/` and the raw cache (header of the Dockerfile). Built on 2026-10-27 (`linux/arm64`, owner's Mac, Docker
+29.7.2) and run once: the r2 reproduction above, offline, 11 s. Not built for `amd64`; not part of `docker-compose.yml` or `make run`.
+`make test` runs `tests/audit`.
