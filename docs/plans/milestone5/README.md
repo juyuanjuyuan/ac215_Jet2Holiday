@@ -51,7 +51,7 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 
 | Date | What must be true |
 |---|---|
-| Tue 11-17 | Audit the MS5 plans together with D12/D13. **D10 GKE approval and D11 decided** (cluster creation has lead time). D14 (backfill of missed 8-Ks) decided by Tue 11-10 if possible. D20 (framing of the M5-09 stretch) decided; D21 original-source acquisition approved for 22 indicators; D22 (fine-tuning) by Tue 11-24, D23 before macro feature construction. |
+| Tue 11-17 | Audit the MS5 plans together with D12/D13. **D10 GKE approval and D11 decided** (cluster creation has lead time). D14 decided 2026-10-25 (backfill, ADR-0018). D20 (framing of the M5-09 stretch) decided; D21 original-source acquisition approved for 22 indicators; D22 (fine-tuning) by Tue 11-24, D23 before macro feature construction. |
 | Mon 11-16 - Fri 11-20 | **First incremental ingest** after most Q3 10-Qs are filed (M5-04.2); new `processed/` run; fixed-version LLM few-shot extraction on new filings, with separate inference cap and cached outputs. GKE cluster and manifests started (M5-01.1-.2) if MS4 is on track. |
 | Wed 12-02 | MS4 retrospective. Test the public HTTPS URL and certificate on GKE (M5-01.4): this is where unknowns hide. |
 | Thu 12-03 | CI/CD deploy-on-merge proven by a merge (M5-02.6). |
@@ -92,4 +92,4 @@ Rule that never bends: the held-out data is not used to choose or tune anything;
 | Item | State |
 |---|---|
 | All nine plans | `proposed`, not yet audited (M5-09 added 2026-10-15) |
-| Decisions needed early | D10 (GKE) and D11 by 11-17; D14 by 11-10; D13 by 11-17; D20 by 11-17, D21 approved for 22-indicator acquisition; D22 by 11-24; D23 before macro feature construction |
+| Decisions needed early | D10 (GKE) and D11 by 11-17; D14 decided 2026-10-25 (ADR-0018); D13 by 11-17; D20 by 11-17, D21 approved for 22-indicator acquisition; D22 by 11-24; D23 before macro feature construction |

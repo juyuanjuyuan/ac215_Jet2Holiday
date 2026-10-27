@@ -7,8 +7,10 @@ Objects this script writes under raw/ (cik10 = zero-padded 10-digit CIK):
   raw/edgar-index/submissions/{cik10}/{YYYY-MM-DD}/{name}.json  submissions snapshot (defines the expected-document list)
   raw/edgar-xbrl/companyfacts/{cik10}/{YYYY-MM-DD}.json         companyfacts snapshot (a live view, so stored by date)
   raw/edgar/{cik10}/{accession}/{primaryDocument}               10-K / 10-Q primary document (contains MD&A)
-  raw/edgar/{cik10}/{accession}/{accession}.txt                 8-K Item 2.02 full submission (contains EX-99.1)
-and one run report per run under runs/.
+  raw/edgar/{cik10}/{accession}/{accession}.txt                 8-K full submission (contains the EX-99* release): source
+                                                                 type 8-K-2.02 (Item 2.02), or 8-K-earnings / 8-K-guidance
+                                                                 (no Item 2.02; see releases.py, D14, ADR-0018)
+and one run report per run under runs/, which also lists every non-2.02 8-K that was read and why it was or was not kept.
 
 Guarantees:
   - create-only uploads (if_generation_match=0): an existing object is never overwritten
@@ -23,6 +25,13 @@ Usage:
   python ingest_edgar.py --bucket claimledger-xxxx --universe-csv data/universe/universe_ingest.csv ...
       (CIK-based: the csv has a `cik,ticker` header; needed for delisted companies that are no longer in
        SEC's current ticker map, and where a 2015 ticker now belongs to a different company)
+
+Release scan (edgar-v0.4): an 8-K without Item 2.02 but with Item 7.01, 8.01 or 9.01 is a candidate. Its full submission is
+fetched and its press-release exhibit classified (releases.py); an earnings release or a guidance update is stored, anything
+else is only listed in the run report. This costs one SEC request per candidate on every run (about 3,100 for the 50
+companies since 2016), also in --dry-run, which therefore reads candidates from SEC but still writes nothing.
+--release-scan-since limits the scan to recent filings (incremental runs); --no-release-scan restores the v0.3 selection;
+--release-scan-only runs the scan alone (no snapshots, no other filings): the D14 backfill.
 """
 from __future__ import annotations
 
@@ -32,6 +41,7 @@ import datetime as dt
 import hashlib
 import json
 import mimetypes
+import os
 import sys
 import time
 import uuid
@@ -41,12 +51,17 @@ import requests
 from google.api_core.exceptions import PreconditionFailed
 from google.cloud import storage
 
-FETCHER_VERSION = "edgar-v0.3"
+import releases
+
+FETCHER_VERSION = "edgar-v0.4"
 ARCHIVES = "https://www.sec.gov/Archives/edgar/data"
 DATA_API = "https://data.sec.gov"
 TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
 ROW_FIELDS = ("accessionNumber", "filingDate", "acceptanceDateTime", "reportDate",
               "form", "items", "primaryDocument")
+RELEASE_CANDIDATE = "8-K-release-candidate"  # not a source type: a candidate becomes 8-K-earnings, 8-K-guidance or nothing
+CANDIDATE_ITEMS = {"7.01", "8.01", "9.01"}
+RELEASE_SOURCE_TYPES = {"earnings": "8-K-earnings", "guidance": "8-K-guidance"}
 
 
 # --------------------------------------------------------------------------- SEC client
@@ -103,6 +118,11 @@ class RawStore:
 
     def exists(self, path: str) -> bool:
         return self.bucket.blob(self._full(path)).exists()
+
+    def metadata(self, path: str) -> dict | None:
+        """The stored object's metadata, or None if there is no object at path."""
+        blob = self.bucket.get_blob(self._full(path))
+        return None if blob is None else (blob.metadata or {})
 
     def put(self, path: str, data: bytes, content_type: str, meta: dict, snapshot: bool = False) -> str:
         """Create-only upload. Outcome: created | exists | snapshot_kept_first | conflict | would_create."""
@@ -175,15 +195,24 @@ def iter_rows(table: dict):
         yield {k: cols[k][i] for k in ROW_FIELDS}
 
 
+def items_of(row: dict) -> set[str]:
+    return {x.strip() for x in (row["items"] or "").split(",") if x.strip()}
+
+
 def classify(row: dict, start: str) -> str | None:
-    """Which filings belong in the raw layer. Amendments (/A) are excluded for now."""
+    """Which filings belong in the raw layer, from the index row alone. Amendments (/A) are excluded for now.
+    RELEASE_CANDIDATE means the content decides (releases.py)."""
     if (row["filingDate"] or "") < start:
         return None
     form = row["form"]
     if form in ("10-K", "10-Q"):
         return form
-    if form == "8-K" and "2.02" in [x.strip() for x in (row["items"] or "").split(",")]:
-        return "8-K-2.02"
+    if form == "8-K":
+        items = items_of(row)
+        if "2.02" in items:
+            return "8-K-2.02"
+        if items & CANDIDATE_ITEMS:
+            return RELEASE_CANDIDATE
     return None
 
 
@@ -191,7 +220,7 @@ def filing_target(cik10: str, row: dict, kind: str) -> tuple[str, str, str] | No
     """(gcs_path, url, content_type) for a selected filing, or None if the primary document is missing."""
     acc = row["accessionNumber"]
     base = f"{ARCHIVES}/{int(cik10)}/{acc.replace('-', '')}"
-    if kind == "8-K-2.02":
+    if kind.startswith("8-K"):
         fname = f"{acc}.txt"  # full submission: contains EX-99.1 with its <TYPE> header
     else:
         fname = row["primaryDocument"]
@@ -202,13 +231,64 @@ def filing_target(cik10: str, row: dict, kind: str) -> tuple[str, str, str] | No
 
 
 # --------------------------------------------------------------------------- per-company ingest
+def filing_meta(common: dict, kind: str, url: str, row: dict) -> dict:
+    return {**common, "source_type": kind, "source_url": url,
+            "accession": row["accessionNumber"], "form": row["form"], "items": row["items"],
+            "filing_date": row["filingDate"],
+            "published_at": row["acceptanceDateTime"],  # t0: dissemination time, not filing date
+            "report_date": row["reportDate"]}
+
+
+def scan_release(sec: SecClient, store: RawStore, ticker: str, cik10: str, row: dict, common: dict,
+                 expected: dict, failures: list, scan: list) -> None:
+    """A non-2.02 8-K with Item 7.01/8.01/9.01: keep it if its exhibit is an earnings release or a guidance update."""
+    path, url, ctype = filing_target(cik10, row, RELEASE_CANDIDATE)
+    rec = {"ticker": ticker, "cik": cik10, "accession": row["accessionNumber"], "filing_date": row["filingDate"],
+           "items": row["items"], "source_type": "", "release_doc": "", "release_match": "", "outcome": ""}
+    scan.append(rec)
+    stored = store.metadata(path)
+    if stored is not None:  # kept by an earlier run: the stored decision stands (raw is write-once)
+        rec.update(source_type=stored.get("source_type", ""), release_doc=stored.get("release_doc", ""),
+                   release_match=stored.get("release_match", ""), outcome="skipped_existing")
+        expected[ticker][rec["source_type"]] += 1
+        store.stats["skipped_existing"] += 1
+        return
+    try:
+        data = sec.get(url)
+    except FileNotFoundError:
+        rec["outcome"] = "not_found"
+        store.stats["not_found"] += 1
+        failures.append({"ticker": ticker, "url": url, "reason": "not_found"})
+        return
+    except Exception as e:  # keep going; the report lists what failed
+        rec["outcome"] = "error"
+        store.stats["error"] += 1
+        failures.append({"ticker": ticker, "url": url, "reason": repr(e)})
+        return
+    decision = releases.classify_submission(data)
+    if decision["release_class"] is None:
+        rec["outcome"] = "not_a_release"
+        store.stats["release_scan_rejected"] += 1
+        return
+    kind = RELEASE_SOURCE_TYPES[decision["release_class"]]
+    rec.update(source_type=kind, release_doc=decision["release_doc"], release_match=decision["release_match"])
+    expected[ticker][kind] += 1
+    meta = {**filing_meta(common, kind, url, row), "release_rule": releases.RULE_VERSION,
+            "release_doc": decision["release_doc"], "release_match": decision["release_match"]}
+    rec["outcome"] = store.put(path, data, ctype, meta)
+
+
 def ingest_company(sec: SecClient, store: RawStore, ticker: str, cik10: str, start: str, today: str,
-                   expected: dict, failures: list) -> None:
+                   expected: dict, failures: list, scan: list | None = None, scan_since: str | None = None,
+                   release_scan_only: bool = False) -> None:
+    """scan=None skips the release scan (the v0.3 selection); otherwise every candidate's decision is appended to scan.
+    release_scan_only: read the submissions index but store no snapshot and no other filing (a backfill that leaves
+    what process reads for existing filings unchanged, as for the three filings added on 2026-10-10)."""
     common = {"cik": cik10, "ticker": ticker, "license": "sec_public"}
 
     # 1) submissions snapshot (also the source of the expected-document list)
     pages = load_submission_pages(sec, cik10, start)
-    for name, raw, _ in pages:
+    for name, raw, _ in ([] if release_scan_only else pages):
         store.put(f"edgar-index/submissions/{cik10}/{today}/{name}", raw, "application/json",
                   {**common, "source_type": "submissions", "source_url": f"{DATA_API}/submissions/{name}",
                    "published_at": ""}, snapshot=True)
@@ -216,7 +296,9 @@ def ingest_company(sec: SecClient, store: RawStore, ticker: str, cik10: str, sta
     # 2) companyfacts snapshot
     cf_path = f"edgar-xbrl/companyfacts/{cik10}/{today}.json"
     cf_url = f"{DATA_API}/api/xbrl/companyfacts/CIK{cik10}.json"
-    if store.exists(cf_path):
+    if release_scan_only:
+        pass  # backfill: a new companyfacts snapshot would change what process reads (it takes the latest per CIK)
+    elif store.exists(cf_path):
         store.stats["skipped_existing"] += 1
     elif store.dry_run:
         store.stats["would_create"] += 1
@@ -235,6 +317,12 @@ def ingest_company(sec: SecClient, store: RawStore, ticker: str, cik10: str, sta
             kind = classify(row, start)
             if kind is None:
                 continue
+            if kind == RELEASE_CANDIDATE:
+                if scan is not None and row["filingDate"] >= (scan_since or start):
+                    scan_release(sec, store, ticker, cik10, row, common, expected, failures, scan)
+                continue
+            if release_scan_only:
+                continue
             expected[ticker][kind] += 1
             target = filing_target(cik10, row, kind)
             if target is None:
@@ -249,13 +337,8 @@ def ingest_company(sec: SecClient, store: RawStore, ticker: str, cik10: str, sta
             if store.dry_run:
                 store.stats["would_create"] += 1
                 continue
-            meta = {**common, "source_type": kind, "source_url": url,
-                    "accession": row["accessionNumber"], "form": row["form"], "items": row["items"],
-                    "filing_date": row["filingDate"],
-                    "published_at": row["acceptanceDateTime"],  # t0: dissemination time, not filing date
-                    "report_date": row["reportDate"]}
             try:
-                store.put(path, sec.get(url), ctype, meta)
+                store.put(path, sec.get(url), ctype, filing_meta(common, kind, url, row))
             except FileNotFoundError:
                 store.stats["not_found"] += 1
                 failures.append({"ticker": ticker, "url": url, "reason": "not_found"})
@@ -274,11 +357,22 @@ def main() -> None:
     src.add_argument("--tickers-file", help="one ticker per line")
     src.add_argument("--universe-csv", help="csv with a `cik,ticker` header; companies are looked up by CIK")
     ap.add_argument("--start", default="2018-01-01", help="earliest filing date, YYYY-MM-DD")
-    ap.add_argument("--user-agent", required=True, help='e.g. "ClaimLedger AC215 you@g.harvard.edu"')
+    ap.add_argument("--user-agent", default=os.environ.get("SEC_USER_AGENT"),
+                    help='e.g. "ClaimLedger AC215 you@g.harvard.edu" (default: $SEC_USER_AGENT, ADR-0017 B2)')
     ap.add_argument("--max-rps", type=float, default=5.0)
-    ap.add_argument("--dry-run", action="store_true", help="plan only: fetch indexes, write nothing")
+    ap.add_argument("--dry-run", action="store_true",
+                    help="plan only: fetch indexes and release-scan candidates, write nothing")
+    ap.add_argument("--no-release-scan", action="store_true",
+                    help="v0.3 selection: 8-K only with Item 2.02, no non-2.02 candidates read")
+    ap.add_argument("--release-scan-since", help="scan only non-2.02 8-Ks filed on or after this date (default: --start)")
+    ap.add_argument("--release-scan-only", action="store_true",
+                    help="backfill: run only the release scan; no snapshots, no 10-K/10-Q/8-K-2.02 (ADR-0018)")
     args = ap.parse_args()
 
+    if args.release_scan_only and args.no_release_scan:
+        sys.exit("--release-scan-only and --no-release-scan exclude each other")
+    if not args.user_agent:
+        sys.exit("SEC fair access needs a contact: pass --user-agent or set SEC_USER_AGENT")
     if args.max_rps > 10:
         sys.exit("SEC fair access limit is 10 requests/second")
     today = dt.datetime.now(dt.timezone.utc).date().isoformat()
@@ -293,6 +387,7 @@ def main() -> None:
         targets = [(t, tmap.get(t.upper())) for t in tickers]
     expected: dict = defaultdict(Counter)
     failures: list = []
+    scan: list | None = None if args.no_release_scan else []
 
     for t, cik10 in targets:
         if cik10 is None:
@@ -301,7 +396,8 @@ def main() -> None:
             continue
         print(f"== {t} (CIK {cik10})")
         try:
-            ingest_company(sec, store, t.upper(), cik10, args.start, today, expected, failures)
+            ingest_company(sec, store, t.upper(), cik10, args.start, today, expected, failures,
+                           scan=scan, scan_since=args.release_scan_since, release_scan_only=args.release_scan_only)
         except Exception as e:
             failures.append({"ticker": t, "reason": f"company_level_error: {e!r}"})
             print(f"   company-level error: {e!r}", file=sys.stderr)
@@ -310,7 +406,8 @@ def main() -> None:
     report = {"run_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
               "fetcher": FETCHER_VERSION, "args": vars(args), "sec_requests": sec.n_requests,
               "stats": dict(store.stats), "expected": {k: dict(v) for k, v in expected.items()},
-              "failures": failures}
+              "failures": failures, "release_rule": None if scan is None else releases.RULE_VERSION,
+              "release_scan": scan}
     stamp = report["run_at"].replace(":", "").replace("+0000", "Z")
     out = f"run_report_{stamp}_{uuid.uuid4().hex[:6]}.json"
     with open(out, "w") as f:
@@ -318,6 +415,11 @@ def main() -> None:
     if not args.dry_run:
         # Collect every teammate's report in one place: the coverage table is built from runs/.
         store.bucket.blob(f"runs/{out}").upload_from_filename(out, content_type="application/json")
+    if scan is not None:
+        kept = Counter((r["ticker"], r["source_type"]) for r in scan if r["source_type"])
+        print(f"\nrelease scan: {len(scan)} candidates read, {sum(kept.values())} kept")
+        for (ticker, st), c in sorted(kept.items()):
+            print(f"  {ticker:6s} {st:14s} {c}")
     print(f"\nstats: {dict(store.stats)}\nfailures: {len(failures)}\nreport: {out}"
           + ("" if args.dry_run else f" (also uploaded to runs/{out})"))
 

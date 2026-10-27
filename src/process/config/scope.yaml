@@ -24,7 +24,7 @@ fiscal_label_start_year:
 # Audit F3: companies whose gross margin cannot be resolved from companyfacts (checked against stage C output).
 expected_gm_unresolvable_overall: [AAL, ATVI, CHTR, CMCSA, CME, CTSH, FISV, FOXA, INTU, PCLN, PYPL, REGN, SBUX, SIRI, TMUS, YHOO]
 
-# Audit F2: real earnings releases filed under Items other than 2.02, therefore absent from raw/.
+# Audit F2: real earnings releases filed under Items other than 2.02, absent from raw/ until the edgar-v0.4 backfill (ADR-0018).
 f2_missing_earnings_8k:
   - {cik: "0000908937", accession: "0000908937-21-000019", note: "SIRI Q1'21, items 9.01"}
   - {cik: "0000908937", accession: "0000908937-21-000027", note: "SIRI Q2'21, items 9.01"}

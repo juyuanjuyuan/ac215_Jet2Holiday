@@ -18,13 +18,13 @@ from google.cloud import storage
 
 FIELDS = ["path", "size", "source_type", "cik", "ticker", "accession", "form", "items",
           "filing_date", "published_at", "report_date", "source_url", "license",
-          "sha256", "retrieved_at", "fetcher"]
+          "sha256", "retrieved_at", "fetcher", "release_rule", "release_doc", "release_match"]
 REQUIRED = ("source_type", "source_url", "license", "sha256", "retrieved_at", "fetcher")
 REQUIRED_FOR_COMPANY = ("cik",)
 REQUIRED_FOR_FILINGS = ("accession", "published_at")
 # Market/industry objects that belong to no single company (ADR-0003): no cik.
 NON_COMPANY_TYPES = ("kenfrench-", "crsp-links", "macro-")
-FILING_TYPES = {"10-K", "10-Q", "8-K-2.02"}
+FILING_TYPES = {"10-K", "10-Q", "8-K-2.02", "8-K-earnings", "8-K-guidance"}
 
 
 def main() -> None:
