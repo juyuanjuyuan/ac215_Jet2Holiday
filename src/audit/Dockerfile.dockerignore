@@ -1,0 +1,8 @@
+.git
+ingest_outputs
+**/.venv
+**/__pycache__
+**/*.pyc
+src/ingest
+out
+.data_versions.env

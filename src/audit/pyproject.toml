@@ -1,0 +1,14 @@
+[project]
+name = "audit"
+version = "0.1.0"
+description = "Claim Ledger audit stage: per-filing audit tables and the expected counts src/process checks, for any raw state"
+requires-python = ">=3.12"
+dependencies = [
+    "google-cloud-storage>=2.14",
+    "pyyaml>=6",
+    "requests>=2.31",
+    "tzdata",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]

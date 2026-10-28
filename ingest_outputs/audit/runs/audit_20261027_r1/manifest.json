@@ -1,0 +1,199 @@
+{
+ "acquisition": {
+  "downloaded": {
+   "bytes": 0,
+   "objects": 0
+  },
+  "referee_missing": [],
+  "referee_rows_added": 0,
+  "sec_requests": 0
+ },
+ "code_sha256": "72166986c2aa6593eff1a47fe956891fc841696a21f97e4e671411818bcd87ef",
+ "code_version": "audit-0.1.0",
+ "compared_with": "ingest_outputs/audit",
+ "counts": {
+  "filings_by_form": {
+   "10-K": 499,
+   "10-Q": 1470,
+   "8-K": 2154
+  },
+  "filings_total": 4123,
+  "mdna_regression_by_ticker": {
+   "CHTR": 3,
+   "CMCSA": 1,
+   "DISH": 7,
+   "ILMN": 27,
+   "INTC": 35,
+   "MDLZ": 1,
+   "MNST": 2,
+   "MSFT": 1,
+   "TSLA": 17,
+   "TXN": 3
+  },
+  "mdna_regression_total": 97,
+  "n_companies": 50,
+  "periodic_total": 1969,
+  "sgml_shell_docs": 667,
+  "source_used": {
+   "body_only": 25,
+   "ex1": 3,
+   "ex99": 2126
+  }
+ },
+ "expectations_changed": {
+  "filings_by_form": [
+   {
+    "10-K": 498,
+    "10-Q": 1470,
+    "8-K": 2091
+   },
+   {
+    "10-K": 499,
+    "10-Q": 1470,
+    "8-K": 2154
+   }
+  ],
+  "filings_total": [
+   4059,
+   4123
+  ],
+  "periodic_total": [
+   1968,
+   1969
+  ],
+  "source_used": [
+   {
+    "body_only": 24,
+    "ex1": 3,
+    "ex99": 2064
+   },
+   {
+    "body_only": 25,
+    "ex1": 3,
+    "ex99": 2126
+   }
+  ]
+ },
+ "filings_by_source_type": {
+  "10-K": 499,
+  "10-Q": 1470,
+  "8-K-2.02": 2093,
+  "8-K-earnings": 10,
+  "8-K-guidance": 51
+ },
+ "gates_failed": [
+  "every_filing_class_a_or_b",
+  "no_company_with_mixed_classes"
+ ],
+ "git": {
+  "commit": "304457728db86e102d5e05275211c695f917a5a8",
+  "src_audit_dirty": false
+ },
+ "inputs": {
+  "carried": {
+   "f2_sweep_results.csv": {
+    "from": "ingest_outputs/audit/f2_sweep_results.csv",
+    "sha256": "2671b41429f5f9e973c5b57b3cdbe0271c4be2a4ba1e94a17494346de0a7093f"
+   }
+  },
+  "ciks": {
+   "n": 50,
+   "sha256": "198913d0ddbc615eee58a6d909c58bc3abe4cab77d636b56e957c558a0c0f4b3",
+   "spec": "all"
+  },
+  "expectations_template": {
+   "path": "src/process/config/expectations.yaml",
+   "sha256": "36e2a0cf6fa51a2f4e46d965056a636a2d3d2000ba1658da23417d19116de0a0"
+  },
+  "inventory": {
+   "source": "bucket listing of gs://claimledger/{raw/edgar/, raw/edgar-index/, raw/edgar-xbrl/} (saved as ingest_outputs/audit/runs/audit_20261027_r1/_work/inventory_raw.jsonl)"
+  },
+  "raw": {
+   "bytes": 7834565923,
+   "digest_sha256_of_name_generation_sha256_size": "3b83dcba079eeb0ec4022b3658e40a75e0f9e960da9df0a326819c9cf05f3905",
+   "fetchers": {
+    "edgar-v0.3": 4195,
+    "edgar-v0.4": 61
+   },
+   "objects": 4256
+  },
+  "referee_cache": {
+   "path": "ingest_outputs/audit/sec_cache/edgar_index_accepted.csv",
+   "rows_after": 4123,
+   "rows_before": 4123
+  }
+ },
+ "outputs": {
+  "8k_exhibits.csv": {
+   "rows": 2154,
+   "sha256": "207543b845c1a3ea9c418268d6147b8999d4da1646cc0deb2a694cb45933d13d"
+  },
+  "audit_report.md": {
+   "sha256": "b0f95b3329cd3bb52206965903d56da1f11c9d798b527f5e10c316ae1d03d974"
+  },
+  "c2_published_at_classification.csv": {
+   "rows": 4123,
+   "sha256": "717d57f57777dac891ef44e8d5bb2ea7bdf8419cb216c607902293d0baa9de03"
+  },
+  "companyfacts_per_filing.csv": {
+   "rows": 1969,
+   "sha256": "37f0c1ffda6437ce19f547d383d6b97a78b138b95df2809f1d80b780566c7727"
+  },
+  "d1_outliers_perdoc.csv": {
+   "rows": 97,
+   "sha256": "65bf0984af9480bae4f94f03b3223a41d89909571245790e0bd75e53b8c4ab36"
+  },
+  "expectations.yaml": {
+   "sha256": "8940c071c27cb4959bb3873d4be33c0b09c980e43abee3fe57177c9733626ae0"
+  },
+  "f2_sweep_results.csv": {
+   "rows": 644,
+   "sha256": "2671b41429f5f9e973c5b57b3cdbe0271c4be2a4ba1e94a17494346de0a7093f"
+  },
+  "t0_acceptance.csv": {
+   "rows": 4123,
+   "sha256": "3350ca4cada41f6092f6b7353cd54b708b1e27c5039aaa1490b4a84feaaee527"
+  }
+ },
+ "run_id": "audit_20261027_r1",
+ "t0_classes": {
+  "by_class": {
+   "(a) correct UTC": 3664,
+   "(b) ET wall-clock labelled Z": 457,
+   "(c) other": 2
+  },
+  "ciks_class_b": [
+   "0000718877",
+   "0000804753",
+   "0000816284",
+   "0000899866",
+   "0000908937",
+   "0001001082",
+   "0001308161",
+   "0001532063",
+   "0001618921"
+  ],
+  "ciks_mixed": [
+   "0000816284",
+   "0000872589",
+   "0000908937",
+   "0000909832"
+  ],
+  "not_a_or_b": [
+   {
+    "accession": "0001104659-26-113895",
+    "cik": "0000872589",
+    "class": "(c) other",
+    "source_type": "8-K-2.02",
+    "ticker": "REGN"
+   },
+   {
+    "accession": "0000909832-26-000093",
+    "cik": "0000909832",
+    "class": "(c) other",
+    "source_type": "10-K",
+    "ticker": "COST"
+   }
+  ]
+ }
+}

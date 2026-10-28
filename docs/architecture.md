@@ -12,6 +12,8 @@ Macro acquisition (2026-10-15): 22 selected first-tier indicators fetched from o
 ```mermaid
 flowchart LR
   A["EDGAR filings<br/>src/ingest"] --> B["raw/ (GCS, write-once)"]
+  B --> AU["audit tables + expected counts<br/>src/audit (independent of process)"]
+  AU -.-> C
   B --> C["processed/ text, sentences, XBRL periods<br/>src/process"]
   C --> E["LLM few-shot extraction, document level<br/>+ LLM verifier call<br/>src/extract (ext_doc_v1 complete)"]
   C --> F
@@ -64,6 +66,7 @@ own prefix, written by code, create-only. Create-only writes by the pipeline und
 | Interface | Producer | Consumer | Documented in |
 |---|---|---|---|
 | `raw/` objects and metadata | `src/ingest` | `src/process` | `src/ingest/README.md` |
+| Audit tables (the six `AUDIT_FILES` names), `expectations.yaml`, `t0_acceptance.csv` in `ingest_outputs/audit/runs/<run_id>/` | `src/audit` (ADR-0017 D1) | `src/process` gates A3, D1, D2, D4, D5, D9 (today `process` reads the committed r2 copies in `ingest_outputs/audit/` and its own `config/expectations.yaml`; reading a run is ADR-0017 build PR 3) | `src/audit/README.md` |
 | `processed/<run_id>/` tables (`filings`, `sentences`, `fin_periods`, `filing_context`, `dim_company`), manifest | `src/process` | extract, resolve, predict | `src/process/README.md` |
 | `annotations/` exports | annotation task | seed candidates (`seed_v0`); the reviewed extraction examples `examples_v1` are kept in git (`data/annotation/`), not exported | `docs/annotation/label_set.md`, `docs/annotation/examples.md` |
 | Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | schema v0 in `src/extract/schema/proposition.schema.json`, validator `src/extract/schema.py`, ADR-0004 (proposed; resolver/predictor review pending, M2-05.2) |
