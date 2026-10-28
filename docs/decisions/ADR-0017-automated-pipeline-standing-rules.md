@@ -50,7 +50,7 @@ follow the decision form):
 
 | Id | Rule |
 |---|---|
-| A1 | Extraction runs on the team's Claude school accounts through the existing CLI runner, because the accounts' usage covers the cost of the large backfill. Work is split by company claims, as the `ext_doc_v1` shards split filings: once the company list exists, each teammate claims a number of companies, runs them under their own Google account (B1) and their own Claude school account, and their own agent monitors the run. Vertex AI in the team project `ac215-508218` replaces it later. (Revised 2026-10-28 by the owner, juyuanjuyuan: the 2026-10-24 answer was one runner over every pending filing; claims spread the usage over the teammates' accounts.) |
+| A1 | Extraction runs on the team's Claude school accounts through the existing CLI runner, because the accounts' usage covers the cost of the large backfill. Work is split by company claims, as the `ext_doc_v1` shards split filings: once the company list exists, each teammate claims a number of companies, extracts them under their own Google account (B1) and their own Claude school account, and their own agent monitors the run. Only extraction is claimed: one operator runs ingest, the audit stage, `process` and resolve once for all companies, because SEC fair access allows at most 10 requests/second across all workers and the downstream stages read one processed run. Vertex AI in the team project `ac215-508218` replaces it later. (Revised 2026-10-28 by the owner, juyuanjuyuan: the 2026-10-24 answer was one runner over every pending filing; claims spread the usage over the teammates' accounts. Limiting claims to extraction: the owner, the same day.) |
 | A2 | Added companies use the frozen `ext_doc_v1` configuration (model `claude-sonnet-5-5`, prompts, `examples_v1`) under a new run id, so every claim stays comparable. Any change of model, prompt, examples or runner, including the switch to Vertex AI, is a new run id and is first compared with the current runner on the same sample of filings. Retiring the model means one re-extraction of every company, approved separately. |
 | A3 | Approving a company approves up to $25 of extraction for it, at list price. A company that would exceed it stops and waits for a person. |
 | A4 | New filings of existing companies: up to $40 per quarter at list price. On the school accounts, A3 and A4 are usage caps measured at list price, not money spent. |
@@ -86,13 +86,14 @@ identity for Vertex AI jobs).
      (the SGML header for 8-Ks; the EDGAR index page for 10-K/10-Q, which ingest would store), so `t0_overrides.yaml` is no longer
      written by hand; per-company gate failures (D2).
   4. Universe builder: code that turns the D25 rule into `data/universe/` rows.
-  5. Orchestrator: chains the stages by run id, writes the `pipeline-bot` entry, publishes create-only (including the two `runs/`
+  5. Orchestrator: chains the stages by run id (the operator's run of ingest, audit and `process`, the claimants' extraction shards, then
+     the operator's resolve), writes the `pipeline-bot` entry, publishes create-only (including the two `runs/`
      report uploads of ingest, B1) and opens the version PR.
 - **On acceptance, before merge** (AGENTS.md section 9): the roadmap register rows D5 (extraction provider and caps), D17 (decided) and
   D25 (the process part), the plans that list them, `docs/architecture.md` (prefixes) and `docs/STATUS.md`.
 - **Easier:** adding companies and the M5-04 increments without repeating the audit and the extraction by hand.
-  **Harder:** the audit stage is new code to maintain. The pipeline runs on the claimants' machines under their logins, so each claimant
-  keeps their part going (logins, machine awake, restarts), and an overwrite is prevented by the code, not necessarily by the account's roles (B1).
+  **Harder:** the audit stage is new code to maintain. The pipeline runs on the operator's and the claimants' machines under their logins, so
+  each of them keeps their part going (logins, machine awake, restarts), and an overwrite is prevented by the code, not necessarily by the account's roles (B1).
 
 ## Rollback plan
 
