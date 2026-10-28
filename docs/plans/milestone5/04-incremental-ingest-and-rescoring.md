@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02, M3-03]
 course_reqs: [C5.3]
 proposal_refs: ["team proposal MS5: final evaluation adding Q3 2026 claims resolved during the semester", "detailed proposal: a daily poll of the EDGAR index triggers incremental processing and rescoring of affected claims", "AGENTS.md section 5: SEC fair access, restartable and idempotent ingestion"]
 created: 2026-10-08
-updated: 2026-10-27
+updated: 2026-10-28
 ---
 
 # M5-04 Incremental ingest and rescoring
@@ -33,7 +33,7 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 - `raw/` holds 4,192 objects; the latest filing in processed has `t0` 2026-09-24 (8-K 2026-09-24, 10-Q 2026-09-22, 10-K 2026-09-09). Q3-2026 (calendar) earnings releases begin around 2026-10-20 and 10-Q deadlines fall around 2026-11-09, so a meaningful increment exists only from mid-November.
 - `ingest_edgar.py` is idempotent (skips stored objects) and takes `--start`, `--max-rps` (default 5), `--user-agent` (or `$SEC_USER_AGENT`), `--dry-run`. Run report goes to `runs/`. Since `edgar-v0.4` (ADR-0018) it also reads every non-2.02 8-K with Item 7.01/8.01/9.01 and keeps earnings releases and guidance updates; `--release-scan-since` limits that scan to recent filings.
 - The processed stage recomputes everything: about 100 seconds for 4,059 filings plus upload, and a gate set with expected counts in `src/process/config/expectations.yaml` ("if raw/ grows, change that file, not the code").
-- Known data issues that affect new data: nine CIKs have Eastern wall-clock `published_at` labelled `Z` and the SEC API still returns it that way (`docs/STATUS.md` caveat 1); earnings 8-Ks outside Item 2.02 are captured by the `edgar-v0.4` release scan (caveat 2, D14 decided, ADR-0018), with the title-rule limits listed there; YHOO/Altaba; exhibits vary.
+- Known data issues that affect new data: `published_at` was Eastern wall-clock time labelled `Z` for nine CIKs until SEC corrected the field, so it is reliable per fetch, not per CIK (`docs/STATUS.md` caveat 1); ADR-0019 takes t0 from SEC's acceptance time instead (the 8-K's SGML header, the 10-K/10-Q's filing-index page stored by `edgar-v0.5`); earnings 8-Ks outside Item 2.02 are captured by the `edgar-v0.4` release scan (caveat 2, D14 decided, ADR-0018), with the title-rule limits listed there; YHOO/Altaba; exhibits vary.
 
 ## Tasks
 
@@ -41,7 +41,7 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 |---|---|---|---|---|
 | M5-04.1 | Decide D14 (backfill of the missed non-2.02 earnings 8-Ks: SIRI x3, BIIB, CMCSA, ORLY, AMAT, and AAL IR updates) before the first incremental run, because widening the ingest scope is a re-ingest and an ask-first. Record the effect on claim counts in the final report | ADR | none | done 2026-10-25: backfill, ADR-0018 (`docs/worklog/juyuanjuyuan/1025.md`); 61 filings stored 2026-10-27 UTC (`docs/worklog/juyuanjuyuan/1026.md`, PR #67) |
 | M5-04.2 | Incremental ingest window 1 (2026-11-16 to 2026-11-20) and window 2 (2026-12-04 morning): run the existing ingest for the 50 CIKs with `--start` at the last stored date (and `--release-scan-since` at the same date, ADR-0018); refresh companyfacts and submissions snapshots (dated, create-only); at most 10 requests/second in total; User-Agent from an environment variable, never embedded in the repo; run report | new `raw/` objects; run report in `runs/` | **[SIDE EFFECT]** SEC requests; bucket writes (create-only); approval = bucket owner | todo |
-| M5-04.3 | Append-only equivalence test: processing `raw@T1` and `raw@T2` must give identical rows for filings known at T1 (t0, features, `as_of` values; the `*_latest` diagnostics may change and are excluded); implement on the sample slice (offline) and run once on the full data; also test that the nine Eastern-as-Z CIKs get correct `t0` for new filings | `tests/process/test_append_only.py` + a full-data check recorded | none (reads the local cache) | todo |
+| M5-04.3 | Append-only equivalence test: processing `raw@T1` and `raw@T2` must give identical rows for filings known at T1 (t0, features, `as_of` values; the `*_latest` diagnostics may change and are excluded); implement on the sample slice (offline) and run once on the full data; also test that every new filing's `t0` equals the audit run's `t0_acceptance.csv` (ADR-0019) | `tests/process/test_append_only.py` + a full-data check recorded | none (reads the local cache) | todo |
 | M5-04.4 | New processed run: `--stage all` then `--stage upload` under a new run id; update `expectations.yaml` counts in a reviewed PR (never the code to fit the data); `--compare-with` the previous run to confirm unchanged filings are byte-identical; keep `data_versions.yaml` current | `proc_<date>_rN` | **[SIDE EFFECT]** bucket write under `processed/` | todo |
 | M5-04.5 | Extract new filings only: the validated M3-02 extraction model/prompt/example/schema configuration (record its version for the November pilot; use the frozen M4-01.6 version for final-cutoff inference) over candidates from accessions not in the extractions cache; publish create-only; report counts and cost | `extractions/<run_id>/` additions | **[SIDE EFFECT]** extraction within ADR-0017 A4 ($40 per quarter at list price) and create-only publication under `extractions/` (ADR-0017 C1, C2) | todo |
 | M5-04.6 | Resolve and rescore: run the resolver on claims whose target period is now reported (`live` -> resolved), rescore the remaining open claims with the current promoted model, write a new label-store version and a diff report (newly resolved by verdict, newly open, changed predictions) | label-store version; `docs/experiments/ms5-increment-<date>.md` | **[SIDE EFFECT]** bucket write | todo |
@@ -61,7 +61,7 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 |---|---|---|
 | 1 | Most Q3 filings by the 50 companies appear by 2026-11-16 | `ingest_edgar.py --dry-run` on 2026-11-16 and compare submissions with `raw/`; companies with off-cycle fiscal years report on other dates |
 | 2 | A full reprocess stays under a few minutes | previous run: about 100 s; time it |
-| 3 | The SEC `published_at` for the nine affected CIKs is still Eastern-as-Z for new filings | read `src/process/config/t0_overrides.yaml` and check three new filings against EDGAR |
+| 3 | Every new 10-K/10-Q has its filing-index page in `raw/` (ADR-0019) | the audit run's evidence `periodic_filings_with_stored_filing_index` reads "N of N" |
 | 4 | The raw cache needed by `process` can be updated incrementally | `fetch_raw` skips verified objects (`src/process/README.md`); confirm |
 | 5 | Q3 2026 claims exist in meaningful numbers | count in the 2026 Q2 earnings releases already in `raw/` (tier 3, target period Q3 2026) |
 
@@ -88,4 +88,5 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | 2026-10-08 | juyuan (owner) | modify | D9 decided in ADR-0001; future SEC request scripts continue to use an environment variable. |
 | 2026-10-25 | juyuanjuyuan (team decision) | modify | D14 decided: backfill (ADR-0018). M5-04.1 done; M5-04.2 passes `--release-scan-since`; current-state lines updated. |
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | ADR-0017 accepted 2026-10-27: M5-04.5 side effect under A4 and C1/C2; the schedule row decided by F2 (no schedule, the two windows started by hand). |
+| 2026-10-28 | juyuanjuyuan (owner of ingest/process/audit; agent session) | modify | ADR-0019: t0 from SEC's acceptance time, not the per-CIK `published_at` rule. Current state, M5-04.3 and assumption 3 replaced in place. Tasks and status otherwise unchanged. |
 | | | | |

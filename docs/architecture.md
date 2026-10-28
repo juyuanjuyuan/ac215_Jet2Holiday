@@ -46,17 +46,18 @@ Resolved claims contain later first-reported XBRL realized values and derived ve
 ## GCS layout (`gs://claimledger/`)
 
 Top-level prefixes (D17, decided in [ADR-0017](decisions/ADR-0017-automated-pipeline-standing-rules.md) C2): every derived layer gets its
-own prefix, written by code, create-only. Create-only writes by the pipeline under `raw/`, `processed/`, `extractions/`, `labels/` and
-`runs/` are approved in advance (ADR-0017 C1); deleting or overwriting stays a person's call. Current contents: `docs/STATUS.md`
+own prefix, written by code, create-only. Create-only writes by the pipeline under `raw/`, `processed/`, `extractions/`, `labels/`,
+`audit/` (ADR-0019) and `runs/` are approved in advance (ADR-0017 C1); deleting or overwriting stays a person's call. Current contents: `docs/STATUS.md`
 "Data layers".
 
 | Prefix | Layer | Producer |
 |---|---|---|
-| `raw/` | source documents and snapshots (`edgar/`, `edgar-index/`, `edgar-xbrl/`, `kenfrench/`, `crsp/`, `macro/`), write-once | `src/ingest` |
+| `raw/` | source documents and snapshots (`edgar/`, `edgar-index/` with the 10-K/10-Q filing-index pages since `edgar-v0.5`, `edgar-xbrl/`, `kenfrench/`, `crsp/`, `macro/`), write-once | `src/ingest` |
 | `processed/<run_id>/` | processed tables and manifest, a new run id every time | `src/process`; the macro snapshot `src/ingest/ingest_macro.py` |
 | `annotations/` | seed candidates and annotation exports, append-only | `src/process` upload (`seed_v0`), annotation tools |
 | `extractions/<run_id>/` | extraction records and manifest | `src/extract` |
 | `labels/<version>/` | verdicts and the label store | `src/resolve` |
+| `audit/<run_id>/` | an audit run's per-filing tables and a copy of its manifest (ADR-0019); the small files stay in git | `src/audit` (`upload`) |
 | `runs/` | run reports | `src/ingest` |
 | `models/`, `serving/` | later: predictor artifacts and pointers, serving snapshots | predict, api (not created yet) |
 | `pilot/` | stale pilot of 5 tickers, not read by any stage; deletion pending the owner | - |
@@ -66,7 +67,7 @@ own prefix, written by code, create-only. Create-only writes by the pipeline und
 | Interface | Producer | Consumer | Documented in |
 |---|---|---|---|
 | `raw/` objects and metadata | `src/ingest` | `src/process` | `src/ingest/README.md` |
-| Audit tables (the six `AUDIT_FILES` names), `expectations.yaml`, `t0_acceptance.csv` in `ingest_outputs/audit/runs/<run_id>/` | `src/audit` (ADR-0017 D1) | `src/process` gates A3, D1, D2, D4, D5, D9 (today `process` reads the committed r2 copies in `ingest_outputs/audit/` and its own `config/expectations.yaml`; reading a run is ADR-0017 build PR 3) | `src/audit/README.md` |
+| Audit tables (the six `AUDIT_FILES` names), `expectations.yaml`, `t0_acceptance.csv`: small files in `ingest_outputs/audit/runs/<run_id>/`, tables in `gs://claimledger/audit/<run_id>/` (ADR-0019) | `src/audit` (ADR-0017 D1) | `src/process` gates A3, D1, D2, D4, D5, D9 (today `process` reads the committed r2 copies in `ingest_outputs/audit/` and its own `config/expectations.yaml`; reading the run of its raw state is ADR-0019 part 2) | `src/audit/README.md`, ADR-0019 |
 | `processed/<run_id>/` tables (`filings`, `sentences`, `fin_periods`, `filing_context`, `dim_company`), manifest | `src/process` | extract, resolve, predict | `src/process/README.md` |
 | `annotations/` exports | annotation task | seed candidates (`seed_v0`); the reviewed extraction examples `examples_v1` are kept in git (`data/annotation/`), not exported | `docs/annotation/label_set.md`, `docs/annotation/examples.md` |
 | Proposition record (metric, direction, target period, comparison base, magnitude with source, tier) | extract | resolve, predict | schema v0 in `src/extract/schema/proposition.schema.json`, validator `src/extract/schema.py`, ADR-0004 (proposed; resolver/predictor review pending, M2-05.2) |
