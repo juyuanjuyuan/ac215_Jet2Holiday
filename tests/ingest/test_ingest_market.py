@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 import ingest_market as im
-from ingest_edgar import RawStore
+from ingest_edgar import FETCHER_VERSION, RawStore
 
 D = dt.date
 
@@ -83,7 +83,7 @@ def test_rawstore_create_only_and_fetcher_label(fake_client):
     assert st.put("x/a.csv", b"2", "text/csv", {"source_type": "t"}, snapshot=True) == "snapshot_kept_first"
     blob = fake_client.the_bucket.objects["raw/x/a.csv"]
     assert blob.data == b"1" and blob.metadata["fetcher"] == "market-v0.1" and blob.metadata["sha256"]
-    assert RawStore("claimledger", client=fake_client).fetcher == "edgar-v0.4"  # ingest_edgar default unchanged
+    assert RawStore("claimledger", client=fake_client).fetcher == FETCHER_VERSION  # ingest_edgar default unchanged
 
 
 def test_put_snapshot_skips_unchanged_and_dates_new_content(fake_client):
