@@ -1,9 +1,11 @@
 # ADR-0017: An automated pipeline from the company list to verdicts, under standing rules
 
-- Status: proposed (needs the team's agreement in the PR that adds this file; it changes AGENTS.md sections 2, 5 and 6)
+- Status: accepted 2026-10-27 (A1 revised 2026-10-28: company claims instead of one runner; it changes AGENTS.md sections 2, 5 and 6,
+  those edits merged with this file in PR #66)
 - Date: 2026-10-24
 - Raised by: juyuanjuyuan, in `docs/worklog/juyuanjuyuan/1024.md`
-- Decided by: _pending_ (the owner's answers of 2026-10-24, below; team agreement in the PR)
+- Decided by: the team, 2026-10-27, on the owner's answers of 2026-10-24 (below), relayed by juyuanjuyuan in the agent session; the
+  owner confirmed A2 and F2 the same day. The PR that sets this status is the record
 - Related: D25 (company set), D17 (derived-layer prefixes), D5 (LLM provider and caps), M5-04 (incremental update), ADR-0001
 
 ## Context
@@ -48,7 +50,7 @@ follow the decision form):
 
 | Id | Rule |
 |---|---|
-| A1 | Extraction runs on the team's Claude school accounts through the existing CLI runner, because the accounts' usage covers the cost of the large backfill. No shards and no per-person assignment: one runner works through every pending filing. Vertex AI in the team project `ac215-508218` replaces it later. |
+| A1 | Extraction runs on the team's Claude school accounts through the existing CLI runner, because the accounts' usage covers the cost of the large backfill. Work is split by company claims, as the `ext_doc_v1` shards split filings: once the company list exists, each teammate claims a number of companies, runs them under their own Google account (B1) and their own Claude school account, and their own agent monitors the run. Vertex AI in the team project `ac215-508218` replaces it later. (Revised 2026-10-28 by the owner, juyuanjuyuan: the 2026-10-24 answer was one runner over every pending filing; claims spread the usage over the teammates' accounts.) |
 | A2 | Added companies use the frozen `ext_doc_v1` configuration (model `claude-sonnet-5-5`, prompts, `examples_v1`) under a new run id, so every claim stays comparable. Any change of model, prompt, examples or runner, including the switch to Vertex AI, is a new run id and is first compared with the current runner on the same sample of filings. Retiring the model means one re-extraction of every company, approved separately. |
 | A3 | Approving a company approves up to $25 of extraction for it, at list price. A company that would exceed it stops and waits for a person. |
 | A4 | New filings of existing companies: up to $40 per quarter at list price. On the school accounts, A3 and A4 are usage caps measured at list price, not money spent. |
@@ -64,8 +66,8 @@ follow the decision form):
 | F2 | The pipeline runs when the company list changes; there is no schedule. Each such run also ingests new filings of the companies already in the list (ingest is idempotent), within A4. The two M5-04 windows (2026-11-16 to 2026-11-20, and 2026-12-04) are started by hand. |
 
 The owner changed B1 the same day: the form's answer was a dedicated read and create-only service account, dropped as one more account
-to create and manage. Two details come from the review of the answers and are not yet confirmed by the owner: the comparison before any
-runner switch (A2), and the refresh of existing companies plus the manual M5-04 starts (F2). Confirm or change them in the PR.
+to create and manage. Two details came from the review of the answers, and the owner confirmed both on 2026-10-27: the comparison before
+any runner switch (A2), and the refresh of existing companies plus the manual M5-04 starts (F2).
 
 Not covered: the D25 selection rule itself; how the held-out set (M4-02) and the ADR-0015 run treat added companies; the identity of a run
 that leaves a person's machine (personal logins stay on their owner's machine, AGENTS.md section 3; M3-03.3 plans a least-privilege
@@ -76,8 +78,8 @@ identity for Vertex AI jobs).
 - **AGENTS.md (this PR):** section 2 (`pipeline-bot` entries), section 5 (the universe changes only through an accepted selection-rule
   ADR; the pipeline's create-only writes), section 6 items 1, 3 and 5 (the standing exceptions). Section 3 stays as it is (B1).
 - **Building it** (separate PRs, each with its own work log entry; stage owners tagged):
-  1. Extraction (`src/extract`, owner longtimenos): a single-runner mode without shards; only accessions no earlier run extracted;
-     the A3 and A4 caps checked against the reported cost.
+  1. Extraction (`src/extract`, owner longtimenos): shards made of claimed companies instead of shuffled filings, claimed by a teammate
+     (A1); only accessions no earlier run extracted; the A3 and A4 caps checked against the reported cost.
   2. Audit stage (new `src/audit`): the scripts of `ingest_outputs/audit/scripts/` made parameterized and rerunnable, writing the tables
      `process` reads and the expected counts.
   3. Process (`src/process`): per-company facts read from data instead of literals; `t0` from the SEC acceptance time for every filing
@@ -89,8 +91,8 @@ identity for Vertex AI jobs).
 - **On acceptance, before merge** (AGENTS.md section 9): the roadmap register rows D5 (extraction provider and caps), D17 (decided) and
   D25 (the process part), the plans that list them, `docs/architecture.md` (prefixes) and `docs/STATUS.md`.
 - **Easier:** adding companies and the M5-04 increments without repeating the audit and the extraction by hand.
-  **Harder:** the audit stage is new code to maintain. The pipeline runs on a person's machine under that person's logins, so that person
-  keeps it going (logins, machine awake, restarts), and an overwrite is prevented by the code, not necessarily by the account's roles (B1).
+  **Harder:** the audit stage is new code to maintain. The pipeline runs on the claimants' machines under their logins, so each claimant
+  keeps their part going (logins, machine awake, restarts), and an overwrite is prevented by the code, not necessarily by the account's roles (B1).
 
 ## Rollback plan
 

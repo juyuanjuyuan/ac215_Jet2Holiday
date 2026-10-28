@@ -11,7 +11,7 @@ depends_on: [M2-04, M2-05]
 course_reqs: []
 proposal_refs: ["ADR-0005: few-shot extraction as preprocessing", "M2-05: versioned proposition schema and extraction audit"]
 created: 2026-10-08
-updated: 2026-10-17
+updated: 2026-10-27
 ---
 
 # M3-02 LLM few-shot batch extraction and quality control
@@ -30,7 +30,7 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 ## Current state (as of 2026-10-09)
 
 - 145,546 rule-flagged candidates, 11,130 with revenue/gross-margin in_scope_metric in the current processed run. Counts are sentences, not claims; scope and coverage must be checked.
-- M2-05 supplies the frozen prompt, `examples_v1` and the complete `ext_doc_v1` run; M2-04 and M2-05 supply no human audit or verification (ADR-0010 rejected 2026-10-17), so M3-02.2 starts from nothing. D5 supplies model/provider and separate batch-inference cap; D17 supplies the publication prefix.
+- M2-05 supplies the frozen prompt, `examples_v1` and the complete `ext_doc_v1` run; M2-04 and M2-05 supply no human audit or verification (ADR-0010 rejected 2026-10-17), so M3-02.2 starts from nothing. ADR-0017 (accepted 2026-10-27) decides D5 for added companies and new filings (A1-A4: the team's Claude school accounts through the CLI runner, split by company claims like the `ext_doc_v1` shards, the frozen `ext_doc_v1` configuration, $25 per added company and $40 per quarter at list price; a re-extraction of every company is approved separately) and D17 (`extractions/<run_id>/`, C2).
 
 ## Tasks
 
@@ -62,8 +62,8 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| D5 inference | provider/model, batching, cost cap | reuse validated MS2 configuration, separately cap full batch | separate token/call limits and cost cap |
-| D17 outputs | separate extractions prefix; derived prefix | decision in ADR before publication | schema contract unchanged |
+| D5 inference | provider/model, batching, cost cap | decided 2026-10-27 (ADR-0017 A1-A4): the frozen `ext_doc_v1` configuration on the team's Claude school accounts, split by company claims (each claimant's own accounts and agent); a change of model, prompt, examples or runner is a new run id, compared first on the same sample | caps at list price: $25 per added company, $40 per quarter for new filings; a full re-extraction is approved separately |
+| D17 outputs | separate extractions prefix; derived prefix | decided 2026-10-27: separate `extractions/` prefix (ADR-0017 C2) | schema contract unchanged; create-only writes by the pipeline approved in advance (C1) |
 
 ## Risks and fallbacks
 
@@ -76,3 +76,4 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-17 | juyuanjuyuan (team decision; agent session) | modify | Current state: M2-04/M2-05 closed without a human audit or verification of the extraction output (ADR-0010 rejected). Tasks unchanged: whether M3-02.2 and .5 keep an independent extraction quality set is for this plan's owner and audit. |
+| 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | Current state and the D5 and D17 rows: decided by ADR-0017 (accepted 2026-10-27; A1 revised by the owner 2026-10-28 to company claims like the `ext_doc_v1` shards). Tasks unchanged; M3-02.4 over existing filings still needs its own approval (A2). |

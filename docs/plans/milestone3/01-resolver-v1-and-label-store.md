@@ -11,7 +11,7 @@ depends_on: [M2-06, M3-02]
 course_reqs: []
 proposal_refs: ["detailed proposal MS3: resolver with point-in-time facts and tiered verdicts; first labeled history", "team proposal MS3: check the remaining metrics", "detailed proposal: resolvability ladder, common directional predicate, purging"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-27
 ---
 
 # M3-01 Resolver v1 and label store
@@ -75,7 +75,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | What the course-minimum chain needs from this plan | the whole plan; only the split and schema (M3-01.6, .7) over resolver v0 output | the split and the schema first; the rest (tiers, lineage, withdrawn detection, processed r3, audit) is extension | M3-03.5, M3-04.2 and M3-05.2 can start on resolver v0 output; richer labels replace it when ready |
-| D17 prefix for derived layers | `labels/`, `models/`, `predictions/` as new top-level prefixes; one `derived/` prefix; keep inside `processed/` | separate top-level prefixes, each create-only and code-generated | changes the GCS layout in `AGENTS.md`/`docs/architecture.md`: ADR and owner approval |
+| D17 prefix for derived layers | `labels/`, `models/`, `predictions/` as new top-level prefixes; one `derived/` prefix; keep inside `processed/` | decided 2026-10-27: separate top-level prefixes, as used now (`labels/`; later `models/`), each create-only and code-generated (ADR-0017 C2) | layout recorded in `docs/architecture.md`; create-only writes by the pipeline under `labels/<version>/` are approved in advance (ADR-0017 C1) |
 | One bundled processed r3 vs several | bundle; piecemeal | bundle | fewer data versions to carry through MS3-MS5 |
 | Tier-1 window | 2, 4 or 8 quarters | 4 | changes tier-1 rates; the ladder screen shows the window |
 | Count lineage revisions as separate claims in track records | yes; latest only | yes, all, shown with their `t0` | track record counts depend on it; state in the UI |
@@ -92,4 +92,5 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D17 row: decided, separate top-level prefixes (ADR-0017 C2, accepted 2026-10-27). Tasks unchanged. |
 | | | | |

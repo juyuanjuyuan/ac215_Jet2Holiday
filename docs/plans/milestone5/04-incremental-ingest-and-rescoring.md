@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02, M3-03]
 course_reqs: [C5.3]
 proposal_refs: ["team proposal MS5: final evaluation adding Q3 2026 claims resolved during the semester", "detailed proposal: a daily poll of the EDGAR index triggers incremental processing and rescoring of affected claims", "AGENTS.md section 5: SEC fair access, restartable and idempotent ingestion"]
 created: 2026-10-08
-updated: 2026-10-25
+updated: 2026-10-27
 ---
 
 # M5-04 Incremental ingest and rescoring
@@ -43,7 +43,7 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | M5-04.2 | Incremental ingest window 1 (2026-11-16 to 2026-11-20) and window 2 (2026-12-04 morning): run the existing ingest for the 50 CIKs with `--start` at the last stored date (and `--release-scan-since` at the same date, ADR-0018); refresh companyfacts and submissions snapshots (dated, create-only); at most 10 requests/second in total; User-Agent from an environment variable, never embedded in the repo; run report | new `raw/` objects; run report in `runs/` | **[SIDE EFFECT]** SEC requests; bucket writes (create-only); approval = bucket owner | todo |
 | M5-04.3 | Append-only equivalence test: processing `raw@T1` and `raw@T2` must give identical rows for filings known at T1 (t0, features, `as_of` values; the `*_latest` diagnostics may change and are excluded); implement on the sample slice (offline) and run once on the full data; also test that the nine Eastern-as-Z CIKs get correct `t0` for new filings | `tests/process/test_append_only.py` + a full-data check recorded | none (reads the local cache) | todo |
 | M5-04.4 | New processed run: `--stage all` then `--stage upload` under a new run id; update `expectations.yaml` counts in a reviewed PR (never the code to fit the data); `--compare-with` the previous run to confirm unchanged filings are byte-identical; keep `data_versions.yaml` current | `proc_<date>_rN` | **[SIDE EFFECT]** bucket write under `processed/` | todo |
-| M5-04.5 | Extract new filings only: the validated M3-02 extraction model/prompt/example/schema configuration (record its version for the November pilot; use the frozen M4-01.6 version for final-cutoff inference) over candidates from accessions not in the extractions cache; publish create-only; report counts and cost | `extractions/<run_id>/` additions | **[SIDE EFFECT]** capped extraction API spend D5 and create-only publication D17 | todo |
+| M5-04.5 | Extract new filings only: the validated M3-02 extraction model/prompt/example/schema configuration (record its version for the November pilot; use the frozen M4-01.6 version for final-cutoff inference) over candidates from accessions not in the extractions cache; publish create-only; report counts and cost | `extractions/<run_id>/` additions | **[SIDE EFFECT]** extraction within ADR-0017 A4 ($40 per quarter at list price) and create-only publication under `extractions/` (ADR-0017 C1, C2) | todo |
 | M5-04.6 | Resolve and rescore: run the resolver on claims whose target period is now reported (`live` -> resolved), rescore the remaining open claims with the current promoted model, write a new label-store version and a diff report (newly resolved by verdict, newly open, changed predictions) | label-store version; `docs/experiments/ms5-increment-<date>.md` | **[SIDE EFFECT]** bucket write | todo |
 | M5-04.7 | Prospective set (D13): at the cut-off, list the claims issued from 2025-01-01 whose outcome was first reported after the M4-02 data cut-off and by 2026-12-04 (mostly Q3-2026 targets guided in 2026), with ids and hashes, and freeze the manifest; the count is probably tens of claims, not hundreds: state the expected size next to every metric that uses it | `prospective_set_<cutoff>.json` | none | todo |
 | M5-04.8 | Runbook and orchestration: `docs/runbooks/incremental-update.md` with the exact commands in order (ingest, process, compare, upload, extract, resolve, publish, restart the API); the same sequence as a manual workflow (`workflow_dispatch`); optionally a weekly schedule via the M5-03.5 mechanism | runbook + workflow | scheduled runs | todo |
@@ -72,7 +72,7 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | D14 backfill | backfill; document | decided 2026-10-25: backfill (ADR-0018) | backfill changes the claim population; the new filings need audit rows before a processed run reads them (ADR-0017) |
 | Incremental processing | full recompute with a new run id; process only new accessions | full recompute | simple, deterministic, fast enough |
 | Cut-off | 2026-12-04 12:00 ET | as written | everything after is outside the final evaluation |
-| Schedule in production | weekly; none | none for the course; manual runbook (weekly if time) | the course asks for triggers by new data or code (M5-03) |
+| Schedule in production | weekly; none | decided 2026-10-27 (ADR-0017 F2): no schedule; the pipeline runs when the company list changes and each such run also ingests new filings of the companies already listed; windows 1 and 2 are started by hand | the course asks for triggers by new data or code (M5-03) |
 
 ## Risks and fallbacks
 
@@ -87,4 +87,5 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 |---|---|---|---|
 | 2026-10-08 | juyuan (owner) | modify | D9 decided in ADR-0001; future SEC request scripts continue to use an environment variable. |
 | 2026-10-25 | juyuanjuyuan (team decision) | modify | D14 decided: backfill (ADR-0018). M5-04.1 done; M5-04.2 passes `--release-scan-since`; current-state lines updated. |
+| 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | ADR-0017 accepted 2026-10-27: M5-04.5 side effect under A4 and C1/C2; the schedule row decided by F2 (no schedule, the two windows started by hand). |
 | | | | |
