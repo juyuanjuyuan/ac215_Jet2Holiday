@@ -5,6 +5,8 @@ Claim Ledger -- raw-layer ingest: SEC EDGAR -> GCS (append-only).
 Single-bucket layout (layers are prefixes):  raw/  processed/  annotations/  runs/
 Objects this script writes under raw/ (cik10 = zero-padded 10-digit CIK):
   raw/edgar-index/submissions/{cik10}/{YYYY-MM-DD}/{name}.json  submissions snapshot (defines the expected-document list)
+  raw/edgar-index/filing-index/{cik10}/{accession}-index.htm    EDGAR filing-index page of a 10-K / 10-Q: its "Accepted" time
+                                                                 is SEC's acceptance time, the t0 source (edgar-v0.5, ADR-0019)
   raw/edgar-xbrl/companyfacts/{cik10}/{YYYY-MM-DD}.json         companyfacts snapshot (a live view, so stored by date)
   raw/edgar/{cik10}/{accession}/{primaryDocument}               10-K / 10-Q primary document (contains MD&A)
   raw/edgar/{cik10}/{accession}/{accession}.txt                 8-K full submission (contains the EX-99* release): source
@@ -32,6 +34,11 @@ else is only listed in the run report. This costs one SEC request per candidate 
 companies since 2016), also in --dry-run, which therefore reads candidates from SEC but still writes nothing.
 --release-scan-since limits the scan to recent filings (incremental runs); --no-release-scan restores the v0.3 selection;
 --release-scan-only runs the scan alone (no snapshots, no other filings): the D14 backfill.
+
+Filing-index pages (edgar-v0.5, ADR-0019): every selected 10-K / 10-Q also gets its EDGAR filing-index page stored, whether or not
+its document is already stored, so a normal run fills in missing pages. One SEC request per page not yet stored. A page is stored
+only if it shows the accession and an "Accepted" time; anything else is a failure in the run report, because raw/ is write-once.
+--filing-index-only stores these pages alone (no snapshots, no other filings, no release scan): the ADR-0019 backfill.
 """
 from __future__ import annotations
 
@@ -42,6 +49,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import sys
 import time
 import uuid
@@ -53,7 +61,7 @@ from google.cloud import storage
 
 import releases
 
-FETCHER_VERSION = "edgar-v0.4"
+FETCHER_VERSION = "edgar-v0.5"
 ARCHIVES = "https://www.sec.gov/Archives/edgar/data"
 DATA_API = "https://data.sec.gov"
 TICKER_MAP_URL = "https://www.sec.gov/files/company_tickers.json"
@@ -62,6 +70,9 @@ ROW_FIELDS = ("accessionNumber", "filingDate", "acceptanceDateTime", "reportDate
 RELEASE_CANDIDATE = "8-K-release-candidate"  # not a source type: a candidate becomes 8-K-earnings, 8-K-guidance or nothing
 CANDIDATE_ITEMS = {"7.01", "8.01", "9.01"}
 RELEASE_SOURCE_TYPES = {"earnings": "8-K-earnings", "guidance": "8-K-guidance"}
+PERIODIC_FORMS = ("10-K", "10-Q")
+FILING_INDEX = "filing-index"  # source type of a stored EDGAR filing-index page (ADR-0019)
+ACCEPTED_FIELD = re.compile(rb'Accepted</div>\s*<div class="info">\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}<')
 
 
 # --------------------------------------------------------------------------- SEC client
@@ -230,6 +241,18 @@ def filing_target(cik10: str, row: dict, kind: str) -> tuple[str, str, str] | No
     return f"edgar/{cik10}/{acc}/{fname}", f"{base}/{fname}", ctype
 
 
+def filing_index_target(cik10: str, row: dict) -> tuple[str, str]:
+    """(gcs_path, url) of a filing's EDGAR filing-index page."""
+    acc = row["accessionNumber"]
+    return (f"edgar-index/filing-index/{cik10}/{acc}-index.htm",
+            f"{ARCHIVES}/{int(cik10)}/{acc.replace('-', '')}/{acc}-index.htm")
+
+
+def is_filing_index_page(data: bytes, accession: str) -> bool:
+    """The page names the accession and has an "Accepted" time (US Eastern wall clock, YYYY-MM-DD HH:MM:SS)."""
+    return accession.encode() in data and ACCEPTED_FIELD.search(data) is not None
+
+
 # --------------------------------------------------------------------------- per-company ingest
 def filing_meta(common: dict, kind: str, url: str, row: dict) -> dict:
     return {**common, "source_type": kind, "source_url": url,
@@ -278,17 +301,51 @@ def scan_release(sec: SecClient, store: RawStore, ticker: str, cik10: str, row: 
     rec["outcome"] = store.put(path, data, ctype, meta)
 
 
+def store_filing_index(sec: SecClient, store: RawStore, ticker: str, cik10: str, row: dict, common: dict,
+                       expected: dict, failures: list) -> None:
+    """The EDGAR filing-index page of a selected 10-K / 10-Q: create-only, skipped when stored, checked before it is stored."""
+    path, url = filing_index_target(cik10, row)
+    acc = row["accessionNumber"]
+    expected[ticker][FILING_INDEX] += 1
+    if store.exists(path):
+        store.stats["skipped_existing"] += 1
+        return
+    if store.dry_run:
+        store.stats["would_create"] += 1
+        return
+    try:
+        data = sec.get(url)
+    except FileNotFoundError:
+        store.stats["not_found"] += 1
+        failures.append({"ticker": ticker, "url": url, "reason": "not_found"})
+        return
+    except Exception as e:  # keep going; the report lists what failed
+        store.stats["error"] += 1
+        failures.append({"ticker": ticker, "url": url, "reason": repr(e)})
+        return
+    if not is_filing_index_page(data, acc):
+        store.stats["filing_index_unreadable"] += 1
+        failures.append({"ticker": ticker, "url": url, "accession": acc, "reason": "filing_index_unreadable"})
+        return
+    store.put(path, data, "text/html", {**common, "source_type": FILING_INDEX, "source_url": url, "accession": acc,
+                                        "form": row["form"], "filing_date": row["filingDate"]})
+
+
 def ingest_company(sec: SecClient, store: RawStore, ticker: str, cik10: str, start: str, today: str,
                    expected: dict, failures: list, scan: list | None = None, scan_since: str | None = None,
-                   release_scan_only: bool = False) -> None:
+                   release_scan_only: bool = False, filing_index_only: bool = False) -> None:
     """scan=None skips the release scan (the v0.3 selection); otherwise every candidate's decision is appended to scan.
     release_scan_only: read the submissions index but store no snapshot and no other filing (a backfill that leaves
-    what process reads for existing filings unchanged, as for the three filings added on 2026-10-10)."""
+    what process reads for existing filings unchanged, as for the three filings added on 2026-10-10).
+    filing_index_only: the same, storing only the filing-index pages of the selected 10-K / 10-Q (ADR-0019 backfill)."""
+    if release_scan_only and filing_index_only:
+        raise ValueError("release_scan_only and filing_index_only exclude each other")
     common = {"cik": cik10, "ticker": ticker, "license": "sec_public"}
+    backfill = release_scan_only or filing_index_only
 
     # 1) submissions snapshot (also the source of the expected-document list)
     pages = load_submission_pages(sec, cik10, start)
-    for name, raw, _ in ([] if release_scan_only else pages):
+    for name, raw, _ in ([] if backfill else pages):
         store.put(f"edgar-index/submissions/{cik10}/{today}/{name}", raw, "application/json",
                   {**common, "source_type": "submissions", "source_url": f"{DATA_API}/submissions/{name}",
                    "published_at": ""}, snapshot=True)
@@ -296,7 +353,7 @@ def ingest_company(sec: SecClient, store: RawStore, ticker: str, cik10: str, sta
     # 2) companyfacts snapshot
     cf_path = f"edgar-xbrl/companyfacts/{cik10}/{today}.json"
     cf_url = f"{DATA_API}/api/xbrl/companyfacts/CIK{cik10}.json"
-    if release_scan_only:
+    if backfill:
         pass  # backfill: a new companyfacts snapshot would change what process reads (it takes the latest per CIK)
     elif store.exists(cf_path):
         store.stats["skipped_existing"] += 1
@@ -318,10 +375,14 @@ def ingest_company(sec: SecClient, store: RawStore, ticker: str, cik10: str, sta
             if kind is None:
                 continue
             if kind == RELEASE_CANDIDATE:
-                if scan is not None and row["filingDate"] >= (scan_since or start):
+                if scan is not None and not filing_index_only and row["filingDate"] >= (scan_since or start):
                     scan_release(sec, store, ticker, cik10, row, common, expected, failures, scan)
                 continue
             if release_scan_only:
+                continue
+            if kind in PERIODIC_FORMS:
+                store_filing_index(sec, store, ticker, cik10, row, common, expected, failures)
+            if filing_index_only:
                 continue
             expected[ticker][kind] += 1
             target = filing_target(cik10, row, kind)
@@ -367,10 +428,14 @@ def main() -> None:
     ap.add_argument("--release-scan-since", help="scan only non-2.02 8-Ks filed on or after this date (default: --start)")
     ap.add_argument("--release-scan-only", action="store_true",
                     help="backfill: run only the release scan; no snapshots, no 10-K/10-Q/8-K-2.02 (ADR-0018)")
+    ap.add_argument("--filing-index-only", action="store_true",
+                    help="backfill: store only the filing-index pages of the 10-K/10-Q; no snapshots, no filings, no release scan (ADR-0019)")
     args = ap.parse_args()
 
     if args.release_scan_only and args.no_release_scan:
         sys.exit("--release-scan-only and --no-release-scan exclude each other")
+    if args.filing_index_only and args.release_scan_only:
+        sys.exit("--filing-index-only and --release-scan-only exclude each other")
     if not args.user_agent:
         sys.exit("SEC fair access needs a contact: pass --user-agent or set SEC_USER_AGENT")
     if args.max_rps > 10:
@@ -387,7 +452,7 @@ def main() -> None:
         targets = [(t, tmap.get(t.upper())) for t in tickers]
     expected: dict = defaultdict(Counter)
     failures: list = []
-    scan: list | None = None if args.no_release_scan else []
+    scan: list | None = None if (args.no_release_scan or args.filing_index_only) else []
 
     for t, cik10 in targets:
         if cik10 is None:
@@ -397,7 +462,8 @@ def main() -> None:
         print(f"== {t} (CIK {cik10})")
         try:
             ingest_company(sec, store, t.upper(), cik10, args.start, today, expected, failures,
-                           scan=scan, scan_since=args.release_scan_since, release_scan_only=args.release_scan_only)
+                           scan=scan, scan_since=args.release_scan_since, release_scan_only=args.release_scan_only,
+                           filing_index_only=args.filing_index_only)
         except Exception as e:
             failures.append({"ticker": t, "reason": f"company_level_error: {e!r}"})
             print(f"   company-level error: {e!r}", file=sys.stderr)

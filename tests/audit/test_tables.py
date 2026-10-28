@@ -75,11 +75,13 @@ def test_outliers_sorted_by_ticker_then_filing_date():
     assert [r["filing_date"] for r in tables.outlier_rows(fs, res)] == ["2019-01-01", "2021-01-01", "2020-01-01"]
 
 
-def test_gates_flag_class_c_and_mixed_companies_and_bad_referee():
+def test_gates_list_class_c_and_mixed_companies_and_flag_bad_referee():
     c2 = tables.classification_rows(FILINGS, RESULTS, REFEREE)
     g = {x["gate"]: x for x in tables.gates(FILINGS, RESULTS, REFEREE, c2, [], ["0000000001", "0000000002", "0000000003"], {})}
-    assert not g["every_filing_class_a_or_b"]["passed"] and "A-2" in g["every_filing_class_a_or_b"]["detail"]
-    assert not g["no_company_with_mixed_classes"]["passed"] and g["no_company_with_mixed_classes"]["detail"] == "AAA 0000000001"
+    # since ADR-0019 the published_at classes are evidence: listed, never failing
+    cls_c, mixed = g["every_filing_class_a_or_b"], g["no_company_with_mixed_classes"]
+    assert cls_c["passed"] and cls_c["kind"] == "evidence" and cls_c["actual"] == 1 and "A-2" in cls_c["detail"]
+    assert mixed["passed"] and mixed["kind"] == "evidence" and mixed["detail"] == "AAA 0000000001"
     assert g["8k_header_is_eastern_per_referee"]["passed"] and g["referee_filing_date_equals_stored"]["passed"]
     assert g["ciks_without_filings"]["detail"] == "0000000003"
     bad = dict(REFEREE, **{"A-1": {"index_accepted_et": "2026-10-06 07:51:51", "index_filing_date": "2026-10-07"}})
@@ -93,3 +95,30 @@ def test_companyfacts_rows_ordered_by_ticker():
     per = {"2": [{"accession": "B", "rev_now": ["Revenues"], "filed_eq_filing_date": None}], "1": [{"accession": "A", "rev_now": [], "filed_eq_filing_date": True}]}
     rows = tables.companyfacts_rows(per, {"1": "ZZZ", "2": "AAA"})
     assert [(r["ticker"], r["accession"], r["rev_now"]) for r in rows] == [("AAA", "B", "Revenues"), ("ZZZ", "A", "")]
+
+
+PAGE = {"name": "raw/edgar-index/filing-index/0000000001/A-2-index.htm", "size": 10, "generation": 1, "sha256": "y", "cik": "0000000001",
+        "accession": "A-2", "filing_date": "2026-10-07"}
+
+
+def _page_gates(page_result, pages=None):
+    c2 = tables.classification_rows(FILINGS, RESULTS, REFEREE)
+    res = dict(RESULTS, **{PAGE["name"]: {"sha_ok": True, **page_result}})
+    return {x["gate"]: x for x in tables.gates(FILINGS, res, REFEREE, c2, [], [], {}, {"A-2": PAGE} if pages is None else pages)}
+
+
+def test_stored_filing_index_page_must_equal_the_referee():
+    ok = {"page_accepted": "2026-10-06 21:13:15", "page_filing_date": "2026-10-07", "page_has_accession": True}
+    g = _page_gates(ok)
+    assert g["stored_filing_index_matches_referee"]["passed"] and g["stored_filing_index_matches_referee"]["actual"] == "1 of 1"
+    assert g["periodic_filings_with_stored_filing_index"]["actual"] == "1 of 1" and g["sha256_matches_metadata"]["actual"] == "4 of 4"
+    for bad in ({"page_accepted": "2026-10-07 01:13:15"}, {"page_filing_date": "2026-10-06"}, {"page_has_accession": False}):
+        g = _page_gates({**ok, **bad})
+        assert not g["stored_filing_index_matches_referee"]["passed"] and g["stored_filing_index_matches_referee"]["detail"] == "A-2"
+
+
+def test_a_periodic_filing_without_a_page_is_listed_not_failed():
+    g = _page_gates({}, pages={})
+    assert g["stored_filing_index_matches_referee"]["passed"] and g["stored_filing_index_matches_referee"]["actual"] == "0 of 0"
+    ev = g["periodic_filings_with_stored_filing_index"]
+    assert ev["passed"] and ev["kind"] == "evidence" and ev["actual"] == "0 of 1" and ev["detail"] == "A-2"

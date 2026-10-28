@@ -57,6 +57,22 @@ def test_select_filings_facts_and_problems():
     assert sorted(p["reason"] for p in problems) == ["missing_metadata:published_at", "unsupported_source_type:10-K/A"]
 
 
+def test_select_index_pages():
+    recs = [
+        _rec("raw/edgar-index/filing-index/0000000001/A-2-index.htm", "filing-index", accession="A-2", filing_date="2026-01-02"),
+        _rec("raw/edgar-index/filing-index/0000000001/A-3-index.htm", "submissions", accession="A-3"),
+        _rec("raw/edgar-index/filing-index/0000000001/A-4-index.htm", "filing-index"),
+        _rec("raw/edgar-index/filing-index/0000000001/A-2x-index.htm", "filing-index", accession="A-2"),
+        _rec("raw/edgar-index/filing-index/0000000009/Z-1-index.htm", "filing-index", cik="0000000009", accession="Z-1"),
+        _rec("raw/edgar/0000000001/A-2/x.htm", "10-Q", accession="A-2", filing_date="2026-01-02", published_at="x"),
+    ]
+    pages, problems = inventory.select_index_pages(recs, ["0000000001"])
+    assert list(pages) == ["A-2"] and pages["A-2"]["name"].endswith("A-2-index.htm") and pages["A-2"]["filing_date"] == "2026-01-02"
+    assert sorted((p["object"].rsplit("/", 1)[1], p["reason"]) for p in problems) == [
+        ("A-2x-index.htm", "second_filing_index_page"), ("A-3-index.htm", "unusable_filing_index_page"),
+        ("A-4-index.htm", "unusable_filing_index_page")]
+
+
 def test_resolve_ciks_and_raw_digest(tmp_path):
     recs = [_rec("raw/edgar/0000000002/B/b"), _rec("raw/edgar/0000000001/A/a"), _rec("raw/kenfrench/x/y")]
     assert inventory.resolve_ciks("all", recs, tmp_path / "none.csv") == ["0000000001", "0000000002"]

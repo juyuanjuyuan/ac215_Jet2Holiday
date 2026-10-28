@@ -49,6 +49,7 @@ public derived dataset (not raw filings, which may carry redistribution restrict
 
 ```
 raw/edgar-index/submissions/{cik10}/{YYYY-MM-DD}/{name}.json   # submissions snapshot (defines what SHOULD exist)
+raw/edgar-index/filing-index/{cik10}/{accession}-index.htm     # EDGAR filing-index page of a 10-K / 10-Q (edgar-v0.5, ADR-0019)
 raw/edgar-xbrl/companyfacts/{cik10}/{YYYY-MM-DD}.json          # XBRL companyfacts snapshot (live view, so dated)
 raw/edgar/{cik10}/{accession}/{primaryDocument}                # 10-K / 10-Q primary doc (contains MD&A)
 raw/edgar/{cik10}/{accession}/{accession}.txt                  # 8-K full submission (contains EX-99.1 guidance); see 8-K source types
@@ -77,6 +78,21 @@ The classifier is `releases.py`; its measured behaviour on the audit's hand-read
 kept source type or `not_a_release`, outcome), so a reviewer or the audit stage can check the decisions from the stored bytes.
 A stored object keeps the decision and rule it was stored with; a later rule version only adds objects.
 
+### Filing-index pages (contract read by `src/process` and `src/audit`, ADR-0019)
+
+`published_at` is the submissions API's `acceptanceDateTime` as fetched. It was Eastern wall-clock time labelled `Z` for nine companies
+until SEC corrected the field (STATUS caveat 1), so it is no longer the t0 source. SEC's acceptance time is:
+- 8-Ks: the `<ACCEPTANCE-DATETIME>` of the stored full submission's SGML header;
+- 10-K / 10-Q: the "Accepted" field of the filing's EDGAR filing-index page, which `edgar-v0.5` stores for every selected 10-K / 10-Q.
+
+| Field | Value |
+|---|---|
+| path | `raw/edgar-index/filing-index/{cik10}/{accession}-index.htm`, the bytes of `https://www.sec.gov/Archives/edgar/data/{cik}/{accession without dashes}/{accession}-index.htm` |
+| `source_type` | `filing-index` |
+| other metadata | `accession`, `form` (`10-K` / `10-Q`), `filing_date`, plus the common fields (no `published_at`) |
+| stored when | the 10-K / 10-Q is selected, whether or not its document is already stored; skipped when the page is stored |
+| checked before storing | the page names the accession and has an "Accepted" time `YYYY-MM-DD HH:MM:SS` (US Eastern); anything else is a `filing_index_unreadable` failure in the run report, not an object |
+
 ## Scripts
 
 - `ingest_edgar.py` — the fetcher. Takes a company list (`--tickers`, `--tickers-file`, or
@@ -89,6 +105,8 @@ A stored object keeps the decision and rule it was stored with; a later rule ver
   every run (about 3,100 SEC requests for the 50 companies since 2016); `--release-scan-since YYYY-MM-DD` limits it for
   incremental runs, `--no-release-scan` gives the `edgar-v0.3` selection, and `--release-scan-only` runs the scan alone
   (no snapshots, no other filings; the D14 backfill, so what `process` reads for existing filings does not change).
+  `edgar-v0.5` also stores the filing-index page of every selected 10-K / 10-Q (one SEC request per page not yet stored), and
+  `--filing-index-only` stores only these pages (no snapshots, no filings, no release scan: the ADR-0019 backfill).
 - `ingest_market.py` — market and industry data (ADR-0003); see "Market and industry data" below.
 - `rebuild_manifest.py` — read-only. Walks the bucket, checks every object has required
   metadata, and writes a manifest CSV. Used both to verify the raw layer and as the input to

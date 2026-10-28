@@ -1,8 +1,10 @@
 """Audit stage CLI: from a raw state (a saved inventory or a bucket listing) plus SEC's EDGAR index pages, write the per-filing tables
-and the expected counts that src/process checks, for any CIK list. Read-only towards the bucket; never writes to GCS.
+and the expected counts that src/process checks, for any CIK list. `run` only reads the bucket; `upload` is the one write: the tables
+of a run whose gates passed, create-only, to gs://claimledger/audit/<run_id>/ (ADR-0019).
 
     python -m src.audit.run run --run-id audit_YYYYMMDD_rN [--inventory PATH | --list-bucket] [--ciks all|universe|FILE|CIK,...]
                                 [--cache DIR ...] [--download-to DIR] [--offline] [--compare-with DIR]
+    python -m src.audit.run upload --run-id audit_YYYYMMDD_rN [--dry-run]
     python -m src.audit.run compare DIR_A DIR_B
     python -m src.audit.run seed-referee --from PATH        # one-time import of the 2026-09-29 audit's index-page readings
 
@@ -12,6 +14,7 @@ read/write contract.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import os
 import shutil
@@ -24,9 +27,9 @@ from pathlib import Path
 
 from . import expect, parse, sec, tables
 from .common import (ACCEPTANCE, CLASSIFICATION, CODE_VERSION, COMPANYFACTS, DEFAULT_CACHE, EIGHT_K_TYPES, EXHIBITS, EXPECTATIONS,
-                     EXPECTATIONS_TEMPLATE, F2_SWEEP, OUTLIERS, REFEREE_CACHE, REPO, REPORT, RUNS_DIR, TABLES, UNIVERSE_CSV,
-                     code_sha256, jdump, load_config, read_csv, sha256_bytes, sha256_file, write_csv)
-from .inventory import RawReader, list_bucket, load_jsonl, raw_digest, resolve_ciks, select
+                     EXPECTATIONS_TEMPLATE, F2_SWEEP, OUTLIERS, PERIODIC_TYPES, REFEREE_CACHE, REPO, REPORT, RUNS_DIR, TABLES, UNIVERSE_CSV,
+                     UPLOAD_PREFIX, code_sha256, jdump, load_config, read_csv, sha256_bytes, sha256_file, write_csv)
+from .inventory import BUCKET, PROJECT, RawReader, list_bucket, load_jsonl, raw_digest, resolve_ciks, select, select_index_pages
 
 KEYS = {CLASSIFICATION: "accession", EXHIBITS: "accession", OUTLIERS: "name", F2_SWEEP: "accession", COMPANYFACTS: "accession",
         ACCEPTANCE: "accession"}
@@ -42,6 +45,10 @@ def analyze(task: tuple) -> tuple[str, dict]:
         out.update(parse.periodic(data, form, extra))
     elif kind == "8k":
         out.update(parse.eightk(data))
+    elif kind == "index":
+        text = data.decode("utf-8", "ignore")
+        accepted, filing_date = sec.parse_index(text)
+        out.update(page_accepted=accepted, page_filing_date=filing_date, page_has_accession=extra in text)
     else:
         out["rows"] = parse.companyfacts_rows(data, extra)
     return name, out
@@ -129,15 +136,17 @@ def report_md(run_id: str, m: dict, c2: list[dict], gates: list[dict], changed: 
     other = m["t0_classes"]["not_a_or_b"]
     w += ["", f"CIKs with at least one class (b) filing, Eastern wall clock labelled `Z` ({len(b_ciks)}): "
           + (", ".join(f"{tickers.get(c, '?')} {c}" for c in b_ciks) or "none")
-          + ". `src/process` applies the (b) rule to every filing of the CIKs in `config/t0_overrides.yaml` "
-          "(gate `A3.override_ciks_consistent` compares that list with these CIKs); it holds only while no such CIK is mixed.",
+          + ". The classes describe what SEC's submissions API served on each fetch. Since ADR-0019 they are evidence: t0 is SEC's "
+          "acceptance time (the 8-K's SGML header, the 10-K/10-Q's stored filing-index page), and `src/process` compares its t0 with "
+          "`t0_acceptance.csv`.",
           "",
           f"CIKs with filings of more than one class ({len(mixed)}): " + (", ".join(f"{tickers.get(c, '?')} {c}" for c in mixed) or "none") + ".",
           "",
           f"Filings that are neither (a) nor (b) ({len(other)}): "
-          + ("; ".join(f"{o['ticker']} {o['accession']} {o['source_type']}" for o in other) or "none")
-          + ". `src/process` maps every class other than (b) to the UTC rule, so it would not stop on these; this stage's gate"
-          " `every_filing_class_a_or_b` does. `t0_acceptance.csv` gives each filing's SEC acceptance time and t0 date.", "",
+          + ("; ".join(f"{o['ticker']} {o['accession']} {o['source_type']}" for o in other) or "none") + ".", "",
+          f"Stored filing-index pages (ingest `edgar-v0.5`, ADR-0019): {m['filing_index_pages']['periodic_with_page']:,} of "
+          f"{m['filing_index_pages']['periodic']:,} 10-K/10-Q; gate `stored_filing_index_matches_referee` compares each page with this "
+          "stage's own reading of SEC's index page.", "",
           "## Tables", "", "| file | rows | sha256 |", "|---|---|---|"]
     w += [f"| `{k}` | {v['rows']:,} | `{v['sha256'][:16]}` |" for k, v in m["outputs"].items() if "rows" in v]
     w += ["", "## Expected counts (`expectations.yaml`)", "",
@@ -184,13 +193,16 @@ def cmd_run(args) -> int:
     raw = raw_digest(records)
     ciks = resolve_ciks(args.ciks, records, UNIVERSE_CSV)
     filings, facts, problems = select(records, ciks)
+    pages, page_problems = select_index_pages(records, ciks)
+    problems = problems + page_problems
     print(f"raw/edgar* objects {raw['objects']:,} digest {raw['digest_sha256_of_name_generation_sha256_size'][:12]}; "
-          f"CIKs {len(ciks)}; filings {len(filings):,}; companyfacts {len(facts)}; unusable {len(problems)}", flush=True)
+          f"CIKs {len(ciks)}; filings {len(filings):,}; companyfacts {len(facts)}; filing-index pages {len(pages):,}; unusable {len(problems)}",
+          flush=True)
 
     # 2. bytes: local cache first, then read-only downloads pinned to the listed generation
     caches = [Path(c) for c in (args.cache or [str(DEFAULT_CACHE)])]
     reader = RawReader(caches, None if args.offline else Path(args.download_to or caches[0]))
-    need = filings + list(facts.values())
+    need = filings + list(facts.values()) + list(pages.values())
     miss = reader.missing(need)
     if miss:
         print(f"{len(miss)} object(s) not in the cache ({sum(int(r['size']) for r in miss) / 1e6:.1f} MB)", flush=True)
@@ -204,6 +216,8 @@ def cmd_run(args) -> int:
         tasks.append((kind, f["name"], str(reader.local_path(f)), f["sha256"], f["form"], cfg["mdna_naive_span_min_chars"]))
     for cik, r in facts.items():
         tasks.append(("facts", r["name"], str(reader.local_path(r)), r["sha256"], None, per_cik.get(cik, [])))
+    for acc, r in pages.items():
+        tasks.append(("index", r["name"], str(reader.local_path(r)), r["sha256"], None, acc))
     results = analyze_all(tasks, args.workers)
 
     # 4. the t0 referee (cache first, then SEC)
@@ -244,7 +258,7 @@ def cmd_run(args) -> int:
     (out / EXPECTATIONS).write_text(text)
 
     # 7. gates, manifest, report
-    gates = tables.gates(filings, results, referee, c2, problems, ciks, facts)
+    gates = tables.gates(filings, results, referee, c2, problems, ciks, facts, pages)
     failed = [g["gate"] for g in gates if not g["passed"]]
     b_ciks = sorted({f["cik"] for f, r in zip(filings, c2) if r["class"] == tables.CLASS_B})
     classes_by_cik = {}
@@ -269,6 +283,8 @@ def cmd_run(args) -> int:
         "expectations_changed": {k: list(v) for k, v in changed.items()},
         "t0_classes": {"by_class": dict(sorted(Counter(r["class"] for r in c2).items())), "ciks_class_b": b_ciks,
                        "ciks_mixed": mixed_ciks, "not_a_or_b": other},
+        "filing_index_pages": {"stored": len(pages), "periodic": sum(f["source_type"] in PERIODIC_TYPES for f in filings),
+                               "periodic_with_page": sum(f["source_type"] in PERIODIC_TYPES and f["accession"] in pages for f in filings)},
         "outputs": {name: {"sha256": sha256_file(out / name), "rows": len(read_csv(out / name))} for name in TABLES}
                    | {EXPECTATIONS: {"sha256": sha256_file(out / EXPECTATIONS)}},
         "gates_failed": failed,
@@ -290,6 +306,52 @@ def cmd_run(args) -> int:
     if comparison is not None:
         print(json.dumps({k: {kk: (len(vv) if isinstance(vv, list) else vv) for kk, vv in v.items()} for k, v in comparison.items()}, indent=1))
     return 1 if failed else 0
+
+
+def cmd_upload(args, client=None) -> int:
+    """Create-only upload of a run's tables and manifest to gs://<bucket>/audit/<run_id>/ (ADR-0019). Refuses a run whose gates failed
+    or whose files no longer match its manifest. Writes <run>/upload.json (kept in git) with each object's outcome and generation."""
+    out = Path(args.out_root) / args.run_id
+    m = json.loads((out / "manifest.json").read_text())
+    if m["gates_failed"]:
+        raise SystemExit(f"STOP: {args.run_id} failed gates {m['gates_failed']}; nothing is uploaded")
+    bad = [n for n in TABLES if sha256_file(out / n) != m["outputs"][n]["sha256"]]
+    if bad:
+        raise SystemExit(f"STOP: {bad} differ from {args.run_id}/manifest.json; nothing is uploaded")
+    if client is None and not args.dry_run:
+        from google.cloud import storage  # imported here so the offline tests never need the client
+
+        client = storage.Client(project=PROJECT)
+    from google.api_core.exceptions import PreconditionFailed
+
+    bucket = client.bucket(args.bucket) if client is not None else None
+    raw_dig = m["inputs"]["raw"]["digest_sha256_of_name_generation_sha256_size"]
+    objects = []
+    for name in TABLES + ("manifest.json",):
+        data = (out / name).read_bytes()
+        digest = sha256_bytes(data)
+        obj = f"{UPLOAD_PREFIX}{args.run_id}/{name}"
+        rec = {"object": obj, "sha256": digest, "bytes": len(data), "outcome": "would_create", "generation": None}
+        if not args.dry_run:
+            blob = bucket.blob(obj)
+            blob.metadata = {"sha256": digest, "run_id": args.run_id, "audit_code_sha256": m["code_sha256"], "raw_digest": raw_dig}
+            ctype = "text/csv" if name.endswith(".csv") else "application/json"
+            try:
+                blob.upload_from_string(data, content_type=ctype, if_generation_match=0)
+                rec.update(outcome="created", generation=blob.generation)
+            except PreconditionFailed:
+                existing = bucket.get_blob(obj)
+                same = existing is not None and (existing.metadata or {}).get("sha256") == digest
+                rec.update(outcome="exists" if same else "conflict", generation=existing.generation if existing is not None else None)
+        objects.append(rec)
+        print(f"  {rec['outcome']:12s} gs://{args.bucket}/{obj}", flush=True)
+    conflicts = [o["object"] for o in objects if o["outcome"] == "conflict"]
+    if not args.dry_run:
+        jdump({"run_id": args.run_id, "bucket": args.bucket, "prefix": f"{UPLOAD_PREFIX}{args.run_id}/", "raw_digest": raw_dig,
+               "uploaded_at_utc": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "objects": objects}, out / "upload.json")
+    if conflicts:
+        print(f"STOP: {len(conflicts)} object(s) exist with other content and were not overwritten: {conflicts}", file=sys.stderr)
+    return 1 if conflicts else 0
 
 
 def cmd_compare(args) -> int:
@@ -323,6 +385,11 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--compare-with", help="a directory with the same files (e.g. ingest_outputs/audit or an earlier run)")
     r.add_argument("--workers", type=int, default=8)
     r.add_argument("--overwrite", action="store_true", help="allow writing into an existing run directory (scratch only)")
+    u = sub.add_parser("upload", help="create-only upload of a passed run's tables to gs://claimledger/audit/<run_id>/ (ADR-0019)")
+    u.add_argument("--run-id", required=True)
+    u.add_argument("--out-root", default=str(RUNS_DIR))
+    u.add_argument("--bucket", default=BUCKET)
+    u.add_argument("--dry-run", action="store_true", help="check the run and list the objects; no bucket access")
     c = sub.add_parser("compare", help="compare the tables of two directories")
     c.add_argument("a")
     c.add_argument("b")
@@ -331,7 +398,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--label", default="raw_audit_2026-09-30")
     s.add_argument("--referee-cache", default=str(REFEREE_CACHE))
     args = ap.parse_args(argv)
-    return {"run": cmd_run, "compare": cmd_compare, "seed-referee": cmd_seed}[args.cmd](args)
+    return {"run": cmd_run, "upload": cmd_upload, "compare": cmd_compare, "seed-referee": cmd_seed}[args.cmd](args)
 
 
 if __name__ == "__main__":
