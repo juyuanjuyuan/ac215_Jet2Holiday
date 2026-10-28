@@ -11,7 +11,7 @@ depends_on: [M2-04]
 course_reqs: [C2.5]
 proposal_refs: ["ADR-0005: LLM few-shot preprocessing", "ADR-0006: document-context extraction, LLM-drafted reviewed examples", "ADR-0010 (rejected 2026-10-17): no human verification of the run output", "ADR-0011: no extraction baselines", "architecture.md: proposition record for resolve and predict"]
 created: 2026-10-08
-updated: 2026-10-17
+updated: 2026-10-27
 ---
 
 # M2-05 LLM few-shot extraction and preprocessing quality
@@ -66,7 +66,7 @@ An inference-only LLM reads a filing at document level (a whole 8-K release; a 1
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | D1 course track/adaptation | TF accepts prompt-adapted outcome baseline; requires a fitted baseline | decided 2026-10-18: the TF accepts rule-based baselines on development plus the LLM baseline on the held-out test (ADR-0014) | no fitted outcome regression (M2-09.6 closed) |
-| D5 | provider, model, extraction and prediction call caps | separate capped line items | no bulk calls before approval |
+| D5 | provider, model, extraction and prediction call caps | separate capped line items | decided 2026-10-27 for extraction (ADR-0017 A1-A4): the team's Claude school accounts through the CLI runner, the frozen `ext_doc_v1` configuration for added companies and new filings, up to $25 per added company and $40 per quarter for new filings at list price; outcome calls stay under ADR-0013/ADR-0015 |
 | Schema freeze | v0 with consumer review; later version | decided 2026-10-17: v0 (ADR-0004 accepted) | resolver and predictor consume the same schema |
 
 ## Risks and fallbacks
@@ -86,3 +86,4 @@ An inference-only LLM reads a filing at document level (a whole 8-K release; a 1
 | 2026-10-17 | juyuanjuyuan (team decision; agent session) | modify | Plan closed as `done`; owner set to longtimenos (was TBD), who built the shard runner, ran shards 1 and 2 and checked the complete run. The team decided not to verify the extraction output (ADR-0010 rejected): .1, .5, .6 and .7 cut with reasons; .2 done (ADR-0004 accepted); .4 done (PR 47). Goal, current state, acceptance, assumption 2, the schema decision and one risk replaced in place (AGENTS.md section 9 rule 10). Header, MS2 index and roadmap rows synchronized. |
 | 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | D1 row: M2-09 now delivers numeric baselines on development and a frozen LLM baseline scored in M4-02. |
 | 2026-10-18 | ewu18 (M2-09 owner) | follow | D1 row updated: decided by the TF's answer (ADR-0014). |
+| 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D5 row: decided for extraction by ADR-0017 A1-A4 (accepted 2026-10-27). Tasks and status unchanged. |
