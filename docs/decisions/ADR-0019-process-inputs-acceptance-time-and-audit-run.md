@@ -70,10 +70,10 @@
      formula of `scripts/raw_digest.py`) equals the same digest of `process`'s own inventory. `--audit-run` may name a run, but it must still
      match. If no run matches, `process` stops.
    - **In git**, `ingest_outputs/audit/runs/<run_id>/`: `expectations.yaml`, `manifest.json`, `gates.json`, `comparison.json`,
-     `audit_report.md`.
+     `audit_report.md`, and `upload.json` (each uploaded object's outcome and generation).
    - **In the bucket**, `gs://claimledger/audit/<run_id>/`: the per-filing tables (`c2_published_at_classification.csv`,
-     `8k_exhibits.csv`, `d1_outliers_perdoc.csv`, `f2_sweep_results.csv`, `companyfacts_per_filing.csv`, `t0_acceptance.csv`). They are
-     uploaded create-only by `src/audit` (`upload`), after the run's gates pass. `process` checks each table's SHA-256 against the run's
+     `8k_exhibits.csv`, `d1_outliers_perdoc.csv`, `f2_sweep_results.csv`, `companyfacts_per_filing.csv`, `t0_acceptance.csv`) and a
+     copy of `manifest.json`. They are uploaded create-only by `src/audit` (`upload`), after the run's gates pass. `process` checks each table's SHA-256 against the run's
      manifest.
    - **Expectations:** `process` takes its expected counts from the run's `expectations.yaml`. Every key the audit does not measure must equal
      `src/process/config/expectations.yaml`, which stays the template.

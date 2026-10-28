@@ -168,15 +168,18 @@ def derived_counts(filings: list[dict], results: dict[str, dict], exhibits: list
 # ---------------------------------------------------------------------------------------------- the audit's own gates
 
 def gates(filings: list[dict], results: dict[str, dict], referee: dict[str, dict | None], c2: list[dict], problems: list[dict],
-          ciks: list[str], facts: dict[str, dict]) -> list[dict]:
-    """Checks that must hold for the tables to mean what process assumes. Any failed gate makes the run exit non-zero."""
+          ciks: list[str], facts: dict[str, dict], pages: dict[str, dict] | None = None) -> list[dict]:
+    """Checks that must hold for the tables to mean what process assumes. Any failed gate makes the run exit non-zero.
+    pages: the stored EDGAR filing-index pages by accession (ingest edgar-v0.5, ADR-0019); their results carry page_accepted,
+    page_filing_date and page_has_accession."""
     G = []
+    pages = pages or {}
 
     def rec(name, ok, expected, actual, detail=""):
         G.append({"gate": name, "passed": bool(ok), "expected": expected, "actual": actual, "detail": detail})
 
     rec("raw_objects_usable", not problems, 0, len(problems), "; ".join(f"{p['object']} {p['reason']}" for p in problems[:10]))
-    objs = [f["name"] for f in filings] + [r["name"] for r in facts.values()]
+    objs = [f["name"] for f in filings] + [r["name"] for r in facts.values()] + [p["name"] for p in pages.values()]
     bad_sha = [n for n in objs if not results[n]["sha_ok"]]
     rec("sha256_matches_metadata", not bad_sha, f"{len(objs)} of {len(objs)}", f"{len(objs) - len(bad_sha)} of {len(objs)}", "; ".join(bad_sha[:10]))
     errs = [f["name"] for f in filings if results[f["name"]]["err_strings"]]
@@ -194,15 +197,37 @@ def gates(filings: list[dict], results: dict[str, dict], referee: dict[str, dict
     k8_ref = [f for f in k8 if referee.get(f["accession"]) and header_et(results[f["name"]]["hdr_acceptance"])]
     hdr_ne = [f["accession"] for f in k8_ref if header_et(results[f["name"]]["hdr_acceptance"]) != index_et(referee[f["accession"]])]
     rec("8k_header_is_eastern_per_referee", not hdr_ne, f"{len(k8_ref)} of {len(k8_ref)}", f"{len(k8_ref) - len(hdr_ne)} of {len(k8_ref)}", "; ".join(hdr_ne[:10]))
+    # Stored filing-index pages (ADR-0019): src/process takes a 10-K/10-Q's t0 from its page, so each page must say what this stage's own
+    # reading of SEC's page says. A periodic filing without a page is listed here; src/process stops on it.
+    periodic = [f for f in filings if f["source_type"] in PERIODIC_TYPES]
+    stored = [f for f in periodic if f["accession"] in pages]
+    page_bad = []
+    for f in stored:
+        res, ref = results[pages[f["accession"]]["name"]], referee.get(f["accession"])
+        if (not res["sha_ok"] or not res["page_has_accession"] or ref is None or res["page_accepted"] != ref["index_accepted_et"]
+                or res["page_filing_date"] != ref["index_filing_date"]):
+            page_bad.append(f["accession"])
+    rec("stored_filing_index_matches_referee", not page_bad, f"{len(stored)} of {len(stored)}", f"{len(stored) - len(page_bad)} of {len(stored)}",
+        "; ".join(page_bad[:10]))
+    without = [f["accession"] for f in periodic if f["accession"] not in pages]
+    G.append({"gate": "periodic_filings_with_stored_filing_index", "passed": True, "expected": "listed", "actual": f"{len(stored)} of {len(periodic)}",
+              "detail": "; ".join(without[:10]), "kind": "evidence"})
+    orphans = sorted(set(pages) - {f["accession"] for f in periodic})
+    G.append({"gate": "filing_index_pages_without_periodic_filing", "passed": True, "expected": "listed", "actual": len(orphans),
+              "detail": "; ".join(orphans[:10]), "kind": "evidence"})
+    # The published_at classes are evidence since ADR-0019: t0 no longer comes from published_at, so a class (c) filing or a company
+    # with mixed classes no longer makes a t0 wrong. They stay listed: they describe what the submissions API served on each fetch.
     unclassified = [f"{r['ticker']} {r['accession']} {r['source_type']} {r['class']}" for r in c2 if r["class"] not in (CLASS_A, CLASS_B)]
-    rec("every_filing_class_a_or_b", not unclassified, 0, len(unclassified), "; ".join(unclassified[:10]))
+    G.append({"gate": "every_filing_class_a_or_b", "passed": True, "expected": "listed", "actual": len(unclassified),
+              "detail": "; ".join(unclassified[:10]), "kind": "evidence"})
     by_cik = defaultdict(set)
     acc_cik = {f["accession"]: f["cik"] for f in filings}
     for r in c2:
         by_cik[acc_cik[r["accession"]]].add(r["class"])
     tick = {f["cik"]: f["ticker"] for f in filings}
     mixed = sorted(c for c, s in by_cik.items() if len(s) > 1)
-    rec("no_company_with_mixed_classes", not mixed, 0, len(mixed), "; ".join(f"{tick[c]} {c}" for c in mixed))
+    G.append({"gate": "no_company_with_mixed_classes", "passed": True, "expected": "listed", "actual": len(mixed),
+              "detail": "; ".join(f"{tick[c]} {c}" for c in mixed), "kind": "evidence"})
     dup = [a for a, n in Counter(f["accession"] for f in filings).items() if n > 1]
     rec("accession_unique", not dup, 0, len(dup), "; ".join(dup[:10]))
     no_facts = sorted({f["cik"] for f in filings} - set(facts))

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-CODE_VERSION = "audit-0.1.0"
+CODE_VERSION = "audit-0.2.0"
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIG = Path(__file__).parent / "config"
@@ -23,6 +23,11 @@ PERIODIC_TYPES = ("10-K", "10-Q")
 EIGHT_K_TYPES = ("8-K-2.02", "8-K-earnings", "8-K-guidance")  # src/ingest/README.md "8-K source types"
 FILING_TYPES = PERIODIC_TYPES + EIGHT_K_TYPES
 RAW_EDGAR_PREFIXES = ("raw/edgar/", "raw/edgar-index/", "raw/edgar-xbrl/")
+# EDGAR filing-index pages of the 10-K / 10-Q, stored by ingest edgar-v0.5 (ADR-0019): src/process reads their "Accepted" time as t0.
+FILING_INDEX_PREFIX = "raw/edgar-index/filing-index/"
+FILING_INDEX_TYPE = "filing-index"
+# Where `upload` publishes a run's tables (ADR-0019; create-only, like every pipeline write, ADR-0017 C1).
+UPLOAD_PREFIX = "audit/"
 
 # Output files of a run. The first six carry the names and columns of src/process/common.py AUDIT_FILES, so a run
 # directory can stand in for ingest_outputs/audit/; expectations.yaml has the keys of src/process/config/expectations.yaml.
@@ -34,9 +39,11 @@ COMPANYFACTS = "companyfacts_per_filing.csv"
 REPORT = "audit_report.md"
 EXPECTATIONS = "expectations.yaml"
 PROCESS_TABLES = (CLASSIFICATION, EXHIBITS, OUTLIERS, F2_SWEEP, COMPANYFACTS)
-# New in this stage, not read by src/process yet: SEC's acceptance time and the t0 date of every filing (ADR-0017 build item 3).
+# SEC's acceptance time and the t0 date of every filing: what src/process compares its t0 with (ADR-0019; read from part 2 of build item 3).
 ACCEPTANCE = "t0_acceptance.csv"
 TABLES = PROCESS_TABLES + (ACCEPTANCE,)
+# The small files of a run, kept in git; the TABLES go to the bucket (ADR-0019). upload.json records the upload.
+SMALL_FILES = (EXPECTATIONS, "manifest.json", "gates.json", "comparison.json", REPORT, "upload.json")
 
 
 def load_config() -> dict:

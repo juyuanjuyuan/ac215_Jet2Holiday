@@ -22,10 +22,17 @@ ingest_outputs/audit/*
 !ingest_outputs/audit/d1_outliers_perdoc.csv
 !ingest_outputs/audit/f2_sweep_results.csv
 !ingest_outputs/audit/companyfacts_per_filing.csv
-# src/audit (ADR-0017 build PR 2): its SEC index-page cache and its run directories; a run's _work/ (the saved bucket listing) stays local.
+# src/audit (ADR-0017 build PR 2): its SEC index-page cache and the small files of its runs. Since ADR-0019 a run's per-filing tables go to
+# gs://claimledger/audit/<run_id>/ (`upload`), not to git; audit_20261027_r1, from before, stays tracked with its tables. _work/ stays local.
 !ingest_outputs/audit/sec_cache/
 !ingest_outputs/audit/runs/
-ingest_outputs/audit/runs/*/_work/
+ingest_outputs/audit/runs/*/*
+!ingest_outputs/audit/runs/*/expectations.yaml
+!ingest_outputs/audit/runs/*/manifest.json
+!ingest_outputs/audit/runs/*/gates.json
+!ingest_outputs/audit/runs/*/comparison.json
+!ingest_outputs/audit/runs/*/audit_report.md
+!ingest_outputs/audit/runs/*/upload.json
 
 # secrets and per-machine agent config: never commit
 .env

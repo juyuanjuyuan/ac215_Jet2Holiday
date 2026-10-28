@@ -12,7 +12,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from .common import EIGHT_K_TYPES, FILING_TYPES, RAW_EDGAR_PREFIXES, sha256_file
+from .common import EIGHT_K_TYPES, FILING_INDEX_PREFIX, FILING_INDEX_TYPE, FILING_TYPES, RAW_EDGAR_PREFIXES, sha256_file
 
 BUCKET = "claimledger"
 PROJECT = "ac215-508218"
@@ -104,6 +104,31 @@ def select(records: list[dict], ciks: list[str]) -> tuple[list[dict], dict[str, 
                         "form": form_of(md), "filing_date": md["filing_date"], "report_date": md.get("report_date") or "",
                         "published_at": md["published_at"], "fetcher": md.get("fetcher") or ""})
     return filings, facts, problems
+
+
+def select_index_pages(records: list[dict], ciks: list[str]) -> tuple[dict[str, dict], list[dict]]:
+    """The stored EDGAR filing-index pages of the CIKs (ingest edgar-v0.5, ADR-0019), by accession, and the objects under the
+    filing-index prefix that are not usable pages (wrong source type, missing accession or sha256, or a second page for one accession)."""
+    want = set(ciks)
+    pages: dict[str, dict] = {}
+    problems: list[dict] = []
+    for r in sorted(records, key=lambda r: r["name"]):
+        if not r["name"].startswith(FILING_INDEX_PREFIX):
+            continue
+        md = r.get("metadata") or {}
+        cik = md.get("cik") or r["name"].split("/")[3]
+        if cik not in want:
+            continue
+        acc = md.get("accession") or ""
+        if md.get("source_type") != FILING_INDEX_TYPE or not acc or not r.get("sha256"):
+            problems.append({"object": r["name"], "cik": cik, "reason": "unusable_filing_index_page"})
+            continue
+        if acc in pages:
+            problems.append({"object": r["name"], "cik": cik, "reason": "second_filing_index_page"})
+            continue
+        pages[acc] = {"name": r["name"], "size": int(r["size"]), "generation": r["generation"], "sha256": r["sha256"], "cik": cik,
+                      "accession": acc, "filing_date": md.get("filing_date") or ""}
+    return pages, problems
 
 
 class RawReader:
