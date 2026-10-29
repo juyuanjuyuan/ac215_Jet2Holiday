@@ -1,0 +1,48 @@
+{
+ "as_of": "2015-12-31",
+ "min_cap_usd": 100000000.0,
+ "seed": 20261028,
+ "n": 300,
+ "allocation": "FF12 places in proportion to eligible market cap (largest remainder)",
+ "draw": "simple random sample within each industry",
+ "frame_companies": 3067,
+ "excluded": {
+  "current_50": 49,
+  "no_10k_10q_2016": 93,
+  "no_cik": 61
+ },
+ "eligible": 2864,
+ "eligible_by_ff12": {
+  "BusEq": 397,
+  "Chems": 63,
+  "Durbl": 64,
+  "Enrgy": 109,
+  "Hlth": 333,
+  "Manuf": 233,
+  "Money": 686,
+  "NoDur": 129,
+  "Other": 420,
+  "Shops": 277,
+  "Telcm": 66,
+  "Utils": 87
+ },
+ "allocation_by_ff12": {
+  "BusEq": 30,
+  "Chems": 12,
+  "Durbl": 5,
+  "Enrgy": 13,
+  "Hlth": 33,
+  "Manuf": 29,
+  "Money": 72,
+  "NoDur": 22,
+  "Other": 30,
+  "Shops": 29,
+  "Telcm": 11,
+  "Utils": 14
+ },
+ "drawn_by_exchange": {
+  "N": 153,
+  "Q": 137,
+  "A": 10
+ }
+}
