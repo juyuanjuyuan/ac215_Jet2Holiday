@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-18
+updated: 2026-10-29
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -23,16 +23,16 @@ layers:
     note: 50 included companies of 135 examined (data/universe/README.md); keyed by CIK.
 
   raw_edgar:
-    id: edgar-v0.4
+    id: edgar-v0.5
     status: current
     location: gs://claimledger/raw/edgar/, raw/edgar-index/, raw/edgar-xbrl/
     hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/)
-    hash: 3b83dcba079eeb0ec4022b3658e40a75e0f9e960da9df0a326819c9cf05f3905
-    objects: 4256
-    bytes: 7834565923
-    fetcher: edgar-v0.3 (4,195 objects), edgar-v0.4 (61)
-    generation_range: [1790640101709292, 1793065858662960]
-    note: "Recomputed from the bucket on 2026-10-27 UTC (docs/worklog/juyuanjuyuan/1026.md). The 2026-10-10 state (raw_edgar_r2 plus 3 filings added that day, create-only: COST 10-K 0000909832-26-000093, REGN 8-K 0001104659-26-113895, TSLA 8-K 0001628280-26-064366; 4,195 objects, digest d71655d836ba..., docs/evidence/ms2/raw_add_3_filings.log) plus 61 8-Ks without Item 2.02 stored by the edgar-v0.4 release scan (D14, ADR-0018; 10 8-K-earnings, 51 8-K-guidance; docs/evidence/d14/backfill_upload.log), create-only, filings only (no submissions or companyfacts snapshot). The 4,195 edgar-v0.3 objects alone still give digest d71655d836ba... No processed run has read the 3 + 61 added filings yet."
+    hash: 70fd9a2849009fe481621fd4665a112ee9b38d418ac280e3ac050170b7fc28ad
+    objects: 6236
+    bytes: 7861077581
+    fetcher: edgar-v0.3 (4,195 objects), edgar-v0.4 (61), edgar-v0.5 (1,980)
+    generation_range: [1790640101709292, 1793235263288975]
+    note: "Recomputed from the bucket on 2026-10-29 UTC (docs/worklog/juyuanjuyuan/1029.md, docs/evidence/adr0019/raw_digest.log). The 2026-10-27 state (4,256 objects, digest 3b83dcba079e...: raw_edgar_r2, plus 3 filings added 2026-10-10, COST 10-K 0000909832-26-000093, REGN 8-K 0001104659-26-113895, TSLA 8-K 0001628280-26-064366, docs/evidence/ms2/raw_add_3_filings.log; plus 61 8-Ks without Item 2.02 stored by the edgar-v0.4 release scan, D14, ADR-0018, docs/evidence/d14/backfill_upload.log) plus 1,980 EDGAR filing-index pages stored by the edgar-v0.5 --filing-index-only backfill (ADR-0019; raw/edgar-index/filing-index/, 26,511,658 bytes, docs/evidence/adr0019/backfill_upload.log), create-only, pages only (no filing, no submissions or companyfacts snapshot): one per stored 10-K/10-Q (1,969) and 11 for Q3-2026 10-Qs filed 2026-10-21..28 whose documents are not stored yet. The 4,256 earlier objects alone still give digest 3b83dcba079e... No processed run has read the 3 + 61 added filings or the pages yet."
 
   raw_edgar_r2:
     id: edgar-v0.3

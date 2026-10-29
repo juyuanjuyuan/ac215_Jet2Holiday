@@ -1,0 +1,105 @@
+== AAPL (CIK 0000320193)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 43}
+== GOOG (CIK 0001652044)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 86}
+== MSFT (CIK 0000789019)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 130}
+== AMZN (CIK 0001018724)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 173}
+== FB (CIK 0001326801)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 217}
+== INTC (CIK 0000050863)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 260}
+== GILD (CIK 0000882095)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 303}
+== CMCSA (CIK 0001166691)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 347}
+== CSCO (CIK 0000858877)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 390}
+== AMGN (CIK 0000318154)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 433}
+== SBUX (CIK 0000829224)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 476}
+== WBA (CIK 0001618921)
+   expected: {'filing-index': 39}  running stats: {'skipped_existing': 515}
+== CELG (CIK 0000816284)
+   expected: {'filing-index': 16}  running stats: {'skipped_existing': 531}
+== KHC (CIK 0001637459)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 574}
+== QCOM (CIK 0000804328)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 617}
+== COST (CIK 0000909832)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 660}
+== MDLZ (CIK 0001103982)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 703}
+== PCLN (CIK 0001075531)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 746}
+== BIIB (CIK 0000875045)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 790}
+== TXN (CIK 0000097476)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 834}
+== ESRX (CIK 0001532063)
+   expected: {'filing-index': 12}  running stats: {'skipped_existing': 846}
+== REGN (CIK 0000872589)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 889}
+== FOXA (CIK 0001308161)
+   expected: {'filing-index': 13}  running stats: {'skipped_existing': 902}
+== NFLX (CIK 0001065280)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 946}
+== ADBE (CIK 0000796343)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 990}
+== PYPL (CIK 0001633917)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 1034}
+== ALXN (CIK 0000899866)
+   expected: {'filing-index': 22}  running stats: {'skipped_existing': 1056}
+== ADP (CIK 0000008670)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1099}
+== CTSH (CIK 0001058290)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1142}
+== EBAY (CIK 0001065088)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1185}
+== CME (CIK 0001156375)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 1229}
+== YHOO (CIK 0001011006)
+   expected: {'filing-index': 6}  running stats: {'skipped_existing': 1235}
+== MNST (CIK 0000865752)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1278}
+== VRTX (CIK 0000875320)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1321}
+== TMUS (CIK 0001283699)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 1365}
+== TSLA (CIK 0001318605)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 1409}
+== ATVI (CIK 0000718877)
+   expected: {'filing-index': 31}  running stats: {'skipped_existing': 1440}
+== AAL (CIK 0000006201)
+   expected: {'filing-index': 44}  running stats: {'skipped_existing': 1484}
+== DISH (CIK 0001001082)
+   expected: {'filing-index': 40}  running stats: {'skipped_existing': 1524}
+== ILMN (CIK 0001110803)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1567}
+== INTU (CIK 0000896878)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1610}
+== ORLY (CIK 0000898173)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1653}
+== AMAT (CIK 0000006951)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1696}
+== ROST (CIK 0000745732)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1739}
+== EA (CIK 0000712515)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1782}
+== FISV (CIK 0000798354)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1825}
+== CHTR (CIK 0001091667)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1868}
+== SIRI (CIK 0000908937)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1911}
+== CERN (CIK 0000804753)
+   expected: {'filing-index': 26}  running stats: {'skipped_existing': 1937}
+== INCY (CIK 0000879169)
+   expected: {'filing-index': 43}  running stats: {'skipped_existing': 1980}
+
+stats: {'skipped_existing': 1980}
+failures: 0
+report: run_report_2026-10-29T005741Z_463bfa.json
+exit 0
