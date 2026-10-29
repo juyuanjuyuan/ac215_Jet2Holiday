@@ -6,7 +6,7 @@ Rule:
 1. Frame, as of 2015-12-31, from CRSP (crsp_q_stock.dsf_v2) on that day:
    - US-incorporated (usincflg Y) ordinary common stock (securitytype EQTY, securitysubtype COM, sharetype NS);
    - primary listing NYSE, Nasdaq or NYSE American (primaryexch N, Q, A);
-   - one row per company (permco); company market cap = the sum over its eligible share classes; kept if it is >= USD 500M.
+   - one row per company (permco); company market cap = the sum over its eligible share classes; kept if it is >= USD 100M (lowered from 500M by longtimenos on 2026-10-29).
    Delisted companies are kept, because the frame is the state on 2015-12-31.
 2. Eligibility:
    - a CIK from the CRSP/Compustat link (LU/LC, primary P/C, valid on 2015-12-31);
@@ -14,9 +14,10 @@ Rule:
    - not one of the 50 current companies (data/universe/universe_ingest.csv).
 3. Allocation: n companies across the Fama-French 12 industries (Ken French Siccodes12, CRSP siccd on 2015-12-31; unmatched = Other),
    in proportion to each industry's total eligible market cap (largest remainder, capped at the industry's size).
-4. Draw: within each industry, weighted sampling without replacement with weight = market cap (Efraimidis-Spirakis: key = u ** (1 / w),
-   the largest keys win), with random.Random(f"{SEED}:{industry}").
-5. Inclusion probabilities: Monte Carlo of step 4 (SIMS draws), for inverse-probability weighting.
+4. Draw: within each industry, a simple random sample without replacement (every eligible company equally likely), with
+   random.Random(f"{SEED}:{industry}").sample over the industry's companies sorted by CIK. Changed from a cap-weighted draw by
+   longtimenos on 2026-10-29, so that smaller companies are not crowded out (docs/worklog/longtimenos/1029.md).
+5. Inclusion probability of a company = its industry's places / its industry's eligible companies (exact), for inverse-probability weighting.
 
 Outputs (identifiers and derived numbers only; CRSP values never go into git, ADR-0003):
 data/universe/d25/added.csv and data/universe/d25/frame_summary.json.
@@ -43,9 +44,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src/ingest"))
 
 AS_OF = "2015-12-31"
-MIN_CAP_USD = 500e6
+MIN_CAP_USD = 100e6
 SEED = 20261028
-SIMS = 20000
 KF_URL = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Siccodes12.zip"
 OUT = ROOT / "data/universe/d25"
 
@@ -146,10 +146,20 @@ def largest_remainder(weights: dict, n: int, caps: dict) -> dict:
     return alloc
 
 
-def es_draw(items: list, weights: list, k: int, rng: random.Random) -> list:
-    keys = [(rng.random() ** (1.0 / w), i) for i, w in enumerate(weights)]
-    keys.sort(reverse=True)
-    return [items[i] for _, i in keys[:k]]
+def draw(ind: dict, alloc: dict) -> tuple[list, dict]:
+    """Simple random sample of alloc[k] companies per industry k; returns the picks and every eligible company's inclusion probability."""
+    picked, prob = [], {}
+    for k in sorted(ind):
+        items = sorted(ind[k], key=lambda e: e["cik"])
+        picked += random.Random(f"{SEED}:{k}").sample(items, alloc[k])
+        prob.update({e["cik"]: alloc[k] / len(items) for e in items})
+    return picked, prob
+
+
+def cap_quartiles(caps: list) -> str:
+    """USD bn quartiles; printed to the terminal only (CRSP-derived, never written to a file)."""
+    c = sorted(caps)
+    return " / ".join(f"{c[int(q * (len(c) - 1))] / 1e9:.1f}" for q in (0.25, 0.5, 0.75))
 
 
 def main() -> int:
@@ -174,6 +184,10 @@ def main() -> int:
         if cap >= MIN_CAP_USD:
             frame.append({"permco": permco, "permno": int(top["permno"]), "ticker": top["ticker"], "sic": top["siccd"],
                           "exch": top["primaryexch"], "cap": cap, "ff12": ff12(top["siccd"], ranges)})
+    allcaps = [sum(s["cap_usd"] for s in secs) for secs in by_co.values()]
+    bands = [0, 100e6, 250e6, 500e6, 2e9, 10e9, float("inf")]
+    print("companies by market cap band before the threshold (terminal only):",
+          ", ".join(f">={lo / 1e6:.0f}M: {sum(lo <= c < hi for c in allcaps)}" for lo, hi in zip(bands, bands[1:])), flush=True)
     current = {r["cik"].zfill(10) for r in csv.DictReader(open(ROOT / "data/universe/universe_ingest.csv"))}
     cache = json.loads(a.sec_cache.read_text()) if a.sec_cache.exists() else {}
     import requests  # here, so the helpers import without it (tests/scripts runs with pytest and pyyaml only)
@@ -202,19 +216,14 @@ def main() -> int:
     for e in elig:
         ind[e["ff12"]].append(e)
     alloc = largest_remainder({k: sum(e["cap"] for e in v) for k, v in ind.items()}, a.n, {k: len(v) for k, v in ind.items()})
-    picked, prob = [], {}
-    for k in sorted(ind):
-        items = sorted(ind[k], key=lambda e: e["cik"])
-        w = [e["cap"] for e in items]
-        if alloc[k]:
-            picked += es_draw(items, w, alloc[k], random.Random(f"{SEED}:{k}"))
-            hits = Counter()
-            sim = random.Random(f"{SEED}:sim:{k}")
-            for _ in range(SIMS):
-                for e in es_draw(items, w, alloc[k], sim):
-                    hits[e["cik"]] += 1
-            prob.update({e["cik"]: hits[e["cik"]] / SIMS for e in items})
+    picked, prob = draw(ind, alloc)
     picked.sort(key=lambda e: (e["ff12"], -e["cap"]))
+    cap_of = {e["cik"]: e["cap"] for e in elig}
+    print("market cap quartiles, USD bn (terminal only): eligible", cap_quartiles(list(cap_of.values())),
+          "| drawn", cap_quartiles([e["cap"] for e in picked]), flush=True)
+    if (OUT / "added.csv").exists():
+        prev = [cap_of[r["cik"]] for r in csv.DictReader(open(OUT / "added.csv")) if r["cik"] in cap_of]
+        print("  the list this run replaces:", cap_quartiles(prev), flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     with open(OUT / "added.csv", "w", newline="") as fh:
         wtr = csv.writer(fh, lineterminator="\n")
@@ -222,11 +231,12 @@ def main() -> int:
         for e in picked:
             wtr.writerow([e["cik"], e["ticker"], e["name"], e["ff12"], {"N": "NYSE", "Q": "Nasdaq", "A": "NYSE American"}[e["exch"]],
                           e["permno"], f"{prob[e['cik']]:.4f}"])
-    summary = {"as_of": AS_OF, "min_cap_usd": MIN_CAP_USD, "seed": SEED, "sims": SIMS, "n": a.n,
+    summary = {"as_of": AS_OF, "min_cap_usd": MIN_CAP_USD, "seed": SEED, "n": a.n,
+               "allocation": "FF12 places in proportion to eligible market cap (largest remainder)",
+               "draw": "simple random sample within each industry",
                "frame_companies": len(frame), "excluded": dict(counts), "eligible": len(elig),
                "eligible_by_ff12": {k: len(v) for k, v in sorted(ind.items())}, "allocation_by_ff12": dict(sorted(alloc.items())),
-               "drawn_by_exchange": dict(Counter(e["exch"] for e in picked)),
-               "certain_picks_prob_ge_0_99": sum(prob[e["cik"]] >= 0.99 for e in picked)}
+               "drawn_by_exchange": dict(Counter(e["exch"] for e in picked))}
     (OUT / "frame_summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary, indent=1))
     return 0

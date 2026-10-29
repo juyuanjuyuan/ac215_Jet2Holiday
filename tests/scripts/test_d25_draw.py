@@ -1,5 +1,4 @@
 import importlib.util
-import random
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -35,11 +34,11 @@ def test_largest_remainder_sums_and_caps():
     assert capped == {"A": 3, "B": 3}
 
 
-def test_es_draw_is_seeded_and_weighted():
-    items, w = ["heavy", "x", "y", "z"], [24.0, 1.0, 1.0, 1.0]
-    first = d25.es_draw(items, w, 2, random.Random("20261028:Money"))
-    assert first == d25.es_draw(items, w, 2, random.Random("20261028:Money"))
-    assert len(set(first)) == 2
-    rng = random.Random(0)
-    hits = sum("heavy" in d25.es_draw(items, w, 1, rng) for _ in range(20000))
-    assert abs(hits / 20000 - 24 / 27) < 0.02
+def test_draw_is_seeded_equal_probability_and_order_free():
+    ind = {"Money": [{"cik": f"{i:010d}", "cap": 1e9 * (i + 1)} for i in range(8)], "Telcm": [{"cik": "0000000099", "cap": 1e12}]}
+    alloc = {"Money": 3, "Telcm": 0}
+    picked, prob = d25.draw(ind, alloc)
+    assert len(picked) == 3 and len({e["cik"] for e in picked}) == 3
+    assert prob["0000000000"] == prob["0000000007"] == 3 / 8 and prob["0000000099"] == 0
+    shuffled = {"Money": list(reversed(ind["Money"])), "Telcm": ind["Telcm"]}
+    assert d25.draw(shuffled, alloc)[0] == picked      # input order does not matter
