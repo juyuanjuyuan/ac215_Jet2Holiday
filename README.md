@@ -3,6 +3,18 @@
 Claim Ledger (Harvard AC215): extract forward-looking statements from SEC filings and resolve
 them against XBRL facts.
 
+## Architecture
+
+![Claim Ledger architecture: data, models, product and operations layers](docs/design/architecture.png)
+
+Four layers: **data** (ingest SEC filings into the write-once `raw/` layer, process them into `processed/<run id>`), **models**
+(LLM few-shot extractor -> resolver against first-reported XBRL -> label store -> outcome predictor, with the baselines used for evaluation only),
+**product** (API and web app, track records, selection correction, explanation; trading test and recommendation are research-only extensions),
+and **operations** (incremental updates, retraining on Vertex AI, a promotion gate, serving on Cloud Run and later GKE, CI/CD).
+Source: [`docs/design/architecture.pdf`](docs/design/architecture.pdf). The status dots are a snapshot taken when the diagram was added
+(2026-10-28); the current state of each stage is in [`docs/STATUS.md`](docs/STATUS.md), and the stage contracts are in
+[`docs/architecture.md`](docs/architecture.md).
+
 ## Layout
 
 ```

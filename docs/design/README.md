@@ -20,3 +20,8 @@ Rules every screen follows (AGENTS.md section 5, `skills/4-service-and-deploy.md
 - loading, empty and error states; "insufficient support" instead of a number when there are too few claims;
 - footer: "Not investment advice. A miss is not an accusation of bad faith." plus the code and data versions;
 - the calibration screen uses development folds only until the final evaluation.
+
+## Architecture diagram
+
+`architecture.pdf` is the source, as supplied by ewu18 on 2026-10-28. `architecture.png` is rendered from it with
+`pdftoppm -png -r 160 -singlefile architecture.pdf architecture`; re-render it after changing the PDF. The PNG is embedded in the root `README.md`.
