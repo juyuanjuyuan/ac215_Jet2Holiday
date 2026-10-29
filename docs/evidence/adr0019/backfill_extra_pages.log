@@ -1,0 +1,16 @@
+# The 11 filing-index pages of the dry run beyond the 1,969 stored 10-K/10-Q (2026-10-29 ~00:45 UTC).
+# Read-only: per company, the stored raw/edgar/ 10-K/10-Q accessions (bucket metadata listing) against SEC's submissions API
+# (data.sec.gov/submissions/CIK{cik10}.json, 12 requests: these 11 companies and COST, which has 1 periodic filing more than the
+# 2026-10-02 local inventory, the 10-K stored 2026-10-10). Every selected 10-K/10-Q since 2016-01-01 not stored in raw/edgar/:
+AAL    0000006201 0000006201-26-000065 10-Q filed 2026-10-22 accepted 2026-10-22T11:01:45.000Z report 2026-09-30
+BIIB   0000875045 0000875045-26-000096 10-Q filed 2026-10-28 accepted 2026-10-28T10:23:04.000Z report 2026-09-30
+CMCSA  0001166691 0001628280-26-066863 10-Q filed 2026-10-22 accepted 2026-10-22T18:57:29.000Z report 2026-09-30
+CME    0001156375 0001156375-26-000068 10-Q filed 2026-10-23 accepted 2026-10-23T18:22:56.000Z report 2026-09-30
+FB     0001326801 0001628280-26-066773 10-Q filed 2026-10-22 accepted 2026-10-22T00:00:08.000Z report 2026-09-30
+MSFT   0000789019 0001193125-26-436133 10-Q filed 2026-10-28 accepted 2026-10-28T20:07:39.000Z report 2026-09-30
+NFLX   0001065280 0001065280-26-000291 10-Q filed 2026-10-21 accepted 2026-10-21T20:01:46.000Z report 2026-09-30
+PYPL   0001633917 0001633917-26-000088 10-Q filed 2026-10-27 accepted 2026-10-27T21:05:11.000Z report 2026-09-30
+TMUS   0001283699 0001283699-26-000129 10-Q filed 2026-10-28 accepted 2026-10-28T20:05:54.000Z report 2026-09-30
+TSLA   0001318605 0001628280-26-066775 10-Q filed 2026-10-22 accepted 2026-10-22T00:12:41.000Z report 2026-09-30
+TXN    0000097476 0000097476-26-000169 10-Q filed 2026-10-23 accepted 2026-10-23T17:03:12.000Z report 2026-09-30
+# COST: none. 11 pages = 1,980 would_create - 1,969 stored 10-K/10-Q. The filings themselves wait for the next normal ingest (M5-04.2).

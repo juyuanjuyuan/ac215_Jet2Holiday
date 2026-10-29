@@ -1,0 +1,8 @@
+  would_create gs://claimledger/audit/audit_20261029_r1/c2_published_at_classification.csv
+  would_create gs://claimledger/audit/audit_20261029_r1/8k_exhibits.csv
+  would_create gs://claimledger/audit/audit_20261029_r1/d1_outliers_perdoc.csv
+  would_create gs://claimledger/audit/audit_20261029_r1/f2_sweep_results.csv
+  would_create gs://claimledger/audit/audit_20261029_r1/companyfacts_per_filing.csv
+  would_create gs://claimledger/audit/audit_20261029_r1/t0_acceptance.csv
+  would_create gs://claimledger/audit/audit_20261029_r1/manifest.json
+exit 0

@@ -1,0 +1,38 @@
+{
+ "bucket": "gs://claimledger",
+ "prefixes": [
+  "raw/edgar/",
+  "raw/edgar-index/",
+  "raw/edgar-xbrl/"
+ ],
+ "objects": 6236,
+ "bytes": 7861077581,
+ "fetchers": {
+  "edgar-v0.3": 4195,
+  "edgar-v0.4": 61,
+  "edgar-v0.5": 1980
+ },
+ "generation_min": 1790640101709292,
+ "generation_max": 1793235263288975,
+ "digest_sha256_of_name_generation_sha256_size": "70fd9a2849009fe481621fd4665a112ee9b38d418ac280e3ac050170b7fc28ad",
+ "objects_without_sha256": []
+}
+exit 0
+# Read-only split of the same listing, run 2026-10-29 ~00:59 UTC from the repo root with
+# `uv run --project src/ingest python subdigest.py`, where subdigest.py is:
+#   """Read-only: digest of raw/edgar* without the filing-index pages (must equal the 2026-10-27 state), and the pages' own summary."""
+#   import json, sys
+#   sys.path.insert(0, "scripts")
+#   import raw_digest
+#   recs = raw_digest.list_records(["raw/edgar/", "raw/edgar-index/", "raw/edgar-xbrl/"], "claimledger")
+#   fi = [r for r in recs if r["name"].startswith("raw/edgar-index/filing-index/")]
+#   rest = [r for r in recs if not r["name"].startswith("raw/edgar-index/filing-index/")]
+#   for label, rs in (("without filing-index pages", rest), ("filing-index pages only", fi)):
+#       d = raw_digest.digest(rs)
+#       print(label, json.dumps({k: d[k] for k in ("objects", "bytes", "fetchers", "generation_min", "generation_max",
+#                                                    "digest_sha256_of_name_generation_sha256_size")}))
+#       print("  objects without sha256:", len(d["objects_without_sha256"]))
+without filing-index pages {"objects": 4256, "bytes": 7834565923, "fetchers": {"edgar-v0.3": 4195, "edgar-v0.4": 61}, "generation_min": 1790640101709292, "generation_max": 1793065858662960, "digest_sha256_of_name_generation_sha256_size": "3b83dcba079eeb0ec4022b3658e40a75e0f9e960da9df0a326819c9cf05f3905"}
+  objects without sha256: 0
+filing-index pages only {"objects": 1980, "bytes": 26511658, "fetchers": {"edgar-v0.5": 1980}, "generation_min": 1793234601460754, "generation_max": 1793235263288975, "digest_sha256_of_name_generation_sha256_size": "b7df254f54dbeac1cdc497ee20745a515d145e99ded318cd61ee47532c9549a5"}
+  objects without sha256: 0

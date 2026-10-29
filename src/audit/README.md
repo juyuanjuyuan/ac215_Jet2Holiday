@@ -80,10 +80,10 @@ had to fetch, which differs between a first run and a rerun.
 | evidence only: `companyfacts_snapshot_per_company`, `ciks_without_filings`, `periodic_ends_with_html`, `periodic_filings_with_stored_filing_index`, `filing_index_pages_without_periodic_filing` | listed, never fail |
 | evidence only since ADR-0019: `every_filing_class_a_or_b`, `no_company_with_mixed_classes` | listed, never fail. They guarded `process`'s per-CIK `published_at` rule (`config/t0_overrides.yaml`), which ADR-0019 retires: t0 comes from SEC's acceptance time. They still show what the submissions API served on each fetch (class (c): 4 hours late; mixed: a CIK whose fetches differ) |
 
-## Runs so far (2026-10-27, `docs/worklog/juyuanjuyuan/1027.md`, evidence `docs/evidence/audit/`)
+## Runs so far (2026-10-27, `docs/worklog/juyuanjuyuan/1027.md`, evidence `docs/evidence/audit/`; 2026-10-29, `docs/worklog/juyuanjuyuan/1029.md`, evidence `docs/evidence/adr0019/`)
 
-Both ran with `audit-0.1.0`, under the gates of that version (the two t0-class gates still failed runs). `audit-0.2.0` (ADR-0019) adds
-the filing-index check and `upload`; it has not run on real data yet (`docs/worklog/juyuanjuyuan/1028.md`).
+The first two ran with `audit-0.1.0`, under the gates of that version (the two t0-class gates still failed runs). `audit-0.2.0`
+(ADR-0019) adds the filing-index check and `upload`; its first run is `audit_20261029_r1` (last item).
 
 - **r2 state** (the 4,192 objects `proc_20261002_r2` read; local cache, `--offline`, no SEC request): all five tables are
   **byte-identical** to the committed `ingest_outputs/audit/` files and `expectations.yaml` to `src/process/config/expectations.yaml`;
@@ -101,6 +101,14 @@ the filing-index check and `upload`; it has not run on real data yet (`docs/work
   - Cause, checked against SEC's submissions API on 2026-10-27 (4 requests): it now returns true UTC for every SIRI and CELG filing,
     including the ones stored as Eastern-as-`Z`, and the true value for the COST and REGN filings. SEC has corrected the field since
     2026-09-29; `raw/` keeps the strings as fetched. So `published_at` is reliable per fetch date, not per CIK.
+- **`audit_20261029_r1`** (`audit-0.2.0`, commit `47a4861`), the state after the ADR-0019 filing-index backfill (6,236 objects,
+  digest `70fd9a284900` = `raw_edgar` `edgar-v0.5`): **all 9 gates pass**. `stored_filing_index_matches_referee` 1969 of 1969;
+  evidence `periodic_filings_with_stored_filing_index` 1969 of 1969 and `filing_index_pages_without_periodic_filing` 11 (Q3-2026
+  10-Qs filed 2026-10-21..28 whose documents are not stored yet; their pages are not compared until the filings are stored). The
+  six tables and `expectations.yaml` are byte-identical to `audit_20261027_r1`'s (only pages were added). 0 SEC requests; 2,044
+  objects (54.8 MB) not in the local cache were downloaded read-only by the run, because `fetch_raw` stopped on its read budget
+  (STATUS, reproducibility gaps). Uploaded with `upload`: 7 objects `created` under `gs://claimledger/audit/audit_20261029_r1/`;
+  git keeps the small files and `upload.json`.
 
 ## Limits
 
