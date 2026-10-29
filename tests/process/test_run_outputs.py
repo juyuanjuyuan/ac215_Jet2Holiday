@@ -41,21 +41,38 @@ def test_all_recorded_gates_passed():
     assert not failed, failed
 
 
+def _expected():
+    """The counts the run was checked against: since ADR-0019 part 2 the audit run's expectations (in the manifest); before, r2's."""
+    m = json.loads((RUN / "manifest.json").read_text())
+    return m["parameters"].get("expectations") or {"filings_total": 4059, "filings_by_form": {"10-K": 498, "10-Q": 1470, "8-K": 2091}, "n_companies": 50}
+
+
+def _is_part2_run():
+    return "audit_run" in json.loads((RUN / "manifest.json").read_text())["parameters"]
+
+
 def test_reconciliation(filings):
-    assert len(filings) == 4059
-    assert filings.groupby("form").size().to_dict() == {"10-K": 498, "10-Q": 1470, "8-K": 2091}
-    assert filings.accession.is_unique and filings.cik.nunique() == 50
+    exp = _expected()
+    assert len(filings) == exp["filings_total"]
+    assert filings.groupby("form").size().to_dict() == exp["filings_by_form"]
+    assert filings.accession.is_unique and filings.cik.nunique() == exp["n_companies"]
     assert (RUN / "rejects.csv").read_text().strip().count("\n") == 0  # header only
 
 
 def test_t0_fields(filings):
     assert filings.published_at_raw.str.endswith("Z").all()  # kept verbatim, including the mislabelled Z
-    assert set(filings.t0_rule) == {"utc", "et_labeled_z"}
-    nine = {"0000899866", "0000718877", "0000816284", "0000804753", "0001001082", "0001532063", "0001308161", "0000908937", "0001618921"}
-    assert set(filings[filings.t0_rule == "et_labeled_z"].cik) == nine
     k8 = filings[filings.form == "8-K"]
     assert (k8.t0_date == k8.hdr_acceptance_date).all()
     assert (filings.t0_date <= filings.filing_date).all()  # SEC dates late acceptances to the next business day, never earlier
+    if not _is_part2_run():  # runs before ADR-0019 part 2 used the per-CIK published_at rule
+        assert set(filings.t0_rule) == {"utc", "et_labeled_z"}
+        return
+    # ADR-0019: the acceptance time per filing, from the SGML header (8-K) or the stored filing-index page (10-K/10-Q)
+    assert (k8.t0_rule == "sgml_header").all() and (filings[filings.form != "8-K"].t0_rule == "filing_index").all()
+    assert filings.acceptance_et.notna().all()
+    assert (pd.to_datetime(filings.acceptance_et).dt.date == filings.t0_date).all()
+    per = filings[filings.form != "8-K"]
+    assert (per.t0_source_object == "raw/edgar-index/filing-index/" + per.cik + "/" + per.accession + "-index.htm").all()
 
 
 def test_f7_and_mdna(filings):
@@ -109,4 +126,4 @@ def test_manifest_has_the_promised_sections():
         assert k in m
     assert set(m["tables"]) == {"dim_company", "filings", "sentences", "fin_periods", "filing_context"}
     assert m["parameters"]["random_seed"]
-    assert m["gcs_bytes_read"]["total_bytes"] < 15 * 10**9
+    assert m["gcs_bytes_read"]["total_bytes"] < 80 * 10**9  # ADR-0020 item 8 (15 GB before)

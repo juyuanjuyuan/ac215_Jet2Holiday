@@ -18,7 +18,7 @@ from google.cloud import storage
 
 PROJECT = "ac215-508218"
 BUCKET = "claimledger"
-READ_BUDGET_BYTES = 15 * 10**9
+READ_BUDGET_BYTES = 80 * 10**9  # cumulative over the meter; 80 GB since ADR-0020 item 8 (15 GB before)
 
 REPO = Path(__file__).resolve().parents[2]
 CACHE = REPO / "ingest_outputs" / "raw_cache"
@@ -95,14 +95,25 @@ def _download_one(c: storage.Client, rec: dict, kind: str, verify: bool = True) 
     return n
 
 
+def pending(recs: list[dict]) -> list[dict]:
+    """The records whose cached copy is missing or has another size (what `_download_one` would read)."""
+    out = []
+    for r in recs:
+        dest = CACHE / r["name"]
+        if not (dest.exists() and dest.stat().st_size == r["size"]):
+            out.append(r)
+    return out
+
+
 def download_all(recs: list[dict], kind: str, workers: int = 16, log=print) -> int:
     """Download the given records (pinned to the generation listed) into CACHE, resumable."""
     c = client()
     total = done = 0
     t0 = time.time()
-    todo = [r for r in recs]
+    todo = pending(recs)  # objects already cached with the right size are not read again, so they do not count against the budget
     if meter()["total_bytes"] + sum(r["size"] for r in todo) > READ_BUDGET_BYTES:
-        raise SystemExit("GCS read budget (15 GB) would be exceeded; stop and ask")
+        raise SystemExit(f"GCS read budget ({READ_BUDGET_BYTES // 10**9} GB) would be exceeded; stop and ask")
+    log(f"  {len(recs) - len(todo)} of {len(recs)} objects already cached; {len(todo)} to download, {sum(r['size'] for r in todo)/1e9:.3f} GB")
     with ThreadPoolExecutor(workers) as ex:
         futs = {ex.submit(_download_one, c, r, kind): r for r in todo}
         for f in as_completed(futs):

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-CODE_VERSION = "process-0.1.0"
+CODE_VERSION = "process-0.2.0"
 SEED = 20261002  # the only source of randomness: stratified sampling of the annotation seed set
 
 REPO = Path(__file__).resolve().parents[2]
@@ -16,6 +16,7 @@ AUDIT = REPO / "ingest_outputs" / "audit"
 LOCAL_ROOT = REPO / "ingest_outputs" / "processed_local"
 UNIVERSE_CSV = REPO / "data" / "universe" / "universe.csv"
 UNIVERSE_INGEST_CSV = REPO / "data" / "universe" / "universe_ingest.csv"
+D25_CSV = REPO / "data" / "universe" / "d25" / "added.csv"  # the 300 added companies (ADR-0020)
 INVENTORY = CACHE / "_inventory_raw.jsonl"
 
 # Raw source types (src/ingest/README.md). The 8-K types are all full submissions whose release text is the EX-99* exhibit:
@@ -30,6 +31,8 @@ def form_of(md: dict) -> str:
     return md.get("form") or ("8-K" if st in EIGHT_K_TYPES else st)
 
 
+# The six audit tables of the r2 build (ADR-0001). Since ADR-0019 part 2, `process` reads the tables of the audit run of its raw state
+# (auditrun.py) instead and no longer reads these copies; they stay in git as history.
 AUDIT_FILES = {
     "classification": AUDIT / "c2_published_at_classification.csv",
     "report": AUDIT / "audit_report.md",
@@ -70,8 +73,9 @@ def sha256_file(p: Path) -> str:
 
 
 def need_inputs() -> None:
-    """The audit artifacts and universe.csv are inputs we must not regenerate: stop when they are missing."""
-    missing = [str(p) for p in [UNIVERSE_CSV, *AUDIT_FILES.values(), INVENTORY] if not p.exists()]
+    """The universe lists and the raw inventory are inputs we must not regenerate: stop when they are missing.
+    The audit run is checked separately (auditrun.load)."""
+    missing = [str(p) for p in [UNIVERSE_CSV, D25_CSV, INVENTORY] if not p.exists()]
     if missing:
         raise SystemExit(
             "STOP: required input(s) not found (they are gitignored and not regenerated here):\n  "

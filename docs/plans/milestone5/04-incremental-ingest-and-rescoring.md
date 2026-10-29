@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02, M3-03]
 course_reqs: [C5.3]
 proposal_refs: ["team proposal MS5: final evaluation adding Q3 2026 claims resolved during the semester", "detailed proposal: a daily poll of the EDGAR index triggers incremental processing and rescoring of affected claims", "AGENTS.md section 5: SEC fair access, restartable and idempotent ingestion"]
 created: 2026-10-08
-updated: 2026-10-28
+updated: 2026-10-29
 ---
 
 # M5-04 Incremental ingest and rescoring
@@ -32,7 +32,7 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 
 - `raw/` holds 4,192 objects; the latest filing in processed has `t0` 2026-09-24 (8-K 2026-09-24, 10-Q 2026-09-22, 10-K 2026-09-09). Q3-2026 (calendar) earnings releases begin around 2026-10-20 and 10-Q deadlines fall around 2026-11-09, so a meaningful increment exists only from mid-November.
 - `ingest_edgar.py` is idempotent (skips stored objects) and takes `--start`, `--max-rps` (default 5), `--user-agent` (or `$SEC_USER_AGENT`), `--dry-run`. Run report goes to `runs/`. Since `edgar-v0.4` (ADR-0018) it also reads every non-2.02 8-K with Item 7.01/8.01/9.01 and keeps earnings releases and guidance updates; `--release-scan-since` limits that scan to recent filings.
-- The processed stage recomputes everything: about 100 seconds for 4,059 filings plus upload, and a gate set with expected counts in `src/process/config/expectations.yaml` ("if raw/ grows, change that file, not the code").
+- The processed stage recomputes everything: about 100 seconds for 4,123 filings (2026-10-29, `process-0.2.0`) plus upload. Since ADR-0019 part 2 (PR #79) it reads the audit run of its raw state: its expected counts and per-filing tables come from that run, so each new raw state needs an audit run (and its upload) before `process`; t0 is SEC's acceptance time per filing.
 - Known data issues that affect new data: `published_at` was Eastern wall-clock time labelled `Z` for nine CIKs until SEC corrected the field, so it is reliable per fetch, not per CIK (`docs/STATUS.md` caveat 1); ADR-0019 takes t0 from SEC's acceptance time instead (the 8-K's SGML header, the 10-K/10-Q's filing-index page stored by `edgar-v0.5`); earnings 8-Ks outside Item 2.02 are captured by the `edgar-v0.4` release scan (caveat 2, D14 decided, ADR-0018), with the title-rule limits listed there; YHOO/Altaba; exhibits vary.
 
 ## Tasks
@@ -89,4 +89,5 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | 2026-10-25 | juyuanjuyuan (team decision) | modify | D14 decided: backfill (ADR-0018). M5-04.1 done; M5-04.2 passes `--release-scan-since`; current-state lines updated. |
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | ADR-0017 accepted 2026-10-27: M5-04.5 side effect under A4 and C1/C2; the schedule row decided by F2 (no schedule, the two windows started by hand). |
 | 2026-10-28 | juyuanjuyuan (owner of ingest/process/audit; agent session) | modify | ADR-0019: t0 from SEC's acceptance time, not the per-CIK `published_at` rule. Current state, M5-04.3 and assumption 3 replaced in place. Tasks and status otherwise unchanged. |
+| 2026-10-29 | juyuanjuyuan (owner of ingest/process/audit; agent session) | modify | ADR-0019 part 2 built (`process-0.2.0`, PR #79): the current-state line on the processed stage replaced in place (audit run inputs, acceptance-time t0). Tasks and status unchanged. |
 | | | | |

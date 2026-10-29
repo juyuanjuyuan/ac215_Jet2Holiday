@@ -7,10 +7,21 @@ Raw is never modified. Keys are **CIKs** (the `ticker_2015` column is a label co
 python -m src.process.run --stage {clean,text,xbrl,qc,all,upload} --run-id <id> [--workers 10] [--compare-with <other-run-id>]
 ```
 Run from the repo root with the project environment: `uv run --project src/process python -m src.process.run ...`.
-One-time prerequisite: `uv run --project src/process python -m src.process.fetch_raw` pulls raw/ once (≈7.8 GB, sha256-checked
-per object) into `ingest_outputs/raw_cache/` and records every byte read in `_read_meter.json`.
-Inputs that must exist (the pipeline stops, it does not regenerate them): the six files listed as `AUDIT_FILES` in `common.py` under
-`ingest_outputs/audit/` (selected for sharing under ADR-0001 and proposed in PR #4; available to teammates after merge), `data/universe/universe.csv` (tracked), and `ingest_outputs/raw_cache/` (gitignored, about 8 GB, built by `fetch_raw`).
+One-time prerequisite: `uv run --project src/process python -m src.process.fetch_raw` pulls raw/ into `ingest_outputs/raw_cache/`
+(sha256-checked per object; about 8 GB for the 50 companies) and records every byte read in `_read_meter.json`. It is resumable: objects
+already cached with the right size are skipped and do not count against the read budget of 80 GB, cumulative over the meter (ADR-0020;
+15 GB before, and every listed object counted).
+Inputs that must exist (the pipeline stops, it does not regenerate them):
+- `data/universe/universe.csv` (the 50) and `data/universe/d25/added.csv` (the 300 of ADR-0020), tracked;
+- `ingest_outputs/raw_cache/` with its `_inventory_raw.jsonl` (gitignored, built by `fetch_raw`);
+- **the audit run of the raw state** (ADR-0019 Decision 5, `auditrun.py`): the passed `src/audit` run under `ingest_outputs/audit/runs/`
+  whose manifest's raw digest (over `raw/edgar/`, `raw/edgar-index/`, `raw/edgar-xbrl/`, the formula of `scripts/raw_digest.py`) equals
+  the inventory's. `--audit-run <id>` names one, which must match too; no match, or several without a name, stops the run. Its six tables
+  (`c2_published_at_classification.csv`, `8k_exhibits.csv`, `d1_outliers_perdoc.csv`, `f2_sweep_results.csv`,
+  `companyfacts_per_filing.csv`, `t0_acceptance.csv`) are read from the run directory when their SHA-256 equals the run's manifest,
+  otherwise downloaded read-only from `gs://claimledger/audit/<run_id>/` at the generation in `upload.json` and checked. The expected counts
+  are the run's `expectations.yaml`: the keys the audit measures must equal its manifest's `counts`, every other key must equal
+  `config/expectations.yaml` (the template). The r2 tables in `ingest_outputs/audit/*.csv` are no longer read (history, ADR-0001).
 
 | stage | reads | writes (in `ingest_outputs/processed_local/<run_id>/`) |
 |---|---|---|
@@ -21,7 +32,7 @@ Inputs that must exist (the pipeline stops, it does not regenerate them): the si
 | upload | the run | create-only objects under `processed/<run_id>/` and `annotations/seed_v0/seed_candidates.jsonl` |
 
 Any failed gate stops the run (`qc/gates.json` has expected vs actual for every check). Nothing is relaxed to make a gate pass.
-Expected counts live in `config/expectations.yaml`; if raw/ grows, change that file, not the code.
+Expected counts come from the audit run of the raw state (its `expectations.yaml`, written by `src/audit`; `config/expectations.yaml` is the template for the keys the audit does not measure). When raw/ grows, run the audit stage on it; never edit gate code to pass.
 
 ## Cleaning (A1)
 * 10-K/10-Q: strip the SGML `<DOCUMENT>` shell (667 docs), strip the SEC-CDN injected `<script>` (audit F7: exactly one per document), HTML → blocks.
@@ -45,11 +56,30 @@ flag `reduced_disclosure_format`) → `FAILED` (never silent; a gate requires ze
 `mdna_char_start/end` are character offsets into the cleaned text file.
 
 ## t0 (A3)
-`t0_date` = America/New_York calendar day of acceptance. The nine CIKs in `config/t0_overrides.yaml` carry Eastern wall-clock time wrongly
-labelled `Z` (`t0_rule = et_labeled_z`: take the date as written); all others are true UTC (`t0_rule = utc`: convert, then take the date).
-`published_at_raw` and the SEC `filing_date` are kept. `t0_date ≠ filing_date` happens when acceptance was after 17:30 ET (SEC dates it the next business day).
-`t0_basis` names the independent evidence the date was checked against: `sgml_header_acceptance_datetime` (8-K: the SGML header time is Eastern wall clock and its date must equal `t0_date`)
-or `audit_edgar_index_referee` (10-K/10-Q: the rule's class must equal the audit's per-filing class, which was verified against the EDGAR index page). Both checks are gates.
+`t0_date` = America/New_York calendar day of SEC's acceptance time, per filing (ADR-0019 Decision 1, since `process-0.2.0`):
+- 8-K (all three raw source types): the SGML header's `<ACCEPTANCE-DATETIME>` (`t0_rule = sgml_header`);
+- 10-K / 10-Q: the "Accepted" field of the filing's EDGAR filing-index page stored by ingest `edgar-v0.5`
+  (`t0_rule = filing_index`; the page's object name is in `t0_source_object`, and its SHA-256 is checked against the inventory).
+
+Both are Eastern wall clock, so nothing is converted; `acceptance_et` holds the full time. `published_at_raw` and the SEC `filing_date`
+are kept as diagnostics; `published_at` no longer sets t0, and the per-CIK override list (`config/t0_overrides.yaml`, audit F1) is retired
+(SEC corrected the field for later fetches and served two values late, STATUS caveat 1). `t0_date ≠ filing_date` happens when acceptance was
+after 17:30 ET (SEC dates it the next business day; gate D3). Gates: `A3.every_filing_has_acceptance_time` (a filing without one stops the
+run) and `A3.acceptance_time_equals_audit` (every acceptance time and t0 equals the audit run's `t0_acceptance.csv`, the audit's own
+reading, with the same set of filings; `t0_basis = audit_t0_acceptance`). On the raw state of 2026-10-29 (`audit_20261029_r1`) every t0
+of the 4,059 r2 filings is unchanged.
+
+## Companies (A4) — `dim_company`, and the contract change of `process-0.2.0`
+One row per company of the universe that the raw state holds: the 50 of `data/universe/universe.csv` (`universe_source = top50_2015`,
+ordered by rank) and the 300 of `data/universe/d25/added.csv` (`universe_source = d25`, ADR-0020, in file order). A CIK under `raw/edgar/`
+that neither list names fails gate `A4.every_raw_cik_in_universe`; listed companies without raw objects yet are counted in the clean
+evidence, not rows.
+Changes for consumers (`extract`, `resolve`, `api`; the columns `extract` reads, `cik`, `ticker_2015` and `fye_month`, are unchanged):
+- `dim_company`: new `universe_source`, `ff12` and `inclusion_prob` (the last two only for the 300); `universe_rank`,
+  `market_cap_usd_snapshot`, `state_of_incorporation`, `delisted_from_nasdaq(_date)` and `stopped_sec_reporting(_date)` are null for the
+  300 (facts of the 2015 Nasdaq list they were not on). `name_universe` is the Compustat name for the 300.
+- `filings`: new `acceptance_et` and `t0_source_object`; `t0_rule` is `sgml_header` / `filing_index` (was `utc` / `et_labeled_z`);
+  `t0_basis` is `audit_t0_acceptance`.
 
 ## Sentences (B)
 Rule-based and deterministic; lexicons are versioned YAML in `lexicons/` (versions and file hashes are in `manifest.json`).

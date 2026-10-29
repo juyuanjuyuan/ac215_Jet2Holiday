@@ -25,9 +25,15 @@ def main(argv=None) -> None:
     ap.add_argument("--run-id", required=True)
     ap.add_argument("--workers", type=int, default=10)
     ap.add_argument("--compare-with", help="qc: run id of an earlier run on the same input; every table and text file must be byte-identical")
+    ap.add_argument("--audit-run", help="the src/audit run to read (default: the one passed run whose raw digest equals the inventory's); "
+                                        "a named run must match too (ADR-0019)")
     args = ap.parse_args(argv)
 
     common.need_inputs()
+    if args.stage != "upload":
+        from . import auditrun
+        ar = auditrun.load([json.loads(line) for line in open(common.INVENTORY)], args.audit_run)
+        print(f"audit run {ar.run_id} (raw digest {ar.digest[:12]}; tables checked against its manifest)", flush=True)
     run = common.RunDir(args.run_id)
     gates = Gates(run.qc / "gates.json")
     stages = ["clean", "text", "xbrl", "qc"] if args.stage == "all" else [args.stage]
