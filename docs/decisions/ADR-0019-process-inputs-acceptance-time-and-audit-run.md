@@ -91,6 +91,13 @@
   - a new processed run id.
 - **Backfill cost:** one SEC request per stored 10-K/10-Q (1,969 today), plus each company's submissions pages, at 5 requests/second.
   The new objects change the raw/edgar* digest, so there is a new raw state, a new audit run and then a new processed run.
+- **Backfill done** 2026-10-29 00:54 UTC (`edgar-v0.5 --filing-index-only`, create-only): 2,063 SEC requests, 1,980 pages created, 0
+  failures, `runs/run_report_2026-10-29T005423Z_0abf0d.json`. 1,969 are the stored 10-K/10-Q; 11 are Q3-2026 10-Qs filed 2026-10-21
+  to 2026-10-28 whose documents are not in `raw/` yet. A rerun skips all 1,980. `raw/edgar*` is 6,236 objects, digest `70fd9a28...`
+  (`data_versions.yaml` `edgar-v0.5`), and the 4,256 earlier objects alone still give `3b83dcba...`. Audit run `audit_20261029_r1`:
+  every gate passes, `stored_filing_index_matches_referee` 1969 of 1969, 0 SEC requests, tables identical to `audit_20261027_r1`;
+  its tables are in `gs://claimledger/audit/audit_20261029_r1/` (7 objects created) (`docs/evidence/adr0019/`,
+  `docs/worklog/juyuanjuyuan/1029.md`).
 - **Contracts:**
   - New `raw/` object type (`src/ingest/README.md`).
   - A new GCS prefix (`docs/architecture.md`).
