@@ -1,4 +1,5 @@
 """Offline tests for scripts/d25_size_probe.py (D25 probe). No network: SEC and Wayback responses are inline fixtures."""
+import csv
 import importlib.util
 import json
 from pathlib import Path
@@ -178,6 +179,11 @@ def test_submissions_paging_and_2016_counts():
 
 # --------------------------------------------------------------------------------------------------------------------- end to end
 
+def read_csv(path, key):
+    with open(path, newline="") as f:
+        return {r[key]: r for r in csv.DictReader(f)}
+
+
 class DictFetcher:
     def __init__(self, docs):
         self.docs = {k: (v if isinstance(v, bytes) else json.dumps(v).encode()) for k, v in docs.items()}
@@ -240,15 +246,16 @@ def test_end_to_end_statuses_quantiles_and_determinism(fake_sec, tmp_path):
                                          "other_class": 1, "security_type": 1, "unmapped": 1}
     assert meta["eligible_companies"] == 4
     assert meta["current_50_eligible"] == 1 and meta["current_50_missing"] == ["0000000099"]
-    comp = {r.split(",")[0]: r.split(",") for r in (tmp_path / "a" / "companies.csv").read_text().splitlines()[1:]}
-    assert comp["0000000001"][1] == "BIG;BIGK"                        # two classes, one company
-    assert comp["0000000004"][7] == "name_match"
+    comp = read_csv(tmp_path / "a" / "companies.csv", "cik")
+    assert comp["0000000001"]["symbols"] == "BIG;BIGK"                # two classes, one company
+    assert comp["0000000004"]["map_method"] == "name_match"
+    assert {c["group"] for c in comp.values()} == {"sample_frame"}    # no certainty list, no floor
     summary = (tmp_path / "a" / "quantile_summary.csv").read_text().splitlines()
     assert len(summary) == 3                                          # header + 2 quantiles
     assert meta["spearman_log_mcap"]["sd_yoy_pp"] < 0                 # smaller companies are more volatile in this fixture
     # a second run over the same inputs writes byte-identical outputs
     p.run(DictFetcher(fake_sec), tmp_path / "b", 2, {"0000000001", "0000000099"}, log=lambda m: None)
-    for name in ["frame_rows.csv", "companies.csv", "quantile_summary.csv", "quantile_summary.md", "meta.json"]:
+    for name in ["frame_rows.csv", "companies.csv", "quantile_summary.csv", "band_summary.csv", "quantile_summary.md", "meta.json"]:
         assert (tmp_path / "a" / name).read_bytes() == (tmp_path / "b" / name).read_bytes(), name
 
 
@@ -285,3 +292,55 @@ def test_fetcher_refuses_without_contact_user_agent(tmp_path):
 def test_cli_refuses_more_than_10_rps():
     with pytest.raises(SystemExit):
         p.main(["--max-rps", "11", "--offline"])
+
+
+# ------------------------------------------------------------------------------------------- draft rule: frame CSV, R3 floor, R4 certainty
+
+def test_band_labels_and_band_of():
+    edges = [50e6, 300e6, 2e9]
+    assert p.band_labels(edges) == ["< $50M", "$50M - $300M", "$300M - $2B", ">= $2B"]
+    assert p.band_of(49e6, edges) == "< $50M"
+    assert p.band_of(300e6, edges) == "$300M - $2B"      # lower edge is inclusive
+    assert p.band_of(5e9, edges) == ">= $2B"
+
+
+def test_load_frame_csv_checks_columns_and_ids(tmp_path):
+    good = tmp_path / "f.csv"
+    good.write_text("id,name,market_cap_usd,cik,ticker\n10107,Big Corp,5e11,1,big\n20001,Mid Inc,5000000000,,\n")
+    rows, sha = p.load_frame_csv(good)
+    assert rows[0] == {"id": "10107", "symbol": "BIG", "name": "Big Corp", "market_cap_usd": 5e11, "frame_cik": "0000000001"}
+    assert rows[1]["frame_cik"] == "" and rows[1]["market_cap_usd"] == 5e9 and len(sha) == 64
+    assert [p._frame_number(x) for x in ["5.0E+11", "$1.5B", "0", "-3", "", "nan", "inf"]] == [5e11, 1.5e9, None, None, None, None, None]
+    bad = tmp_path / "b.csv"
+    bad.write_text("id,name\n1,x\n")
+    with pytest.raises(SystemExit, match="lacks columns"):
+        p.load_frame_csv(bad)
+    dup = tmp_path / "d.csv"
+    dup.write_text("id,name,market_cap_usd\n1,x,5e9\n1,y,6e9\n")
+    with pytest.raises(SystemExit, match="unique"):
+        p.load_frame_csv(dup)
+
+
+def test_frame_csv_with_certainty_floor_and_bands(fake_sec, tmp_path):
+    frame = tmp_path / "frame.csv"
+    frame.write_text("id,name,market_cap_usd,cik\n"
+                     "1,Big Corp,500000000000,1\n2,Mid Inc,5000000000,2\n3,Small Co,500000000,3\n4,Tiny Corp,80000000,4\n"
+                     "5,Foreign Ltd,2000000000,5\n6,Gone Inc,1000000000,6\n")
+    docs = {k: v for k, v in fake_sec.items() if k not in {p.NASDAQ_URLS[0], p.TICKERS_URL, p.NAMES_URL}}
+    f = DictFetcher(docs)
+    meta = p.run(f, tmp_path / "out", 2, {"0000000001"}, log=lambda m: None, frame_csv=frame, certainty={"0000000001"},
+                 min_mcap=3e8, bands=[50e6, 300e6, 2e9, 10e9])
+    assert p.TICKERS_URL not in f.calls and p.NAMES_URL not in f.calls and not any("web.archive.org" in u for u in f.calls)
+    assert meta["frame_source"] == "frame_csv"
+    assert meta["eligible_by_group"] == {"below_floor": 1, "certainty": 1, "sample_frame": 2}
+    comp = read_csv(tmp_path / "out" / "companies.csv", "cik")
+    assert comp["0000000001"]["group"] == "certainty" and comp["0000000001"]["quantile"] == ""
+    assert comp["0000000004"]["group"] == "below_floor" and comp["0000000004"]["quantile"] == ""
+    assert (comp["0000000003"]["quantile"], comp["0000000002"]["quantile"]) == ("1", "2")
+    assert all(c["map_method"] == "frame_cik" for c in comp.values())
+    bands = read_csv(tmp_path / "out" / "band_summary.csv", "group")
+    assert bands["$50M - $300M"]["eligible"] == "1"                 # the company below the floor is still reported
+    assert bands["certainty stratum"]["eligible"] == "1"
+    assert bands[">= $10B"]["eligible"] == "0"                      # the 500B company is in the certainty row, not in a band
+    md = (tmp_path / "out" / "quantile_summary.md").read_text()
+    assert "certainty stratum of 1 companies excluded" in md and "Fixed market-cap bands" in md

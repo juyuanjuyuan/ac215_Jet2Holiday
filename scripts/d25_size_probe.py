@@ -4,23 +4,33 @@
 Read-only evidence for the D25 company-selection rule (docs/plans/README.md, decision register; ADR-0017 F1). It does NOT choose companies,
 does NOT read any claim outcome (no extraction, verdict, label or held-out claim) and does NOT change data/universe/.
 
-Frame: the 2015-12-09 Nasdaq company list, the snapshot the current 50 were ranked on (data/universe/README.md). Per eligible company:
+Frame (one of):
+  * default: the 2015-12-09 Nasdaq company list, the snapshot the current 50 were ranked on (data/universe/README.md);
+  * --frame-csv: a local per-company table `id,name,market_cap_usd[,cik][,ticker]`, e.g. the draft D25 rule R1 (CRSP US common stocks,
+    `shrcd` 10/11, NYSE/AMEX/Nasdaq, 2015-12-31, one row per `permco`). CRSP rows are licensed: the file and the per-company outputs stay
+    local (ingest_outputs/ is gitignored); only aggregates go into the report.
+Optional draft-rule steps: --certainty takes a list of CIKs (the current 50, rule R4) out before the quantile cut; --min-mcap is the floor
+(R3). Quantiles are cut on the eligible companies at or above the floor, without the certainty stratum (quantile 1 = smallest). A second
+table groups ALL eligible companies, below the floor too, by fixed market-cap bands (--bands): the evidence for choosing the floor.
+
+Per eligible company:
   * quarterly revenue from SEC companyfacts, first-reported values of facts FILED ON OR BEFORE 2015-12-31, concept priority and duration
     classes as in src/process/xbrl.py, Q4 = FY minus 9M YTD where no quarterly Q4 fact exists;
   * sd_yoy_pp:      standard deviation of year-over-year quarterly revenue growth, quarters ending 2012-2015 (percentage points);
   * persist_err_pp: median |g_t - g_{t-1}| over consecutive quarters: the error of the naive forecast "growth stays what it was";
   * share_decline:  share of those quarters with negative year-over-year growth;
   * n_202_2016:     number of 8-K filings with Item 2.02 in 2016, from SEC submissions. Claim supply, used for sizing only, never as a filter.
-Quantiles are cut on the market cap of the eligible companies (quantile 1 = smallest).
 
-Eligibility is an approximation of data/universe/README.md: funds, ETFs, warrants, units, rights and preferreds dropped by symbol suffix
-and name; CIK from the SEC ticker map when the SEC current or former name matches, else a unique exact match in the SEC name file; US
-state of incorporation from the CURRENT submissions record (the universe used the 2016 header); a 10-K or 10-Q filed in 2016.
+Eligibility approximates data/universe/README.md: on the Nasdaq frame, funds, ETFs, warrants, units, rights and preferreds are dropped by
+symbol suffix and name; the CIK is the frame's own `cik` column when given, else from the SEC ticker map when the SEC current or former
+name matches, else a unique exact match in the SEC name file; US state of incorporation from the CURRENT submissions record (the universe
+used the 2016 header); a 10-K or 10-Q filed in 2016.
 
 SEC fair access (AGENTS.md section 5): $SEC_USER_AGENT with a contact, at most --max-rps requests per second (5 by default), exponential
 backoff. Every response is cached under --cache-dir, so a rerun makes no request (--offline enforces that). Standard library only.
 
     SEC_USER_AGENT="Claim Ledger research you@example.edu" python3 scripts/d25_size_probe.py
+    python3 scripts/d25_size_probe.py --frame-csv frame.csv --certainty data/universe/universe_ingest.csv --min-mcap 3e8
     python3 scripts/d25_size_probe.py --offline          # rerun from the cache; must make 0 requests
 """
 from __future__ import annotations
@@ -422,38 +432,71 @@ def spearman(xs: list[float], ys: list[float]) -> float | None:
     return sxy / math.sqrt(sxx * syy) if sxx and syy else None
 
 
+
+
 METRICS = ["sd_yoy_pp", "persist_err_pp", "share_decline"]
+DEFAULT_BANDS = [50e6, 300e6, 2e9, 10e9, 200e9]  # nano | micro | small | mid | large | mega, the usual conventions
+UNMAPPED = {"unmapped", "ambiguous_cik"}
 
 
-def summarise(rows: list[dict], companies: list[dict], uppers: list[float], k: int) -> list[dict]:
-    out = []
-    for q in range(1, k + 1):
-        cs = [c for c in companies if c["quantile"] == q]
-        rs = [r for r in rows if r.get("quantile") == q]
-        rec = {
-            "quantile": q,
-            "frame_rows": len(rs),
-            "eligible": len(cs),
-            "mcap_min_usd": min((c["market_cap_usd"] for c in cs), default=None),
-            "mcap_max_usd": max((c["market_cap_usd"] for c in cs), default=None),
-            "unmapped_rows": sum(r["status"] in {"unmapped", "ambiguous_cik"} for r in rs),
-            "current_50": sum(bool(c["in_current_50"]) for c in cs),
-            "with_revenue_metrics": sum(c["sd_yoy_pp"] is not None for c in cs),
-            "share_202_2016": (sum(c["n_202_2016"] > 0 for c in cs) / len(cs)) if cs else None,
-            "median_n_202_2016": _q([c["n_202_2016"] for c in cs], 0.5),
-        }
-        for m in METRICS:
-            v = [c[m] for c in cs if c[m] is not None]
-            rec[f"{m}_p25"], rec[f"{m}_median"], rec[f"{m}_p75"] = _q(v, 0.25), _q(v, 0.5), _q(v, 0.75)
-        out.append(rec)
+def group_stats(cs: list[dict], rs: list[dict]) -> dict:
+    """Aggregates over companies `cs` and the frame rows `rs` that fall in the same group."""
+    rec = {
+        "frame_rows": len(rs),
+        "eligible": len(cs),
+        "mcap_min_usd": min((c["market_cap_usd"] for c in cs), default=None),
+        "mcap_max_usd": max((c["market_cap_usd"] for c in cs), default=None),
+        "unmapped_rows": sum(r["status"] in UNMAPPED for r in rs),
+        "current_50": sum(bool(c["in_current_50"]) for c in cs),
+        "with_revenue_metrics": sum(c["sd_yoy_pp"] is not None for c in cs),
+        "share_202_2016": (sum(c["n_202_2016"] > 0 for c in cs) / len(cs)) if cs else None,
+        "median_n_202_2016": _q([c["n_202_2016"] for c in cs], 0.5),
+    }
+    for m in METRICS:
+        v = [c[m] for c in cs if c[m] is not None]
+        rec[f"{m}_p25"], rec[f"{m}_median"], rec[f"{m}_p75"] = _q(v, 0.25), _q(v, 0.5), _q(v, 0.75)
+    return rec
+
+
+def summarise(rows: list[dict], companies: list[dict], k: int) -> list[dict]:
+    """One record per quantile of the sampling frame (eligible, at or above the floor, not in the certainty stratum)."""
+    return [{"group": f"q{q}", **group_stats([c for c in companies if c.get("quantile") == q],
+                                             [r for r in rows if r.get("quantile") == q])} for q in range(1, k + 1)]
+
+
+def band_labels(edges: list[float]) -> list[str]:
+    def f(v):
+        return f"${v / 1e9:g}B" if v >= 1e9 else f"${v / 1e6:g}M"
+    return [f"< {f(edges[0])}"] + [f"{f(a)} - {f(b)}" for a, b in zip(edges, edges[1:])] + [f">= {f(edges[-1])}"]
+
+
+def band_of(mcap: float, edges: list[float]) -> str:
+    labels = band_labels(edges)
+    for i, e in enumerate(edges):
+        if mcap < e:
+            return labels[i]
+    return labels[-1]
+
+
+def summarise_bands(rows: list[dict], companies: list[dict], edges: list[float]) -> list[dict]:
+    """One record per fixed market-cap band over all eligible companies outside the certainty stratum (below the floor too), plus one
+    record for the certainty stratum."""
+    out = [{"group": lab, **group_stats([c for c in companies if c["group"] != "certainty" and c["band"] == lab],
+                                        [r for r in rows if r.get("band") == lab])} for lab in band_labels(edges)]
+    cert = [c for c in companies if c["group"] == "certainty"]
+    if cert:
+        out.append({"group": "certainty stratum", **group_stats(cert, [r for r in rows if r.get("band") == "certainty"])})
     return out
 
 
 # ---------------------------------------------------------------------------------------------------------------------------- run
 
-def load_current_50(path: Path) -> set[str]:
+def load_cik_list(path: Path) -> set[str]:
     with open(path, newline="") as f:
-        return {r["cik"].zfill(10) for r in csv.DictReader(f)}
+        return {r["cik"].strip().zfill(10) for r in csv.DictReader(f) if r.get("cik", "").strip()}
+
+
+load_current_50 = load_cik_list
 
 
 def fetch_nasdaq(fetch: Fetcher, log) -> tuple[list[dict], str]:
@@ -471,19 +514,65 @@ def fetch_nasdaq(fetch: Fetcher, log) -> tuple[list[dict], str]:
     raise SystemExit("STOP: the 2015-12-09 Nasdaq list could not be read from the Wayback Machine")
 
 
-def map_cik(row: dict, tickers: dict[str, str], names: dict[str, set[str]], fetch: Fetcher, subs: dict) -> tuple[str | None, str]:
-    """(cik, method) with method in ticker_map, name_match, unmapped, ambiguous_cik."""
+FRAME_COLUMNS = {"id", "name", "market_cap_usd"}
+
+
+def load_frame_csv(path: Path) -> tuple[list[dict], str]:
+    """A per-company frame `id,name,market_cap_usd[,cik][,ticker]` (market cap in US dollars, one row per company)."""
+    raw = path.read_bytes()
+    reader = csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+    missing = FRAME_COLUMNS - set(reader.fieldnames or [])
+    if missing:
+        raise SystemExit(f"STOP: --frame-csv lacks columns {sorted(missing)}")
+    rows, seen = [], set()
+    for r in reader:
+        rid = (r.get("id") or "").strip()
+        if not rid or rid in seen:
+            raise SystemExit(f"STOP: --frame-csv needs a unique, non-empty id per row (row id {rid!r})")
+        seen.add(rid)
+        cik = (r.get("cik") or "").strip()
+        rows.append({"id": rid, "symbol": (r.get("ticker") or "").strip().upper(), "name": (r.get("name") or "").strip(),
+                     "market_cap_usd": _frame_number(r.get("market_cap_usd", "")), "frame_cik": cik.zfill(10) if cik.isdigit() else ""})
+    return rows, hashlib.sha256(raw).hexdigest()
+
+
+def _frame_number(s: str) -> float | None:
+    """Market cap in a frame CSV: plain or scientific notation (5e11, 5.0E+11) or the Nasdaq style ($659.17B); <= 0 or blank -> None."""
+    try:
+        v = float((s or "").strip())
+    except ValueError:
+        return parse_market_cap(s)
+    return v if v > 0 and math.isfinite(v) else None
+
+
+class Lazy:
+    """Loads an SEC reference file on first use, so a frame with its own CIKs never asks for it."""
+
+    def __init__(self, load):
+        self._load, self._v = load, None
+
+    def __call__(self):
+        if self._v is None:
+            self._v = self._load()
+        return self._v
+
+
+def map_cik(row: dict, tickers, names, fetch: Fetcher, subs: dict) -> tuple[str | None, str]:
+    """(cik, method) with method in frame_cik, ticker_map, ticker_map_fuzzy, name_match, unmapped, ambiguous_cik.
+    `tickers` and `names` are callables returning the parsed SEC files."""
     def sub(cik):
         if cik not in subs:
             subs[cik] = load_submissions(fetch, cik)
         return subs[cik]
 
-    cik = tickers.get(row["symbol"].upper())
+    if row.get("frame_cik"):
+        return row["frame_cik"], "frame_cik"
+    cik = tickers().get(row["symbol"].upper()) if row["symbol"] else None
     if cik and sub(cik):
         how = names_match(row["name"], sub(cik))
         if how:
             return cik, "ticker_map" if how == "exact" else "ticker_map_fuzzy"
-    cands = sorted(names.get(norm_name(row["name"]), set()))
+    cands = sorted(names().get(norm_name(row["name"]), set()))
     if len(cands) == 1:
         return cands[0], "name_match"
     if len(cands) > MAX_NAME_CANDIDATES:
@@ -496,13 +585,23 @@ def map_cik(row: dict, tickers: dict[str, str], names: dict[str, set[str]], fetc
     return None, "unmapped"
 
 
-def run(fetch: Fetcher, out_dir: Path, k: int, current_50: set[str], limit: int | None = None, log=print) -> dict:
-    nasdaq, nasdaq_sha = fetch_nasdaq(fetch, log)
-    log(f"Nasdaq list: {len(nasdaq)} rows (sha256 {nasdaq_sha[:12]})")
-    tickers = parse_ticker_map(fetch.get(TICKERS_URL))
-    names = parse_name_file(fetch.get(NAMES_URL))
+def run(fetch: Fetcher, out_dir: Path, k: int, current_50: set[str], limit: int | None = None, log=print, frame_csv: Path | None = None,
+        certainty: set[str] | None = None, min_mcap: float = 0.0, bands: list[float] | None = None) -> dict:
+    certainty = certainty or set()
+    bands = sorted(bands or DEFAULT_BANDS)
+    if frame_csv:
+        frame, frame_sha = load_frame_csv(frame_csv)
+        source = "frame_csv"
+        log(f"frame CSV: {len(frame)} rows (sha256 {frame_sha[:12]}). If it holds CRSP rows (licensed), frame_rows.csv and companies.csv "
+            f"must stay local; report aggregates only.")
+    else:
+        frame, frame_sha = fetch_nasdaq(fetch, log)
+        source = "nasdaq_2015-12-09_wayback"
+        log(f"Nasdaq list: {len(frame)} rows (sha256 {frame_sha[:12]})")
+    tickers = Lazy(lambda: parse_ticker_map(fetch.get(TICKERS_URL)))
+    names = Lazy(lambda: parse_name_file(fetch.get(NAMES_URL)))
 
-    rows = sorted(nasdaq, key=lambda r: (-(r["market_cap_usd"] or 0), r["symbol"]))
+    rows = sorted(frame, key=lambda r: (-(r["market_cap_usd"] or 0), r["symbol"], r.get("id", "")))
     if limit:
         rows = rows[:limit]
     subs: dict[str, dict | None] = {}
@@ -514,7 +613,7 @@ def run(fetch: Fetcher, out_dir: Path, k: int, current_50: set[str], limit: int 
         if r["market_cap_usd"] is None:
             r["status"] = "no_market_cap"
             continue
-        reason = security_exclusion(r["symbol"], r["name"])
+        reason = None if frame_csv else security_exclusion(r["symbol"], r["name"])
         if reason:
             r["status"] = reason
             continue
@@ -530,9 +629,9 @@ def run(fetch: Fetcher, out_dir: Path, k: int, current_50: set[str], limit: int 
         if s is None:
             r["status"] = "unmapped"
             continue
-        if cik in by_cik:  # another share class of a company already seen (rows are sorted by market cap, largest class kept)
+        if cik in by_cik:  # another share class (or a second frame row) of a company already seen; the largest row is kept
             r["status"] = "other_class"
-            by_cik[cik]["symbols"].append(r["symbol"])
+            by_cik[cik]["symbols"].append(r["symbol"] or r.get("id", ""))
             continue
         st = filing_stats(s)
         if s["state_of_incorporation"] not in US_STATES:
@@ -541,9 +640,11 @@ def run(fetch: Fetcher, out_dir: Path, k: int, current_50: set[str], limit: int 
             r["status"] = "no_10k_10q_in_2016"
         else:
             r["status"] = "eligible"
-        by_cik[cik] = {"cik": cik, "symbols": [r["symbol"]], "name_snapshot": r["name"], "sec_name": s["name"],
-                       "market_cap_usd": r["market_cap_usd"], "map_method": method, "state_of_incorporation": s["state_of_incorporation"],
-                       "status": r["status"], "n_202_2016": st["n_202_2016"], "in_current_50": cik in current_50}
+        group = "certainty" if cik in certainty else ("below_floor" if r["market_cap_usd"] < min_mcap else "sample_frame")
+        by_cik[cik] = {"cik": cik, "symbols": [r["symbol"] or r.get("id", "")], "frame_id": r.get("id", ""), "name_frame": r["name"],
+                       "sec_name": s["name"], "market_cap_usd": r["market_cap_usd"], "map_method": method,
+                       "state_of_incorporation": s["state_of_incorporation"], "status": r["status"], "n_202_2016": st["n_202_2016"],
+                       "in_current_50": cik in current_50, "group": group}
 
     companies = [c for c in by_cik.values() if c["status"] == "eligible"]
     for j, c in enumerate(sorted(companies, key=lambda c: c["cik"]), 1):
@@ -553,42 +654,61 @@ def run(fetch: Fetcher, out_dir: Path, k: int, current_50: set[str], limit: int 
             facts = {}
         concept, series, n_derived = quarterly_series(first_reported(facts))
         c.update({"revenue_concept": concept or "", "n_quarters": len(series), "n_q4_derived": n_derived, **growth_metrics(series)})
+        c["band"] = band_of(c["market_cap_usd"], bands) if c["group"] != "certainty" else "certainty"
         if j % 100 == 0:
             log(f"  companyfacts {j}/{len(companies)} (requests {fetch.n_requests}, cache hits {fetch.n_cache})")
 
-    uppers = assign_quantiles(companies, k) if companies else []
+    sampling = [c for c in companies if c["group"] == "sample_frame"]
+    uppers = assign_quantiles(sampling, k) if sampling else []
     for r in rows:
-        if r["market_cap_usd"] is not None and r["status"] != "security_type" and uppers:
+        if r["market_cap_usd"] is None or r["status"] == "security_type":
+            continue
+        if r["cik"] in certainty:
+            r["band"] = "certainty"
+            continue
+        r["band"] = band_of(r["market_cap_usd"], bands)
+        if uppers and r["market_cap_usd"] >= min_mcap:
             r["quantile"] = quantile_of(r["market_cap_usd"], uppers)
-    summary = summarise(rows, companies, uppers, k) if companies else []
+    summary = summarise(rows, sampling, k) if sampling else []
+    band_summary = summarise_bands(rows, companies, bands)
 
-    with_m = [c for c in companies if c["market_cap_usd"]]
-    rho = {m: spearman([math.log(c["market_cap_usd"]) for c in with_m if c[m] is not None],
-                       [c[m] for c in with_m if c[m] is not None]) for m in METRICS}
-    rho["n_202_2016"] = spearman([math.log(c["market_cap_usd"]) for c in with_m], [c["n_202_2016"] for c in with_m])
+    non_cert = [c for c in companies if c["group"] != "certainty"]
+    rho = {m: spearman([math.log(c["market_cap_usd"]) for c in non_cert if c[m] is not None],
+                       [c[m] for c in non_cert if c[m] is not None]) for m in METRICS}
+    rho["n_202_2016"] = spearman([math.log(c["market_cap_usd"]) for c in non_cert], [c["n_202_2016"] for c in non_cert])
     status_counts: dict[str, int] = {}
     for r in rows:
         status_counts[r["status"]] = status_counts.get(r["status"], 0) + 1
-    found_50 = {c["cik"] for c in by_cik.values()} & current_50
+    group_counts: dict[str, int] = {}
+    for c in companies:
+        group_counts[c["group"]] = group_counts.get(c["group"], 0) + 1
+    found_50 = set(by_cik) & current_50
     eligible_50 = {c["cik"] for c in companies} & current_50
     meta = {
         "cutoff_filed_on_or_before": CUTOFF,
         "growth_quarters_end": [GROWTH_END_MIN, CUTOFF],
         "yield_year": YIELD_YEAR,
         "quantiles": k,
-        "nasdaq_list_sha256": nasdaq_sha,
-        "nasdaq_rows": len(nasdaq),
+        "frame_source": source,
+        "frame_sha256": frame_sha,
+        "frame_rows_total": len(frame),
         "frame_rows_used": len(rows),
         "row_status_counts": dict(sorted(status_counts.items())),
         "eligible_companies": len(companies),
+        "eligible_by_group": dict(sorted(group_counts.items())),
+        "min_mcap_usd": min_mcap,
+        "certainty_listed": len(certainty),
+        "certainty_eligible": len({c["cik"] for c in companies} & certainty),
+        "band_edges_usd": bands,
         "quantile_upper_bounds_usd": [None if math.isnan(u) else u for u in uppers],
         "spearman_log_mcap": rho,
+        "spearman_scope": "eligible companies outside the certainty stratum, below the floor included",
         "current_50_mapped": len(found_50),
         "current_50_eligible": len(eligible_50),
         "current_50_missing": sorted(current_50 - eligible_50),
         "limit": limit,
     }
-    write_outputs(out_dir, rows, companies, summary, meta)
+    write_outputs(out_dir, rows, companies, summary, band_summary, meta)
     return meta
 
 
@@ -612,19 +732,22 @@ def _write_csv(path: Path, recs: list[dict], fields: list[str]) -> None:
             w.writerow([_fmt(r.get(k)) for k in fields])
 
 
-def write_outputs(out_dir: Path, rows, companies, summary, meta) -> None:
+SUMMARY_FIELDS = ["group", "frame_rows", "eligible", "mcap_min_usd", "mcap_max_usd", "unmapped_rows", "current_50", "with_revenue_metrics",
+                  *[f"{m}_{s}" for m in METRICS for s in ("p25", "median", "p75")], "share_202_2016", "median_n_202_2016"]
+
+
+def write_outputs(out_dir: Path, rows, companies, summary, band_summary, meta) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    _write_csv(out_dir / "frame_rows.csv", sorted(rows, key=lambda r: r["symbol"]),
-               ["symbol", "name", "market_cap_usd", "status", "map_method", "cik", "quantile"])
+    _write_csv(out_dir / "frame_rows.csv", sorted(rows, key=lambda r: (r["symbol"], r.get("id", ""))),
+               ["symbol", "id", "name", "market_cap_usd", "status", "map_method", "cik", "band", "quantile"])
     _write_csv(out_dir / "companies.csv", sorted(companies, key=lambda c: c["cik"]),
-               ["cik", "symbols", "name_snapshot", "sec_name", "market_cap_usd", "quantile", "in_current_50", "map_method",
-                "state_of_incorporation", "revenue_concept", "n_quarters", "n_q4_derived", "n_yoy", "sd_yoy_pp", "share_decline",
-                "n_pairs", "persist_err_pp", "n_202_2016"])
-    fields = ["quantile", "frame_rows", "eligible", "mcap_min_usd", "mcap_max_usd", "unmapped_rows", "current_50", "with_revenue_metrics",
-              *[f"{m}_{s}" for m in METRICS for s in ("p25", "median", "p75")], "share_202_2016", "median_n_202_2016"]
-    _write_csv(out_dir / "quantile_summary.csv", summary, fields)
+               ["cik", "symbols", "frame_id", "name_frame", "sec_name", "market_cap_usd", "group", "band", "quantile", "in_current_50",
+                "map_method", "state_of_incorporation", "revenue_concept", "n_quarters", "n_q4_derived", "n_yoy", "sd_yoy_pp",
+                "share_decline", "n_pairs", "persist_err_pp", "n_202_2016"])
+    _write_csv(out_dir / "quantile_summary.csv", summary, SUMMARY_FIELDS)
+    _write_csv(out_dir / "band_summary.csv", band_summary, SUMMARY_FIELDS)
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True, default=_fmt) + "\n")
-    (out_dir / "quantile_summary.md").write_text(summary_markdown(summary, meta))
+    (out_dir / "quantile_summary.md").write_text(summary_markdown(summary, band_summary, meta))
 
 
 def _usd(v):
@@ -640,24 +763,32 @@ def _n(v, fmt="{:.1f}"):
     return "-" if v is None else fmt.format(v)
 
 
-def summary_markdown(summary: list[dict], meta: dict) -> str:
-    lines = [
-        f"Quantiles of market cap on the 2015-12-09 Nasdaq list (1 = smallest). Revenue facts filed on or before {meta['cutoff_filed_on_or_before']}; "
-        f"growth on quarters ending {meta['growth_quarters_end'][0]} to {meta['growth_quarters_end'][1]}. Median [p25, p75].",
-        "",
-        "| q | market cap | eligible | with revenue metrics | current 50 | sd of YoY growth (pp) | naive-forecast error (pp) | share of declining quarters | with Item 2.02 8-K in 2016 | median 2.02 8-Ks in 2016 | unmapped rows |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
-    ]
-    for s in summary:
+def _table(recs: list[dict], first: str) -> list[str]:
+    lines = [f"| {first} | market cap | eligible | with revenue metrics | current 50 | sd of YoY growth (pp) | naive-forecast error (pp) | "
+             "share of declining quarters | with Item 2.02 8-K in 2016 | median 2.02 8-Ks in 2016 | unmapped rows |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for s in recs:
         cell = {m: f"{_n(s[f'{m}_median'])} [{_n(s[f'{m}_p25'])}, {_n(s[f'{m}_p75'])}]" for m in ("sd_yoy_pp", "persist_err_pp")}
-        cell["share_decline"] = f"{_n(s['share_decline_median'], '{:.2f}')} [{_n(s['share_decline_p25'], '{:.2f}')}, {_n(s['share_decline_p75'], '{:.2f}')}]"
+        cell["share_decline"] = (f"{_n(s['share_decline_median'], '{:.2f}')} [{_n(s['share_decline_p25'], '{:.2f}')}, "
+                                 f"{_n(s['share_decline_p75'], '{:.2f}')}]")
         lines.append(
-            f"| {s['quantile']} | {_usd(s['mcap_min_usd'])} - {_usd(s['mcap_max_usd'])} | {s['eligible']} | {s['with_revenue_metrics']} | "
+            f"| {s['group']} | {_usd(s['mcap_min_usd'])} - {_usd(s['mcap_max_usd'])} | {s['eligible']} | {s['with_revenue_metrics']} | "
             f"{s['current_50']} | {cell['sd_yoy_pp']} | {cell['persist_err_pp']} | {cell['share_decline']} | "
-            f"{_n(s['share_202_2016'], '{:.0%}')} | {_n(s['median_n_202_2016'], '{:.0f}')} | {s['unmapped_rows']} |"
-        )
+            f"{_n(s['share_202_2016'], '{:.0%}')} | {_n(s['median_n_202_2016'], '{:.0f}')} | {s['unmapped_rows']} |")
+    return lines
+
+
+def summary_markdown(summary: list[dict], band_summary: list[dict], meta: dict) -> str:
+    head = (f"Frame `{meta['frame_source']}` (sha256 `{meta['frame_sha256'][:12]}`). Revenue facts filed on or before "
+            f"{meta['cutoff_filed_on_or_before']}; growth on quarters ending {meta['growth_quarters_end'][0]} to {meta['growth_quarters_end'][1]}. "
+            f"Median [p25, p75].")
+    lines = [head, "", f"Quantiles of the sampling frame (eligible, market cap >= {_usd(meta['min_mcap_usd'] or None) if meta['min_mcap_usd'] else '$0'}, "
+             f"certainty stratum of {meta['certainty_eligible']} companies excluded; 1 = smallest):", ""]
+    lines += _table(summary, "quantile")
+    lines += ["", "Fixed market-cap bands over all eligible companies outside the certainty stratum, below the floor included:", ""]
+    lines += _table(band_summary, "band")
     rho = meta["spearman_log_mcap"]
-    lines += ["", "Spearman correlation with log market cap (eligible companies): "
+    lines += ["", f"Spearman correlation with log market cap ({meta['spearman_scope']}): "
               + ", ".join(f"{k} {_n(v, '{:+.2f}')}" for k, v in sorted(rho.items())) + ".", ""]
     return "\n".join(lines)
 
@@ -665,12 +796,16 @@ def summary_markdown(summary: list[dict], meta: dict) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--quantiles", type=int, default=10)
+    ap.add_argument("--frame-csv", type=Path, help="local per-company frame id,name,market_cap_usd[,cik][,ticker] instead of the Nasdaq list")
+    ap.add_argument("--certainty", type=Path, help="CSV with a cik column: certainty stratum, taken out before the quantile cut (rule R4)")
+    ap.add_argument("--min-mcap", type=float, default=0.0, help="floor in US dollars (rule R3); companies below it are only in the band table")
+    ap.add_argument("--bands", default=",".join(f"{b:g}" for b in DEFAULT_BANDS), help="fixed band edges in US dollars, comma-separated")
     ap.add_argument("--cache-dir", type=Path, default=REPO / "ingest_outputs" / "d25_probe" / "cache")
     ap.add_argument("--out-dir", type=Path, default=REPO / "ingest_outputs" / "d25_probe" / "out")
     ap.add_argument("--current-50", type=Path, default=REPO / "data" / "universe" / "universe_ingest.csv")
     ap.add_argument("--max-rps", type=float, default=5.0, help="SEC requests per second (fair access limit is 10 across all workers)")
     ap.add_argument("--offline", action="store_true", help="use the cache only; stop on anything not cached")
-    ap.add_argument("--limit", type=int, help="smoke run on the N largest rows of the list (quantiles are then meaningless)")
+    ap.add_argument("--limit", type=int, help="smoke run on the N largest rows of the frame (quantiles are then meaningless)")
     a = ap.parse_args(argv)
     if a.max_rps > 10:
         ap.error("--max-rps above 10 breaks SEC fair access")
@@ -679,9 +814,11 @@ def main(argv=None) -> int:
     if not a.offline and "@" not in (fetch.user_agent or ""):
         raise SystemExit("STOP: SEC fair access needs a User-Agent with a contact: set SEC_USER_AGENT (ADR-0017 B2)")
     t = time.monotonic()
-    meta = run(fetch, a.out_dir, a.quantiles, load_current_50(a.current_50), a.limit, log)
-    log(f"done: {meta['eligible_companies']} eligible companies; network requests {fetch.n_requests}, cache hits {fetch.n_cache}, "
-        f"{time.monotonic() - t:.0f}s; outputs in {a.out_dir}")
+    meta = run(fetch, a.out_dir, a.quantiles, load_cik_list(a.current_50), a.limit, log, frame_csv=a.frame_csv,
+               certainty=load_cik_list(a.certainty) if a.certainty else set(), min_mcap=a.min_mcap,
+               bands=[float(x) for x in a.bands.split(",") if x.strip()])
+    log(f"done: {meta['eligible_companies']} eligible companies {meta['eligible_by_group']}; network requests {fetch.n_requests}, "
+        f"cache hits {fetch.n_cache}, {time.monotonic() - t:.0f}s; outputs in {a.out_dir}")
     log(f"current 50: {meta['current_50_mapped']} mapped, {meta['current_50_eligible']} eligible; missing {meta['current_50_missing']}")
     return 0
 
