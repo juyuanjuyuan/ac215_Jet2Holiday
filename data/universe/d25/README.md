@@ -1,11 +1,12 @@
 # data/universe/d25/
 
-The proposed D25 list: **300 companies added to the 50**, drawn by a rule. It is the input for the D25 ADR
-and for the universe builder (ADR-0017, build PR 4), which should rebuild this list from the rule and compare.
+The D25 list: **300 companies added to the 50**, drawn by a rule.
 
-**Status: proposal, not adopted.** D25 is open (`docs/STATUS.md`, open decision 12). Nothing is ingested from this list until the
-D25 ADR is accepted and AGENTS.md section 5 is edited. longtimenos decided the rule on 2026-10-28/29. No claim, verdict or outcome of
-any company was looked at to make it (`docs/worklog/longtimenos/1028.md`, `1029.md`).
+**Status: adopted 2026-10-29 by the team (ADR-0020, PR #78).** The universe is the 50 plus these 300; AGENTS.md section 5 says so.
+`scripts/d25_draw.py` is the universe builder of ADR-0017 F1 for this addition. Ingest reads `data/universe/universe_ingest_all.csv`
+(the 50, then these 300), and the extraction claims are `data/extraction/claims_d25.csv`; both are built from this file by
+`scripts/universe_lists.py`. longtimenos decided the rule on 2026-10-28/29. No claim, verdict or outcome of any company was looked at
+to make it (`docs/worklog/longtimenos/1028.md`, `1029.md`).
 
 ## The rule
 1. **Frame, as of 2015-12-31**, from CRSP (`crsp_q_stock.dsf_v2`, WRDS), the daily rows of that date:
@@ -105,5 +106,5 @@ SEC_USER_AGENT="ClaimLedger AC215 <contact>" uv run --project src/ingest python 
 - **Held-out treatment of the added companies:**
   - the owner's answer of 2026-10-28 is in STATUS open decision 12: the same issue-date split and purge, the same held-out use, and the ADR-0015 baseline scored the same way;
   - longtimenos asks that results of the added companies are also reported apart from the 50, and that the existing ADR-0015 numbers stay labelled as the 50-company run;
-  - the D25 ADR decides.
-- **Related work:** ewu18's draft PR #75 probes revenue volatility and earnings-release yield by size, using 2015 information only. If the team changes the rule because of it, rerun the script under the new rule; never edit the list by hand.
+  - ADR-0020 accepts both and reports results in three columns: the 50; the 300 weighted by `inclusion_prob`; the 350 unweighted for reference.
+- **Related work:** ewu18's draft PR #75 probes revenue volatility and earnings-release yield by size, using 2015 information only. The team adopted the list without waiting for it (ADR-0020). If the team ever changes the rule, rerun the script under a new ADR; never edit the list by hand.

@@ -35,6 +35,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 - Resolver v0 (M2-06) covers revenue tier 3 only; `withdrawn` is not detected. Nothing publishes labels.
 - `processed/` open decisions that change what the resolver can see: revenue-concept rule (D7), `level_guidance_flag` (STATUS open decision 3: 2,051 range / level guidance sentences are tier 0 under the literal rule, which are exactly the "revenue of $A-$B" claims), YHOO scope (decision 5), D7 checks window (decision 4), gross-margin unresolvable set (decision 2). Any change to `src/process` needs a **new run id**.
 - Known data gaps that bias coverage: earnings 8-Ks outside Item 2.02 are missing from `processed/proc_20261002_r2` (at least 7 accessions plus AAL's 18 IR-update 8-Ks, `docs/STATUS.md` caveat 2). D14 is decided (backfill, ADR-0018); they reach the resolver only after a new processed run and extraction run read them. YHOO becomes Altaba in 2017; DISH has one 2.02 8-K.
+- D25 decided (ADR-0020, 2026-10-29): 300 companies are added to the 50 in MS3. The label store covers all 350 from the next processed run and `ext_doc_v1_d25`; every row keeps its CIK, so the three reporting columns of ADR-0020 (the 50; the 300 weighted by `inclusion_prob`; the 350 unweighted) can be built. 72 of the 300 are financials (FF12 Money), whose revenue concepts may give more `indeterminate` verdicts (no imputation). The splits and the purge apply to the added companies as to the 50.
 - Counts from M3-01.10 will replace the estimates below. Sentences, not claims: tier 2 = 2,072, tier 3 = 2,210 candidate sentences over all metrics.
 
 ## Tasks
@@ -94,4 +95,5 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 |---|---|---|---|
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D17 row: decided, separate top-level prefixes (ADR-0017 C2, accepted 2026-10-27). Tasks unchanged. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: ewu18. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state notes the 350-company label store, the reporting columns and the financials' revenue concepts. Tasks and dates unchanged. |
 | | | | |

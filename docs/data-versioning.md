@@ -18,7 +18,7 @@ Every layer has an `id` (human-readable) and a `hash` (one sha256 that changes w
 
 | Layer | `id` | `hash` is the sha256 of | Recompute it with |
 |---|---|---|---|
-| `universe` | `data/universe` | the tree of `universe.csv` and `universe_ingest.csv` (formula in section 2) | `python scripts/data_version_line.py --tree data/universe/universe.csv data/universe/universe_ingest.csv` |
+| `universe` | `data/universe` | the tree of `universe.csv`, `universe_ingest.csv`, `universe_ingest_all.csv` and `d25/added.csv` (formula in section 2; the 350 companies of ADR-0020) | `python scripts/data_version_line.py --tree data/universe/universe.csv data/universe/universe_ingest.csv data/universe/universe_ingest_all.csv data/universe/d25/added.csv` |
 | `raw_edgar`, `raw_kenfrench`, `raw_crsp` | fetcher version (`edgar-v0.3`; `market-v0.1/<fetch date>`) | the object digest of the prefix (section 2) | `uv run --project src/ingest python scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/` |
 | `raw_macro` | `macro-v0.1/macro_20261015_r1` | object digest of `raw/macro/` | `uv run --project src/ingest python scripts/raw_digest.py raw/macro/` |
 | `macro_derived` | `macro_20261015_r1` | code-generated Treasury 5Y breakeven CSV | verify its SHA-256 against the snapshot manifest and object metadata |
@@ -76,7 +76,7 @@ The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw
 | `pilot` | 449 objects, digest `39f64c07...`, stale | `raw_digest.py pilot/` |
 | `processed` | `proc_20261002_r2`, manifest sha256 `4e2ba10f...` | `shasum -a 256` of a local copy equals the object's `sha256` metadata |
 | `annotations_seed` | `seed_v0`, 500 rows, sha256 `00540d93...`, labels empty | local copy and object metadata agree |
-| `universe`, `audit_inputs` | tree hashes `1244bee5...`, `92ffe44e...` | recomputed in CI by `tests/scripts/test_data_versions.py` |
+| `universe`, `audit_inputs` | tree hashes `672c1e6d...` (since 2026-10-29, ADR-0020; the 50 alone were `1244bee5...`), `92ffe44e...` | recomputed in CI by `tests/scripts/test_data_versions.py` |
 | `sample` | not built | M2-01.4 |
 
 ## 4. Caveats a reader of the versions needs

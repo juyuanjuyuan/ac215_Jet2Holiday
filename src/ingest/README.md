@@ -16,8 +16,9 @@ mainly licensing risk, and free transcript sources don't allow scraping/redistri
 
 Additional approved raw sources are described in the market/industry and macro sections below.
 
-**Companies:** the 50 largest Nasdaq-listed US companies by market cap as of 2015-12-31
-(`data/universe/universe_ingest.csv`; method and provenance in `data/universe/README.md`).
+**Companies:** the 50 largest Nasdaq-listed US companies by market cap as of 2015-12-31, plus 300 companies drawn by the D25
+rule since 2026-10-29 (ADR-0020). Pass `--universe-csv data/universe/universe_ingest_all.csv` (all 350; `universe_ingest.csv` is the 50
+only); method and provenance in `data/universe/README.md` and `data/universe/d25/README.md`.
 - Chosen as of the *start* of the window, not today — a list picked by current market cap would
   select on outcome (companies that beat their guidance are more likely to still be big today),
   which would bias every fulfillment-rate number upward. So companies later acquired, merged, or

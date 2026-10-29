@@ -31,6 +31,7 @@ Train the project's only learned task: predict the later realized financial outc
 
 - No predictor code. `filing_context` provides point-in-time financial history; labels will come from M3-01.
 - Pre-2025 tier-3 revenue candidate sentences number 879 before deduplication/resolution, so the training set may contain hundreds of rows. D8 selects the architecture; the proposed default is quantile gradient boosting.
+- D25 decided (ADR-0020, 2026-10-29): the 300 added companies are in MS3, so the training set grows from the 50 to 350 companies once their labels arrive (expected before the 2026-11-09 freeze). Each added company has an exact `inclusion_prob` (`data/universe/d25/added.csv`); how training uses it is a team decision of this plan. Evaluation reports three columns (the 50; the 300 weighted by `inclusion_prob`; the 350 unweighted for reference). CRSP for the 300 is fetched by longtimenos (ADR-0003).
 - M2-09 supplies the numeric baselines on development and a frozen pretrained-LLM outcome baseline that is scored only on the held-out test in M4-02; it remains distinct from LLM extraction.
 
 ## Tasks
@@ -90,3 +91,4 @@ evidence; the team decides; the decision is recorded in an ADR or an Audit log r
 | 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | M3-04.3 and M3-04.6 compare with the M2-09 numeric baselines on development; the LLM outcome baseline is compared only in M4-02 because no development claim is eligible under the release-date rule. |
 | 2026-10-17 | ewu18 (M2-09 owner) | modify | M3-04.3 wording: the LLM baseline stays off development by team decision; eligibility follows ADR-0013 (proposed). |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | Owner assigned by the team: longtimenos. Team decision: every decision in this plan is made by the whole team, not by the owner alone (paragraph under "Decisions for the auditor"). Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state notes the 350-company training set, `inclusion_prob` and the three reporting columns; the use of the weights in training is a team decision of this plan. Tasks and dates unchanged. |
