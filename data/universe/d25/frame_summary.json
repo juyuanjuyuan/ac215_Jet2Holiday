@@ -1,0 +1,48 @@
+{
+ "as_of": "2015-12-31",
+ "min_cap_usd": 500000000.0,
+ "seed": 20261028,
+ "sims": 20000,
+ "n": 300,
+ "frame_companies": 2098,
+ "excluded": {
+  "current_50": 49,
+  "no_10k_10q_2016": 69,
+  "no_cik": 28
+ },
+ "eligible": 1952,
+ "eligible_by_ff12": {
+  "BusEq": 277,
+  "Chems": 50,
+  "Durbl": 47,
+  "Enrgy": 70,
+  "Hlth": 201,
+  "Manuf": 175,
+  "Money": 438,
+  "NoDur": 89,
+  "Other": 286,
+  "Shops": 200,
+  "Telcm": 42,
+  "Utils": 77
+ },
+ "allocation_by_ff12": {
+  "BusEq": 30,
+  "Chems": 12,
+  "Durbl": 5,
+  "Enrgy": 13,
+  "Hlth": 33,
+  "Manuf": 29,
+  "Money": 72,
+  "NoDur": 22,
+  "Other": 29,
+  "Shops": 30,
+  "Telcm": 11,
+  "Utils": 14
+ },
+ "drawn_by_exchange": {
+  "N": 232,
+  "Q": 67,
+  "A": 1
+ },
+ "certain_picks_prob_ge_0_99": 19
+}
