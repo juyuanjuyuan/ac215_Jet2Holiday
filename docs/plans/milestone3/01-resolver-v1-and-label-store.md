@@ -4,14 +4,14 @@ plan_id: M3-01
 milestone: 3
 stage: resolve
 status: proposed
-owner: TBD
+owner: ewu18
 reviewers: []
 internal_due: 2026-11-03
 depends_on: [M2-06, M3-02]
 course_reqs: []
 proposal_refs: ["detailed proposal MS3: resolver with point-in-time facts and tiered verdicts; first labeled history", "team proposal MS3: check the remaining metrics", "detailed proposal: resolvability ladder, common directional predicate, purging"]
 created: 2026-10-08
-updated: 2026-10-27
+updated: 2026-10-29
 ---
 
 # M3-01 Resolver v1 and label store
@@ -93,4 +93,5 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D17 row: decided, separate top-level prefixes (ADR-0017 C2, accepted 2026-10-27). Tasks unchanged. |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: ewu18. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
 | | | | |

@@ -4,14 +4,14 @@ plan_id: M3-03
 milestone: 3
 stage: mlops
 status: proposed
-owner: TBD
+owner: emilyyyliuu
 reviewers: []
 internal_due: 2026-11-06
 depends_on: [M2-01, M2-02, M2-03, M3-01, M3-04]
 course_reqs: [C3.1, C3.2, C3.3, C3.5]
 proposal_refs: ["team proposal MS3: training and an automated pipeline on Vertex AI, tracked in Weights & Biases", "detailed proposal: every run logs config, seed, data version, metrics"]
 created: 2026-10-08
-updated: 2026-10-27
+updated: 2026-10-29
 ---
 
 # M3-03 Outcome training, experiment tracking and Vertex pipeline
@@ -81,4 +81,5 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D17 row: decided, separate top-level prefixes (ADR-0017 C2, accepted 2026-10-27). Tasks unchanged. |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: emilyyyliuu. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
 | | | | |

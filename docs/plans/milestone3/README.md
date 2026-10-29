@@ -31,11 +31,11 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | [`01-resolver-v1-and-label-store.md`](01-resolver-v1-and-label-store.md) | resolve | TBD | 2026-11-03 | M2-06, M3-02 | proposed |
-| M3-02 LLM few-shot batch extraction and quality control | [`02-llm-batch-extraction.md`](02-llm-batch-extraction.md) | extract | TBD | 2026-11-02 | M2-04, M2-05 | proposed |
-| M3-03 Outcome training, experiment tracking and Vertex pipeline | [`03-vertex-pipeline-and-tracking.md`](03-vertex-pipeline-and-tracking.md) | mlops | TBD | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | proposed |
-| M3-04 Outcome predictor v0 with numerical targets and conformal intervals | [`04-predictor-v0-conformal.md`](04-predictor-v0-conformal.md) | predict | TBD | 2026-11-05 | M3-01, M2-09 | proposed |
-| M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | [`05-api-cloud-run-monitoring.md`](05-api-cloud-run-monitoring.md) | api/mlops | TBD | 2026-11-06 | M2-07, M3-04 | proposed |
+| M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | [`01-resolver-v1-and-label-store.md`](01-resolver-v1-and-label-store.md) | resolve | ewu18 | 2026-11-03 | M2-06, M3-02 | proposed |
+| M3-02 LLM few-shot batch extraction and quality control | [`02-llm-batch-extraction.md`](02-llm-batch-extraction.md) | extract | paranxia919 | 2026-11-02 | M2-04, M2-05 | proposed |
+| M3-03 Outcome training, experiment tracking and Vertex pipeline | [`03-vertex-pipeline-and-tracking.md`](03-vertex-pipeline-and-tracking.md) | mlops | emilyyyliuu | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | proposed |
+| M3-04 Outcome predictor v0 with numerical targets and conformal intervals | [`04-predictor-v0-conformal.md`](04-predictor-v0-conformal.md) | predict | longtimenos | 2026-11-05 | M3-01, M2-09 | proposed |
+| M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | [`05-api-cloud-run-monitoring.md`](05-api-cloud-run-monitoring.md) | api/mlops | juyuanjuyuan | 2026-11-06 | M2-07, M3-04 | proposed |
 | M3-06 MS3 README, evidence, submission and TF presentation | [`06-delivery-and-presentation.md`](06-delivery-and-presentation.md) | docs | TBD | 2026-11-11 | M3-01, M3-02, M3-03, M3-04, M3-05 | proposed |
 
 ## Proposed schedule (23 days from the MS2 deadline)
@@ -76,5 +76,5 @@ Cut extra variants before data quality, leakage checks, trained-model evidence o
 
 | Item | State |
 |---|---|
-| All six plans | implementation remains `proposed`; scope updated by ADR-0005, no implementation marked done |
-| Decisions needed before building | D4, D6, D7, D8 outcome architecture, D10 CPU training, D11 (10-27); C3.3 applicability in M3-03.9. Decided 2026-10-27 by ADR-0017: D5 for extraction (A1-A4) and D17 (C2) |
+| All six plans | implementation remains `proposed`; scope updated by ADR-0005, no implementation marked done. Owners assigned by the team 2026-10-29: M3-01 ewu18, M3-02 paranxia919, M3-03 emilyyyliuu, M3-04 longtimenos, M3-05 juyuanjuyuan; M3-06 TBD |
+| Decisions needed before building | D4, D6, D7, D8 outcome architecture, D10 CPU training, D11 (10-27); C3.3 applicability in M3-03.9. Decided 2026-10-27 by ADR-0017: D5 for extraction (A1-A4) and D17 (C2). Every decision in M3-04, D8 included, is made by the whole team (team decision 2026-10-29) |

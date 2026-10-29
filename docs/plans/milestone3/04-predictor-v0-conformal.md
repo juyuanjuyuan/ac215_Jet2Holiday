@@ -4,14 +4,14 @@ plan_id: M3-04
 milestone: 3
 stage: predict
 status: proposed
-owner: TBD
+owner: longtimenos
 reviewers: []
 internal_due: 2026-11-05
 depends_on: [M3-01, M2-09]
 course_reqs: [C3.1, C3.2, C3.7]
 proposal_refs: ["team proposal MS3: first prediction model with uncertainty intervals", "detailed proposal MS3: predictor v0 with conformal; trainable component 3 variant (a)", "detailed proposal: Uncertainty - conformal intervals, Mondrian by family, shift-aware"]
 created: 2026-10-08
-updated: 2026-10-15
+updated: 2026-10-29
 ---
 
 # M3-04 Outcome predictor v0 with numerical targets and conformal intervals
@@ -63,6 +63,11 @@ Train the project's only learned task: predict the later realized financial outc
 
 ## Decisions for the auditor
 
+**Who decides (team decision, 2026-10-29):** every decision in this plan is made by the whole team, not by the owner alone. That covers
+the rows below (D8 included), the target, inputs, interval levels, minimum support, deciding metric and baselines of M3-04.1, the
+variants and the model chosen in M3-04.3, and the calibration method of M3-04.4 and M3-04.5. The owner prepares the options with the
+evidence; the team decides; the decision is recorded in an ADR or an Audit log row with its date.
+
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Target | realized growth/level; realized minus threshold | choose and document per family before fitting | no binary-label-only substitution |
@@ -84,3 +89,4 @@ Train the project's only learned task: predict the later realized financial outc
 | 2026-10-15 | juyuanjuyuan (owner approval, Codex) | follow | D21 source path approved for the selected 22 original-provider indicators; see ADR-0009 and M5-09.2 completion evidence. D23 revised-value feature policy stays TBD; macro inputs are not automatically joined to model rows. |
 | 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | M3-04.3 and M3-04.6 compare with the M2-09 numeric baselines on development; the LLM outcome baseline is compared only in M4-02 because no development claim is eligible under the release-date rule. |
 | 2026-10-17 | ewu18 (M2-09 owner) | modify | M3-04.3 wording: the LLM baseline stays off development by team decision; eligibility follows ADR-0013 (proposed). |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | Owner assigned by the team: longtimenos. Team decision: every decision in this plan is made by the whole team, not by the owner alone (paragraph under "Decisions for the auditor"). Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
