@@ -4,14 +4,14 @@ plan_id: M3-05
 milestone: 3
 stage: api/mlops
 status: proposed
-owner: TBD
+owner: juyuanjuyuan
 reviewers: []
 internal_due: 2026-11-06
 depends_on: [M2-07, M3-04]
 course_reqs: [C3.4, C3.6, C3.7]
 proposal_refs: ["team proposal MS3: prediction API on Cloud Run with logging", "skills/4-service-and-deploy.md 4.1 API rules"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-29
 ---
 
 # M3-05 API, Cloud Run deployment and monitoring
@@ -86,4 +86,5 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-09 | longtimenos | follow | Input for assumption 3: industry is available without `dim_company`. SEC SIC (current code) + Ken French FF12/FF49 maps in `raw/kenfrench/siccodes/2026-10-09/` cover 49 of 50 companies (YHOO/Altaba has no SIC). CRSP's historical SIC will follow (ADR-0003). The peer-group decision itself is still open. |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: juyuanjuyuan. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
 | | | | |

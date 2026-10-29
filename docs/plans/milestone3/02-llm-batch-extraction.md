@@ -4,14 +4,14 @@ plan_id: M3-02
 milestone: 3
 stage: extract
 status: proposed
-owner: TBD
+owner: paranxia919
 reviewers: []
 internal_due: 2026-11-02
 depends_on: [M2-04, M2-05]
 course_reqs: []
 proposal_refs: ["ADR-0005: few-shot extraction as preprocessing", "M2-05: versioned proposition schema and extraction audit"]
 created: 2026-10-08
-updated: 2026-10-27
+updated: 2026-10-29
 ---
 
 # M3-02 LLM few-shot batch extraction and quality control
@@ -77,3 +77,4 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 |---|---|---|---|
 | 2026-10-17 | juyuanjuyuan (team decision; agent session) | modify | Current state: M2-04/M2-05 closed without a human audit or verification of the extraction output (ADR-0010 rejected). Tasks unchanged: whether M3-02.2 and .5 keep an independent extraction quality set is for this plan's owner and audit. |
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | Current state and the D5 and D17 rows: decided by ADR-0017 (accepted 2026-10-27; A1 revised by the owner 2026-10-28 to company claims like the `ext_doc_v1` shards). Tasks unchanged; M3-02.4 over existing filings still needs its own approval (A2). |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: paranxia919. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
