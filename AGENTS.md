@@ -109,9 +109,11 @@ the skipped count and why (on a machine without a local processed run, the data-
   (a code change makes the old manifest's code hash stale). `annotations/` is append-only. Deleting anything in the bucket is a human's call.
   Create-only writes by the automated pipeline under `raw/`, `processed/`, `extractions/`, `labels/` and `runs/` are approved in advance
   (ADR-0017).
-- The universe is the 50 largest US Nasdaq companies at 2015-12-31, including later-delisted ones (no survivorship bias).
-  Key everything by **CIK**, not ticker. Change the universe only through an accepted ADR that fixes the selection rule in advance
-  (D25: keyed by CIK, as of a fixed date, delisted companies kept); the pipeline builds the list from that rule (ADR-0017).
+- The universe is the 50 largest US Nasdaq companies at 2015-12-31 plus the 300 companies drawn by the D25 rule
+  (`data/universe/d25/added.csv`, ADR-0020), including later-delisted ones (no survivorship bias); ingest reads all 350 from
+  `data/universe/universe_ingest_all.csv`. Key everything by **CIK**, not ticker. Change the universe only through an accepted ADR that
+  fixes the selection rule in advance (D25: keyed by CIK, as of a fixed date, delisted companies kept); the pipeline builds the list from
+  that rule (ADR-0017).
 - `t0` is the EDGAR **acceptance time**, not the filing date. Features and labels for a claim may use only information
   available at `t0` (point-in-time). Resolution uses **first-reported** XBRL values; periods come from fact start/end dates;
   Q4 = FY minus 9M YTD. If a fact is missing or a concept breaks, the verdict is `indeterminate`. No imputation.
@@ -149,8 +151,8 @@ the skipped count and why (on a machine without a local processed run, the data-
    selection-rule ADR is approved in advance (ADR-0017).
 2. Anything destructive or shared: deleting or overwriting bucket objects, force-push, rewriting history, deleting someone's branch.
 3. Spending: GPU or Vertex jobs, large inference runs, LLM API bulk calls, new GKE/Cloud Run resources, bulk GCS egress. Standing
-   exception (ADR-0017): extraction of added companies up to $25 each, and of new filings of existing companies up to $40 per quarter,
-   at list price.
+   exception (ADR-0017, amount per added company from ADR-0020): extraction of added companies up to $40 each, and of new filings of
+   existing companies up to $40 per quarter, at list price.
 4. New heavy dependencies or tooling choices where the proposals disagree (see `docs/requirements/README.md`): tracker, serving stack, base model.
 5. Changing a stage contract another stage consumes (section 3), or relaxing a QC gate / expectation to make it pass. Expected counts
    that the independent audit stage writes for legitimately grown data are not a relaxation (ADR-0017); changing gate code is.

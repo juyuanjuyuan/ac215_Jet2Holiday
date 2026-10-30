@@ -1,7 +1,13 @@
 # data/universe/
 
 The company universe for Claim Ledger: the 50 largest Nasdaq-listed US companies by market cap
-as of 2015-12-31. `universe_ingest.csv` is the input list for the ingest in `src/ingest/`.
+as of 2015-12-31 (this README), plus, since 2026-10-29, 300 companies drawn by the D25 rule (`d25/`, ADR-0020): 350 in all.
+
+| File | Content |
+|---|---|
+| `universe.csv`, `universe_ingest.csv` | the 50 (below). Not edited for D25: `scripts/d25_draw.py` excludes the 50 by reading `universe_ingest.csv`, and `src/process` reads the 50's columns from `universe.csv` |
+| `d25/added.csv` | the 300 added companies, rule and counts in `d25/README.md` |
+| `universe_ingest_all.csv` | `cik,ticker` for all 350 (the 50 in order, then the 300 with `ticker_2015`): **the input list for the ingest in `src/ingest/`** since ADR-0020. Built by `scripts/universe_lists.py` (`--check` compares it with the code) |
 
 Output: `universe.csv` (135 companies examined, one row per CIK) and `universe_ingest.csv`
 (`cik,ticker`, the 50 included companies; `cik` is zero-padded to 10 digits; `ticker` is the

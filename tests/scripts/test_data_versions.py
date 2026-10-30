@@ -111,7 +111,7 @@ def test_tree_sha256_formula_and_order(tmp_path):
 def test_git_tracked_layer_hashes_match_the_files():
     """universe and audit_inputs are in git, so their recorded hashes are checked here; a change to those files must bump the yaml."""
     u = DATA["layers"]["universe"]
-    assert dv.tree_sha256([Path(p) for p in u["files_sha256"]]) == (u["hash"], 2)
+    assert dv.tree_sha256([Path(p) for p in u["files_sha256"]]) == (u["hash"], len(u["files_sha256"]))
     for p, sha in u["files_sha256"].items():
         assert hashlib.sha256((REPO / p).read_bytes()).hexdigest() == sha
     audit = [Path("ingest_outputs/audit") / f for f in AUDIT_FILES]

@@ -11,7 +11,7 @@ depends_on: [M2-05, M2-06]
 course_reqs: [C2.5]
 proposal_refs: ["ADR-0005: single outcome prediction task"]
 created: 2026-10-09
-updated: 2026-10-17
+updated: 2026-10-29
 ---
 
 # M2-09 Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test
@@ -40,7 +40,7 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 - Team decision 2026-10-17: development uses the numeric baselines only; the LLM baseline is scored only on the held-out test in M4-02.
 - Model choice (2026-10-17, team discussion; ADR-0013 proposed): eligibility by the provider's documented pretraining cutoff instead of the release date, with fixed weights and disclosure; gpt-oss-120b (official cutoff June 2024, released 2025-08-05, Apache 2.0) is the LLM outcome baseline; gpt-oss-20b, predeclared with it, was withdrawn on 2026-10-19 before any held-out run (ADR-0015).
 
-- Finding (2026-10-19): almost all guidance in the current company set is met (88.8 % of development claims; 168 of 174 held-out claims), so always-fulfilled is a strong baseline and gpt-oss-120b does not beat it (accuracy 0.839 vs 0.966). Next iteration: more companies (D25, proposal, needs a team decision and an AGENTS.md section 5 change) and an LLM baseline variant with macro context (M2-09.9, D23). The MS2 baseline numbers will change if the company set changes.
+- Finding (2026-10-19): almost all guidance in the current company set is met (88.8 % of development claims; 168 of 174 held-out claims), so always-fulfilled is a strong baseline and gpt-oss-120b does not beat it (accuracy 0.839 vs 0.966). Next iteration: more companies (D25, decided 2026-10-29 by ADR-0020: 300 companies added to the 50) and an LLM baseline variant with macro context (M2-09.9, D23). The MS2 baseline numbers here are the 50-company run and stay labelled so; the added companies are scored in M4-02 (ADR-0020).
 
 ## Tasks
 
@@ -102,3 +102,4 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | 2026-10-19 | ewu18 (owner) | follow | M2-09.3 done (both smoke tests); M2-09.8 done for gpt-oss-120b (scores in the task row); gpt-oss-20b held-out run still to do. |
 | 2026-10-19 | ewu18 (owner) | modify | gpt-oss-20b withdrawn before any held-out run (ADR-0015 condition 2, decided after the 120b held-out scores were known): goal, model choice, acceptance, M2-09.8 and the D5 row now name gpt-oss-120b only. |
 | 2026-10-19 | ewu18 (owner) | modify | Finding recorded under Current state; M2-09.9 (LLM baseline with macro context, blocked by D23) added; D25 (company set) noted as the planned next iteration. |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): the finding's next-iteration line says the 300 are added and that the MS2 numbers stay labelled as the 50-company run. Status unchanged. |

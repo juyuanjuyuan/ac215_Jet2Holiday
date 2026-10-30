@@ -14,13 +14,15 @@ layers:
   universe:
     id: data/universe
     status: current
-    location: data/universe/universe.csv, data/universe/universe_ingest.csv (git)
-    hash_of: tree sha256 of the two csv files (scripts/data_version_line.py --tree data/universe/universe.csv data/universe/universe_ingest.csv)
-    hash: 1244bee56152449262f540926229a707ede8b3815ede3088df3ac888000232b7
+    location: data/universe/universe.csv, universe_ingest.csv, universe_ingest_all.csv, d25/added.csv (git)
+    hash_of: tree sha256 of the four csv files (scripts/data_version_line.py --tree data/universe/universe.csv data/universe/universe_ingest.csv data/universe/universe_ingest_all.csv data/universe/d25/added.csv)
+    hash: 672c1e6dca1dc51f927091cfbaba2076b646002953679e4fd0de97c626064837
     files_sha256:
       data/universe/universe.csv: 66bfeecf869a848dc19cdffedc4cd76c8823f9026978cd18e1740e53d7989230
       data/universe/universe_ingest.csv: 282727ceaae31543dcd69179bcfd4018df88049b79218d3d722477aeba22bf94
-    note: 50 included companies of 135 examined (data/universe/README.md); keyed by CIK.
+      data/universe/universe_ingest_all.csv: 0dc34562dda956d20fcdefcb849064a644f048db10dbdc5d09fd43c79fad4a91
+      data/universe/d25/added.csv: 4fc3d93bd0ce744e6dbf0e63ad9dc44e31c2eaed46b1aa7a6b1f9c4d94fbbaf6
+    note: 350 companies keyed by CIK (ADR-0020, 2026-10-29). The 50 (included rows of universe.csv, 135 examined; universe_ingest.csv) plus 300 drawn by the D25 rule (d25/added.csv, PR #77). universe_ingest_all.csv is what ingest reads, built by scripts/universe_lists.py. Earlier hash (the 50 only, two files) 1244bee56152449262f540926229a707ede8b3815ede3088df3ac888000232b7; proc_20261002_r2 read that version.
 
   raw_edgar:
     id: edgar-v0.5
