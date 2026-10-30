@@ -144,6 +144,13 @@ Run every command from the repository root. Each one writes a `run_report_market
 | `crsp-link [--wrds-user U]` | `comp.company` (CIK) + `crsp.ccmxpf_lnkhist` (gvkey -> PERMNO, `LU`/`LC` links) + CRSP security-info history | `src/ingest/config/crsp_links.csv` (in git; identifiers only, no prices) | **run 2026-10-14**: 55 rows, 50 companies; reviewed 53 yes, 2 no (YHOO Altaba, CMCSK) |
 | `crsp-fetch --bucket claimledger [--wrds-user U] [--dry-run]` | the reviewed links, CRSP CIZ daily / security-info / delisting tables | `raw/crsp/{cik10}/{date}/*.csv`, `raw/crsp/_links/{date}/crsp_links.csv` | **run 2026-10-14**: 151 objects created, 0 failures, daily to 2026-06-30 (`crsp_q_stock`) |
 
+**D25 companies (prepared 2026-10-29, not uploaded).**
+- **Input:** `--universe data/universe/d25/added.csv --links src/ingest/config/crsp_links_d25.csv`. `load_universe` reads the D25 list, where every row is included.
+- **Links snapshot:** stored under the links file's name (`raw/crsp/_links/{date}/crsp_links_d25.csv`), so it never shadows the 50's `crsp_links.csv`.
+- **Link table:** 312 rows, reviewed by rule. Seven companies whose CIK comes from the CUSIP link have no CIK -> gvkey route and use the PERMNO of `added.csv`. Two companies tied to a later merger partner's gvkey are marked `no`.
+- **Dry run:** `crsp-fetch --dry-run` on 2026-10-30 UTC: 300 companies, 0 failures, 0 duplicate keys, 678,546 daily rows; 901 objects would be created.
+- **Upload:** only after the D25 ADR is accepted (AGENTS.md sections 5 and 6.1; longtimenos, 2026-10-29). It is the same command without `--dry-run`.
+
 Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ...`. Tests (offline: fake GCS, fake WRDS, no network): `uv run --project src/ingest pytest tests/ingest -q`.
 
 **Rules specific to these objects**
