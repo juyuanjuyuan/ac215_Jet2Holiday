@@ -1,0 +1,84 @@
+{
+ "bucket": "gs://claimledger",
+ "prefixes": [
+  "raw/edgar/",
+  "raw/edgar-index/",
+  "raw/edgar-xbrl/"
+ ],
+ "objects": 37883,
+ "bytes": 60981808106,
+ "fetchers": {
+  "edgar-v0.3": 4195,
+  "edgar-v0.4": 61,
+  "edgar-v0.5": 33627
+ },
+ "generation_min": 1790640101709292,
+ "generation_max": 1793350337156583,
+ "digest_sha256_of_name_generation_sha256_size": "e4523131c2cd43e97f4f972434ff47c8dd156703de7d38a317a380153abb2862",
+ "objects_without_sha256": []
+}
+exit 0
+# Run 2026-10-30 ~09:00 UTC from the repo root after the ingest of the 350 exited (08:52:17 UTC):
+#   uv run --project src/ingest python scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/
+# Then a read-only split of the same listing, `uv run --project src/ingest python subdigest.py`, where subdigest.py is:
+#   """Read-only: digest of raw/edgar* after the ingest of the 350; the objects up to the old generation_max must give the old digest."""
+#   import csv, json, sys
+#   from collections import Counter
+#   
+#   sys.path.insert(0, "scripts")
+#   import raw_digest
+#   
+#   OLD_MAX, OLD_DIGEST = 1793235263288975, "70fd9a2849009fe481621fd4665a112ee9b38d418ac280e3ac050170b7fc28ad"
+#   KEYS = ("objects", "bytes", "fetchers", "generation_min", "generation_max", "digest_sha256_of_name_generation_sha256_size")
+#   recs = raw_digest.list_records(["raw/edgar/", "raw/edgar-index/", "raw/edgar-xbrl/"], "claimledger")
+#   old = [r for r in recs if int(r["generation"]) <= OLD_MAX]
+#   new = [r for r in recs if int(r["generation"]) > OLD_MAX]
+#   for label, rs in (("all", recs), ("up to the old generation_max", old), ("added by the ingest of the 350", new)):
+#       d = raw_digest.digest(rs)
+#       print(label, json.dumps({k: d[k] for k in KEYS}))
+#       print("  objects without sha256:", len(d["objects_without_sha256"]))
+#   print("old state reproduced:", raw_digest.digest(old)["digest_sha256_of_name_generation_sha256_size"] == OLD_DIGEST)
+#   
+#   
+#   def cik(name):
+#       p = name.split("/")
+#       return next((x for x in p if len(x) == 10 and x.isdigit()), None)
+#   
+#   
+#   uni = {r["cik"].zfill(10) for r in csv.DictReader(open("data/universe/universe_ingest_all.csv"))}
+#   by_cik = Counter(cik(r["name"]) for r in recs)
+#   print("universe CIKs:", len(uni), "| CIKs in raw:", len(set(by_cik) - {None}),
+#         "| universe CIKs with no object:", sorted(uni - set(by_cik)), "| CIKs in raw not on the list:", sorted(set(by_cik) - uni - {None}),
+#         "| objects with no CIK in the name:", by_cik.get(None, 0))
+#   kinds = Counter("/".join(r["name"].split("/")[:3]) if r["name"].startswith("raw/edgar-") else r["name"].split("/")[0] + "/edgar/<cik>" for r in new)
+#   print("added by prefix:", dict(sorted(kinds.items())))
+all {"objects": 37883, "bytes": 60981808106, "fetchers": {"edgar-v0.3": 4195, "edgar-v0.4": 61, "edgar-v0.5": 33627}, "generation_min": 1790640101709292, "generation_max": 1793350337156583, "digest_sha256_of_name_generation_sha256_size": "e4523131c2cd43e97f4f972434ff47c8dd156703de7d38a317a380153abb2862"}
+  objects without sha256: 0
+up to the old generation_max {"objects": 6236, "bytes": 7861077581, "fetchers": {"edgar-v0.3": 4195, "edgar-v0.4": 61, "edgar-v0.5": 1980}, "generation_min": 1790640101709292, "generation_max": 1793235263288975, "digest_sha256_of_name_generation_sha256_size": "70fd9a2849009fe481621fd4665a112ee9b38d418ac280e3ac050170b7fc28ad"}
+  objects without sha256: 0
+added by the ingest of the 350 {"objects": 31647, "bytes": 53120730525, "fetchers": {"edgar-v0.5": 31647}, "generation_min": 1793328112735386, "generation_max": 1793350337156583, "digest_sha256_of_name_generation_sha256_size": "b9daf7144e455c692b6e809013c583932f6b1455a7ba29dd5e663bd8b5b05fb8"}
+  objects without sha256: 0
+old state reproduced: True
+universe CIKs: 350 | CIKs in raw: 350 | universe CIKs with no object: [] | CIKs in raw not on the list: [] | objects with no CIK in the name: 0
+added by prefix: {'raw/edgar-index/filing-index': 9999, 'raw/edgar-index/submissions': 457, 'raw/edgar-xbrl/companyfacts': 350, 'raw/edgar/<cik>': 20841}
+# Counts by kind (source_type metadata), all and added after the old generation_max, `uv run --project src/ingest python kinds.py`, where kinds.py is:
+#   """Read-only: count raw/edgar* objects by kind (source_type metadata, else the prefix), all and added after the old generation_max."""
+#   from collections import Counter
+#   from google.cloud import storage
+#   OLD_MAX = 1793235263288975
+#   c = storage.Client()
+#   allc, newc, keys = Counter(), Counter(), Counter()
+#   for p in ("raw/edgar/", "raw/edgar-index/", "raw/edgar-xbrl/"):
+#       for b in c.list_blobs("claimledger", prefix=p):
+#           md = b.metadata or {}
+#           keys.update(md.keys())
+#           k = md.get("source_type") or "/".join(b.name.split("/")[:3])
+#           allc[k] += 1
+#           if b.generation > OLD_MAX:
+#               newc[k] += 1
+#   print("metadata keys:", dict(keys))
+#   print("all:", dict(sorted(allc.items())))
+#   print("added:", dict(sorted(newc.items())))
+metadata keys: (omitted)
+all: {'10-K': 3047, '10-Q': 8932, '8-K-2.02': 12433, '8-K-earnings': 224, '8-K-guidance': 328, 'companyfacts': 400, 'filing-index': 11979, 'submissions': 540}
+added: {'10-K': 2548, '10-Q': 7462, '8-K-2.02': 10340, '8-K-earnings': 214, '8-K-guidance': 277, 'companyfacts': 350, 'filing-index': 9999, 'submissions': 457}

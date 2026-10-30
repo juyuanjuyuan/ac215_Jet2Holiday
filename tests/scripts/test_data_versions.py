@@ -43,18 +43,19 @@ def test_every_container_has_a_line_in_each_of_its_profiles():
 def test_process_runs_only_in_full_and_a_new_run_reads_the_current_raw():
     assert dv.line(DATA, "process", "sample") is None
     s = dv.line(DATA, "process", "full")
-    assert "raw_edgar:edgar-v0.5@70fd9a284900" in s
+    assert "raw_edgar:edgar-v0.5@e4523131c2cd" in s
     assert "processed:proc_20261002_r2@4e2ba10f6d35" in s
 
 
 def test_processed_r2_still_names_the_raw_it_was_built_from():
     """Raw objects are only ever added, so the raw state r2 read stays recorded as its own layer (2026-10-10: 3 filings were added;
-    2026-10-27: 61 8-Ks from the edgar-v0.4 release scan, ADR-0018; 2026-10-29: 1,980 filing-index pages, edgar-v0.5, ADR-0019)."""
+    2026-10-27: 61 8-Ks from the edgar-v0.4 release scan, ADR-0018; 2026-10-29: 1,980 filing-index pages, edgar-v0.5, ADR-0019;
+    2026-10-30: 31,647 objects of the ingest of the 350 companies, ADR-0020)."""
     L = DATA["layers"]
     assert L["processed"]["reads"][0] == "raw_edgar_r2"
     assert dv.token("raw_edgar_r2", L["raw_edgar_r2"]) == "raw_edgar_r2:edgar-v0.3@bc87d4c2d6a7"
     assert L["raw_edgar_r2"]["status"] == "superseded" and L["raw_edgar"]["status"] == "current"
-    assert L["raw_edgar"]["objects"] == L["raw_edgar_r2"]["objects"] + 3 + 61 + 1980
+    assert L["raw_edgar"]["objects"] == L["raw_edgar_r2"]["objects"] + 3 + 61 + 1980 + 31647
     assert L["raw_edgar"]["hash"] != L["raw_edgar_r2"]["hash"]
 
 
