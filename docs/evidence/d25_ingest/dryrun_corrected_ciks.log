@@ -1,0 +1,11 @@
+== TCB (CIK 0000814184)
+   expected: {'filing-index': 15, '10-Q': 11, '8-K-2.02': 16, '10-K': 4}  running stats: {'would_create': 48, 'release_scan_rejected': 42}
+== DCOM (CIK 0001005409)
+   expected: {'filing-index': 20, '10-Q': 15, '8-K-2.02': 19, '10-K': 5, '8-K-earnings': 1}  running stats: {'would_create': 110, 'release_scan_rejected': 95}
+
+release scan: 96 candidates read, 1 kept
+  DCOM   8-K-earnings   1
+
+stats: {'would_create': 110, 'release_scan_rejected': 95}
+failures: 0
+report: run_report_2026-10-30T035716Z_fb6845.json

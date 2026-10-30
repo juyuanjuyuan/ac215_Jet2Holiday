@@ -63,11 +63,11 @@ M2-09 registered the `baselines` layer and the `predict` container (2026-10-17);
 
 ## 3. Current versions (macro addition verified 2026-10-15; earlier layers keep their stated check dates)
 
-The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw_edgar` on 2026-10-29 UTC):
+The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw_edgar` on 2026-10-30 UTC):
 
 | Layer | Version | Checked by |
 |---|---|---|
-| `raw_edgar` | `edgar-v0.5`, 6,236 objects, 7,861,077,581 bytes, digest `70fd9a28...` (2026-10-29 UTC) | `raw_digest.py` on the bucket; r2's raw plus 3 filings added on 2026-10-10 (`docs/evidence/ms2/raw_add_3_filings.log`; that state was `edgar-v0.3`, 4,195 objects, digest `d71655d8...`), 61 8-Ks of the D14 release scan (ADR-0018, `docs/evidence/d14/backfill_upload.log`; that state was `edgar-v0.4`, 4,256 objects, digest `3b83dcba...`) and 1,980 EDGAR filing-index pages of the ADR-0019 backfill (`docs/evidence/adr0019/backfill_upload.log`). The 4,256 earlier objects alone still give `3b83dcba...` (`docs/evidence/adr0019/raw_digest.log`) |
+| `raw_edgar` | `edgar-v0.5`, 37,883 objects, 60,981,808,106 bytes, digest `e4523131...` (2026-10-30 UTC) | `raw_digest.py` on the bucket (`docs/evidence/d25_ingest/raw_digest.log`): the 2026-10-29 state (6,236 objects, digest `70fd9a28...`) plus 31,647 objects of the ingest of the 350 companies of ADR-0020 (`docs/evidence/d25_ingest/ingest.log`). The 6,236 earlier objects alone still give `70fd9a28...`. That state was r2's raw plus 3 filings added on 2026-10-10 (`docs/evidence/ms2/raw_add_3_filings.log`; that state was `edgar-v0.3`, 4,195 objects, digest `d71655d8...`), 61 8-Ks of the D14 release scan (ADR-0018, `docs/evidence/d14/backfill_upload.log`; that state was `edgar-v0.4`, 4,256 objects, digest `3b83dcba...`) and 1,980 EDGAR filing-index pages of the ADR-0019 backfill (`docs/evidence/adr0019/backfill_upload.log`, `docs/evidence/adr0019/raw_digest.log`) |
 | `raw_edgar_r2` | `edgar-v0.3`, 4,192 objects, 7,806,285,704 bytes, digest `bc87d4c2...`, superseded | `raw_digest.py` on the bucket gave the same digest as r2's manifest on 2026-10-09 and again on 2026-10-10 before the three filings were added, so **`raw/edgar*` had not changed since r2 was built**. Raw objects are only added, never replaced, so this state is a subset of the current `raw_edgar`; `processed` reads this layer
 | `raw_kenfrench` | `market-v0.1/2026-10-09`, 6 objects, 433,764 bytes, digest `fdad6b1c...` | `raw_digest.py raw/kenfrench/` |
 | `raw_crsp` | `market-v0.2/2026-10-14`, 151 objects, 49,239,399 bytes, digest `e1b171a1...`; daily to 2026-06-30 (`crsp_q_stock`) | `raw_digest.py raw/crsp/` (2026-10-14) |
