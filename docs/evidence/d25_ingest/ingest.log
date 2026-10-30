@@ -1,0 +1,159 @@
+start 2026-10-30 02:41:51 UTC
+== AAPL (CIK 0000320193)
+   expected: {'filing-index': 43, '10-Q': 33, '8-K-2.02': 44, '10-K': 10, '8-K-guidance': 1}  running stats: {'created': 2, 'skipped_existing': 131, 'release_scan_rejected': 34}
+== GOOG (CIK 0001652044)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 45, '10-K': 11}  running stats: {'created': 8, 'skipped_existing': 261, 'release_scan_rejected': 87}
+== MSFT (CIK 0000789019)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 44, '10-K': 11, '8-K-guidance': 1}  running stats: {'created': 13, 'skipped_existing': 392, 'release_scan_rejected': 133}
+== AMZN (CIK 0001018724)
+   expected: {'8-K-2.02': 44, 'filing-index': 43, '10-Q': 32, '10-K': 11}  running stats: {'created': 17, 'skipped_existing': 521, 'release_scan_rejected': 179}
+== FB (CIK 0001326801)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 44, '10-K': 11}  running stats: {'created': 23, 'skipped_existing': 651, 'release_scan_rejected': 215}
+== INTC (CIK 0000050863)
+   expected: {'8-K-2.02': 45, 'filing-index': 43, '10-Q': 32, '10-K': 11, '8-K-guidance': 3}  running stats: {'created': 27, 'skipped_existing': 784, 'release_scan_rejected': 312}
+== GILD (CIK 0000882095)
+   expected: {'8-K-2.02': 46, 'filing-index': 43, '10-Q': 32, '10-K': 11}  running stats: {'created': 31, 'skipped_existing': 915, 'release_scan_rejected': 364}
+== CMCSA (CIK 0001166691)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 44, '10-K': 11, '8-K-earnings': 1}  running stats: {'created': 36, 'skipped_existing': 1046, 'release_scan_rejected': 463}
+== CSCO (CIK 0000858877)
+   expected: {'filing-index': 43, '10-K': 11, '8-K-2.02': 43, '10-Q': 32}  running stats: {'created': 39, 'skipped_existing': 1175, 'release_scan_rejected': 527}
+== AMGN (CIK 0000318154)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'created': 42, 'skipped_existing': 1304, 'release_scan_rejected': 589}
+== SBUX (CIK 0000829224)
+   expected: {'8-K-2.02': 46, 'filing-index': 43, '10-Q': 33, '10-K': 10}  running stats: {'created': 45, 'skipped_existing': 1435, 'release_scan_rejected': 657}
+== WBA (CIK 0001618921)
+   expected: {'filing-index': 39, '10-Q': 30, '8-K-2.02': 40, '10-K': 9}  running stats: {'created': 47, 'skipped_existing': 1553, 'release_scan_rejected': 767}
+== CELG (CIK 0000816284)
+   expected: {'filing-index': 16, '10-Q': 12, '8-K-2.02': 20, '10-K': 4, '8-K-guidance': 2}  running stats: {'created': 49, 'skipped_existing': 1607, 'release_scan_rejected': 826}
+== KHC (CIK 0001637459)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 46, '10-K': 11, '8-K-guidance': 1}  running stats: {'created': 51, 'skipped_existing': 1740, 'release_scan_rejected': 900}
+== QCOM (CIK 0000804328)
+   expected: {'filing-index': 43, '10-Q': 33, '8-K-2.02': 43, '10-K': 10, '8-K-earnings': 1}  running stats: {'created': 54, 'skipped_existing': 1870, 'release_scan_rejected': 951}
+== COST (CIK 0000909832)
+   expected: {'filing-index': 43, '10-K': 11, '8-K-2.02': 43, '10-Q': 32}  running stats: {'created': 57, 'skipped_existing': 1999, 'release_scan_rejected': 1015}
+== MDLZ (CIK 0001103982)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 44, '10-K': 11, '8-K-guidance': 5}  running stats: {'created': 62, 'skipped_existing': 2133, 'release_scan_rejected': 1127}
+== PCLN (CIK 0001075531)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 44, '10-K': 11, '8-K-guidance': 1}  running stats: {'created': 64, 'skipped_existing': 2264, 'release_scan_rejected': 1205}
+== BIIB (CIK 0000875045)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 48, '10-K': 11, '8-K-earnings': 1}  running stats: {'created': 68, 'skipped_existing': 2399, 'release_scan_rejected': 1253}
+== TXN (CIK 0000097476)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 45, '10-K': 11}  running stats: {'created': 73, 'skipped_existing': 2530, 'release_scan_rejected': 1293}
+== ESRX (CIK 0001532063)
+   expected: {'filing-index': 12, '10-Q': 9, '8-K-2.02': 12, '10-K': 3}  running stats: {'created': 75, 'skipped_existing': 2566, 'release_scan_rejected': 1332}
+== REGN (CIK 0000872589)
+   expected: {'8-K-2.02': 62, 'filing-index': 43, '10-Q': 32, '10-K': 11}  running stats: {'created': 78, 'skipped_existing': 2714, 'release_scan_rejected': 1349}
+== FOXA (CIK 0001308161)
+   expected: {'filing-index': 13, '10-Q': 10, '8-K-2.02': 13, '10-K': 3}  running stats: {'created': 80, 'skipped_existing': 2753, 'release_scan_rejected': 1397}
+== NFLX (CIK 0001065280)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 46, '10-K': 11}  running stats: {'created': 86, 'skipped_existing': 2885, 'release_scan_rejected': 1435}
+== ADBE (CIK 0000796343)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 43, '10-K': 11}  running stats: {'created': 89, 'skipped_existing': 3016, 'release_scan_rejected': 1480}
+== PYPL (CIK 0001633917)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 50, '10-K': 11, '8-K-guidance': 1}  running stats: {'created': 94, 'skipped_existing': 3153, 'release_scan_rejected': 1534}
+== ALXN (CIK 0000899866)
+   expected: {'8-K-2.02': 26, 'filing-index': 22, '10-Q': 16, '10-K': 6}  running stats: {'created': 96, 'skipped_existing': 3223, 'release_scan_rejected': 1567}
+== ADP (CIK 0000008670)
+   expected: {'8-K-2.02': 44, 'filing-index': 43, '10-K': 11, '10-Q': 32}  running stats: {'created': 100, 'skipped_existing': 3352, 'release_scan_rejected': 1599}
+== CTSH (CIK 0001058290)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 46, '10-K': 11, '8-K-guidance': 1}  running stats: {'created': 106, 'skipped_existing': 3484, 'release_scan_rejected': 1625}
+== EBAY (CIK 0001065088)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 46, '10-K': 11, '8-K-guidance': 2}  running stats: {'created': 113, 'skipped_existing': 3616, 'release_scan_rejected': 1686}
+== CME (CIK 0001156375)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 44, '10-K': 11}  running stats: {'created': 118, 'skipped_existing': 3746, 'release_scan_rejected': 1744}
+== YHOO (CIK 0001011006)
+   expected: {'8-K-2.02': 24, 'filing-index': 6, '10-Q': 4, '10-K': 2}  running stats: {'created': 120, 'skipped_existing': 3782, 'release_scan_rejected': 1785}
+== MNST (CIK 0000865752)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'created': 122, 'skipped_existing': 3911, 'release_scan_rejected': 1826}
+== VRTX (CIK 0000875320)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 45, '10-K': 11}  running stats: {'created': 125, 'skipped_existing': 4042, 'release_scan_rejected': 1848}
+== TMUS (CIK 0001283699)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 44, '10-K': 11, '8-K-guidance': 2, '8-K-earnings': 1}  running stats: {'created': 130, 'skipped_existing': 4175, 'release_scan_rejected': 1979}
+== TSLA (CIK 0001318605)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 91, '10-K': 11}  running stats: {'created': 135, 'skipped_existing': 4352, 'release_scan_rejected': 2041}
+== ATVI (CIK 0000718877)
+   expected: {'filing-index': 31, '10-Q': 23, '8-K-2.02': 31, '10-K': 8}  running stats: {'created': 137, 'skipped_existing': 4445, 'release_scan_rejected': 2076}
+== AAL (CIK 0000006201)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 52, '10-K': 11, '8-K-guidance': 23}  running stats: {'created': 141, 'skipped_existing': 4606, 'release_scan_rejected': 2227}
+== DISH (CIK 0001001082)
+   expected: {'filing-index': 40, '10-Q': 30, '10-K': 10, '8-K-2.02': 1}  running stats: {'created': 143, 'skipped_existing': 4687, 'release_scan_rejected': 2300}
+== ILMN (CIK 0001110803)
+   expected: {'8-K-2.02': 61, 'filing-index': 43, '10-Q': 32, '10-K': 11, '8-K-earnings': 1, '8-K-guidance': 1}  running stats: {'created': 147, 'skipped_existing': 4835, 'release_scan_rejected': 2358}
+== INTU (CIK 0000896878)
+   expected: {'filing-index': 43, '10-K': 11, '8-K-2.02': 52, '10-Q': 32, '8-K-guidance': 2}  running stats: {'created': 150, 'skipped_existing': 4975, 'release_scan_rejected': 2391}
+== ORLY (CIK 0000898173)
+   expected: {'8-K-2.02': 44, 'filing-index': 43, '10-Q': 32, '10-K': 11, '8-K-earnings': 1}  running stats: {'created': 154, 'skipped_existing': 5105, 'release_scan_rejected': 2515}
+== AMAT (CIK 0000006951)
+   expected: {'filing-index': 43, '10-Q': 33, '8-K-2.02': 42, '10-K': 10, '8-K-earnings': 1, '8-K-guidance': 1}  running stats: {'created': 156, 'skipped_existing': 5235, 'release_scan_rejected': 2552}
+== ROST (CIK 0000745732)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'created': 158, 'skipped_existing': 5364, 'release_scan_rejected': 2574}
+== EA (CIK 0000712515)
+   expected: {'filing-index': 43, '10-Q': 32, '10-K': 11, '8-K-2.02': 44}  running stats: {'created': 161, 'skipped_existing': 5494, 'release_scan_rejected': 2657}
+== FISV (CIK 0000798354)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 48, '10-K': 11}  running stats: {'created': 164, 'skipped_existing': 5628, 'release_scan_rejected': 2725}
+== CHTR (CIK 0001091667)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'created': 167, 'skipped_existing': 5757, 'release_scan_rejected': 2857}
+== SIRI (CIK 0000908937)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 47, '10-K': 11, '8-K-guidance': 4, '8-K-earnings': 3}  running stats: {'created': 173, 'skipped_existing': 5896, 'release_scan_rejected': 2950}
+== CERN (CIK 0000804753)
+   expected: {'filing-index': 26, '10-Q': 19, '8-K-2.02': 26, '10-K': 7}  running stats: {'created': 175, 'skipped_existing': 5974, 'release_scan_rejected': 2998}
+== INCY (CIK 0000879169)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 44, '10-K': 11}  running stats: {'created': 181, 'skipped_existing': 6103, 'release_scan_rejected': 3031}
+== WDAY (CIK 0001327811)
+   expected: {'8-K-2.02': 46, 'filing-index': 43, '10-Q': 32, '10-K': 11, '8-K-guidance': 1}  running stats: {'created': 317, 'skipped_existing': 6103, 'release_scan_rejected': 3074}
+== GPN (CIK 0001123360)
+   expected: {'filing-index': 43, '10-Q': 33, '8-K-2.02': 46, '10-K': 10}  running stats: {'created': 452, 'skipped_existing': 6103, 'release_scan_rejected': 3137}
+== IPGP (CIK 0001111928)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 45, '10-K': 11}  running stats: {'created': 585, 'skipped_existing': 6103, 'release_scan_rejected': 3187}
+== DST (CIK 0000714603)
+   expected: {'filing-index': 9, '10-K': 3, '8-K-2.02': 9, '10-Q': 6}  running stats: {'created': 614, 'skipped_existing': 6103, 'release_scan_rejected': 3198}
+== CREE (CIK 0000895419)
+   expected: {'filing-index': 43, '10-K': 11, '8-K-2.02': 47, '10-Q': 32, '8-K-guidance': 3}  running stats: {'created': 752, 'skipped_existing': 6103, 'release_scan_rejected': 3304}
+== ESL (CIK 0000033619)
+   expected: {'filing-index': 13, '10-Q': 10, '8-K-2.02': 15, '10-K': 3, '8-K-guidance': 1}  running stats: {'created': 796, 'skipped_existing': 6103, 'release_scan_rejected': 3328}
+== MENT (CIK 0000701811)
+   expected: {'filing-index': 5, '10-K': 2, '8-K-2.02': 5, '10-Q': 3}  running stats: {'created': 813, 'skipped_existing': 6103, 'release_scan_rejected': 3339}
+== PEGA (CIK 0001013857)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 45, '10-K': 11}  running stats: {'created': 949, 'skipped_existing': 6103, 'release_scan_rejected': 3410}
+== AVX (CIK 0000859163)
+   expected: {'filing-index': 17, '10-Q': 13, '8-K-2.02': 16, '10-K': 4, '8-K-earnings': 1}  running stats: {'created': 1002, 'skipped_existing': 6103, 'release_scan_rejected': 3424}
+== MKSI (CIK 0001049502)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 46, '10-K': 11, '8-K-earnings': 1}  running stats: {'created': 1137, 'skipped_existing': 6103, 'release_scan_rejected': 3493}
+== EGOV (CIK 0001065332)
+   expected: {'filing-index': 21, '10-K': 6, '8-K-2.02': 21, '10-Q': 15, '8-K-earnings': 1}  running stats: {'created': 1203, 'skipped_existing': 6103, 'release_scan_rejected': 3506}
+== BLOX (CIK 0001223862)
+   expected: {'filing-index': 3, '10-K': 1, '8-K-2.02': 5, '10-Q': 2}  running stats: {'created': 1216, 'skipped_existing': 6103, 'release_scan_rejected': 3510}
+== BSFT (CIK 0001086909)
+   expected: {'filing-index': 8, '10-Q': 6, '8-K-2.02': 8, '10-K': 2}  running stats: {'created': 1242, 'skipped_existing': 6103, 'release_scan_rejected': 3516}
+== DDD (CIK 0000910638)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 51, '10-K': 11}  running stats: {'created': 1381, 'skipped_existing': 6103, 'release_scan_rejected': 3594}
+== ESE (CIK 0000866706)
+   expected: {'filing-index': 43, '10-Q': 33, '8-K-2.02': 45, '10-K': 10}  running stats: {'created': 1514, 'skipped_existing': 6103, 'release_scan_rejected': 3615}
+== NSIT (CIK 0000932696)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 43, '10-K': 11}  running stats: {'created': 1645, 'skipped_existing': 6103, 'release_scan_rejected': 3661}
+== ELNK (CIK 0001102541)
+   expected: {'filing-index': 5, '10-K': 2, '10-Q': 3, '8-K-2.02': 4}  running stats: {'created': 1661, 'skipped_existing': 6103, 'release_scan_rejected': 3673}
+== PRO (CIK 0001392972)
+   expected: {'filing-index': 40, '10-Q': 30, '8-K-2.02': 41, '10-K': 10, '8-K-guidance': 1}  running stats: {'created': 1785, 'skipped_existing': 6103, 'release_scan_rejected': 3718}
+== PRFT (CIK 0001085869)
+   expected: {'filing-index': 35, '10-Q': 26, '8-K-2.02': 36, '8-K-earnings': 7, '10-K': 9, '8-K-guidance': 1}  running stats: {'created': 1901, 'skipped_existing': 6103, 'release_scan_rejected': 3748}
+== FARO (CIK 0000917491)
+   expected: {'filing-index': 38, '10-Q': 28, '8-K-2.02': 38, '10-K': 10}  running stats: {'created': 2017, 'skipped_existing': 6103, 'release_scan_rejected': 3797}
+== PSTG (CIK 0001474432)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 46, '10-K': 11}  running stats: {'created': 2152, 'skipped_existing': 6103, 'release_scan_rejected': 3802}
+== SREV (CIK 0001310114)
+   expected: {'filing-index': 26, '10-Q': 19, '8-K-2.02': 27, '10-K': 7, '8-K-earnings': 1}  running stats: {'created': 2234, 'skipped_existing': 6103, 'release_scan_rejected': 3824}
+== AFOP (CIK 0001122342)
+   expected: {'filing-index': 2, '10-Q': 1, '8-K-2.02': 2, '10-K': 1}  running stats: {'created': 2242, 'skipped_existing': 6103, 'release_scan_rejected': 3826}
+== SGI (CIK 0001316625)
+   expected: {'filing-index': 3, '10-K': 1, '8-K-2.02': 4, '10-Q': 2}  running stats: {'created': 2254, 'skipped_existing': 6103, 'release_scan_rejected': 3833}
+== MX (CIK 0001325702)
+   expected: {'filing-index': 43, '10-Q': 32, '8-K-2.02': 45, '10-K': 11, '8-K-earnings': 1, '8-K-guidance': 1}  running stats: {'created': 2389, 'skipped_existing': 6103, 'release_scan_rejected': 3899}
+== EXA (CIK 0000890264)
+   expected: {'filing-index': 7, '10-Q': 5, '8-K-2.02': 7, '10-K': 2}  running stats: {'created': 2412, 'skipped_existing': 6103, 'release_scan_rejected': 3907}
+== MRIN (CIK 0001389002)
+   expected: {'8-K-2.02': 41, 'filing-index': 36, '10-Q': 27, '10-K': 9, '8-K-guidance': 1}  running stats: {'created': 2528, 'skipped_existing': 6103, 'release_scan_rejected': 3944}
+== FCEL (CIK 0000886128)
+   expected: {'filing-index': 44, '10-Q': 33, '8-K-2.02': 44, '10-K': 11}  running stats: {'created': 2662, 'skipped_existing': 6103, 'release_scan_rejected': 4094}
+== REFR (CIK 0000793524)
+exit 143 at 03:32:05 UTC
