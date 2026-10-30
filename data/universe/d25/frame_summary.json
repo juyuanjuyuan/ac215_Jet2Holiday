@@ -7,42 +7,50 @@
  "draw": "simple random sample within each industry",
  "frame_companies": 3067,
  "excluded": {
-  "current_50": 49,
-  "no_10k_10q_2016": 93,
-  "no_cik": 61
+  "cik_wrong_by_review": 1,
+  "current_50": 50,
+  "no_10k_10q_2016": 38,
+  "no_cik": 11
  },
- "eligible": 2864,
+ "eligible": 2966,
+ "cik_source": {
+  "compustat": 115,
+  "compustat, name checked by hand": 4,
+  "cusip": 2836,
+  "cusip, name checked by hand": 12
+ },
+ "cik_review_rows": 17,
  "eligible_by_ff12": {
-  "BusEq": 397,
-  "Chems": 63,
-  "Durbl": 64,
-  "Enrgy": 109,
-  "Hlth": 333,
-  "Manuf": 233,
-  "Money": 686,
-  "NoDur": 129,
-  "Other": 420,
-  "Shops": 277,
-  "Telcm": 66,
-  "Utils": 87
+  "BusEq": 405,
+  "Chems": 65,
+  "Durbl": 65,
+  "Enrgy": 116,
+  "Hlth": 349,
+  "Manuf": 238,
+  "Money": 711,
+  "NoDur": 132,
+  "Other": 437,
+  "Shops": 284,
+  "Telcm": 73,
+  "Utils": 91
  },
  "allocation_by_ff12": {
-  "BusEq": 30,
-  "Chems": 12,
+  "BusEq": 29,
+  "Chems": 13,
   "Durbl": 5,
-  "Enrgy": 13,
-  "Hlth": 33,
-  "Manuf": 29,
-  "Money": 72,
-  "NoDur": 22,
-  "Other": 30,
-  "Shops": 29,
-  "Telcm": 11,
-  "Utils": 14
+  "Enrgy": 18,
+  "Hlth": 31,
+  "Manuf": 28,
+  "Money": 71,
+  "NoDur": 21,
+  "Other": 31,
+  "Shops": 28,
+  "Telcm": 12,
+  "Utils": 13
  },
  "drawn_by_exchange": {
-  "N": 153,
-  "Q": 137,
+  "N": 142,
+  "Q": 148,
   "A": 10
  }
 }
