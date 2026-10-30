@@ -110,6 +110,7 @@ figures below are summary statistics printed to the terminal by the script.
   - none of the 50, by CIK or PERMNO;
   - all filed a 2016 10-K/10-Q;
   - every CIK's SEC name matches CRSP or has a `same` verdict.
+  - a second full run (WRDS and SEC again) gave byte-identical files.
 - **sha256:**
   - `added.csv`: `7b7f73cd1df0832c685d511bc4eddc0a591ed952d59968a9df3a77fc780c7f52`
   - `frame_summary.json`: `8b202cde18f6d40b9ca3a9e899b579abf9644a48ca85f9da274a91635c03b523`
