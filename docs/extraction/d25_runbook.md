@@ -8,9 +8,9 @@ This run extracts:
 - the 300 companies added by ADR-0020;
 - the 50's filings that `ext_doc_v1` did not extract.
 
-It is the `ext_doc_v1` run again: the same frozen model, prompts, examples, verifier, schema and runner settings. One runner change
-(2026-10-30, needs the owner's OK): `filing_meta` leaves out in-scope filings without a fiscal year, which `proc_20261002_r2` did not
-have; on r2's inputs it returns the same 4,040 filings with identical fields. The general
+It is the `ext_doc_v1` run again: the same frozen model, prompts, examples, verifier, schema and runner settings. One runner change,
+approved by the owner on 2026-10-30 (`docs/worklog/juyuanjuyuan/1030.md`): `filing_meta` leaves out in-scope filings without a fiscal
+year, which `proc_20261002_r2` did not have; on `proc_20261002_r2`'s inputs it returns the same 4,040 filings with identical fields. The general
 rules are in `docs/extraction/shard_runbook.md` (rules for the agent, what the verifier does, the usage-limit auto-resume). This page
 lists only what is different.
 
@@ -33,7 +33,7 @@ lists only what is different.
 
 The counts are in `shards_d25.json` (`counts`, `companies`). Two kinds of filings are not in any shard:
 - **52 claimed companies held by `proc_20261030_r2`'s gates** (ADR-0017 D2), listed under `claimed_without_filings`. The reasons per company
-  are in `docs/evidence/d25_run/proc_20261030_r1_held.csv` (branch of PR #87). They are extracted after a later processed run brings them back.
+  are in `docs/evidence/d25_run/proc_20261030_r1_held.csv` and STATUS data caveat 13. They are extracted after a later processed run brings them back.
 - **17 in-scope filings without a fiscal year** (fiscal-year transition periods: GPN 10, TISI 2, HCHC, NGS, RYAM, GWB, TPHS 1 each), listed
   under `not_extracted_no_fiscal_year`. The runner leaves them out (`filing_meta`), because the prompt's "the filing reports FY..." line needs one.
 
