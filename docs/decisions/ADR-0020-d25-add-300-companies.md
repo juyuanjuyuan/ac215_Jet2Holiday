@@ -1,6 +1,6 @@
 # ADR-0020: D25, add 300 companies drawn by a fixed rule to the 50
 
-- Status: accepted 2026-10-29 (it changes AGENTS.md sections 5 and 6 in the same PR, which needs a reviewer other than the author)
+- Status: accepted 2026-10-29, amended 2026-10-29 (two CIKs corrected, see Amendments; it changes AGENTS.md sections 5 and 6 in the same PR, which needs a reviewer other than the author)
 - Date: 2026-10-29
 - Raised by: ewu18 (D25, 2026-10-19, roadmap change log); rule and list by longtimenos (`docs/worklog/longtimenos/1028.md`, `1029.md`,
   PR #77); written by juyuanjuyuan (D25 owner) in `docs/worklog/juyuanjuyuan/1029.md`
@@ -97,3 +97,23 @@
 Remove the 300 from `universe_ingest_all.csv` (ingest stops fetching them), return AGENTS.md sections 5 and 6 to the 50 in a reviewed PR,
 and mark this ADR `superseded`. Objects already written stay (create-only); every downstream row carries its CIK, so results can be
 restricted to the 50 again.
+
+## Amendments
+
+### 2026-10-29: two CIKs of `added.csv` corrected (longtimenos)
+
+- **Found:** after this ADR merged, while the ingest of PR #82 was running (stopped by juyuanjuyuan at the owner's request after 79 of 350
+  companies; neither CIK below had been written). `comp.company.cik`, the CIK source of the draw, is today's CIK; for two drawn companies it
+  is the filer that later took the name:
+  | PERMNO | `ticker_2015` | Drawn CIK (another filer) | Corrected CIK |
+  |---|---|---|---|
+  | 10375 | TCB | 0000019612 (Chemical Financial) | 0000814184 (TCF Financial) |
+  | 83815 | DCOM | 0000846617 (Bridge Bancorp) | 0001005409 (Dime Community Bancshares) |
+  All 300 CIKs were checked against their SEC names in 2015-2016; the other 30 name differences are renames.
+- **Decision (longtimenos, rule author, 2026-10-29; option A):** keep the adopted list and correct only these two CIKs, in
+  `data/universe/d25/cik_corrections.csv`, applied by `scripts/d25_draw.py` after the draw. The drawn companies (by PERMNO) and their
+  `inclusion_prob` do not change; `universe_ingest_all.csv` and `claims_d25.csv` are rebuilt by `scripts/universe_lists.py` (only the two
+  CIKs change; the claimants stay paranxia919 for TCB and ewu18 for DCOM). `added.csv` sha256 `4fc3d93b...baf6` -> `2c1071a6...0021`.
+- **Rejected:** the redraw on the PR #77 branch (CUSIP CIK links valid on 2015-12-31 for the whole frame, list `7b7f73cd...7f52`, pushed after
+  #77 merged). It replaces 256 of the 300 companies and the 28 added companies already ingested, for a frame difference at the edge
+  (about 17 wrong CIKs among about 2,900 eligible companies). Its known limit is recorded in `data/universe/d25/README.md`.
