@@ -272,10 +272,19 @@ def test_committed_run_small_files_match_the_manifest(rundir):
             n: m["outputs"][n]["sha256"] for n in TABLES}
 
 
+def _same_or_filled(old: dict, new: dict | None, name: str) -> bool:
+    """The row is unchanged. Except in companyfacts_per_filing.csv, which comes from the company's newest companyfacts snapshot: there a
+    field the older snapshot left empty may be filled by a later one (audit_20261030_r1: five Q2-2026 10-Qs of the 50 that their
+    2026-09-29 snapshots did not contain yet, docs/worklog/juyuanjuyuan/1030.md). A value never changes."""
+    if new is None or name != "companyfacts_per_filing.csv":
+        return new == old
+    return new.keys() == old.keys() and all(new[c] == v or v == "" for c, v in old.items())
+
+
 @pytest.mark.parametrize("rundir", WITH_TABLES, ids=[p.name for p in WITH_TABLES])
 def test_committed_run_extends_the_r2_tables(rundir):
-    """Every row of the committed r2 tables (ingest_outputs/audit/) is in the run unchanged and in the same order; the run's
-    extra rows are its new filings; the manifest's hashes match the files."""
+    """Every row of the committed r2 tables (ingest_outputs/audit/) is in the run unchanged (empty companyfacts fields may be filled,
+    `_same_or_filled`) and in the same order; the run's extra rows are its new filings; the manifest's hashes match the files."""
     m = json.loads((rundir / "manifest.json").read_text())
     for name, meta in m["outputs"].items():
         assert hashlib.sha256((rundir / name).read_bytes()).hexdigest() == meta["sha256"], name
@@ -285,8 +294,17 @@ def test_committed_run_extends_the_r2_tables(rundir):
         new = list(csv.DictReader(open(rundir / name)))
         k = keys.get(name, "accession")
         by_new = {r[k]: r for r in new}
-        assert all(by_new.get(r[k]) == r for r in old), name
+        assert all(_same_or_filled(r, by_new.get(r[k]), name) for r in old), name
         assert [r[k] for r in new if r[k] in {o[k] for o in old}] == [r[k] for r in old], name
     c2_old = {r["accession"] for r in csv.DictReader(open(AUDIT_DIR / "c2_published_at_classification.csv"))}
     c2_new = list(csv.DictReader(open(rundir / "c2_published_at_classification.csv")))
     assert len(c2_new) == m["counts"]["filings_total"] and len(c2_new) - len(c2_old) == m["counts"]["filings_total"] - 4059
+
+
+def test_same_or_filled():
+    old = {"accession": "a", "rev_now": "", "cost_now": "CostOfRevenue"}
+    assert _same_or_filled(old, dict(old), "companyfacts_per_filing.csv")
+    assert _same_or_filled(old, {**old, "rev_now": "Revenues"}, "companyfacts_per_filing.csv")           # empty -> filled
+    assert not _same_or_filled(old, {**old, "cost_now": "CostOfGoodsSold"}, "companyfacts_per_filing.csv")  # a value changed
+    assert not _same_or_filled(old, {**old, "rev_now": "Revenues"}, "8k_exhibits.csv")                   # other tables: unchanged only
+    assert not _same_or_filled(old, None, "companyfacts_per_filing.csv")

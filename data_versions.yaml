@@ -159,7 +159,7 @@ layers:
     hash: 00540d937631ffe8bf04ed353f17b99e1ad4fa7b2eee0eeeb26de2fe84c77e20
     rows: 500
     labels: empty
-    note: "Created by the r1 upload (metadata run_id proc_20261002_r1); r2 produced a byte-identical file (exists_same in r2's qc/upload_report.json). Drawn from the 50's sentences. proc_20261030_r2 drew a different seed over its 298 companies (sha256 0233f6cb...); its upload found this object and did not overwrite it (exists_DIFFERENT), so seed_v0 is still the 50's. A seed for the 350 needs a new annotation id (owner's decision; docs/worklog/juyuanjuyuan/1030.md)."
+    note: "Created by the r1 upload (metadata run_id proc_20261002_r1); r2 produced a byte-identical file (exists_same in r2's qc/upload_report.json). Drawn from the 50's sentences. proc_20261030_r2 drew a different seed over its 298 companies (sha256 0233f6cb...); its upload found this object and did not overwrite it (exists_DIFFERENT), so seed_v0 is still the 50's. Since 2026-10-30 (owner's decision, docs/worklog/juyuanjuyuan/1030.md) upload writes seed_v0 only for a run over exactly the 50 and records not_written_other_companies otherwise; a seed over other companies needs its own annotation id."
 
   sample:
     id: sample-5co-r2

@@ -13,7 +13,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 import pytest
 
-from src.process import xbrl
+from src.process import upload, xbrl
 from src.process.common import LOCAL_ROOT
 
 
@@ -35,10 +35,22 @@ def filings():
     return pd.read_parquet(RUN / "filings.parquet")
 
 
+def _u_failed_on_the_old_seed_rule(g):
+    """proc_20261030_r2 was uploaded before `upload` stopped writing seed_v0 for runs over other companies than the 50 (2026-10-30):
+    its gate U failed on the seed object alone (`exists_DIFFERENT`). The current code records `not_written_other_companies` there,
+    so that one failure of a run over other companies is accepted; the run's qc/gates.json is history and is not edited."""
+    if g["gate"] != "U.upload_complete_and_consistent":
+        return False
+    a = g["actual"]
+    return (not a["missing_after_upload"] and not a["size_mismatch"] and a["seed"]["status"] == "exists_DIFFERENT"
+            and a["status"].get("exists_DIFFERENT") == 1
+            and not upload.seed_applies(set(pd.read_parquet(RUN / "dim_company.parquet", columns=["cik"]).cik), upload._fifty()))
+
+
 def test_all_recorded_gates_passed():
     """Every gate passed, or failed only for companies the run held (ADR-0017 D2), and those companies are not in the run."""
     gates = json.loads((RUN / "qc" / "gates.json").read_text())
-    failed = [g["gate"] for g in gates if g["kind"] == "gate" and not g["ok"] and not g.get("held")]
+    failed = [g["gate"] for g in gates if g["kind"] == "gate" and not g["ok"] and not g.get("held") and not _u_failed_on_the_old_seed_rule(g)]
     assert not failed, failed
     held = {c for g in gates if g["kind"] == "gate" and not g["ok"] for c in g.get("held", {})}
     for name in ("filings", "dim_company", "fin_periods", "filing_context"):
@@ -58,11 +70,16 @@ def _is_part2_run():
 
 
 def test_reconciliation(filings):
-    """The run's filings equal the audit's counts; with holds (ADR-0017 D2), the filings plus the held filings in rejects.csv do."""
+    """The run's filings equal the audit's counts; with holds (ADR-0017 D2), the filings plus the held filings in rejects.csv do.
+    A held company's filing rejected at stage A keeps its own reason (proc_20261030_r2: the 4 `empty_text` 8-Ks of FMBI and FWRD,
+    the filings their holds are about), so every reject of a company held by `process` counts as held."""
     exp = _expected()
     rej = pd.read_csv(RUN / "rejects.csv", dtype=str)
-    held = rej[rej.reason.str.startswith("held_by_process:")]  # held by a process gate; the audit's own holds are not in its counts
-    assert (rej.reason.str.startswith("held_by_")).all()  # no other reject: header only when nothing is held
+    listed = RUN / "qc" / "held_companies.csv"
+    h = pd.read_csv(listed, dtype=str) if listed.exists() else pd.DataFrame(columns=["cik", "held_by"])
+    of_held = rej.cik.isin(h[h.held_by.str.contains("process")].cik)
+    held = rej[rej.reason.str.startswith("held_by_process:") | of_held]  # the audit's own holds are not in its counts
+    assert (rej.reason.str.startswith("held_by_") | of_held).all()  # no other reject: header only when nothing is held
     assert len(filings) + len(held) == exp["filings_total"]
     if held.empty:
         assert filings.groupby("form").size().to_dict() == exp["filings_by_form"]

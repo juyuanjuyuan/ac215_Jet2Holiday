@@ -124,7 +124,9 @@ The first two ran with `audit-0.1.0`, under the gates of that version (the two t
   filing-index page. 20,841 SEC requests at 5/s for the acceptance times the tracked cache lacked (the rows added to
   `sec_cache/edgar_index_accepted.csv`), 0 objects downloaded. Against `audit_20261029_r1`: 0 changed rows in `c2`, `8k_exhibits`,
   `t0_acceptance`, `d1_outliers`, `f2_sweep` identical; 6 changed rows in `companyfacts_per_filing` (2026 filings of the 50 tagged in
-  their new 2026-10-30 companyfacts snapshot). Uploaded: 7 objects `created` under `gs://claimledger/audit/audit_20261030_r1/`, read
+  their new 2026-10-30 companyfacts snapshot). 5 of them are rows of the committed r2 table: the Q2-2026 10-Qs of BIIB, CTSH, INCY,
+  MDLZ and PYPL (filed 2026-07-28/29), which their 2026-09-29 snapshots did not contain yet (STATUS data caveat 14); their empty
+  fields are now filled. `test_committed_run_extends_the_r2_tables` allows that in this table only (empty -> filled; a value never changes). Uploaded: 7 objects `created` under `gs://claimledger/audit/audit_20261030_r1/`, read
   back. `proc_20261030_r2` read it.
 
 ## Limits
