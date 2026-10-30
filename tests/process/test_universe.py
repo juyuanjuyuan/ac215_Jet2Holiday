@@ -25,4 +25,4 @@ def test_na_and_bool_helpers():
 def test_universe_facts_record_the_d25_list():
     f = filings.universe_facts()
     assert f["included"] == 50 and f["d25"]["companies"] == 300 and f["d25"]["decision"] == "ADR-0020"
-    assert f["d25"]["sha256"] == "4fc3d93bd0ce744e6dbf0e63ad9dc44e31c2eaed46b1aa7a6b1f9c4d94fbbaf6"
+    assert f["d25"]["sha256"] == "2c1071a6eb9cf5c5fbbbf3bca81ef2489c5b9a5f6680f59556d215c4d0000021"  # ADR-0020 amendment (2 CIKs corrected); before: 4fc3d93b...baf6
