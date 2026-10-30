@@ -52,6 +52,32 @@ def test_load_universe_is_the_50_included_companies():
     assert by["AAPL"]["tickers_2015"] == {"AAPL"}
 
 
+def test_load_universe_reads_the_d25_list(tmp_path):
+    # data/universe/d25/added.csv has no `included` or `other_classes`: every row is included, with its one 2015 ticker
+    p = tmp_path / "added.csv"
+    p.write_text("cik,ticker_2015,name,ff12,primary_exchange,permno,inclusion_prob\n"
+                 "0001327811,WDAY,WORKDAY INC,BusEq,NYSE,13628,0.0756\n0000000042,XYZ,X CORP,Money,Nasdaq,11111,0.1050\n")
+    u = im.load_universe(p)
+    assert [x["cik10"] for x in u] == ["0001327811", "0000000042"]
+    assert u[0]["tickers_2015"] == {"WDAY"} and u[1]["ticker_2015"] == "XYZ"
+
+
+def test_crsp_fetch_names_the_links_snapshot_after_the_links_file(tmp_path, fake_client, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    universe = tmp_path / "added.csv"
+    universe.write_text("cik,ticker_2015\n0000320193,AAPL\n")
+    links_path = tmp_path / "crsp_links_d25.csv"
+    links_path.write_bytes(im.links_csv([{"cik10": "0000320193", "ticker_2015": "AAPL", "permno": "14593", "status": "ok", "reviewed": "yes"}]))
+    monkeypatch.setattr(im, "RawStore", lambda *a, **k: RawStore(*a, client=fake_client, **k))
+    monkeypatch.setattr(im, "utc_today", lambda: "2026-10-30")
+    monkeypatch.setattr(im, "wrds_connect", lambda cfg, user: FakeConn())
+    args = SimpleNamespace(bucket="claimledger", dry_run=False, wrds_user="u", universe=str(universe), links=str(links_path), func=None)
+    im.cmd_crsp_fetch(args, im.load_config())
+    objs = fake_client.the_bucket.objects
+    assert "raw/crsp/_links/2026-10-30/crsp_links_d25.csv" in objs
+    assert not any(k.endswith("/crsp_links.csv") for k in objs)
+
+
 # --------------------------------------------------------------------------- serialisation
 def test_rows_to_csv_formats_values_deterministically():
     cols = ["permno", "dlycaldt", "dlyprc", "dlyret", "flag", "note"]
@@ -315,7 +341,7 @@ def test_cmd_crsp_fetch_end_to_end_with_fake_wrds(tmp_path, fake_client, monkeyp
     monkeypatch.chdir(tmp_path)
     universe = tmp_path / "universe.csv"
     universe.write_text("rank,ticker_2015,other_classes,cik,included\n1,AAPL,NA,0000320193,true\n2,GOOG,GOOGL,0001652044,true\n3,XX,NA,0000000001,false\n")
-    links_path = tmp_path / "links.csv"
+    links_path = tmp_path / "crsp_links.csv"  # the snapshot is named after the links file
     rows = [{"cik10": "0000320193", "ticker_2015": "AAPL", "permno": "14593", "status": "ok", "reviewed": "yes"},
             {"cik10": "0001652044", "ticker_2015": "GOOG", "permno": "90319", "status": "ok", "reviewed": "yes"},
             {"cik10": "0001652044", "ticker_2015": "GOOG", "permno": "14542", "status": "ok", "reviewed": "yes"},
