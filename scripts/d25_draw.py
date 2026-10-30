@@ -18,6 +18,10 @@ Rule:
    random.Random(f"{SEED}:{industry}").sample over the industry's companies sorted by CIK. Changed from a cap-weighted draw by
    longtimenos on 2026-10-29, so that smaller companies are not crowded out (docs/worklog/longtimenos/1029.md).
 5. Inclusion probability of a company = its industry's places / its industry's eligible companies (exact), for inverse-probability weighting.
+6. CIK corrections (ADR-0020 amendment, longtimenos 2026-10-29): after the draw, a drawn company listed by PERMNO in
+   data/universe/d25/cik_corrections.csv gets the corrected CIK. comp.company.cik is today's CIK, and for TCB and DCOM it is the filer
+   that later took the name (Chemical Financial, Bridge Bancorp). Applied after the draw, so the drawn companies and their inclusion
+   probabilities are those of the adopted list.
 
 Outputs (identifiers and derived numbers only; CRSP values never go into git, ADR-0003):
 data/universe/d25/added.csv and data/universe/d25/frame_summary.json.
@@ -48,6 +52,7 @@ MIN_CAP_USD = 100e6
 SEED = 20261028
 KF_URL = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/Siccodes12.zip"
 OUT = ROOT / "data/universe/d25"
+CORRECTIONS = OUT / "cik_corrections.csv"
 
 
 def ff12_map(path: Path | None) -> tuple[list, str]:
@@ -156,6 +161,24 @@ def draw(ind: dict, alloc: dict) -> tuple[list, dict]:
     return picked, prob
 
 
+def correct_ciks(rows: list[dict], corrections: list[dict]) -> list[dict]:
+    """Replace the CIK of drawn rows listed in cik_corrections.csv (matched by PERMNO). Stops if a correction does not fit the draw."""
+    fix = {int(c["permno"]): c for c in corrections}
+    out = []
+    for r in rows:
+        c = fix.pop(int(r["permno"]), None)
+        if c:
+            if r["cik"] != c["cik_drawn"]:
+                sys.exit(f"STOP: PERMNO {c['permno']} was drawn with CIK {r['cik']}, the correction expects {c['cik_drawn']}")
+            r = r | {"cik": c["cik"]}
+        out.append(r)
+    if fix:
+        sys.exit(f"STOP: corrections for PERMNOs that were not drawn: {sorted(fix)}")
+    if len({r["cik"] for r in out}) != len(out):
+        sys.exit("STOP: a corrected CIK is already in the list")
+    return out
+
+
 def cap_quartiles(caps: list) -> str:
     """USD bn quartiles; printed to the terminal only (CRSP-derived, never written to a file)."""
     c = sorted(caps)
@@ -219,6 +242,11 @@ def main() -> int:
     picked, prob = draw(ind, alloc)
     picked.sort(key=lambda e: (e["ff12"], -e["cap"]))
     cap_of = {e["cik"]: e["cap"] for e in elig}
+    picked = [e | {"prob": prob[e["cik"]]} for e in picked]
+    corrections = list(csv.DictReader(open(CORRECTIONS))) if CORRECTIONS.exists() else []
+    picked = correct_ciks(picked, corrections)
+    if {e["cik"] for e in picked} & current:
+        sys.exit("STOP: a corrected CIK is one of the 50")
     print("market cap quartiles, USD bn (terminal only): eligible", cap_quartiles(list(cap_of.values())),
           "| drawn", cap_quartiles([e["cap"] for e in picked]), flush=True)
     if (OUT / "added.csv").exists():
@@ -230,7 +258,7 @@ def main() -> int:
         wtr.writerow(["cik", "ticker_2015", "name", "ff12", "primary_exchange", "permno", "inclusion_prob"])
         for e in picked:
             wtr.writerow([e["cik"], e["ticker"], e["name"], e["ff12"], {"N": "NYSE", "Q": "Nasdaq", "A": "NYSE American"}[e["exch"]],
-                          e["permno"], f"{prob[e['cik']]:.4f}"])
+                          e["permno"], f"{e['prob']:.4f}"])
     summary = {"as_of": AS_OF, "min_cap_usd": MIN_CAP_USD, "seed": SEED, "n": a.n,
                "allocation": "FF12 places in proportion to eligible market cap (largest remainder)",
                "draw": "simple random sample within each industry",
