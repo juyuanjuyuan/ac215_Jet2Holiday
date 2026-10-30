@@ -18,7 +18,7 @@ import yaml
 
 from . import auditrun, gcs, lex
 from .common import CODE_VERSION, INVENTORY, REPO, SEED, RunDir, sha256_file
-from .gates import Gates
+from .gates import Gates, max_held_share
 
 PUBLISHED_TABLES = ["dim_company", "filings", "sentences", "fin_periods", "filing_context"]
 
@@ -99,6 +99,8 @@ def build_manifest(run: RunDir, gates: Gates, filings, universe_facts: dict, sum
             "mdna": {"min_span_chars": 1500, "short_flag_below_chars": 15000},
             "t0": "America/New_York day of SEC's acceptance time per filing: 8-K SGML header, 10-K/10-Q stored filing-index page (ADR-0019)",
             "audit_run": auditrun.current().summary(),
+            "holds": {"rule": "ADR-0017 D2: a gate failure that belongs to some companies holds only them (src/process/gates.py, holds.py)",
+                      "max_held_share": max_held_share()},
             "expectations": auditrun.expectations(auditrun.current())[0],
             "expectations_evidence": auditrun.expectations(auditrun.current())[1],
             "scope": yaml.safe_load((Path(__file__).parent / "config" / "scope.yaml").read_text()),
@@ -109,7 +111,9 @@ def build_manifest(run: RunDir, gates: Gates, filings, universe_facts: dict, sum
         "tables": table_info(run),
         "text": text_tree_info(run, filings),
         "gates": {"passed": sum(1 for i in gates.items if i["ok"] and i["kind"] == "gate"), "failed": [i["gate"] for i in gates.failed()],
+                  "contained": [i["gate"] for i in gates.items if not i["ok"] and i["kind"] == "gate" and i.get("held")],
                   "total": sum(1 for i in gates.items if i["kind"] == "gate")},
+        "held_companies": summaries.get("held_companies", []),
         "summaries": summaries,
     }
     if extra:

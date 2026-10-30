@@ -167,36 +167,79 @@ def derived_counts(filings: list[dict], results: dict[str, dict], exhibits: list
 
 # ---------------------------------------------------------------------------------------------- the audit's own gates
 
+def cik_of_object(name: str) -> str | None:
+    """The CIK directory of a raw/edgar*/ object name (raw/edgar/{cik}/..., raw/edgar-index/*/{cik}/..., raw/edgar-xbrl/*/{cik}/...)."""
+    parts = name.split("/")
+    i = 2 if parts[1:2] == ["edgar"] else 3
+    return parts[i] if len(parts) > i and len(parts[i]) == 10 and parts[i].isdigit() else None
+
+
+def held_by_cik(items) -> dict[str, list[str]] | None:
+    """{cik: [what failed]} from failing items given as (cik, what); None when an item belongs to no company (ADR-0017 D2)."""
+    out: dict[str, list[str]] = {}
+    for cik, what in items:
+        if not cik:
+            return None
+        out.setdefault(cik, []).append(str(what))
+    return out
+
+
+def held_companies(G: list[dict]) -> dict[str, list[str]]:
+    """{cik: [gates]} of the failed gates whose every failure belongs to a company (contained, ADR-0017 D2)."""
+    out: dict[str, list[str]] = {}
+    for g in G:
+        if not g["passed"] and g.get("held"):
+            for cik in g["held"]:
+                out.setdefault(cik, []).append(g["gate"])
+    return dict(sorted(out.items()))
+
+
 def gates(filings: list[dict], results: dict[str, dict], referee: dict[str, dict | None], c2: list[dict], problems: list[dict],
           ciks: list[str], facts: dict[str, dict], pages: dict[str, dict] | None = None) -> list[dict]:
-    """Checks that must hold for the tables to mean what process assumes. Any failed gate makes the run exit non-zero.
+    """Checks that must hold for the tables to mean what process assumes. A failed gate whose every failure belongs to a company
+    names those companies (`held`, ADR-0017 D2): the run leaves them out and goes on. Any other failed gate makes it exit non-zero.
     pages: the stored EDGAR filing-index pages by accession (ingest edgar-v0.5, ADR-0019); their results carry page_accepted,
     page_filing_date and page_has_accession."""
     G = []
     pages = pages or {}
+    acc_cik = {f["accession"]: f["cik"] for f in filings}
 
-    def rec(name, ok, expected, actual, detail=""):
-        G.append({"gate": name, "passed": bool(ok), "expected": expected, "actual": actual, "detail": detail})
+    def rec(name, ok, expected, actual, detail="", held=None):
+        g = {"gate": name, "passed": bool(ok), "expected": expected, "actual": actual, "detail": detail}
+        if not ok and held:
+            g["held"] = {c: "; ".join(v[:5]) + (f" (+{len(v) - 5} more)" if len(v) > 5 else "") for c, v in sorted(held.items())}
+        G.append(g)
 
-    rec("raw_objects_usable", not problems, 0, len(problems), "; ".join(f"{p['object']} {p['reason']}" for p in problems[:10]))
+    def by_acc(accs):
+        return held_by_cik((acc_cik.get(a), a) for a in accs)
+
+    def by_obj(names):
+        return held_by_cik((cik_of_object(n), n) for n in names)
+
+    rec("raw_objects_usable", not problems, 0, len(problems), "; ".join(f"{p['object']} {p['reason']}" for p in problems[:10]),
+        by_obj(p["object"] for p in problems))
     objs = [f["name"] for f in filings] + [r["name"] for r in facts.values()] + [p["name"] for p in pages.values()]
     bad_sha = [n for n in objs if not results[n]["sha_ok"]]
-    rec("sha256_matches_metadata", not bad_sha, f"{len(objs)} of {len(objs)}", f"{len(objs) - len(bad_sha)} of {len(objs)}", "; ".join(bad_sha[:10]))
+    rec("sha256_matches_metadata", not bad_sha, f"{len(objs)} of {len(objs)}", f"{len(objs) - len(bad_sha)} of {len(objs)}", "; ".join(bad_sha[:10]),
+        by_obj(bad_sha))
     errs = [f["name"] for f in filings if results[f["name"]]["err_strings"]]
-    rec("no_sec_error_pages", not errs, 0, len(errs), "; ".join(errs[:10]))
+    rec("no_sec_error_pages", not errs, 0, len(errs), "; ".join(errs[:10]), by_obj(errs))
     k8 = [f for f in filings if f["source_type"] in EIGHT_K_TYPES]
     hdr_bad = [f["accession"] for f in k8 if header_et(results[f["name"]]["hdr_acceptance"]) is None
                or results[f["name"]]["hdr_accession"] != f["accession"] or f["cik"] not in results[f["name"]]["hdr_ciks"]
                or not (results[f["name"]]["starts_sgml"] and results[f["name"]]["ends_sgml"])]
-    rec("8k_sgml_header_parsed", not hdr_bad, f"{len(k8)} of {len(k8)}", f"{len(k8) - len(hdr_bad)} of {len(k8)}", "; ".join(hdr_bad[:10]))
+    rec("8k_sgml_header_parsed", not hdr_bad, f"{len(k8)} of {len(k8)}", f"{len(k8) - len(hdr_bad)} of {len(k8)}", "; ".join(hdr_bad[:10]),
+        by_acc(hdr_bad))
     with_ref = [f for f in filings if referee.get(f["accession"])]
+    no_ref = [f["accession"] for f in filings if not referee.get(f["accession"])]
     rec("referee_present_every_filing", len(with_ref) == len(filings), f"{len(filings)} of {len(filings)}", f"{len(with_ref)} of {len(filings)}",
-        "; ".join(f["accession"] for f in filings if not referee.get(f["accession"]))[:600])
+        "; ".join(no_ref)[:600], by_acc(no_ref))
     fd_bad = [f["accession"] for f in with_ref if referee[f["accession"]]["index_filing_date"] != f["filing_date"]]
-    rec("referee_filing_date_equals_stored", not fd_bad, 0, len(fd_bad), "; ".join(fd_bad[:10]))
+    rec("referee_filing_date_equals_stored", not fd_bad, 0, len(fd_bad), "; ".join(fd_bad[:10]), by_acc(fd_bad))
     k8_ref = [f for f in k8 if referee.get(f["accession"]) and header_et(results[f["name"]]["hdr_acceptance"])]
     hdr_ne = [f["accession"] for f in k8_ref if header_et(results[f["name"]]["hdr_acceptance"]) != index_et(referee[f["accession"]])]
-    rec("8k_header_is_eastern_per_referee", not hdr_ne, f"{len(k8_ref)} of {len(k8_ref)}", f"{len(k8_ref) - len(hdr_ne)} of {len(k8_ref)}", "; ".join(hdr_ne[:10]))
+    rec("8k_header_is_eastern_per_referee", not hdr_ne, f"{len(k8_ref)} of {len(k8_ref)}", f"{len(k8_ref) - len(hdr_ne)} of {len(k8_ref)}", "; ".join(hdr_ne[:10]),
+        by_acc(hdr_ne))
     # Stored filing-index pages (ADR-0019): src/process takes a 10-K/10-Q's t0 from its page, so each page must say what this stage's own
     # reading of SEC's page says. A periodic filing without a page is listed here; src/process stops on it.
     periodic = [f for f in filings if f["source_type"] in PERIODIC_TYPES]
@@ -208,7 +251,7 @@ def gates(filings: list[dict], results: dict[str, dict], referee: dict[str, dict
                 or res["page_filing_date"] != ref["index_filing_date"]):
             page_bad.append(f["accession"])
     rec("stored_filing_index_matches_referee", not page_bad, f"{len(stored)} of {len(stored)}", f"{len(stored) - len(page_bad)} of {len(stored)}",
-        "; ".join(page_bad[:10]))
+        "; ".join(page_bad[:10]), by_acc(page_bad))
     without = [f["accession"] for f in periodic if f["accession"] not in pages]
     G.append({"gate": "periodic_filings_with_stored_filing_index", "passed": True, "expected": "listed", "actual": f"{len(stored)} of {len(periodic)}",
               "detail": "; ".join(without[:10]), "kind": "evidence"})
@@ -221,7 +264,6 @@ def gates(filings: list[dict], results: dict[str, dict], referee: dict[str, dict
     G.append({"gate": "every_filing_class_a_or_b", "passed": True, "expected": "listed", "actual": len(unclassified),
               "detail": "; ".join(unclassified[:10]), "kind": "evidence"})
     by_cik = defaultdict(set)
-    acc_cik = {f["accession"]: f["cik"] for f in filings}
     for r in c2:
         by_cik[acc_cik[r["accession"]]].add(r["class"])
     tick = {f["cik"]: f["ticker"] for f in filings}
@@ -229,7 +271,8 @@ def gates(filings: list[dict], results: dict[str, dict], referee: dict[str, dict
     G.append({"gate": "no_company_with_mixed_classes", "passed": True, "expected": "listed", "actual": len(mixed),
               "detail": "; ".join(f"{tick[c]} {c}" for c in mixed), "kind": "evidence"})
     dup = [a for a, n in Counter(f["accession"] for f in filings).items() if n > 1]
-    rec("accession_unique", not dup, 0, len(dup), "; ".join(dup[:10]))
+    rec("accession_unique", not dup, 0, len(dup), "; ".join(dup[:10]),
+        held_by_cik((f["cik"], f["accession"]) for f in filings if f["accession"] in set(dup)))
     no_facts = sorted({f["cik"] for f in filings} - set(facts))
     G.append({"gate": "companyfacts_snapshot_per_company", "passed": True, "expected": "listed", "actual": len(no_facts), "detail": " ".join(no_facts),
               "kind": "evidence"})

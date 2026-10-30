@@ -36,9 +36,15 @@ def filings():
 
 
 def test_all_recorded_gates_passed():
+    """Every gate passed, or failed only for companies the run held (ADR-0017 D2), and those companies are not in the run."""
     gates = json.loads((RUN / "qc" / "gates.json").read_text())
-    failed = [g["gate"] for g in gates if g["kind"] == "gate" and not g["ok"]]
+    failed = [g["gate"] for g in gates if g["kind"] == "gate" and not g["ok"] and not g.get("held")]
     assert not failed, failed
+    held = {c for g in gates if g["kind"] == "gate" and not g["ok"] for c in g.get("held", {})}
+    for name in ("filings", "dim_company", "fin_periods", "filing_context"):
+        assert not held & set(pd.read_parquet(RUN / f"{name}.parquet", columns=["cik"]).cik), name
+    listed = pd.read_csv(RUN / "qc" / "held_companies.csv", dtype=str) if (RUN / "qc" / "held_companies.csv").exists() else None
+    assert listed is None or set(listed.cik) == held
 
 
 def _expected():
@@ -52,11 +58,15 @@ def _is_part2_run():
 
 
 def test_reconciliation(filings):
+    """The run's filings equal the audit's counts; with holds (ADR-0017 D2), the filings plus the held filings in rejects.csv do."""
     exp = _expected()
-    assert len(filings) == exp["filings_total"]
-    assert filings.groupby("form").size().to_dict() == exp["filings_by_form"]
-    assert filings.accession.is_unique and filings.cik.nunique() == exp["n_companies"]
-    assert (RUN / "rejects.csv").read_text().strip().count("\n") == 0  # header only
+    rej = pd.read_csv(RUN / "rejects.csv", dtype=str)
+    held = rej[rej.reason.str.startswith("held_by_process:")]  # held by a process gate; the audit's own holds are not in its counts
+    assert (rej.reason.str.startswith("held_by_")).all()  # no other reject: header only when nothing is held
+    assert len(filings) + len(held) == exp["filings_total"]
+    if held.empty:
+        assert filings.groupby("form").size().to_dict() == exp["filings_by_form"]
+    assert filings.accession.is_unique and filings.cik.nunique() + held.cik.nunique() == exp["n_companies"]
 
 
 def test_t0_fields(filings):

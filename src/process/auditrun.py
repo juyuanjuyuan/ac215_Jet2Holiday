@@ -9,6 +9,8 @@
   read-only at the generation `upload.json` records and checked against the manifest.
 * Expectations: the run's expectations.yaml. Keys the audit measures (its manifest's `counts`) must equal those counts; every other key
   must equal config/expectations.yaml, the template.
+* Held companies (ADR-0017 D2): `held_ciks` of the run's manifest. The audit's tables and counts leave them out, so `process` leaves
+  their raw objects out too (rejects.csv, reason `held_by_audit`).
 """
 from __future__ import annotations
 
@@ -53,10 +55,18 @@ class AuditRun:
     def digest(self) -> str:
         return self.manifest["inputs"]["raw"][DIGEST_KEY]
 
+    @property
+    def held(self) -> dict[str, dict]:
+        """{cik: {"ticker", "gates"}}: the companies the audit run held (ADR-0017 D2); its tables and counts leave them out."""
+        return self.manifest.get("held_ciks", {})
+
     def summary(self) -> dict:
-        return {"run_id": self.run_id, "raw_digest": self.digest, "code_version": self.manifest.get("code_version"),
-                "git_commit": self.manifest.get("git", {}).get("commit"),
-                "tables_sha256": {k: self.manifest["outputs"][TABLES[k]]["sha256"] for k in TABLES}}
+        out = {"run_id": self.run_id, "raw_digest": self.digest, "code_version": self.manifest.get("code_version"),
+               "git_commit": self.manifest.get("git", {}).get("commit"),
+               "tables_sha256": {k: self.manifest["outputs"][TABLES[k]]["sha256"] for k in TABLES}}
+        if self.held:
+            out["held_ciks"] = self.held
+        return out
 
 
 def _manifests(runs: Path) -> list[tuple[str, Path, dict]]:
