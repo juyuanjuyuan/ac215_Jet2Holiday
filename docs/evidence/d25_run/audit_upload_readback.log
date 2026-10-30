@@ -1,0 +1,8 @@
+ok audit/audit_20261030_r1/c2_published_at_classification.csv
+ok audit/audit_20261030_r1/8k_exhibits.csv
+ok audit/audit_20261030_r1/d1_outliers_perdoc.csv
+ok audit/audit_20261030_r1/f2_sweep_results.csv
+ok audit/audit_20261030_r1/companyfacts_per_filing.csv
+ok audit/audit_20261030_r1/t0_acceptance.csv
+ok audit/audit_20261030_r1/manifest.json
+7 of 7 match generation, size and sha256 metadata

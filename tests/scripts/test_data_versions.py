@@ -44,15 +44,18 @@ def test_process_runs_only_in_full_and_a_new_run_reads_the_current_raw():
     assert dv.line(DATA, "process", "sample") is None
     s = dv.line(DATA, "process", "full")
     assert "raw_edgar:edgar-v0.5@e4523131c2cd" in s
-    assert "processed:proc_20261002_r2@4e2ba10f6d35" in s
+    assert "audit:audit_20261030_r1@610b74487dae" in s
+    assert "processed:proc_20261030_r2@4e4527b5234f" in s
 
 
 def test_processed_r2_still_names_the_raw_it_was_built_from():
     """Raw objects are only ever added, so the raw state r2 read stays recorded as its own layer (2026-10-10: 3 filings were added;
     2026-10-27: 61 8-Ks from the edgar-v0.4 release scan, ADR-0018; 2026-10-29: 1,980 filing-index pages, edgar-v0.5, ADR-0019;
-    2026-10-30: 31,647 objects of the ingest of the 350 companies, ADR-0020)."""
+    2026-10-30: 31,647 objects of the ingest of the 350 companies, ADR-0020). Since 2026-10-30 r2 is its own layer next to the
+    current processed run proc_20261030_r2, which read the current raw state."""
     L = DATA["layers"]
-    assert L["processed"]["reads"][0] == "raw_edgar_r2"
+    assert L["processed_20261002_r2"]["reads"][0] == "raw_edgar_r2"
+    assert L["processed"]["reads"][0] == "raw_edgar" and L["processed"]["id"] != L["processed_20261002_r2"]["id"]
     assert dv.token("raw_edgar_r2", L["raw_edgar_r2"]) == "raw_edgar_r2:edgar-v0.3@bc87d4c2d6a7"
     assert L["raw_edgar_r2"]["status"] == "superseded" and L["raw_edgar"]["status"] == "current"
     assert L["raw_edgar"]["objects"] == L["raw_edgar_r2"]["objects"] + 3 + 61 + 1980 + 31647
@@ -150,8 +153,12 @@ def test_local_processed_manifest_matches_when_present():
         m = json.loads(p.read_text())
         assert m["run_id"] == run
         raw = DATA["layers"][DATA["layers"]["processed"]["reads"][0]]  # the raw state the run was built from, not the current raw
-        assert m["inputs"]["digest_sha256_of_name_generation_sha256_size"] == raw["hash"]
-        assert m["inputs"]["objects"] == raw["objects"]
+        inp = m["inputs"]
+        if "raw_edgar_digest" in inp:  # process-0.2.0 on: `inputs` covers all of raw/, the raw/edgar* digest is recorded on its own
+            assert inp["raw_edgar_digest"]["digest_sha256_of_name_generation_sha256_size"] == raw["hash"]
+        else:
+            assert inp["digest_sha256_of_name_generation_sha256_size"] == raw["hash"]
+            assert inp["objects"] == raw["objects"]
 
 
 def test_pipeline_table_agrees_with_the_yaml():

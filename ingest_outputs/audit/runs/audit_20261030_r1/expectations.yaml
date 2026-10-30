@@ -1,0 +1,28 @@
+# Counts the QC gates compare against. They come from the task statement and the independent audit
+# (ingest_outputs/audit/audit_report.md). When raw/ legitimately grows, change this file, not the code.
+version: 1
+filings_total: 24964
+filings_by_form: {"10-K": 3047, "10-Q": 8932, "8-K": 12985}
+periodic_total: 11979
+n_companies: 350
+sgml_shell_docs: 4687
+# D5: audit counts of 8-K release sources (EX-99.* / EX-1 / body only)
+source_used: {ex99: 12874, ex1: 5, body_only: 106}
+# D4: documents where a naive "Item 7" splitter fails (audit F4), by ticker label
+mdna_regression_total: 876
+mdna_regression_by_ticker: {MANH: 43, INTC: 35, NTRS: 33, ES: 32, NC: 32, TWIN: 32, WU: 32, PNC: 31, CYTR: 28, HEES: 28, ILMN: 27, EXP: 25, PDVW: 25, ATRC: 20, TSLA: 17, GNE: 16, CRVL: 15, ZBH: 15, PRO: 14, ABTL: 12, REFR: 12, TITN: 12, CINF: 11, DVN: 11, PGR: 11, SLGN: 11, TCB: 11, TXT: 11, UTL: 11, HES: 10, NDSN: 10, TASR: 10, ARWR: 9, FCFS: 9, LNC: 8, NSM: 8, RSPP: 8, ZIOP: 8, DISH: 7, IPAR: 7, MRIN: 7, CALM: 6, DDD: 6, SRNE: 6, EBSB: 5, MJN: 5, MLNK: 5, MPC: 5, PGRE: 5, PTEN: 5, RES: 5, SEB: 5, VZ: 5, BKS: 4, EL: 4, ETH: 4, FF: 4, GPN: 4, IDT: 4, RPM: 4, TISI: 4, BAC: 3, CHTR: 3, CREE: 3, ISTR: 3, MX: 3, SAAS: 3, TXN: 3, ATRI: 2, CSBK: 2, MNST: 2, RLH: 2, SPLS: 2, SRCL: 2, SRE: 2, TCON: 2, TIME: 2, CMCSA: 1, COLL: 1, ELRC: 1, FARO: 1, FTK: 1, GTY: 1, IMMU: 1, IRC: 1, KEX: 1, LMAT: 1, LOCO: 1, MDLZ: 1, MKC: 1, MON: 1, MSFT: 1, MTW: 1, NBIX: 1, NR: 1, NWPX: 1, ORC: 1, PCO: 1, POR: 1, SFBS: 1, SRDX: 1, TRNO: 1, VNDA: 1, WWD: 1, ZAGG: 1}
+mdna_regression_expected_method: {INTC: crossref_index, ILMN: crossref_index, DISH: narrative_analysis, TSLA: item_heading}
+mdna_samples_per_company: 2
+# D2: pilot/ and raw/ objects with the same relative path (10-K/10-Q only; the 8-Ks are byte-identical)
+pilot_pairs: 172
+# D6
+sentence_sample_size: 200
+# D7
+sum_check_tolerance: 0.005
+yoy_review_threshold: 2.0
+# D9
+aal_ir_update_8ks: 18
+f2_accessions: 7
+gm_unresolvable_expected: 16
+# B / seed
+seed_max_sentences: 500

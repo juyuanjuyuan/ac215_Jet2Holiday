@@ -89,7 +89,7 @@ AAPL referee date changed held AAPL alone (`docs/worklog/juyuanjuyuan/1029.md`, 
 | evidence only: `companyfacts_snapshot_per_company`, `ciks_without_filings`, `periodic_ends_with_html`, `periodic_filings_with_stored_filing_index`, `filing_index_pages_without_periodic_filing` | listed, never fail |
 | evidence only since ADR-0019: `every_filing_class_a_or_b`, `no_company_with_mixed_classes` | listed, never fail. They guarded `process`'s per-CIK `published_at` rule (`config/t0_overrides.yaml`), which ADR-0019 retires: t0 comes from SEC's acceptance time. They still show what the submissions API served on each fetch (class (c): 4 hours late; mixed: a CIK whose fetches differ) |
 
-## Runs so far (2026-10-27, `docs/worklog/juyuanjuyuan/1027.md`, evidence `docs/evidence/audit/`; 2026-10-29, `docs/worklog/juyuanjuyuan/1029.md`, evidence `docs/evidence/adr0019/`)
+## Runs so far (2026-10-27, `docs/worklog/juyuanjuyuan/1027.md`, evidence `docs/evidence/audit/`; 2026-10-29, `docs/worklog/juyuanjuyuan/1029.md`, evidence `docs/evidence/adr0019/`; 2026-10-30, `docs/worklog/juyuanjuyuan/1030.md`, evidence `docs/evidence/d25_run/`)
 
 The first two ran with `audit-0.1.0`, under the gates of that version (the two t0-class gates still failed runs). `audit-0.2.0`
 (ADR-0019) adds the filing-index check and `upload`; its first run is `audit_20261029_r1` (last item).
@@ -118,6 +118,14 @@ The first two ran with `audit-0.1.0`, under the gates of that version (the two t
   objects (54.8 MB) not in the local cache were downloaded read-only by the run, because `fetch_raw` stopped on its read budget
   (STATUS, reproducibility gaps). Uploaded with `upload`: 7 objects `created` under `gs://claimledger/audit/audit_20261029_r1/`;
   git keeps the small files and `upload.json`.
+- **`audit_20261030_r1`** (`audit-0.3.0`, commit `9b2ac12`, `docs/worklog/juyuanjuyuan/1030.md`, evidence `docs/evidence/d25_run/`),
+  the state after the ingest of the 350 of ADR-0020 (37,883 objects, digest `e4523131c2cd` = `raw_edgar`): **all 16 gates pass**
+  (6 evidence only), no company held (`held_ciks` empty). 350 CIKs, 24,964 filings, 11,979 of 11,979 periodic filings with their
+  filing-index page. 20,841 SEC requests at 5/s for the acceptance times the tracked cache lacked (the rows added to
+  `sec_cache/edgar_index_accepted.csv`), 0 objects downloaded. Against `audit_20261029_r1`: 0 changed rows in `c2`, `8k_exhibits`,
+  `t0_acceptance`, `d1_outliers`, `f2_sweep` identical; 6 changed rows in `companyfacts_per_filing` (2026 filings of the 50 tagged in
+  their new 2026-10-30 companyfacts snapshot). Uploaded: 7 objects `created` under `gs://claimledger/audit/audit_20261030_r1/`, read
+  back. `proc_20261030_r2` read it.
 
 ## Limits
 

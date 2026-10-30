@@ -73,7 +73,7 @@ of the 4,059 r2 filings is unchanged.
 ## Held companies (ADR-0017 D2, `process-0.3.0`)
 A gate may name the companies its failures belong to (`held` in `qc/gates.json`). When every failure of a gate belongs to a company, the
 failure is *contained*: those companies are **held** and the run goes on; a failure that belongs to no company stops the run as before,
-and so do holds of more than `max_held_share` (10%, `config/holds.yaml`) of the run's companies.
+and so do holds of more than `max_held_share` (`config/holds.yaml`: 10% when D2 was built, 15% since 2026-10-30) of the run's companies.
 - Held by the audit run (its manifest's `held_ciks`): stage A leaves their raw objects out (rejects.csv, `held_by_audit:<run>:<gates>`);
   gate `A4.companies_held_by_audit` lists them. The audit's tables and counts leave them out too, so every count still compares exactly.
 - Held by a `process` gate: at the end of stage D, before coverage, seed and manifest, `holds.py` removes their rows from the five
@@ -88,6 +88,18 @@ and so do holds of more than `max_held_share` (10%, `config/holds.yaml`) of the 
   `gates.contained` list them; `upload` accepts a run whose failures are all contained.
 - Verified on today's raw state (`docs/worklog/juyuanjuyuan/1029.md`, D2 entry): with no hold the tables and text files equal
   `process-0.2.0`'s byte for byte; a forced audit hold (AAPL) and a forced `process` hold (MSFT) each leave the other 49 companies equal.
+- **First run with holds, the 350 (2026-10-30, `docs/worklog/juyuanjuyuan/1030.md`, PR #87).** `proc_20261030_r1` held 52 of 350
+  companies, more than 10%, and stopped at qc. The owner raised `max_held_share` to 0.15 (AGENTS.md 6.5), and `proc_20261030_r2`
+  (commit `bb329a1`) passed with the same 52 held and was published: 298 companies, 21,150 filings. All 52 are added companies. By gate:
+  D4 MD&A not found, 18 (most file the MD&A as an Exhibit 13 annual report, which stage A does not read); D7 XBRL range checks, 28;
+  C1 `KeyError: 'start'`, 3; D3, 3; A3/D1/D5 empty 8-Ks, 2; D2 F7, 1 (STATUS data caveat 13). Two of these are code bugs that holds
+  hide: C1's `KeyError`, and B1's `TypeError` in `stage_text._rows_for_filing` when a 10-K has no MD&A span.
+- `upload` writes `annotations/seed_v0/seed_candidates.jsonl` create-only. A run over other companies than the 50 draws a different
+  seed, so its upload finds `exists_DIFFERENT` and gate `U` fails on that item alone (as in `proc_20261030_r2`); the object is never
+  overwritten. A seed for the 350 needs a new annotation id.
+- `tests/process/test_run_outputs.py::test_reconciliation` fails on `proc_20261030_r2`: it expects every row of `rejects.csv` to be
+  `held_by_*`, but the 4 empty 8-Ks of FMBI and FWRD keep their stage-A reason (`empty_text`) while those companies are held. The run's
+  own gate `D1.rejects_have_reason` passes; the test is unchanged (an open item for the owner).
 
 ## Companies (A4) — `dim_company`, and the contract change of `process-0.2.0`
 One row per company of the universe that the raw state holds: the 50 of `data/universe/universe.csv` (`universe_source = top50_2015`,

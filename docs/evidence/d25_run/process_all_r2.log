@@ -1,0 +1,121 @@
+start 2026-10-30T10:42:14Z commit bb329a1 (max_held_share 0.15, PROPOSED, not approved)
+audit run audit_20261030_r1 (raw digest e4523131c2cd; tables checked against its manifest)
+== stage clean (run proc_20261030_r2)
+clean: 24964 filing objects, 0 unsupported/ill-formed objects
+  cleaned 500/24964
+  cleaned 1000/24964
+  cleaned 1500/24964
+  cleaned 2000/24964
+  cleaned 2500/24964
+  cleaned 3000/24964
+  cleaned 3500/24964
+  cleaned 4000/24964
+  cleaned 4500/24964
+  cleaned 5000/24964
+  cleaned 5500/24964
+  cleaned 6000/24964
+  cleaned 6500/24964
+  cleaned 7000/24964
+  cleaned 7500/24964
+  cleaned 8000/24964
+  cleaned 8500/24964
+  cleaned 9000/24964
+  cleaned 9500/24964
+  cleaned 10000/24964
+  cleaned 10500/24964
+  cleaned 11000/24964
+  cleaned 11500/24964
+  cleaned 12000/24964
+  cleaned 12500/24964
+  cleaned 13000/24964
+  cleaned 13500/24964
+  cleaned 14000/24964
+  cleaned 14500/24964
+  cleaned 15000/24964
+  cleaned 15500/24964
+  cleaned 16000/24964
+  cleaned 16500/24964
+  cleaned 17000/24964
+  cleaned 17500/24964
+  cleaned 18000/24964
+  cleaned 18500/24964
+  cleaned 19000/24964
+  cleaned 19500/24964
+  cleaned 20000/24964
+  cleaned 20500/24964
+  cleaned 21000/24964
+  cleaned 21500/24964
+  cleaned 22000/24964
+  cleaned 22500/24964
+  cleaned 23000/24964
+  cleaned 23500/24964
+  cleaned 24000/24964
+  cleaned 24500/24964
+filings=24960 dim_company=350 rejects=4
+{"-4": 11, "-3": 87, "-1": 1437, "0": 23422, "1": 2, "3": 1}
+== stage clean done in 157s
+== stage text (run proc_20261030_r2)
+text: 24941 in-scope filings
+  sentences 500/24941
+  sentences 1000/24941
+  sentences 1500/24941
+  sentences 2000/24941
+  sentences 2500/24941
+  sentences 3000/24941
+  sentences 3500/24941
+  sentences 4000/24941
+  sentences 4500/24941
+  sentences 5000/24941
+  sentences 5500/24941
+  sentences 6000/24941
+  sentences 6500/24941
+  sentences 7000/24941
+  sentences 7500/24941
+  sentences 8000/24941
+  sentences 8500/24941
+  sentences 9000/24941
+  sentences 9500/24941
+  sentences 10000/24941
+  sentences 10500/24941
+  sentences 11000/24941
+  sentences 11500/24941
+  sentences 12000/24941
+  sentences 12500/24941
+  sentences 13000/24941
+  sentences 13500/24941
+  sentences 14000/24941
+  sentences 14500/24941
+  sentences 15000/24941
+  sentences 15500/24941
+  sentences 16000/24941
+  sentences 16500/24941
+  sentences 17000/24941
+  sentences 17500/24941
+  sentences 18000/24941
+  sentences 18500/24941
+  sentences 19000/24941
+  sentences 19500/24941
+  sentences 20000/24941
+  sentences 20500/24941
+  sentences 21000/24941
+  sentences 21500/24941
+  sentences 22000/24941
+  sentences 22500/24941
+  sentences 23000/24941
+  sentences 23500/24941
+  sentences 24000/24941
+  sentences 24500/24941
+sentences=10985341 from 24798 filings
+== stage text done in 353s
+== stage xbrl (run proc_20261030_r2)
+fin_periods=31359 filing_context=24960
+== stage xbrl done in 77s
+== stage qc (run proc_20261030_r2)
+D2: 172 pilot/raw 10-K/10-Q pairs; downloading pilot side (477 MB)
+  172 of 172 objects already cached; 0 to download, 0.000 GB
+held 52 companies: ['0000008868', '0000016160', '0000020286', '0000072207', '0000073124', '0000080661', '0000088121', '0000110621', '0000357097', '0000701288', '0000702325', '0000713676', '0000732712', '0000742278', '0000755001', '0000803016', '0000822663', '0000835011', '0000840489', '0000850261', '0000874766', '0000876378', '0000882104', '0000886128', '0000890491', '0000912728', '0000920522', '0000923284', '0000928054', '0000934549', '0000944695', '0001017793', '0001032208', '0001056696', '0001069183', '0001085869', '0001107421', '0001164863', '0001304492', '0001316517', '0001337298', '0001401564', '0001437786', '0001447051', '0001512499', '0001518621', '0001528356', '0001591588', '0001592329', '0001619917', '0001657853', '0001674862']; 3810 filings and their text files removed from the published run
+{
+ "gates_failed": []
+}
+== stage qc done in 47s
+end 2026-10-30T10:52:49Z rc=0

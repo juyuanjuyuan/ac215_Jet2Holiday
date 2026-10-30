@@ -1,0 +1,58 @@
+{
+ "bucket": "claimledger",
+ "objects": [
+  {
+   "bytes": 3024468,
+   "generation": 1793356001502034,
+   "object": "audit/audit_20261030_r1/c2_published_at_classification.csv",
+   "outcome": "created",
+   "sha256": "95544846108a074e7259959bf7f8989afa24305e3b7f84a18045bf04bea9b246"
+  },
+  {
+   "bytes": 4704281,
+   "generation": 1793356001935142,
+   "object": "audit/audit_20261030_r1/8k_exhibits.csv",
+   "outcome": "created",
+   "sha256": "1820bf58946619b25e6e02f9c1962b268b8438b9d9c16d4caf91ae47ce360b3e"
+  },
+  {
+   "bytes": 84117,
+   "generation": 1793356002117526,
+   "object": "audit/audit_20261030_r1/d1_outliers_perdoc.csv",
+   "outcome": "created",
+   "sha256": "43af4f8c00e077a1f198ab62caa47ffe50851c7cc3f12f3be3674d93345307e5"
+  },
+  {
+   "bytes": 214440,
+   "generation": 1793356002323583,
+   "object": "audit/audit_20261030_r1/f2_sweep_results.csv",
+   "outcome": "created",
+   "sha256": "2671b41429f5f9e973c5b57b3cdbe0271c4be2a4ba1e94a17494346de0a7093f"
+  },
+  {
+   "bytes": 2050511,
+   "generation": 1793356002719289,
+   "object": "audit/audit_20261030_r1/companyfacts_per_filing.csv",
+   "outcome": "created",
+   "sha256": "57417a01552013980115d90aa6401636ba99a2bef36c4aa79961c55d5759531a"
+  },
+  {
+   "bytes": 3651936,
+   "generation": 1793356003143104,
+   "object": "audit/audit_20261030_r1/t0_acceptance.csv",
+   "outcome": "created",
+   "sha256": "f747556429c8d7471b79110abcf0692fb00411ff0bbfb80b1c89b9307c0ce53e"
+  },
+  {
+   "bytes": 7602,
+   "generation": 1793356003278857,
+   "object": "audit/audit_20261030_r1/manifest.json",
+   "outcome": "created",
+   "sha256": "610b74487daec4c4c1930b4067c3873e417760a8a3c8f52f8f9ca3737aecee48"
+  }
+ ],
+ "prefix": "audit/audit_20261030_r1/",
+ "raw_digest": "e4523131c2cd43e97f4f972434ff47c8dd156703de7d38a317a380153abb2862",
+ "run_id": "audit_20261030_r1",
+ "uploaded_at_utc": "2026-10-30T10:26:43+00:00"
+}
