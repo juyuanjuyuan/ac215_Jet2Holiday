@@ -16,7 +16,7 @@ import pandas
 import pyarrow
 import yaml
 
-from . import gcs, lex
+from . import auditrun, gcs, lex
 from .common import CODE_VERSION, INVENTORY, REPO, SEED, RunDir, sha256_file
 from .gates import Gates
 
@@ -55,6 +55,7 @@ def input_summary() -> dict:
     gens = [r["generation"] for r in inv]
     return {"bucket": "gs://claimledger", "prefix": "raw/", "objects": len(inv), "bytes": sum(r["size"] for r in inv), "by_source_type": dict(by),
             "bytes_by_source_type": dict(size), "digest_sha256_of_name_generation_sha256_size": h.hexdigest(),
+            "raw_edgar_digest": {"prefixes": list(auditrun.EDGAR_PREFIXES), "digest_sha256_of_name_generation_sha256_size": auditrun.raw_edgar_digest(inv)},
             "generation_min": min(gens), "generation_max": max(gens),
             "note": "every object was downloaded once into a local cache and its sha256 checked against the object's own sha256 metadata"}
 
@@ -96,8 +97,10 @@ def build_manifest(run: RunDir, gates: Gates, filings, universe_facts: dict, sum
         "parameters": {
             "random_seed": SEED, "seed_used_for": ["annotation seed sampling", "qc sample selection (mdna_samples, 200-sentence sample)"],
             "mdna": {"min_span_chars": 1500, "short_flag_below_chars": 15000},
-            "t0_overrides": json.loads(json.dumps(yaml.safe_load((Path(__file__).parent / "config" / "t0_overrides.yaml").read_text()))),
-            "expectations": yaml.safe_load((Path(__file__).parent / "config" / "expectations.yaml").read_text()),
+            "t0": "America/New_York day of SEC's acceptance time per filing: 8-K SGML header, 10-K/10-Q stored filing-index page (ADR-0019)",
+            "audit_run": auditrun.current().summary(),
+            "expectations": auditrun.expectations(auditrun.current())[0],
+            "expectations_evidence": auditrun.expectations(auditrun.current())[1],
             "scope": yaml.safe_load((Path(__file__).parent / "config" / "scope.yaml").read_text()),
             "lexicons": lex.lexicon_versions(),
             "xbrl": {"duration_classes": {"Q": [84, 98], "H1_YTD": [176, 191], "M9_YTD": [266, 283], "FY": [363, 372]}, "restate_tolerance": 0.005,

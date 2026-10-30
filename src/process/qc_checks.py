@@ -1,6 +1,6 @@
 """Stage D: automated QC. Every check records a gate (pass/fail with expected vs actual) in qc/gates.json and writes
-its evidence (CSV/markdown) under qc/. Nothing here changes data or relaxes a threshold: expectations come from
-config/expectations.yaml, i.e. from the task statement and the independent audit.
+its evidence (CSV/markdown) under qc/. Nothing here changes data or relaxes a threshold: expectations come from the audit run of the
+raw state (auditrun.py: its expectations.yaml, checked against its counts and against the template config/expectations.yaml).
 """
 from __future__ import annotations
 
@@ -15,19 +15,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
-import yaml
 
-from . import gcs, t0 as t0mod
+from . import auditrun, gcs
 from .clean import stripped_content
-from .common import AUDIT_FILES, CACHE, INVENTORY, SEED, RunDir, sha256_bytes
+from .common import CACHE, INVENTORY, SEED, RunDir, sha256_bytes
 from .gates import Gates
 from .sgml import CDN_SCRIPT_RE
 
-CONFIG = Path(__file__).parent / "config"
 
 
 def expectations() -> dict:
-    return yaml.safe_load((CONFIG / "expectations.yaml").read_text())
+    return auditrun.expectations(auditrun.current())[0]
 
 
 def _csv(path: Path, rows: list[dict], fields: list[str] | None = None) -> None:
@@ -110,12 +108,7 @@ def d2_f7_and_pilot(run: RunDir, gates: Gates, f: pd.DataFrame, exp: dict, worke
 # --------------------------------------------------------------------------------------------------------- D3
 
 def d3_t0(run: RunDir, gates: Gates, f: pd.DataFrame) -> dict:
-    overrides = t0mod.load_overrides()
-    rows = []
-    for r in f.itertuples():
-        et, _rule = t0mod.et_naive(r.published_at_raw, r.cik, overrides)
-        rows.append(et)
-    f = f.assign(acc_et=rows)
+    f = f.assign(acc_et=pd.to_datetime(f.acceptance_et))
     diff = f[f.t0_date != f.filing_date].copy()
     diff["days"] = [(t - fd).days for t, fd in zip(diff.t0_date, diff.filing_date)]
     diff["after_cutoff"] = [a.time() >= dt.time(17, 30) for a in diff.acc_et]
@@ -142,7 +135,7 @@ def d4_mdna(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, exp: di
     tick = dict(zip(d.cik, d.ticker_2015))
     per["ticker"] = per.cik.map(tick)
     # regression set: the 97 documents the audit found a naive splitter fails on
-    with open(AUDIT_FILES["outliers"], newline="") as fh:
+    with open(auditrun.current().files["outliers"], newline="") as fh:
         outl = list(csv.DictReader(fh))
     names = [r["name"].strip() for r in outl]
     reg = per[per.raw_object.isin(names)]
@@ -194,7 +187,7 @@ def d5_8k(run: RunDir, gates: Gates, f: pd.DataFrame, exp: dict) -> dict:
     cnt = k8.source_used.value_counts().to_dict()
     gates.record("D5.source_used_counts_vs_audit", cnt == exp["source_used"], exp["source_used"], cnt)
     # accession-level reconciliation with the audit's exhibit table
-    with open(AUDIT_FILES["exhibits_8k"], newline="") as fh:
+    with open(auditrun.current().files["exhibits_8k"], newline="") as fh:
         aud = {r["accession"]: r["types"].split("|") for r in csv.DictReader(fh)}
 
     def audit_source(types: list[str]) -> str:
@@ -302,22 +295,29 @@ def d9_known_gaps(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, f
     tick = dict(zip(d.cik, d.ticker_2015))
     rows = []
     have = set(f.accession)
+    src = dict(zip(f.accession, f.source_type))
     for e in scope["f2_missing_earnings_8k"]:
-        rows.append({"gap_id": "F2", "category": "earnings_8k_not_in_raw", "cik": e["cik"], "ticker_2015": tick.get(e["cik"]), "accession": e["accession"],
-                     "detail": e["note"], "in_raw": e["accession"] in have, "source": "audit F2 (items other than 2.02)"})
-    gates.record("D9.f2_accessions", len(scope["f2_missing_earnings_8k"]) == exp["f2_accessions"] and not any(r["in_raw"] for r in rows),
-                 f"{exp['f2_accessions']} accessions, none in raw/", f"{len(rows)} listed, {sum(r['in_raw'] for r in rows)} present in raw/")
+        rows.append({"gap_id": "F2", "category": "earnings_8k_backfilled", "cik": e["cik"], "ticker_2015": tick.get(e["cik"]), "accession": e["accession"],
+                     "detail": f"{e['note']}; in raw/ as {src.get(e['accession'])} since the edgar-v0.4 backfill (ADR-0018)",
+                     "in_raw": e["accession"] in have, "source": "audit F2 (items other than 2.02)"})
+    f2_ok = [r for r in rows if r["in_raw"] and src.get(r["accession"]) == "8-K-earnings"]
+    gates.record("D9.f2_accessions_present", len(scope["f2_missing_earnings_8k"]) == exp["f2_accessions"] == len(f2_ok),
+                 f"{exp['f2_accessions']} accessions, all in raw/ as 8-K-earnings", f"{len(rows)} listed, {len(f2_ok)} present as 8-K-earnings",
+                 detail="; ".join(r["accession"] for r in rows if r not in f2_ok))
     dish = d[d.ticker_2015 == "DISH"].iloc[0]
     rows.append({"gap_id": "F2-DISH", "category": "no_earnings_8k", "cik": dish.cik, "ticker_2015": "DISH", "accession": "",
                  "detail": f"earnings_8k_available=False; {int(dish.n_8k)} 8-K-2.02 in raw/ in ten years (audit F2)", "in_raw": False, "source": "audit F2"})
-    with open(AUDIT_FILES["f2_sweep"], newline="") as fh:
+    with open(auditrun.current().files["f2_sweep"], newline="") as fh:
         sweep = list(csv.DictReader(fh))
     aal = [r for r in sweep if r["ticker"] == "AAL" and re.search(r"investor relations update|investor update", r["opening_text"], re.I)]
     for r in sorted(aal, key=lambda r: r["filing_date"]):
-        rows.append({"gap_id": "F2-AAL", "category": "ir_update_8k_not_in_raw", "cik": "0000006201", "ticker_2015": "AAL", "accession": r["accession"],
-                     "detail": f"Item {r['items']} Investor Relations Update filed {r['filing_date']} (guidance, not an earnings release)",
+        rows.append({"gap_id": "F2-AAL", "category": "ir_update_8k_backfilled", "cik": "0000006201", "ticker_2015": "AAL", "accession": r["accession"],
+                     "detail": f"Item {r['items']} Investor Relations Update filed {r['filing_date']} (guidance, not an earnings release); "
+                               f"in raw/ as {src.get(r['accession'])} (ADR-0018)",
                      "in_raw": r["accession"] in have, "source": "audit F2 sweep"})
-    gates.record("D9.aal_ir_updates", len(aal) == exp["aal_ir_update_8ks"] and not any(r["accession"] in have for r in aal), f"{exp['aal_ir_update_8ks']}, none in raw/", f"{len(aal)} found")
+    aal_ok = [r for r in aal if src.get(r["accession"]) == "8-K-guidance"]
+    gates.record("D9.aal_ir_updates_present", len(aal) == exp["aal_ir_update_8ks"] == len(aal_ok), f"{exp['aal_ir_update_8ks']}, all in raw/ as 8-K-guidance",
+                 f"{len(aal)} found, {len(aal_ok)} present as 8-K-guidance", detail="; ".join(r["accession"] for r in aal if r not in aal_ok))
     out = f[(~f.in_scope)]
     for r in out.itertuples():
         rows.append({"gap_id": "F6-YHOO", "category": "yhoo_truncation", "cik": r.cik, "ticker_2015": "YHOO", "accession": r.accession,

@@ -1,5 +1,6 @@
-"""A3 / A4: filings.parquet and dim_company.parquet from the raw object metadata, the cleaning facts,
-data/universe/universe.csv and the submissions snapshots.
+"""A3 / A4: filings.parquet and dim_company.parquet from the raw object metadata, the cleaning facts, the stored filing-index pages,
+the universe lists (data/universe/universe.csv for the 50, data/universe/d25/added.csv for the 300 of ADR-0020), the submissions
+snapshots and the audit run of the raw state (auditrun.py).
 
 Keys are CIKs everywhere. `ticker_2015` is a label copied from the universe, never a join key.
 """
@@ -14,8 +15,8 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from . import fiscal, t0
-from .common import AUDIT_FILES, CACHE, EIGHT_K_TYPES, UNIVERSE_CSV, form_of
+from . import auditrun, fiscal, t0
+from .common import CACHE, D25_CSV, EIGHT_K_TYPES, UNIVERSE_CSV, form_of, sha256_bytes, sha256_file
 from .gates import Gates
 
 CONFIG = Path(__file__).parent / "config"
@@ -26,8 +27,30 @@ def load_scope() -> dict:
 
 
 def load_universe() -> dict[str, dict]:
+    """{cik: row}: the 50 (universe.csv included rows, `universe_source` top50_2015) and the 300 (d25/added.csv, `universe_source` d25).
+    Rows of the 300 carry the universe.csv column names this module reads, with NA where added.csv has no such fact; FF12 and the
+    inclusion probability exist for the 300 only."""
     with open(UNIVERSE_CSV, newline="") as f:
-        return {r["cik"]: r for r in csv.DictReader(f) if r["included"] == "true"}
+        uni = {r["cik"]: {**r, "universe_source": "top50_2015", "order": int(r["rank"]), "ff12": None, "inclusion_prob": None}
+               for r in csv.DictReader(f) if r["included"] == "true"}
+    with open(D25_CSV, newline="") as f:
+        for i, r in enumerate(csv.DictReader(f)):
+            if r["cik"] in uni:
+                raise SystemExit(f"STOP: {r['cik']} is in both universe.csv and d25/added.csv")
+            uni[r["cik"]] = {"cik": r["cik"], "ticker_2015": r["ticker_2015"], "rank": "NA", "sec_name": r["name"], "market_cap_usd": "NA",
+                             "state_of_incorporation": "NA", "sic": "NA", "sicDescription": "NA", "fiscalYearEnd": None,
+                             "delisted_from_nasdaq": "NA", "delisted_from_nasdaq_date": "NA", "stopped_sec_reporting": "NA",
+                             "stopped_sec_reporting_date": "NA", "universe_source": "d25", "order": 1000 + i, "ff12": r["ff12"],
+                             "inclusion_prob": float(r["inclusion_prob"])}
+    return uni
+
+
+def _na(v: str | None) -> str | None:
+    return None if v in (None, "", "NA") else v
+
+
+def _bool(v: str | None) -> bool | None:
+    return None if _na(v) is None else v == "true"
 
 
 def universe_facts() -> dict:
@@ -47,6 +70,8 @@ def universe_facts() -> dict:
         "earliest_first_10k_10q": min(first),
         "includes_nasdaq100_only": False,
         "readme": "data/universe/README.md",
+        "d25": {"file": "data/universe/d25/added.csv", "companies": sum(1 for _ in open(D25_CSV)) - 1, "sha256": sha256_file(D25_CSV),
+                "rule": "data/universe/d25/README.md", "decision": "ADR-0020"},
     }
 
 
@@ -63,17 +88,20 @@ def _date(s: str | None) -> dt.date | None:
 
 
 def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=print) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
-    uni = load_universe()
+    uni_all = load_universe()
     scope = load_scope()
-    overrides = t0.load_overrides()
     inv_by_obj = {r["name"]: r for r in inventory}
-    acc_to_cik = {r["metadata"]["accession"]: r["metadata"]["cik"] for r in inventory if r["metadata"].get("accession")}
+    raw_ciks = {r["name"].split("/")[2] for r in inventory if r["name"].startswith("raw/edgar/")}
+    not_in_universe = sorted(raw_ciks - set(uni_all))
+    gates.record("A4.every_raw_cik_in_universe", not not_in_universe, "every CIK under raw/edgar/ is in universe.csv or d25/added.csv",
+                 f"{len(not_in_universe)} not listed", detail="; ".join(not_in_universe[:10]))
+    uni = {cik: u for cik, u in uni_all.items() if cik in raw_ciks}  # companies of the universe that this raw state holds
+    without_raw = sorted(set(uni_all) - raw_ciks)
 
-    ov_evidence = t0.check_overrides(UNIVERSE_CSV, AUDIT_FILES["classification"], acc_to_cik)
-    audit_class = {}
-    with open(AUDIT_FILES["classification"], newline="") as f:
+    audit_t0 = {}
+    with open(auditrun.current().files["t0_acceptance"], newline="") as f:
         for r in csv.DictReader(f):
-            audit_class[r["accession"]] = "et_labeled_z" if r["class"].startswith("(b)") else "utc"
+            audit_t0[r["accession"]] = (r["acceptance_et"], r["t0_date"])
 
     fye = {}
     sub_main = {}
@@ -89,15 +117,23 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
         md = r["metadata"]
         cik = md["cik"]
         form = form_of(md)
-        published_raw = md["published_at"]
-        t0_date, rule = t0.compute_t0(published_raw, cik, overrides)
+        is_8k = md["source_type"] in EIGHT_K_TYPES
         hdr = c.get("hdr_acceptance_datetime")
+        index_obj, html = None, None
+        if not is_8k:
+            index_obj = t0.filing_index_object(cik, md["accession"])
+            rec, path = inv_by_obj.get(index_obj), CACHE / index_obj
+            if rec is not None and path.exists():
+                b = path.read_bytes()
+                html = b.decode("utf-8", "replace") if sha256_bytes(b) == rec["sha256"] else None
+        acc_et, rule = t0.acceptance(is_8k, hdr, html)
+        t0_date = acc_et.date() if acc_et else None
         row = {
             "cik": cik, "accession": md["accession"], "ticker_2015": md.get("ticker"), "form": form,
             "source_type": md["source_type"], "filing_date": _date(md["filing_date"]), "report_date": _date(md.get("report_date")),
             "items_raw": md.get("items") or None,
-            "published_at_raw": published_raw, "t0_date": t0_date, "t0_rule": rule,
-            "t0_basis": "sgml_header_acceptance_datetime" if hdr else "audit_edgar_index_referee",
+            "published_at_raw": md["published_at"], "acceptance_et": acc_et, "t0_date": t0_date, "t0_rule": rule,
+            "t0_source_object": r["name"] if is_8k else index_obj, "t0_basis": "audit_t0_acceptance",
             "t0_ne_filing_date": t0_date != _date(md["filing_date"]),
             "hdr_acceptance_date": t0.header_acceptance_date(hdr) if hdr else None,
             "raw_object": r["name"], "raw_size": r["size"], "raw_generation": r["generation"], "raw_sha256": r["sha256"],
@@ -110,15 +146,18 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
         rows.append(row)
     df = pd.DataFrame(rows).sort_values(["cik", "filing_date", "accession"]).reset_index(drop=True)
 
-    # ---- A3 assertions ---------------------------------------------------------------------------------
-    k8 = df[df.source_type.isin(EIGHT_K_TYPES)]
-    mism = k8[k8.t0_date != k8.hdr_acceptance_date]
-    gates.record("A3.8k_t0_equals_sgml_header_date", len(mism) == 0 and len(k8) > 0, f"{len(k8)} of {len(k8)}", f"{len(k8)-len(mism)} of {len(k8)}",
-                 detail=("; ".join(mism.accession.head(10)) if len(mism) else ""))
-    bad = df[df.apply(lambda r: audit_class.get(r.accession) != r.t0_rule, axis=1)]
-    gates.record("A3.class_matches_audit_c2", len(bad) == 0 and len(df) == len(audit_class), f"{len(audit_class)} of {len(audit_class)}",
-                 f"{len(df)-len(bad)} of {len(df)}", detail=("; ".join(bad.accession.head(10)) if len(bad) else ""))
-    gates.record("A3.override_ciks_consistent", True, "universe.csv == yaml == audit class (b)", ov_evidence, kind="evidence")
+    # ---- A3 assertions (ADR-0019): every filing has an acceptance time, and it equals the audit run's ------------------------------
+    no_t0 = df[df.t0_date.isna()]
+    gates.record("A3.every_filing_has_acceptance_time", len(no_t0) == 0, f"{len(df)} of {len(df)}", f"{len(df) - len(no_t0)} of {len(df)}",
+                 detail="; ".join(no_t0.accession.head(10)))
+    ours = {a: (str(e) if e is not None and not pd.isna(e) else None, str(t) if t is not None else None)
+            for a, e, t in zip(df.accession, df.acceptance_et, df.t0_date)}
+    not_in_audit = sorted(set(ours) - set(audit_t0))
+    audit_only = sorted(set(audit_t0) - set(ours))
+    differ = sorted(a for a in ours if a in audit_t0 and ours[a] != audit_t0[a])
+    gates.record("A3.acceptance_time_equals_audit", not (not_in_audit or audit_only or differ), f"{len(audit_t0)} of {len(audit_t0)}",
+                 f"{len(ours) - len(not_in_audit) - len(differ)} of {len(ours)}; {len(not_in_audit)} not in the audit table, "
+                 f"{len(audit_only)} audit rows without a filing", detail="; ".join((differ + not_in_audit + audit_only)[:10]))
 
     # ---- fiscal year / quarter --------------------------------------------------------------------------
     fye_m = {cik: (fiscal.fye_month(m) if m else None) for cik, m in fye.items()}
@@ -153,11 +192,11 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
 
     # ---- scope ------------------------------------------------------------------------------------------
     vu = {cik: _date(d) for cik, d in scope["valid_until"].items()}
-    df["in_scope"] = [(r.cik not in vu) or (r.t0_date <= vu[r.cik]) for r in df.itertuples()]
+    df["in_scope"] = [(r.cik not in vu) or (r.t0_date is not None and r.t0_date <= vu[r.cik]) for r in df.itertuples()]
     df["scope_note"] = [None if s else f"after valid_until {vu[c]} (Altaba, not the operating company)" for s, c in zip(df.in_scope, df.cik)]
 
     cols = ["cik", "accession", "ticker_2015", "form", "source_type", "filing_date", "report_date", "items_raw", "published_at_raw",
-            "t0_date", "t0_rule", "t0_basis", "t0_ne_filing_date", "hdr_acceptance_date", "fiscal_year", "fiscal_quarter", "fy_end",
+            "acceptance_et", "t0_date", "t0_rule", "t0_source_object", "t0_basis", "t0_ne_filing_date", "hdr_acceptance_date", "fiscal_year", "fiscal_quarter", "fy_end",
             "period_end", "period_basis", "in_scope", "scope_note", "raw_object", "raw_size", "raw_generation", "raw_sha256",
             "has_sgml_shell", "script_stripped", "n_cdn_scripts", "n_residual_cdn_scripts", "cleaned_sha256", "text_sha256", "text_path",
             "n_blocks", "n_table_blocks", "n_chars", "mdna_method", "mdna_char_start", "mdna_char_end", "mdna_char_len", "mdna_flag",
@@ -166,25 +205,27 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
 
     # ---- dim_company ------------------------------------------------------------------------------------
     dim = []
-    for cik, u in sorted(uni.items(), key=lambda kv: int(kv[1]["rank"])):
+    for cik, u in sorted(uni.items(), key=lambda kv: kv[1]["order"]):
         sm = sub_main.get(cik) or {}
         g = df[df.cik == cik]
-        sic = (sm.get("sic") or "").strip() or (None if u["sic"] in ("NA", "") else u["sic"])
+        sic = (sm.get("sic") or "").strip() or _na(u["sic"])
         fyem = fye.get(cik)
         dim.append({
-            "cik": cik, "ticker_2015": u["ticker_2015"], "universe_rank": int(u["rank"]),
-            "name_sec_now": sm.get("name"), "name_universe": u["sec_name"], "market_cap_usd_snapshot": float(u["market_cap_usd"]),
-            "state_of_incorporation": u["state_of_incorporation"],
-            "sic": sic, "sic_description": (sm.get("sicDescription") or "").strip() or (None if u["sicDescription"] == "NA" else u["sicDescription"]),
+            "cik": cik, "ticker_2015": u["ticker_2015"], "universe_source": u["universe_source"],
+            "universe_rank": int(u["rank"]) if _na(u["rank"]) else None, "ff12": u["ff12"], "inclusion_prob": u["inclusion_prob"],
+            "name_sec_now": sm.get("name"), "name_universe": u["sec_name"],
+            "market_cap_usd_snapshot": float(u["market_cap_usd"]) if _na(u["market_cap_usd"]) else None,
+            "state_of_incorporation": _na(u["state_of_incorporation"]),
+            "sic": sic, "sic_description": (sm.get("sicDescription") or "").strip() or _na(u["sicDescription"]),
             "sic2": sic[:2] if sic else None,
             "fiscal_year_end": fyem, "fye_month": fye_m.get(cik),
             "former_names": json.dumps(sm.get("formerNames", []), sort_keys=True),
             "exchanges": json.dumps(sm.get("exchanges", [])), "tickers_now": json.dumps(sm.get("tickers", [])),
             "entity_type": sm.get("entityType"), "filer_category": sm.get("category"),
-            "delisted_from_nasdaq": u["delisted_from_nasdaq"] == "true",
-            "delisted_from_nasdaq_date": _date(None if u["delisted_from_nasdaq_date"] == "NA" else u["delisted_from_nasdaq_date"]),
-            "stopped_sec_reporting": u["stopped_sec_reporting"] == "true",
-            "stopped_sec_reporting_date": _date(None if u["stopped_sec_reporting_date"] == "NA" else u["stopped_sec_reporting_date"]),
+            "delisted_from_nasdaq": _bool(u["delisted_from_nasdaq"]),
+            "delisted_from_nasdaq_date": _date(_na(u["delisted_from_nasdaq_date"])),
+            "stopped_sec_reporting": _bool(u["stopped_sec_reporting"]),
+            "stopped_sec_reporting_date": _date(_na(u["stopped_sec_reporting_date"])),
             "valid_until": vu.get(cik),
             "earnings_8k_available": bool(scope["earnings_8k_available"].get(cik, True)),
             "gm_resolvable": None, "gm_unresolvable_overall": None,
@@ -194,9 +235,12 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
         })
     dim = pd.DataFrame(dim)
     evidence = {
+        "universe_companies": {"listed": len(uni_all), "in_this_raw_state": len(uni), "without_raw_objects": len(without_raw),
+                               "by_source_in_raw": dict(Counter(u["universe_source"] for u in uni.values()))},
+        "audit_run": auditrun.current().run_id,
         "t0_rule_counts": dict(Counter(df.t0_rule)),
         "t0_ne_filing_date": int(df.t0_ne_filing_date.sum()),
-        "t0_minus_filing_date_days": dict(sorted(Counter((t - f).days for t, f in zip(df.t0_date, df.filing_date)).items())),
+        "t0_minus_filing_date_days": dict(sorted(Counter((t - f).days for t, f in zip(df.t0_date, df.filing_date) if t is not None).items())),
         "source_used": dict(Counter(df.source_used.dropna())),
         "period_basis": dict(Counter(df.period_basis)),
         "n_out_of_scope": int((~df.in_scope).sum()),

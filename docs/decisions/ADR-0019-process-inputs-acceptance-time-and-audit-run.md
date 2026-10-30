@@ -1,7 +1,8 @@
 # ADR-0019: t0 from SEC's acceptance time per filing, gate D9 after ADR-0018, and `process` reads the audit run of its raw state
 
 - Status: accepted (the owner's choices of 2026-10-27 and 2026-10-28; the `audit/` prefix name is confirmed by merging the PR that adds this
-  file)
+  file); part 1 built and run (PRs #72, #73); part 2 built in `process-0.2.0` (PR #79, 2026-10-29), verified locally on
+  the raw state of `audit_20261029_r1`, no processed run published yet
 - Date: 2026-10-28
 - Raised by: juyuanjuyuan, in `docs/worklog/juyuanjuyuan/1027.md` (the audit stage's first run, PR #68) and STATUS open decision 15
 - Decided by: juyuanjuyuan, owner of `src/ingest`, `src/process` and `src/audit`, in the agent session: (a) and (b) on 2026-10-27, (c) on
