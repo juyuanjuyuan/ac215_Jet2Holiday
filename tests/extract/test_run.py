@@ -252,3 +252,15 @@ def test_start_skips_the_first_filings(setup):
                      verifier=Fake([{"reviews": [], "missed": []}] * 5))
     assert R.cmd_run(cfg, "c" * 64, 1, None, pilot=True, ctx=ctx, start=3) == 0
     assert sorted(p.stem for p in (tmp / "out" / "ext_doc_v1-pilot" / "shard_1").glob("0*.json")) == [accs[2]]
+
+
+def test_filing_meta_leaves_out_filings_without_a_fiscal_year(tmp_path):
+    import pandas as pd
+    pd.DataFrame({"accession": ["a1", "a2", "a3", "a4"], "cik": ["0000000001"] * 4, "form": ["10-Q", "10-K", "10-Q", "8-K"],
+                  "t0_date": pd.to_datetime(["2016-01-11"] * 4).date,
+                  "fiscal_year": pd.array([2016, 2015, None, 2016], dtype="Int64"), "fiscal_quarter": pd.array([1, 4, None, None], dtype="Int64"),
+                  "in_scope": [True, True, True, True]}).to_parquet(tmp_path / "filings.parquet")
+    pd.DataFrame({"cik": ["0000000001"], "ticker_2015": ["TEST"], "fye_month": [12]}).to_parquet(tmp_path / "dim_company.parquet")
+    m = R.filing_meta({"cache_dir": str(tmp_path)})
+    assert sorted(m) == ["a1", "a2", "a4"]                              # a3 has no fiscal year (a transition period): left out
+    assert [m[a]["filing_reports"] for a in ("a1", "a2", "a4")] == ["FY2016Q1", "FY2015", "FY2016"]

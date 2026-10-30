@@ -5,8 +5,8 @@
 
 run_id: ext_doc_v1_d25                 # the upload prefix and the extractor.version of every record
 status: frozen                         # frozen at creation (2026-10-30, juyuanjuyuan): ext_doc_v1's frozen model, prompts and examples, unchanged (ADR-0020 item 5)
-processed_run: proc_20261030_r1
-cache_dir: ingest_outputs/extract_cache/proc_20261030_r1   # sentences.parquet, filings.parquet, dim_company.parquet (read-only copies)
+processed_run: proc_20261030_r2
+cache_dir: ingest_outputs/extract_cache/proc_20261030_r2   # sentences.parquet, filings.parquet, dim_company.parquet (read-only copies)
 out_dir: ingest_outputs/extractions    # per-filing outputs: <out_dir>/<run_id>[-pilot]/shard_<k>/<accession>.json (gitignored)
 
 model:

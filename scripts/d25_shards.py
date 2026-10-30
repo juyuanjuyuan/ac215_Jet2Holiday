@@ -50,6 +50,10 @@ def main() -> int:
 
     cfg, _ = load_config(a.config)
     meta = filing_meta(cfg)
+    import pandas as pd
+    f = pd.read_parquet(ROOT / cfg["cache_dir"] / "filings.parquet", columns=["accession", "cik", "form", "t0_date", "fiscal_year", "in_scope"])
+    no_fy = [{"accession": r.accession, "cik": r.cik, "form": r.form, "t0_date": str(r.t0_date)}
+             for r in f[f.in_scope & f.fiscal_year.isna()].sort_values("accession").itertuples()]   # left out by filing_meta
     claims = {r["cik"]: r["handle"] for r in csv.DictReader(open(ROOT / "data/extraction/claims_d25.csv"))}
     fifty = {r["cik"].zfill(10) for r in csv.DictReader(open(ROOT / "data/universe/universe_ingest.csv"))}
     v1 = json.loads((ROOT / "data/extraction/shards_v1.json").read_text())
@@ -68,6 +72,7 @@ def main() -> int:
            "counts": {str(k): dict(Counter(meta[acc]["form"] for acc in v)) for k, v in shards.items()},
            "companies": {str(k): len({meta[acc]["cik"] for acc in v}) for k, v in shards.items()},
            "claimed_without_filings": [{"cik": cik, "handle": h} for cik, h in absent],
+           "not_extracted_no_fiscal_year": no_fy,
            "shards": {str(k): v for k, v in shards.items()}}
     p = ROOT / cfg["shards"]["file"]
     if p.exists() and not a.force and json.loads(p.read_text())["shards"] != res["shards"]:
@@ -85,6 +90,8 @@ def main() -> int:
                                                       f"{res['companies'][str(k)]} companies" for k, v in shards.items()) + f" -> {p}")
     if absent:
         print(f"claimed companies without in-scope filings in {cfg['processed_run']}: {len(absent)}, e.g. {absent[:10]}")
+    if no_fy:
+        print(f"in-scope filings without a fiscal year, not extracted: {len(no_fy)}, e.g. {[r['accession'] for r in no_fy[:5]]}")
     return 0
 
 

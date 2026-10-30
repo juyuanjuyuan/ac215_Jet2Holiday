@@ -8,37 +8,42 @@ This run extracts:
 - the 300 companies added by ADR-0020;
 - the 50's filings that `ext_doc_v1` did not extract.
 
-It is the `ext_doc_v1` run again, unchanged: the same frozen model, prompts, examples, verifier, schema and runner settings. The general
+It is the `ext_doc_v1` run again: the same frozen model, prompts, examples, verifier, schema and runner settings. One runner change
+(2026-10-30, needs the owner's OK): `filing_meta` leaves out in-scope filings without a fiscal year, which `proc_20261002_r2` did not
+have; on r2's inputs it returns the same 4,040 filings with identical fields. The general
 rules are in `docs/extraction/shard_runbook.md` (rules for the agent, what the verifier does, the usage-limit auto-resume). This page
 lists only what is different.
 
 | | `ext_doc_v1` | `ext_doc_v1_d25` |
 |---|---|---|
 | Config | `src/extract/config/extraction.yaml` | `src/extract/config/extraction_d25.yaml`: pass `--config` to **every** command |
-| Processed run (inputs) | `proc_20261002_r2` | `proc_20261030_r1` |
+| Processed run (inputs) | `proc_20261002_r2` | `proc_20261030_r2` |
 | Shards | random by filing | by company: your companies in `data/extraction/claims_d25.csv` |
 | Shard file | `data/extraction/shards_v1.json` | `data/extraction/shards_d25.json`; your list is `data/extraction/shards_d25/shard_K.csv` |
 | Upload | `extractions/ext_doc_v1/` | `extractions/ext_doc_v1_d25/`, create-only, approved by juyuanjuyuan (bucket owner) |
 
 ## Who runs which shard
-| Shard | Who (`--handle`) | What |
-|---|---|---|
-| 1 | longtimenos | your 75 companies of `claims_d25.csv` |
-| 2 | juyuanjuyuan | your 75 companies of `claims_d25.csv` |
-| 3 | ewu18 | your 75 companies of `claims_d25.csv` |
-| 4 | paranxia919 | your 75 companies of `claims_d25.csv` |
-| 5 | emilyyyliuu | the 50's in-scope filings of `proc_20261030_r1` that are not in `shards_v1.json`: the release-scan 8-Ks of ADR-0018 and the filings accepted after 2026-10-02 |
+| Shard | Who (`--handle`) | What | Filings (10-K / 10-Q / 8-K) | Companies |
+|---|---|---|---|---|
+| 1 | longtimenos | your companies of `claims_d25.csv` | 4,343 (522 / 1,522 / 2,299) | 61 of 75 |
+| 2 | juyuanjuyuan | your companies of `claims_d25.csv` | 4,363 (525 / 1,530 / 2,308) | 62 of 75 |
+| 3 | ewu18 | your companies of `claims_d25.csv` | 4,326 (541 / 1,586 / 2,199) | 65 of 75 |
+| 4 | paranxia919 | your companies of `claims_d25.csv` | 3,936 (489 / 1,432 / 2,015) | 60 of 75 |
+| 5 | emilyyyliuu | the 50's in-scope filings of `proc_20261030_r2` that are not in `shards_v1.json`: the release-scan 8-Ks of ADR-0018 and the filings accepted after 2026-10-02 | 106 (1 / 17 / 88) | 33 of the 50 |
 
-Filing and company counts per shard are in `shards_d25.json` (`counts`, `companies`). A claimed company with no in-scope filing in the
-processed run, for example one held by a gate, is listed under `claimed_without_filings`.
+The counts are in `shards_d25.json` (`counts`, `companies`). Two kinds of filings are not in any shard:
+- **52 claimed companies held by `proc_20261030_r2`'s gates** (ADR-0017 D2), listed under `claimed_without_filings`. The reasons per company
+  are in `docs/evidence/d25_run/proc_20261030_r1_held.csv` (branch of PR #87). They are extracted after a later processed run brings them back.
+- **17 in-scope filings without a fiscal year** (fiscal-year transition periods: GPN 10, TISI 2, HCHC, NGS, RYAM, GWB, TPHS 1 each), listed
+  under `not_extracted_no_fiscal_year`. The runner leaves them out (`filing_meta`), because the prompt's "the filing reports FY..." line needs one.
 
 ## 0. Setup
 ```bash
 git pull                                   # main, with this runbook, the config and data/extraction/shards_d25.json
 export DISABLE_AUTOUPDATER=1               # ADR-0020 item 5: a Claude Code auto-update restarts a running shard
-mkdir -p ingest_outputs/extract_cache/proc_20261030_r1
+mkdir -p ingest_outputs/extract_cache/proc_20261030_r2
 for f in sentences.parquet filings.parquet dim_company.parquet manifest.json; do
-  gcloud storage cp gs://claimledger/processed/proc_20261030_r1/$f ingest_outputs/extract_cache/proc_20261030_r1/
+  gcloud storage cp gs://claimledger/processed/proc_20261030_r2/$f ingest_outputs/extract_cache/proc_20261030_r2/
 done
 ```
 - Set `DISABLE_AUTOUPDATER=1` in the shell that runs the shard (or in `~/.zshrc`).
