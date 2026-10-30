@@ -81,13 +81,16 @@ def load_config(path: Path = CONFIG) -> tuple[dict, str]:
 # ---------------------------------------------------------------- inputs
 
 def filing_meta(cfg: dict) -> dict[str, dict]:
+    import pandas as pd
     import pyarrow.parquet as pq
     cache = ROOT / cfg["cache_dir"]
     f = pq.read_table(cache / "filings.parquet", columns=["accession", "cik", "form", "t0_date", "fiscal_year", "fiscal_quarter", "in_scope"]).to_pandas()
     d = pq.read_table(cache / "dim_company.parquet", columns=["cik", "ticker_2015", "fye_month"]).to_pandas().set_index("cik")
     out = {}
-    for r in f[f.in_scope].itertuples():
-        q = f"Q{int(r.fiscal_quarter)}" if r.form != "10-K" and r.fiscal_quarter == r.fiscal_quarter else ""
+    # A filing without a fiscal year (e.g. a fiscal-year transition period; none in proc_20261002_r2) cannot get the prompt's
+    # "the filing reports FY..." line, so it is left out (D25, 2026-10-30; scripts/d25_shards.py lists them). Same output otherwise.
+    for r in f[f.in_scope & f.fiscal_year.notna()].itertuples():
+        q = f"Q{int(r.fiscal_quarter)}" if r.form != "10-K" and not pd.isna(r.fiscal_quarter) else ""
         out[r.accession] = {"accession": r.accession, "cik": r.cik, "ticker": d.loc[r.cik, "ticker_2015"], "fye_month": int(d.loc[r.cik, "fye_month"]),
                             "form": r.form, "t0_date": str(r.t0_date), "filing_reports": f"FY{int(r.fiscal_year)}{q}"}
     return out
