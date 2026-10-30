@@ -131,6 +131,7 @@ until SEC corrected the field (STATUS caveat 1), so it is no longer the t0 sourc
   (`tests/ingest/`, fake WRDS and GCS). 2026-10-14: first WRDS run (probe, link, fetch) by longtimenos; see `docs/worklog/longtimenos/1014.md`.
 - 2026-10-29 UTC: `edgar-v0.5 --filing-index-only` backfill (ADR-0019): 1,980 filing-index pages stored, 0 failures, 2,063 SEC
   requests; a rerun skips all of them. `raw/edgar*` is 6,236 objects (`data_versions.yaml`); see `docs/worklog/juyuanjuyuan/1029.md`.
+- 2026-10-30: CRSP for the 300 companies of ADR-0020 in `raw/crsp/` (901 objects, 0 failures); `raw/crsp/` is 1,052 objects. See `docs/worklog/longtimenos/1030.md`.
 
 ## Market and industry data (ADR-0003)
 
@@ -185,6 +186,17 @@ Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ..
    Record the per-company row counts, date ranges and `crsp_daily_max_date` from the report.
    Repeated PERMNOs are fetched only once per company, while the reviewed intervals remain separate in `crsp_links.csv`.
    The raw stock files contain the full downloaded history; downstream joins must use the accepted link intervals to filter by date.
+
+**D25 companies (ADR-0020, uploaded 2026-10-30).**
+- **Input:** `--universe data/universe/d25/added.csv --links src/ingest/config/crsp_links_d25.csv`. `load_universe` reads the D25 list, where every row is included.
+- **Links snapshot:** stored under the links file's name (`raw/crsp/_links/2026-10-30/crsp_links_d25.csv`), so it never shadows the 50's `crsp_links.csv`.
+- **Review rules** (`docs/worklog/longtimenos/1029.md`): the drawn PERMNO of `added.csv` is always `yes`. If the CIK -> gvkey route misses it
+  (DCOM) or reaches another company (TCB -> Chemical Financial after the CIK correction of the ADR-0020 amendment), that row is `no` and the drawn
+  PERMNO is added by hand. Other share classes of the same permco are `yes` (MKC).
+- **HTZ** (CIK 0001657853, the new Hertz Global of the 2016-07-01 spin-off): PERMNO 91575 to 2016-06-30 (it then became Herc Holdings) and
+  16086 from 2016-07-01. Both files hold full histories, so join by the link dates.
+- **Result:** 300 companies, 901 objects created (300 x daily/secinfo/delist + the links file), 0 failures, 689,776 daily rows to 2026-06-30;
+  123 of the 300 have a delisting record (kept).
 
 **Industry.** The SEC SIC code is in `raw/edgar-index/submissions/` and in `data/universe/universe.csv` (current SIC; YHOO's CIK, now Altaba, has none).
 Mapped with `Siccodes12`/`Siccodes49` on 2026-10-09, it gives 49 of 50 companies an FF industry: FF12 BusEq 17, Shops 7, Hlth 7, Other 7, Telcm 6, NoDur 3, Durbl 1, Money 1.
