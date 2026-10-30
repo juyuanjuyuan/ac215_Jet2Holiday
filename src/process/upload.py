@@ -1,20 +1,35 @@
-"""Publish a finished, fully green run: create-only uploads to gs://claimledger/processed/<run_id>/ and
+"""Publish a finished, fully green run: create-only uploads to gs://claimledger/processed/<run_id>/ and, for a run over the 50,
 gs://claimledger/annotations/seed_v0/seed_candidates.jsonl. Existing objects are never overwritten or deleted
 (`if_generation_match=0`). Refuses to run when any gate failed or a manifest is missing."""
 from __future__ import annotations
 
+import csv
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import pandas as pd
 from google.api_core.exceptions import PreconditionFailed
 
 from . import gcs
-from .common import CODE_VERSION, RunDir, jdump, sha256_file
+from .common import CODE_VERSION, UNIVERSE_INGEST_CSV, RunDir, jdump, sha256_file
 from .gates import Gates
 
+SEED_OBJECT = "annotations/seed_v0/seed_candidates.jsonl"
 CT = {".parquet": "application/octet-stream", ".csv": "text/csv", ".json": "application/json", ".jsonl": "application/x-ndjson",
       ".md": "text/markdown; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
+
+
+def seed_applies(run_ciks: set[str], fifty: set[str]) -> bool:
+    """seed_v0 is the seed of the 50 (universe_ingest.csv). A run over another set of companies (the 350 of ADR-0020, or the 50 with
+    one held) draws another seed, which is not seed_v0, so it is not written: `not_written_other_companies` (owner's decision
+    2026-10-30, docs/worklog/juyuanjuyuan/1030.md). A seed over other companies needs its own annotation id."""
+    return run_ciks == fifty
+
+
+def _fifty() -> set[str]:
+    with open(UNIVERSE_INGEST_CSV, newline="") as f:
+        return {r["cik"].zfill(10) for r in csv.DictReader(f)}
 
 
 def _targets(run: RunDir) -> list[tuple[Path, str]]:
@@ -64,7 +79,12 @@ def stage_upload(run: RunDir, gates: Gates, workers: int = 16) -> None:
             results.append(f.result())
             if i % 500 == 0:
                 print(f"  {i}/{len(futs)}", flush=True)
-    seed_res = _put(bucket, seed_local, "annotations/seed_v0/seed_candidates.jsonl", run.run_id) if seed_local.exists() else ("", "missing")
+    if not seed_local.exists():
+        seed_res = ("", "missing")
+    elif seed_applies(set(pd.read_parquet(run.table("dim_company"), columns=["cik"]).cik), _fifty()):
+        seed_res = _put(bucket, seed_local, SEED_OBJECT, run.run_id)
+    else:
+        seed_res = (SEED_OBJECT, "not_written_other_companies")
     status = {}
     for _, s in results + [seed_res]:
         status[s] = status.get(s, 0) + 1
@@ -78,5 +98,6 @@ def stage_upload(run: RunDir, gates: Gates, workers: int = 16) -> None:
     jdump(report, run.qc / "upload_report.json")
     _put(bucket, run.qc / "upload_report.json", f"processed/{run.run_id}/qc/upload_report.json", run.run_id)
     print(json.dumps(report, indent=1))
-    gates.record("U.upload_complete_and_consistent", not missing and not wrong and "exists_DIFFERENT" not in status and seed_res[1] in ("created", "exists_same"),
+    seed_ok = seed_res[1] in ("created", "exists_same", "not_written_other_companies")
+    gates.record("U.upload_complete_and_consistent", not missing and not wrong and "exists_DIFFERENT" not in status and seed_ok,
                  "all objects present with equal size, none overwritten", report, kind="gate")

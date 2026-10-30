@@ -94,12 +94,14 @@ and so do holds of more than `max_held_share` (`config/holds.yaml`: 10% when D2 
   D4 MD&A not found, 18 (most file the MD&A as an Exhibit 13 annual report, which stage A does not read); D7 XBRL range checks, 28;
   C1 `KeyError: 'start'`, 3; D3, 3; A3/D1/D5 empty 8-Ks, 2; D2 F7, 1 (STATUS data caveat 13). Two of these are code bugs that holds
   hide: C1's `KeyError`, and B1's `TypeError` in `stage_text._rows_for_filing` when a 10-K has no MD&A span.
-- `upload` writes `annotations/seed_v0/seed_candidates.jsonl` create-only. A run over other companies than the 50 draws a different
-  seed, so its upload finds `exists_DIFFERENT` and gate `U` fails on that item alone (as in `proc_20261030_r2`); the object is never
-  overwritten. A seed for the 350 needs a new annotation id.
-- `tests/process/test_run_outputs.py::test_reconciliation` fails on `proc_20261030_r2`: it expects every row of `rejects.csv` to be
-  `held_by_*`, but the 4 empty 8-Ks of FMBI and FWRD keep their stage-A reason (`empty_text`) while those companies are held. The run's
-  own gate `D1.rejects_have_reason` passes; the test is unchanged (an open item for the owner).
+- **The seed (owner's decision 2026-10-30).** `annotations/seed_v0/seed_candidates.jsonl` is the seed of the 50. `upload` writes it
+  (create-only) only for a run whose companies are exactly the 50 of `universe_ingest.csv` (`upload.seed_applies`). A run over other
+  companies (the 350, or the 50 with one held) draws another seed: the upload records `not_written_other_companies` and gate `U`
+  passes on that item. Its local copy and `qc/seed_strata.json` stay with the run. A seed over other companies needs its own
+  annotation id. `proc_20261030_r2` was uploaded before this rule: its gate `U` failed on the seed alone (`exists_DIFFERENT`, the
+  object not overwritten), and `test_all_recorded_gates_passed` accepts exactly that failure.
+- A held company's filing that stage A rejected keeps its own reason in `rejects.csv` (`proc_20261030_r2`: the 4 `empty_text` 8-Ks of
+  FMBI and FWRD, the filings their holds are about). `test_reconciliation` counts every reject of a company held by `process` as held.
 
 ## Companies (A4) — `dim_company`, and the contract change of `process-0.2.0`
 One row per company of the universe that the raw state holds: the 50 of `data/universe/universe.csv` (`universe_source = top50_2015`,
