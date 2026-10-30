@@ -82,3 +82,17 @@ added by prefix: {'raw/edgar-index/filing-index': 9999, 'raw/edgar-index/submiss
 metadata keys: (omitted)
 all: {'10-K': 3047, '10-Q': 8932, '8-K-2.02': 12433, '8-K-earnings': 224, '8-K-guidance': 328, 'companyfacts': 400, 'filing-index': 11979, 'submissions': 540}
 added: {'10-K': 2548, '10-Q': 7462, '8-K-2.02': 10340, '8-K-earnings': 214, '8-K-guidance': 277, 'companyfacts': 350, 'filing-index': 9999, 'submissions': 457}
+# Filing-index pages matched to stored 10-K/10-Q by (cik, accession) metadata, ~09:55 UTC, `uv run --project src/ingest python pages.py`, where pages.py is:
+#   """Read-only: match filing-index pages to stored 10-K/10-Q by (cik, accession)."""
+#   from google.cloud import storage
+#   c = storage.Client()
+#   per, pages = set(), set()
+#   for b in c.list_blobs("claimledger", prefix="raw/edgar/"):
+#       md = b.metadata or {}
+#       if md.get("source_type") in ("10-K", "10-Q"):
+#           per.add((md["cik"], md["accession"]))
+#   for b in c.list_blobs("claimledger", prefix="raw/edgar-index/filing-index/"):
+#       md = b.metadata or {}
+#       pages.add((md.get("cik"), md.get("accession")))
+#   print("periodic filings:", len(per), "| pages:", len(pages), "| filings without page:", len(per - pages), "| pages without filing:", len(pages - per))
+periodic filings: 11979 | pages: 11979 | filings without page: 0 | pages without filing: 0
