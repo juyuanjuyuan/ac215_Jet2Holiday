@@ -11,7 +11,7 @@ depends_on: [M4-01, M3-04, M3-01]
 course_reqs: []
 proposal_refs: ["team proposal MS4: test on claims issued since 2025; compare with existing models", "detailed proposal: Evaluation table, leakage-safe splits, baselines"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-10-29
 ---
 
 # M4-02 Held-out outcome evaluation with frozen pipeline versions
@@ -31,6 +31,7 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 
 - No final evaluation run. M4-01 will freeze predictor artifacts and extraction/LLM baseline configurations; M3-01 provides labels and split.
 - Sample size is expected to be small; eligibility and support must be counted, not assumed.
+- D25 decided (ADR-0020, 2026-10-29): the held-out test also holds the claims of the 300 added companies (same split and purge). Results are reported in three columns: the 50; the 300 weighted by `inclusion_prob`; the 350 unweighted for reference. The ADR-0015 numbers stay labelled as the 50-company run.
 
 ## Tasks
 
@@ -43,7 +44,7 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | M4-02.5 | Resolver audit against independent human checks, by tier: target/comparison/basis, realized value and verdict | resolution audit | people-hours | todo |
 | M4-02.6 | Predict realized outcomes: point MAE/RMSE, quantile pinball loss; compare trained predictors and eligible ordinary LLM/numeric baselines on the same set. Probability Brier/Murphy, reliability and ECE where emitted; sample sizes/intervals by family/year | outcome tables + figures | none | todo |
 | M4-02.7 | Empirical interval coverage/width and insufficient-support share; report temporal shift and small-n limits | uncertainty table | none | todo |
-| M4-02.8 | Outcome LLM baseline uses structured claims and t0 history only, a frozen prompt/model and optionally earlier development few-shot pairs whose outcomes were known before each evaluated t0. The LLM baseline is gpt-oss-120b (ADR-0013; gpt-oss-20b withdrawn, ADR-0015); it was scored on the held-out test early (M2-09.8, ADR-0015), so this task reuses that result, compares on the common claim set and reruns the frozen setup only if the held-out set changed; score only claims whose outcome became public after the model's documented pretraining cutoff (release date when none is published), with the ADR-0013 disclosure (no knowledge probe); show full-set numeric results and separate common eligible-set comparisons. No outcome labels in provider requests | release dates, eligible-set manifest, predictions | **[SIDE EFFECT]** uncached API calls require D5 | todo |
+| M4-02.8 | Outcome LLM baseline uses structured claims and t0 history only, a frozen prompt/model and optionally earlier development few-shot pairs whose outcomes were known before each evaluated t0. The LLM baseline is gpt-oss-120b (ADR-0013; gpt-oss-20b withdrawn, ADR-0015); it was scored on the held-out test early (M2-09.8, ADR-0015), so this task reuses that result, compares on the common claim set and reruns the frozen setup on the claims the early run did not score, which includes the held-out claims of the 300 added companies (ADR-0020; a held-out use with Vertex spend, cap set in this task); score only claims whose outcome became public after the model's documented pretraining cutoff (release date when none is published), with the ADR-0013 disclosure (no knowledge probe); show full-set numeric results and separate common eligible-set comparisons. No outcome labels in provider requests | release dates, eligible-set manifest, predictions | **[SIDE EFFECT]** uncached API calls require D5 | todo |
 | M4-02.9 | Report all candidates tried, unsupported metrics/cells, exact commands and provenance. Report extraction quality as separate preprocessing evidence | `docs/experiments/ms4-heldout.md` | none | todo |
 
 ## Acceptance
@@ -82,3 +83,4 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | 2026-10-18 | ewu18 (M2-09 owner; team decision) | modify | Knowledge probe cancelled (ADR-0013 option 4 rejected): M4-02.8 and assumption 3 no longer wait for M2-09.7; the disclosure says no probe was run. |
 | 2026-10-19 | ewu18 (M2-09 owner; team decision) | modify | M4-02.8 reuses the early held-out score of gpt-oss-120b (ADR-0015, M2-09.8). |
 | 2026-10-19 | ewu18 (M2-09 owner) | modify | M4-02.8: gpt-oss-120b is the only LLM baseline (gpt-oss-20b withdrawn, ADR-0015). |
+| 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state adds the held-out claims of the 300 and the three reporting columns; M4-02.8 scores the frozen gpt-oss-120b setup on the added companies' held-out claims, with a cap set here. |

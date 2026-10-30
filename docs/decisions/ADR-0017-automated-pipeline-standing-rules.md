@@ -1,7 +1,8 @@
 # ADR-0017: An automated pipeline from the company list to verdicts, under standing rules
 
 - Status: accepted 2026-10-27 (A1 revised 2026-10-28: company claims instead of one runner; it changes AGENTS.md sections 2, 5 and 6,
-  those edits merged with this file in PR #66)
+  those edits merged with this file in PR #66). 2026-10-29: A3's amount is USD 40 per added company (ADR-0020, the owner's decision);
+  the D25 rule and list are adopted by ADR-0020
 - Date: 2026-10-24
 - Raised by: juyuanjuyuan, in `docs/worklog/juyuanjuyuan/1024.md`
 - Decided by: the team, 2026-10-27, on the owner's answers of 2026-10-24 (below), relayed by juyuanjuyuan in the agent session; the
