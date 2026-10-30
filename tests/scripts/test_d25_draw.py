@@ -42,3 +42,19 @@ def test_draw_is_seeded_equal_probability_and_order_free():
     assert prob["0000000000"] == prob["0000000007"] == 3 / 8 and prob["0000000099"] == 0
     shuffled = {"Money": list(reversed(ind["Money"])), "Telcm": ind["Telcm"]}
     assert d25.draw(shuffled, alloc)[0] == picked      # input order does not matter
+
+
+def test_correct_ciks_by_permno_after_the_draw():
+    rows = [{"cik": "0000019612", "permno": 10375, "prob": 0.105}, {"cik": "0000000001", "permno": 1, "prob": 0.2}]
+    fix = [{"permno": "10375", "cik_drawn": "0000019612", "cik": "0000814184"}]
+    out = d25.correct_ciks(rows, fix)
+    assert out == [{"cik": "0000814184", "permno": 10375, "prob": 0.105}, rows[1]]   # probability and order unchanged
+    assert d25.correct_ciks(rows, []) == rows
+    for bad in ([{"permno": "10375", "cik_drawn": "0000000009", "cik": "0000814184"}],   # drawn with another CIK
+                [{"permno": "77", "cik_drawn": "0000000077", "cik": "0000000078"}],     # not drawn
+                [{"permno": "10375", "cik_drawn": "0000019612", "cik": "0000000001"}]): # CIK already in the list
+        try:
+            d25.correct_ciks(rows, bad)
+        except SystemExit:
+            continue
+        raise AssertionError(bad)

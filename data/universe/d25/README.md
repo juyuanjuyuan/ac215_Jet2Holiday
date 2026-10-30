@@ -28,6 +28,8 @@ to make it (`docs/worklog/longtimenos/1028.md`, `1029.md`).
    likely: `random.Random("20261028:<industry>").sample(...)` over the industry's companies sorted by CIK.
 6. **Inclusion probability** of a company = its industry's places / its industry's eligible companies (exact). Use it for
    inverse-probability weighting.
+7. **CIK corrections** (ADR-0020 amendment, 2026-10-29): after the draw, a drawn company listed by PERMNO in `cik_corrections.csv` gets the
+   corrected CIK. Applied after the draw, so the drawn companies and their inclusion probabilities do not change.
 
 ### How the rule got here
 1. **First version (2026-10-28):** threshold USD 500M, and a draw weighted by market cap within each industry. Its list
@@ -38,11 +40,26 @@ to make it (`docs/worklog/longtimenos/1028.md`, `1029.md`).
    - the draw within each industry became uniform;
    - the threshold was lowered to USD 100M, against no threshold. Below about USD 100M many companies give no quantitative guidance, and extraction costs the same per company.
 4. **What the decision used:** only the composition of the lists and the frame's size bands. No outcome data was used.
+5. **Two CIKs corrected (2026-10-29, after adoption; ADR-0020 amendment).**
+   - **What was wrong:** `comp.company.cik` is today's CIK. For 2 of the 300 it belongs to the filer that later took the company's name:
+     TCB (TCF Financial, PERMNO 10375) had 0000019612 = Chemical Financial, and DCOM (Dime Community, PERMNO 83815) had 0000846617 = Bridge
+     Bancorp. Ingesting those CIKs would have fetched another company's 2016-2019 filings.
+   - **How it was found:** longtimenos' review of the CRSP link table; then all 300 CIKs were checked against their SEC names in 2015-2016
+     (`same_company` of the CIK-fix branch, SEC submissions). 32 names did not match: these 2, and 30 renames (the `name` column is today's
+     Compustat name, e.g. CREE -> WOLFSPEED).
+   - **Not adopted:** a CIK source fix for the whole frame (CUSIP links valid on 2015-12-31 + name check) and a redraw, list `7b7f73cd...7f52`
+     on the PR #77 branch, pushed after #77 merged. The draw sorts by CIK, so it would have replaced 256 of the 300, while the ingest of
+     the adopted list had started. longtimenos kept the adopted list (option A): it is a valid random sample under the rule as run, and its
+     inclusion probabilities are exact for that draw.
+   - **Known limit of the rule as run:** eligibility used today's Compustat CIK, so a few frame companies may have been judged eligible or
+     not through another filer's CIK (the redraw found about 17 wrong CIKs among about 2,900). This changes the frame at its edge, not the
+     randomness of the draw.
 
 ## Files
 | File | Content |
 |---|---|
 | `added.csv` | 300 rows: `cik` (10 digits), `ticker_2015` (the CRSP ticker on 2015-12-31, a label only), `name` (the Compustat name, which is the **current** name), `ff12`, `primary_exchange`, `permno` (largest share class), `inclusion_prob`. Sorted by industry, then by size |
+| `cik_corrections.csv` | the 2 CIK corrections applied after the draw: PERMNO, drawn CIK, corrected CIK, both SEC names, who checked |
 | `frame_summary.json` | frame and exclusion counts, eligible companies and places per industry, draws per exchange |
 
 No CRSP values (prices, market caps) are in either file (ADR-0003). Both hold only identifiers and derived numbers. The market-cap
@@ -83,7 +100,7 @@ figures below are summary statistics printed to the terminal by the script.
 - **Market-cap quartiles of the drawn 300 (USD bn):** 0.4 / 1.0 / 4.7. All eligible companies: 0.4 / 1.1 / 3.5. The first version's list: 5.2 / 13.8 / 34.9.
 - **Overlap with the first version's list:** 41 companies. This is chance overlap; nothing was carried over.
 - **sha256:**
-  - `added.csv`: `4fc3d93bd0ce744e6dbf0e63ad9dc44e31c2eaed46b1aa7a6b1f9c4d94fbbaf6`
+  - `added.csv`: `2c1071a6eb9cf5c5fbbbf3bca81ef2489c5b9a5f6680f59556d215c4d0000021` (after the 2 CIK corrections; before: `4fc3d93b...baf6`)
   - `frame_summary.json`: `1cb9389051214650eb3d78fbd5ac5109eb98797e7e30670606238e282d4177c9`
 
 ## Reproduce
