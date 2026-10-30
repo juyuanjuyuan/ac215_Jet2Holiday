@@ -17,7 +17,7 @@ import yaml
 
 from . import auditrun, fiscal, t0
 from .common import CACHE, D25_CSV, EIGHT_K_TYPES, UNIVERSE_CSV, form_of, sha256_bytes, sha256_file
-from .gates import Gates
+from .gates import Gates, by_cik
 
 CONFIG = Path(__file__).parent / "config"
 
@@ -94,14 +94,16 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
     raw_ciks = {r["name"].split("/")[2] for r in inventory if r["name"].startswith("raw/edgar/")}
     not_in_universe = sorted(raw_ciks - set(uni_all))
     gates.record("A4.every_raw_cik_in_universe", not not_in_universe, "every CIK under raw/edgar/ is in universe.csv or d25/added.csv",
-                 f"{len(not_in_universe)} not listed", detail="; ".join(not_in_universe[:10]))
+                 f"{len(not_in_universe)} not listed", detail="; ".join(not_in_universe[:10]),
+                 held={c: "not in universe.csv or d25/added.csv" for c in not_in_universe})
     uni = {cik: u for cik, u in uni_all.items() if cik in raw_ciks}  # companies of the universe that this raw state holds
     without_raw = sorted(set(uni_all) - raw_ciks)
 
-    audit_t0 = {}
+    audit_t0, audit_cik = {}, {}
     with open(auditrun.current().files["t0_acceptance"], newline="") as f:
         for r in csv.DictReader(f):
             audit_t0[r["accession"]] = (r["acceptance_et"], r["t0_date"])
+            audit_cik[r["accession"]] = r["cik"]
 
     fye = {}
     sub_main = {}
@@ -147,17 +149,21 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
     df = pd.DataFrame(rows).sort_values(["cik", "filing_date", "accession"]).reset_index(drop=True)
 
     # ---- A3 assertions (ADR-0019): every filing has an acceptance time, and it equals the audit run's ------------------------------
+    # A failure holds the company of the filing (ADR-0017 D2).
     no_t0 = df[df.t0_date.isna()]
     gates.record("A3.every_filing_has_acceptance_time", len(no_t0) == 0, f"{len(df)} of {len(df)}", f"{len(df) - len(no_t0)} of {len(df)}",
-                 detail="; ".join(no_t0.accession.head(10)))
+                 detail="; ".join(no_t0.accession.head(10)), held=by_cik(zip(no_t0.cik, "no acceptance time " + no_t0.accession)))
     ours = {a: (str(e) if e is not None and not pd.isna(e) else None, str(t) if t is not None else None)
             for a, e, t in zip(df.accession, df.acceptance_et, df.t0_date)}
     not_in_audit = sorted(set(ours) - set(audit_t0))
     audit_only = sorted(set(audit_t0) - set(ours))
     differ = sorted(a for a in ours if a in audit_t0 and ours[a] != audit_t0[a])
+    our_cik = dict(zip(df.accession, df.cik))
     gates.record("A3.acceptance_time_equals_audit", not (not_in_audit or audit_only or differ), f"{len(audit_t0)} of {len(audit_t0)}",
                  f"{len(ours) - len(not_in_audit) - len(differ)} of {len(ours)}; {len(not_in_audit)} not in the audit table, "
-                 f"{len(audit_only)} audit rows without a filing", detail="; ".join((differ + not_in_audit + audit_only)[:10]))
+                 f"{len(audit_only)} audit rows without a filing", detail="; ".join((differ + not_in_audit + audit_only)[:10]),
+                 held=by_cik([(our_cik[a], f"differs {a}") for a in differ] + [(our_cik[a], f"not in the audit table {a}") for a in not_in_audit]
+                             + [(audit_cik[a], f"audit row without a filing {a}") for a in audit_only]))
 
     # ---- fiscal year / quarter --------------------------------------------------------------------------
     fye_m = {cik: (fiscal.fye_month(m) if m else None) for cik, m in fye.items()}

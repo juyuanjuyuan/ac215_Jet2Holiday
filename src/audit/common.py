@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-CODE_VERSION = "audit-0.2.0"
+CODE_VERSION = "audit-0.3.0"
 
 REPO = Path(__file__).resolve().parents[2]
 CONFIG = Path(__file__).parent / "config"

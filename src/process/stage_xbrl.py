@@ -9,7 +9,7 @@ import pandas as pd
 
 from . import xbrl
 from .common import RunDir, jdump, write_parquet
-from .gates import Gates
+from .gates import Gates, by_cik
 
 GM_OVERALL_THRESHOLD = 0.5
 
@@ -24,11 +24,19 @@ FIN_COLS = [
 ]
 
 
-def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None) -> tuple[pd.DataFrame, dict]:
+def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None, errors: dict | None = None) -> tuple[pd.DataFrame, dict]:
+    """errors: when given, a company whose facts make the build raise is recorded there ({cik: error}) and left out (ADR-0017 D2);
+    otherwise the error propagates."""
     frames, diags = [], {}
     for r in dim.itertuples():
         fye_m = None if pd.isna(r.fye_month) else int(r.fye_month)
-        fp, diag = xbrl.build_company(r.cik, fye_m, r.ticker_2015, revenue_rule)
+        try:
+            fp, diag = xbrl.build_company(r.cik, fye_m, r.ticker_2015, revenue_rule)
+        except Exception as e:  # noqa: BLE001 - recorded as a gate failure that holds the company
+            if errors is None:
+                raise
+            errors[r.cik] = f"{type(e).__name__}: {e}"
+            continue
         if fp.empty:
             diags[r.cik] = diag
             continue
@@ -101,7 +109,10 @@ def build_context(fin: pd.DataFrame, filings: pd.DataFrame, dim: pd.DataFrame) -
 def stage_xbrl(run: RunDir, gates: Gates) -> None:
     filings = pd.read_parquet(run.table("filings"))
     dim = pd.read_parquet(run.table("dim_company"))
-    fin, diags = build_fin_periods(dim)
+    errors: dict[str, str] = {}
+    fin, diags = build_fin_periods(dim, errors=errors)
+    gates.record("C1.xbrl_company_built", not errors, f"{len(dim)} of {len(dim)}", f"{len(dim) - len(errors)} of {len(dim)}",
+                 detail="; ".join(f"{c}: {e}" for c, e in list(errors.items())[:5]), held=by_cik(errors.items()))
     write_parquet(fin, run.table("fin_periods"))
     ctx = build_context(fin, filings, dim)
     write_parquet(ctx, run.table("filing_context"))

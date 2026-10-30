@@ -68,13 +68,17 @@ def load_config(path: Path = DEFAULT_CONFIG) -> dict:
 
 
 def load_universe(path: Path = DEFAULT_UNIVERSE) -> list[dict]:
-    """Included companies only: cik10, ticker_2015 and the set of 2015 tickers of all its share classes."""
+    """Included companies only: cik10, ticker_2015 and the set of 2015 tickers of all its share classes.
+
+    Reads data/universe/universe.csv, or a list without `included` / `other_classes` (data/universe/d25/added.csv), where every row is included.
+    """
     out = []
     with open(path, newline="") as f:
         for r in csv.DictReader(f):
-            if r["included"] != "true":
+            if r.get("included", "true") != "true":
                 continue
-            others = [] if r["other_classes"] in ("", "NA") else re.split(r"[;,]\s*", r["other_classes"])
+            other = r.get("other_classes", "")
+            others = [] if other in ("", "NA") else re.split(r"[;,]\s*", other)
             out.append({"cik10": r["cik"].zfill(10), "ticker_2015": r["ticker_2015"],
                         "tickers_2015": {r["ticker_2015"], *others}})
     return out
@@ -494,7 +498,8 @@ def cmd_crsp_fetch(args, cfg: dict) -> int:
     conn.close()
     link_meta = {"source_type": "crsp-links", "source_url": f"{src}/{c['link']['schema']}.{c['link']['table']}",
                  "license": c["license"], "rows": len(links), "reviewed_file": repo_relative(Path(args.links))}
-    link_outcome = put_snapshot(store, "crsp/_links", "crsp_links.csv", day, links_csv(links), "text/csv", link_meta)
+    # Named after the links file, so the D25 table (crsp_links_d25.csv) never becomes the latest crsp_links.csv of the 50.
+    link_outcome = put_snapshot(store, "crsp/_links", Path(args.links).name, day, links_csv(links), "text/csv", link_meta)
     report = {"run_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "fetcher": FETCHER_VERSION,
               "command": "crsp-fetch", "args": {k: v for k, v in vars(args).items() if k != "func"}, "crsp_daily_max_date": crsp_max,
               "stats": dict(store.stats), "links_outcome": link_outcome, "companies": per_company, "failures": failures}
