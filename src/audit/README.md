@@ -65,7 +65,16 @@ time is the 8-K's SGML header (`basis` = `header(ET) vs published_at, all 8-Ks`;
 Determinism: rerunning a state gives byte-identical tables and `expectations.yaml` (tested); `manifest.json` also records what the run
 had to fetch, which differs between a first run and a rerun.
 
-## Gates (`gates.json`; any failure makes the run exit 1)
+## Gates (`gates.json`; a failure that is not contained makes the run exit 1)
+
+Held companies (ADR-0017 D2, `audit-0.3.0`): every gate below except the evidence rows names the companies its failures belong to
+(`held` in `gates.json`: CIK -> accessions or objects). When every failure of a gate belongs to a company, the failure is *contained*:
+those companies are held, left out of all six tables and of the measured counts, and listed in the manifest as `held_ciks`
+(`{cik: {ticker, gates}}`) and in the report; the run passes for the other companies, and `upload` and `process` accept it
+(`gates_failed` lists only failures that are not contained). Gate `held_companies_within_limit` (written only when a company is held)
+fails when more than `max_held_share` (10%, `config/audit.yaml`) of the companies with filings are held. `process` leaves the raw objects
+of a held company out (rejects.csv, reason `held_by_audit`). Tested in `tests/audit/test_run.py`; on real data, a scratch run with one
+AAPL referee date changed held AAPL alone (`docs/worklog/juyuanjuyuan/1029.md`, D2 entry).
 
 | Gate | Fails when |
 |---|---|

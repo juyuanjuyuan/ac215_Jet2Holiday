@@ -154,7 +154,13 @@ def report_md(run_id: str, m: dict, c2: list[dict], gates: list[dict], changed: 
           ("Changed against the template: " + "; ".join(f"`{k}` {json.dumps(a)} -> {json.dumps(b)}" for k, (a, b) in changed.items()) + "."
            if changed else "Equal to the template (`src/process/config/expectations.yaml`)."), "",
           "## Gates", "", "| gate | passed | expected | actual | detail |", "|---|---|---|---|---|"]
-    w += [f"| {g['gate']} | {'yes' if g['passed'] else '**NO**'} | {g['expected']} | {g['actual']} | {str(g['detail'])[:200]} |" for g in gates]
+    w += [f"| {g['gate']} | {'yes' if g['passed'] else ('held: ' + ', '.join(g['held']) if g.get('held') else '**NO**')} | {g['expected']} "
+          f"| {g['actual']} | {str(g['detail'])[:200]} |" for g in gates]
+    if m.get("held_ciks"):
+        w += ["", "## Held companies (ADR-0017 D2)", "",
+              "Their own filings failed the gates named here. They are left out of every table and count above; `src/process` leaves "
+              "their raw objects out too (rejects.csv, reason `held_by_audit`).", "", "| CIK | ticker | gates |", "|---|---|---|"]
+        w += [f"| {c} | {h['ticker']} | {', '.join(h['gates'])} |" for c, h in m["held_ciks"].items()]
     if comparison is not None:
         w += ["", f"## Compared with `{m['compared_with']}`", ""]
         for name, c in comparison.items():
@@ -233,8 +239,28 @@ def cmd_run(args) -> int:
         cache.save()
     referee = {f["accession"]: cache.get(f["accession"]) for f in filings}
 
-    # 5. tables
-    c2 = tables.classification_rows(filings, results, referee)
+    # 5. gates on every filing; a company whose own filings fail a gate is held: left out of the tables and counts (ADR-0017 D2)
+    c2_all = tables.classification_rows(filings, results, referee)
+    gates = tables.gates(filings, results, referee, c2_all, problems, ciks, facts, pages)
+    failed = [g["gate"] for g in gates if not g["passed"] and not g.get("held")]
+    held = tables.held_companies(gates)
+    tickers_all = {f["cik"]: f["ticker"] for f in filings}
+    if held:
+        n_co = len({f["cik"] for f in filings})
+        share = float(cfg["max_held_share"])
+        ok = len(held) <= share * n_co
+        gates.append({"gate": "held_companies_within_limit", "passed": ok, "expected": f"at most {share:.0%} of {n_co} companies",
+                      "actual": len(held), "detail": "; ".join(f"{tickers_all.get(c, '?')} {c} {'+'.join(g)}" for c, g in held.items())[:600]})
+        if not ok:
+            failed.append("held_companies_within_limit")
+        filings = [f for f in filings if f["cik"] not in held]
+        facts = {c: r for c, r in facts.items() if c not in held}
+        pages = {a: r for a, r in pages.items() if tables.cik_of_object(r["name"]) not in held}
+        names = ", ".join(f"{tickers_all.get(c, '')} {c}" for c in held)
+        print(f"held {len(held)} companies (ADR-0017 D2): {names}", flush=True)
+
+    # 6. tables (of the companies that are kept)
+    c2 = tables.classification_rows(filings, results, referee) if held else c2_all
     exhibits = tables.exhibit_rows(filings, results)
     outliers = tables.outlier_rows(filings, results)
     tickers = {f["cik"]: f["ticker"] for f in filings}
@@ -250,16 +276,14 @@ def cmd_run(args) -> int:
         shutil.copyfile(REPO / src, out / name)
         carried[name] = {"from": src, "sha256": sha256_file(REPO / src)}
 
-    # 6. expected counts
+    # 7. expected counts
     counts = tables.derived_counts(filings, results, exhibits, outliers)
     assert set(counts) == set(cfg["derived_expectations"]), "config derived_expectations and tables.derived_counts disagree"
     template = Path(args.expectations_template)
     text, changed = expect.render(template.read_text(), counts)
     (out / EXPECTATIONS).write_text(text)
 
-    # 7. gates, manifest, report
-    gates = tables.gates(filings, results, referee, c2, problems, ciks, facts, pages)
-    failed = [g["gate"] for g in gates if not g["passed"]]
+    # 8. manifest, report
     b_ciks = sorted({f["cik"] for f, r in zip(filings, c2) if r["class"] == tables.CLASS_B})
     classes_by_cik = {}
     for f, r in zip(filings, c2):
@@ -288,6 +312,7 @@ def cmd_run(args) -> int:
         "outputs": {name: {"sha256": sha256_file(out / name), "rows": len(read_csv(out / name))} for name in TABLES}
                    | {EXPECTATIONS: {"sha256": sha256_file(out / EXPECTATIONS)}},
         "gates_failed": failed,
+        "held_ciks": {c: {"ticker": tickers_all.get(c), "gates": g} for c, g in held.items()},
         "acquisition": {"downloaded": reader.downloaded, "sec_requests": client.n_requests if client else 0,
                         "referee_rows_added": len(cache.rows) - n_cached, "referee_missing": still},
     }
@@ -302,7 +327,7 @@ def cmd_run(args) -> int:
     jdump(m, out / "manifest.json")
 
     print(json.dumps({"run": _rel(out), "counts": counts, "expectations_changed": m["expectations_changed"], "t0_classes": m["t0_classes"],
-                      "gates_failed": failed, "acquisition": m["acquisition"]}, indent=1, default=str))
+                      "gates_failed": failed, "held_ciks": m["held_ciks"], "acquisition": m["acquisition"]}, indent=1, default=str))
     if comparison is not None:
         print(json.dumps({k: {kk: (len(vv) if isinstance(vv, list) else vv) for kk, vv in v.items()} for k, v in comparison.items()}, indent=1))
     return 1 if failed else 0

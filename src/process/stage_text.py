@@ -19,7 +19,7 @@ import pyarrow.parquet as pq
 from . import features, sections, segment
 from .common import RunDir, load_blocks
 from .filings import load_scope
-from .gates import Gates
+from .gates import Gates, by_cik
 from .htmltext import Block
 
 NUM_T = pa.struct([("text", pa.string()), ("value", pa.float64()), ("unit", pa.string()), ("is_range", pa.bool_()),
@@ -152,7 +152,9 @@ def stage_text(run: RunDir, gates: Gates, workers: int = 10) -> None:
             if i % 500 == 0:
                 print(f"  sentences {i}/{len(tasks)}", flush=True)
     bad = [r for r in results if not r["ok"]]
-    gates.record("B1.sentence_stage_errors", not bad, 0, len(bad), detail="; ".join(f"{b['accession']}: {b['reason']}" for b in bad[:5]))
+    task_cik = {t["accession"]: t["cik"] for t in tasks}
+    gates.record("B1.sentence_stage_errors", not bad, 0, len(bad), detail="; ".join(f"{b['accession']}: {b['reason']}" for b in bad[:5]),
+                 held=by_cik((task_cik[b["accession"]], f"{b['accession']}: {b['reason']}") for b in bad))
     gates.raise_if_failed("B1.sentence_stage")
     files = sorted((run.work / "sent").glob("*/*.parquet"), key=lambda p: (p.parent.name, p.name))
     writer = pq.ParquetWriter(run.table("sentences"), SCHEMA, compression="zstd")

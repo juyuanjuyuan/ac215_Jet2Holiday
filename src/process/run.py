@@ -19,6 +19,16 @@ from . import common
 from .gates import Gates
 
 
+def _n_companies(run: common.RunDir, gates: Gates) -> int | None:
+    """Companies of the run, for the limit on holds (ADR-0017 D2): dim_company plus the companies the audit run held."""
+    p = run.table("dim_company")
+    if not p.exists():
+        return None
+    import pandas as pd
+
+    return len(set(pd.read_parquet(p, columns=["cik"]).cik) | set(gates.held())) or None
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(prog="python -m src.process.run")
     ap.add_argument("--stage", required=True, choices=["clean", "text", "xbrl", "qc", "all", "upload"])
@@ -56,7 +66,7 @@ def main(argv=None) -> None:
             from .upload import stage_upload
             stage_upload(run, gates)
         print(f"== stage {st} done in {time.time()-t:.0f}s", flush=True)
-        gates.raise_if_failed()
+        gates.raise_if_failed(n_companies=_n_companies(run, gates))
 
 
 if __name__ == "__main__":

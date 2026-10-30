@@ -20,3 +20,9 @@ derived_expectations: [filings_total, filings_by_form, periodic_total, n_compani
 # SEC fair access (AGENTS.md section 5): requests per second for the EDGAR index-page referee; the User-Agent comes from
 # $SEC_USER_AGENT (ADR-0017 B2), never from this repo.
 sec_max_rps: 5
+
+# ADR-0017 D2: a gate failure whose every failure belongs to some companies' own filings holds those companies: they are left out of
+# the tables and counts and listed in the manifest (`held_ciks`). More than this share of the audited companies held stops the run
+# (gate held_companies_within_limit), since that many failing companies point at code, not data. Same value as
+# src/process/config/holds.yaml; chosen in the D2 PR (2026-10-29).
+max_held_share: 0.10

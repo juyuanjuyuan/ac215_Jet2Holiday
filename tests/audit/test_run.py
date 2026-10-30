@@ -132,6 +132,42 @@ def test_offline_run_stops_on_a_missing_referee_reading(tmp_path):
     assert run.main(_args(tmp_path, cache, inv, ref, "r1")) == 1
     gates = {g["gate"]: g for g in json.loads((tmp_path / "runs" / "r1" / "gates.json").read_text())}
     assert not gates["referee_present_every_filing"]["passed"]
+    # both companies would be held: more than 10% of the companies, so the run stops (ADR-0017 D2)
+    assert json.loads((tmp_path / "runs" / "r1" / "manifest.json").read_text())["gates_failed"] == ["held_companies_within_limit"]
+
+
+def _limit(monkeypatch, share):
+    cfg = run.load_config()
+    monkeypatch.setattr(run, "load_config", lambda: {**cfg, "max_held_share": share})
+
+
+def test_a_company_whose_own_filing_fails_is_held_and_the_rest_goes_on(tmp_path, monkeypatch):
+    _limit(monkeypatch, 0.5)  # two synthetic companies: one held is half of them
+    cache, inv, ref = _state(tmp_path, page_accepted="2026-02-01 20:00:00")  # AAA's stored page disagrees with the referee
+    assert run.main(_args(tmp_path, cache, inv, ref, "held")) == 0
+    out = tmp_path / "runs" / "held"
+    m = json.loads((out / "manifest.json").read_text())
+    assert m["gates_failed"] == [] and m["held_ciks"] == {"0000000001": {"ticker": "AAA", "gates": ["stored_filing_index_matches_referee"]}}
+    gates = {g["gate"]: g for g in json.loads((out / "gates.json").read_text())}
+    assert gates["stored_filing_index_matches_referee"]["held"] == {"0000000001": "0000000001-26-000002"}
+    assert gates["held_companies_within_limit"]["passed"]
+    for name in ("c2_published_at_classification.csv", "t0_acceptance.csv", "8k_exhibits.csv", "companyfacts_per_filing.csv"):
+        assert {r["ticker"] for r in csv.DictReader(open(out / name))} <= {"BBB"}, name
+    y = yaml.safe_load((out / "expectations.yaml").read_text())
+    assert y["filings_total"] == 1 and y["n_companies"] == 1 and y["source_used"] == {"ex99": 0, "ex1": 1, "body_only": 0}
+    assert "## Held companies (ADR-0017 D2)" in (out / "audit_report.md").read_text()
+    client = _Client()
+    assert _upload(tmp_path, "held", client) == 0  # a run with held companies only is accepted
+
+
+def test_a_failure_without_a_company_still_stops_the_run(tmp_path, monkeypatch):
+    from src.audit import tables
+
+    _limit(monkeypatch, 1.0)
+    G = tables.gates([], {}, {}, [], [{"object": "raw/edgar/x", "reason": "unsupported"}], [], {}, {})
+    assert not G[0]["passed"] and "held" not in G[0] and tables.held_companies(G) == {}
+    assert tables.cik_of_object("raw/edgar-index/filing-index/0000000001/a-index.htm") == "0000000001"
+    assert tables.cik_of_object("raw/edgar/0000000002/a/b.txt") == "0000000002" and tables.cik_of_object("raw/edgar/x") is None
 
 
 def test_offline_run_stops_on_a_missing_object(tmp_path):

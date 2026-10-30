@@ -31,7 +31,8 @@ Inputs that must exist (the pipeline stops, it does not regenerate them):
 | qc (D) | everything | `qc/*` (gates, coverage_report.md, known_gaps.csv, samples), `manifest.json`, `annotations/seed_v0/seed_candidates.jsonl` |
 | upload | the run | create-only objects under `processed/<run_id>/` and `annotations/seed_v0/seed_candidates.jsonl` |
 
-Any failed gate stops the run (`qc/gates.json` has expected vs actual for every check). Nothing is relaxed to make a gate pass.
+A failed gate stops the run (`qc/gates.json` has expected vs actual for every check), unless every failure belongs to companies' own
+filings (ADR-0017 D2, next section). Nothing is relaxed to make a gate pass.
 Expected counts come from the audit run of the raw state (its `expectations.yaml`, written by `src/audit`; `config/expectations.yaml` is the template for the keys the audit does not measure). When raw/ grows, run the audit stage on it; never edit gate code to pass.
 
 ## Cleaning (A1)
@@ -68,6 +69,25 @@ after 17:30 ET (SEC dates it the next business day; gate D3). Gates: `A3.every_f
 run) and `A3.acceptance_time_equals_audit` (every acceptance time and t0 equals the audit run's `t0_acceptance.csv`, the audit's own
 reading, with the same set of filings; `t0_basis = audit_t0_acceptance`). On the raw state of 2026-10-29 (`audit_20261029_r1`) every t0
 of the 4,059 r2 filings is unchanged.
+
+## Held companies (ADR-0017 D2, `process-0.3.0`)
+A gate may name the companies its failures belong to (`held` in `qc/gates.json`). When every failure of a gate belongs to a company, the
+failure is *contained*: those companies are **held** and the run goes on; a failure that belongs to no company stops the run as before,
+and so do holds of more than `max_held_share` (10%, `config/holds.yaml`) of the run's companies.
+- Held by the audit run (its manifest's `held_ciks`): stage A leaves their raw objects out (rejects.csv, `held_by_audit:<run>:<gates>`);
+  gate `A4.companies_held_by_audit` lists them. The audit's tables and counts leave them out too, so every count still compares exactly.
+- Held by a `process` gate: at the end of stage D, before coverage, seed and manifest, `holds.py` removes their rows from the five
+  published tables and deletes their text files; their raw objects go to rejects.csv (`held_by_process:<gates>`). The qc evidence files
+  keep their rows (they show why). Contained gates: A3 and A4; B1 (sentence errors); C1 (a company whose XBRL facts make stage C raise);
+  D1 (counts by form, compared company by company with the audit's `t0_acceptance.csv`: the kept companies must equal the audit's counts
+  exactly), D2 F7 checks and the pilot comparison (the pilot pairs of a company the audit held are subtracted from the expected 172), D3, D4 (MD&A; the DISH
+  literal counts DISH's documents, none of the other 50 may have narrative-analysis documents, an added company's must be flagged), D5
+  (release sources, company by company with the audit's `8k_exhibits.csv`), D6, D7, D9 (the named 8-Ks of a company the audit held).
+  Not contained: `D1.rejects_have_reason`, `D2.sgml_shell_docs` (no per-filing audit table), the rerun comparison, the upload check.
+- `qc/held_companies.csv` (cik, ticker_2015, universe_source, held_by, gates, what_failed) and the manifest's `held_companies` and
+  `gates.contained` list them; `upload` accepts a run whose failures are all contained.
+- Verified on today's raw state (`docs/worklog/juyuanjuyuan/1029.md`, D2 entry): with no hold the tables and text files equal
+  `process-0.2.0`'s byte for byte; a forced audit hold (AAPL) and a forced `process` hold (MSFT) each leave the other 49 companies equal.
 
 ## Companies (A4) — `dim_company`, and the contract change of `process-0.2.0`
 One row per company of the universe that the raw state holds: the 50 of `data/universe/universe.csv` (`universe_source = top50_2015`,

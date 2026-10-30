@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import coverage, filings as filings_mod, manifest, qc_checks, seed
+from . import auditrun, coverage, filings as filings_mod, holds, manifest, qc_checks, seed
 from .common import INVENTORY, RunDir, jdump, sha256_file
 from .filings import load_scope
 from .gates import Gates
@@ -49,13 +49,19 @@ def stage_qc(run: RunDir, gates: Gates, workers: int = 10, compare_with: str | N
     inventory = [json.loads(line) for line in open(INVENTORY)]
     S: dict = {}
     S["D1"] = qc_checks.d1_reconcile(run, gates, f, inventory, exp)
-    S["D2"] = qc_checks.d2_f7_and_pilot(run, gates, f, exp)
+    S["D2"] = qc_checks.d2_f7_and_pilot(run, gates, f, exp, raw_names={r["name"] for r in inventory if r["name"].startswith("raw/edgar/")})
     S["D3"] = qc_checks.d3_t0(run, gates, f)
     S["D4"] = qc_checks.d4_mdna(run, gates, f, d, exp)
     S["D5"] = qc_checks.d5_8k(run, gates, f, exp)
     S["D6"] = qc_checks.d6_sentences(run, gates, f, exp)
     S["D7"] = qc_checks.d7_xbrl(run, gates, f, d, fin, ctx, exp)
     S["D9"] = qc_checks.d9_known_gaps(run, gates, f, d, fin, exp, scope)
+    # ADR-0017 D2: stop on any uncontained failure or on too many holds; otherwise the held companies leave the published run
+    gates.raise_if_failed(n_companies=len(set(d.cik) | set(gates.held())))
+    S["held_companies"] = holds.remove(run, gates, set(auditrun.current().held))
+    if S["held_companies"]:
+        f = pd.read_parquet(run.table("filings"))
+        d = pd.read_parquet(run.table("dim_company"))
     S["D8"] = coverage.build(run, f, d, S["D3"])
     S["seed"] = seed.build_seed(run, exp["seed_max_sentences"])
     if compare_with:
