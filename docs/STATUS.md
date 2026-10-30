@@ -79,6 +79,7 @@ Source: `ingest_outputs/audit/audit_report.md` (2026-09-29) and `ingest_outputs/
    - Ken French files are revised in place, so cite the snapshot date.
    - Current SEC SIC maps 49 of 50 companies to an FF12/FF49 industry. YHOO's CIK (now Altaba) has no SIC; CRSP's historical SIC is now in `raw/crsp/` (security-info files). SIC from SEC submissions is the current code, not the 2016 one.
    - No price source exists yet: the free Yahoo API misses 9 delisted companies and returns the wrong security for FOXA and PCLN (probe 2026-10-09).
+12. **HTZ and ASH (D25) miss their 2016 filings from before a reorganization.** Both are listed under the CIK they file under since 2016: HTZ `0001657853` (the new Hertz Global after the 2016-07-01 spin-off) and ASH `0001674862` (Ashland Global, the holding company from 2016-09-20). Their earlier 2016 filings are under the 2015 filer (`0001364479`, now Herc Holdings; `0001305014`, now Ashland LLC) and are not ingested: 4 and 6 filings of the 10-K, 10-Q and 8-K 2.02 kinds. Found by `scripts/d25_check_2015_filers.py` (2026-10-30; it flags only these two of the 300). Accepted as a known limit by the D25 owner on 2026-10-30: no predecessor-CIK mechanism, the list unchanged (details and the options not adopted: `data/universe/d25/README.md`, Caveats; PR #86).
 
 ## Shared work and review state (verified 2026-10-10)
 

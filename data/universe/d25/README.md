@@ -111,6 +111,8 @@ SEC_USER_AGENT="ClaimLedger AC215 <contact>" uv run --project src/ingest python 
 - **Industry file:** the script downloads `Siccodes12.zip` unless `--siccodes <file>` is given.
 - **SEC check:** about 3,000 companies at <= 5 requests per second, about 15 minutes. It is cached in the gitignored `ingest_outputs/d25_sec_2016_cache.json`.
 - **Helper tests:** `python -m pytest tests/scripts/test_d25_draw.py`.
+- **Successor-CIK check** (Caveats): `SEC_USER_AGENT="ClaimLedger AC215 <contact>" python3 scripts/d25_check_2015_filers.py`, about 330
+  SEC requests at <= 4 per second, cached in the gitignored `ingest_outputs/d25_sec_submissions/`; it needs no WRDS.
 
 ## Caveats
 - **Guidance yield is unknown.** Smaller companies issue quantitative guidance less often, so the added companies may produce fewer
@@ -120,6 +122,25 @@ SEC_USER_AGENT="ClaimLedger AC215 <contact>" uv run --project src/ingest python 
   weighted by `inclusion_prob` to stand for the frame.
 - **Ineligible companies are removed before the allocation and the draw**, so the industry places follow eligible market cap.
 - **Not counted:** how many of the 300 were later delisted.
+- **Two companies are listed under their 2016 successor CIK** (found 2026-10-30 by `scripts/d25_check_2015_filers.py`, which flags list
+  CIKs that filed no 10-K or 10-Q in 2015; it flags only these two). Ingest reads one CIK per company, so their 2016 filings from before
+  the reorganization are not in `raw/edgar/`:
+
+  | `ticker_2015` | List CIK | What happened | Filer in 2015 (not ingested) | Missing 10-K, 10-Q, 8-K 2.02 |
+  |---|---|---|---|---|
+  | HTZ | `0001657853` (the new Hertz Global) | spin-off on 2016-07-01: the car-rental business became the new Hertz Global; the old Hertz Global kept equipment rental and was renamed Herc Holdings | `0001364479` | 4: 10-K 2016-02-29, 8-K 2016-03-01, 10-Q 2016-05-09, 8-K 2016-05-10 |
+  | ASH | `0001674862` (Ashland Global Holdings) | new holding company on 2016-09-20; Ashland Inc. became its subsidiary (now Ashland LLC) | `0001305014` | 6: 8-K 2016-01-25, 10-Q 2016-01-27, 8-K 2016-04-26, 10-Q 2016-04-27, 8-K 2016-07-26, 10-Q 2016-08-08 |
+
+  - Release-scan 8-Ks (ADR-0018) of those months under the 2015 filer are not counted here.
+  - CRSP is not affected: ASH's PERMNO 24272 is continuous, and HTZ's rows in `crsp_links_d25.csv` follow the drawn PERMNO 91575 to
+    2016-06-30 and the new Hertz's 16086 after it (PR #85).
+  - HTZ's guidance from before the spin-off was for the combined company, so against the new Hertz's car-rental results it would most
+    likely be `indeterminate` even if ingested.
+  - **Decision (juyuanjuyuan, D25 owner, 2026-10-30): accepted as a known limit; the list is unchanged.** Not adopted:
+    - (B) a predecessor CIK per company: one company would read two filer CIKs in ingest, `process` and `resolve`, for about 10 filings;
+    - (C) the 2015 CIK, as the ADR-0020 amendment did for TCB and DCOM: after the reorganization `0001364479` is Herc (equipment rental)
+      and `0001305014` files no 10-K or 10-Q, so most of the window would be lost.
+  - `raw/` only grows, so (B) can still be added later under its own ADR if a use needs these filings.
 - **Held-out treatment of the added companies:**
   - the owner's answer of 2026-10-28 is in STATUS open decision 12: the same issue-date split and purge, the same held-out use, and the ADR-0015 baseline scored the same way;
   - longtimenos asks that results of the added companies are also reported apart from the 50, and that the existing ADR-0015 numbers stay labelled as the 50-company run;
