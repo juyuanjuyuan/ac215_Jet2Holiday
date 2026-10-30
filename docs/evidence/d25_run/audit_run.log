@@ -1,0 +1,1067 @@
+start 2026-10-30T09:13:33Z
+raw/edgar* objects 37,883 digest e4523131c2cd; CIKs 350; filings 24,964; companyfacts 350; filing-index pages 11,979; unusable 0
+  analysed 500/37293 objects (3s)
+  analysed 1000/37293 objects (4s)
+  analysed 1500/37293 objects (6s)
+  analysed 2000/37293 objects (7s)
+  analysed 2500/37293 objects (8s)
+  analysed 3000/37293 objects (9s)
+  analysed 3500/37293 objects (10s)
+  analysed 4000/37293 objects (11s)
+  analysed 4500/37293 objects (12s)
+  analysed 5000/37293 objects (13s)
+  analysed 5500/37293 objects (14s)
+  analysed 6000/37293 objects (15s)
+  analysed 6500/37293 objects (16s)
+  analysed 7000/37293 objects (17s)
+  analysed 7500/37293 objects (18s)
+  analysed 8000/37293 objects (18s)
+  analysed 8500/37293 objects (19s)
+  analysed 9000/37293 objects (20s)
+  analysed 9500/37293 objects (20s)
+  analysed 10000/37293 objects (21s)
+  analysed 10500/37293 objects (22s)
+  analysed 11000/37293 objects (22s)
+  analysed 11500/37293 objects (23s)
+  analysed 12000/37293 objects (23s)
+  analysed 12500/37293 objects (24s)
+  analysed 13000/37293 objects (24s)
+  analysed 13500/37293 objects (24s)
+  analysed 14000/37293 objects (25s)
+  analysed 14500/37293 objects (25s)
+  analysed 15000/37293 objects (26s)
+  analysed 15500/37293 objects (26s)
+  analysed 16000/37293 objects (26s)
+  analysed 16500/37293 objects (26s)
+  analysed 17000/37293 objects (27s)
+  analysed 17500/37293 objects (27s)
+  analysed 18000/37293 objects (27s)
+  analysed 18500/37293 objects (27s)
+  analysed 19000/37293 objects (27s)
+  analysed 19500/37293 objects (27s)
+  analysed 20000/37293 objects (28s)
+  analysed 20500/37293 objects (28s)
+  analysed 21000/37293 objects (28s)
+  analysed 21500/37293 objects (28s)
+  analysed 22000/37293 objects (28s)
+  analysed 22500/37293 objects (28s)
+  analysed 23000/37293 objects (28s)
+  analysed 23500/37293 objects (28s)
+  analysed 24000/37293 objects (28s)
+  analysed 24500/37293 objects (28s)
+  analysed 25000/37293 objects (28s)
+  analysed 25500/37293 objects (29s)
+  analysed 26000/37293 objects (29s)
+  analysed 26500/37293 objects (29s)
+  analysed 27000/37293 objects (29s)
+  analysed 27500/37293 objects (29s)
+  analysed 28000/37293 objects (29s)
+  analysed 28500/37293 objects (29s)
+  analysed 29000/37293 objects (29s)
+  analysed 29500/37293 objects (29s)
+  analysed 30000/37293 objects (29s)
+  analysed 30500/37293 objects (29s)
+  analysed 31000/37293 objects (29s)
+  analysed 31500/37293 objects (29s)
+  analysed 32000/37293 objects (29s)
+  analysed 32500/37293 objects (29s)
+  analysed 33000/37293 objects (29s)
+  analysed 33500/37293 objects (29s)
+  analysed 34000/37293 objects (29s)
+  analysed 34500/37293 objects (29s)
+  analysed 35000/37293 objects (29s)
+  analysed 35500/37293 objects (29s)
+  analysed 36000/37293 objects (29s)
+  analysed 36500/37293 objects (29s)
+  analysed 37000/37293 objects (29s)
+  analysed 37293/37293 objects (29s)
+referee: 20841 filing(s) not in the cache; reading their EDGAR index pages
+  referee 50/20841 (SEC requests 50)
+  referee 100/20841 (SEC requests 100)
+  referee 150/20841 (SEC requests 150)
+  referee 200/20841 (SEC requests 200)
+  referee 250/20841 (SEC requests 250)
+  referee 300/20841 (SEC requests 300)
+  referee 350/20841 (SEC requests 350)
+  referee 400/20841 (SEC requests 400)
+  referee 450/20841 (SEC requests 450)
+  referee 500/20841 (SEC requests 500)
+  referee 550/20841 (SEC requests 550)
+  referee 600/20841 (SEC requests 600)
+  referee 650/20841 (SEC requests 650)
+  referee 700/20841 (SEC requests 700)
+  referee 750/20841 (SEC requests 750)
+  referee 800/20841 (SEC requests 800)
+  referee 850/20841 (SEC requests 850)
+  referee 900/20841 (SEC requests 900)
+  referee 950/20841 (SEC requests 950)
+  referee 1000/20841 (SEC requests 1000)
+  referee 1050/20841 (SEC requests 1050)
+  referee 1100/20841 (SEC requests 1100)
+  referee 1150/20841 (SEC requests 1150)
+  referee 1200/20841 (SEC requests 1200)
+  referee 1250/20841 (SEC requests 1250)
+  referee 1300/20841 (SEC requests 1300)
+  referee 1350/20841 (SEC requests 1350)
+  referee 1400/20841 (SEC requests 1400)
+  referee 1450/20841 (SEC requests 1450)
+  referee 1500/20841 (SEC requests 1500)
+  referee 1550/20841 (SEC requests 1550)
+  referee 1600/20841 (SEC requests 1600)
+  referee 1650/20841 (SEC requests 1650)
+  referee 1700/20841 (SEC requests 1700)
+  referee 1750/20841 (SEC requests 1750)
+  referee 1800/20841 (SEC requests 1800)
+  referee 1850/20841 (SEC requests 1850)
+  referee 1900/20841 (SEC requests 1900)
+  referee 1950/20841 (SEC requests 1950)
+  referee 2000/20841 (SEC requests 2000)
+  referee 2050/20841 (SEC requests 2050)
+  referee 2100/20841 (SEC requests 2100)
+  referee 2150/20841 (SEC requests 2150)
+  referee 2200/20841 (SEC requests 2200)
+  referee 2250/20841 (SEC requests 2250)
+  referee 2300/20841 (SEC requests 2300)
+  referee 2350/20841 (SEC requests 2350)
+  referee 2400/20841 (SEC requests 2400)
+  referee 2450/20841 (SEC requests 2450)
+  referee 2500/20841 (SEC requests 2500)
+  referee 2550/20841 (SEC requests 2550)
+  referee 2600/20841 (SEC requests 2600)
+  referee 2650/20841 (SEC requests 2650)
+  referee 2700/20841 (SEC requests 2700)
+  referee 2750/20841 (SEC requests 2750)
+  referee 2800/20841 (SEC requests 2800)
+  referee 2850/20841 (SEC requests 2850)
+  referee 2900/20841 (SEC requests 2900)
+  referee 2950/20841 (SEC requests 2950)
+  referee 3000/20841 (SEC requests 3000)
+  referee 3050/20841 (SEC requests 3050)
+  referee 3100/20841 (SEC requests 3100)
+  referee 3150/20841 (SEC requests 3150)
+  referee 3200/20841 (SEC requests 3200)
+  referee 3250/20841 (SEC requests 3250)
+  referee 3300/20841 (SEC requests 3300)
+  referee 3350/20841 (SEC requests 3350)
+  referee 3400/20841 (SEC requests 3400)
+  referee 3450/20841 (SEC requests 3450)
+  referee 3500/20841 (SEC requests 3500)
+  referee 3550/20841 (SEC requests 3550)
+  referee 3600/20841 (SEC requests 3600)
+  referee 3650/20841 (SEC requests 3650)
+  referee 3700/20841 (SEC requests 3700)
+  referee 3750/20841 (SEC requests 3750)
+  referee 3800/20841 (SEC requests 3800)
+  referee 3850/20841 (SEC requests 3850)
+  referee 3900/20841 (SEC requests 3900)
+  referee 3950/20841 (SEC requests 3950)
+  referee 4000/20841 (SEC requests 4000)
+  referee 4050/20841 (SEC requests 4050)
+  referee 4100/20841 (SEC requests 4100)
+  referee 4150/20841 (SEC requests 4150)
+  referee 4200/20841 (SEC requests 4200)
+  referee 4250/20841 (SEC requests 4250)
+  referee 4300/20841 (SEC requests 4300)
+  referee 4350/20841 (SEC requests 4350)
+  referee 4400/20841 (SEC requests 4400)
+  referee 4450/20841 (SEC requests 4450)
+  referee 4500/20841 (SEC requests 4500)
+  referee 4550/20841 (SEC requests 4550)
+  referee 4600/20841 (SEC requests 4600)
+  referee 4650/20841 (SEC requests 4650)
+  referee 4700/20841 (SEC requests 4700)
+  referee 4750/20841 (SEC requests 4750)
+  referee 4800/20841 (SEC requests 4800)
+  referee 4850/20841 (SEC requests 4850)
+  referee 4900/20841 (SEC requests 4900)
+  referee 4950/20841 (SEC requests 4950)
+  referee 5000/20841 (SEC requests 5000)
+  referee 5050/20841 (SEC requests 5050)
+  referee 5100/20841 (SEC requests 5100)
+  referee 5150/20841 (SEC requests 5150)
+  referee 5200/20841 (SEC requests 5200)
+  referee 5250/20841 (SEC requests 5250)
+  referee 5300/20841 (SEC requests 5300)
+  referee 5350/20841 (SEC requests 5350)
+  referee 5400/20841 (SEC requests 5400)
+  referee 5450/20841 (SEC requests 5450)
+  referee 5500/20841 (SEC requests 5500)
+  referee 5550/20841 (SEC requests 5550)
+  referee 5600/20841 (SEC requests 5600)
+  referee 5650/20841 (SEC requests 5650)
+  referee 5700/20841 (SEC requests 5700)
+  referee 5750/20841 (SEC requests 5750)
+  referee 5800/20841 (SEC requests 5800)
+  referee 5850/20841 (SEC requests 5850)
+  referee 5900/20841 (SEC requests 5900)
+  referee 5950/20841 (SEC requests 5950)
+  referee 6000/20841 (SEC requests 6000)
+  referee 6050/20841 (SEC requests 6050)
+  referee 6100/20841 (SEC requests 6100)
+  referee 6150/20841 (SEC requests 6150)
+  referee 6200/20841 (SEC requests 6200)
+  referee 6250/20841 (SEC requests 6250)
+  referee 6300/20841 (SEC requests 6300)
+  referee 6350/20841 (SEC requests 6350)
+  referee 6400/20841 (SEC requests 6400)
+  referee 6450/20841 (SEC requests 6450)
+  referee 6500/20841 (SEC requests 6500)
+  referee 6550/20841 (SEC requests 6550)
+  referee 6600/20841 (SEC requests 6600)
+  referee 6650/20841 (SEC requests 6650)
+  referee 6700/20841 (SEC requests 6700)
+  referee 6750/20841 (SEC requests 6750)
+  referee 6800/20841 (SEC requests 6800)
+  referee 6850/20841 (SEC requests 6850)
+  referee 6900/20841 (SEC requests 6900)
+  referee 6950/20841 (SEC requests 6950)
+  referee 7000/20841 (SEC requests 7000)
+  referee 7050/20841 (SEC requests 7050)
+  referee 7100/20841 (SEC requests 7100)
+  referee 7150/20841 (SEC requests 7150)
+  referee 7200/20841 (SEC requests 7200)
+  referee 7250/20841 (SEC requests 7250)
+  referee 7300/20841 (SEC requests 7300)
+  referee 7350/20841 (SEC requests 7350)
+  referee 7400/20841 (SEC requests 7400)
+  referee 7450/20841 (SEC requests 7450)
+  referee 7500/20841 (SEC requests 7500)
+  referee 7550/20841 (SEC requests 7550)
+  referee 7600/20841 (SEC requests 7600)
+  referee 7650/20841 (SEC requests 7650)
+  referee 7700/20841 (SEC requests 7700)
+  referee 7750/20841 (SEC requests 7750)
+  referee 7800/20841 (SEC requests 7800)
+  referee 7850/20841 (SEC requests 7850)
+  referee 7900/20841 (SEC requests 7900)
+  referee 7950/20841 (SEC requests 7950)
+  referee 8000/20841 (SEC requests 8000)
+  referee 8050/20841 (SEC requests 8050)
+  referee 8100/20841 (SEC requests 8100)
+  referee 8150/20841 (SEC requests 8150)
+  referee 8200/20841 (SEC requests 8200)
+  referee 8250/20841 (SEC requests 8250)
+  referee 8300/20841 (SEC requests 8300)
+  referee 8350/20841 (SEC requests 8350)
+  referee 8400/20841 (SEC requests 8400)
+  referee 8450/20841 (SEC requests 8450)
+  referee 8500/20841 (SEC requests 8500)
+  referee 8550/20841 (SEC requests 8550)
+  referee 8600/20841 (SEC requests 8600)
+  referee 8650/20841 (SEC requests 8650)
+  referee 8700/20841 (SEC requests 8700)
+  referee 8750/20841 (SEC requests 8750)
+  referee 8800/20841 (SEC requests 8800)
+  referee 8850/20841 (SEC requests 8850)
+  referee 8900/20841 (SEC requests 8900)
+  referee 8950/20841 (SEC requests 8950)
+  referee 9000/20841 (SEC requests 9000)
+  referee 9050/20841 (SEC requests 9050)
+  referee 9100/20841 (SEC requests 9100)
+  referee 9150/20841 (SEC requests 9150)
+  referee 9200/20841 (SEC requests 9200)
+  referee 9250/20841 (SEC requests 9250)
+  referee 9300/20841 (SEC requests 9300)
+  referee 9350/20841 (SEC requests 9350)
+  referee 9400/20841 (SEC requests 9400)
+  referee 9450/20841 (SEC requests 9450)
+  referee 9500/20841 (SEC requests 9500)
+  referee 9550/20841 (SEC requests 9550)
+  referee 9600/20841 (SEC requests 9600)
+  referee 9650/20841 (SEC requests 9650)
+  referee 9700/20841 (SEC requests 9700)
+  referee 9750/20841 (SEC requests 9750)
+  referee 9800/20841 (SEC requests 9800)
+  referee 9850/20841 (SEC requests 9850)
+  referee 9900/20841 (SEC requests 9900)
+  referee 9950/20841 (SEC requests 9950)
+  referee 10000/20841 (SEC requests 10000)
+  referee 10050/20841 (SEC requests 10050)
+  referee 10100/20841 (SEC requests 10100)
+  referee 10150/20841 (SEC requests 10150)
+  referee 10200/20841 (SEC requests 10200)
+  referee 10250/20841 (SEC requests 10250)
+  referee 10300/20841 (SEC requests 10300)
+  referee 10350/20841 (SEC requests 10350)
+  referee 10400/20841 (SEC requests 10400)
+  referee 10450/20841 (SEC requests 10450)
+  referee 10500/20841 (SEC requests 10500)
+  referee 10550/20841 (SEC requests 10550)
+  referee 10600/20841 (SEC requests 10600)
+  referee 10650/20841 (SEC requests 10650)
+  referee 10700/20841 (SEC requests 10700)
+  referee 10750/20841 (SEC requests 10750)
+  referee 10800/20841 (SEC requests 10800)
+  referee 10850/20841 (SEC requests 10850)
+  referee 10900/20841 (SEC requests 10900)
+  referee 10950/20841 (SEC requests 10950)
+  referee 11000/20841 (SEC requests 11000)
+  referee 11050/20841 (SEC requests 11050)
+  referee 11100/20841 (SEC requests 11100)
+  referee 11150/20841 (SEC requests 11150)
+  referee 11200/20841 (SEC requests 11200)
+  referee 11250/20841 (SEC requests 11250)
+  referee 11300/20841 (SEC requests 11300)
+  referee 11350/20841 (SEC requests 11350)
+  referee 11400/20841 (SEC requests 11400)
+  referee 11450/20841 (SEC requests 11450)
+  referee 11500/20841 (SEC requests 11500)
+  referee 11550/20841 (SEC requests 11550)
+  referee 11600/20841 (SEC requests 11600)
+  referee 11650/20841 (SEC requests 11650)
+  referee 11700/20841 (SEC requests 11700)
+  referee 11750/20841 (SEC requests 11750)
+  referee 11800/20841 (SEC requests 11800)
+  referee 11850/20841 (SEC requests 11850)
+  referee 11900/20841 (SEC requests 11900)
+  referee 11950/20841 (SEC requests 11950)
+  referee 12000/20841 (SEC requests 12000)
+  referee 12050/20841 (SEC requests 12050)
+  referee 12100/20841 (SEC requests 12100)
+  referee 12150/20841 (SEC requests 12150)
+  referee 12200/20841 (SEC requests 12200)
+  referee 12250/20841 (SEC requests 12250)
+  referee 12300/20841 (SEC requests 12300)
+  referee 12350/20841 (SEC requests 12350)
+  referee 12400/20841 (SEC requests 12400)
+  referee 12450/20841 (SEC requests 12450)
+  referee 12500/20841 (SEC requests 12500)
+  referee 12550/20841 (SEC requests 12550)
+  referee 12600/20841 (SEC requests 12600)
+  referee 12650/20841 (SEC requests 12650)
+  referee 12700/20841 (SEC requests 12700)
+  referee 12750/20841 (SEC requests 12750)
+  referee 12800/20841 (SEC requests 12800)
+  referee 12850/20841 (SEC requests 12850)
+  referee 12900/20841 (SEC requests 12900)
+  referee 12950/20841 (SEC requests 12950)
+  referee 13000/20841 (SEC requests 13000)
+  referee 13050/20841 (SEC requests 13050)
+  referee 13100/20841 (SEC requests 13100)
+  referee 13150/20841 (SEC requests 13150)
+  referee 13200/20841 (SEC requests 13200)
+  referee 13250/20841 (SEC requests 13250)
+  referee 13300/20841 (SEC requests 13300)
+  referee 13350/20841 (SEC requests 13350)
+  referee 13400/20841 (SEC requests 13400)
+  referee 13450/20841 (SEC requests 13450)
+  referee 13500/20841 (SEC requests 13500)
+  referee 13550/20841 (SEC requests 13550)
+  referee 13600/20841 (SEC requests 13600)
+  referee 13650/20841 (SEC requests 13650)
+  referee 13700/20841 (SEC requests 13700)
+  referee 13750/20841 (SEC requests 13750)
+  referee 13800/20841 (SEC requests 13800)
+  referee 13850/20841 (SEC requests 13850)
+  referee 13900/20841 (SEC requests 13900)
+  referee 13950/20841 (SEC requests 13950)
+  referee 14000/20841 (SEC requests 14000)
+  referee 14050/20841 (SEC requests 14050)
+  referee 14100/20841 (SEC requests 14100)
+  referee 14150/20841 (SEC requests 14150)
+  referee 14200/20841 (SEC requests 14200)
+  referee 14250/20841 (SEC requests 14250)
+  referee 14300/20841 (SEC requests 14300)
+  referee 14350/20841 (SEC requests 14350)
+  referee 14400/20841 (SEC requests 14400)
+  referee 14450/20841 (SEC requests 14450)
+  referee 14500/20841 (SEC requests 14500)
+  referee 14550/20841 (SEC requests 14550)
+  referee 14600/20841 (SEC requests 14600)
+  referee 14650/20841 (SEC requests 14650)
+  referee 14700/20841 (SEC requests 14700)
+  referee 14750/20841 (SEC requests 14750)
+  referee 14800/20841 (SEC requests 14800)
+  referee 14850/20841 (SEC requests 14850)
+  referee 14900/20841 (SEC requests 14900)
+  referee 14950/20841 (SEC requests 14950)
+  referee 15000/20841 (SEC requests 15000)
+  referee 15050/20841 (SEC requests 15050)
+  referee 15100/20841 (SEC requests 15100)
+  referee 15150/20841 (SEC requests 15150)
+  referee 15200/20841 (SEC requests 15200)
+  referee 15250/20841 (SEC requests 15250)
+  referee 15300/20841 (SEC requests 15300)
+  referee 15350/20841 (SEC requests 15350)
+  referee 15400/20841 (SEC requests 15400)
+  referee 15450/20841 (SEC requests 15450)
+  referee 15500/20841 (SEC requests 15500)
+  referee 15550/20841 (SEC requests 15550)
+  referee 15600/20841 (SEC requests 15600)
+  referee 15650/20841 (SEC requests 15650)
+  referee 15700/20841 (SEC requests 15700)
+  referee 15750/20841 (SEC requests 15750)
+  referee 15800/20841 (SEC requests 15800)
+  referee 15850/20841 (SEC requests 15850)
+  referee 15900/20841 (SEC requests 15900)
+  referee 15950/20841 (SEC requests 15950)
+  referee 16000/20841 (SEC requests 16000)
+  referee 16050/20841 (SEC requests 16050)
+  referee 16100/20841 (SEC requests 16100)
+  referee 16150/20841 (SEC requests 16150)
+  referee 16200/20841 (SEC requests 16200)
+  referee 16250/20841 (SEC requests 16250)
+  referee 16300/20841 (SEC requests 16300)
+  referee 16350/20841 (SEC requests 16350)
+  referee 16400/20841 (SEC requests 16400)
+  referee 16450/20841 (SEC requests 16450)
+  referee 16500/20841 (SEC requests 16500)
+  referee 16550/20841 (SEC requests 16550)
+  referee 16600/20841 (SEC requests 16600)
+  referee 16650/20841 (SEC requests 16650)
+  referee 16700/20841 (SEC requests 16700)
+  referee 16750/20841 (SEC requests 16750)
+  referee 16800/20841 (SEC requests 16800)
+  referee 16850/20841 (SEC requests 16850)
+  referee 16900/20841 (SEC requests 16900)
+  referee 16950/20841 (SEC requests 16950)
+  referee 17000/20841 (SEC requests 17000)
+  referee 17050/20841 (SEC requests 17050)
+  referee 17100/20841 (SEC requests 17100)
+  referee 17150/20841 (SEC requests 17150)
+  referee 17200/20841 (SEC requests 17200)
+  referee 17250/20841 (SEC requests 17250)
+  referee 17300/20841 (SEC requests 17300)
+  referee 17350/20841 (SEC requests 17350)
+  referee 17400/20841 (SEC requests 17400)
+  referee 17450/20841 (SEC requests 17450)
+  referee 17500/20841 (SEC requests 17500)
+  referee 17550/20841 (SEC requests 17550)
+  referee 17600/20841 (SEC requests 17600)
+  referee 17650/20841 (SEC requests 17650)
+  referee 17700/20841 (SEC requests 17700)
+  referee 17750/20841 (SEC requests 17750)
+  referee 17800/20841 (SEC requests 17800)
+  referee 17850/20841 (SEC requests 17850)
+  referee 17900/20841 (SEC requests 17900)
+  referee 17950/20841 (SEC requests 17950)
+  referee 18000/20841 (SEC requests 18000)
+  referee 18050/20841 (SEC requests 18050)
+  referee 18100/20841 (SEC requests 18100)
+  referee 18150/20841 (SEC requests 18150)
+  referee 18200/20841 (SEC requests 18200)
+  referee 18250/20841 (SEC requests 18250)
+  referee 18300/20841 (SEC requests 18300)
+  referee 18350/20841 (SEC requests 18350)
+  referee 18400/20841 (SEC requests 18400)
+  referee 18450/20841 (SEC requests 18450)
+  referee 18500/20841 (SEC requests 18500)
+  referee 18550/20841 (SEC requests 18550)
+  referee 18600/20841 (SEC requests 18600)
+  referee 18650/20841 (SEC requests 18650)
+  referee 18700/20841 (SEC requests 18700)
+  referee 18750/20841 (SEC requests 18750)
+  referee 18800/20841 (SEC requests 18800)
+  referee 18850/20841 (SEC requests 18850)
+  referee 18900/20841 (SEC requests 18900)
+  referee 18950/20841 (SEC requests 18950)
+  referee 19000/20841 (SEC requests 19000)
+  referee 19050/20841 (SEC requests 19050)
+  referee 19100/20841 (SEC requests 19100)
+  referee 19150/20841 (SEC requests 19150)
+  referee 19200/20841 (SEC requests 19200)
+  referee 19250/20841 (SEC requests 19250)
+  referee 19300/20841 (SEC requests 19300)
+  referee 19350/20841 (SEC requests 19350)
+  referee 19400/20841 (SEC requests 19400)
+  referee 19450/20841 (SEC requests 19450)
+  referee 19500/20841 (SEC requests 19500)
+  referee 19550/20841 (SEC requests 19550)
+  referee 19600/20841 (SEC requests 19600)
+  referee 19650/20841 (SEC requests 19650)
+  referee 19700/20841 (SEC requests 19700)
+  referee 19750/20841 (SEC requests 19750)
+  referee 19800/20841 (SEC requests 19800)
+  referee 19850/20841 (SEC requests 19850)
+  referee 19900/20841 (SEC requests 19900)
+  referee 19950/20841 (SEC requests 19950)
+  referee 20000/20841 (SEC requests 20000)
+  referee 20050/20841 (SEC requests 20050)
+  referee 20100/20841 (SEC requests 20100)
+  referee 20150/20841 (SEC requests 20150)
+  referee 20200/20841 (SEC requests 20200)
+  referee 20250/20841 (SEC requests 20250)
+  referee 20300/20841 (SEC requests 20300)
+  referee 20350/20841 (SEC requests 20350)
+  referee 20400/20841 (SEC requests 20400)
+  referee 20450/20841 (SEC requests 20450)
+  referee 20500/20841 (SEC requests 20500)
+  referee 20550/20841 (SEC requests 20550)
+  referee 20600/20841 (SEC requests 20600)
+  referee 20650/20841 (SEC requests 20650)
+  referee 20700/20841 (SEC requests 20700)
+  referee 20750/20841 (SEC requests 20750)
+  referee 20800/20841 (SEC requests 20800)
+  referee 20841/20841 (SEC requests 20841)
+{
+ "run": "ingest_outputs/audit/runs/audit_20261030_r1",
+ "counts": {
+  "filings_total": 24964,
+  "filings_by_form": {
+   "10-K": 3047,
+   "10-Q": 8932,
+   "8-K": 12985
+  },
+  "periodic_total": 11979,
+  "n_companies": 350,
+  "sgml_shell_docs": 4687,
+  "source_used": {
+   "ex99": 12874,
+   "ex1": 5,
+   "body_only": 106
+  },
+  "mdna_regression_total": 876,
+  "mdna_regression_by_ticker": {
+   "MANH": 43,
+   "INTC": 35,
+   "NTRS": 33,
+   "ES": 32,
+   "NC": 32,
+   "TWIN": 32,
+   "WU": 32,
+   "PNC": 31,
+   "CYTR": 28,
+   "HEES": 28,
+   "ILMN": 27,
+   "EXP": 25,
+   "PDVW": 25,
+   "ATRC": 20,
+   "TSLA": 17,
+   "GNE": 16,
+   "CRVL": 15,
+   "ZBH": 15,
+   "PRO": 14,
+   "ABTL": 12,
+   "REFR": 12,
+   "TITN": 12,
+   "CINF": 11,
+   "DVN": 11,
+   "PGR": 11,
+   "SLGN": 11,
+   "TCB": 11,
+   "TXT": 11,
+   "UTL": 11,
+   "HES": 10,
+   "NDSN": 10,
+   "TASR": 10,
+   "ARWR": 9,
+   "FCFS": 9,
+   "LNC": 8,
+   "NSM": 8,
+   "RSPP": 8,
+   "ZIOP": 8,
+   "DISH": 7,
+   "IPAR": 7,
+   "MRIN": 7,
+   "CALM": 6,
+   "DDD": 6,
+   "SRNE": 6,
+   "EBSB": 5,
+   "MJN": 5,
+   "MLNK": 5,
+   "MPC": 5,
+   "PGRE": 5,
+   "PTEN": 5,
+   "RES": 5,
+   "SEB": 5,
+   "VZ": 5,
+   "BKS": 4,
+   "EL": 4,
+   "ETH": 4,
+   "FF": 4,
+   "GPN": 4,
+   "IDT": 4,
+   "RPM": 4,
+   "TISI": 4,
+   "BAC": 3,
+   "CHTR": 3,
+   "CREE": 3,
+   "ISTR": 3,
+   "MX": 3,
+   "SAAS": 3,
+   "TXN": 3,
+   "ATRI": 2,
+   "CSBK": 2,
+   "MNST": 2,
+   "RLH": 2,
+   "SPLS": 2,
+   "SRCL": 2,
+   "SRE": 2,
+   "TCON": 2,
+   "TIME": 2,
+   "CMCSA": 1,
+   "COLL": 1,
+   "ELRC": 1,
+   "FARO": 1,
+   "FTK": 1,
+   "GTY": 1,
+   "IMMU": 1,
+   "IRC": 1,
+   "KEX": 1,
+   "LMAT": 1,
+   "LOCO": 1,
+   "MDLZ": 1,
+   "MKC": 1,
+   "MON": 1,
+   "MSFT": 1,
+   "MTW": 1,
+   "NBIX": 1,
+   "NR": 1,
+   "NWPX": 1,
+   "ORC": 1,
+   "PCO": 1,
+   "POR": 1,
+   "SFBS": 1,
+   "SRDX": 1,
+   "TRNO": 1,
+   "VNDA": 1,
+   "WWD": 1,
+   "ZAGG": 1
+  }
+ },
+ "expectations_changed": {
+  "filings_total": [
+   4059,
+   24964
+  ],
+  "filings_by_form": [
+   {
+    "10-K": 498,
+    "10-Q": 1470,
+    "8-K": 2091
+   },
+   {
+    "10-K": 3047,
+    "10-Q": 8932,
+    "8-K": 12985
+   }
+  ],
+  "periodic_total": [
+   1968,
+   11979
+  ],
+  "n_companies": [
+   50,
+   350
+  ],
+  "sgml_shell_docs": [
+   667,
+   4687
+  ],
+  "source_used": [
+   {
+    "ex99": 2064,
+    "ex1": 3,
+    "body_only": 24
+   },
+   {
+    "ex99": 12874,
+    "ex1": 5,
+    "body_only": 106
+   }
+  ],
+  "mdna_regression_total": [
+   97,
+   876
+  ],
+  "mdna_regression_by_ticker": [
+   {
+    "INTC": 35,
+    "ILMN": 27,
+    "TSLA": 17,
+    "DISH": 7,
+    "TXN": 3,
+    "CHTR": 3,
+    "MNST": 2,
+    "MSFT": 1,
+    "MDLZ": 1,
+    "CMCSA": 1
+   },
+   {
+    "MANH": 43,
+    "INTC": 35,
+    "NTRS": 33,
+    "ES": 32,
+    "NC": 32,
+    "TWIN": 32,
+    "WU": 32,
+    "PNC": 31,
+    "CYTR": 28,
+    "HEES": 28,
+    "ILMN": 27,
+    "EXP": 25,
+    "PDVW": 25,
+    "ATRC": 20,
+    "TSLA": 17,
+    "GNE": 16,
+    "CRVL": 15,
+    "ZBH": 15,
+    "PRO": 14,
+    "ABTL": 12,
+    "REFR": 12,
+    "TITN": 12,
+    "CINF": 11,
+    "DVN": 11,
+    "PGR": 11,
+    "SLGN": 11,
+    "TCB": 11,
+    "TXT": 11,
+    "UTL": 11,
+    "HES": 10,
+    "NDSN": 10,
+    "TASR": 10,
+    "ARWR": 9,
+    "FCFS": 9,
+    "LNC": 8,
+    "NSM": 8,
+    "RSPP": 8,
+    "ZIOP": 8,
+    "DISH": 7,
+    "IPAR": 7,
+    "MRIN": 7,
+    "CALM": 6,
+    "DDD": 6,
+    "SRNE": 6,
+    "EBSB": 5,
+    "MJN": 5,
+    "MLNK": 5,
+    "MPC": 5,
+    "PGRE": 5,
+    "PTEN": 5,
+    "RES": 5,
+    "SEB": 5,
+    "VZ": 5,
+    "BKS": 4,
+    "EL": 4,
+    "ETH": 4,
+    "FF": 4,
+    "GPN": 4,
+    "IDT": 4,
+    "RPM": 4,
+    "TISI": 4,
+    "BAC": 3,
+    "CHTR": 3,
+    "CREE": 3,
+    "ISTR": 3,
+    "MX": 3,
+    "SAAS": 3,
+    "TXN": 3,
+    "ATRI": 2,
+    "CSBK": 2,
+    "MNST": 2,
+    "RLH": 2,
+    "SPLS": 2,
+    "SRCL": 2,
+    "SRE": 2,
+    "TCON": 2,
+    "TIME": 2,
+    "CMCSA": 1,
+    "COLL": 1,
+    "ELRC": 1,
+    "FARO": 1,
+    "FTK": 1,
+    "GTY": 1,
+    "IMMU": 1,
+    "IRC": 1,
+    "KEX": 1,
+    "LMAT": 1,
+    "LOCO": 1,
+    "MDLZ": 1,
+    "MKC": 1,
+    "MON": 1,
+    "MSFT": 1,
+    "MTW": 1,
+    "NBIX": 1,
+    "NR": 1,
+    "NWPX": 1,
+    "ORC": 1,
+    "PCO": 1,
+    "POR": 1,
+    "SFBS": 1,
+    "SRDX": 1,
+    "TRNO": 1,
+    "VNDA": 1,
+    "WWD": 1,
+    "ZAGG": 1
+   }
+  ]
+ },
+ "t0_classes": {
+  "by_class": {
+   "(a) correct UTC": 24505,
+   "(b) ET wall-clock labelled Z": 457,
+   "(c) other": 2
+  },
+  "ciks_class_b": [
+   "0000718877",
+   "0000804753",
+   "0000816284",
+   "0000899866",
+   "0000908937",
+   "0001001082",
+   "0001308161",
+   "0001532063",
+   "0001618921"
+  ],
+  "ciks_mixed": [
+   "0000816284",
+   "0000872589",
+   "0000908937",
+   "0000909832"
+  ],
+  "not_a_or_b": [
+   {
+    "cik": "0000872589",
+    "ticker": "REGN",
+    "accession": "0001104659-26-113895",
+    "source_type": "8-K-2.02",
+    "class": "(c) other"
+   },
+   {
+    "cik": "0000909832",
+    "ticker": "COST",
+    "accession": "0000909832-26-000093",
+    "source_type": "10-K",
+    "class": "(c) other"
+   }
+  ]
+ },
+ "gates_failed": [],
+ "held_ciks": {},
+ "acquisition": {
+  "downloaded": {
+   "objects": 0,
+   "bytes": 0
+  },
+  "sec_requests": 20841,
+  "referee_rows_added": 20841,
+  "referee_missing": []
+ }
+}
+{
+ "c2_published_at_classification.csv": {
+  "status": "differs",
+  "rows_a": 4123,
+  "rows_b": 24964,
+  "header_equal": true,
+  "only_in_a": 0,
+  "only_in_b": 20841,
+  "changed": 0,
+  "common_rows_same_order": true
+ },
+ "8k_exhibits.csv": {
+  "status": "differs",
+  "rows_a": 2154,
+  "rows_b": 12985,
+  "header_equal": true,
+  "only_in_a": 0,
+  "only_in_b": 10831,
+  "changed": 0,
+  "common_rows_same_order": true
+ },
+ "d1_outliers_perdoc.csv": {
+  "status": "differs",
+  "rows_a": 97,
+  "rows_b": 876,
+  "header_equal": true,
+  "only_in_a": 0,
+  "only_in_b": 779,
+  "changed": 0,
+  "common_rows_same_order": true
+ },
+ "f2_sweep_results.csv": {
+  "status": "identical",
+  "sha256": "2671b41429f5f9e973c5b57b3cdbe0271c4be2a4ba1e94a17494346de0a7093f"
+ },
+ "companyfacts_per_filing.csv": {
+  "status": "differs",
+  "rows_a": 1969,
+  "rows_b": 11979,
+  "header_equal": true,
+  "only_in_a": 0,
+  "only_in_b": 10010,
+  "changed": 6,
+  "common_rows_same_order": true
+ },
+ "t0_acceptance.csv": {
+  "status": "differs",
+  "rows_a": 4123,
+  "rows_b": 24964,
+  "header_equal": true,
+  "only_in_a": 0,
+  "only_in_b": 20841,
+  "changed": 0,
+  "common_rows_same_order": true
+ },
+ "expectations.yaml": {
+  "status": "differs",
+  "keys_changed": {
+   "filings_by_form": [
+    {
+     "10-K": 499,
+     "10-Q": 1470,
+     "8-K": 2154
+    },
+    {
+     "10-K": 3047,
+     "10-Q": 8932,
+     "8-K": 12985
+    }
+   ],
+   "filings_total": [
+    4123,
+    24964
+   ],
+   "mdna_regression_by_ticker": [
+    {
+     "INTC": 35,
+     "ILMN": 27,
+     "TSLA": 17,
+     "DISH": 7,
+     "TXN": 3,
+     "CHTR": 3,
+     "MNST": 2,
+     "MSFT": 1,
+     "MDLZ": 1,
+     "CMCSA": 1
+    },
+    {
+     "MANH": 43,
+     "INTC": 35,
+     "NTRS": 33,
+     "ES": 32,
+     "NC": 32,
+     "TWIN": 32,
+     "WU": 32,
+     "PNC": 31,
+     "CYTR": 28,
+     "HEES": 28,
+     "ILMN": 27,
+     "EXP": 25,
+     "PDVW": 25,
+     "ATRC": 20,
+     "TSLA": 17,
+     "GNE": 16,
+     "CRVL": 15,
+     "ZBH": 15,
+     "PRO": 14,
+     "ABTL": 12,
+     "REFR": 12,
+     "TITN": 12,
+     "CINF": 11,
+     "DVN": 11,
+     "PGR": 11,
+     "SLGN": 11,
+     "TCB": 11,
+     "TXT": 11,
+     "UTL": 11,
+     "HES": 10,
+     "NDSN": 10,
+     "TASR": 10,
+     "ARWR": 9,
+     "FCFS": 9,
+     "LNC": 8,
+     "NSM": 8,
+     "RSPP": 8,
+     "ZIOP": 8,
+     "DISH": 7,
+     "IPAR": 7,
+     "MRIN": 7,
+     "CALM": 6,
+     "DDD": 6,
+     "SRNE": 6,
+     "EBSB": 5,
+     "MJN": 5,
+     "MLNK": 5,
+     "MPC": 5,
+     "PGRE": 5,
+     "PTEN": 5,
+     "RES": 5,
+     "SEB": 5,
+     "VZ": 5,
+     "BKS": 4,
+     "EL": 4,
+     "ETH": 4,
+     "FF": 4,
+     "GPN": 4,
+     "IDT": 4,
+     "RPM": 4,
+     "TISI": 4,
+     "BAC": 3,
+     "CHTR": 3,
+     "CREE": 3,
+     "ISTR": 3,
+     "MX": 3,
+     "SAAS": 3,
+     "TXN": 3,
+     "ATRI": 2,
+     "CSBK": 2,
+     "MNST": 2,
+     "RLH": 2,
+     "SPLS": 2,
+     "SRCL": 2,
+     "SRE": 2,
+     "TCON": 2,
+     "TIME": 2,
+     "CMCSA": 1,
+     "COLL": 1,
+     "ELRC": 1,
+     "FARO": 1,
+     "FTK": 1,
+     "GTY": 1,
+     "IMMU": 1,
+     "IRC": 1,
+     "KEX": 1,
+     "LMAT": 1,
+     "LOCO": 1,
+     "MDLZ": 1,
+     "MKC": 1,
+     "MON": 1,
+     "MSFT": 1,
+     "MTW": 1,
+     "NBIX": 1,
+     "NR": 1,
+     "NWPX": 1,
+     "ORC": 1,
+     "PCO": 1,
+     "POR": 1,
+     "SFBS": 1,
+     "SRDX": 1,
+     "TRNO": 1,
+     "VNDA": 1,
+     "WWD": 1,
+     "ZAGG": 1
+    }
+   ],
+   "mdna_regression_total": [
+    97,
+    876
+   ],
+   "n_companies": [
+    50,
+    350
+   ],
+   "periodic_total": [
+    1969,
+    11979
+   ],
+   "sgml_shell_docs": [
+    667,
+    4687
+   ],
+   "source_used": [
+    {
+     "ex99": 2126,
+     "ex1": 3,
+     "body_only": 25
+    },
+    {
+     "ex99": 12874,
+     "ex1": 5,
+     "body_only": 106
+    }
+   ]
+  }
+ }
+}
+end 2026-10-30T10:26:00Z rc=0

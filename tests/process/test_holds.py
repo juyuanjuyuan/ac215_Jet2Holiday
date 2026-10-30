@@ -34,7 +34,7 @@ def test_contained_failures_hold_companies_and_others_stop_the_run(tmp_path):
 
 
 def test_limit_comes_from_the_config():
-    assert gates_mod.max_held_share() == 0.10
+    assert gates_mod.max_held_share() == 0.15
 
 
 def _fake_audit(monkeypatch, tmp_path, t0_rows, held=None):

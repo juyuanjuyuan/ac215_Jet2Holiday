@@ -1,0 +1,66 @@
+Fri Oct 30 13:48:51 UTC 2026
+== stage upload (run proc_20261030_r2)
+upload: 21880 objects under processed/proc_20261030_r2/ (+ seed_candidates.jsonl)
+  500/21880
+  1000/21880
+  1500/21880
+  2000/21880
+  2500/21880
+  3000/21880
+  3500/21880
+  4000/21880
+  4500/21880
+  5000/21880
+  5500/21880
+  6000/21880
+  6500/21880
+  7000/21880
+  7500/21880
+  8000/21880
+  8500/21880
+  9000/21880
+  9500/21880
+  10000/21880
+  10500/21880
+  11000/21880
+  11500/21880
+  12000/21880
+  12500/21880
+  13000/21880
+  13500/21880
+  14000/21880
+  14500/21880
+  15000/21880
+  15500/21880
+  16000/21880
+  16500/21880
+  17000/21880
+  17500/21880
+  18000/21880
+  18500/21880
+  19000/21880
+  19500/21880
+  20000/21880
+  20500/21880
+  21000/21880
+  21500/21880
+{
+ "run_id": "proc_20261030_r2",
+ "objects_planned": 21880,
+ "status": {
+  "created": 21880,
+  "exists_DIFFERENT": 1
+ },
+ "missing_after_upload": [],
+ "size_mismatch": [],
+ "seed": {
+  "name": "annotations/seed_v0/seed_candidates.jsonl",
+  "status": "exists_DIFFERENT"
+ },
+ "bucket_listing_count": 21880
+}
+== stage upload done in 262s
+STOP: 1 gate(s) failed; nothing was relaxed or worked around.
+  GATE FAILED U.upload_complete_and_consistent: expected 'all objects present with equal size, none overwritten', got {'run_id': 'proc_20261030_r2', 'objects_planned': 21880, 'status': {'created': 21880, 'exists_DIFFERENT': 1}, 'missing_after_upload': [], 'size_mismatch': [], 'seed': {'name': 'annotations/seed_v0/seed_candidates.jsonl', 'status': 'exists_DIFFERENT'}, 'bucket_listing_count': 21880}. 
+Fri Oct 30 13:53:14 UTC 2026
+rc=1

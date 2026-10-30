@@ -132,6 +132,9 @@ until SEC corrected the field (STATUS caveat 1), so it is no longer the t0 sourc
 - 2026-10-29 UTC: `edgar-v0.5 --filing-index-only` backfill (ADR-0019): 1,980 filing-index pages stored, 0 failures, 2,063 SEC
   requests; a rerun skips all of them. `raw/edgar*` is 6,236 objects (`data_versions.yaml`); see `docs/worklog/juyuanjuyuan/1029.md`.
 - 2026-10-30: CRSP for the 300 companies of ADR-0020 in `raw/crsp/` (901 objects, 0 failures); `raw/crsp/` is 1,052 objects. See `docs/worklog/longtimenos/1030.md`.
+- 2026-10-30 UTC: EDGAR ingest of the 350 companies of ADR-0020 (`--universe-csv data/universe/universe_ingest_all.csv --start 2016-01-01`,
+  release scan on, 8 requests/s): 31,647 objects added, 0 failures; `raw/edgar*` is 37,883 objects for 350 CIKs (`data_versions.yaml`).
+  HTZ and ASH are listed under their 2016 successor CIK (`docs/STATUS.md` data caveat 12). See `docs/worklog/juyuanjuyuan/1030.md`.
 
 ## Market and industry data (ADR-0003)
 
