@@ -1,0 +1,12 @@
+listed 21881 planned+report 21881 missing [] extra []
+checks {'ok': 21880, 'size,sha256_meta,crc32c': 1}
+not ok [('processed/proc_20261030_r2/qc/gates.json', 'size,sha256_meta,crc32c')]
+manifest.json sha256 (metadata) 4e4527b5234f6174908b7664a95f16a35dc84f5df194c08721d94dd608f2d542 generation 1793368133186617
+local manifest sha256 4e4527b5234f6174908b7664a95f16a35dc84f5df194c08721d94dd608f2d542
+seed object: generation 1790974172728374 run_id meta proc_20261002_r1 sha256 meta 00540d937631ffe8bf04ed353f17b99e1ad4fa7b2eee0eeeb26de2fe84c77e20
+local r2 seed sha256 0233f6cbe320cbf65df681d739093fdd5cea60ad3d4641335f37e048c754a687
+gates.json: remote keys <class 'list'>
+remote items 38 local items 39 only local ['U.upload_complete_and_consistent'] only remote []
+common items identical: True
+local gates failed without a per-company hold: ['U.upload_complete_and_consistent']
+gates with per-company holds: 12 ; companies held: 52

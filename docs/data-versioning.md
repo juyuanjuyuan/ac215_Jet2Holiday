@@ -63,7 +63,7 @@ M2-09 registered the `baselines` layer and the `predict` container (2026-10-17);
 
 ## 3. Current versions (macro addition verified 2026-10-15; earlier layers keep their stated check dates)
 
-The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw_edgar` on 2026-10-30 UTC):
+The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw_edgar`, `audit` and `processed` on 2026-10-30 UTC):
 
 | Layer | Version | Checked by |
 |---|---|---|
@@ -74,8 +74,10 @@ The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw
 | `raw_macro` | `macro-v0.1/macro_20261015_r1`, 52 objects, 30,323,837 bytes, digest `b0ce59c6...` | all source/manifest hashes read back; idempotent rerun leaves raw digest unchanged ([evidence](evidence/macro/macro_20261015_r1.json)); historical vintages incomplete |
 | `macro_derived` | `macro_20261015_r1`, one CSV, 3,947 rows, sha256 `c4bfba72...` | exact-decimal Treasury nominal/real 5Y difference; published hash matches local bytes |
 | `pilot` | 449 objects, digest `39f64c07...`, stale | `raw_digest.py pilot/` |
-| `processed` | `proc_20261002_r2`, manifest sha256 `4e2ba10f...` | `shasum -a 256` of a local copy equals the object's `sha256` metadata |
-| `annotations_seed` | `seed_v0`, 500 rows, sha256 `00540d93...`, labels empty | local copy and object metadata agree |
+| `audit` | `audit_20261030_r1` (`audit-0.3.0`), manifest sha256 `610b7448...`, raw digest `e4523131...` | its `upload.json` (7 objects created) read back with the stage's ADC: generation, size and `sha256` metadata (`docs/evidence/d25_run/audit_upload_readback.log`) |
+| `processed` | `proc_20261030_r2` (`process-0.3.0`, 298 of the 350 companies, 52 held), manifest sha256 `4e4527b5...` | every one of its 21,881 objects read back against the local run: size, `sha256` metadata and crc32c; `qc/gates.json` differs only by gate `U`, which the upload stage records after uploading it (`docs/evidence/d25_run/process_upload_r2_readback.log`) |
+| `processed_20261002_r2` | `proc_20261002_r2`, manifest sha256 `4e2ba10f...`, superseded; still the input of `ext_doc_v1`, `resolve_v0`, the sample and the M2-09 baselines | `shasum -a 256` of a local copy equals the object's `sha256` metadata |
+| `annotations_seed` | `seed_v0`, 500 rows, sha256 `00540d93...`, labels empty | local copy and object metadata agree; `proc_20261030_r2` did not rewrite it (caveat 2) |
 | `universe`, `audit_inputs` | tree hashes `672c1e6d...` (since 2026-10-29, ADR-0020; the 50 alone were `1244bee5...`), `92ffe44e...` | recomputed in CI by `tests/scripts/test_data_versions.py` |
 | `sample` | not built | M2-01.4 |
 
@@ -86,7 +88,7 @@ The values are in `data_versions.yaml`. How each was checked on 2026-10-09 (`raw
    - `src_process_tree_sha256 = c862c099...` over 45 files.
 
    The code on `main` hashes differently: `24aa17e1...` over 48 files, computed on 2026-10-09 with `src.process.manifest.code_tree_sha256`. The revenue-audit tools of PR 3 came later, and PR 3 kept the production rule. The data are what the manifest says. "Rerun r2 from a commit" means: rerun from the current code and compare the table hashes.
-2. **The seed object says it came from r1.** `annotations/seed_v0/seed_candidates.jsonl` was created by the r1 upload; its metadata says `run_id: proc_20261002_r1`. The r2 upload produced a byte-identical file and found the object already there (`seed.status = exists_same` in `processed/proc_20261002_r2/qc/upload_report.json`). Same bytes, so the seed belongs to r2 as well.
+2. **The seed object says it came from r1.** `annotations/seed_v0/seed_candidates.jsonl` was created by the r1 upload; its metadata says `run_id: proc_20261002_r1`. The r2 upload produced a byte-identical file and found the object already there (`seed.status = exists_same` in `processed/proc_20261002_r2/qc/upload_report.json`). Same bytes, so the seed belongs to r2 as well. `proc_20261030_r2` (2026-10-30) drew a different seed over its 298 companies; its upload found the object and left it as it is (`seed.status = exists_DIFFERENT`, so gate `U` failed on that item alone). `seed_v0` is still the 50's seed; a seed over the 350 needs a new annotation id.
 3. **`raw/` is not one version any more.** Since 2026-10-09 it also holds `raw/kenfrench/`, which no processed run reads. Versions are therefore per source prefix. The r2 digest covers exactly `raw/edgar/`, `raw/edgar-index/` and `raw/edgar-xbrl/`.
 4. **The audit inputs entered git after r2.** The r2 manifest does not record their hashes, so the tracked files cannot be proven to be the bytes r2 read. Gate D5 (`differences_vs_audit = 0`) shows the outputs agree with them.
 5. **Extraction runs are published under `extractions/<run_id>/`.** D17 is decided (ADR-0017 C2, 2026-10-27): derived layers keep separate top-level prefixes (`extractions/`, `labels/`). A run's `metrics.json` records the processed run id and the sha256 of every input.
