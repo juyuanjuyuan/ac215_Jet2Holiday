@@ -1,0 +1,7 @@
+.git
+ingest_outputs
+.data_versions.env
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.DS_Store

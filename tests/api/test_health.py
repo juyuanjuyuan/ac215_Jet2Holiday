@@ -1,4 +1,4 @@
-"""Checks for src/api: /health and /version, offline (M2-01; /version note updated in M2-07)."""
+"""Checks for src/api: /health and /version, offline (M2-01; /version note updated in M2-07; model_version added in M3-05)."""
 import json
 import sys
 from pathlib import Path
@@ -18,7 +18,7 @@ def test_health_carries_data_version(monkeypatch):
     monkeypatch.setenv("DATA_VERSION_API", "DATA_VERSION container=api profile=sample")
     r = client.get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "data_version": "DATA_VERSION container=api profile=sample"}
+    assert r.json() == {"status": "ok", "data_version": "DATA_VERSION container=api profile=sample", "model_version": "baseline"}
 
 
 def test_version_lists_stage_status_and_says_skeleton(monkeypatch, tmp_path):
@@ -29,4 +29,4 @@ def test_version_lists_stage_status_and_says_skeleton(monkeypatch, tmp_path):
     body = client.get("/version").json()
     assert body["code_commit"] == "abc123"
     assert body["stages"]["resolve"]["implemented"] is False
-    assert "M2-07" in body["note"]
+    assert "M3-05" in body["note"] and body["contract_version"] == "1.0.0"

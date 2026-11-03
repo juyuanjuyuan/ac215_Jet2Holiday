@@ -1,4 +1,4 @@
-"""Claim Ledger read-only API (M2-07.2): companies and claims over the sample data.
+"""Claim Ledger read-only API: contract v1 under /v1 (M3-05, docs/api/openapi.yaml, ADR-0021), built on the M2-07 sample API.
 
 Reads, never writes:
 - SAMPLE_DIR: the sample `processed` tables (dim_company, filings, sentences), default data/sample/processed;
@@ -7,40 +7,56 @@ Reads, never writes:
   the resolver output has the verdicts and numbers, the records have the claim fields and the source sentence, joined by proposition_id;
 - PREDICTIONS_PATH: the M2-09 numeric baselines on development claims (baselines_dev.parquet), default out/predict/baselines_dev.parquet;
   one row per evaluation claim at its first issue (t0 2018-2024), keyed by proposition_id; held-out rows (t0 from 2025) are never in it.
-A missing resolver or predictions file is not an error: claims are then empty, or shown without a prediction, and the response says why.
-A missing extraction file only leaves the claim fields and the source sentence empty. A claim without a baseline row is shown without a prediction and the reason.
+A missing resolver or predictions file is not an error: claims are then empty, or shown without a prediction, and the response says why
+(`/v1/ready` reports it as not ready). A missing extraction file only leaves the claim fields and the source sentence empty.
 
-Other config: GIT_COMMIT (set at build), DATA_VERSION_API (the container's start-up line from data_versions.yaml, passed by compose),
-STAGE_STATUS_DIR (where the batch stages wrote their stage_status.json). Every response carries data_version.
+Other config: GIT_COMMIT (set at build), DATA_VERSION_API (the data version line of the served inputs), STAGE_STATUS_DIR (where the batch
+stages wrote their stage_status.json), MODEL_VERSION (`baseline` until the M3-04 predictor is deployed), DATA_NOTICE (the data-scope
+sentence that starts every notice, default "Sample data."), CORS_ALLOW_ORIGINS (comma-separated browser origins allowed to call the API;
+empty = no CORS headers), GOOGLE_CLOUD_PROJECT (only to link log lines to Cloud Trace), OPENAPI_PATH (the contract served at /openapi.json).
+Every response carries data_version and model_version. The M2-07 unversioned paths stay as hidden aliases for the MS2 page.
 """
 from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
+import sys
 import time
+import traceback
+import uuid
 from pathlib import Path
 from typing import Any, Literal
 
 import pyarrow.parquet as pq
+import yaml
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-app = FastAPI(title="Claim Ledger API", version="0.2.0")
+API_VERSION = "0.3.0"
+CONTRACT_VERSION = "1.0.0"   # info.version of docs/api/openapi.yaml
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+app = FastAPI(title="Claim Ledger API", version=API_VERSION)
 log = logging.getLogger("claimledger.api")
 if not log.handlers:
-    _h = logging.StreamHandler()
+    _h = logging.StreamHandler(sys.stdout)   # Cloud Run sends stdout to Cloud Logging, which parses one JSON object per line
     _h.setFormatter(logging.Formatter("%(message)s"))
     log.addHandler(_h)
     log.setLevel(logging.INFO)
 
-NOTICE = "Sample data. Not investment advice. A miss is not an accusation of bad faith."
 SCORED_VERDICTS = {"fulfilled", "not_fulfilled", "withdrawn", "indeterminate"}
+SCORED_STATUSES = {"fulfilled", "not_fulfilled", "withdrawn"}   # counted as scored in counts and the ledger
 MetricFamily = Literal["revenue", "gross_margin", "capex", "other", "none"]
 Horizon = Literal["quarter", "half", "year"]
+HORIZON_ORDER = {"quarter": 0, "half": 1, "year": 2}
 
 
 class NotFound(Exception):
@@ -52,6 +68,14 @@ class NotFound(Exception):
 
 def _data_version() -> str:
     return os.environ.get("DATA_VERSION_API", "unknown")
+
+
+def _model_version() -> str:
+    return os.environ.get("MODEL_VERSION", "baseline")
+
+
+def _notice() -> str:
+    return os.environ.get("DATA_NOTICE", "Sample data.") + " Not investment advice. A miss is not an accusation of bad faith."
 
 
 def _sample_dir() -> Path:
@@ -68,6 +92,10 @@ def _extractions_path() -> Path:
 
 def _predictions_path() -> Path:
     return Path(os.environ.get("PREDICTIONS_PATH", "out/predict/baselines_dev.parquet"))
+
+
+def _versions() -> dict[str, str]:
+    return {"data_version": _data_version(), "model_version": _model_version()}
 
 
 # ---- table loading (cached per path and modification time) --------------------------------------------------------
@@ -188,6 +216,11 @@ def _iso(v: Any) -> Any:
     return v.isoformat() if hasattr(v, "isoformat") else v
 
 
+def _day(v: Any) -> str | None:
+    """A date or datetime as YYYY-MM-DD, for comparisons; None stays None."""
+    return None if v is None else str(_iso(v))[:10]
+
+
 def _filing_url(cik: str | None, accession: str | None) -> str | None:
     if not cik or not accession:
         return None
@@ -201,6 +234,17 @@ def _horizon(target_period: str | None) -> str | None:
     if not m:
         return None
     return "quarter" if m.group(1) else "half" if m.group(2) else "year"
+
+
+def _wilson(k: int, n: int, z: float = 1.959963984540054) -> dict[str, Any] | None:
+    """95% Wilson score interval for k successes in n; None when n is 0."""
+    if n == 0:
+        return None
+    p = k / n
+    d = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / d
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return {"low": round(max(0.0, centre - half), 4), "high": round(min(1.0, centre + half), 4), "level": 0.95, "method": "wilson"}
 
 
 def _prediction_block(r: dict[str, Any], predictions: dict[str, dict[str, Any]] | None) -> dict[str, Any]:
@@ -252,7 +296,11 @@ def _status(r: dict[str, Any]) -> str:
 
 def _is_scored(r: dict[str, Any]) -> bool:
     """Counted as scored: a verdict that says whether the guidance was met (not indeterminate, not unscorable)."""
-    return _status(r) in {"fulfilled", "not_fulfilled", "withdrawn"}
+    return _status(r) in SCORED_STATUSES
+
+
+def _guidance(r: dict[str, Any]) -> dict[str, Any]:
+    return {"op": r["op"], "value": r["value"], "low": r["low"], "high": r["high"], "unit": r["unit"]}
 
 
 def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, dict[str, Any]],
@@ -284,7 +332,7 @@ def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, d
             "metric_family": r["metric_family"], "metric_text": r["metric_text"], "basis": r["basis"],
             "target_period": r["target_period"], "target_period_kind": r["target_period_kind"], "horizon": _horizon(r["target_period"]),
             "comparison": r["comparison"], "base_period": r["base_period"],
-            "guidance": {"op": r["op"], "value": r["value"], "low": r["low"], "high": r["high"], "unit": r["unit"]},
+            "guidance": _guidance(r),
             "conditionality": r["conditionality"],
         },
         "source": {
@@ -302,46 +350,106 @@ def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, d
 
 # ---- errors, headers and request logs -------------------------------------------------------------------------------
 
-def _error(status: int, code: str, message: str) -> JSONResponse:
-    return JSONResponse(status_code=status, content={"error": {"status": status, "code": code, "message": message},
-                                                     "data_version": _data_version()})
+_REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
+
+
+def _request_id(request: Request) -> str:
+    return getattr(request.state, "request_id", None) or "-"
+
+
+def _error(request: Request, status: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(status_code=status, content={"error": {"status": status, "code": code, "message": message,
+                                                               "request_id": _request_id(request)}, **_versions()})
 
 
 @app.exception_handler(NotFound)
-async def _not_found(_: Request, exc: NotFound) -> JSONResponse:
-    return _error(404, "not_found", exc.message)
+async def _not_found(request: Request, exc: NotFound) -> JSONResponse:
+    return _error(request, 404, "not_found", exc.message)
 
 
 @app.exception_handler(StarletteHTTPException)
-async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
-    return _error(exc.status_code, "not_found" if exc.status_code == 404 else "http_error", str(exc.detail))
+async def _http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    return _error(request, exc.status_code, "not_found" if exc.status_code == 404 else "http_error", str(exc.detail))
 
 
 @app.exception_handler(RequestValidationError)
-async def _invalid(_: Request, exc: RequestValidationError) -> JSONResponse:
-    fields = ", ".join(".".join(str(x) for x in e["loc"][1:]) or "request" for e in exc.errors())
-    return _error(422, "invalid_parameter", f"invalid value for: {fields}")
+async def _invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
+    fields = ", ".join(".".join(str(x) for x in e["loc"][1:]) or e["loc"][0] for e in exc.errors())
+    return _error(request, 422, "invalid_parameter", f"invalid value for: {fields}")
+
+
+def _severity(status: int) -> str:
+    return "ERROR" if status >= 500 else "WARNING" if status >= 400 else "INFO"
 
 
 @app.middleware("http")
-async def _headers_and_log(request: Request, call_next):
+async def _request_context(request: Request, call_next):
+    """Request id, no-store, and one JSON line per request in the shape Cloud Logging parses (severity, trace).
+    The line never holds the filing text, query values or a request body."""
     start = time.perf_counter()
-    response = await call_next(request)
+    given = request.headers.get("x-request-id", "")
+    request.state.request_id = given if _REQUEST_ID.fullmatch(given) else uuid.uuid4().hex
+    failure = None
+    try:
+        response = await call_next(request)
+    except Exception as exc:   # an endpoint bug: the uniform error body; the stack (file, line, code; no values) goes to the log only
+        failure = {"error_type": type(exc).__name__, "stack_trace": "".join(traceback.format_tb(exc.__traceback__))}
+        response = _error(request, 500, "internal_error", "internal error; quote the request id when reporting it")
     response.headers["Cache-Control"] = "no-store"
-    # one structured line per request; never the filing text or query values
-    log.info(json.dumps({"event": "request", "method": request.method, "path": request.url.path,
-                         "status": response.status_code, "ms": round((time.perf_counter() - start) * 1000, 1)}))
+    response.headers["X-Request-ID"] = request.state.request_id
+    route = request.scope.get("route")
+    record = {"severity": _severity(response.status_code), "message": "request", "request_id": request.state.request_id,
+              "method": request.method, "route": getattr(route, "path", None), "path": request.url.path,
+              "status": response.status_code, "latency_ms": round((time.perf_counter() - start) * 1000, 1), **_versions()}
+    trace, project = request.headers.get("x-cloud-trace-context", "").split("/")[0], os.environ.get("GOOGLE_CLOUD_PROJECT")
+    if trace and project:
+        record["logging.googleapis.com/trace"] = f"projects/{project}/traces/{trace}"
+    if failure:
+        record.update(failure)
+    log.log(getattr(logging, record["severity"]), json.dumps(record))
     return response
 
 
-# ---- endpoints ------------------------------------------------------------------------------------------------------
+# ---- endpoints (mounted under /v1, and unversioned for the MS2 page) ------------------------------------------------
 
-@app.get("/health")
+def _route(method: str, path: str):
+    """Register an endpoint at /v1<path> (the contract) and at <path> (the M2-07 alias for the MS2 page, not in the contract).
+    Registered on the app itself, not through an included router, so the log line's `route` is the full path template."""
+    def register(fn):
+        app.add_api_route("/v1" + path, fn, methods=[method])
+        app.add_api_route(path, fn, methods=[method], include_in_schema=False)
+        return fn
+    return register
+
+
+def _input_state(path: Path, required: bool, rows: int | None = None) -> dict[str, Any]:
+    available = path.is_file()
+    if available and rows is None and path.suffix == ".parquet":
+        rows = pq.ParquetFile(path).metadata.num_rows
+    return {"available": available, "required": required, "rows": rows if available else None}
+
+
+@_route("GET", "/health")
 def health() -> dict:
-    return {"status": "ok", "data_version": _data_version()}
+    return {"status": "ok", **_versions()}
 
 
-@app.get("/version")
+@_route("GET", "/ready")
+def ready() -> JSONResponse:
+    sample = _sample_dir()
+    inputs = {
+        "companies": _input_state(sample / "dim_company.parquet", True),
+        "filings": _input_state(sample / "filings.parquet", True),
+        "sentences": _input_state(sample / "sentences.parquet", False),
+        "resolved": _input_state(_resolved_path(), True),
+        "extractions": _input_state(_extractions_path(), False, len(_records()) if _extractions_path().is_file() else None),
+        "predictions": _input_state(_predictions_path(), False),
+    }
+    ok = all(s["available"] for s in inputs.values() if s["required"])
+    return JSONResponse(status_code=200 if ok else 503, content={"ready": ok, **_versions(), "inputs": inputs})
+
+
+@_route("GET", "/version")
 def version() -> dict:
     status_dir = Path(os.environ.get("STAGE_STATUS_DIR", "out"))
     stages = {}
@@ -351,17 +459,20 @@ def version() -> dict:
     sample_meta = _sample_dir().parent / "SAMPLE.json"
     processed_run = json.loads(sample_meta.read_text()).get("source_run_id") if sample_meta.is_file() else None
     return {
+        "api_version": API_VERSION,
+        "contract_version": CONTRACT_VERSION,
         "code_commit": os.environ.get("GIT_COMMIT", "unknown"),
-        "data_version": _data_version(),
+        **_versions(),
         "processed_run": processed_run,
         "resolved_file": _resolved_path().is_file(),
         "predictions_file": _predictions_path().is_file(),
         "stages": stages,
-        "note": "M2-07: read-only claim endpoints over the sample data; verdicts come from M2-06, predictions from M2-09",
+        "note": ("M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the resolver (M2-06), baselines from M2-09; "
+                 "model_version is baseline until the M3-04 predictor is deployed"),
     }
 
 
-@app.get("/companies")
+@_route("GET", "/companies")
 def companies() -> dict:
     resolved = _resolved() or []
     counts: dict[str, int] = {}
@@ -371,15 +482,21 @@ def companies() -> dict:
         "cik": c["cik"], "ticker": c["ticker_2015"], "name": c["name_universe"] or c["name_sec_now"], "fye_month": c["fye_month"],
         "n_filings": sum(int(c[k] or 0) for k in ("n_10k", "n_10q", "n_8k")), "n_claims": counts.get(c["cik"], 0),
     } for c in _companies()]
-    return {"data_version": _data_version(), "n": len(items), "items": items, "notice": NOTICE}
+    return {**_versions(), "n": len(items), "items": items, "notice": _notice()}
 
 
-@app.get("/companies/{cik}/claims")
-def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon: Horizon | None = Query(None),
-                   scored: bool | None = Query(None)) -> dict:
+def _company_or_404(cik: str) -> list[dict[str, Any]]:
     cos = _companies()
     if cik not in {c["cik"] for c in cos}:
-        raise NotFound(f"company {cik} is not in the sample")
+        raise NotFound(f"company {cik} is not in the served data")
+    return cos
+
+
+@_route("GET", "/companies/{cik}/claims")
+def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon: Horizon | None = Query(None),
+                   scored: bool | None = Query(None), limit: int = Query(100, ge=1, le=500),
+                   offset: int = Query(0, ge=0)) -> dict:
+    cos = _company_or_404(cik)
     resolved = _resolved()
     note = None
     if resolved is None:
@@ -391,16 +508,61 @@ def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon:
         counts["by_status"][_status(r)] = counts["by_status"].get(_status(r), 0) + 1
     if scored is not None:
         rows = [r for r in rows if _is_scored(r) == scored]
+    total, page = len(rows), rows[offset:offset + limit]
     tickers = {c["cik"]: c["ticker_2015"] for c in cos}
     filings, predictions = _filings_by_accession(), _predictions()
-    items = [_claim_item(r, tickers, filings, predictions) for r in rows]
+    items = [_claim_item(r, tickers, filings, predictions) for r in page]
     if not items and note is None:
-        note = "no claims for this company and filter"
-    return {"data_version": _data_version(), "cik": cik, "filters": {"metric": metric, "horizon": horizon, "scored": scored},
-            "counts": counts, "n": len(items), "items": items, "note": note, "notice": NOTICE}
+        note = "no claims for this company and filter" if total == 0 else "offset is past the last claim"
+    return {**_versions(), "cik": cik, "filters": {"metric": metric, "horizon": horizon, "scored": scored},
+            "counts": counts, "total": total, "limit": limit, "offset": offset, "n": len(items), "items": items,
+            "note": note, "notice": _notice()}
 
 
-@app.get("/claims/{claim_id}")
+LEDGER_PEER_GROUP = ("all other companies served, same metric family x horizon (the served data has no industry column; "
+                     "M3-05 assumption 3)")
+LEDGER_NOTE = ("Not a company score: one row per metric family x horizon. Counts are propositions: guidance repeated in later filings "
+               "is counted once per mention until claim lineage exists (M3-01.2). The rate is fulfilled / scored (fulfilled, not "
+               "fulfilled, withdrawn); indeterminate and unscorable claims count in n_claims only.")
+
+
+@_route("GET", "/companies/{cik}/ledger")
+def company_ledger(cik: str) -> dict:
+    cos = _company_or_404(cik)
+    resolved = _resolved()
+    note = LEDGER_NOTE if resolved is not None else "no resolved claims yet: the resolver output (M2-06) does not exist"
+    own: dict[tuple, dict[str, int]] = {}
+    peers: dict[tuple, dict[str, Any]] = {}
+    for r in resolved or []:
+        key, st = (r["metric_family"], _horizon(r["target_period"])), _status(r)
+        if r["cik"] == cik:
+            g = own.setdefault(key, {"n_claims": 0, "fulfilled": 0, "not_fulfilled": 0, "withdrawn": 0})
+            g["n_claims"] += 1
+            if st in SCORED_STATUSES:
+                g[st] += 1
+        elif st in SCORED_STATUSES:
+            p = peers.setdefault(key, {"ciks": set(), "n_scored": 0, "n_fulfilled": 0})
+            p["ciks"].add(r["cik"])
+            p["n_scored"] += 1
+            p["n_fulfilled"] += st == "fulfilled"
+    rows = []
+    for key in sorted(own, key=lambda k: (k[0] is None, k[0] or "", HORIZON_ORDER.get(k[1], 9))):
+        g, p = own[key], peers.get(key, {"ciks": set(), "n_scored": 0, "n_fulfilled": 0})
+        n_scored = g["fulfilled"] + g["not_fulfilled"] + g["withdrawn"]
+        rows.append({
+            "metric_family": key[0], "horizon": key[1], "n_claims": g["n_claims"], "n_scored": n_scored,
+            "n_fulfilled": g["fulfilled"], "n_not_fulfilled": g["not_fulfilled"], "n_withdrawn": g["withdrawn"],
+            "fulfilled_rate": round(g["fulfilled"] / n_scored, 4) if n_scored else None, "interval": _wilson(g["fulfilled"], n_scored),
+            "peer": {"n_companies": len(p["ciks"]), "n_scored": p["n_scored"], "n_fulfilled": p["n_fulfilled"],
+                     "fulfilled_rate": round(p["n_fulfilled"] / p["n_scored"], 4) if p["n_scored"] else None,
+                     "interval": _wilson(p["n_fulfilled"], p["n_scored"])},
+        })
+    ticker = next((c["ticker_2015"] for c in cos if c["cik"] == cik), None)
+    return {**_versions(), "cik": cik, "ticker": ticker, "peer_group": LEDGER_PEER_GROUP, "n_rows": len(rows), "rows": rows,
+            "note": note, "notice": _notice()}
+
+
+@_route("GET", "/claims/{claim_id}")
 def claim(claim_id: str) -> dict:
     resolved = _resolved()
     if resolved is None:
@@ -409,4 +571,70 @@ def claim(claim_id: str) -> dict:
     if r is None:
         raise NotFound(f"claim {claim_id} not found")
     tickers = {c["cik"]: c["ticker_2015"] for c in _companies()}
-    return {"data_version": _data_version(), "item": _claim_item(r, tickers, _filings_by_accession(), _predictions()), "notice": NOTICE}
+    return {**_versions(), "item": _claim_item(r, tickers, _filings_by_accession(), _predictions()), "notice": _notice()}
+
+
+class PredictRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    claim_id: str = Field(min_length=1, max_length=200)
+
+
+MIN_SUPPORT = 20   # fewer development claims than this behind a base rate -> insufficient_support
+BASE_RATE_METHOD = ("baseline: development base rate of the metric family (claims issued before 2025-01-01 whose outcome was "
+                    "reported before 2025-01-01 and before this claim's t0); not the trained predictor (M3-04)")
+
+
+@_route("POST", "/predict")
+def predict(body: PredictRequest) -> dict:
+    """The probability that the claim's guidance is met, from outcomes reported before its t0 (ADR-0021 decision 5).
+    Until M3-04 is deployed this is the development base rate of the metric family, labelled as a baseline."""
+    resolved = _resolved()
+    if resolved is None:
+        raise NotFound("no resolved claims yet: the resolver output (M2-06) does not exist")
+    r = next((x for x in resolved if x["proposition_id"] == body.claim_id), None)
+    if r is None:
+        raise NotFound(f"claim {body.claim_id} not found")
+    t0 = _day(r["t0_date"])
+    out = {**_versions(), "claim_id": body.claim_id, "status": "insufficient_support",
+           "target": {"metric_family": r["metric_family"], "target_period": r["target_period"],
+                      "horizon": _horizon(r["target_period"]), "t0_date": t0},
+           "threshold": _guidance(r), "prediction": None, "reason": None, "notice": _notice()}
+    if t0 is not None and t0 >= HELD_OUT_FROM and _is_scored(r):
+        out.update(status="withheld", reason=("held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored "
+                                              "once in the final evaluation (M4-02) and not served before"))
+        return out
+    if t0 is None:
+        out["reason"] = "the claim has no t0, so no point-in-time prediction can be made"
+        return out
+    if r["unscorable_reason"]:
+        out["reason"] = f"the claim is not scorable ({r['unscorable_reason']}), so there is no outcome to predict"
+        return out
+    cutoff = min(t0, HELD_OUT_FROM)
+    sample = [x for x in resolved if x["metric_family"] == r["metric_family"] and not x["unscorable_reason"]
+              and x["verdict"] in BASELINE_VERDICTS and (_day(x["t0_date"]) or "9999") < HELD_OUT_FROM
+              and (_day(x["fact_filed_date"]) or "9999") < cutoff]
+    n, k = len(sample), sum(x["verdict"] == "fulfilled" for x in sample)
+    if n < MIN_SUPPORT:
+        out["reason"] = (f"{n} development claims of this metric family had their outcome reported before t0; "
+                         f"at least {MIN_SUPPORT} are needed")
+        return out
+    out.update(status="available", prediction={"kind": "probability", "p_fulfilled": round(k / n, 4), "interval": _wilson(k, n),
+                                               "n": n, "method": BASE_RATE_METHOD, "as_of": t0})
+    return out
+
+
+def _openapi() -> dict:
+    """The hand-written contract (docs/api/openapi.yaml) at /openapi.json and /docs; FastAPI's generated schema if the file is absent."""
+    if app.openapi_schema is None:
+        path = Path(os.environ.get("OPENAPI_PATH", str(REPO_ROOT / "docs" / "api" / "openapi.yaml")))
+        app.openapi_schema = (yaml.safe_load(path.read_text()) if path.is_file()
+                              else get_openapi(title=app.title, version=app.version, routes=app.routes))
+    return app.openapi_schema
+
+
+app.openapi = _openapi
+
+_origins = [o.strip() for o in os.environ.get("CORS_ALLOW_ORIGINS", "").split(",") if o.strip()]
+if _origins:
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST"],
+                       allow_headers=["Content-Type", "X-Request-ID"], expose_headers=["X-Request-ID"])

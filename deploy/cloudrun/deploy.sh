@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+# Build, push, deploy, roll back and inspect the Claim Ledger API on Cloud Run (M3-05.3, runbook: deploy/cloudrun/README.md).
+# Run from the repo root:
+#   deploy/cloudrun/deploy.sh check                 read-only: login, project, APIs, bucket region, repo, service account, service
+#   deploy/cloudrun/deploy.sh setup                 [SIDE EFFECT] enable the Run and Artifact Registry APIs, create the repo and the
+#                                                   runtime service account (no roles), let docker push to the repo
+#   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (needs `make run` first: it bakes in out/)
+#   deploy/cloudrun/deploy.sh push                  [SIDE EFFECT] push the image to Artifact Registry
+#   deploy/cloudrun/deploy.sh deploy                [SIDE EFFECT] deploy it as a new revision and send all traffic to it
+#   deploy/cloudrun/deploy.sh all                   build, push, deploy, then the smoke test against the service URL
+#   deploy/cloudrun/deploy.sh url | revisions       read-only
+#   deploy/cloudrun/deploy.sh rollback <revision>   [SIDE EFFECT] send all traffic to an earlier revision
+#   deploy/cloudrun/deploy.sh logs [n] | errors [n] read-only: the last n request lines / warning-or-error lines from Cloud Logging
+# Settings come from the environment (defaults below). Nothing here deletes anything; deleting the service is a human's call.
+set -euo pipefail
+
+PROJECT="${PROJECT:-ac215-508218}"
+REGION="${REGION:-us-central1}"
+REPO="${REPO:-claimledger}"                # Artifact Registry repository (Docker format)
+SERVICE="${SERVICE:-claimledger-api}"
+SA_NAME="${SA_NAME:-claimledger-api}"      # runtime identity with no roles: the image carries its data, it reads no GCP resource
+AUTH="${AUTH:-public}"                     # public: anyone may call the read-only API (D11 default) | iam: only granted principals
+MIN_INSTANCES="${MIN_INSTANCES:-0}"        # 0 = no cost while idle; 1 only for demo days (cold starts), then back to 0
+MAX_INSTANCES="${MAX_INSTANCES:-2}"        # caps cost and load on a public URL
+MEMORY="${MEMORY:-1Gi}"
+
+COMMIT="$(git rev-parse HEAD)"
+TAG="${TAG:-$(git rev-parse --short=12 HEAD)}"
+if ! git diff --quiet HEAD -- src/api docs/api deploy data/sample; then
+  TAG="${TAG}-dirty"
+fi
+IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/api:${TAG}"
+LOCAL_IMAGE="claimledger-api-cloudrun:local"
+SA_EMAIL="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
+
+die() { echo "deploy.sh: $*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed (see deploy/cloudrun/README.md, Prerequisites)"; }
+logged_in() {
+  gcloud auth print-access-token >/dev/null 2>&1 \
+    || die "gcloud is not logged in, or the login expired: run 'gcloud auth login' yourself, then retry (AGENTS.md section 3)"
+}
+say() { printf '%-28s %s\n' "$1" "$2"; }
+
+data_version_line() {
+  # the line `make run` wrote for the api container (docs/data-versioning.md section 6); the image serves the same inputs
+  if [ -f .data_versions.env ] && grep -q '^DATA_VERSION_API=' .data_versions.env; then
+    grep '^DATA_VERSION_API=' .data_versions.env | head -1 | cut -d= -f2- | sed "s/^'//; s/'\$//"
+  else
+    echo "DATA_VERSION container=api profile=sample (no .data_versions.env: run make run)"
+  fi
+}
+
+cmd_check() {
+  need gcloud; need docker; logged_in
+  say "account" "$(gcloud config get-value account 2>/dev/null)"
+  say "project" "$(gcloud projects describe "$PROJECT" --format='value(projectId,projectNumber)' 2>&1 | tr '\t' ' ')"
+  say "region" "$REGION"
+  local apis
+  apis="$(gcloud services list --enabled --project "$PROJECT" --format='value(config.name)' 2>/dev/null \
+          | grep -E '^(run|artifactregistry)\.googleapis\.com$' | tr '\n' ' ' || true)"
+  say "enabled APIs (need both)" "${apis:-none of run, artifactregistry}"
+  say "bucket region" "$(gcloud storage buckets describe gs://claimledger --format='value(location)' 2>&1 | tail -1)"
+  if gcloud artifacts repositories describe "$REPO" --location "$REGION" --project "$PROJECT" >/dev/null 2>&1; then
+    say "artifact repo" "exists: ${REGION}-docker.pkg.dev/${PROJECT}/${REPO}"
+  else
+    say "artifact repo" "missing (setup creates it)"
+  fi
+  if gcloud iam service-accounts describe "$SA_EMAIL" --project "$PROJECT" >/dev/null 2>&1; then
+    say "service account" "exists: $SA_EMAIL"
+  else
+    say "service account" "missing (setup creates it)"
+  fi
+  local url
+  url="$(gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(status.url)' 2>/dev/null || true)"
+  say "service" "${url:-not deployed yet}"
+  say "image this commit gives" "$IMAGE"
+}
+
+cmd_setup() {
+  need gcloud; need docker; logged_in
+  echo "[SIDE EFFECT] enabling run.googleapis.com and artifactregistry.googleapis.com in $PROJECT"
+  gcloud services enable run.googleapis.com artifactregistry.googleapis.com --project "$PROJECT"
+  if ! gcloud artifacts repositories describe "$REPO" --location "$REGION" --project "$PROJECT" >/dev/null 2>&1; then
+    echo "[SIDE EFFECT] creating Artifact Registry repository $REPO in $REGION"
+    gcloud artifacts repositories create "$REPO" --repository-format=docker --location "$REGION" --project "$PROJECT" \
+      --description="Claim Ledger images (M3-05)"
+  fi
+  if ! gcloud iam service-accounts describe "$SA_EMAIL" --project "$PROJECT" >/dev/null 2>&1; then
+    echo "[SIDE EFFECT] creating service account $SA_EMAIL (no roles granted)"
+    gcloud iam service-accounts create "$SA_NAME" --project "$PROJECT" --display-name="Claim Ledger API (Cloud Run runtime, no roles)"
+  fi
+  echo "local change: letting docker push to ${REGION}-docker.pkg.dev with your gcloud login (~/.docker/config.json)"
+  gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
+}
+
+cmd_build() {
+  need docker
+  [ -f out/resolve/resolved_v0.parquet ] && [ -f out/predict/baselines_dev.parquet ] && [ -f out/extract/stage_status.json ] \
+    || die "out/resolve, out/predict or out/extract is missing: run 'make run' first (the image bakes in the sample stack's outputs)"
+  case "$TAG" in
+    *-dirty) [ "${ALLOW_DIRTY:-0}" = 1 ] \
+               || die "uncommitted changes in src/api, docs/api, deploy or data/sample: commit first (the tag is the commit), or ALLOW_DIRTY=1 for a local test" ;;
+  esac
+  local dv; dv="$(data_version_line)"
+  echo "building $IMAGE (linux/amd64) with: $dv"
+  docker buildx build --platform linux/amd64 -f deploy/cloudrun/Dockerfile \
+    --build-arg GIT_COMMIT="$COMMIT" --build-arg DATA_VERSION_API="$dv" \
+    -t "$IMAGE" -t "$LOCAL_IMAGE" --load .
+}
+
+cmd_push() {
+  need docker; need gcloud; logged_in
+  case "$TAG" in *-dirty) die "refusing to push a -dirty image: commit first" ;; esac
+  docker image inspect "$IMAGE" >/dev/null 2>&1 || die "no local image $IMAGE: run 'deploy/cloudrun/deploy.sh build' first"
+  echo "[SIDE EFFECT] pushing $IMAGE"
+  docker push "$IMAGE"
+}
+
+cmd_deploy() {
+  need gcloud; logged_in
+  local auth_flag
+  case "$AUTH" in
+    public) auth_flag="--allow-unauthenticated" ;;
+    iam) auth_flag="--no-allow-unauthenticated" ;;
+    *) die "AUTH must be public or iam, not $AUTH" ;;
+  esac
+  echo "[SIDE EFFECT] deploying $IMAGE as service $SERVICE in $REGION ($AUTH, min $MIN_INSTANCES, max $MAX_INSTANCES instances)"
+  gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
+    --port 8080 --cpu 1 --memory "$MEMORY" --concurrency 20 --timeout 30 \
+    --min-instances "$MIN_INSTANCES" --max-instances "$MAX_INSTANCES" \
+    --service-account "$SA_EMAIL" \
+    --set-env-vars "GOOGLE_CLOUD_PROJECT=${PROJECT},MODEL_VERSION=baseline" \
+    --labels "app=claimledger,component=api,commit=${TAG}" \
+    "$auth_flag" --quiet
+  # a rollback pins traffic to one revision; a deploy is meant to serve the new one, so route all traffic to the latest again
+  gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-latest --quiet
+  cmd_url
+}
+
+cmd_url() {
+  need gcloud; logged_in
+  gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --format='value(status.url)'
+}
+
+cmd_revisions() {
+  need gcloud; logged_in
+  gcloud run revisions list --service "$SERVICE" --region "$REGION" --project "$PROJECT" \
+    --format='table(metadata.name, spec.containers[0].image:label=IMAGE, metadata.creationTimestamp:label=CREATED)'
+  echo
+  echo "traffic:"
+  gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" \
+    --format='table(status.traffic[].revisionName, status.traffic[].percent)'
+}
+
+cmd_rollback() {
+  local rev="${1:-}"
+  [ -n "$rev" ] || die "usage: deploy/cloudrun/deploy.sh rollback <revision>  (names: deploy/cloudrun/deploy.sh revisions)"
+  need gcloud; logged_in
+  echo "[SIDE EFFECT] sending 100% of traffic of $SERVICE to $rev"
+  gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-revisions "${rev}=100" --quiet
+}
+
+cmd_logs() {
+  need gcloud; logged_in
+  gcloud logging read \
+    "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${SERVICE}\" AND jsonPayload.message=\"request\" ${2:-}" \
+    --project "$PROJECT" --limit "${1:-20}" --freshness 7d \
+    --format='table(timestamp, severity, jsonPayload.status, jsonPayload.method, jsonPayload.route, jsonPayload.latency_ms, jsonPayload.request_id)'
+}
+
+case "${1:-}" in
+  check) cmd_check ;;
+  setup) cmd_setup ;;
+  build) cmd_build ;;
+  push) cmd_push ;;
+  deploy) cmd_deploy ;;
+  all) cmd_build; cmd_push; cmd_deploy; python3 scripts/smoke_cloudrun.py "$(cmd_url)" ;;
+  url) cmd_url ;;
+  revisions) cmd_revisions ;;
+  rollback) cmd_rollback "${2:-}" ;;
+  logs) cmd_logs "${2:-20}" ;;
+  errors) cmd_logs "${2:-20}" 'AND severity>=WARNING' ;;
+  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

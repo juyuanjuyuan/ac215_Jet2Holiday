@@ -3,7 +3,7 @@ title: Prediction API v1 on Cloud Run with Cloud Logging, tests and documented r
 plan_id: M3-05
 milestone: 3
 stage: api/mlops
-status: proposed
+status: in-progress
 owner: juyuanjuyuan
 reviewers: []
 internal_due: 2026-11-06
@@ -11,7 +11,7 @@ depends_on: [M2-07, M3-04]
 course_reqs: [C3.4, C3.6, C3.7]
 proposal_refs: ["team proposal MS3: prediction API on Cloud Run with logging", "skills/4-service-and-deploy.md 4.1 API rules"]
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-11-03
 ---
 
 # M3-05 API, Cloud Run deployment and monitoring
@@ -27,32 +27,38 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 - C3.4 serverless deployment (public or staff-accessible; document configuration and redeploy); C3.6 logging at minimum, documented access, what is monitored; C3.7 functional API with documented endpoints, formats, examples, and unit or integration tests.
 - `skills/4-service-and-deploy.md` 4.1: read-only over published results; every response carries data version and model version; verdicts link to the source filing and sentence; never a single company-level score (company x metric family x horizon with the peer base rate, sample size and uncertainty); open claims return the interval, the threshold, the implied probability or "insufficient support"; unscorable claims returned with the reason; one response shape for list and detail; uniform errors; no secrets or full filing text in logs; `/health`.
 
-## Current state (as of 2026-10-08)
+## Current state (as of 2026-11-03)
 
-- No API yet; M2-07 creates the skeleton over sample data (health, version, companies, claims). No Cloud Run service, no Artifact Registry, no logging conventions exist.
-- The Cloud Run vs GKE and public vs authenticated questions are open (D11). The course says the service must be publicly reachable or reachable by staff and to discuss authentication with the TF.
-- Peer base rates need a defined peer group (same industry, same period): the universe has no industry column in `dim_company` as documented; check before promising it (assumption 3).
+- Branch `juyuanjuyuan/api-m3-05-cloud-run` (PR #94, draft; `docs/worklog/juyuanjuyuan/1103.md`): contract v1 (`docs/api/openapi.yaml`,
+  ADR-0021 proposed), `/v1` routes with `/v1/ready`, the ledger and `POST /v1/predict` (labelled baseline), Cloud Logging JSON lines,
+  CORS from an environment variable, 65 offline tests (98% coverage of `src/api`), and `deploy/cloudrun/` (Dockerfile, `deploy.sh`,
+  runbook). The Cloud Run image was built for `linux/amd64` and smoke-tested locally. **Nothing is deployed yet:** the cloud steps wait
+  for the owner's D10 cost approval and a D11 answer, and are run with the owner's `gcloud` login.
+- The served data is the committed sample (5 companies) with the sample stack's resolver and M2-09 outputs, baked into the image.
+  The label store (M3-01) and the predictor (M3-04) are not built; until then `model_version` is `baseline`.
+- Peers are all other served companies (assumption 3 fallback): the sample's `dim_company` has no industry column. `proc_20261030_r2`'s
+  `dim_company` has `ff12`, so peers by industry become possible once the API serves that run.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-05.1 | API contract v1 as an OpenAPI file plus an ADR: resources `companies`, `claims`, `ledger` (company x metric family x horizon with peer base rate, n, interval), `predictions` (`POST /predict` for an open claim), `version`; versioned path prefix `/v1`; error body `{error:{code,message,request_id}}`; pagination; every response has `data_version` and `model_version`. Mark which fields the frontend (M4-06) depends on | `docs/api/openapi.yaml`, `docs/decisions/ADR-NNNN-api-contract-v1.md` | none; the contract has consumers (frontend), so tag the owner | todo |
-| M3-05.2 | Implement the endpoints over the label store and the predictor artifact (loaded at start from the immutable image for MS3; GCS loading is M5-03); config by environment variables; `/health` (process up) and `/ready` (artifacts loaded) | `src/api/` | none | todo |
-| M3-05.3 | Container and Cloud Run service: image to Artifact Registry tagged with the commit; `gcloud run deploy` flags committed in `deploy/cloudrun/deploy.sh` or a service YAML (region, memory, CPU, concurrency, min instances 0, max instances small, service account, env, timeout); auth per D11; documented redeploy (`make deploy-cloudrun`) and rollback (route traffic to the previous revision) | `deploy/cloudrun/`, README "Deploy" | **[SIDE EFFECT]** creates and updates a Cloud Run service; spend; approval D10 | todo |
-| M3-05.4 | Logging: JSON logs to stdout (severity, request id, route, status, latency, data and model versions; no secrets, no filing text); documented `gcloud logging read` queries and console steps; a short table "what is monitored, where to look" (Cloud Logging, and the built-in Cloud Run metrics page) | README "Monitoring" | none (Cloud Run sends stdout to Cloud Logging by itself) | todo |
-| M3-05.5 | Tests: unit (models, serialization, error shape, predicate logic), integration (test client against a small real parquet fixture and a tiny trained model), contract test (responses validate against `openapi.yaml`), and a smoke script against the deployed URL; coverage report in CI-ready form (`pytest --cov`), aim at 50% or more already, because MS4 requires it | `tests/api/`, `scripts/smoke_cloudrun.sh` | none | todo |
-| M3-05.6 | Point the MS2 static frontend at the Cloud Run URL via a config value (CORS allow-list); keep the compose profile on localhost | config + test | none | todo |
-| M3-05.7 | Evidence: `curl` of `/health`, a ledger request and a prediction request against the public URL; screenshot of Cloud Logging | `docs/evidence/ms3/` | none | todo |
+| M3-05.1 | API contract v1 as an OpenAPI file plus an ADR: resources `companies`, `claims`, `ledger` (company x metric family x horizon with peer base rate, n, interval), `predictions` (`POST /predict` for an open claim), `version`; versioned path prefix `/v1`; error body `{error:{code,message,request_id}}`; pagination; every response has `data_version` and `model_version`. Mark which fields the frontend (M4-06) depends on | `docs/api/openapi.yaml`, `docs/decisions/ADR-NNNN-api-contract-v1.md` | none; the contract has consumers (frontend), so tag the owner | doing: contract and ADR-0021 (proposed) on the branch of PR #94; review by the frontend and M3-04 owners pending |
+| M3-05.2 | Implement the endpoints over the label store and the predictor artifact (loaded at start from the immutable image for MS3; GCS loading is M5-03); config by environment variables; `/health` (process up) and `/ready` (artifacts loaded) | `src/api/` | none | doing: endpoints over the sample resolver output and the M2-09 baselines (fallback `model_version: baseline`); the label store and the predictor artifact are not built |
+| M3-05.3 | Container and Cloud Run service: image to Artifact Registry tagged with the commit; `gcloud run deploy` flags committed in `deploy/cloudrun/deploy.sh` or a service YAML (region, memory, CPU, concurrency, min instances 0, max instances small, service account, env, timeout); auth per D11; documented redeploy (`make deploy-cloudrun`) and rollback (route traffic to the previous revision) | `deploy/cloudrun/`, README "Deploy" | **[SIDE EFFECT]** creates and updates a Cloud Run service; spend; approval D10 | doing: `deploy/cloudrun/` and `make deploy-cloudrun`/`rollback-cloudrun` written, amd64 image built and smoke-tested locally; not deployed (D10, D11) |
+| M3-05.4 | Logging: JSON logs to stdout (severity, request id, route, status, latency, data and model versions; no secrets, no filing text); documented `gcloud logging read` queries and console steps; a short table "what is monitored, where to look" (Cloud Logging, and the built-in Cloud Run metrics page) | README "Monitoring" | none (Cloud Run sends stdout to Cloud Logging by itself) | doing: JSON lines and `deploy/cloudrun/README.md` "Monitoring"; queries not yet run against Cloud Logging |
+| M3-05.5 | Tests: unit (models, serialization, error shape, predicate logic), integration (test client against a small real parquet fixture and a tiny trained model), contract test (responses validate against `openapi.yaml`), and a smoke script against the deployed URL; coverage report in CI-ready form (`pytest --cov`), aim at 50% or more already, because MS4 requires it | `tests/api/`, `scripts/smoke_cloudrun.sh` | none | doing: 65 tests (unit, integration, contract), 98% coverage; smoke script `scripts/smoke_cloudrun.py` passed against the local amd64 image; not yet against the deployed URL |
+| M3-05.6 | Point the MS2 static frontend at the Cloud Run URL via a config value (CORS allow-list); keep the compose profile on localhost | config + test | none | doing: the MS2 page's nginx forwards `/api/` to `API_UPSTREAM` (default the compose api; the Cloud Run URL by config); `CORS_ALLOW_ORIGINS` for direct browser calls |
+| M3-05.7 | Evidence: `curl` of `/health`, a ledger request and a prediction request against the public URL; screenshot of Cloud Logging | `docs/evidence/ms3/` | none | doing: local transcript `docs/evidence/ms3/smoke_local_amd64.txt`; Cloud Run evidence after the deploy |
 
 ## Acceptance
 
 - `curl -s https://<service-url>/v1/health` returns OK from a machine outside the team's network (or from the TF's account if IAM-protected); a prediction request returns the interval, threshold, probability or "insufficient support", plus model and data versions.
 - The OpenAPI file validates; the contract test passes.
 - M3-05.1/.2 specify numerical prediction target/transform, unit, target period and point/quantile outputs from the trained outcome predictor, alongside its interval/probability where supported. Claim-detail XBRL actuals remain separate from open-claim predictions; model/data/extraction versions and t0 context are traceable. M3-05.5 tests field roles and units. Extraction runs offline as preprocessing, with no mandatory live LLM call on an API request (ADR-0005).
-- `uv run --project src/api pytest tests/api -q --cov=src/api` passes with the coverage number quoted; skipped count quoted.
+- `uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api` passes with the coverage number quoted; skipped count quoted.
 - The README commands for deploy, redeploy and rollback were executed once by a second person.
-- Logs: the documented query returns the last requests with request ids; a deliberately malformed request produces one ERROR log line and one error response in the uniform shape.
+- Logs: the documented query returns the last requests with request ids; a deliberately malformed request produces one WARNING log line (4xx; ERROR is for 5xx) and one error response in the uniform shape, with the same request id.
 
 ## Assumptions to verify
 
@@ -87,4 +93,5 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 |---|---|---|---|
 | 2026-10-09 | longtimenos | follow | Input for assumption 3: industry is available without `dim_company`. SEC SIC (current code) + Ken French FF12/FF49 maps in `raw/kenfrench/siccodes/2026-10-09/` cover 49 of 50 companies (YHOO/Altaba has no SIC). CRSP's historical SIC will follow (ADR-0003). The peer-group decision itself is still open. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: juyuanjuyuan. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
+| 2026-11-03 | juyuanjuyuan (owner; agent session) | modify | Started (`in-progress`). A malformed request logs WARNING, not ERROR: Cloud Run's own request log marks 4xx as WARNING, and ERROR stays meaningful for 5xx on a public URL (acceptance line replaced). The smoke test is `scripts/smoke_cloudrun.py` (standard library), not a shell script. The ledger is `GET /v1/companies/{cik}/ledger`. Until M3-04, `POST /v1/predict` returns the development base rate (ADR-0021, decision 5), and resolved held-out claims are `withheld`. The deploy and monitoring runbook is `deploy/cloudrun/README.md`, which the root README (M3-06) links. |
 | | | | |
