@@ -399,7 +399,8 @@ async def _request_context(request: Request, call_next):
     response.headers["X-Request-ID"] = request.state.request_id
     route = request.scope.get("route")
     record = {"severity": _severity(response.status_code), "message": "request", "request_id": request.state.request_id,
-              "method": request.method, "route": getattr(route, "path", None), "path": request.url.path,
+              # scope["path"], not request.url.path: a claim id's '#' (sent as %23) would start a URL fragment and be cut off
+              "method": request.method, "route": getattr(route, "path", None), "path": request.scope["path"],
               "status": response.status_code, "latency_ms": round((time.perf_counter() - start) * 1000, 1), **_versions()}
     trace, project = request.headers.get("x-cloud-trace-context", "").split("/")[0], os.environ.get("GOOGLE_CLOUD_PROJECT")
     if trace and project:

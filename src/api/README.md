@@ -68,7 +68,7 @@ A claim item keeps four things apart:
 ## Run and test
 
 - Run: `SAMPLE_DIR=data/sample/processed uv run --project src/api uvicorn src.api.main:app --port 9000` from the repo root, or `make run` for the whole sample stack (api on `localhost:9000`, `/docs` shows the contract).
-- Test: `uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing` (offline; 2026-11-03: 65 passed, 0 skipped, coverage of `src/api` 98%).
+- Test: `uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing` (offline; 2026-11-03: 66 passed, 0 skipped, coverage of `src/api` 98%).
   `tests/api/test_claims.py` (M2-07) and `tests/api/conftest.py` (M3-05) use **synthetic** fixtures with the real resolver column names, written to a temp directory; they are for tests only, never for the demo.
   `tests/api/test_contract.py` checks that the app's `/v1` routes equal the contract's paths and that every `/v1` response validates against its schema; `tests/api/test_v1.py` covers ready, paging, the ledger, predict, the log lines and CORS.
 - Smoke test of a running service: `python3 scripts/smoke_cloudrun.py <base url>` (standard library only; `make smoke URL=...`).

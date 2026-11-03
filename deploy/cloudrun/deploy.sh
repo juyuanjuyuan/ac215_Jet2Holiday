@@ -145,11 +145,11 @@ cmd_url() {
 cmd_revisions() {
   need gcloud; logged_in
   gcloud run revisions list --service "$SERVICE" --region "$REGION" --project "$PROJECT" \
-    --format='table(metadata.name, spec.containers[0].image:label=IMAGE, metadata.creationTimestamp:label=CREATED)'
+    --format='table(metadata.name, metadata.labels.commit:label=COMMIT, metadata.creationTimestamp:label=CREATED)'
   echo
   echo "traffic:"
-  gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" \
-    --format='table(status.traffic[].revisionName, status.traffic[].percent)'
+  gcloud run services describe "$SERVICE" --region "$REGION" --project "$PROJECT" --flatten=status.traffic \
+    --format='table(status.traffic.revisionName:label=REVISION, status.traffic.percent:label=PERCENT, status.traffic.latestRevision:label=LATEST)'
 }
 
 cmd_rollback() {

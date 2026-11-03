@@ -6,6 +6,9 @@ Contract: `docs/api/openapi.yaml` (ADR-0021). The deployed service also serves i
 
 ## What is deployed
 
+Live since 2026-11-03: https://claimledger-api-y4o5dixf6a-uc.a.run.app (`deploy.sh url`; Cloud Run also gives the same service the
+address https://claimledger-api-663206877183.us-central1.run.app). Send the teaching staff `<url>/docs`: the root `/` is not a route and returns 404.
+
 - One image, `us-central1-docker.pkg.dev/ac215-508218/claimledger/api:<commit>`, built from `deploy/cloudrun/Dockerfile` for `linux/amd64`.
 - The data is **baked into the image** (M3-05's MS3 default; loading from GCS is M5-03). That data is the committed sample (`data/sample/`,
   5 companies), plus the resolver and M2-09 outputs that `make run` writes to `out/`. The data version line from `.data_versions.env`
@@ -62,7 +65,7 @@ tagged with the commit. The previous revision stays and can take the traffic bac
 ## Rollback
 
 ```bash
-deploy/cloudrun/deploy.sh revisions                  # revision names, their image tag (= commit), and where traffic goes
+deploy/cloudrun/deploy.sh revisions                  # revision names, their commit label, and where traffic goes
 deploy/cloudrun/deploy.sh rollback <revision-name>   # [SIDE EFFECT] 100% of traffic to that revision
 ```
 
@@ -74,7 +77,9 @@ Every request writes one JSON line to stdout. Cloud Run sends it to Cloud Loggin
 WARNING for 4xx, ERROR for 5xx), `message: "request"`, `request_id` (also the `X-Request-ID` response header and the error body's
 `request_id`), `method`, `route` (the path template), `path`, `status`, `latency_ms`, `data_version` and `model_version`. A 5xx line
 also carries `error_type` and `stack_trace` (file, line and code; no values). The line never holds filing text, query values or a
-request body, and the tests assert it (`tests/api/test_v1.py`).
+request body, and the tests assert it (`tests/api/test_v1.py`). Cloud Run also writes its own request log (`logName` ending in
+`run.googleapis.com%2Frequests`, field `httpRequest`), which does hold the full URL with the query string; the application's line is the one
+with `jsonPayload.message="request"`.
 
 | What | Where to look | Command or query |
 |---|---|---|

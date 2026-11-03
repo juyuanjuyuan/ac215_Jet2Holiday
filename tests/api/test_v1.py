@@ -144,6 +144,13 @@ def test_bad_request_logs_a_warning_and_echoes_the_request_id(v1_client, caplog)
     assert line["severity"] == "WARNING" and line["status"] == 422 and line["request_id"] == rid and "eps" not in json.dumps(line)
 
 
+def test_log_path_keeps_the_claim_number_after_the_hash(v1_client, caplog):
+    caplog.set_level(logging.INFO, logger="claimledger.api")
+    v1_client.get("/v1/claims/a00%231")   # real claim ids look like 4bb2ae0c4b35eaf094f7#1
+    (line,) = _lines(caplog)
+    assert line["route"] == "/v1/claims/{claim_id}" and line["path"] == "/v1/claims/a00#1"
+
+
 def test_endpoint_bug_gives_500_uniform_error_and_an_error_line(v1_client, caplog, monkeypatch):
     message = "SECRET SENTENCE" + " in an exception message"   # not on the raising line, which the stack trace shows
 
