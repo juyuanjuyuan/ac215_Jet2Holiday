@@ -1,7 +1,7 @@
 """Withdrawal candidate scan (plan task M3-01.5, ADR-0022 proposed). Read-only.
 
 Finds sentences of a processed run in which a company may withdraw, suspend or rescind guidance, using the versioned phrase list
-`config/withdrawal_lexicon_v1.yaml`. It decides nothing: a candidate is not a withdrawal until a person who did not write the phrase list
+`config/withdrawal_lexicon_v2.yaml` (v1 is kept for the record). It decides nothing: a candidate is not a withdrawal until a person who did not write the phrase list
 confirms it (ADR-0022 item 7), and no resolver output changes.
 
 Outputs (in --out-dir, gitignored under ingest_outputs/):
@@ -28,7 +28,7 @@ import pyarrow.parquet as pq
 import yaml
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_LEXICON = HERE / "config" / "withdrawal_lexicon_v1.yaml"
+DEFAULT_LEXICON = HERE / "config" / "withdrawal_lexicon_v2.yaml"
 SENT_COLS = ["sent_id", "cik", "accession", "form", "t0_date", "section", "source_doc", "char_start", "char_end", "text"]
 CHECKER_COLS = ["candidate_id", "cik", "ticker", "accession", "form", "t0_date", "filing_url", "text",
                 "is_withdrawal", "period_scope", "metric_scope", "checker", "note"]
@@ -62,11 +62,15 @@ class Lexicon:
         self.candidate = [(cls, near("|".join(pats))) for cls, pats in cfg["candidate_verbs"].items()]
         self.count_only = [(cls, near("|".join(pats))) for cls, pats in cfg["count_only"].items()]
         self.prefilter = re.compile(rf"\b{obj}\b", re.I)
+        terms = cfg.get("exclude_terms") or []
+        self.exclude = re.compile(r"\b(?:" + "|".join(terms) + r")\b", re.I) if terms else None
 
     def classify(self, text: str) -> tuple[str | None, str | None, bool]:
         """(class, matched words, is_candidate)."""
         if not isinstance(text, str) or not self.prefilter.search(text):
             return None, None, False
+        if self.exclude is not None:
+            text = self.exclude.sub(" ", text)
         for cls, rx in self.candidate:
             m = rx.search(text)
             if m:

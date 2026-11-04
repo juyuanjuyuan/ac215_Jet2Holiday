@@ -92,3 +92,30 @@ def test_rerun_is_byte_identical(tmp_path):
 def test_missing_input_stops(tmp_path):
     with pytest.raises(SystemExit, match="missing"):
         ws.run(tmp_path, tmp_path / "out")
+
+
+# ------------------------------------------------------------------ v2: masked terms (v1 kept for the record)
+
+V1 = ws.Lexicon(ws.DEFAULT_LEXICON.with_name("withdrawal_lexicon_v1.yaml"))
+
+
+@pytest.mark.parametrize("text", [
+    "Our 2021 outlook excludes the results of discontinued operations.",
+    "Guidance for income from continuing operations; discontinued operations are presented separately.",
+    "The outlook assumes no change in the discontinued reference rate.",
+    "Guidance reflects discontinued merchandise categories.",
+])
+def test_v2_masks_terms_that_v1_flagged(text):
+    assert V1.classify(text)[0] == "discontinue"          # v1 caught these (the reason for v2)
+    assert LEX.classify(text)[0] is None                  # v2 does not
+
+
+def test_v2_keeps_a_real_candidate_next_to_a_masked_term():
+    text = "We withdrew our full-year guidance; discontinued operations are excluded from all figures."
+    assert LEX.classify(text)[0] == "withdraw"
+    assert LEX.classify("We will discontinue providing quarterly guidance.")[0] == "discontinue"
+
+
+def test_default_is_v2_and_v1_has_no_exclusions():
+    assert LEX.version == "withdrawal_lexicon_v2" and LEX.exclude is not None
+    assert V1.version == "withdrawal_lexicon_v1" and V1.exclude is None
