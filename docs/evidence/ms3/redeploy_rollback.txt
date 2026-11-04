@@ -1,0 +1,125 @@
+# M3-05.3: one redeploy and one rollback of the Cloud Run service, run by the agent with the owner's gcloud login (2026-11-03 local, 2026-11-04 UTC)
+# Commands from deploy/cloudrun/README.md only. Layer-by-layer docker build and push lines are omitted.
+
+## 0. redeploy: make deploy-cloudrun (deploy.sh all = build, push, deploy, smoke) from commit 3d353436b200
+$ make deploy-cloudrun
+deploy/cloudrun/deploy.sh all
+building us-central1-docker.pkg.dev/ac215-508218/claimledger/api:3d353436b200 (linux/amd64) with: DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30
+
+[SIDE EFFECT] pushing us-central1-docker.pkg.dev/ac215-508218/claimledger/api:3d353436b200
+The push refers to repository [us-central1-docker.pkg.dev/ac215-508218/claimledger/api]
+3d353436b200: digest: sha256:6d3e47c639fd436c9d941e52c3a5077277ce52458c633498b2677cd7c6a7bd78 size: 856
+[SIDE EFFECT] deploying us-central1-docker.pkg.dev/ac215-508218/claimledger/api:3d353436b200 as service claimledger-api in us-central1 (public, min 0, max 2 instances)
+Deploying container to Cloud Run service [claimledger-api] in project [ac215-508218] region [us-central1]
+Deploying...
+Setting IAM Policy............done
+Creating Revision..............................................................................................................................................................done
+Routing traffic.....done
+Done.
+Service [claimledger-api] revision [claimledger-api-00002-mch] has been deployed and is serving 100 percent of traffic.
+Service URL: https://claimledger-api-663206877183.us-central1.run.app
+Updating traffic...
+Done.
+URL: https://claimledger-api-y4o5dixf6a-uc.a.run.app
+Traffic:
+  100% LATEST (currently claimledger-api-00002-mch)
+https://claimledger-api-y4o5dixf6a-uc.a.run.app
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit  (commit 3d353436b200, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261104T004014-12)
+PASS  an unknown claim gets 404 not_found
+13 requests, 0 failed checks; request ids smoke-20261104T004014-1 .. smoke-20261104T004014-13
+
+$ deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00002-mch  100      True
+
+$ curl -s https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/version  (code_commit)
+3d353436b200624f53fdc264f5968d47bbbb1427
+
+## 1. rollback to the previous revision
+$ deploy/cloudrun/deploy.sh rollback claimledger-api-00001-p7w
+[SIDE EFFECT] sending 100% of traffic of claimledger-api to claimledger-api-00001-p7w
+Updating traffic...
+Routing traffic..............................................done
+Done.
+URL: https://claimledger-api-y4o5dixf6a-uc.a.run.app
+Traffic:
+  100% claimledger-api-00001-p7w
+
+$ deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00001-p7w  100
+
+$ curl -s https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/version  (code_commit)
+702b641abfc3bf1923864cb95e4b40a0da418e9b
+
+$ python3 scripts/smoke_cloudrun.py https://claimledger-api-y4o5dixf6a-uc.a.run.app
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit  (commit 702b641abfc3, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261104T004044-12)
+PASS  an unknown claim gets 404 not_found
+13 requests, 0 failed checks; request ids smoke-20261104T004044-1 .. smoke-20261104T004044-13
+
+## 2. forward again to the newest revision
+$ deploy/cloudrun/deploy.sh rollback claimledger-api-00002-mch
+[SIDE EFFECT] sending 100% of traffic of claimledger-api to claimledger-api-00002-mch
+Updating traffic...
+Routing traffic..........................................done
+Done.
+URL: https://claimledger-api-y4o5dixf6a-uc.a.run.app
+Traffic:
+  100% claimledger-api-00002-mch
+
+$ deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00002-mch  100
+
+$ curl -s https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/version  (code_commit)
+3d353436b200624f53fdc264f5968d47bbbb1427
+
+$ python3 scripts/smoke_cloudrun.py https://claimledger-api-y4o5dixf6a-uc.a.run.app
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit  (commit 3d353436b200, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261104T004058-12)
+PASS  an unknown claim gets 404 not_found
+13 requests, 0 failed checks; request ids smoke-20261104T004058-1 .. smoke-20261104T004058-13
+
+## 3. the logged path shows which code served each request (the log-path fix is in 3d353436b200, not in 702b641abfc3)
+$ gcloud logging read '... jsonPayload.route="/v1/claims/{claim_id}" AND jsonPayload.status=200 AND timestamp>="2026-11-04T00:40:00Z"' --format='table(...)'
+TIMESTAMP                    REVISION                   REQUEST_ID                PATH
+2026-11-04T00:40:17.610297Z  claimledger-api-00002-mch  smoke-20261104T004014-10  /v1/claims/4bb2ae0c4b35eaf094f7#1
+2026-11-04T00:40:46.581982Z  claimledger-api-00001-p7w  smoke-20261104T004044-10  /v1/claims/4bb2ae0c4b35eaf094f7
