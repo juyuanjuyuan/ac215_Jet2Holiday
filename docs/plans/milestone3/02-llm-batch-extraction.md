@@ -11,7 +11,7 @@ depends_on: [M2-04, M2-05]
 course_reqs: []
 proposal_refs: ["ADR-0005: few-shot extraction as preprocessing", "M2-05: versioned proposition schema and extraction audit"]
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-11-04
 ---
 
 # M3-02 LLM few-shot batch extraction and quality control
@@ -27,11 +27,12 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 - Supports reliable data preparation for the single outcome prediction task (ADR-0005). C3.1/C3.2 training evidence is provided by M3-03 and M3-04; C3.3 applicability is documented in M3-03.9.
 - Use M2-05 proposition schema and B0/B1 checks. Extraction examples/audits and XBRL outcome labels have different roles.
 
-## Current state (as of 2026-10-29)
+## Current state (as of 2026-11-04)
 
-- `ext_doc_v1` (M2-05) extracted all 4,040 in-scope filings of the 50 in `proc_20261002_r2` (43,236 records). D25 is decided (ADR-0020, 2026-10-29): 300 companies are added, so the next run, `ext_doc_v1_d25`, covers their filings in the next processed run (about 24,000 filings estimated) plus the filings of the 50 that `ext_doc_v1` did not cover (the 61 release-scan 8-Ks of ADR-0018 and filings accepted after 2026-10-02).
-- Claims (ADR-0020): 75 added companies each for juyuanjuyuan, longtimenos, ewu18 and paranxia919 (`data/extraction/claims_d25.csv`, built by `scripts/universe_lists.py`); emilyyyliuu the 50's not-yet-extracted filings. The frozen `ext_doc_v1` model, prompts, examples and runner settings, `runner.workers` 1, no runner change; the shard file and config are written from the claims once the processed run exists. Cap USD 40 per added company at list price, checked by each claimant's agent from the reported cost.
-- M2-05 supplies the frozen prompt, `examples_v1` and the complete `ext_doc_v1` run; M2-04 and M2-05 supply no human audit or verification (ADR-0010 rejected 2026-10-17), so M3-02.2 starts from nothing. ADR-0017 (accepted 2026-10-27) decides D5 for added companies and new filings (A1-A4: the team's Claude school accounts through the CLI runner, split by company claims like the `ext_doc_v1` shards, the frozen `ext_doc_v1` configuration, $25 per added company and $40 per quarter at list price; a re-extraction of every company is approved separately) and D17 (`extractions/<run_id>/`, C2).
+- `ext_doc_v1` (M2-05) extracted all 4,040 in-scope filings of the 50 in `proc_20261002_r2` (43,236 records). D25 is decided (ADR-0020, 2026-10-29): 300 companies are added. `ext_doc_v1_d25` read `proc_20261030_r2` and covers the in-scope filings of its 248 added companies plus the filings of the 50 that `ext_doc_v1` did not cover (the 61 release-scan 8-Ks of ADR-0018 and filings accepted after 2026-10-02): 17,074 filings in 5 shards, all extracted and uploaded to `extractions/ext_doc_v1_d25/shard_1/` ... `shard_5/` between 2026-10-31 and 2026-11-04 (per the claimants' work log entries; not re-listed here).
+- **52 claimed companies have no extraction yet.** `proc_20261030_r2` held them (ADR-0017 D2, `docs/STATUS.md` caveat 13), so they are in no shard (`shards_d25.json` `claimed_without_filings`). PR #97 (longtimenos, `src/process`, open 2026-11-04) lets 41 of them through and keeps 11 held until D7. Their re-run is M3-02.7 to M3-02.10 below; the list by CIK is `docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv`.
+- Claims (ADR-0020): 75 added companies each for juyuanjuyuan, longtimenos, ewu18 and paranxia919 (`data/extraction/claims_d25.csv`, built by `scripts/universe_lists.py`); emilyyyliuu the 50's not-yet-extracted filings. The frozen `ext_doc_v1` model, prompts, examples and runner settings, `runner.workers` 1, one runner change (filings without a fiscal year are left out, approved 2026-10-30); shard file `data/extraction/shards_d25.json`, config `src/extract/config/extraction_d25.yaml`, runbook `docs/extraction/d25_runbook.md`. Cap USD 40 per added company at list price, checked by each claimant's agent from the reported cost.
+- M2-05 supplies the frozen prompt, `examples_v1` and the complete `ext_doc_v1` run; M2-04 and M2-05 supply no human audit or verification (ADR-0010 rejected 2026-10-17), so M3-02.2 starts from nothing. ADR-0017 (accepted 2026-10-27) decides D5 for added companies and new filings (A1-A4: the team's Claude school accounts through the CLI runner, split by company claims like the `ext_doc_v1` shards, the frozen `ext_doc_v1` configuration, USD 40 per added company (ADR-0020; ADR-0017 said 25) and $40 per quarter at list price; a re-extraction of every company is approved separately) and D17 (`extractions/<run_id>/`, C2).
 
 ## Tasks
 
@@ -43,6 +44,84 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 | M3-02.4 | Run capped batch extraction `ext_doc_v1_d25` over the claims of ADR-0020: the in-scope filings of the 300 added companies in the next processed run (75 companies per claimant, `data/extraction/claims_d25.csv`) and the filings of the 50 that `ext_doc_v1` did not extract (emilyyyliuu); one shard per claimant, the existing runner and runbook; preserve accession/source offsets and create-only run ids. Validate mapping to fiscal periods, units and comparison bases; unresolved fields feed review/indeterminate handling | `extractions/ext_doc_v1_d25/shard_K/` records, errors, manifest | **[SIDE EFFECT]** usage on the claimants' Claude school accounts (ADR-0017 A1, A4; $40 per added company, ADR-0020) and create-only bucket writes (ADR-0017 C1); approved in advance | todo |
 | M3-02.5 | Compare frozen few-shot preprocessing with zero-shot and B0/B1 on the independent audit: forward-looking status and hard fields, validity, review rate, by source type, intervals, cost and latency. Keep all prompt variants tested | `docs/experiments/ms3-extraction.md` | capped API calls if not cached | todo |
 | M3-02.6 | Handoff: errors remaining, prompt/config selected, cache and manifest locations, integration with resolver audit. Freeze development choices before final outcome evaluation | README + run record | none | todo |
+| M3-02.7 | **Processed run with PR #97** (operator juyuanjuyuan, ADR-0017 A1; after PR #97 is merged): a new run id from the current raw state and `audit_20261030_r1`; 339 companies, the 11 `still_held` of the list held, the 298 of `proc_20261030_r2` unchanged. Commands and acceptance below | `processed/proc_<YYYYMMDD>_r1/`; `data_versions.yaml`, STATUS caveat 13 | **[SIDE EFFECT]** create-only bucket write under a new `processed/` run id (ADR-0017 C1, approved in advance); no API spend | todo |
+| M3-02.8 | **Config and shards for `ext_doc_v1_d25b`** (coordinator juyuanjuyuan; needs M3-02.7): config, shard file over the 41 companies' in-scope filings only, runbook section; in a PR | `src/extract/config/extraction_d25b.yaml`, `data/extraction/shards_d25b.json` and `shards_d25b/`, a `scripts/d25_shards.py` option, `docs/extraction/d25_runbook.md` section | none | todo |
+| M3-02.9 | **Extract the 41 companies** (`ext_doc_v1_d25b`, needs M3-02.8): each claimant runs the shard of their own companies of `claims_d25.csv` with the runbook: shard 1 longtimenos (11), 2 juyuanjuyuan (10), 3 ewu18 (8), 4 paranxia919 (12); pack, upload | `extractions/ext_doc_v1_d25b/shard_K/` records, manifest | **[SIDE EFFECT]** usage on each claimant's Claude school account, about USD 755 at list price in all (estimate), cap USD 40 per company (ADR-0020 item 6: first extraction of added companies, approved in advance); create-only upload (ADR-0017 C1) | todo |
+| M3-02.10 | The 11 companies still held (ESS, FCFS, FF, GNE, IPAR, KNDI, MANH, MGPI, NPO, PDLI, SRNE): extract them after D7 and a later processed run brings them back, the same way as M3-02.7 to .9 under a new run id | a later `extractions/<run_id>/` | as M3-02.9 | todo (blocked by D7) |
+
+### The re-run of the 41 companies PR #97 brings back (M3-02.7 to M3-02.10, planned 2026-11-04)
+
+**Why they must run.** The 52 companies `proc_20261030_r2` held are absent from every table of the published processed run, so no
+extraction shard has a filing of theirs and the resolver can give none of their claims a verdict. The causes were in `src/process`, not in
+`raw/` (PR #97's table: a `KeyError` in the xbrl stage, MD&A layouts the locator missed, MD&A in an Exhibit 13 that `raw/` does not store,
+image-only 8-K releases, acceptance times 1-5 days after the filing date, gross losses and quarter-vs-YTD mismatches that the D7 gates
+rejected for the whole company). So nothing is re-ingested and the audit run `audit_20261030_r1` still applies; the chain from `process`
+on runs once: a new processed run (M3-02.7), the first extraction of these companies (M3-02.8, .9), the resolver (M3-01.11), then the
+consumers of the labels (M3-04 training set, M3-03 pipeline input, M3-05 API data), which pick up the new label run id.
+
+**Who, which companies.** By CIK in `docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv` (52 rows: claimant, r2 gate, what PR #97
+does, `after_pr97` = `recovered` 41 / `still_held` 11, raw filing counts, cost estimate). The claimants are those of `claims_d25.csv`:
+
+| Shard | Claimant | Companies (ticker_2015) | Raw filings: all (10-K / 10-Q / 8-K) | Estimate, USD at list price |
+|---|---|---|---|---|
+| 1 | longtimenos | ACTG AVP CINF FCSC HIG NBL PDVW PN RES THG UTL (11) | 718 (95 / 279 / 344) | 209 |
+| 2 | juyuanjuyuan | AMRK BKS IMDZ NTRS ORC PRFT SNBC SRE TASR ZIOP (10) | 682 (85 / 245 / 352) | 175 |
+| 3 | ewu18 | ASH ATRI FFNW FWRD LIND PGR RPM TRXC (8) | 679 (82 / 238 / 359) | 161 |
+| 4 | paranxia919 | CALM CFNB CSBK FCEL FMBI FTK HTZ IRC PNC SEB TBNK VZ (12) | 822 (97 / 282 / 443) | 211 |
+| | | 41 | 2,901 (359 / 1,044 / 1,498) | 755 |
+
+Raw counts are from `raw/edgar/` (the operator's inventory of the 2026-10-30 state); the in-scope filings will be fewer (34 Exhibit 13
+10-Ks, ORC's 2021 10-K and 4 image-only 8-Ks go out of scope under PR #97; filings without a fiscal year are left out by the runner). The
+estimate is raw count x mean reported cost per filing of shard 2 of `ext_doc_v1_d25` by form and FF12 Money / other (10-K 0.27 / 0.50,
+10-Q 0.20 / 0.36, 8-K 0.17 / 0.34). Estimated over USD 40: ORC 48, PNC 46; next THG 37, CINF 35, HIG 35, PGR 33, NTRS 33, ACTG 32.
+
+**M3-02.7, processed run (operator).** On `main` with PR #97 merged, on the operator's machine (raw cache present):
+```bash
+uv run --project src/process pytest tests/process -q
+uv run --project src/process python -m src.process.run --stage all --run-id proc_<YYYYMMDD>_r1 --workers 10
+uv run --project src/process python -m src.process.run --stage upload --run-id proc_<YYYYMMDD>_r1   # after the checks below
+```
+Acceptance, before the upload:
+- it selects `audit_20261030_r1` by raw digest; if no audit run matches, `raw/` changed since 2026-10-30: stop (a new audit run first);
+- every gate passes; `qc/held_companies.csv` holds exactly the 11 `still_held` CIKs of the list (11 of 350, under `max_held_share`);
+- the 298 companies of `proc_20261030_r2` are unchanged: their rows of `filings` (r2's columns), `sentences` and `fin_periods`, and their
+  text files, equal r2's (`--compare-with` needs identical inputs, so compare per CIK); a difference stops the run, because it would mean
+  re-extracting or re-resolving published companies, which ADR-0017 A2 approves separately;
+- the 41 are present; the quarantined fiscal years are the 8 PR #97 lists (AVP 2020, UTL 2017, HIG 2026, ZIOP 2024, TBNK 2017, AMRK 2026,
+  HTZ 2019, ASH 2016); the per-company count of in-scope filings is recorded.
+
+It writes only `processed/<new run id>/` (create-only, read back); `proc_20261030_r2` stays, and `ext_doc_v1_d25` keeps pointing at it;
+`annotations/seed_v0/` is not written (not a run over exactly the 50). No API spend; `proc_20261030_r2` took 11 minutes to run and 5 to
+upload on the operator's machine.
+
+**M3-02.8, config and shards (coordinator).** In a PR, from the M3-02.7 run:
+- `src/extract/config/extraction_d25b.yaml`: `extraction_d25.yaml` with only these changed: `run_id: ext_doc_v1_d25b`, `processed_run` and
+  `cache_dir` (the M3-02.7 run), `shards.file: data/extraction/shards_d25b.json`, `shards.n: 4` with assignees 1-4 as in `ext_doc_v1_d25`,
+  `upload.prefix: extractions/ext_doc_v1_d25b/`, `upload.approved_by`. Model, prompts, examples, verifier and runner are unchanged, so under
+  ADR-0017 A2 it is a new run id without a comparison run.
+- `scripts/d25_shards.py`: an option that leaves out every accession already in `shards_v1.json` or `shards_d25.json`, and stops if a
+  remaining in-scope filing belongs to a company outside the 41 (that would be a changed filing of a published company).
+- `docs/extraction/d25_runbook.md`: a section for `ext_doc_v1_d25b` (config, cache directory, shard numbers, upload prefix).
+- Acceptance: the shard file covers the 41 recovered CIKs (any with no in-scope filing listed), no accession overlaps `shards_v1.json` or
+  `shards_d25.json`, `preflight ok`, `uv run --project src/extract pytest tests/extract -q` passes (skips quoted).
+
+**M3-02.9, the shards (each claimant).** The `ext_doc_v1_d25` runbook with `--config src/extract/config/extraction_d25b.yaml`: download the
+four files of the processed run into the config's `cache_dir`, `preflight`, `run --shard K --handle <handle>`, `status`, the hourly USD 40
+check over `ingest_outputs/extractions/ext_doc_v1_d25b/shard_K/*.json`, `pack`, `upload` (create-only to
+`gs://claimledger/extractions/ext_doc_v1_d25b/shard_K/`). Each claimant writes a work log entry first and hands back the `status` and
+`pack` numbers, the records sha256, the per-company cost table and the bucket listing.
+
+**Cost and approval.** The extraction is the first extraction of 41 added companies of ADR-0020: none has a filing in `ext_doc_v1_d25`, so
+their USD 40 each (ADR-0020 item 6, ADR-0017 A3) is unused, and the standing exception of AGENTS.md 6.3 covers it: up to USD 1,640 at
+list price, about USD 755 expected, as usage on the school accounts (not money spent, ADR-0017 A4). It is not a re-extraction of existing
+companies: the 298 published companies' inputs do not change (M3-02.7 checks it), so no `ext_doc_v1_d25` record is redone. Not covered:
+a company over USD 40 (reported to juyuanjuyuan, the run continues as in the runbook, juyuanjuyuan decides whether to keep its records),
+and any re-extraction of the 298 (separate approval, ADR-0017 A2). The processed run and the resolver have no API cost.
+
+**Order and dates.** PR #97 merged -> M3-02.7 -> M3-02.8 -> M3-02.9 (four shards in parallel, 680-820 raw filings each; shard 1 of
+`ext_doc_v1_d25` ran 4,343 filings in about three days with usage-limit waits) -> M3-01.11. Target: the shards uploaded by 2026-11-07 so
+the label store has the 41 before the code freeze (2026-11-09). If they are not, the MS3 label store goes without them, reported as missing
+like the 11, and they join in MS4.
 
 ## Acceptance
 
@@ -50,6 +129,8 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 - No audit example is in the few-shot prompt. No later reported outcome is passed to extraction or used to choose held-out prompts.
 - Offline tests exercise schema, cache identity, retry/error handling; counts/skips recorded. Batch calls and publication happen only under stated caps.
 - Extraction improvement is measured as preprocessing quality, not claimed as a trained-model contribution.
+- Re-run of the 41 (M3-02.7 to .9): the processed run holds exactly the 11 and leaves the 298 unchanged; `ext_doc_v1_d25b` has one shard
+  per claimant over the 41 only, every filing `ok`, uploaded create-only with the per-company cost table in the claimant's entry.
 
 ## Assumptions to verify
 
@@ -65,12 +146,19 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 |---|---|---|---|
 | D5 inference | provider/model, batching, cost cap | decided 2026-10-27 (ADR-0017 A1-A4): the frozen `ext_doc_v1` configuration on the team's Claude school accounts, split by company claims (each claimant's own accounts and agent); a change of model, prompt, examples or runner is a new run id, compared first on the same sample | caps at list price: $40 per added company (ADR-0020, 2026-10-29), $40 per quarter for new filings; a full re-extraction is approved separately |
 | D17 outputs | separate extractions prefix; derived prefix | decided 2026-10-27: separate `extractions/` prefix (ADR-0017 C2) | schema contract unchanged; create-only writes by the pipeline approved in advance (C1) |
+| When the 41 come back (M3-02.7) | a processed run now with PR #97 (D7 still open, literal rule as in r2); wait for D7 and bundle it (M3-01.1) | now: D7 is not decided and the code freeze is 2026-11-09 | the 11 stay held; D7, if it changes `fin_periods`, is a later run id; process owner (juyuanjuyuan) decides |
+| How the 41's records are stored | new run id `ext_doc_v1_d25b` (own config and prefix); shards 6-9 under `ext_doc_v1_d25` | new run id: the config's processed run changes, and a config change means a new run id (`extraction_d25.yaml` header) | the resolver reads three extraction runs (`ext_doc_v1`, `ext_doc_v1_d25`, `ext_doc_v1_d25b`) |
+| Companies over USD 40 (estimated ORC 48, PNC 46) | as in `ext_doc_v1_d25`: report, continue, keep or drop after; skip their remaining filings (a shard-list PR); approve a higher cap now | as in `ext_doc_v1_d25` | juyuanjuyuan decides (ADR-0020 item 6); the seven companies over USD 40 in `ext_doc_v1_d25` (IRM; BAC, PRU, WPC; LNC, WEC; BBT; USD 41.84 to 82.14) ran to the end |
+| CALM's 17 and ORC's 8 recovered 10-Qs laid out a few words per block | extract them as they are; leave them out of the shard list | extract (about USD 5); the records are few | a real fix is an `htmltext` change for every filing, a later processed run |
 
 ## Risks and fallbacks
 
 - Provider drift: version every response/config, compare on development audit and publish a new run; keep earlier cache intact.
 - Invalid inputs produce incorrect XBRL labels. Use review/indeterminate reasons and retain coverage counts.
 - The first development label store can use resolver v0 and MS2 validated extractions; it need not wait for the full batch.
+- The 41 are not random (banks and insurers with Exhibit 13 annual reports, filers with XBRL range errors): until M3-02.9 is in the label
+  store, anything counted over the 350 says they are missing; 8 of their 10-K MD&As stay unextracted (Exhibit 13 is not in `raw/`; adding
+  it is an ingest change).
 
 ## Audit log
 
@@ -80,3 +168,4 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | Current state and the D5 and D17 rows: decided by ADR-0017 (accepted 2026-10-27; A1 revised by the owner 2026-10-28 to company claims like the `ext_doc_v1` shards). Tasks unchanged; M3-02.4 over existing filings still needs its own approval (A2). |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: paranxia919. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state replaced (the `ext_doc_v1_d25` scope and claims); D5 cap per added company $40; M3-02.4 replaced in place (`ext_doc_v1_d25` over those claims, approvals from ADR-0017 and ADR-0020). Other tasks and dates unchanged. |
+| 2026-11-04 | juyuanjuyuan (agent session, PR #100) | modify | Current state: the five `ext_doc_v1_d25` shards uploaded; 52 claimed companies held. Added M3-02.7 to M3-02.10 and their section (the re-run of the 41 companies PR #97 brings back: processed run, `ext_doc_v1_d25b`, the 11 left for D7), an acceptance item, a risk and four decisions. M3-02.4's status is left to the owner. Header fields other than `updated` unchanged. Needs the owner's (paranxia919) audit. |

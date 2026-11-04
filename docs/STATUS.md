@@ -131,6 +131,13 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
    run entirely rather than flagged in it. **2026-10-30, (a) for `process`:** the 350 held 52 (14.9%), so the owner raised `max_held_share`
    in `src/process/config/holds.yaml` to 0.15 for `proc_20261030_r2` (chosen after seeing the count; PR #87, `docs/worklog/juyuanjuyuan/1030.md`).
    The audit stage keeps 0.10.
+17. **Re-run of the 41 D25 companies PR #97 brings back (planned 2026-11-04, PR #100; nothing run yet).** The 52 companies `proc_20261030_r2`
+   held (caveat 13) have no extraction and no labels. After PR #97 (longtimenos, `src/process`) is merged: a new processed run by the
+   operator (M3-02.7; holds only the 11 left for D7, leaves the 298 unchanged), extraction run `ext_doc_v1_d25b` over the 41 by their
+   claimants (M3-02.8, .9; about USD 755 at list price estimated, within the standing USD 40 per added company: none of them has been
+   extracted), then the label store (M3-01.11). No re-ingest: `raw/` holds their filings. List by CIK:
+   `docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv`. **Decisions (juyuanjuyuan):** PR #97's gate changes (AGENTS.md 6.5);
+   run now with D7 open vs bundle with D7; companies over USD 40 (ORC and PNC estimated at 48 and 46); one label run after the shards or two.
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 
 - `ingest_outputs/raw_cache/` is gitignored and is rebuilt or refreshed with `python -m src.process.fetch_raw` (needs bucket access; about 8 GB for the 50 companies). Since `process-0.2.0` (PR #79) it counts only the objects it still has to download against a read budget of 80 GB, cumulative over `_read_meter.json` (ADR-0020; on 2026-10-29 the old rule, 15 GB counting every listed object, stopped a refresh at 8.30 GB + 7.94 GB listed). The fixed `fetch_raw` has not been run on the bucket yet (unit test only). The six r2 audit tables (`AUDIT_FILES` in `src/process/common.py`) stay tracked as history; `process` no longer reads them.
