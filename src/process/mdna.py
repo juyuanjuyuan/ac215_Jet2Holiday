@@ -8,6 +8,12 @@ Methods, in priority order (the first one that yields a span of at least MIN_SPA
                       and Analysis ..." (no Item number) starts the span, the market-risk heading ends it.
   narrative_analysis  reduced-disclosure registrants (DISH): "Management's Narrative Analysis of Results of
                       Operations" in place of the MD&A title.
+  relaxed_heading     tried only when all of the above fail, so no filing they locate changes. Heading layouts of
+                      D25 companies that `proc_20261030_r2` held: a heading split over several short blocks (ORC, one
+                      word per block in CALM), one stray glyph before ITEM (THG "0ITEM 7", PN "fITEM 2."), "ITEM. 2"
+                      (RES), "Items 2. and 3." (NTRS), a heading longer than HEAD_MAX (UTL), "Item 7" in a 10-Q (TASR),
+                      a body titled "Financial Review" ended by the first statement (PNC 10-Q); a multi-cell
+                      cross-reference row that names Item 8 is not an end (NBL). The note says which start matched.
 If none works the method is 'FAILED'. Nothing here falls back silently.
 
 A candidate span runs from the start heading to the first following end heading. Table-of-contents rows are
@@ -71,7 +77,7 @@ class MdnaResult:
     end_block: int | None = None  # exclusive: first block NOT in the MD&A
     char_start: int | None = None
     char_end: int | None = None
-    flag: str = ""  # '' | short | reduced_disclosure_format
+    flag: str = ""  # '' | short | reduced_disclosure_format | word_per_block_layout (relaxed_heading only)
     cover_reduced: bool = False  # the cover carries a "reduced disclosure format" statement (co-registrant or not)
     note: str = ""
 
@@ -180,4 +186,112 @@ def locate_mdna(blocks: list[Block], starts_off: list[int], ends_off: list[int],
         if method == "crossref_index":
             note = "cross-reference index present" if has_xref else "title-only heading, no cross-reference index detected"
         return MdnaResult(method, s, e, cs, ce, flag, reduced, note)
+    relaxed = _locate_relaxed(blocks, starts_off, form)
+    if relaxed is not None:
+        s, e, kind = relaxed
+        cs, ce = starts_off[s], starts_off[e] - 1
+        # word_per_block_layout: located, but its sentences are mostly fragments of a few words (CALM 10-Qs from 2021)
+        flag = "word_per_block_layout" if _word_per_block(blocks) else ("short" if ce - cs < SHORT_SPAN else "")
+        return MdnaResult("relaxed_heading", s, e, cs, ce, flag, reduced, f"start: {kind}")
+    notes.append(f"relaxed_heading: none >= {MIN_SPAN} chars")
     return MdnaResult("FAILED", cover_reduced=reduced, note="; ".join(notes))
+
+
+# ---- relaxed_heading (see the module docstring) -------------------------------------------------------------------
+JOIN_MAX_BLOCKS = 8     # a heading split over at most this many blocks
+JOIN_PART_MAX = 60      # each joined block is this short
+RELAXED_HEAD_MAX = 400  # a single-block heading may be this long (UTL: "... (MD&A) (Note references are to ...)")
+WORD_LAYOUT_MEDIAN = 20  # median paragraph-block length (chars) below which a filing is laid out word by word
+_ITEM_RELAXED = rf"[0-9a-z]?{_ITEM}s?\.?"  # one stray glyph before ITEM; "Items"; "ITEM."
+_ITEM_NUM_RELAXED = re.compile(rf"^{_PART}{_ITEM_RELAXED}\s*(\d{{1,2}}[a-c]?)\b", re.I)
+_START_RELAXED = {
+    "10-K": re.compile(rf"^{_PART}{_ITEM_RELAXED}\s*7\b{_SEP}{_MDNA_TITLE}", re.I),
+    # "Items 2. and 3. Management's ..." (NTRS); "Item 7" in a 10-Q (TASR)
+    "10-Q": re.compile(rf"^{_PART}{_ITEM_RELAXED}\s*(?:2\b(?:\.?\s*(?:and|&)\s*3\b)?|7\b){_SEP}{_MDNA_TITLE}", re.I),
+}
+_FIN_REVIEW = re.compile(r"^financial\s+review$", re.I)
+FIN_REVIEW_START = "Financial Review title"
+_END_STATEMENT = re.compile(r"^consolidated\s+(?:income\s+statements?|statements?\s+of\s+(?:income|operations|earnings))$", re.I)
+
+
+def _joined(blocks: list[Block], i: int) -> list[str]:
+    """Block i's text, then block i joined with each of the next short blocks (a heading split over several lines)."""
+    out = [blocks[i].text]
+    if len(blocks[i].text) > JOIN_PART_MAX:
+        return out
+    parts = [blocks[i].text]
+    for j in range(i + 1, min(len(blocks), i + JOIN_MAX_BLOCKS)):
+        if len(blocks[j].text) > JOIN_PART_MAX:
+            break
+        parts.append(blocks[j].text)
+        out.append(" ".join(parts))
+    return out
+
+
+_XREF_DASH = re.compile(rf"^{_PART}{_ITEM_RELAXED}\s*\d{{1,2}}[a-c]?\.?\s+[^|]+?\s[–—-]\s+\S", re.I)
+
+
+def _xref_row(b: Block) -> bool:
+    """A cross-reference table row near the MD&A heading (NBL): `Item 8. Financial Statements ... – Cash Flows | Liquidity ...`
+    (more than one cell, the first cell holds more than the item label, no page number) or the one-cell `Item 8. Financial
+    Statements and Supplementary Data – Note 5. ...` (a title, then " – " and the part referred to). A TOC row or
+    `Item 7A. | Quantitative ...` is not one."""
+    if b.kind != "table" or _toc_like(b):
+        return False
+    if _XREF_DASH.match(b.text):
+        return True
+    if " | " not in b.text:
+        return False
+    first = b.text.split(" | ", 1)[0]
+    return not re.fullmatch(rf"{_PART}{_ITEM_RELAXED}\s*\d{{1,2}}[a-c]?[\s.:\-–—]*", first, re.I)
+
+
+def _word_per_block(blocks: list[Block]) -> bool:
+    """A filing laid out one word or a few per block (CALM 10-Qs from 2021): prose references ("Item 8", "Consolidated Financial
+    Statements") then look like short headings."""
+    paras = sorted(len(b.text) for b in blocks if b.kind == "para")
+    return bool(paras) and paras[len(paras) // 2] < WORD_LAYOUT_MEDIAN
+
+
+def _locate_relaxed(blocks: list[Block], starts_off: list[int], form: str) -> tuple[int, int, str] | None:
+    not_end = {"7"} if form == "10-K" else {"2", "7"}  # the MD&A's own item numbers (a 10-Q may call it Item 7: TASR)
+    caps_only = _word_per_block(blocks)  # then only an all-caps heading ends the span
+    starts: dict[int, str] = {}
+    item_ends: list[int] = []
+    title_ends: list[int] = []
+    for i, b in enumerate(blocks):
+        texts = _joined(blocks, i)
+        # PNC: the table row "Item 2. ... (MD&A)." heads a list of TOC rows (THG's body heading is a paragraph followed by its
+        # MD&A contents list, and stays a start)
+        toc_header = b.kind == "table" and i + 1 < len(blocks) and _toc_like(blocks[i + 1])
+        if len(b.text) <= RELAXED_HEAD_MAX and _START_RELAXED[form].match(b.text) and not toc_header:
+            starts[i] = "item heading"
+        elif any(_START_RELAXED[form].match(t) for t in texts[1:]):
+            starts[i] = "item heading split over blocks"
+        elif _FIN_REVIEW.match(b.text):
+            starts[i] = FIN_REVIEW_START
+        if not _heading_like(b) or _xref_row(b):
+            continue
+        for t in texts:
+            if caps_only and not t.isupper():
+                continue
+            m = _ITEM_NUM_RELAXED.match(t)
+            if m and m.group(1).lower() not in not_end:
+                item_ends.append(i)
+                break
+            if END_TITLE.match(t) or _END_STATEMENT.match(t):
+                title_ends.append(i)
+                break
+    body = _prefer_body(sorted(starts), blocks)
+    if not all(_toc_like(blocks[i]) for i in body):  # a body heading: a TOC row after it (THG's MD&A contents list) is not its end
+        item_ends = [i for i in item_ends if not _toc_like(blocks[i])]
+        title_ends = [i for i in title_ends if not _toc_like(blocks[i])]
+    by_item = [i for i in body if starts[i] != FIN_REVIEW_START]
+    by_title = [i for i in body if starts[i] == FIN_REVIEW_START]
+    # as in the methods above: item-numbered ends first, a title only as the fallback (THG's MD&A has a market-risk
+    # subsection before its ITEM 7A); "Financial Review" ends at the first statement (PNC 10-Q)
+    for st, en in ((by_item, item_ends), (by_item, item_ends + title_ends), (by_title, title_ends)):
+        span = _best_span(blocks, st, sorted(set(en) - set(body)), starts_off)
+        if span is not None:
+            return span[0], span[1], starts[span[0]]
+    return None

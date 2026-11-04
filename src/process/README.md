@@ -53,8 +53,17 @@ Expected counts come from the audit run of the raw state (its `expectations.yaml
 `item_heading` (Item 7 / Item 2 + "Management's Discussion", tolerant of `I tem` drop caps and of the number and title in separate blocks)
 → `crossref_index` (topic-organised filings with a "Form 10-K Cross-Reference Index": INTC, ILMN; the body-level "Management's Discussion
 and Analysis" title, ended by the market-risk heading) → `narrative_analysis` ("Management's Narrative Analysis", reduced-disclosure format: DISH,
-flag `reduced_disclosure_format`) → `FAILED` (never silent; a gate requires zero). A span shorter than 15,000 chars is flagged `short`.
+flag `reduced_disclosure_format`) → `relaxed_heading` → `FAILED` (never silent; a gate requires zero). A span shorter than 15,000 chars is flagged `short`.
 `mdna_char_start/end` are character offsets into the cleaned text file.
+
+`relaxed_heading` (2026-11-04, longtimenos) runs only when the three methods before it fail, so it cannot change a filing they locate (checked
+on the 619 10-K/10-Q of the 18 companies `proc_20261030_r2` held for D4: 476 located before, 0 changed). It covers the layouts those
+companies use: a heading split over several blocks or one word per block, a stray glyph before ITEM (`0ITEM 7`, `fITEM 2.`), `ITEM. 2`,
+`Items 2. and 3.`, a heading longer than 200 chars, `Item 7` in a 10-Q, and a 10-Q body titled "Financial Review" ended by the first
+statement (PNC); item-numbered ends are tried before title ends, and cross-reference rows near the heading are not ends. It locates 108 of
+those 143 FAILED filings. Flag `word_per_block_layout`: the filing is laid out a few words per block (CALM 10-Qs from 2021, ORC 10-Qs);
+the MD&A is located but about 90% of its sentences have three words or fewer. Still `FAILED`: 34 10-Ks whose MD&A is incorporated by
+reference from Exhibit 13, which `raw/` does not store, and one ORC 10-K whose stored document is its Exhibit 21.1.
 
 ## t0 (A3)
 `t0_date` = America/New_York calendar day of SEC's acceptance time, per filing (ADR-0019 Decision 1, since `process-0.2.0`):
