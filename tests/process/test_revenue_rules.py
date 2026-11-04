@@ -52,6 +52,21 @@ def test_baseline_is_per_accession_and_drops_periods_the_chosen_concept_lacks():
     assert chosen(df, rr.BASELINE) == [("a1", EXCL, 10.0)]
 
 
+def test_company_without_any_revenue_concept_gives_no_rows_not_a_frame_without_columns():
+    """CFNB, IRC, ORC (D25) report interest income or real-estate revenue only: `proc_20261030_r2` held them on `KeyError: 'start'`."""
+    df = frame([("GrossProfit", "a1", 5.0), ("CostOfRevenue", "a1", 3.0)])
+    rev, concept = rr.select_revenue(df, rr.BASELINE, "0000000001", xbrl.REVENUE_CONCEPTS)
+    assert rev.empty and list(rev.columns) == list(df.columns) and concept == {}
+
+
+def test_build_company_without_revenue_concept_returns_an_empty_frame(monkeypatch):
+    rec = {"start": "2022-01-01", "end": "2022-12-31", "val": 5.0, "accn": "a1", "fy": 2022, "fp": "FY", "form": "10-K", "filed": "2023-02-01"}
+    cf = {"cik": 1, "entityName": "SYNTH", "facts": {"us-gaap": {"GrossProfit": {"units": {"USD": [rec]}}}}}
+    monkeypatch.setattr(xbrl, "load_companyfacts", lambda cik: cf)
+    fp, _ = xbrl.build_company("0000000001", 12)
+    assert fp.empty
+
+
 def test_guard_switches_to_the_largest_priority_concept_below_ratio_and_keeps_values_within_ratio():
     guard = rr.RevenueRule(name="g", guard_ratio=0.9)
     df = frame([(INCL, "a1", 1.0e9), (REV, "a1", 54.0e9),            # 1/54 < 0.9 -> switch to Revenues
