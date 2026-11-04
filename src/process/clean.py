@@ -24,6 +24,7 @@ from .htmltext import Block, blocks_to_text, html_to_blocks, looks_like_html, pl
 from .mdna import locate_mdna
 
 _SCRIPT_ANY = re.compile(r"<script\b", re.I)
+_IMG_TAG = re.compile(rb"<img\b", re.I)
 
 
 def build_tasks(inventory: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -118,6 +119,8 @@ def _clean_8k(b: bytes) -> tuple[dict, list[Block]]:
         "n_docs_total": sub.n_docs, "n_docs_used": len(used), "dropped_types": json.dumps(dict(sorted(dropped.items()))),
         "hdr_acceptance_datetime": sub.header.get("ACCEPTANCE-DATETIME"),
         "hdr_items": json.dumps(sub.items),
+        # a release made only of pictures (FMBI, FWRD: EX-99.1 is <img> tags over JPG slides) has no text but is a real filing
+        "release_n_images": sum(len(_IMG_TAG.findall(b[d.start:d.end])) for d in used),
     }
     return info, blocks
 
@@ -130,8 +133,10 @@ def clean_one(task: dict) -> dict:
             info, blocks = _clean_8k(b)
         else:
             info, blocks = _clean_periodic(b, task["form"])
-        if not blocks:
+        if not blocks and not info.get("release_n_images"):
             raise ValueError("empty_text: no visible text after cleaning")
+        # an image-only 8-K release stays a filing (with an empty text file) so it matches the audit's tables; filings.build puts it
+        # out of scope (n_chars 0)
         tpath, tsha, nchars, blocks = _write_outputs(task["run_root"], task["cik"], task["accession"], blocks)
         info.update({
             "text_path": tpath, "text_sha256": tsha, "n_chars": nchars, "n_blocks": len(blocks),

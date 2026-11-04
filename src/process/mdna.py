@@ -72,7 +72,7 @@ _REDUCED = re.compile(r"reduced\s+disclosure\s+format", re.I)
 
 @dataclass
 class MdnaResult:
-    method: str  # item_heading | crossref_index | narrative_analysis | FAILED
+    method: str  # item_heading | crossref_index | narrative_analysis | relaxed_heading | incorporated_by_reference | document_too_short | FAILED
     start_block: int | None = None
     end_block: int | None = None  # exclusive: first block NOT in the MD&A
     char_start: int | None = None
@@ -194,7 +194,37 @@ def locate_mdna(blocks: list[Block], starts_off: list[int], ends_off: list[int],
         flag = "word_per_block_layout" if _word_per_block(blocks) else ("short" if ce - cs < SHORT_SPAN else "")
         return MdnaResult("relaxed_heading", s, e, cs, ce, flag, reduced, f"start: {kind}")
     notes.append(f"relaxed_heading: none >= {MIN_SPAN} chars")
+    no_mdna = _no_mdna_here(blocks, starts_off, form)
+    if no_mdna is not None:
+        return MdnaResult(no_mdna[0], cover_reduced=reduced, note=no_mdna[1])
     return MdnaResult("FAILED", cover_reduced=reduced, note="; ".join(notes))
+
+
+# ---- the stored document holds no MD&A (2026-11-04); the filing is kept, out of scope (filings.build) ----------------------------
+NO_MDNA_METHODS = ("incorporated_by_reference", "document_too_short")
+_ANNUAL_REPORT = re.compile(r"annual\s+report", re.I)
+
+
+def _no_mdna_here(blocks: list[Block], starts_off: list[int], form: str) -> tuple[str, str] | None:
+    """Tried after every method fails. `document_too_short`: the whole document is shorter than MIN_SPAN (ORC 2021: the stored object
+    is the 10-K's Exhibit 21.1). `incorporated_by_reference`: a body MD&A heading followed, before the next item heading, by less
+    than MIN_SPAN chars that refer to the Annual Report (PGR, VZ, SEB, RPM, SRE, BKS, SNBC, CSBK: the MD&A is in Exhibit 13, which
+    raw/ does not store)."""
+    total = starts_off[-1] + len(blocks[-1].text) if blocks else 0
+    if total < MIN_SPAN:
+        return "document_too_short", f"the stored document has {total} chars"
+    not_end = {"7"} if form == "10-K" else {"2", "7"}
+    for i, b in enumerate(blocks):
+        if len(b.text) > RELAXED_HEAD_MAX or _toc_like(b) or not _START_RELAXED[form].match(b.text):
+            continue
+        j = next((k for k in range(i + 1, len(blocks)) if _heading_like(blocks[k])
+                  and (m := _ITEM_NUM_RELAXED.match(blocks[k].text)) and m.group(1).lower() not in not_end), None)
+        if j is None or starts_off[j] - starts_off[i] >= MIN_SPAN:
+            continue
+        between = " ".join(x.text for x in blocks[i + 1:j])
+        if _ANNUAL_REPORT.search(between):
+            return "incorporated_by_reference", between[:200]
+    return None
 
 
 # ---- relaxed_heading (see the module docstring) -------------------------------------------------------------------

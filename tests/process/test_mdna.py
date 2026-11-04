@@ -174,7 +174,7 @@ def test_relaxed_does_not_turn_an_incorporated_by_reference_stub_into_an_mdna():
                         P("ITEM 7A. QUANTITATIVE AND QUALITATIVE DISCLOSURES ABOUT MARKET RISK"), P(stub),
                         P("ITEM 8. FINANCIAL STATEMENTS AND SUPPLEMENTARY DATA"), P(stub)] + body(5)
     res, _, _ = locate(blocks)
-    assert res.method == "FAILED" and "relaxed_heading" in res.note
+    assert res.method == "incorporated_by_reference" and res.char_start is None  # no span; the filing goes out of scope
 
 
 def test_relaxed_never_changes_a_filing_the_other_methods_locate():
