@@ -1,0 +1,238 @@
+M3-05 acceptance: second-person run of the Cloud Run runbook (deploy/cloudrun/README.md)
+Who: paranxia919 (gcloud account sylvia_xing@g.harvard.edu), agent claude-code. Date: 2026-11-04 (EST; UTC in the gcloud output).
+Code: PR #94's branch juyuanjuyuan/api-m3-05-cloud-run at 9c3d4912f99c, in a separate worktree (git worktree add ../claimledger-m3-05
+origin/juyuanjuyuan/api-m3-05-cloud-run); every command below ran from that worktree's root. Machine: Apple silicon (arm64), Docker 29.4.0,
+Google Cloud SDK 589.0.0, uv 0.12.12, GNU Make 3.81, Python 3.11.5.
+Work log: docs/worklog/paranxia919/1104.md. Docker build and push layer lines are left out; nothing else is.
+Note: this Mac's clock ran about 35 s behind the server's (smoke request ids carry the local time, log timestamps the server time).
+
+== 4. Prerequisites
+$ docker buildx ls   (desktop-linux, running, platforms include linux/amd64)
+$ gcloud auth print-access-token
+ERROR: (gcloud.auth.print-access-token) There was a problem refreshing your current auth tokens: Reauthentication failed. cannot prompt during non-interactive execution.
+   -> stopped; paranxia919 ran `gcloud auth login` and `gcloud config set project ac215-508218` themself, then: token ok, project ac215-508218.
+
+== 5. make run   (exit 0; last lines)
+docker compose ps
+NAME                     IMAGE                      COMMAND                  SERVICE    CREATED          STATUS                    PORTS
+claimledger-api-1        claimledger-api:dev        "deploy/entrypoint.s…"   api        26 seconds ago   Up 11 seconds (healthy)   0.0.0.0:9000->9000/tcp, [::]:9000->9000/tcp
+claimledger-frontend-1   claimledger-frontend:dev   "/docker-entrypoint.…"   frontend   26 seconds ago   Up 5 seconds (healthy)    0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+api:      http://localhost:9000/health
+frontend: http://localhost:3000/
+exit=0
+$ find out -type f
+out/extract/replay_summary.json
+out/extract/stage_status.json
+out/predict/baselines_dev.parquet
+out/predict/metrics.json
+out/predict/report.md
+out/resolve/resolved_v0.parquet
+out/resolve/resolved_v0.summary.json
+out/resolve/stage_status.json
+
+== 6. deploy/cloudrun/deploy.sh check
+account                      sylvia_xing@g.harvard.edu
+project                      ac215-508218 663206877183
+region                       us-central1
+enabled APIs (need both)     artifactregistry.googleapis.com run.googleapis.com 
+bucket region                US-CENTRAL1
+artifact repo                exists: us-central1-docker.pkg.dev/ac215-508218/claimledger
+service account              exists: claimledger-api@ac215-508218.iam.gserviceaccount.com
+service                      https://claimledger-api-y4o5dixf6a-uc.a.run.app
+image this commit gives      us-central1-docker.pkg.dev/ac215-508218/claimledger/api:9c3d4912f99c
+exit=0
+
+== 6. deploy/cloudrun/deploy.sh setup
+[SIDE EFFECT] enabling run.googleapis.com and artifactregistry.googleapis.com in ac215-508218
+Operation "operations/acat.p2-663206877183-2169efa9-441a-42fa-8164-7daa66d4b446" finished successfully.
+local change: letting docker push to us-central1-docker.pkg.dev with your gcloud login (~/.docker/config.json)
+Adding credentials for: us-central1-docker.pkg.dev
+Docker configuration file updated.
+exit=0
+
+== 7. before the redeploy: deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00002-mch  100
+
+== 7. make deploy-cloudrun   (start 00:33:40, end 00:35:12 EST; no cached build step)
+deploy/cloudrun/deploy.sh all
+building us-central1-docker.pkg.dev/ac215-508218/claimledger/api:9c3d4912f99c (linux/amd64) with: DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30
+[SIDE EFFECT] pushing us-central1-docker.pkg.dev/ac215-508218/claimledger/api:9c3d4912f99c
+The push refers to repository [us-central1-docker.pkg.dev/ac215-508218/claimledger/api]
+9c3d4912f99c: digest: sha256:3af5aae32fadfd0bf29c29829400f47102f43d356dfd79afb690e226f833d78b size: 856
+[SIDE EFFECT] deploying us-central1-docker.pkg.dev/ac215-508218/claimledger/api:9c3d4912f99c as service claimledger-api in us-central1 (public, min 0, max 2 instances)
+Deploying container to Cloud Run service [claimledger-api] in project [ac215-508218] region [us-central1]
+Deploying...
+Setting IAM Policy..............done
+Creating Revision.......................................................................done
+Done.
+Service [claimledger-api] revision [claimledger-api-00002-mch] has been deployed and is serving 100 percent of traffic.
+Service URL: https://claimledger-api-663206877183.us-central1.run.app
+Updating traffic...
+Routing traffic...............................................................................................done
+Done.
+URL: https://claimledger-api-y4o5dixf6a-uc.a.run.app
+Traffic:
+  100% LATEST (currently claimledger-api-00003-mj2)
+https://claimledger-api-y4o5dixf6a-uc.a.run.app
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit  (commit 9c3d4912f99c, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261104T053508-12)
+PASS  an unknown claim gets 404 not_found
+13 requests, 0 failed checks; request ids smoke-20261104T053508-1 .. smoke-20261104T053508-13
+exit=0
+
+== 8. deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00003-mj2  9c3d4912f99c  2026-11-04T05:35:23.249413Z
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00003-mj2  100      True
+exit=0
+
+== 9. rollback to the previous revision
+$ deploy/cloudrun/deploy.sh rollback claimledger-api-00002-mch
+[SIDE EFFECT] sending 100% of traffic of claimledger-api to claimledger-api-00002-mch
+Updating traffic...
+Routing traffic...........................................done
+Done.
+URL: https://claimledger-api-y4o5dixf6a-uc.a.run.app
+Traffic:
+  100% claimledger-api-00002-mch
+exit=0
+url=https://claimledger-api-y4o5dixf6a-uc.a.run.app
+$ curl -s "$(deploy/cloudrun/deploy.sh url)/v1/version"
+{"api_version":"0.3.0","contract_version":"1.0.0","code_commit":"3d353436b200624f53fdc264f5968d47bbbb1427","data_version":"DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30","model_version":"baseline","processed_run":"proc_20261002_r2","resolved_file":true,"predictions_file":true,"stages":{"extract":{"implemented":true,"note":"replay of the committed ext_doc_v1 sample (no LLM call); the run itself was made on the team's hosts (M2-05)"},"resolve":{"implemented":true,"note":""}},"note":"M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the resolver (M2-06), baselines from M2-09; model_version is baseline until the M3-04 predictor is deployed"}
+exit=0
+$ python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)"
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit  (commit 3d353436b200, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261104T053544-12)
+PASS  an unknown claim gets 404 not_found
+13 requests, 0 failed checks; request ids smoke-20261104T053544-1 .. smoke-20261104T053544-13
+exit=0
+
+== 10. forward to the newest revision (traffic left here)
+$ deploy/cloudrun/deploy.sh rollback claimledger-api-00003-mj2
+[SIDE EFFECT] sending 100% of traffic of claimledger-api to claimledger-api-00003-mj2
+Updating traffic...
+Routing traffic...................................................done
+Done.
+URL: https://claimledger-api-y4o5dixf6a-uc.a.run.app
+Traffic:
+  100% claimledger-api-00003-mj2
+exit=0
+$ deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00003-mj2  9c3d4912f99c  2026-11-04T05:35:23.249413Z
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00003-mj2  100
+exit=0
+$ curl -s "$(deploy/cloudrun/deploy.sh url)/v1/version" | python3 -c (code_commit)
+9c3d4912f99c510b3bf1e51b7331d37a40ab1de3
+$ python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)"
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit  (commit 9c3d4912f99c, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261104T053612-12)
+PASS  an unknown claim gets 404 not_found
+13 requests, 0 failed checks; request ids smoke-20261104T053612-1 .. smoke-20261104T053612-13
+exit=0
+
+== 11. logs (run at 00:36:20 EST; the third smoke run was still arriving)
+$ deploy/cloudrun/deploy.sh logs 20
+TIMESTAMP                    SEVERITY  STATUS  METHOD  ROUTE                       LATENCY_MS  REQUEST_ID
+2026-11-04T05:36:51.784509Z  INFO      200     GET     /v1/companies/{cik}/claims  14.1        smoke-20261104T053612-6
+2026-11-04T05:36:49.830409Z  INFO      200     GET     /v1/health                  1.8         smoke-20261104T053612-1
+2026-11-04T05:36:49.582468Z  INFO      200     GET     /v1/version                 22.5        6fbc36d4c5d5432ca272d7ccc707b592
+2026-11-04T05:36:24.732723Z  WARNING   404     GET     /v1/claims/{claim_id}       15.6        smoke-20261104T053544-13
+2026-11-04T05:36:24.545541Z  WARNING   422     GET     /v1/companies/{cik}/claims  1           smoke-20261104T053544-12
+2026-11-04T05:36:24.379306Z  INFO      200     POST    /v1/predict                 18.4        smoke-20261104T053544-11
+2026-11-04T05:36:24.190258Z  INFO      200     GET     /v1/claims/{claim_id}       15.5        smoke-20261104T053544-10
+2026-11-04T05:36:24.015880Z  INFO      200     GET     /v1/companies/{cik}/ledger  20.6        smoke-20261104T053544-9
+2026-11-04T05:36:23.757035Z  INFO      200     GET     /v1/companies/{cik}/claims  29.9        smoke-20261104T053544-8
+2026-11-04T05:36:23.575479Z  INFO      200     GET     /v1/companies/{cik}/claims  14.4        smoke-20261104T053544-7
+2026-11-04T05:36:23.410763Z  INFO      200     GET     /v1/companies/{cik}/claims  15.5        smoke-20261104T053544-6
+2026-11-04T05:36:23.213233Z  INFO      200     GET     /v1/companies/{cik}/claims  326.1       smoke-20261104T053544-5
+2026-11-04T05:36:22.742664Z  INFO      200     GET     /v1/companies               415.8       smoke-20261104T053544-4
+2026-11-04T05:36:22.170292Z  INFO      200     GET     /v1/version                 2.2         smoke-20261104T053544-3
+2026-11-04T05:36:21.992664Z  INFO      200     GET     /v1/ready                   291.1       smoke-20261104T053544-2
+2026-11-04T05:36:21.552038Z  INFO      200     GET     /v1/health                  2.5         smoke-20261104T053544-1
+2026-11-04T05:36:21.219954Z  INFO      200     GET     /v1/version                 25.9        12a58fcc8673430f9bfb58e3b618c015
+2026-11-04T05:35:49.556649Z  WARNING   404     GET     /v1/claims/{claim_id}       13.3        smoke-20261104T053508-13
+2026-11-04T05:35:49.385702Z  WARNING   422     GET     /v1/companies/{cik}/claims  0.9         smoke-20261104T053508-12
+2026-11-04T05:35:49.240657Z  INFO      200     POST    /v1/predict                 18.1        smoke-20261104T053508-11
+exit=0
+
+== 11b. which revision answered each smoke request (read-only)
+$ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="claimledger-api" AND jsonPayload.message="request" AND jsonPayload.request_id:"smoke-20261104T05"' --project ac215-508218 --freshness 1h --limit 60 --format=table(timestamp, resource.labels.revision_name, jsonPayload.status, jsonPayload.request_id)  [one line per smoke run shown: requests 1 and 13]
+TIMESTAMP                    REVISION                   STATUS  REQUEST_ID
+2026-11-04T05:36:53.142206Z  claimledger-api-00003-mj2  404     smoke-20261104T053612-13
+2026-11-04T05:36:49.830409Z  claimledger-api-00003-mj2  200     smoke-20261104T053612-1
+2026-11-04T05:36:24.732723Z  claimledger-api-00002-mch  404     smoke-20261104T053544-13
+2026-11-04T05:36:21.552038Z  claimledger-api-00003-mj2  200     smoke-20261104T053544-1
+2026-11-04T05:35:49.556649Z  claimledger-api-00003-mj2  404     smoke-20261104T053508-13
+2026-11-04T05:35:45.991007Z  claimledger-api-00003-mj2  200     smoke-20261104T053508-1
+count per run and revision:
+  12 claimledger-api-00002-mch smoke-20261104T053544
+  13 claimledger-api-00003-mj2 smoke-20261104T053508
+   1 claimledger-api-00003-mj2 smoke-20261104T053544
+  13 claimledger-api-00003-mj2 smoke-20261104T053612
+
+== Result
+All runbook steps passed on the first try once the gcloud login was renewed (the expired login is the only failed step).
+New revision claimledger-api-00003-mj2 (commit 9c3d4912f99c, image api:9c3d4912f99c, digest sha256:3af5aae32fad...), previous
+claimledger-api-00002-mch (commit 3d353436b200). Smoke: 13 requests, 0 failed checks after the redeploy, after the rollback and after
+the forward step. Traffic is left at 100% on claimledger-api-00003-mj2.
+
+== Runbook notes (unclear or wrong; for the M3-05 owner)
+1. `deploy.sh setup` on a project where everything exists still runs `gcloud services enable` for both APIs and gets a new operation
+   (operations/acat.p2-663206877183-2169efa9-...). It changed nothing, but "setup only lets docker push on this machine" is not what it
+   does. Suggest: skip `services enable` when `check` finds both APIs enabled, or a separate `deploy.sh docker-login` for a second machine.
+2. After a rollback the traffic is pinned, so `gcloud run deploy` in `make deploy-cloudrun` prints "revision [claimledger-api-00002-mch]
+   has been deployed and is serving 100 percent of traffic" although it just created 00003-mj2 with 0%. The script's next step
+   (`update-traffic --to-latest`) then moves all traffic to 00003-mj2. The README explains the pinning but not this misleading line;
+   worth one sentence ("ignore the revision named by gcloud; the Traffic block after it is what counts").
+3. The README has no "forward" step. `deploy.sh rollback <newest>` works, but leaves the traffic pinned to that revision (LATEST column
+   empty in `revisions`), not following latest. Harmless (the next deploy re-routes), but say so, or add `deploy.sh latest`
+   (`update-traffic --to-latest`).
+4. A traffic change takes a few seconds to reach every request even after gcloud prints "done": right after the rollback, the
+   `curl .../v1/version` call already got 3d353436b200, but the next smoke run's first request (/v1/health, smoke-20261104T053544-1)
+   was still answered by 00003-mj2; the other 12 by 00002-mch (section 11b). The smoke test passed because only /v1/version checks the
+   commit and it hit 00002-mch. Suggest: wait ~10 s after a traffic change, or have the smoke script fail if /v1/version's commit is not
+   the expected one (an `--expect-commit` flag).
+5. `deploy.sh logs` has no revision column, so it cannot show which revision answered; 11b uses `gcloud logging read` with
+   `resource.labels.revision_name`. Suggest adding that column.
+6. `make run` leaves the local api and frontend containers running (ports 9000 and 3000). The runbook could add `make down` after
+   the image is built.
+7. The rollback command is also `make rollback-cloudrun REVISION=<name>` (Makefile); the README only names `deploy.sh rollback`.
+8. Not a runbook error: the amd64 build on this Apple-silicon Mac took about 1.5 minutes for build, push, deploy and smoke together (00:33:40-00:35:12), with no cached step.
