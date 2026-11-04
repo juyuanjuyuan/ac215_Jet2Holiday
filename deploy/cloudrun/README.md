@@ -25,7 +25,7 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
 |---|---|---|
 | D10 cost line | AGENTS.md 6.3: a new Cloud Run service and an Artifact Registry repository are spending | owner approves a cap in the work log entry |
 | D11 auth | public read-only vs only invited accounts | `AUTH=public` (the plan's default; there is no personal data, and max instances cap the load); confirm with the TF |
-| Who runs it | needs a person's `gcloud` login | the M3-05 owner; a second person repeats it once (M3-05 acceptance) |
+| Who runs it | needs a person's `gcloud` login | the M3-05 owner; a second person repeats it once (M3-05 acceptance; done 2026-11-04 by paranxia919, PR #95) |
 
 Expected cost at list price (check https://cloud.google.com/run/pricing): with min 0 instances and CPU billed only during requests,
 demo traffic stays inside Cloud Run's monthly free tier (180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests per billing
@@ -45,31 +45,43 @@ against that.
 
 ```bash
 deploy/cloudrun/deploy.sh check      # read-only: login, project, APIs, bucket region, repo, service account, service
-deploy/cloudrun/deploy.sh setup      # [SIDE EFFECT] enable 2 APIs, create the repo and the service account, docker login to the repo
+deploy/cloudrun/deploy.sh setup      # [SIDE EFFECT] only what is missing: 2 APIs, the repo, the service account; always: docker login to the repo
 make run                             # the sample stack writes out/resolve, out/predict (no credentials, no network)
+make down                            # stops the local api (:9000) and frontend (:3000) that make run left running; out/ stays
 deploy/cloudrun/deploy.sh build      # local linux/amd64 image; refuses uncommitted changes in src/api, docs/api, deploy, data/sample
 deploy/cloudrun/deploy.sh push       # [SIDE EFFECT] push to Artifact Registry
 deploy/cloudrun/deploy.sh deploy     # [SIDE EFFECT] new revision, all traffic to it; prints the URL
-python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --out docs/evidence/ms3/smoke_cloudrun.txt
+python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --expect-commit "$(git rev-parse HEAD)" --out docs/evidence/ms3/smoke_cloudrun.txt
 ```
 
-`make deploy-cloudrun` runs build, push, deploy and the smoke test in one go (`deploy.sh all`).
+`make deploy-cloudrun` runs build, push, deploy and the smoke test in one go (`deploy.sh all`); its smoke test waits until
+`/v1/version` names the commit just deployed (up to 60 s) and fails if it never does.
 The `check` line "bucket region" answers M3-05 assumption 1. The service runs in `us-central1` either way, because it reads nothing
-from the bucket.
+from the bucket. On a second machine, where everything exists, `setup` only lets docker push to the repository.
 
 ## Redeploy (after a code or data change)
 
 Commit, then `make run` (if the data or the resolver/predict code changed) and `make deploy-cloudrun`. Each deploy is a new revision
 tagged with the commit. The previous revision stays and can take the traffic back.
 
-## Rollback
+If the traffic was pinned by a rollback, `gcloud run deploy` prints "revision [<the pinned one>] has been deployed and is serving 100
+percent of traffic" although it just created a new revision with 0%. Ignore that line: the script then routes all traffic to the newest
+revision, and the `Traffic:` block it prints after "Updating traffic" is what counts.
+
+## Rollback and forward
 
 ```bash
 deploy/cloudrun/deploy.sh revisions                  # revision names, their commit label, and where traffic goes
-deploy/cloudrun/deploy.sh rollback <revision-name>   # [SIDE EFFECT] 100% of traffic to that revision
+deploy/cloudrun/deploy.sh rollback <revision-name>   # [SIDE EFFECT] 100% of traffic to that revision (same: make rollback-cloudrun REVISION=<name>)
+python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --expect-commit <its COMMIT from revisions>
+deploy/cloudrun/deploy.sh latest                     # [SIDE EFFECT] forward again: 100% to the newest revision, following later deploys
+python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --expect-commit <the newest revision's COMMIT>
 ```
 
-A rollback pins the traffic. The next `deploy` routes all traffic to the newest revision again (`update-traffic --to-latest`).
+A traffic change reaches every request a few seconds after gcloud prints "done" (in the second run, the first smoke request after a
+rollback was still answered by the old revision). `--expect-commit` waits until `/v1/version` names that commit, then checks it.
+A rollback pins the traffic (`revisions` shows the LATEST column empty). `rollback <newest>` also works as a forward step but stays
+pinned; `latest` (`update-traffic --to-latest`) unpins it. The next `deploy` routes all traffic to the newest revision in either case.
 
 ## Monitoring: what is monitored, where to look
 
@@ -83,7 +95,7 @@ with `jsonPayload.message="request"`.
 
 | What | Where to look | Command or query |
 |---|---|---|
-| The last requests (status, route, latency, request id) | Cloud Logging | `deploy/cloudrun/deploy.sh logs 20` |
+| The last requests (revision, status, route, latency, request id) | Cloud Logging | `deploy/cloudrun/deploy.sh logs 20` |
 | Warnings and errors (bad requests, 5xx with stack) | Cloud Logging, `severity>=WARNING` | `deploy/cloudrun/deploy.sh errors 20` |
 | One request a user reports | Cloud Logging, by `jsonPayload.request_id` | query below with `jsonPayload.request_id="<id>"` |
 | Request count, latency percentiles, 4xx/5xx counts, instance count, CPU and memory | Cloud Run console, service `claimledger-api`, tab **Metrics** (built in, no setup) | console |

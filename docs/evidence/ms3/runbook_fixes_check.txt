@@ -1,0 +1,51 @@
+# M3-05: checks of the runbook fixes after the second run (PR #95), 2026-11-04, juyuanjuyuan's agent; read-only against the live service
+# code: branch juyuanjuyuan/api-m3-05-cloud-run, uncommitted fixes on top of 0a4be7e; live revision claimledger-api-00003-mj2 (commit 9c3d4912f99c)
+
+url=https://claimledger-api-y4o5dixf6a-uc.a.run.app
+$ deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00003-mj2  9c3d4912f99c  2026-11-04T05:35:23.249413Z
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00003-mj2  100
+
+$ python3 scripts/smoke_cloudrun.py <url> --expect-commit 9c3d4912f99c
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit 9c3d4912f99c  (commit 9c3d4912f99c, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261104T065134-12)
+PASS  an unknown claim gets 404 not_found
+13 requests, 0 failed checks; request ids smoke-20261104T065134-1 .. smoke-20261104T065134-13
+exit=0
+
+$ python3 scripts/smoke_cloudrun.py <url> --expect-commit 3d353436b200 --wait 6   (wrong commit on purpose)
+after 6 s /v1/version still answers commit 9c3d4912f99c, not 3d353436b200
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+FAIL  GET /v1/version names the commit 3d353436b200  (commit 9c3d4912f99c, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261104T065141-12)
+PASS  an unknown claim gets 404 not_found
+13 requests, 1 failed checks; request ids smoke-20261104T065141-1 .. smoke-20261104T065141-13
+exit=1
+
+$ deploy/cloudrun/deploy.sh logs 5
+TIMESTAMP                    REVISION                   SEVERITY  STATUS  METHOD  ROUTE          LATENCY_MS  REQUEST_ID
+2026-11-04T06:51:48.864306Z  claimledger-api-00003-mj2  INFO      200     GET     /v1/companies  23          smoke-20261104T065141-4
+2026-11-04T06:51:48.021990Z  claimledger-api-00003-mj2  INFO      200     GET     /v1/health     2.5         smoke-20261104T065141-1
+2026-11-04T06:51:47.934117Z  claimledger-api-00003-mj2  INFO      200     GET     /v1/version    2.8         smoke-20261104T065141-wait
+2026-11-04T06:51:45.841563Z  claimledger-api-00003-mj2  INFO      200     GET     /v1/version    1.9         smoke-20261104T065141-wait
+2026-11-04T06:51:43.700216Z  claimledger-api-00003-mj2  INFO      200     GET     /v1/version    10.2        smoke-20261104T065141-wait
+exit=0

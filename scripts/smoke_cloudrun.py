@@ -3,6 +3,7 @@ two bad requests that must get the uniform error. Standard library only, so it r
 
     python3 scripts/smoke_cloudrun.py https://<service-url>              # the deployed service
     python3 scripts/smoke_cloudrun.py http://localhost:8080 --out docs/evidence/ms3/smoke_local.txt
+    python3 scripts/smoke_cloudrun.py <url> --expect-commit 9c3d4912f99c   # after a deploy or rollback: wait for that commit, check it
     TOKEN="$(gcloud auth print-identity-token)" python3 scripts/smoke_cloudrun.py <url>   # an IAM-protected service (AUTH=iam)
 
 Every request carries X-Request-ID smoke-<run>-<n>, so its log line can be found in Cloud Logging. Exit 0 = every check passed.
@@ -25,9 +26,10 @@ class Smoke:
     def __init__(self, base: str):
         self.base, self.n, self.failed, self.transcript = base.rstrip("/"), 0, 0, []
 
-    def call(self, method: str, path: str, body: dict | None = None) -> tuple[int, dict, str]:
-        self.n += 1
-        rid = f"smoke-{RUN}-{self.n}"
+    def call(self, method: str, path: str, body: dict | None = None, record: bool = True) -> tuple[int, dict, str]:
+        if record:
+            self.n += 1
+        rid = f"smoke-{RUN}-{self.n}" if record else f"smoke-{RUN}-wait"
         headers = {"X-Request-ID": rid, "Accept": "application/json"}
         if os.environ.get("TOKEN"):
             headers["Authorization"] = "Bearer " + os.environ["TOKEN"]
@@ -44,6 +46,8 @@ class Smoke:
             parsed = json.loads(raw)
         except ValueError:
             parsed = {"_not_json": raw[:200].decode(errors="replace")}
+        if not record:
+            return status, parsed, rid
         shown = json.dumps(parsed)[:600]
         self.transcript.append(f"$ curl -s -X {method} '{self.base}{path}'" + (f" -d '{json.dumps(body)}'" if body is not None else "")
                                + f"\n# HTTP {status}, X-Request-ID {rid}\n{shown}{' ...' if len(shown) == 600 else ''}\n")
@@ -55,16 +59,37 @@ class Smoke:
         return ok
 
 
-def run(base: str) -> Smoke:
+def wait_for_commit(s: Smoke, expect: str, seconds: float) -> None:
+    """A deploy or a traffic change reaches every request a few seconds after gcloud says done (second run, PR #95): ask /v1/version
+    until it names the expected commit, for at most `seconds`. The version check in run() then fails if it never did."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            st, b, _ = s.call("GET", "/v1/version", record=False)
+        except OSError:   # a cold start or a network hiccup: keep asking until the deadline
+            st, b = 0, {}
+        if st == 200 and str(b.get("code_commit", "")).startswith(expect):
+            return
+        if time.monotonic() >= deadline:
+            print(f"after {seconds:.0f} s /v1/version still answers commit {str(b.get('code_commit'))[:12]}, not {expect[:12]}")
+            return
+        time.sleep(2)
+
+
+def run(base: str, expect_commit: str | None = None, wait: float = 60) -> Smoke:
     s = Smoke(base)
+    if expect_commit:
+        wait_for_commit(s, expect_commit, wait)
     st, b, _ = s.call("GET", "/v1/health")
     s.check("GET /v1/health is ok with data and model version", st == 200 and b.get("status") == "ok"
             and "data_version" in b and "model_version" in b, f"HTTP {st}, model_version {b.get('model_version')}")
     st, b, _ = s.call("GET", "/v1/ready")
     s.check("GET /v1/ready says ready", st == 200 and b.get("ready") is True, f"HTTP {st}")
     st, b, _ = s.call("GET", "/v1/version")
-    s.check("GET /v1/version names the commit", st == 200 and bool(b.get("code_commit")),
-            f"commit {str(b.get('code_commit'))[:12]}, {b.get('data_version')}")
+    commit = str(b.get("code_commit") or "")
+    s.check("GET /v1/version names the commit" + (f" {expect_commit[:12]}" if expect_commit else ""),
+            st == 200 and bool(commit) and (not expect_commit or commit.startswith(expect_commit)),
+            f"commit {commit[:12]}, {b.get('data_version')}")
     st, b, _ = s.call("GET", "/v1/companies")
     companies = [c for c in b.get("items", []) if c.get("n_claims")]
     if not s.check("GET /v1/companies lists companies with claims", st == 200 and bool(companies), f"{len(companies)} with claims"):
@@ -109,8 +134,11 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("base_url", help="e.g. https://claimledger-api-xxxx-uc.a.run.app or http://localhost:8080")
     ap.add_argument("--out", help="write the request/response transcript here (evidence for M3-05.7)")
+    ap.add_argument("--expect-commit", help="the commit (or its first characters) that must answer; waits for it first "
+                    "(the COMMIT column of deploy.sh revisions)")
+    ap.add_argument("--wait", type=float, default=60, help="seconds to wait for --expect-commit (default 60)")
     args = ap.parse_args()
-    s = run(args.base_url)
+    s = run(args.base_url, args.expect_commit, args.wait)
     if args.out:
         with open(args.out, "w") as f:
             f.write(f"# smoke test of {s.base}, {RUN} UTC, scripts/smoke_cloudrun.py\n\n" + "\n".join(s.transcript))

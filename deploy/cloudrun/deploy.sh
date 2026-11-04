@@ -2,14 +2,15 @@
 # Build, push, deploy, roll back and inspect the Claim Ledger API on Cloud Run (M3-05.3, runbook: deploy/cloudrun/README.md).
 # Run from the repo root:
 #   deploy/cloudrun/deploy.sh check                 read-only: login, project, APIs, bucket region, repo, service account, service
-#   deploy/cloudrun/deploy.sh setup                 [SIDE EFFECT] enable the Run and Artifact Registry APIs, create the repo and the
-#                                                   runtime service account (no roles), let docker push to the repo
+#   deploy/cloudrun/deploy.sh setup                 [SIDE EFFECT] only what is missing: enable the Run and Artifact Registry APIs, create
+#                                                   the repo and the runtime service account (no roles); always: let docker push to the repo
 #   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (needs `make run` first: it bakes in out/)
 #   deploy/cloudrun/deploy.sh push                  [SIDE EFFECT] push the image to Artifact Registry
 #   deploy/cloudrun/deploy.sh deploy                [SIDE EFFECT] deploy it as a new revision and send all traffic to it
-#   deploy/cloudrun/deploy.sh all                   build, push, deploy, then the smoke test against the service URL
+#   deploy/cloudrun/deploy.sh all                   build, push, deploy, then the smoke test (it waits until this commit answers)
 #   deploy/cloudrun/deploy.sh url | revisions       read-only
-#   deploy/cloudrun/deploy.sh rollback <revision>   [SIDE EFFECT] send all traffic to an earlier revision
+#   deploy/cloudrun/deploy.sh rollback <revision>   [SIDE EFFECT] send all traffic to that revision (pinned)
+#   deploy/cloudrun/deploy.sh latest                [SIDE EFFECT] send all traffic to the newest revision and follow later deploys
 #   deploy/cloudrun/deploy.sh logs [n] | errors [n] read-only: the last n request lines / warning-or-error lines from Cloud Logging
 # Settings come from the environment (defaults below). Nothing here deletes anything; deleting the service is a human's call.
 set -euo pipefail
@@ -78,8 +79,15 @@ cmd_check() {
 
 cmd_setup() {
   need gcloud; need docker; logged_in
-  echo "[SIDE EFFECT] enabling run.googleapis.com and artifactregistry.googleapis.com in $PROJECT"
-  gcloud services enable run.googleapis.com artifactregistry.googleapis.com --project "$PROJECT"
+  local enabled
+  enabled="$(gcloud services list --enabled --project "$PROJECT" --format='value(config.name)' 2>/dev/null \
+             | grep -cE '^(run|artifactregistry)\.googleapis\.com$' || true)"
+  if [ "$enabled" = 2 ]; then
+    echo "run.googleapis.com and artifactregistry.googleapis.com are already enabled in $PROJECT"
+  else
+    echo "[SIDE EFFECT] enabling run.googleapis.com and artifactregistry.googleapis.com in $PROJECT"
+    gcloud services enable run.googleapis.com artifactregistry.googleapis.com --project "$PROJECT"
+  fi
   if ! gcloud artifacts repositories describe "$REPO" --location "$REGION" --project "$PROJECT" >/dev/null 2>&1; then
     echo "[SIDE EFFECT] creating Artifact Registry repository $REPO in $REGION"
     gcloud artifacts repositories create "$REPO" --repository-format=docker --location "$REGION" --project "$PROJECT" \
@@ -132,9 +140,16 @@ cmd_deploy() {
     --set-env-vars "GOOGLE_CLOUD_PROJECT=${PROJECT},MODEL_VERSION=baseline" \
     --labels "app=claimledger,component=api,commit=${TAG}" \
     "$auth_flag" --quiet
-  # a rollback pins traffic to one revision; a deploy is meant to serve the new one, so route all traffic to the latest again
+  # a rollback pins traffic to one revision, and then gcloud run deploy above names the pinned (old) revision as serving 100%;
+  # a deploy is meant to serve the new one, so route all traffic to the latest again (the Traffic block printed here is what counts)
   gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-latest --quiet
   cmd_url
+}
+
+cmd_latest() {
+  need gcloud; logged_in
+  echo "[SIDE EFFECT] sending 100% of traffic of $SERVICE to its newest revision (later deploys get the traffic too)"
+  gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-latest --quiet
 }
 
 cmd_url() {
@@ -165,7 +180,7 @@ cmd_logs() {
   gcloud logging read \
     "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${SERVICE}\" AND jsonPayload.message=\"request\" ${2:-}" \
     --project "$PROJECT" --limit "${1:-20}" --freshness 7d \
-    --format='table(timestamp, severity, jsonPayload.status, jsonPayload.method, jsonPayload.route, jsonPayload.latency_ms, jsonPayload.request_id)'
+    --format='table(timestamp, resource.labels.revision_name:label=REVISION, severity, jsonPayload.status, jsonPayload.method, jsonPayload.route, jsonPayload.latency_ms, jsonPayload.request_id)'
 }
 
 case "${1:-}" in
@@ -174,11 +189,12 @@ case "${1:-}" in
   build) cmd_build ;;
   push) cmd_push ;;
   deploy) cmd_deploy ;;
-  all) cmd_build; cmd_push; cmd_deploy; python3 scripts/smoke_cloudrun.py "$(cmd_url)" ;;
+  all) cmd_build; cmd_push; cmd_deploy; python3 scripts/smoke_cloudrun.py "$(cmd_url)" --expect-commit "$COMMIT" ;;
   url) cmd_url ;;
   revisions) cmd_revisions ;;
   rollback) cmd_rollback "${2:-}" ;;
+  latest) cmd_latest ;;
   logs) cmd_logs "${2:-20}" ;;
   errors) cmd_logs "${2:-20}" 'AND severity>=WARNING' ;;
-  *) sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
