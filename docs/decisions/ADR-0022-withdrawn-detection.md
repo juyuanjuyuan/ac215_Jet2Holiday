@@ -13,7 +13,7 @@
   and prompts of `ext_doc_v1` / `ext_doc_v1_d25` never mention it. A withdrawal must therefore be found in the filing text after the claim.
 - Without it, a company that withdrew its guidance and then missed it gets `not_fulfilled`. That is a wrong label for the predictor (ADR-0005)
   and a wrong entry in the track record, where a miss must not read as bad faith (AGENTS.md section 5).
-- What the text looks like (read-only probe, `docs/worklog/ewu18/1104.md` 11:05): in the committed sample (5 companies of `proc_20261002_r2`,
+- What the text looks like (read-only probe, `docs/worklog/ewu18/1104.md` 10:58): in the committed sample (5 companies of `proc_20261002_r2`,
   149,254 sentences) a regex for withdraw/suspend/rescind/"no longer"/"not providing" near guidance/outlook/forecast matched 6 sentences.
   All 6 are "we are not providing guidance for <period>" (Meta, 2020-2025); none withdraws guidance the company had issued. Matching on
   keywords alone would mostly catch companies declining to guide, which creates no claim and withdraws nothing.
