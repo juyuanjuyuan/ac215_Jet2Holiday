@@ -1,11 +1,11 @@
 # ADR-0022: When a claim is `withdrawn` (resolver v1, M3-01.5)
 
-- Status: proposed (the choices marked **[team]** need the team's decision in the PR that adds this file; the predict owner, longtimenos, and
-  the API owner, juyuanjuyuan, consume the new columns)
+- Status: proposed. The method (option 2) was decided by the team on 2026-11-04; the choices marked **[team]** still need the team's
+  decision in the PR that adds this file; the predict owner, longtimenos, and the API owner, juyuanjuyuan, consume the new columns.
 - Date: 2026-11-04
 - Raised by: ewu18 (M3-01 owner), work log `docs/worklog/ewu18/1104.md`, for task M3-01.5; group chat of 2026-11-04 (withdrawn detection is
   one of the steps before training)
-- Decided by: _pending_
+- Decided by: method: the team, 2026-11-04 (group chat, relayed by ewu18: the LLM reads the phrase-list candidates first); the rest pending
 
 ## Context
 - `withdrawn` is one of the four verdicts (AGENTS.md section 5), but nothing assigns it. Resolver v0 scores a withdrawn claim against the
@@ -25,16 +25,24 @@
 1. **Lexicon over processed sentences, every candidate checked by a person** (the plan's M3-01.5): a versioned phrase list finds candidate
    sentences; a teammate who did not write the list marks each candidate as a withdrawal or not; only confirmed events reach the resolver.
    Cheap, reproducible, no new data source. Recall is limited by the phrase list and the coverage limit above.
-2. **Lexicon to find candidates, an LLM to classify them**: better recall and wording tolerance, but a new inference step with its own
-   model, prompt, version and cost cap (D5), and its errors are unmeasured unless people check them anyway. Not before code freeze.
+2. **Lexicon to find candidates, an LLM to classify them, people check a blind sample**: the LLM reads each candidate with its context, so
+   it handles wording and context the phrase list cannot; a new inference step with its own model, prompt, version and cost, and its errors
+   are measured only by the human check. Small (one call per candidate). Chosen by the team on 2026-11-04.
+2b. **An LLM reads every filing for withdrawals** (no phrase list): best recall, but it repeats the size of the extraction run (days of calls
+   on the team's accounts) and cannot finish before the 2026-11-09 freeze. Not taken for MS3.
 3. **Do not detect withdrawals in MS3**: keep `withdrawn` unused and document it. Keeps wrong `not_fulfilled` labels for withdrawn claims
    in the training set and the track record.
 4. **Treat lowered or replaced guidance as a withdrawal**: rejected. An update ("now expects") is a new claim in the lineage (M3-01.2),
    resolved on its own t0; the earlier claim keeps its own verdict.
 
 ## Decision
-Option 1, applied as follows (rule version `resolve_v1`; code `src/resolve/withdrawn.py`; phrase list
-`src/resolve/config/withdrawal_lexicon_v1.yaml`, versioned and hashed in the run summary).
+Option 2 (team decision, 2026-11-04), applied as follows (rule version `resolve_v1`; code `src/resolve/withdrawn.py`):
+- candidates: phrase list `src/resolve/config/withdrawal_lexicon_v2.yaml` (`src/resolve/withdrawal_scan.py`; v1 kept, see
+  `docs/experiments/ms3-withdrawal-candidates.md`); on `proc_20261030_r2`: 312 candidates in 99 companies, 210 of them in 2020;
+- classification: `src/resolve/withdrawal_classify.py`, run `withdrawal_cls_v1`, the frozen extraction model `claude-sonnet-5-5` (effort
+  medium) through the extract runner, prompt `src/resolve/prompts/withdrawal_classify_v1.md` (the definition in item 1), each candidate with
+  two sentences of context; an answer counts only if its evidence quote occurs in that text; model, prompt and config sha256 on every answer;
+- the human check of item 7 decides which LLM answers the resolver uses.
 
 **1. What a withdrawal is.** An explicit statement by the company that guidance it had issued no longer stands: it withdraws, suspends,
 rescinds or no longer reaffirms its (previously issued / full-year / quarterly) guidance or outlook. These are **not** withdrawals:
@@ -71,17 +79,19 @@ on every row of `resolve_v1`.
 - Track record and API: `withdrawn` is shown as its own category, never counted as a miss; open claims that are withdrawn get no prediction.
 - Splits: a withdrawal is a label, not a feature; it may use information after `t0_c`. No feature may use a withdrawal after `t0_c`.
 
-**7. Independent check.** Candidates come from the lexicon (one teammate); a different teammate marks every candidate (or, if there are more
-than 300, a stratified sample by year and form plus every 2020 candidate) as withdrawal / not, with period and metric scope, in
-`docs/evidence/ms3/withdrawal_check.md`. Precision is reported with a Wilson interval. Recall is estimated by reading a random sample of 8-Ks
-from March-May 2020 of companies with open claims, and stated as an estimate. Only confirmed events reach the resolver.
+**7. Independent check.** A teammate who did not write the phrase list or the prompt (not ewu18) fills the blind checking sheet
+`docs/evidence/ms3/withdrawal_candidates_v2_sheet.csv` without seeing the LLM's answers, for: every candidate the LLM answered `yes` or
+`unsure`, and a random sample of 50 of its `no` answers (seeded, drawn before the check). The LLM's answers are compared with the checker's
+in `docs/evidence/ms3/withdrawal_check.md`: agreement on `yes`, and the share of checked `no` that were withdrawals, each with a Wilson
+interval. Only withdrawals the checker confirms reach the resolver; an LLM `no` that the sample shows to be unreliable is reported as a
+limit, not silently corrected. The phrase list's own recall (withdrawals it never flagged) is not measured in MS3 and is stated as a limit.
 
 ## Consequences
 - Stages and contracts: `src/resolve` adds `withdrawn.py`, a lexicon YAML and tests; the resolver output gains the columns of item 5 (added
   only; existing columns unchanged). Consumers: `src/predict` (longtimenos) and `src/api` (juyuanjuyuan, ADR-0021 in PR #94) must accept the new verdict
   values and columns; both owners are tagged in the PR.
-- Work split (group chat, 2026-11-04): candidate scan and lexicon (one teammate); independent check (another teammate); this rule, the
-  resolver change, tests and the label store (ewu18).
+- Work split: phrase list, scan, prompt and LLM run, this rule, the resolver change, tests and the label store (ewu18); the blind check
+  (another teammate, to be named in this PR). Cost of the LLM run: one call per candidate on ewu18's Claude school account.
 - The first label store of the 350 (M3-01.7) can be published with `resolve_v0` before this lands, so M3-04 can start; `resolve_v1` is then
   published as a new version under `labels/`, never over the old one.
 - Known limits, to be stated wherever results are shown: the coverage limit in Context; phrase-list recall; claims whose withdrawal was
