@@ -23,3 +23,12 @@ def test_assign_by_claim_and_the_50s_new_filings():
 def test_assign_reports_ciks_in_neither_list():
     shards, unknown = d25s.assign({"x": {"cik": "0000000099"}}, {}, set(), set(), SHARD_OF)
     assert unknown == ["x"] and all(v == [] for v in shards.values())
+
+
+def test_assign_rest_takes_only_the_target_companies_new_filings():
+    meta = {"r1": {"cik": "0000000007"}, "r2": {"cik": "0000000007"}, "p1": {"cik": "0000000001"}, "p_new": {"cik": "0000000001"}}
+    todo, outside = d25s.assign_rest(meta, {"0000000007"}, {"p1"})
+    assert todo == ["r1", "r2"]
+    assert outside == ["p_new"]                       # a published company's filing outside the done files: main() stops on it
+    todo, outside = d25s.assign_rest(meta, {"0000000007"}, {"p1", "p_new", "r2"})
+    assert (todo, outside) == (["r1"], [])
