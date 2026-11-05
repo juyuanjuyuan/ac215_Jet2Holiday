@@ -31,7 +31,7 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | [`01-resolver-v1-and-label-store.md`](01-resolver-v1-and-label-store.md) | resolve | ewu18 | 2026-11-03 | M2-06, M3-02 | proposed |
+| M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | [`01-resolver-v1-and-label-store.md`](01-resolver-v1-and-label-store.md) | resolve | ewu18 | 2026-11-03 | M2-06, M3-02 | in-progress |
 | M3-02 LLM few-shot batch extraction and quality control | [`02-llm-batch-extraction.md`](02-llm-batch-extraction.md) | extract | paranxia919 | 2026-11-02 | M2-04, M2-05 | proposed |
 | M3-03 Outcome training, experiment tracking and Vertex pipeline | [`03-vertex-pipeline-and-tracking.md`](03-vertex-pipeline-and-tracking.md) | mlops | emilyyyliuu | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | proposed |
 | M3-04 Outcome predictor v0 with numerical targets and conformal intervals | [`04-predictor-v0-conformal.md`](04-predictor-v0-conformal.md) | predict | longtimenos | 2026-11-05 | M3-01, M2-09 | proposed |
