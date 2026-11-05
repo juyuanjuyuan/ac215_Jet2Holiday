@@ -267,6 +267,8 @@ def resolve_one(rec: dict, fin: pd.DataFrame, fye_month: dict[str, int], last_kn
     else:
         base_rows = _rows(fin, cik, base_of(target, quantity))
         base_rows = base_rows[base_rows.period_status == "ok"]  # a known yoy / qoq date means process found exactly this row
+        if bool(base_rows.iloc[0].revenue_concept_suspect):
+            return stop("revenue_concept_suspect")  # the comparison period's revenue is suspect too; as_of never returns it
         base = _pit_row(fin, cik, base_rows.iloc[0], at)
         assert base is not None, f"{rec['proposition_id']}: as_of({at}) lost the base row"
         out.update(base_revenue=float(base.revenue_first_reported), base_fact_accession=base.revenue_first_accn)
