@@ -45,8 +45,8 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 | M3-02.5 | Compare frozen few-shot preprocessing with zero-shot and B0/B1 on the independent audit: forward-looking status and hard fields, validity, review rate, by source type, intervals, cost and latency. Keep all prompt variants tested | `docs/experiments/ms3-extraction.md` | capped API calls if not cached | todo |
 | M3-02.6 | Handoff: errors remaining, prompt/config selected, cache and manifest locations, integration with resolver audit. Freeze development choices before final outcome evaluation | README + run record | none | todo |
 | M3-02.7 | **Processed run with PR #97** (operator juyuanjuyuan, ADR-0017 A1; after PR #97 is merged): a new run id from the current raw state and `audit_20261030_r1`; 339 companies, the 11 `still_held` of the list held, the 298 of `proc_20261030_r2` unchanged. Commands and acceptance below | `processed/proc_<YYYYMMDD>_r1/`; `data_versions.yaml`, STATUS caveat 13 | **[SIDE EFFECT]** create-only bucket write under a new `processed/` run id (ADR-0017 C1, approved in advance); no API spend | todo |
-| M3-02.8 | **Config and shards for `ext_doc_v1_d25b`** (coordinator juyuanjuyuan; needs M3-02.7): config, shard file over the 41 companies' in-scope filings only, runbook section; in a PR | `src/extract/config/extraction_d25b.yaml`, `data/extraction/shards_d25b.json` and `shards_d25b/`, a `scripts/d25_shards.py` option, `docs/extraction/d25_runbook.md` section | none | todo |
-| M3-02.9 | **Extract the 41 companies** (`ext_doc_v1_d25b`, needs M3-02.8): each claimant runs the shard of their own companies of `claims_d25.csv` with the runbook: shard 1 longtimenos (11), 2 juyuanjuyuan (10), 3 ewu18 (8), 4 paranxia919 (12); pack, upload | `extractions/ext_doc_v1_d25b/shard_K/` records, manifest | **[SIDE EFFECT]** usage on each claimant's Claude school account, about USD 755 at list price in all (estimate), cap USD 40 per company (ADR-0020 item 6: first extraction of added companies, approved in advance); create-only upload (ADR-0017 C1) | todo |
+| M3-02.8 | **Config and shard for `ext_doc_v1_d25b`** (juyuanjuyuan; needs M3-02.7): config, one shard over the 41 companies' in-scope filings only, runbook section; in the run's PR | `src/extract/config/extraction_d25b.yaml`, `data/extraction/shards_d25b.json` and `shards_d25b/`, a `scripts/d25_shards.py` option, `docs/extraction/d25_runbook.md` section | none | todo |
+| M3-02.9 | **Extract the 41 companies** (`ext_doc_v1_d25b`, needs M3-02.8): juyuanjuyuan runs all 41 as shard 1 with the runbook (decided by juyuanjuyuan 2026-11-04: one runner instead of the four claimants); pack, upload | `extractions/ext_doc_v1_d25b/shard_1/` records, manifest | **[SIDE EFFECT]** usage on juyuanjuyuan's Claude school account, about USD 755 at list price in all (estimate), cap USD 40 per company (ADR-0020 item 6: first extraction of added companies, approved in advance); create-only upload (ADR-0017 C1) | todo |
 | M3-02.10 | The 11 companies still held (ESS, FCFS, FF, GNE, IPAR, KNDI, MANH, MGPI, NPO, PDLI, SRNE): extract them after D7 and a later processed run brings them back, the same way as M3-02.7 to .9 under a new run id | a later `extractions/<run_id>/` | as M3-02.9 | todo (blocked by D7) |
 
 ### The re-run of the 41 companies PR #97 brings back (M3-02.7 to M3-02.10, planned 2026-11-04)
@@ -60,15 +60,17 @@ on runs once: a new processed run (M3-02.7), the first extraction of these compa
 consumers of the labels (M3-04 training set, M3-03 pipeline input, M3-05 API data), which pick up the new label run id.
 
 **Who, which companies.** By CIK in `docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv` (52 rows: claimant, r2 gate, what PR #97
-does, `after_pr97` = `recovered` 41 / `still_held` 11, raw filing counts, cost estimate). The claimants are those of `claims_d25.csv`:
+does, `after_pr97` = `recovered` 41 / `still_held` 11, raw filing counts, cost estimate). By claimant of `claims_d25.csv`; juyuanjuyuan runs
+all 41 in one shard (decided by juyuanjuyuan on 2026-11-04, for speed: one machine, one config, one upload; ADR-0017 A1 splits extraction
+by company claims, and the owner who revised A1 sets that aside for this run only; the USD 40 per company cap is unchanged):
 
-| Shard | Claimant | Companies (ticker_2015) | Raw filings: all (10-K / 10-Q / 8-K) | Estimate, USD at list price |
-|---|---|---|---|---|
-| 1 | longtimenos | ACTG AVP CINF FCSC HIG NBL PDVW PN RES THG UTL (11) | 718 (95 / 279 / 344) | 209 |
-| 2 | juyuanjuyuan | AMRK BKS IMDZ NTRS ORC PRFT SNBC SRE TASR ZIOP (10) | 682 (85 / 245 / 352) | 175 |
-| 3 | ewu18 | ASH ATRI FFNW FWRD LIND PGR RPM TRXC (8) | 679 (82 / 238 / 359) | 161 |
-| 4 | paranxia919 | CALM CFNB CSBK FCEL FMBI FTK HTZ IRC PNC SEB TBNK VZ (12) | 822 (97 / 282 / 443) | 211 |
-| | | 41 | 2,901 (359 / 1,044 / 1,498) | 755 |
+| Claimant | Companies (ticker_2015) | Raw filings: all (10-K / 10-Q / 8-K) | Estimate, USD at list price |
+|---|---|---|---|
+| longtimenos | ACTG AVP CINF FCSC HIG NBL PDVW PN RES THG UTL (11) | 718 (95 / 279 / 344) | 209 |
+| juyuanjuyuan | AMRK BKS IMDZ NTRS ORC PRFT SNBC SRE TASR ZIOP (10) | 682 (85 / 245 / 352) | 175 |
+| ewu18 | ASH ATRI FFNW FWRD LIND PGR RPM TRXC (8) | 679 (82 / 238 / 359) | 161 |
+| paranxia919 | CALM CFNB CSBK FCEL FMBI FTK HTZ IRC PNC SEB TBNK VZ (12) | 822 (97 / 282 / 443) | 211 |
+| | 41 | 2,901 (359 / 1,044 / 1,498) | 755 |
 
 Raw counts are from `raw/edgar/` (the operator's inventory of the 2026-10-30 state); the in-scope filings will be fewer (34 Exhibit 13
 10-Ks, ORC's 2021 10-K and 4 image-only 8-Ks go out of scope under PR #97; filings without a fiscal year are left out by the runner). The
@@ -94,32 +96,32 @@ It writes only `processed/<new run id>/` (create-only, read back); `proc_2026103
 `annotations/seed_v0/` is not written (not a run over exactly the 50). No API spend; `proc_20261030_r2` took 11 minutes to run and 5 to
 upload on the operator's machine.
 
-**M3-02.8, config and shards (coordinator).** In a PR, from the M3-02.7 run:
+**M3-02.8, config and shard (juyuanjuyuan).** In the run's PR, from the M3-02.7 run:
 - `src/extract/config/extraction_d25b.yaml`: `extraction_d25.yaml` with only these changed: `run_id: ext_doc_v1_d25b`, `processed_run` and
-  `cache_dir` (the M3-02.7 run), `shards.file: data/extraction/shards_d25b.json`, `shards.n: 4` with assignees 1-4 as in `ext_doc_v1_d25`,
+  `cache_dir` (the M3-02.7 run), `shards.file: data/extraction/shards_d25b.json`, `shards.n: 1` with assignee 1 juyuanjuyuan,
   `upload.prefix: extractions/ext_doc_v1_d25b/`, `upload.approved_by`. Model, prompts, examples, verifier and runner are unchanged, so under
   ADR-0017 A2 it is a new run id without a comparison run.
 - `scripts/d25_shards.py`: an option that leaves out every accession already in `shards_v1.json` or `shards_d25.json`, and stops if a
   remaining in-scope filing belongs to a company outside the 41 (that would be a changed filing of a published company).
-- `docs/extraction/d25_runbook.md`: a section for `ext_doc_v1_d25b` (config, cache directory, shard numbers, upload prefix).
+- `docs/extraction/d25_runbook.md`: a section for `ext_doc_v1_d25b` (config, cache directory, the one shard, upload prefix).
 - Acceptance: the shard file covers the 41 recovered CIKs (any with no in-scope filing listed), no accession overlaps `shards_v1.json` or
   `shards_d25.json`, `preflight ok`, `uv run --project src/extract pytest tests/extract -q` passes (skips quoted).
 
-**M3-02.9, the shards (each claimant).** The `ext_doc_v1_d25` runbook with `--config src/extract/config/extraction_d25b.yaml`: download the
-four files of the processed run into the config's `cache_dir`, `preflight`, `run --shard K --handle <handle>`, `status`, the hourly USD 40
-check over `ingest_outputs/extractions/ext_doc_v1_d25b/shard_K/*.json`, `pack`, `upload` (create-only to
-`gs://claimledger/extractions/ext_doc_v1_d25b/shard_K/`). Each claimant writes a work log entry first and hands back the `status` and
-`pack` numbers, the records sha256, the per-company cost table and the bucket listing.
+**M3-02.9, the shard (juyuanjuyuan).** The `ext_doc_v1_d25` runbook with `--config src/extract/config/extraction_d25b.yaml`: download the
+four files of the processed run into the config's `cache_dir`, `preflight`, `run --shard 1 --handle juyuanjuyuan`, `status`, the hourly USD 40
+check over `ingest_outputs/extractions/ext_doc_v1_d25b/shard_1/*.json`, `pack`, `upload` (create-only to
+`gs://claimledger/extractions/ext_doc_v1_d25b/shard_1/`). The work log entry, written first, records the `status` and `pack` numbers, the
+records sha256, the per-company cost table and the bucket listing.
 
 **Cost and approval.** The extraction is the first extraction of 41 added companies of ADR-0020: none has a filing in `ext_doc_v1_d25`, so
 their USD 40 each (ADR-0020 item 6, ADR-0017 A3) is unused, and the standing exception of AGENTS.md 6.3 covers it: up to USD 1,640 at
-list price, about USD 755 expected, as usage on the school accounts (not money spent, ADR-0017 A4). It is not a re-extraction of existing
+list price, about USD 755 expected, as usage on juyuanjuyuan's school account (not money spent, ADR-0017 A4). It is not a re-extraction of existing
 companies: the 298 published companies' inputs do not change (M3-02.7 checks it), so no `ext_doc_v1_d25` record is redone. Not covered:
 a company over USD 40 (reported to juyuanjuyuan, the run continues as in the runbook, juyuanjuyuan decides whether to keep its records),
 and any re-extraction of the 298 (separate approval, ADR-0017 A2). The processed run and the resolver have no API cost.
 
-**Order and dates.** PR #97 merged -> M3-02.7 -> M3-02.8 -> M3-02.9 (four shards in parallel, 680-820 raw filings each; shard 1 of
-`ext_doc_v1_d25` ran 4,343 filings in about three days with usage-limit waits) -> M3-01.11. Target: the shards uploaded by 2026-11-07 so
+**Order and dates.** PR #97 merged -> M3-02.7 -> M3-02.8 -> M3-02.9 (one shard, at most 2,901 filings; shard 2 of `ext_doc_v1_d25` ran
+4,363 filings in 36 hours on the same account with `runner.workers` 1, so about a day) -> M3-01.11. Target: the shards uploaded by 2026-11-07 so
 the label store has the 41 before the code freeze (2026-11-09). If they are not, the MS3 label store goes without them, reported as missing
 like the 11, and they join in MS4.
 
@@ -130,7 +132,7 @@ like the 11, and they join in MS4.
 - Offline tests exercise schema, cache identity, retry/error handling; counts/skips recorded. Batch calls and publication happen only under stated caps.
 - Extraction improvement is measured as preprocessing quality, not claimed as a trained-model contribution.
 - Re-run of the 41 (M3-02.7 to .9): the processed run holds exactly the 11 and leaves the 298 unchanged; `ext_doc_v1_d25b` has one shard
-  per claimant over the 41 only, every filing `ok`, uploaded create-only with the per-company cost table in the claimant's entry.
+  over the 41 only, every filing `ok`, uploaded create-only with the per-company cost table in the runner's entry.
 
 ## Assumptions to verify
 
@@ -169,3 +171,4 @@ like the 11, and they join in MS4.
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: paranxia919. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state replaced (the `ext_doc_v1_d25` scope and claims); D5 cap per added company $40; M3-02.4 replaced in place (`ext_doc_v1_d25` over those claims, approvals from ADR-0017 and ADR-0020). Other tasks and dates unchanged. |
 | 2026-11-04 | juyuanjuyuan (agent session, PR #100) | modify | Current state: the five `ext_doc_v1_d25` shards uploaded; 52 claimed companies held. Added M3-02.7 to M3-02.10 and their section (the re-run of the 41 companies PR #97 brings back: processed run, `ext_doc_v1_d25b`, the 11 left for D7), an acceptance item, a risk and four decisions. M3-02.4's status is left to the owner. Header fields other than `updated` unchanged. Needs the owner's (paranxia919) audit. |
+| 2026-11-04 | juyuanjuyuan (agent session, PR #100) | modify | M3-02.8 and M3-02.9: juyuanjuyuan runs all 41 companies in one shard instead of the four claimants (juyuanjuyuan's decision, for speed; ADR-0017 A1's split by company claims set aside for this run only, cap unchanged). Needs the owner's (paranxia919) audit. |
