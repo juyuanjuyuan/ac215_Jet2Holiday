@@ -45,14 +45,14 @@ def test_process_runs_only_in_full_and_a_new_run_reads_the_current_raw():
     s = dv.line(DATA, "process", "full")
     assert "raw_edgar:edgar-v0.5@e4523131c2cd" in s
     assert "audit:audit_20261030_r1@610b74487dae" in s
-    assert "processed:proc_20261030_r2@4e4527b5234f" in s
+    assert "processed:proc_20261104_r1@dc4151341538" in s
 
 
 def test_processed_r2_still_names_the_raw_it_was_built_from():
     """Raw objects are only ever added, so the raw state r2 read stays recorded as its own layer (2026-10-10: 3 filings were added;
     2026-10-27: 61 8-Ks from the edgar-v0.4 release scan, ADR-0018; 2026-10-29: 1,980 filing-index pages, edgar-v0.5, ADR-0019;
     2026-10-30: 31,647 objects of the ingest of the 350 companies, ADR-0020). Since 2026-10-30 r2 is its own layer next to the
-    current processed run proc_20261030_r2, which read the current raw state."""
+    current processed run, which reads the current raw state (proc_20261030_r2 until 2026-11-04, then proc_20261104_r1)."""
     L = DATA["layers"]
     assert L["processed_20261002_r2"]["reads"][0] == "raw_edgar_r2"
     assert L["processed"]["reads"][0] == "raw_edgar" and L["processed"]["id"] != L["processed_20261002_r2"]["id"]
