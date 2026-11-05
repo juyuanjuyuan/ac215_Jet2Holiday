@@ -79,11 +79,11 @@ on every row of `resolve_v1`.
 - Track record and API: `withdrawn` is shown as its own category, never counted as a miss; open claims that are withdrawn get no prediction.
 - Splits: a withdrawal is a label, not a feature; it may use information after `t0_c`. No feature may use a withdrawal after `t0_c`.
 
-**7. Independent check.** A teammate who did not write the phrase list or the prompt (not ewu18) fills the blind checking sheet
-`docs/evidence/ms3/withdrawal_candidates_v2_sheet.csv` without seeing the LLM's answers, for: every candidate the LLM answered `yes` or
-`unsure`, and a random sample of 50 of its `no` answers (seeded, drawn before the check). The LLM's answers are compared with the checker's
-in `docs/evidence/ms3/withdrawal_check.md`: agreement on `yes`, and the share of checked `no` that were withdrawals, each with a Wilson
-interval. Only withdrawals the checker confirms reach the resolver; an LLM `no` that the sample shows to be unreliable is reported as a
+**7. Independent check.** A teammate who did not write the phrase list or the prompt (not ewu18) fills the whole blind checking sheet
+`docs/evidence/ms3/withdrawal_candidates_v2_sheet.csv` (all 312 candidates) without seeing the LLM's answers or their counts. (The first plan,
+every LLM `yes`/`unsure` plus 50 of its `no`, would have covered 303 of the 312 after the run, and handing over only that subset would have
+hinted at the LLM's answers; the whole sheet is the same work and stays blind.) The LLM's answers are compared with the checker's in
+`docs/evidence/ms3/withdrawal_check.md`: agreement on `yes` and on `no`, each with a Wilson interval. Only withdrawals the checker confirms reach the resolver; an LLM `no` that the sample shows to be unreliable is reported as a
 limit, not silently corrected. The phrase list's own recall (withdrawals it never flagged) is not measured in MS3 and is stated as a limit.
 
 ## Consequences
