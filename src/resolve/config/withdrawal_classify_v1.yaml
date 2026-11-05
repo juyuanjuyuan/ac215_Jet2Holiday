@@ -1,0 +1,26 @@
+# LLM classification of withdrawal candidates (ADR-0022, plan task M3-01.5). Team decision of 2026-11-04: the LLM reads the phrase-list
+# candidates first; a teammate other than the list's author then checks a blind sample. A change to the model, prompt or this file is a
+# new `run_id`.
+run_id: withdrawal_cls_v1
+status: frozen                          # 2026-11-04, ewu18
+candidates_dir: ingest_outputs/withdrawal_scan/v2          # scan output: candidates.csv, checker_sheet.csv, counts.json
+processed_dir: ingest_outputs/extract_cache/proc_20261030_r2  # sentences.parquet for the context (read-only local copy)
+out_dir: ingest_outputs/withdrawal_classify                # <out_dir>/<run_id>/<candidate_id>.json, results.csv, summary.json
+prompt: src/resolve/prompts/withdrawal_classify_v1.md
+context_sentences: 2                    # sentences before and after the candidate, same filing and source document
+
+model:
+  id: claude-sonnet-5-5                 # the frozen extraction model (ext_doc_v1, ext_doc_v1_d25)
+  effort: medium
+
+runner:                                 # the extract runner's settings (src/extract/config/extraction_d25.yaml)
+  kind: claude-cli
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  timeout_s: 300
+  max_attempts: 3                       # a retry on a CLI error, invalid JSON, or an evidence quote that is not in the given text
+
+limits:
+  auto_resume: true
+  margin_minutes: 3
+  poll_minutes: 15
+  max_wait_hours: 30
