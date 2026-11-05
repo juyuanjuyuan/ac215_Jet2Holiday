@@ -1,0 +1,323 @@
+"""Label store (plan tasks M3-01.7 and M3-01.11; schema: ADR-0023, proposed).
+
+`build` resolves the records of every extraction run against ONE processed run and writes one table: the resolver v0 columns unchanged
+(`src/resolve/README.md`), then the label-store columns of ADR-0023. `publish` copies it create-only to gs://claimledger/labels/<id>/ and
+reads it back.
+
+    uv run --project src/resolve python -m src.resolve.label_store build --label-run-id labels_20261107_r1 \
+        --processed-dir ingest_outputs/resolve_cache/proc_20261104_r1 \
+        --extraction ext_doc_v1='ingest_outputs/resolve_cache/ext_doc_v1/shard_*.records.jsonl' \
+        --extraction ext_doc_v1_d25='ingest_outputs/resolve_cache/ext_doc_v1_d25/shard_*.records.jsonl' \
+        --extraction ext_doc_v1_d25b='ingest_outputs/resolve_cache/ext_doc_v1_d25b/shard_*.records.jsonl' \
+        --out-dir ingest_outputs/labels
+    uv run --project src/resolve python -m src.resolve.label_store publish --dir ingest_outputs/labels/labels_20261107_r1
+
+t0: every record's `source.t0_date` is replaced by the `t0_date` of its accession in the processed run's `filings.parquet` (EDGAR
+acceptance time, ADR-0019), so all runs share one t0 rule; the record's own value stays in `t0_record`, `t0_from` says which was used.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import csv
+import glob
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+import pandas as pd
+
+from . import rule
+from . import split as splitmod
+from .run import git_commit, load_fin, load_records, resolve_all, sha256
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA_VERSION = "label_store_v1"                   # ADR-0023
+BUCKET = "gs://claimledger/labels"
+RUN_ID_RE = re.compile(r"^labels_\d{8}_r\d+$")
+UNIVERSE_ALL = ROOT / "data/universe/universe_ingest_all.csv"
+ORIGINAL_50 = ROOT / "data/universe/universe_ingest.csv"
+ADDED_300 = ROOT / "data/universe/d25/added.csv"
+HELD_LIST = ROOT / "docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv"
+CLAIM_KEY = ["cik", "target_label", "quantity", "op", "guided_low", "guided_high"]      # the M2-09 claim identity (resolver summary)
+RECORD_COLUMNS = {                                    # copied from the extraction record: the link to the source text, the extractor's fields
+    "sent_id": ("source", "sent_id"), "section": ("source", "section"), "char_start": ("source", "char_start"),
+    "char_end": ("source", "char_end"), "metric_family": ("metric", "family"), "metric_basis": ("metric", "basis"),
+    "direction": ("direction",), "extractor_tier": ("resolvability_tier",), "quarters_ahead": ("target_period", "quarters_ahead"),
+}
+ADDED_COLUMNS = ["label_run_id", "schema_version", "extraction_run", *RECORD_COLUMNS, "t0_record", "t0_from", "split", "company_group",
+                 "inclusion_prob", "claim_key"]
+HELDOUT_MASKED = ("heldout",)                         # published counts show these splits' totals only, never their verdicts (AGENTS.md 6.6)
+OUTPUTS = ("labels.parquet", "manifest.json", "counts.md")
+
+
+def _ciks(path: Path, col: str = "cik") -> list[str]:
+    with open(path, newline="") as f:
+        return [r[col].strip().zfill(10) for r in csv.DictReader(f)]
+
+
+def company_tables() -> tuple[dict[str, str], dict[str, float]]:
+    """cik -> company group, cik -> inclusion probability (ADR-0020: the 50 are certain, the 300 carry their draw probability)."""
+    group, prob = {}, {}
+    for c in _ciks(ORIGINAL_50):
+        group[c], prob[c] = "original_50", 1.0
+    with open(ADDED_300, newline="") as f:
+        for r in csv.DictReader(f):
+            c = r["cik"].strip().zfill(10)
+            group[c], prob[c] = "added_300", float(r["inclusion_prob"])
+    return group, prob
+
+
+def claim_key(row) -> str | None:
+    vals = [row[k] for k in CLAIM_KEY]
+    if any(v is None or (isinstance(v, float) and pd.isna(v)) for v in vals[:4]):
+        return None
+    norm = [("" if (v is None or (isinstance(v, float) and pd.isna(v))) else repr(round(float(v), 9)) if isinstance(v, float) else str(v))
+            for v in vals]
+    return hashlib.sha256("|".join(norm).encode()).hexdigest()[:20]
+
+
+def _get(rec: dict, path: tuple[str, ...]):
+    for k in path:
+        rec = rec.get(k) if isinstance(rec, dict) else None
+    return rec
+
+
+def realign_t0(recs: list[dict], filings: pd.DataFrame) -> tuple[list[dict], dict[str, tuple[str, str]], Counter]:
+    """Copies of the records with source.t0_date from the processed run; returns (records, pid -> (t0_record, t0_from), counts)."""
+    t0_by_acc = {a: pd.Timestamp(t).date().isoformat() for a, t in zip(filings["accession"], filings["t0_date"]) if pd.notna(t)}
+    out, meta, n = [], {}, Counter()
+    for r in recs:
+        r2 = copy.deepcopy(r)
+        old = r["source"]["t0_date"]
+        new = t0_by_acc.get(r["source"].get("accession"))
+        if new is None:
+            meta[r["proposition_id"]] = (old, "record")
+            n["t0_from_record"] += 1
+        else:
+            r2["source"]["t0_date"] = new
+            meta[r["proposition_id"]] = (old, "processed_run")
+            n["t0_changed" if new != old else "t0_same"] += 1
+        out.append(r2)
+    return out, meta, n
+
+
+def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id: str, out_root: Path,
+          processed_run: str | None = None) -> dict:
+    if not RUN_ID_RE.match(label_run_id):
+        raise SystemExit(f"STOP: label run id {label_run_id!r} must look like labels_YYYYMMDD_rN")
+    out = out_root / label_run_id
+    if out.exists() and any(out.iterdir()):
+        raise SystemExit(f"STOP: {out} already has files; a label run id is used once")
+    fin = load_fin(processed_dir)
+    dim = pd.read_parquet(processed_dir / "dim_company.parquet")
+    filings = pd.read_parquet(processed_dir / "filings.parquet", columns=["accession", "t0_date"])
+    manifest_p = processed_dir / "manifest.json"
+    if manifest_p.is_file():
+        processed_run = json.loads(manifest_p.read_text()).get("run_id")
+    elif not processed_run:
+        raise SystemExit(f"STOP: {processed_dir} has no manifest.json; pass --processed-run")
+
+    recs, run_of, inputs = [], {}, {}
+    for run_id, paths in extractions.items():
+        if not paths:
+            raise SystemExit(f"STOP: no record files for extraction run {run_id}")
+        rr = load_records(paths)
+        for r in rr:
+            if r["proposition_id"] in run_of:
+                raise SystemExit(f"STOP: proposition_id {r['proposition_id']} is in {run_of[r['proposition_id']]} and {run_id}")
+            run_of[r["proposition_id"]] = run_id
+        recs += rr
+        inputs[run_id] = {p.name: sha256(p) for p in paths}
+    recs, t0_meta, t0_counts = realign_t0(recs, filings)
+
+    df = resolve_all(recs, fin, dim)                               # rule v0 with its run-time gates (check)
+    df.insert(0, "processed_run", processed_run)
+    df.insert(1, "rule_version", rule.RULE_VERSION)
+    resolver_cols = list(df.columns)
+
+    group, prob = company_tables()
+    df["label_run_id"] = label_run_id
+    df["schema_version"] = SCHEMA_VERSION
+    df["extraction_run"] = df["proposition_id"].map(run_of)
+    by_pid = {r["proposition_id"]: r for r in recs}
+    for col, path in RECORD_COLUMNS.items():
+        df[col] = [_get(by_pid[p], path) for p in df["proposition_id"]]
+    for col in ("char_start", "char_end", "extractor_tier", "quarters_ahead"):
+        df[col] = df[col].astype("Int64")
+    df["t0_record"] = df["proposition_id"].map(lambda p: t0_meta[p][0])
+    df["t0_from"] = df["proposition_id"].map(lambda p: t0_meta[p][1])
+    df["split"] = splitmod.assign_split(df)["split"]
+    df["company_group"] = df["cik"].map(group).fillna("other")
+    df["inclusion_prob"] = df["cik"].map(prob)
+    df["claim_key"] = [claim_key(r) for r in df[CLAIM_KEY].to_dict("records")]
+    gates(df, resolver_cols)
+
+    out.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(out / "labels.parquet", index=False)
+    manifest = make_manifest(df, label_run_id, processed_run, processed_dir, inputs, t0_counts, resolver_cols)
+    manifest["outputs"] = {"labels.parquet": sha256(out / "labels.parquet")}
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True, default=str) + "\n")
+    (out / "counts.md").write_text(counts_md(df, manifest))
+    return manifest
+
+
+def gates(df: pd.DataFrame, resolver_cols: list[str]) -> None:
+    assert list(df.columns) == resolver_cols + ADDED_COLUMNS, "label store columns out of order"
+    assert df["proposition_id"].is_unique, "a proposition_id repeats"
+    assert df["extraction_run"].notna().all() and df["split"].isin(splitmod.SPLITS).all()
+    assert df["t0_from"].isin(["processed_run", "record"]).all()
+    ip = df.loc[df["company_group"] != "other", "inclusion_prob"]
+    assert ip.between(0, 1).all(), "an inclusion probability outside [0, 1]"
+
+
+def coverage(df: pd.DataFrame) -> dict:
+    universe = set(_ciks(UNIVERSE_ALL))
+    held = {}
+    if HELD_LIST.is_file():
+        with open(HELD_LIST, newline="") as f:
+            held = {r["cik"].strip().zfill(10): r["after_pr97"] for r in csv.DictReader(f)}
+    with_rows = set(df["cik"])
+    scored = set(df.loc[df["verdict"].isin(["fulfilled", "not_fulfilled"]), "cik"])
+    missing = sorted(universe - with_rows)
+    return {
+        "universe": len(universe),
+        "companies_with_rows": len(with_rows & universe),
+        "companies_with_scored_rows": len(scored & universe),
+        "companies_without_rows": len(missing),
+        "without_rows_still_held": sorted(c for c in missing if held.get(c) == "still_held"),
+        "without_rows_other": sorted(c for c in missing if held.get(c) != "still_held"),
+        "rows_outside_universe": int((~df["cik"].isin(universe)).sum()),
+    }
+
+
+def public_counts(df: pd.DataFrame) -> dict[str, dict[str, int | None]]:
+    """Rows per split and verdict; for held-out rows only the total (their verdict mix stays unseen until the final evaluation)."""
+    t = splitmod.split_counts(df)
+    out = {}
+    for s, row in t.iterrows():
+        out[s] = {v: (None if s in HELDOUT_MASKED and v != "total" else int(n)) for v, n in row.items()}
+    return out
+
+
+def code_dirty() -> bool | None:
+    r = subprocess.run(["git", "status", "--porcelain", "--", "src"], capture_output=True, text=True, cwd=ROOT)
+    return bool(r.stdout.strip()) if r.returncode == 0 else None
+
+
+def make_manifest(df, label_run_id, processed_run, processed_dir, inputs, t0_counts, resolver_cols) -> dict:
+    scored = df[df["verdict"].isin(["fulfilled", "not_fulfilled"])]
+    return {
+        "label_run_id": label_run_id,
+        "schema_version": SCHEMA_VERSION,
+        "rule_version": rule.RULE_VERSION,
+        "code_commit": git_commit(),
+        "code_dirty": code_dirty(),
+        "processed_run": processed_run,
+        "processed_inputs": {f: sha256(processed_dir / f) for f in ("fin_periods.parquet", "dim_company.parquet", "filings.parquet")},
+        "extraction_inputs": inputs,
+        "rows": len(df),
+        "rows_by_extraction_run": dict(sorted(Counter(df["extraction_run"]).items())),
+        "verdicts_outside_heldout": dict(sorted(Counter(df.loc[~df["split"].isin(HELDOUT_MASKED), "verdict"]).items())),
+        "scored_rows": len(scored),
+        "scored_distinct_claims": int(scored["claim_key"].nunique()),
+        "split_by_verdict": public_counts(df),
+        "scored_by_split_and_group": {f"{s}|{g}": int(n) for (s, g), n in sorted(Counter(zip(scored["split"], scored["company_group"])).items())},
+        "t0": dict(sorted(t0_counts.items())),
+        "coverage": coverage(df),
+        "columns": {"resolver_v0": resolver_cols, "added": ADDED_COLUMNS},
+    }
+
+
+def counts_md(df: pd.DataFrame, m: dict) -> str:
+    t = m["split_by_verdict"]
+    cols = list(next(iter(t.values())))
+    lines = [f"# Label store `{m['label_run_id']}`", "",
+             f"Processed run `{m['processed_run']}`, rule `{m['rule_version']}`, schema `{m['schema_version']}`, code `{m['code_commit']}`"
+             f"{' (uncommitted changes under src/)' if m['code_dirty'] else ''}.",
+             f"Rows {m['rows']:,}; scored {m['scored_rows']:,} ({m['scored_distinct_claims']:,} distinct claims). t0: {m['t0']}.", "",
+             "## Rows by split and verdict", "", "Held-out rows: total only; their verdicts are read only by the final evaluation (AGENTS.md 6.6).", "",
+             "| split | " + " | ".join(cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    lines += [f"| {s} | " + " | ".join("-" if row[c] is None else str(row[c]) for c in cols) + " |" for s, row in t.items()]
+    lines += ["", "## Scored rows by split and company group (ADR-0020 reporting columns)", "", "| split | company group | scored rows |", "|---|---|---|"]
+    lines += [f"| {k.split('|')[0]} | {k.split('|')[1]} | {v} |" for k, v in m["scored_by_split_and_group"].items()]
+    lines += ["", "## Rows by extraction run", "", "| run | rows |", "|---|---|"]
+    lines += [f"| {k} | {v} |" for k, v in m["rows_by_extraction_run"].items()]
+    c = m["coverage"]
+    lines += ["", "## Coverage", "", f"- universe {c['universe']}; companies with rows {c['companies_with_rows']}, with scored rows "
+              f"{c['companies_with_scored_rows']}; without rows {c['companies_without_rows']} ({len(c['without_rows_still_held'])} still held "
+              f"by the processed run's gates, {len(c['without_rows_other'])} other); rows outside the universe {c['rows_outside_universe']}.", ""]
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- publish (create-only)
+
+def _gcloud(args: list[str], runner=subprocess.run) -> subprocess.CompletedProcess:
+    return runner(["gcloud", "storage", *args], capture_output=True, text=True)
+
+
+def publish(local_dir: Path, runner=subprocess.run, bucket: str = BUCKET) -> dict:
+    label_run_id = local_dir.name
+    if not RUN_ID_RE.match(label_run_id):
+        raise SystemExit(f"STOP: {local_dir} is not a label run folder (labels_YYYYMMDD_rN)")
+    manifest = json.loads((local_dir / "manifest.json").read_text())
+    if sha256(local_dir / "labels.parquet") != manifest["outputs"]["labels.parquet"]:
+        raise SystemExit("STOP: labels.parquet does not match its manifest")
+    dest = f"{bucket}/{label_run_id}/"
+    ls = _gcloud(["ls", dest], runner)
+    if ls.returncode == 0 and ls.stdout.strip():
+        raise SystemExit(f"STOP: {dest} already has objects; labels are create-only (a new run id for a new build)")
+    if ls.returncode != 0 and "matched no objects" not in (ls.stderr + ls.stdout) and "not found" not in (ls.stderr + ls.stdout).lower():
+        raise SystemExit(f"STOP: cannot list {dest}: {ls.stderr.strip()[:300]} (gcloud auth? AGENTS.md section 3)")
+    for name in OUTPUTS:
+        r = _gcloud(["cp", "--no-clobber", str(local_dir / name), dest + name], runner)
+        if r.returncode != 0:
+            raise SystemExit(f"STOP: upload of {name} failed: {r.stderr.strip()[:300]}")
+    listed = _gcloud(["ls", dest], runner)
+    names = sorted(Path(x.strip()).name for x in listed.stdout.splitlines() if x.strip())
+    back = runner(["gcloud", "storage", "cat", dest + "labels.parquet"], capture_output=True)
+    got = hashlib.sha256(back.stdout).hexdigest() if back.returncode == 0 else None
+    if names != sorted(OUTPUTS) or got != manifest["outputs"]["labels.parquet"]:
+        raise SystemExit(f"STOP: read-back check failed: listed {names}, labels sha256 {got}")
+    return {"dest": dest, "objects": names, "labels_sha256": got}
+
+
+def parse_extractions(items: list[str]) -> dict[str, list[Path]]:
+    out = {}
+    for it in items:
+        if "=" not in it:
+            raise SystemExit(f"STOP: --extraction must be RUN_ID=GLOB, got {it!r}")
+        run_id, pat = it.split("=", 1)
+        out[run_id] = sorted(Path(p) for p in glob.glob(pat))
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--label-run-id", required=True)
+    b.add_argument("--processed-dir", type=Path, required=True)
+    b.add_argument("--extraction", action="append", required=True, help="RUN_ID=GLOB of schema-v0 record files; repeat per run")
+    b.add_argument("--processed-run", help="data version of --processed-dir when it has no manifest.json (the sample: sample-5co-r2)")
+    b.add_argument("--out-dir", type=Path, default=ROOT / "ingest_outputs" / "labels")
+    p = sub.add_parser("publish")
+    p.add_argument("--dir", type=Path, required=True)
+    a = ap.parse_args(argv)
+    if a.cmd == "build":
+        m = build(a.processed_dir, parse_extractions(a.extraction), a.label_run_id, a.out_dir, a.processed_run)
+        print(json.dumps({k: m[k] for k in ("label_run_id", "processed_run", "rows", "rows_by_extraction_run", "verdicts_outside_heldout",
+                                            "split_by_verdict", "scored_rows",
+                                            "scored_distinct_claims", "t0")}, indent=1, default=str))
+        print(f"coverage: {m['coverage']['companies_with_rows']} of {m['coverage']['universe']} companies have rows", file=sys.stderr)
+        return 0
+    print(json.dumps(publish(a.dir), indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
