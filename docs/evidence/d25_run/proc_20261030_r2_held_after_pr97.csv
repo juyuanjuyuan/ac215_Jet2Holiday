@@ -1,0 +1,53 @@
+cik,ticker_2015,name,ff12,claimant,after_pr97,pr97_cause,r2_gates,raw_10k,raw_10q,raw_8k,est_cost_usd_list,note
+0001674862,ASH,ASHLAND INC,Shops,ewu18,recovered,d7_quarters_vs_ytd_fiscal_year_quarantined,D7.sum_checks_in_window_unrestated_exceedances,10,30,53,17.98,FY2016 Q/H1/M9 rows sum_check_failed; 2016 pre-reorganization filings not ingested (caveat 12)
+0000701288,ATRI,ATRION CORP,Utils,ewu18,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,9,26,35,13.77,
+0001401564,FFNW,FIRST FINANCIAL NORTHWEST,Money,ewu18,recovered,d3_late_acceptance_explained,D3.t0_ne_filing_date_explained_by_cutoff,10,27,37,27.42,
+0000912728,FWRD,FORWARD AIR CORP,Other,ewu18,recovered,image_only_8k_out_of_scope,A3.acceptance_time_equals_audit; D1.filings_by_form; D1.filings_rows; D5.source_used_counts_vs_audit,11,32,57,19.35,
+0001512499,LIND,LINDBLAD EXPEDITIONS HLDGS,Other,ewu18,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,11,32,44,17.09,
+0000080661,PGR,PROGRESSIVE CORP-OHIO,Money,ewu18,recovered,mdna_in_exhibit13_10k_out_of_scope,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,32,46,32.82,
+0000110621,RPM,RPM INTERNATIONAL INC,Chems,ewu18,recovered,mdna_in_exhibit13_10k_out_of_scope,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,33,46,17.64,
+0000876378,TRXC,ASENSUS SURGICAL INC,Hlth,ewu18,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,9,26,41,14.81,
+0001591588,AMRK,GOLD.COM INC,Shops,juyuanjuyuan,recovered,d7_quarters_vs_ytd_fiscal_year_quarantined,D7.sum_checks_in_window_unrestated_exceedances,11,32,17,12.38,FY2026 Q/H1/M9 rows sum_check_failed
+0000890491,BKS,BARNES & NOBLE INC,Shops,juyuanjuyuan,recovered,mdna_in_exhibit13_10k_out_of_scope,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,4,10,18,6.23,
+0001437786,IMDZ,IMMUNE DESIGN CORP,Other,juyuanjuyuan,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,4,9,12,4.99,
+0000073124,NTRS,NORTHERN TRUST CORP,Money,juyuanjuyuan,recovered,mdna_relaxed_heading,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,33,44,32.5,
+0001518621,ORC,ORCHID ISLAND CAPITAL INC,Money,juyuanjuyuan,recovered,C1_keyerror_fixed;mdna_relaxed_heading;mdna_document_too_short_2021_10k_out_of_scope,B1.sentence_stage_errors; C1.xbrl_company_built; D4.mdna_failed; D4.regression_failed,11,33,90,48.22,8 recovered 10-Qs laid out a few words per block (flag word_per_block_layout); 2021 10-K stored object is its Exhibit 21.1
+0001085869,PRFT,PERFICIENT INC,BusEq,juyuanjuyuan,recovered,d3_late_acceptance_explained,D3.t0_ne_filing_date_explained_by_cutoff,9,26,44,15.34,
+0001017793,SNBC,SUN BANCORP INC/NJ,Money,juyuanjuyuan,recovered,mdna_in_exhibit13_10k_out_of_scope,B1.sentence_stage_errors; D4.mdna_failed,2,6,8,5.91,
+0001032208,SRE,SEMPRA ENERGY,Utils,juyuanjuyuan,recovered,mdna_in_exhibit13_10k_out_of_scope,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,32,43,16.91,
+0001069183,TASR,AXON ENTERPRISE INC,Manuf,juyuanjuyuan,recovered,mdna_relaxed_heading,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,32,43,16.91,
+0001107421,ZIOP,ALAUNOS THERAPEUTICS INC,Other,juyuanjuyuan,recovered,d7_quarters_vs_ytd_fiscal_year_quarantined,D7.sum_checks_in_window_unrestated_exceedances,11,32,33,15.17,FY2024 Q/H1/M9 rows sum_check_failed
+0000934549,ACTG,ACACIA RESEARCH CORP,Money,longtimenos,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,11,32,44,32.13,
+0000008868,AVP,AVON PRODUCTS,Chems,longtimenos,recovered,d7_quarters_vs_ytd_fiscal_year_quarantined,D7.sum_checks_in_window_unrestated_exceedances,8,22,17,9.56,FY2020 Q/H1/M9 rows sum_check_failed
+0000020286,CINF,CINCINNATI FINANCIAL CORP,Money,longtimenos,recovered,d3_late_acceptance_explained,D3.t0_ne_filing_date_explained_by_cutoff,11,33,52,35.23,
+0000357097,FCSC,FIBROCELL SCIENCE INC,Hlth,longtimenos,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,4,12,19,6.81,
+0000874766,HIG,HARTFORD INSURANCE GROUP INC,Money,longtimenos,recovered,d7_quarters_vs_ytd_fiscal_year_quarantined,D7.sum_checks_in_window_unrestated_exceedances,11,33,50,34.55,FY2026 Q/H1/M9 rows sum_check_failed
+0000072207,NBL,NOBLE ENERGY INC,Enrgy,longtimenos,recovered,mdna_relaxed_heading,B1.sentence_stage_errors; D4.mdna_failed,5,14,22,8.01,
+0001304492,PDVW,ANTERIX INC,Telcm,longtimenos,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,11,32,30,14.65,
+0001619917,PN,PATRIOT NATIONAL INC,Money,longtimenos,recovered,mdna_relaxed_heading,B1.sentence_stage_errors; D4.mdna_failed,1,3,5,3.3,
+0000742278,RES,RPC INC,Shops,longtimenos,recovered,mdna_relaxed_heading,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,33,47,17.81,
+0000944695,THG,HANOVER INSURANCE GROUP INC,Money,longtimenos,recovered,mdna_relaxed_heading,B1.sentence_stage_errors; D4.mdna_failed,11,33,58,37.28,
+0000755001,UTL,UNITIL CORP,Utils,longtimenos,recovered,mdna_relaxed_heading;d7_quarters_vs_ytd_fiscal_year_quarantined,B1.sentence_stage_errors; D4.mdna_failed; D7.sum_checks_in_window_unrestated_exceedances,11,32,0,9.42,FY2017 Q/H1/M9 rows sum_check_failed
+0000016160,CALM,CAL-MAINE FOODS INC,NoDur,paranxia919,recovered,mdna_relaxed_heading,B1.sentence_stage_errors; D4.mdna_failed,11,32,43,16.91,17 recovered 10-Qs laid out a few words per block (flag word_per_block_layout): weak extraction expected
+0000803016,CFNB,CALIFORNIA FIRST LEASNG CORP,Money,paranxia919,recovered,C1_keyerror_fixed,C1.xbrl_company_built,2,5,8,5.54,
+0001592329,CSBK,CLIFTON BANCORP INC,Money,paranxia919,recovered,mdna_in_exhibit13_10k_out_of_scope,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,2,7,9,6.61,
+0000886128,FCEL,FUELCELL ENERGY INC,BusEq,paranxia919,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,11,33,44,17.29,
+0000702325,FMBI,FIRST MIDWEST BANCORP INC,Money,paranxia919,recovered,image_only_8k_out_of_scope,A3.acceptance_time_equals_audit; D1.filings_by_form; D1.filings_rows; D5.source_used_counts_vs_audit,6,18,34,21.14,
+0000928054,FTK,FLOTEK INDUSTRIES INC,NoDur,paranxia919,recovered,d7_gross_loss_now_evidence,D7.gross_margin_in_range_in_window,11,32,50,18.13,
+0001657853,HTZ,HERTZ GLOBAL HOLDINGS INC,Other,paranxia919,recovered,d7_quarters_vs_ytd_fiscal_year_quarantined,D7.sum_checks_in_window_unrestated_exceedances,10,31,43,16.44,FY2019 Q/H1/M9 rows sum_check_failed; 2016 pre-spin-off filings not ingested (caveat 12)
+0000923284,IRC,INLAND REAL ESTATE CORP,Money,paranxia919,recovered,C1_keyerror_fixed,C1.xbrl_company_built,1,0,1,0.84,
+0000713676,PNC,PNC FINANCIAL SVCS GROUP INC,Money,paranxia919,recovered,mdna_relaxed_heading,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,32,86,46.49,
+0000088121,SEB,SEABOARD CORP,NoDur,paranxia919,recovered,mdna_in_exhibit13_10k_out_of_scope,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,32,43,16.91,
+0001447051,TBNK,TERRITORIAL BANCORP INC,Money,paranxia919,recovered,d7_quarters_vs_ytd_fiscal_year_quarantined,D7.sum_checks_in_window_unrestated_exceedances,10,27,37,27.42,FY2017 Q/H1/M9 rows sum_check_failed
+0000732712,VZ,VERIZON COMMUNICATIONS INC,Telcm,paranxia919,recovered,mdna_in_exhibit13_10k_out_of_scope,B1.sentence_stage_errors; D4.mdna_failed; D4.regression_failed,11,33,45,17.46,
+0000835011,MGPI,MGP INGREDIENTS INC,NoDur,ewu18,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,11,33,49,18.16,
+0000882104,PDLI,PDL BIOPHARMA INC,Hlth,ewu18,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,6,15,21,8.3,
+0000840489,FCFS,FIRSTCASH HOLDINGS INC,Shops,juyuanjuyuan,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,11,33,45,17.46,
+0001528356,GNE,GENIE ENERGY LTD,Utils,juyuanjuyuan,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,11,32,43,16.91,
+0000822663,IPAR,INTERPARFUMS INC,Chems,juyuanjuyuan,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,11,32,95,25.97,
+0001316517,KNDI,KANDI TECHNOLOGIES GROUP,Durbl,longtimenos,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,9,24,41,14.41,
+0001164863,NPO,ENPRO INC,Manuf,longtimenos,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,11,32,46,17.44,
+0000850261,SRNE,SORRENTO THERAPEUTICS INC,Other,longtimenos,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,8,23,6,7.84,
+0000920522,ESS,ESSEX PROPERTY TRUST,Money,paranxia919,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,11,33,47,33.52,
+0001337298,FF,FUTUREFUEL CORP,Chems,paranxia919,still_held,d7_revenue_concept_still_held;d2_f7_10q_without_injected_script_still_held,D2.f7_every_periodic_doc_had_one; D7.gross_margin_in_range_in_window,11,32,43,16.91,
+0001056696,MANH,MANHATTAN ASSOCIATES INC,Shops,paranxia919,still_held,d7_revenue_concept_still_held,D7.gross_margin_in_range_in_window,11,32,45,17.26,
