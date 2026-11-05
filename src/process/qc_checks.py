@@ -21,11 +21,13 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-from . import auditrun, gcs
+from . import auditrun, gcs, xbrl
 from .clean import stripped_content
 from .common import CACHE, EIGHT_K_TYPES, INVENTORY, SEED, RunDir, sha256_bytes
 from .gates import Gates, by_cik
 from .sgml import CDN_SCRIPT_RE
+
+ACCEPTED_LATE_MAX_DAYS = 5  # D3: SEC accepted a filing at most this many calendar days after its filing date (explained, conservative)
 
 
 
@@ -165,18 +167,26 @@ def d3_t0(run: RunDir, gates: Gates, f: pd.DataFrame) -> dict:
     diff = f[f.t0_date != f.filing_date].copy()
     diff["days"] = [(t - fd).days for t, fd in zip(diff.t0_date, diff.filing_date)]
     diff["after_cutoff"] = [a.time() >= dt.time(17, 30) for a in diff.acc_et]
-    # a 17:30 ET cut-off assigns the next *business* day; a Friday-evening filing is dated Monday (-3)
-    unexpl = diff[~diff.after_cutoff | (diff.days > 0)]
+    # a 17:30 ET cut-off assigns the next *business* day; a Friday-evening filing is dated Monday (-3).
+    # The other explained case: SEC accepted the filing up to ACCEPTED_LATE_MAX_DAYS after its filing date (CINF, PRFT, FFNW: +1, +1,
+    # +3). t0 is the acceptance date, so it is later than the filing date: conservative, nothing is used before it was public. The
+    # acceptance time itself is checked against the audit's reading by A3.
+    cutoff = diff.after_cutoff & (diff.days < 0)
+    accepted_late = (diff.days > 0) & (diff.days <= ACCEPTED_LATE_MAX_DAYS)
+    unexpl = diff[~(cutoff | accepted_late)]
     dist = Counter(diff.days)
     by_form = diff.groupby("form").size().to_dict()
     _csv(run.qc / "d3_t0_ne_filing_date.csv",
          [{"cik": r.cik, "accession": r.accession, "form": r.form, "filing_date": r.filing_date, "t0_date": r.t0_date, "days": r.days,
            "acceptance_et": r.acc_et.isoformat(), "after_1730_et": r.after_cutoff, "t0_rule": r.t0_rule} for r in diff.itertuples()])
-    gates.record("D3.t0_ne_filing_date_explained_by_cutoff", len(unexpl) == 0, "all differences are after-17:30-ET acceptances",
+    gates.record("D3.t0_ne_filing_date_explained_by_cutoff", len(unexpl) == 0,
+                 f"all differences are after-17:30-ET acceptances or acceptances 1-{ACCEPTED_LATE_MAX_DAYS} days after the filing date",
                  f"{len(unexpl)} unexplained of {len(diff)}", detail="; ".join(unexpl.accession.head(10)),
                  held=by_cik(zip(unexpl.cik, unexpl.accession)))
+    gates.record("D3.t0_accepted_after_filing_date", True, "evidence", int(accepted_late.sum()),
+                 detail="; ".join(diff[accepted_late].accession.head(10)), kind="evidence")
     return {"t0_ne_filing_date": int(len(diff)), "distribution_days": {int(k): int(v) for k, v in sorted(dist.items())},
-            "by_form": by_form, "unexplained": int(len(unexpl)),
+            "by_form": by_form, "unexplained": int(len(unexpl)), "accepted_after_filing_date": int(accepted_late.sum()),
             "t0_rule_counts": dict(Counter(f.t0_rule))}
 
 
@@ -227,7 +237,7 @@ def d4_mdna(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, exp: di
     sdir.mkdir(exist_ok=True)
     n_written = 0
     for cik, g in per.sort_values(["cik", "filing_date"]).groupby("cik"):
-        ok = g[g.mdna_method != "FAILED"]
+        ok = g[g.mdna_char_start.notna()]  # a located MD&A (FAILED and the no-MD&A methods have no span)
         pick = ok.iloc[sorted(rng.sample(range(len(ok)), min(exp["mdna_samples_per_company"], len(ok))))]
         for r in pick.itertuples():
             text = (run.root / r.text_path).read_text(encoding="utf-8")
@@ -340,21 +350,11 @@ def d7_xbrl(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, fin: pd
     ok["in_window"] = [x >= win for x in ok.revenue_first_filed_date]
     tol = exp["sum_check_tolerance"]
     rows = []
-    for (cik, fy), g in ok[ok.period_type != "FY"].groupby(["cik", "fiscal_year"]):
-        dd = {(r.period_type, r.fiscal_quarter): r for r in g.itertuples()}
-        for target, tq, parts in (("H1_YTD", 2, [1, 2]), ("M9_YTD", 3, [1, 2, 3])):
-            t = dd.get((target, tq))
-            if t is None or any(("Q", p) not in dd for p in parts):
-                continue
-            s = sum(dd[("Q", p)].revenue_first_reported for p in parts)
-            rel = abs(s - t.revenue_first_reported) / abs(t.revenue_first_reported) if t.revenue_first_reported else np.nan
-            restated = bool(t.restated_flag or any(dd[("Q", p)].restated_flag for p in parts))
-            rows.append({"ticker": tick[cik], "cik": cik, "fiscal_year": int(fy), "check": f"{'+'.join('Q'+str(p) for p in parts)} vs {target}",
-                         "sum_of_quarters": s, "ytd_first_reported": t.revenue_first_reported, "rel_diff": rel, "exceeds_tol": bool(rel > tol),
-                         "any_component_restated": restated, "in_window": bool(t.revenue_first_filed_date >= win),
-                         "suspect_concept": bool(t.revenue_concept_suspect or any(dd[("Q", p)].revenue_concept_suspect for p in parts))})
-    chk = pd.DataFrame(rows)
-    exc = chk[chk.exceeds_tol]
+    for cik, g in ok.groupby("cik"):  # years whose quarters disagree are no longer `ok` (xbrl.quarantine_sum_check_years, stage C)
+        rows += [{"ticker": tick[cik], "cik": cik, **r} for r in xbrl.sum_check_rows(g, tol)]
+    chk = pd.DataFrame(rows, columns=["ticker", "cik", "fiscal_year", "check", "sum_of_quarters", "ytd_first_reported", "rel_diff",
+                                      "exceeds_tol", "any_component_restated", "in_window", "suspect_concept"])
+    exc = chk[chk.exceeds_tol.astype(bool)]  # astype: an empty object column would select columns, not rows
     _csv(run.qc / "d7_sum_check_exceedances.csv", exc.sort_values("rel_diff", ascending=False).to_dict("records") or [{"ticker": ""}])
     in_win_unrestated = exc[exc.in_window & ~exc.any_component_restated]
     gates.record("D7.sum_checks_in_window_unrestated_exceedances", len(in_win_unrestated) == 0, 0, len(in_win_unrestated),
@@ -363,10 +363,16 @@ def d7_xbrl(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, fin: pd
                  held=by_cik((r.cik, f"FY{r.fiscal_year} {r.check}") for r in in_win_unrestated.itertuples()))
     gm_bad = ok[(ok.gross_margin < -1) | (ok.gross_margin > 1)]
     _csv(run.qc / "d7_gross_margin_out_of_range.csv", gm_bad[["ticker", "period_type", "period_end", "revenue_concept", "revenue_first_reported", "gp_first_reported", "gross_margin", "in_window"]].to_dict("records") or [{"ticker": ""}])
-    gm_bad_win = gm_bad[gm_bad.in_window]
-    gates.record("D7.gross_margin_in_range_in_window", int(gm_bad.in_window.sum()) == 0, 0, int(gm_bad.in_window.sum()),
-                 detail=f"{len(gm_bad)} out-of-range row(s) in total; pre-2016 ones listed in d7_gross_margin_out_of_range.csv",
+    # A gross loss larger than revenue (gm < -1 on positive revenue) is a real number of a small company (ACTG, FCEL, LIND, TRXC ...;
+    # 2026-11-04), listed as evidence. Gross profit above revenue, or revenue <= 0, means the revenue concept is wrong: still a failure.
+    gross_loss = (gm_bad.gross_margin < -1) & (gm_bad.revenue_first_reported > 0)
+    gm_bad_win = gm_bad[gm_bad.in_window & ~gross_loss]
+    gates.record("D7.gross_margin_in_range_in_window", len(gm_bad_win) == 0, 0, len(gm_bad_win),
+                 detail=f"{len(gm_bad)} out-of-range row(s) in total, {int((gm_bad.in_window & gross_loss).sum())} in-window gross losses larger "
+                        f"than revenue (evidence); pre-2016 ones listed in d7_gross_margin_out_of_range.csv",
                  held=by_cik((r.cik, f"{r.period_type} {r.period_end} gm {r.gross_margin:.3f}") for r in gm_bad_win.itertuples()))
+    gates.record("D7.gross_loss_larger_than_revenue_in_window", True, "evidence", int((gm_bad.in_window & gross_loss).sum()),
+                 detail="; ".join(sorted({tick[c] for c in gm_bad[gm_bad.in_window & gross_loss].cik})), kind="evidence")
     yoy = ok[ok.revenue_yoy.abs() > exp["yoy_review_threshold"]]
     _csv(run.qc / "d7_revenue_yoy_gt_200pct_review.csv",
          yoy[["ticker", "period_type", "period_end", "derived", "revenue_concept", "revenue_first_reported", "revenue_yoy", "revenue_concept_suspect", "in_window"]]

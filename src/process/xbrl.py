@@ -297,6 +297,47 @@ def build_company(cik: str, fye_m: int | None, ticker: str | None = None,
     }
 
 
+SUM_CHECK_FAILED = "sum_check_failed"  # period_status of the Q / YTD rows of a fiscal year whose quarters disagree with its YTD
+
+
+def sum_check_rows(ok: pd.DataFrame, tol: float) -> list[dict]:
+    """Q1+Q2 vs H1_YTD and Q1+Q2+Q3 vs M9_YTD per fiscal year of one company's `ok` rows, on first-reported revenue (QC gate D7
+    and `quarantine_sum_check_years` use this one definition)."""
+    rows = []
+    for fy, g in ok[ok.period_type != "FY"].groupby("fiscal_year"):
+        dd = {(r.period_type, r.fiscal_quarter): r for r in g.itertuples()}
+        for target, tq, parts in (("H1_YTD", 2, [1, 2]), ("M9_YTD", 3, [1, 2, 3])):
+            t = dd.get((target, tq))
+            if t is None or any(("Q", p) not in dd for p in parts):
+                continue
+            s = sum(dd[("Q", p)].revenue_first_reported for p in parts)
+            rel = abs(s - t.revenue_first_reported) / abs(t.revenue_first_reported) if t.revenue_first_reported else np.nan
+            restated = bool(t.restated_flag or any(dd[("Q", p)].restated_flag for p in parts))
+            rows.append({"fiscal_year": int(fy), "check": f"{'+'.join('Q'+str(p) for p in parts)} vs {target}",
+                         "sum_of_quarters": s, "ytd_first_reported": t.revenue_first_reported, "rel_diff": rel, "exceeds_tol": bool(rel > tol),
+                         "any_component_restated": restated, "in_window": bool(t.revenue_first_filed_date >= WINDOW_START),
+                         "suspect_concept": bool(t.revenue_concept_suspect or any(dd[("Q", p)].revenue_concept_suspect for p in parts))})
+    return rows
+
+
+def quarantine_sum_check_years(fp: pd.DataFrame, tol: float) -> pd.DataFrame:
+    """2026-11-04: a fiscal year (first reported from 2016) whose unrestated quarters disagree with its YTD by more than `tol` gets
+    period_status SUM_CHECK_FAILED on its Q (derived Q4 included), H1_YTD and M9_YTD rows, so `as_of` and the resolver skip them
+    and no growth rate is built on them; its FY row stays. Before, gate D7 held the whole company (AVP, UTL, HIG, ZIOP, TBNK, AMRK,
+    HTZ, ASH). Run before `add_derived_measures`."""
+    bad: dict[int, list[str]] = {}
+    for r in sum_check_rows(fp[fp.period_status == "ok"], tol):
+        if r["exceeds_tol"] and r["in_window"] and not r["any_component_restated"]:
+            bad.setdefault(r["fiscal_year"], []).append(f"{r['check']} differ by {r['rel_diff']:.1%}")
+    if not bad:
+        return fp
+    fp = fp.copy()
+    hit = (fp.period_status == "ok") & fp.period_type.isin(["Q", "H1_YTD", "M9_YTD"]) & fp.fiscal_year.isin(list(bad))
+    fp.loc[hit, "period_note"] = [f"FY{int(y)}: " + "; ".join(bad[int(y)]) for y in fp.loc[hit, "fiscal_year"]]
+    fp.loc[hit, "period_status"] = SUM_CHECK_FAILED
+    return fp
+
+
 def add_derived_measures(fp: pd.DataFrame) -> pd.DataFrame:
     """revenue_yoy / qoq, gross margin deltas and their known dates, all on first-reported values."""
     fp = fp.copy()

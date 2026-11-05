@@ -51,7 +51,9 @@ def select_revenue(df: pd.DataFrame, rule: RevenueRule, cik: str, default_priori
     priority = priority_for(rule, cik, default_priority)
     rev_concept = rev_concept_by_accession(df, priority)
     rev = df[df.concept.isin(priority)].copy()
-    rev = rev[[rev_concept.get(a) == c for a, c in zip(rev.accn, rev.concept)]]  # keep only the accession's chosen concept
+    # keep only the accession's chosen concept; a boolean Series, because an empty plain list (a company with none of the concepts) would
+    # select zero columns instead of zero rows
+    rev = rev[pd.Series([rev_concept.get(a) == c for a, c in zip(rev.accn, rev.concept)], index=rev.index, dtype=bool)]
     if rule.guard_ratio is None:
         return rev, rev_concept
     gc = tuple(rule.guard_concepts or priority)

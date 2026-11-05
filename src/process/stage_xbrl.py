@@ -24,9 +24,11 @@ FIN_COLS = [
 ]
 
 
-def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None, errors: dict | None = None) -> tuple[pd.DataFrame, dict]:
+def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None, errors: dict | None = None,
+                      sum_tol: float | None = None) -> tuple[pd.DataFrame, dict]:
     """errors: when given, a company whose facts make the build raise is recorded there ({cik: error}) and left out (ADR-0017 D2);
-    otherwise the error propagates."""
+    otherwise the error propagates. sum_tol: when given, fiscal years whose quarters disagree with their YTD by more than it are
+    quarantined (xbrl.quarantine_sum_check_years; stage C passes the audit's `sum_check_tolerance`)."""
     frames, diags = [], {}
     for r in dim.itertuples():
         fye_m = None if pd.isna(r.fye_month) else int(r.fye_month)
@@ -40,6 +42,8 @@ def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None, errors: d
         if fp.empty:
             diags[r.cik] = diag
             continue
+        if sum_tol is not None:
+            fp = xbrl.quarantine_sum_check_years(fp, sum_tol)
         fp = xbrl.add_derived_measures(fp)
         fp = xbrl.classify_gm(fp, diag)
         frames.append(fp)
@@ -110,9 +114,14 @@ def stage_xbrl(run: RunDir, gates: Gates) -> None:
     filings = pd.read_parquet(run.table("filings"))
     dim = pd.read_parquet(run.table("dim_company"))
     errors: dict[str, str] = {}
-    fin, diags = build_fin_periods(dim, errors=errors)
+    from .qc_checks import expectations
+    fin, diags = build_fin_periods(dim, errors=errors, sum_tol=expectations()["sum_check_tolerance"])
     gates.record("C1.xbrl_company_built", not errors, f"{len(dim)} of {len(dim)}", f"{len(dim) - len(errors)} of {len(dim)}",
                  detail="; ".join(f"{c}: {e}" for c, e in list(errors.items())[:5]), held=by_cik(errors.items()))
+    q = fin[fin.period_status == xbrl.SUM_CHECK_FAILED]
+    tick = dict(zip(dim.cik, dim.ticker_2015))
+    gates.record("C1.sum_check_years_quarantined", True, "evidence", f"{q.groupby(['cik', 'fiscal_year']).ngroups} fiscal years, {len(q)} rows",
+                 detail="; ".join(f"{tick.get(c)} FY{int(y)}" for c, y in sorted(set(zip(q.cik, q.fiscal_year)))), kind="evidence")
     write_parquet(fin, run.table("fin_periods"))
     ctx = build_context(fin, filings, dim)
     write_parquet(ctx, run.table("filing_context"))
