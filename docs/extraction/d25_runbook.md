@@ -93,14 +93,14 @@ uv run --project src/extract python -m src.extract.run --config src/extract/conf
 
 ## `ext_doc_v1_d25b`: the 41 companies PR #97 brought back (M3-02.8, M3-02.9)
 `proc_20261030_r2` held 52 claimed companies (`claimed_without_filings` above). PR #97 lets 41 of them through; the processed run
-`PROC_RUN` (M3-02.7) has them. `ext_doc_v1_d25b` is their first extraction, under the same frozen settings; only the run id, the processed
+`proc_20261104_r1` (M3-02.7) has them. `ext_doc_v1_d25b` is their first extraction, under the same frozen settings; only the run id, the processed
 run, the shard and the upload change, so it is a new run id without a comparison run (ADR-0017 A2). juyuanjuyuan runs all 41 in one shard
 (their decision of 2026-11-04, PR #100), with the steps of sections 0-4 above and these values:
 
 | | `ext_doc_v1_d25` | `ext_doc_v1_d25b` |
 |---|---|---|
 | Config | `src/extract/config/extraction_d25.yaml` | `src/extract/config/extraction_d25b.yaml` |
-| Processed run (inputs) | `proc_20261030_r2` | `PROC_RUN`; download its four files to `ingest_outputs/extract_cache/PROC_RUN/` |
+| Processed run (inputs) | `proc_20261030_r2` | `proc_20261104_r1`; download its four files to `ingest_outputs/extract_cache/proc_20261104_r1/` |
 | Shards | 5, by company claim | 1: the in-scope filings of the 41 `recovered` CIKs of `docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv` that are in neither `shards_v1.json` nor `shards_d25.json` (`data/extraction/shards_d25b.json`, list `data/extraction/shards_d25b/shard_1.csv`) |
 | Who | five claimants | shard 1: juyuanjuyuan (`--handle juyuanjuyuan`) |
 | Upload | `extractions/ext_doc_v1_d25/` | `extractions/ext_doc_v1_d25b/shard_1/`, create-only |
