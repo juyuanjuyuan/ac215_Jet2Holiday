@@ -111,8 +111,8 @@ and so do holds of more than `max_held_share` (`config/holds.yaml`: 10% when D2 
   object not overwritten), and `test_all_recorded_gates_passed` accepts exactly that failure.
 - A held company's filing that stage A rejected keeps its own reason in `rejects.csv` (`proc_20261030_r2`: the 4 `empty_text` 8-Ks of
   FMBI and FWRD, the filings their holds are about). `test_reconciliation` counts every reject of a company held by `process` as held.
-- **The 52 held by `proc_20261030_r2`, revisited (2026-11-04, longtimenos, `docs/worklog/longtimenos/1104.md`; not yet run by the
-  operator).** Changes that let 41 of them through; none changes a table of the 298 published companies (`fin_periods` of the 298
+- **The 52 held by `proc_20261030_r2`, revisited (2026-11-04, longtimenos, `docs/worklog/longtimenos/1104.md`; run by the operator as
+  `proc_20261104_r1`, 339 companies, 11 held, the 298 identical to r2: `docs/worklog/juyuanjuyuan/1104.md`).** Changes that let 41 of them through; none changes a table of the 298 published companies (`fin_periods` of the 298
   rebuilt with them is identical to r2's; on the 619 periodic filings of the 18 MD&A companies no located MD&A moved):
   - C1: a company with none of the revenue concepts gets no revenue rows instead of `KeyError: 'start'` (CFNB, IRC, ORC).
   - D4/B1: `relaxed_heading` and the no-MD&A methods `incorporated_by_reference` / `document_too_short` (section A2). A 10-K with a
