@@ -10,8 +10,15 @@ Text that comes from the data is written with `textContent`, never as HTML. Reac
 
 Files:
 - `index.html`: the page.
-- `nginx.conf` listens on port 3000, serves the page and proxies `/api/` to `http://api:9000/` (same origin, so no CORS).
+- `nginx.conf.template` listens on port 3000, serves the page and proxies `/api/` to `${API_UPSTREAM}/` (same origin, so no CORS). The nginx
+  image renders it at start. `API_UPSTREAM` defaults to `http://api:9000` (the compose api, set in the Dockerfile); set it to the Cloud Run
+  URL to serve the page against the deployed API (M3-05.6).
 - `05-data-version.sh` prints the container's `DATA_VERSION` line at start-up, like the other containers.
 
 - Run: `make run` (frontend on `localhost:3000`; it waits for the API to be healthy).
+- Run against Cloud Run (M3-05.6): `docker build -f src/frontend/Dockerfile -t claimledger-frontend:dev .` from the repo root, then
+  `docker run --rm -e API_UPSTREAM=https://claimledger-api-y4o5dixf6a-uc.a.run.app -p 3000:3000 claimledger-frontend:dev`. Checked on
+  2026-11-06: `python3 scripts/smoke_cloudrun.py http://localhost:3000/api` 13 requests, 0 failed, and the page loads the companies, the
+  ledger, a claim detail and the footer versions from Cloud Run (`docs/evidence/ms3/frontend_cloudrun.txt`). The page still calls the
+  M2-07 paths (`/api/companies`, ...), which the API keeps as hidden aliases of `/v1`; moving it to `/v1` belongs to M4-06.
 - Checked on 2026-10-18: `make run` (sample profile, Docker Desktop 29.8.0, Apple silicon / linux-aarch64, commit `bed1f9d`) built the four images and started the stack; `docker compose ps` shows api and frontend healthy, `curl localhost:9000/health` and `curl localhost:3000/api/health` return ok, `localhost:3000/` returns 200, and through nginx the API returns the same counts as the local run (AAPL 296 propositions, 17 scored). Not yet checked in a container: the M2-09 predictions (the file does not exist yet), a clean-machine build, and an amd64 build.
