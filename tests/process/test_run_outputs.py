@@ -90,7 +90,10 @@ def test_t0_fields(filings):
     assert filings.published_at_raw.str.endswith("Z").all()  # kept verbatim, including the mislabelled Z
     k8 = filings[filings.form == "8-K"]
     assert (k8.t0_date == k8.hdr_acceptance_date).all()
-    assert (filings.t0_date <= filings.filing_date).all()  # SEC dates late acceptances to the next business day, never earlier
+    # SEC dates late acceptances to the next business day, never earlier; and it accepted a few filings 1-5 days after their filing date
+    # (PR #97, D3: CINF, PRFT, FFNW in proc_20261104_r1). t0 is the acceptance date, so it is later there, which is conservative.
+    days = pd.Series([(t - d).days for t, d in zip(filings.t0_date, filings.filing_date)], index=filings.index)
+    assert (days <= 5).all()
     if not _is_part2_run():  # runs before ADR-0019 part 2 used the per-CIK published_at rule
         assert set(filings.t0_rule) == {"utc", "et_labeled_z"}
         return
@@ -105,7 +108,9 @@ def test_t0_fields(filings):
 def test_f7_and_mdna(filings):
     per = filings[filings.form != "8-K"]
     assert per.script_stripped.all() and (per.n_residual_cdn_scripts == 0).all()
-    assert (per.mdna_method != "FAILED").all() and per.mdna_char_len.notna().all()
+    assert (per.mdna_method != "FAILED").all()
+    no_mdna = per.mdna_method.isin(["incorporated_by_reference", "document_too_short"])  # PR #97: no MD&A in the stored document
+    assert per[~no_mdna].mdna_char_len.notna().all() and not per[no_mdna].in_scope.any()
     assert filings[filings.form == "8-K"].source_used.notna().all()
 
 

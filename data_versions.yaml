@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-10-30
+updated: 2026-11-04
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -34,7 +34,7 @@ layers:
     bytes: 60981808106
     fetcher: edgar-v0.3 (4,195 objects), edgar-v0.4 (61), edgar-v0.5 (33,627)
     generation_range: [1790640101709292, 1793350337156583]
-    note: "Recomputed from the bucket on 2026-10-30 UTC after the ingest of the 350 companies of ADR-0020 (as amended by PR #84) exited (docs/worklog/juyuanjuyuan/1030.md, docs/evidence/d25_ingest/raw_digest.log). The 2026-10-29 state (6,236 objects, digest 70fd9a284900...: raw_edgar_r2 plus 3 filings of 2026-10-10, 61 release-scan 8-Ks of edgar-v0.4, ADR-0018, and 1,980 filing-index pages, ADR-0019; history in docs/evidence/adr0019/raw_digest.log) plus 31,647 objects stored create-only by edgar-v0.5 on 2026-10-30 between 02:41 and 08:52 UTC (2,706 by the first run, stopped at 03:32 UTC because of the list correction of PR #84, and 28,941 by the resumed run, report runs/run_report_2026-10-30T085217Z_d84df4.json, 0 failures): 2,548 10-K, 7,462 10-Q, 10,340 8-K Item 2.02, 214 8-K-earnings and 277 8-K-guidance (the release scan, 552 kept of 20,366 read), 9,999 filing-index pages, 350 companyfacts and 457 submissions snapshots. Now 350 CIKs, every one of universe_ingest_all.csv; every stored 10-K/10-Q has its filing-index page (11,979). The 6,236 earlier objects alone still give digest 70fd9a284900... HTZ and ASH are listed under their 2016 successor CIK, so their 2016 filings under the predecessor CIK are not in raw/ by design (STATUS data caveat 12). Read by audit run audit_20261030_r1 and processed run proc_20261030_r2 (2026-10-30)."
+    note: "Recomputed from the bucket on 2026-10-30 UTC after the ingest of the 350 companies of ADR-0020 (as amended by PR #84) exited (docs/worklog/juyuanjuyuan/1030.md, docs/evidence/d25_ingest/raw_digest.log). The 2026-10-29 state (6,236 objects, digest 70fd9a284900...: raw_edgar_r2 plus 3 filings of 2026-10-10, 61 release-scan 8-Ks of edgar-v0.4, ADR-0018, and 1,980 filing-index pages, ADR-0019; history in docs/evidence/adr0019/raw_digest.log) plus 31,647 objects stored create-only by edgar-v0.5 on 2026-10-30 between 02:41 and 08:52 UTC (2,706 by the first run, stopped at 03:32 UTC because of the list correction of PR #84, and 28,941 by the resumed run, report runs/run_report_2026-10-30T085217Z_d84df4.json, 0 failures): 2,548 10-K, 7,462 10-Q, 10,340 8-K Item 2.02, 214 8-K-earnings and 277 8-K-guidance (the release scan, 552 kept of 20,366 read), 9,999 filing-index pages, 350 companyfacts and 457 submissions snapshots. Now 350 CIKs, every one of universe_ingest_all.csv; every stored 10-K/10-Q has its filing-index page (11,979). The 6,236 earlier objects alone still give digest 70fd9a284900... HTZ and ASH are listed under their 2016 successor CIK, so their 2016 filings under the predecessor CIK are not in raw/ by design (STATUS data caveat 12). Read by audit run audit_20261030_r1 and processed runs proc_20261030_r2 (2026-10-30) and proc_20261104_r1 (2026-11-04)."
 
   raw_edgar_r2:
     id: edgar-v0.3
@@ -128,8 +128,20 @@ layers:
     note: "ADR-0019, ADR-0017 D2. The audit run of raw_edgar e4523131c2cd (350 CIKs, 24,964 filings): all 16 gates pass (6 evidence only), no company held; 20,841 SEC requests for acceptance times (rows added to ingest_outputs/audit/sec_cache/edgar_index_accepted.csv). Uploaded create-only (7 objects created, upload.json), read back (docs/evidence/d25_run/audit_upload_readback.log). The run before it: audit_20261029_r1 (raw 70fd9a284900, gs://claimledger/audit/audit_20261029_r1/). docs/worklog/juyuanjuyuan/1030.md."
 
   processed:
-    id: proc_20261030_r2
+    id: proc_20261104_r1
     status: current
+    location: gs://claimledger/processed/proc_20261104_r1/
+    hash_of: sha256 of manifest.json (also the object's sha256 metadata)
+    hash: dc4151341538db1d80186d85a615d649b69ec6cb1805a39c99fd5e574cf172d6
+    created_at_utc: "2026-11-05T02:31:42+00:00"
+    code: process-0.3.0, src_process_tree_sha256 451259ef8417f16e3c5d94c2321e99ff986dfca71df50af4d0db588d1273dbcf (50 files; commit 902990f on branch juyuanjuyuan/extract-d25b-held41-run = main 3905f6c with PR #97 merged, plus docs; clean)
+    reads: [raw_edgar, pilot, universe, audit]
+    superseded: [proc_20261030_r2]
+    note: "M3-02.7: the run with PR #97's fixes. The 350 of ADR-0020 minus 11 companies still held for D7 (ESS FCFS FF GNE IPAR KNDI MANH MGPI NPO PDLI SRNE): 339 companies. The 298 of proc_20261030_r2 are identical on r2's columns of filings, sentences, fin_periods, filing_context and dim_company and in their text files; the 41 it adds (docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv) have 2,901 filings, 2,862 in scope. 8 fiscal years of 8 of the 41 have period_status sum_check_failed (PR #97). Read audit_20261030_r1 by raw digest e4523131c2cd; gates_failed none (two per-company hold gates). 24,781 objects created 2026-11-05 02:41-02:46 UTC, plus qc/upload_report.json; read back for names, size and sha256 (docs/evidence/d25_run/process_upload_20261104_r1_readback.log; qc/gates.json differs only by the local U gate). seed_v0 not written (not_written_other_companies). docs/worklog/juyuanjuyuan/1104.md."
+
+  processed_20261030_r2:
+    id: proc_20261030_r2
+    status: superseded
     location: gs://claimledger/processed/proc_20261030_r2/
     hash_of: sha256 of manifest.json (also the object's sha256 metadata)
     hash: 4e4527b5234f6174908b7664a95f16a35dc84f5df194c08721d94dd608f2d542
@@ -137,7 +149,7 @@ layers:
     code: process-0.3.0, src_process_tree_sha256 93dc964fcdfe5025c57c9eacba7bdaf385c97bf7e0b70ec89da8a85d95cc369c (50 files; commit bb329a1 on branch juyuanjuyuan/process-d25-run-350, clean)
     reads: [raw_edgar, pilot, universe, audit]
     superseded: [proc_20261002_r2]
-    note: "The 350 of ADR-0020 minus 52 companies held by its gates (ADR-0017 D2): 298 companies, 21,150 filings, 9,090,345 sentences, 26,849 fin_periods, 21,150 text files. 21,880 objects created 2026-10-30 13:48-13:53 UTC, plus qc/upload_report.json; read back for size, sha256 and crc32c (docs/evidence/d25_run/process_upload_r2_readback.log). Gates: none failed before the upload, 12 hold companies. max_held_share 0.15 (src/process/config/holds.yaml) was approved by the owner on 2026-10-30 after the run with 0.10, proc_20261030_r1, stopped at qc (52 of 350 held); r1 was never uploaded. Gate U.upload_complete_and_consistent failed on the seed object alone (exists_DIFFERENT, see annotations_seed). The held companies and why: qc/held_companies.csv and docs/evidence/d25_run/proc_20261030_r1_held.csv. 17 in-scope filings have no fiscal year (fiscal-year transition periods). docs/worklog/juyuanjuyuan/1030.md."
+    note: "The 350 of ADR-0020 minus 52 companies held by its gates (ADR-0017 D2): 298 companies, 21,150 filings, 9,090,345 sentences, 26,849 fin_periods, 21,150 text files. 21,880 objects created 2026-10-30 13:48-13:53 UTC, plus qc/upload_report.json; read back for size, sha256 and crc32c (docs/evidence/d25_run/process_upload_r2_readback.log). Gates: none failed before the upload, 12 hold companies. max_held_share 0.15 (src/process/config/holds.yaml) was approved by the owner on 2026-10-30 after the run with 0.10, proc_20261030_r1, stopped at qc (52 of 350 held); r1 was never uploaded. Gate U.upload_complete_and_consistent failed on the seed object alone (exists_DIFFERENT, see annotations_seed). The held companies and why: qc/held_companies.csv and docs/evidence/d25_run/proc_20261030_r1_held.csv. 17 in-scope filings have no fiscal year (fiscal-year transition periods). docs/worklog/juyuanjuyuan/1030.md. Superseded by proc_20261104_r1 on 2026-11-04 (its 298 companies are identical there), but it stays the input of ext_doc_v1_d25, which keeps naming it."
 
   processed_20261002_r2:
     id: proc_20261002_r2
@@ -237,7 +249,7 @@ containers:
     stage: extract
     entrypoint: "python -m src.extract.replay (sample, in the image); python -m src.extract.run (full, on a host with the Claude Code CLI)"
     image: src/extract/Dockerfile
-    status: "ext_doc_v1 made on the team's hosts with src.extract.run through the Claude Code CLI (M2-05), not in a container; it read proc_20261002_r2 (layer processed_20261002_r2). ext_doc_v1_d25 (ADR-0020 item 5, docs/extraction/d25_runbook.md) reads proc_20261030_r2 the same way. Sample profile (M2-01.3, 2026-10-18): src/extract/Dockerfile runs src.extract.replay, which checks the committed sample records and writes out/extract/ (no LLM call)"
+    status: "ext_doc_v1 made on the team's hosts with src.extract.run through the Claude Code CLI (M2-05), not in a container; it read proc_20261002_r2 (layer processed_20261002_r2). ext_doc_v1_d25 (ADR-0020 item 5, docs/extraction/d25_runbook.md) reads proc_20261030_r2 (layer processed_20261030_r2) the same way, and ext_doc_v1_d25b (M3-02.9, the 41 companies PR #97 brought back) reads proc_20261104_r1. Sample profile (M2-01.3, 2026-10-18): src/extract/Dockerfile runs src.extract.replay, which checks the committed sample records and writes out/extract/ (no LLM call)"
     profiles:
       sample: {reads: [sample, extractions], writes: []}
       full: {reads: [processed, annotations_seed], writes: [extractions]}

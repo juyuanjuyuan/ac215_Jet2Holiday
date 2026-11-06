@@ -1,0 +1,9 @@
+listed 24782 planned 24781 (+ upload_report.json: True) missing [] extra []
+ok 24780 not ok [('processed/proc_20261104_r1/qc/gates.json', 'size,sha256_meta')]
+manifest.json sha256 (metadata) dc4151341538db1d80186d85a615d649b69ec6cb1805a39c99fd5e574cf172d6 generation 1793846502652390
+local manifest sha256 dc4151341538db1d80186d85a615d649b69ec6cb1805a39c99fd5e574cf172d6
+upload_report: {'bucket_listing_count': 24781, 'missing_after_upload': [], 'objects_planned': 24781, 'run_id': 'proc_20261104_r1', 'seed': {'name': 'annotations/seed_v0/seed_candidates.jsonl', 'status': 'not_written_other_companies'}, 'status': {'created': 24781, 'not_written_other_companies': 1}}
+gates.json: remote items 41 local items 42 only local ['U.upload_complete_and_consistent'] only remote []
+common items identical: True
+local U gate: [('U.upload_complete_and_consistent', None)]
+failed (local): []

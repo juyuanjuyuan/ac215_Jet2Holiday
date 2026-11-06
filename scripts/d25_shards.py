@@ -10,6 +10,14 @@ assigns each one:
 - one of the 50 already extracted by ext_doc_v1 -> no shard.
 Writes the config's shards file (same format as shards_v1.json, plus per-company counts and the claimed companies without filings) and one
 CSV per shard. Refuses to change an existing assignment unless --force. No draw, no randomness, no runner change.
+
+    uv run --project src/extract python scripts/d25_shards.py --config src/extract/config/extraction_d25b.yaml \
+        --only docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv
+
+`--only` builds a later run over companies a processed run brought back (`ext_doc_v1_d25b`, M3-02.8): the CIKs of that CSV with
+`after_pr97 = recovered`, one shard (`shards.n: 1`), every in-scope filing of theirs that is not in a `--done` shard file (default
+shards_v1.json and shards_d25.json). It stops if an in-scope filing outside those files belongs to any other company: that would be a new or
+changed filing of a published company, which this run does not extract.
 """
 
 import argparse
@@ -40,10 +48,23 @@ def assign(meta: dict, claims: dict, fifty: set, done_v1: set, shard_of: dict) -
     return shards, unknown
 
 
+def assign_rest(meta: dict, targets: set, done: set) -> tuple[list, list]:
+    """`--only`: meta: accession -> {cik, ...}; targets: the CIKs to extract; done: accessions of earlier shard files.
+    Returns (sorted accessions of target CIKs not done, sorted accessions not done of CIKs outside targets)."""
+    todo, outside = [], []
+    for acc in sorted(meta):
+        if acc not in done:
+            (todo if meta[acc]["cik"] in targets else outside).append(acc)
+    return todo, outside
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", type=Path, default=ROOT / "src/extract/config/extraction_d25.yaml")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--only", type=Path, help="CSV with cik and after_pr97 columns: extract its `recovered` CIKs only (one shard)")
+    ap.add_argument("--done", type=Path, nargs="+", default=[ROOT / "data/extraction/shards_v1.json", ROOT / "data/extraction/shards_d25.json"],
+                    help="with --only: shard files whose filings are already extracted")
     a = ap.parse_args()
     sys.path.insert(0, str(ROOT))
     from src.extract.run import filing_meta, load_config
@@ -55,6 +76,8 @@ def main() -> int:
     no_fy = [{"accession": r.accession, "cik": r.cik, "form": r.form, "t0_date": str(r.t0_date)}
              for r in f[f.in_scope & f.fiscal_year.isna()].sort_values("accession").itertuples()]   # left out by filing_meta
     claims = {r["cik"]: r["handle"] for r in csv.DictReader(open(ROOT / "data/extraction/claims_d25.csv"))}
+    if a.only:
+        return only(a, cfg, meta, no_fy, claims)
     fifty = {r["cik"].zfill(10) for r in csv.DictReader(open(ROOT / "data/universe/universe_ingest.csv"))}
     v1 = json.loads((ROOT / "data/extraction/shards_v1.json").read_text())
     done_v1 = {acc for accs in v1["shards"].values() for acc in accs}
@@ -74,6 +97,50 @@ def main() -> int:
            "claimed_without_filings": [{"cik": cik, "handle": h} for cik, h in absent],
            "not_extracted_no_fiscal_year": no_fy,
            "shards": {str(k): v for k, v in shards.items()}}
+    write(a, cfg, meta, res, shards)
+    if absent:
+        print(f"claimed companies without in-scope filings in {cfg['processed_run']}: {len(absent)}, e.g. {absent[:10]}")
+    if no_fy:
+        print(f"in-scope filings without a fiscal year, not extracted: {len(no_fy)}, e.g. {[r['accession'] for r in no_fy[:5]]}")
+    return 0
+
+
+def only(a, cfg: dict, meta: dict, no_fy: list, claims: dict) -> int:
+    targets = {r["cik"].zfill(10) for r in csv.DictReader(open(a.only)) if r["after_pr97"] == "recovered"}
+    if cfg["shards"]["n"] != 1 or len(cfg["shards"]["assignees"]) != 1:
+        sys.exit("STOP: --only builds one shard; the config needs shards.n 1 and one assignee")
+    done = {acc for p in a.done for accs in json.loads(p.read_text())["shards"].values() for acc in accs}
+    todo, outside = assign_rest(meta, targets, done)
+    if outside:
+        sys.exit(f"STOP: {len(outside)} in-scope filings not in {[p.name for p in a.done]} belong to companies outside --only, "
+                 f"e.g. {[(acc, meta[acc]['ticker']) for acc in outside[:5]]}")
+    already = sorted(acc for acc in done if acc in meta and meta[acc]["cik"] in targets)
+    if already:
+        sys.exit(f"STOP: {len(already)} filings of --only companies are already in a --done shard file, e.g. {already[:3]}")
+    (k,) = [int(x) for x in cfg["shards"]["assignees"]]
+    shards = {k: todo}
+    present = {meta[acc]["cik"] for acc in todo}
+    absent = sorted((cik, claims.get(cik, "")) for cik in targets if cik not in present)
+    no_fy = [r for r in no_fy if r["cik"] in targets]
+    res = {"processed_run": cfg["processed_run"], "seed": None, "n": 1, "filings": len(todo),
+           "rule": f"--only {a.only.name} (after_pr97 = recovered, {len(targets)} CIKs): their in-scope filings not in "
+                   f"{', '.join(p.name for p in a.done)}, one shard",
+           "done_files": [p.name for p in a.done],
+           "counts": {str(k): dict(Counter(meta[acc]["form"] for acc in todo))},
+           "companies": {str(k): len(present)},
+           "companies_by_cik": dict(sorted(Counter(meta[acc]["cik"] for acc in todo).items())),
+           "claimed_without_filings": [{"cik": cik, "handle": h} for cik, h in absent],
+           "not_extracted_no_fiscal_year": no_fy,
+           "shards": {str(k): todo}}
+    write(a, cfg, meta, res, shards)
+    if absent:
+        print(f"--only companies without in-scope filings in {cfg['processed_run']}: {len(absent)}: {absent}")
+    if no_fy:
+        print(f"in-scope filings of --only companies without a fiscal year, not extracted: {len(no_fy)}")
+    return 0
+
+
+def write(a, cfg: dict, meta: dict, res: dict, shards: dict) -> None:
     p = ROOT / cfg["shards"]["file"]
     if p.exists() and not a.force and json.loads(p.read_text())["shards"] != res["shards"]:
         sys.exit(f"{p} exists with a different assignment; refusing to change it (--force)")
@@ -88,11 +155,6 @@ def main() -> int:
                 f.write(f"{m['accession']},{m['ticker']},{m['form']},{m['t0_date']},{m['filing_reports']}\n")
     print(f"{res['filings']} filings -> " + ", ".join(f"shard {k} ({cfg['shards']['assignees'][k]}): {len(v)} filings, "
                                                       f"{res['companies'][str(k)]} companies" for k, v in shards.items()) + f" -> {p}")
-    if absent:
-        print(f"claimed companies without in-scope filings in {cfg['processed_run']}: {len(absent)}, e.g. {absent[:10]}")
-    if no_fy:
-        print(f"in-scope filings without a fiscal year, not extracted: {len(no_fy)}, e.g. {[r['accession'] for r in no_fy[:5]]}")
-    return 0
 
 
 if __name__ == "__main__":
