@@ -1,0 +1,147 @@
+# Cloud Run deployment of the API (M3-05.3, M3-05.4)
+
+Runbook for deploying, redeploying, rolling back and monitoring the Claim Ledger API on Cloud Run. The commands live in
+`deploy/cloudrun/deploy.sh` (run `deploy/cloudrun/deploy.sh` with no argument for the list). Plan: `docs/plans/milestone3/05-api-cloud-run-monitoring.md`.
+Contract: `docs/api/openapi.yaml` (ADR-0021). The deployed service also serves it at `/docs`.
+
+## What is deployed
+
+Live since 2026-11-03: https://claimledger-api-y4o5dixf6a-uc.a.run.app (`deploy.sh url`; Cloud Run also gives the same service the
+address https://claimledger-api-663206877183.us-central1.run.app). Send the teaching staff `<url>/docs`: the root `/` is not a route and returns 404.
+
+- One image, `us-central1-docker.pkg.dev/ac215-508218/claimledger/api:<commit>`, built from `deploy/cloudrun/Dockerfile` for `linux/amd64`.
+- The data is **baked into the image** (M3-05's MS3 default; loading from GCS is M5-03). That data is the committed sample (`data/sample/`,
+  5 companies), plus the resolver and M2-09 outputs that `make run` writes to `out/`. The data version line from `.data_versions.env`
+  is in every response as `data_version`. A data change therefore means a new image and a new revision.
+- `model_version` is `baseline` until the M3-04 predictor is deployed: `POST /v1/predict` returns the development base rate (ADR-0021).
+- Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs. The
+  runtime service account `claimledger-api@ac215-508218.iam.gserviceaccount.com` has **no roles**, because the service reads no GCP resource.
+- Settings are environment variables of `deploy.sh`: `PROJECT` (`ac215-508218`), `REGION` (`us-central1`), `REPO` (`claimledger`),
+  `SERVICE` (`claimledger-api`), `AUTH` (`public` or `iam`), `MIN_INSTANCES` (0), `MAX_INSTANCES` (2), `MEMORY` (`1Gi`).
+
+## Before the first deploy (decisions and approvals)
+
+| Item | Why | Default |
+|---|---|---|
+| D10 cost line | AGENTS.md 6.3: a new Cloud Run service and an Artifact Registry repository are spending | owner approves a cap in the work log entry |
+| D11 auth | public read-only vs only invited accounts | `AUTH=public` (the plan's default; there is no personal data, and max instances cap the load); confirm with the TF |
+| Who runs it | needs a person's `gcloud` login | the M3-05 owner; a second person repeats it once (M3-05 acceptance; done 2026-11-04 by paranxia919, PR #95) |
+
+Expected cost at list price (check https://cloud.google.com/run/pricing): with min 0 instances and CPU billed only during requests,
+demo traffic stays inside Cloud Run's monthly free tier (180,000 vCPU-seconds, 360,000 GiB-seconds, 2 million requests per billing
+account), so about $0. Artifact Registry storage is $0.10 per GB-month above 0.5 GB, and each image is a few hundred MB. The worst
+case is the cap: 2 instances kept busy around the clock is about $70 per instance-month. A billing budget alert in the console guards
+against that.
+
+## Prerequisites (once per machine)
+
+- `gcloud` (Google Cloud CLI), Docker Desktop with `buildx` (check `docker buildx ls` lists `linux/amd64`), `make`, `uv`, `python3`.
+- A login: `gcloud auth login`, then `gcloud config set project ac215-508218`. The login expires: `Reauthentication failed` means log in again.
+- Roles in `ac215-508218`: the project's Owner or Editor covers everything. Otherwise you need Cloud Run Admin, Artifact Registry
+  Administrator (Writer once the repository exists), Service Account User on the runtime account, Service Usage Admin (to enable the
+  APIs) and Service Account Admin (to create the runtime account).
+
+## First deploy
+
+```bash
+deploy/cloudrun/deploy.sh check      # read-only: login, project, APIs, bucket region, repo, service account, service
+deploy/cloudrun/deploy.sh setup      # [SIDE EFFECT] only what is missing: 2 APIs, the repo, the service account; always: docker login to the repo
+make run                             # the sample stack writes out/resolve, out/predict (no credentials, no network)
+make down                            # stops the local api (:9000) and frontend (:3000) that make run left running; out/ stays
+deploy/cloudrun/deploy.sh build      # local linux/amd64 image; refuses uncommitted changes in src/api, docs/api, deploy, data/sample
+deploy/cloudrun/deploy.sh push       # [SIDE EFFECT] push to Artifact Registry
+deploy/cloudrun/deploy.sh deploy     # [SIDE EFFECT] new revision, all traffic to it; prints the URL
+python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --expect-commit "$(git rev-parse HEAD)" --out docs/evidence/ms3/smoke_cloudrun.txt
+```
+
+`make deploy-cloudrun` runs build, push, deploy and the smoke test in one go (`deploy.sh all`); its smoke test waits until
+`/v1/version` names the commit just deployed (up to 60 s) and fails if it never does.
+The `check` line "bucket region" answers M3-05 assumption 1. The service runs in `us-central1` either way, because it reads nothing
+from the bucket. On a second machine, where everything exists, `setup` only lets docker push to the repository.
+
+## Redeploy (after a code or data change)
+
+Commit, then `make run` (if the data or the resolver/predict code changed) and `make deploy-cloudrun`. Each deploy is a new revision
+tagged with the commit. The previous revision stays and can take the traffic back.
+
+If the traffic was pinned by a rollback, `gcloud run deploy` prints "revision [<the pinned one>] has been deployed and is serving 100
+percent of traffic" although it just created a new revision with 0%. Ignore that line: the script then routes all traffic to the newest
+revision, and the `Traffic:` block it prints after "Updating traffic" is what counts.
+
+## Rollback and forward
+
+```bash
+deploy/cloudrun/deploy.sh revisions                  # revision names, their commit label, and where traffic goes
+deploy/cloudrun/deploy.sh rollback <revision-name>   # [SIDE EFFECT] 100% of traffic to that revision (same: make rollback-cloudrun REVISION=<name>)
+python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --expect-commit <its COMMIT from revisions>
+deploy/cloudrun/deploy.sh latest                     # [SIDE EFFECT] forward again: 100% to the newest revision, following later deploys
+python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --expect-commit <the newest revision's COMMIT>
+```
+
+A traffic change reaches every request a few seconds after gcloud prints "done" (in the second run, the first smoke request after a
+rollback was still answered by the old revision). `--expect-commit` waits until `/v1/version` names that commit, then checks it.
+A rollback pins the traffic (`revisions` shows the LATEST column empty). `rollback <newest>` also works as a forward step but stays
+pinned; `latest` (`update-traffic --to-latest`) unpins it. The next `deploy` routes all traffic to the newest revision in either case.
+
+## Monitoring: what is monitored, where to look
+
+Every request writes one JSON line to stdout. Cloud Run sends it to Cloud Logging, which parses these fields: `severity` (INFO,
+WARNING for 4xx, ERROR for 5xx), `message: "request"`, `request_id` (also the `X-Request-ID` response header and the error body's
+`request_id`), `method`, `route` (the path template), `path`, `status`, `latency_ms`, `data_version` and `model_version`. A 5xx line
+also carries `error_type` and `stack_trace` (file, line and code; no values). The line never holds filing text, query values or a
+request body, and the tests assert it (`tests/api/test_v1.py`). Cloud Run also writes its own request log (`logName` ending in
+`run.googleapis.com%2Frequests`, field `httpRequest`), which does hold the full URL with the query string; the application's line is the one
+with `jsonPayload.message="request"`.
+
+| What | Where to look | Command or query |
+|---|---|---|
+| The last requests (revision, status, route, latency, request id) | Cloud Logging | `deploy/cloudrun/deploy.sh logs 20` |
+| Warnings and errors (bad requests, 5xx with stack) | Cloud Logging, `severity>=WARNING` | `deploy/cloudrun/deploy.sh errors 20` |
+| One request a user reports | Cloud Logging, by `jsonPayload.request_id` | query below with `jsonPayload.request_id="<id>"` |
+| Request count, latency percentiles, 4xx/5xx counts, instance count, CPU and memory | Cloud Run console, service `claimledger-api`, tab **Metrics** (built in, no setup) | console |
+| Start-up failures, crashes, cold starts | Cloud Run console, tabs **Revisions** and **Logs** | `deploy/cloudrun/deploy.sh revisions` |
+| Which code and data are live | the service itself | `curl -s <url>/v1/version` |
+
+Logs Explorer query (console: Logging > Logs Explorer):
+
+```
+resource.type="cloud_run_revision"
+resource.labels.service_name="claimledger-api"
+jsonPayload.message="request"
+```
+
+The same from the shell: `gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="claimledger-api" AND jsonPayload.message="request"' --project ac215-508218 --limit 20 --freshness 1d`.
+Add `AND severity>=WARNING` for problems only. To check the error path once, send a malformed request
+(`curl -s '<url>/v1/companies/0000320193/claims?metric=bogus'`): it must give one 422 in the uniform error shape and one WARNING line
+with the same `request_id`.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `Reauthentication failed` / `There was a problem refreshing your current auth tokens` | the gcloud login expired: `gcloud auth login`. Do not work around it (AGENTS.md section 3) |
+| revision fails, logs say `exec format error` | the image was built for arm64 (Apple silicon): build with `deploy.sh build`, which passes `--platform linux/amd64` |
+| `denied: Permission "artifactregistry.repositories.uploadArtifacts" denied` on push | run `deploy.sh setup` (it runs `gcloud auth configure-docker us-central1-docker.pkg.dev`); you need Artifact Registry Writer |
+| deploy fails with `iam.serviceaccounts.actAs` | you need Service Account User on `claimledger-api@ac215-508218.iam.gserviceaccount.com` |
+| deploy succeeds but the URL returns 403 | the service is IAM-only (`AUTH=iam`, or the public binding failed). Call it with `TOKEN="$(gcloud auth print-identity-token)"` (the smoke script reads `TOKEN`) |
+| `One or more users named in the policy do not belong to a permitted customer` | an organization policy forbids public (`allUsers`) access. Deploy with `AUTH=iam` and grant the TF `roles/run.invoker` (`gcloud run services add-iam-policy-binding claimledger-api --region us-central1 --member user:<tf-email> --role roles/run.invoker`), after agreeing it with the TF (D11) |
+| `/v1/ready` returns 503 | the image lacks a data file: run `make run`, rebuild, redeploy |
+| `deploy.sh build` refuses: uncommitted changes | commit first: the image tag is the commit. `ALLOW_DIRTY=1` builds a `-dirty` image for a local test, and `push` refuses it |
+
+## Local test of the same image (no cloud)
+
+```bash
+ALLOW_DIRTY=1 deploy/cloudrun/deploy.sh build                 # or without ALLOW_DIRTY on a clean tree
+docker run --rm -d --name claimledger-api-cr -p 8080:8080 claimledger-api-cloudrun:local
+python3 scripts/smoke_cloudrun.py http://localhost:8080
+docker logs claimledger-api-cr | head                         # the JSON request lines
+docker stop claimledger-api-cr
+```
+
+On Apple silicon the amd64 image runs under emulation: slower, but the same image Cloud Run runs.
+
+## Teardown (a human's call, AGENTS.md section 6.2)
+
+Nothing in `deploy.sh` deletes anything. Teardown after the course is in M5-08. The commands are
+`gcloud run services delete claimledger-api --region us-central1` and
+`gcloud artifacts repositories delete claimledger --location us-central1`.

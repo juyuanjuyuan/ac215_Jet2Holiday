@@ -1,0 +1,40 @@
+# Cloud Logging: the application's request lines for the Cloud Run smoke test (docs/evidence/ms3/smoke_cloudrun.txt)
+# read 2026-11-03T20:59:48Z with the owner's gcloud login, read-only; service claimledger-api, project ac215-508218
+# The three 404 lines at 20:56:27-35 are a browser opening the service root (/ and /favicon.ico) before the smoke test.
+
+$ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="claimledger-api" AND jsonPayload.message="request" AND timestamp>="2026-11-03T20:56:00Z" AND timestamp<="2026-11-03T20:57:00Z"' --project ac215-508218 --order asc --format='table(...)'
+TIMESTAMP                    SEVERITY  STATUS  METHOD  ROUTE                       LATENCY_MS  REQUEST_ID                        REVISION
+2026-11-03T20:56:27.321141Z  WARNING   404     GET                                 0.8         453921cc4e0748a3933be056d88b7b40  claimledger-api-00001-p7w
+2026-11-03T20:56:27.405455Z  WARNING   404     GET                                 0.6         158b0e57f3aa4002ac70788fd08b8a6b  claimledger-api-00001-p7w
+2026-11-03T20:56:35.438253Z  WARNING   404     GET                                 0.5         381e2423f4b0431499203ac4764bc4e4  claimledger-api-00001-p7w
+2026-11-03T20:56:44.351598Z  INFO      200     GET     /v1/health                  3.5         smoke-20261103T205644-1           claimledger-api-00001-p7w
+2026-11-03T20:56:44.611039Z  INFO      200     GET     /v1/ready                   177.7       smoke-20261103T205644-2           claimledger-api-00001-p7w
+2026-11-03T20:56:44.709963Z  INFO      200     GET     /v1/version                 11.9        smoke-20261103T205644-3           claimledger-api-00001-p7w
+2026-11-03T20:56:45.323110Z  INFO      200     GET     /v1/companies               441.3       smoke-20261103T205644-4           claimledger-api-00001-p7w
+2026-11-03T20:56:45.792507Z  INFO      200     GET     /v1/companies/{cik}/claims  333.8       smoke-20261103T205644-5           claimledger-api-00001-p7w
+2026-11-03T20:56:46.001944Z  INFO      200     GET     /v1/companies/{cik}/claims  25.7        smoke-20261103T205644-6           claimledger-api-00001-p7w
+2026-11-03T20:56:46.118644Z  INFO      200     GET     /v1/companies/{cik}/claims  25.3        smoke-20261103T205644-7           claimledger-api-00001-p7w
+2026-11-03T20:56:46.246992Z  INFO      200     GET     /v1/companies/{cik}/claims  44.4        smoke-20261103T205644-8           claimledger-api-00001-p7w
+2026-11-03T20:56:46.703171Z  INFO      200     GET     /v1/companies/{cik}/ledger  31          smoke-20261103T205644-9           claimledger-api-00001-p7w
+2026-11-03T20:56:46.934423Z  INFO      200     GET     /v1/claims/{claim_id}       28.7        smoke-20261103T205644-10          claimledger-api-00001-p7w
+2026-11-03T20:56:47.046040Z  INFO      200     POST    /v1/predict                 27.9        smoke-20261103T205644-11          claimledger-api-00001-p7w
+2026-11-03T20:56:47.136258Z  WARNING   422     GET     /v1/companies/{cik}/claims  1.1         smoke-20261103T205644-12          claimledger-api-00001-p7w
+2026-11-03T20:56:47.247482Z  WARNING   404     GET     /v1/claims/{claim_id}       26.1        smoke-20261103T205644-13          claimledger-api-00001-p7w
+
+# The malformed request (smoke step 12): one WARNING line, the same request id as the 422 error body
+$ gcloud logging read '... AND jsonPayload.request_id="smoke-20261103T205644-12"' --format=json  (severity, trace, jsonPayload)
+{
+ "jsonPayload": {
+  "data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30",
+  "latency_ms": 1.1,
+  "message": "request",
+  "method": "GET",
+  "model_version": "baseline",
+  "path": "/v1/companies/0001018724/claims",
+  "request_id": "smoke-20261103T205644-12",
+  "route": "/v1/companies/{cik}/claims",
+  "status": 422
+ },
+ "severity": "WARNING",
+ "trace": "projects/ac215-508218/traces/22d4da49a144f014200c8c00f6592d9e"
+}

@@ -3,15 +3,15 @@ title: Prediction API v1 on Cloud Run with Cloud Logging, tests and documented r
 plan_id: M3-05
 milestone: 3
 stage: api/mlops
-status: proposed
+status: in-progress
 owner: juyuanjuyuan
 reviewers: []
-internal_due: 2026-11-06
+internal_due: 2026-11-11
 depends_on: [M2-07, M3-04]
 course_reqs: [C3.4, C3.6, C3.7]
 proposal_refs: ["team proposal MS3: prediction API on Cloud Run with logging", "skills/4-service-and-deploy.md 4.1 API rules"]
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-11-06
 ---
 
 # M3-05 API, Cloud Run deployment and monitoring
@@ -27,32 +27,51 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 - C3.4 serverless deployment (public or staff-accessible; document configuration and redeploy); C3.6 logging at minimum, documented access, what is monitored; C3.7 functional API with documented endpoints, formats, examples, and unit or integration tests.
 - `skills/4-service-and-deploy.md` 4.1: read-only over published results; every response carries data version and model version; verdicts link to the source filing and sentence; never a single company-level score (company x metric family x horizon with the peer base rate, sample size and uncertainty); open claims return the interval, the threshold, the implied probability or "insufficient support"; unscorable claims returned with the reason; one response shape for list and detail; uniform errors; no secrets or full filing text in logs; `/health`.
 
-## Current state (as of 2026-10-08)
+## Current state (as of 2026-11-06)
 
-- No API yet; M2-07 creates the skeleton over sample data (health, version, companies, claims). No Cloud Run service, no Artifact Registry, no logging conventions exist.
-- The Cloud Run vs GKE and public vs authenticated questions are open (D11). The course says the service must be publicly reachable or reachable by staff and to discuss authentication with the TF.
-- Peer base rates need a defined peer group (same industry, same period): the universe has no industry column in `dim_company` as documented; check before promising it (assumption 3).
+- Branch `juyuanjuyuan/api-m3-05-cloud-run` (PR #94, ready for review since 2026-11-06 and up to date with `main`;
+  `docs/worklog/juyuanjuyuan/1103.md`, `1104.md`, `1106.md`): contract v1 (`docs/api/openapi.yaml`,
+  ADR-0021 proposed), `/v1` routes with `/v1/ready`, the ledger and `POST /v1/predict` (labelled baseline), Cloud Logging JSON lines,
+  CORS from an environment variable, 66 offline tests (98% coverage of `src/api`), and `deploy/cloudrun/` (Dockerfile, `deploy.sh`,
+  runbook). **Deployed 2026-11-03 by the owner** with the runbook's defaults: service `claimledger-api` in `us-central1`, first revision
+  `claimledger-api-00001-p7w` (commit `702b641abfc3`), public read-only, min 0 / max 2 instances,
+  https://claimledger-api-y4o5dixf6a-uc.a.run.app. The smoke test against it passed and the documented Cloud Logging query returned its
+  request lines (`docs/evidence/ms3/`). A redeploy (revision `claimledger-api-00002-mch`, commit `3d353436b200`) and a rollback
+  to `00001-p7w` and forward again were run with the runbook's commands. On 2026-11-04 a second person (paranxia919, PR #95) ran the
+  runbook from PR #94's code: revision `claimledger-api-00003-mj2` (commit `9c3d4912f99c`, **serving now**, 100% pinned to it), a rollback to
+  `00002-mch` and forward again, smoke 13/13 each time; the seven runbook notes of that run are fixed in `deploy.sh`, the smoke script
+  (`--expect-commit`) and the runbook. Assumption 1 holds: Cloud Run is enabled and the bucket is in `US-CENTRAL1`, the service's region.
+  D10 for Cloud Run decided 2026-11-06 by the owner: USD 10 until the end of the course for the service and its Artifact Registry images
+  (expected about USD 0 a month at min 0 / max 2; above the cap, scale down or stop the service and ask; a GCP budget alert is not set up).
+  Open: the TF's agreement to public access (D11, assumption 2; the owner keeps the service public and asks the TF), the ADR-0021 review.
+- The served data is the committed sample (5 companies) with the sample stack's resolver and M2-09 outputs, baked into the image.
+  The label store (M3-01) and the predictor (M3-04) are not built; until then `model_version` is `baseline`. As of 2026-11-06 the label
+  store builder (`src/resolve/label_store.py`, schema ADR-0023, PR #104) is on `ewu18/resolve-m3-01-split` but not on `main` (PR #104 was
+  merged into that branch after PR #103 had merged it into `main`; PR #105 brings it, waiting for ewu18 to resolve a STATUS conflict),
+  and no `labels/` run is published; M3-05.2 serves the label store once both exist.
+- Peers are all other served companies (assumption 3 fallback): the sample's `dim_company` has no industry column. `proc_20261030_r2`'s
+  `dim_company` has `ff12`, so peers by industry become possible once the API serves that run.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-05.1 | API contract v1 as an OpenAPI file plus an ADR: resources `companies`, `claims`, `ledger` (company x metric family x horizon with peer base rate, n, interval), `predictions` (`POST /predict` for an open claim), `version`; versioned path prefix `/v1`; error body `{error:{code,message,request_id}}`; pagination; every response has `data_version` and `model_version`. Mark which fields the frontend (M4-06) depends on | `docs/api/openapi.yaml`, `docs/decisions/ADR-NNNN-api-contract-v1.md` | none; the contract has consumers (frontend), so tag the owner | todo |
-| M3-05.2 | Implement the endpoints over the label store and the predictor artifact (loaded at start from the immutable image for MS3; GCS loading is M5-03); config by environment variables; `/health` (process up) and `/ready` (artifacts loaded) | `src/api/` | none | todo |
-| M3-05.3 | Container and Cloud Run service: image to Artifact Registry tagged with the commit; `gcloud run deploy` flags committed in `deploy/cloudrun/deploy.sh` or a service YAML (region, memory, CPU, concurrency, min instances 0, max instances small, service account, env, timeout); auth per D11; documented redeploy (`make deploy-cloudrun`) and rollback (route traffic to the previous revision) | `deploy/cloudrun/`, README "Deploy" | **[SIDE EFFECT]** creates and updates a Cloud Run service; spend; approval D10 | todo |
-| M3-05.4 | Logging: JSON logs to stdout (severity, request id, route, status, latency, data and model versions; no secrets, no filing text); documented `gcloud logging read` queries and console steps; a short table "what is monitored, where to look" (Cloud Logging, and the built-in Cloud Run metrics page) | README "Monitoring" | none (Cloud Run sends stdout to Cloud Logging by itself) | todo |
-| M3-05.5 | Tests: unit (models, serialization, error shape, predicate logic), integration (test client against a small real parquet fixture and a tiny trained model), contract test (responses validate against `openapi.yaml`), and a smoke script against the deployed URL; coverage report in CI-ready form (`pytest --cov`), aim at 50% or more already, because MS4 requires it | `tests/api/`, `scripts/smoke_cloudrun.sh` | none | todo |
-| M3-05.6 | Point the MS2 static frontend at the Cloud Run URL via a config value (CORS allow-list); keep the compose profile on localhost | config + test | none | todo |
-| M3-05.7 | Evidence: `curl` of `/health`, a ledger request and a prediction request against the public URL; screenshot of Cloud Logging | `docs/evidence/ms3/` | none | todo |
+| M3-05.1 | API contract v1 as an OpenAPI file plus an ADR: resources `companies`, `claims`, `ledger` (company x metric family x horizon with peer base rate, n, interval), `predictions` (`POST /predict` for an open claim), `version`; versioned path prefix `/v1`; error body `{error:{code,message,request_id}}`; pagination; every response has `data_version` and `model_version`. Mark which fields the frontend (M4-06) depends on | `docs/api/openapi.yaml`, `docs/decisions/ADR-NNNN-api-contract-v1.md` | none; the contract has consumers (frontend), so tag the owner | doing: contract and ADR-0021 (proposed) on the branch of PR #94; review by the frontend and M3-04 owners pending |
+| M3-05.2 | Implement the endpoints over the label store and the predictor artifact (loaded at start from the immutable image for MS3; GCS loading is M5-03); config by environment variables; `/health` (process up) and `/ready` (artifacts loaded) | `src/api/` | none | doing: endpoints over the sample resolver output and the M2-09 baselines (fallback `model_version: baseline`); the label store and the predictor artifact are not built |
+| M3-05.3 | Container and Cloud Run service: image to Artifact Registry tagged with the commit; `gcloud run deploy` flags committed in `deploy/cloudrun/deploy.sh` or a service YAML (region, memory, CPU, concurrency, min instances 0, max instances small, service account, env, timeout); auth per D11; documented redeploy (`make deploy-cloudrun`) and rollback (route traffic to the previous revision) | `deploy/cloudrun/`, README "Deploy" | **[SIDE EFFECT]** creates and updates a Cloud Run service; spend; approval D10 | done 2026-11-04: deployed 2026-11-03 by the owner (revision `00001-p7w`, commit `702b641abfc3`, public, min 0 / max 2); redeploy (`make deploy-cloudrun`, revision `00002-mch`, commit `3d353436b200`) and rollback to `00001-p7w` and forward again run the same day by the owner's agent, smoke 13/13 each time (`docs/evidence/ms3/redeploy_rollback.txt`); second person: paranxia919 on 2026-11-04 (revision `00003-mj2`, commit `9c3d4912f99c`, rollback to `00002-mch` and forward, smoke 13/13 each time; `docs/evidence/ms3/second_run_paranxia919.txt`, `docs/worklog/paranxia919/1104.md`, [PR #95](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/95)); its runbook notes fixed (`docs/worklog/juyuanjuyuan/1104.md`, PR #94). D10: USD 10 cap decided 2026-11-06; the TF's agreement to public access (D11) is still open (Current state) |
+| M3-05.4 | Logging: JSON logs to stdout (severity, request id, route, status, latency, data and model versions; no secrets, no filing text); documented `gcloud logging read` queries and console steps; a short table "what is monitored, where to look" (Cloud Logging, and the built-in Cloud Run metrics page) | README "Monitoring" | none (Cloud Run sends stdout to Cloud Logging by itself) | done: the documented query returned all 13 smoke request lines with their request ids, and the malformed request gave one WARNING line with the 422 body's request id (`docs/evidence/ms3/cloud_logging_smoke.txt`, console screenshots `cloud_logging_console.png` and `cloud_logging_warning_422.png`); the fix that keeps a claim id's `#n` in the logged path is live since revision `00002-mch` (`docs/worklog/juyuanjuyuan/1103.md`, PR #94); `deploy.sh logs` also shows the revision that answered (2026-11-04) |
+| M3-05.5 | Tests: unit (models, serialization, error shape, predicate logic), integration (test client against a small real parquet fixture and a tiny trained model), contract test (responses validate against `openapi.yaml`), and a smoke script against the deployed URL; coverage report in CI-ready form (`pytest --cov`), aim at 50% or more already, because MS4 requires it | `tests/api/`, `scripts/smoke_cloudrun.sh` | none | doing: 66 tests (unit, integration, contract), 98% coverage; `scripts/smoke_cloudrun.py` passed against the local amd64 image and the deployed URL (13 requests, 0 failed); with `--expect-commit` it waits until that commit answers and fails otherwise (checked 2026-11-04 against the live URL with the right and a wrong commit); the integration test with a tiny trained model waits for M3-04 |
+| M3-05.6 | Point the MS2 static frontend at the Cloud Run URL via a config value (CORS allow-list); keep the compose profile on localhost | config + test | none | done 2026-11-06: the MS2 page's nginx forwards `/api/` to `API_UPSTREAM` (default `http://api:9000`, the compose api; the Cloud Run URL by config); `CORS_ALLOW_ORIGINS` for direct browser calls. Checked with the frontend image built from this branch and `API_UPSTREAM` set to the Cloud Run URL: `scripts/smoke_cloudrun.py http://localhost:3000/api` 13 requests, 0 failed (commit `9c3d4912f99c` answered), and the page in a browser loaded the companies, the ledger, a claim detail and the footer versions from Cloud Run (`docs/evidence/ms3/frontend_cloudrun.txt`, `frontend_cloudrun_smoke.txt`; `docs/worklog/juyuanjuyuan/1106.md`, PR #94) |
+| M3-05.7 | Evidence: `curl` of `/health`, a ledger request and a prediction request against the public URL; screenshot of Cloud Logging | `docs/evidence/ms3/` | none | done: in `docs/evidence/ms3/`: `smoke_cloudrun.txt` (curl transcript of health, ledger and predict against the public URL), `cloud_logging_smoke.txt`, the Logs Explorer screenshots `cloud_logging_console.png` (13 request lines) and `cloud_logging_warning_422.png` (the one WARNING line of the malformed request), `cloudrun_revisions.png`, `cloudrun_docs.png` (`docs/worklog/juyuanjuyuan/1103.md`, PR #94); `cloudrun_curl.png`, the owner's terminal with `POST /v1/predict` against the public URL and its response (added 2026-11-06, `docs/worklog/juyuanjuyuan/1106.md`) |
 
 ## Acceptance
 
 - `curl -s https://<service-url>/v1/health` returns OK from a machine outside the team's network (or from the TF's account if IAM-protected); a prediction request returns the interval, threshold, probability or "insufficient support", plus model and data versions.
 - The OpenAPI file validates; the contract test passes.
 - M3-05.1/.2 specify numerical prediction target/transform, unit, target period and point/quantile outputs from the trained outcome predictor, alongside its interval/probability where supported. Claim-detail XBRL actuals remain separate from open-claim predictions; model/data/extraction versions and t0 context are traceable. M3-05.5 tests field roles and units. Extraction runs offline as preprocessing, with no mandatory live LLM call on an API request (ADR-0005).
-- `uv run --project src/api pytest tests/api -q --cov=src/api` passes with the coverage number quoted; skipped count quoted.
-- The README commands for deploy, redeploy and rollback were executed once by a second person.
-- Logs: the documented query returns the last requests with request ids; a deliberately malformed request produces one ERROR log line and one error response in the uniform shape.
+- `uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api` passes with the coverage number quoted; skipped count quoted.
+- The README commands for deploy, redeploy and rollback were executed once by a second person (met 2026-11-04, M3-05.3).
+- Logs: the documented query returns the last requests with request ids; a deliberately malformed request produces one WARNING log line (4xx; ERROR is for 5xx) and one error response in the uniform shape, with the same request id.
 
 ## Assumptions to verify
 
@@ -87,4 +106,6 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 |---|---|---|---|
 | 2026-10-09 | longtimenos | follow | Input for assumption 3: industry is available without `dim_company`. SEC SIC (current code) + Ken French FF12/FF49 maps in `raw/kenfrench/siccodes/2026-10-09/` cover 49 of 50 companies (YHOO/Altaba has no SIC). CRSP's historical SIC will follow (ADR-0003). The peer-group decision itself is still open. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: juyuanjuyuan. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
+| 2026-11-03 | juyuanjuyuan (owner; agent session) | modify | Started (`in-progress`). A malformed request logs WARNING, not ERROR: Cloud Run's own request log marks 4xx as WARNING, and ERROR stays meaningful for 5xx on a public URL (acceptance line replaced). The smoke test is `scripts/smoke_cloudrun.py` (standard library), not a shell script. The ledger is `GET /v1/companies/{cik}/ledger`. Until M3-04, `POST /v1/predict` returns the development base rate (ADR-0021, decision 5), and resolved held-out claims are `withheld`. The deploy and monitoring runbook is `deploy/cloudrun/README.md`, which the root README (M3-06) links. |
+| 2026-11-06 | juyuanjuyuan (owner; agent session) | follow | M3-05.6 `done` (the page through its proxy against the Cloud Run URL); `cloudrun_curl.png` added to M3-05.7; PR #94 brought up to date with `main` and out of draft. Still `in-progress`: M3-05.1 waits for the ADR-0021 review, M3-05.2 and .5 for the label store (M3-01, not yet on `main`) and the predictor (M3-04), so `internal_due` moves from 2026-11-06 to 2026-11-11 (owner's decision; MS3 index and roadmap synced). D10 Cloud Run line item decided by the owner: USD 10 until the end of the course. D11: the owner keeps the service public and asks the TF. |
 | | | | |

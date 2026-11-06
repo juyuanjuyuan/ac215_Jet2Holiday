@@ -6,6 +6,9 @@
 #   make logs       all container logs (the DATA_VERSION lines are the first line of each)
 #   make test       unit tests of every stage (needs uv on the host)
 #   make down       stop the stack      make clean   stop it and delete out/ and .data_versions.env
+#   make deploy-cloudrun   build, push and deploy the API to Cloud Run, then smoke-test it ([SIDE EFFECT]; deploy/cloudrun/README.md)
+#   make rollback-cloudrun REVISION=<name>   all Cloud Run traffic to an earlier revision ([SIDE EFFECT])
+#   make smoke URL=<base url>               the API smoke test (scripts/smoke_cloudrun.py), e.g. URL=http://localhost:9000
 
 COMPOSE ?= docker compose
 PROFILE ?= sample
@@ -13,7 +16,7 @@ GIT_COMMIT := $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 export GIT_COMMIT
 export PROFILE
 
-.PHONY: run run-full versions ps down logs test clean
+.PHONY: run run-full versions ps down logs test clean deploy-cloudrun rollback-cloudrun smoke
 
 run: versions
 	mkdir -p out
@@ -48,7 +51,7 @@ test:
 	uv run --project src/process python -m pytest tests/process -q -rs
 	uv run --project src/resolve python -m pytest tests/resolve -q -rs
 	uv run --project src/predict python -m pytest tests/predict -q -rs
-	uv run --project src/api python -m pytest tests/api -q -rs
+	uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-report=term
 	uv run --project src/extract python -m pytest tests/extract -q -rs
 	uv run --project src/audit python -m pytest tests/audit -q -rs
 	uv run --with pytest --with pyyaml python -m pytest tests/scripts -q -rs
@@ -56,3 +59,14 @@ test:
 clean:
 	$(COMPOSE) down --remove-orphans --volumes
 	rm -rf out .data_versions.env
+
+deploy-cloudrun:
+	deploy/cloudrun/deploy.sh all
+
+rollback-cloudrun:
+	@test -n "$(REVISION)" || { echo 'usage: make rollback-cloudrun REVISION=<name>  (names: deploy/cloudrun/deploy.sh revisions)'; exit 2; }
+	deploy/cloudrun/deploy.sh rollback $(REVISION)
+
+smoke:
+	@test -n "$(URL)" || { echo 'usage: make smoke URL=<base url>, e.g. URL=http://localhost:9000'; exit 2; }
+	python3 scripts/smoke_cloudrun.py $(URL)

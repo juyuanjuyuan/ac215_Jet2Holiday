@@ -1,0 +1,18 @@
+# Rendered by the nginx image at start (envsubst of /etc/nginx/templates/*.template into /etc/nginx/conf.d/).
+# API_UPSTREAM is where /api/ goes: http://api:9000 in the compose stack (default, set in the Dockerfile), or the Cloud Run URL
+# (M3-05.6), e.g. docker run -e API_UPSTREAM=https://claimledger-api-xxxx.us-central1.run.app -p 3000:3000 claimledger-frontend:dev
+server {
+    listen 3000;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # the page calls the API through the same origin, so no CORS is needed: /api/health -> ${API_UPSTREAM}/health
+    location /api/ {
+        proxy_pass ${API_UPSTREAM}/;
+        proxy_ssl_server_name on;   # SNI for an https upstream such as Cloud Run; ignored for http
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

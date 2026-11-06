@@ -1,0 +1,64 @@
+# ADR-0021: API contract v1 (`/v1`), with a labelled baseline until the predictor is deployed
+
+- Status: proposed
+- Date: 2026-11-03
+- Raised by: juyuanjuyuan (M3-05 owner), in `docs/worklog/juyuanjuyuan/1103.md` (M3-05.1)
+- Decided by: pending: the frontend owner (M4-06, TBD; emilyyyliuu built the MS2 page) and the M3-04 owner longtimenos review it in the PR
+- Related: ADR-0005 (outcome task), ADR-0013 and ADR-0015 (held-out use), D11 (auth), M3-04.1 and D8 (the predictor's target)
+
+## Context
+
+- M3-05 needs an API on Cloud Run that the teaching staff can call (C3.4, C3.7). The frontend (M4-06) and the API v2 freeze of
+  2026-11-17 (M4-05) build on it. A contract the consumers can read keeps them from depending on whatever the code returns.
+- The M2-07 API has no version prefix, no `model_version`, no request id in errors, no pagination and no ledger.
+- The trained outcome predictor (M3-04) is not built, and D8 (its architecture and target) is still open. M3-05's own fallback is to
+  serve the ledger and baseline numbers with `model_version: baseline` and say so.
+- The held-out test (claims issued from 2025-01-01) may only be used for the final evaluation (AGENTS.md sections 5, 6.6). The M2-07 API
+  already shows verdicts of 2025 claims and gives no baseline for them.
+
+## Options
+
+1. Keep the unversioned M2-07 paths and grow them. Nothing to migrate now, but every later change is a breaking change for the frontend.
+2. A hand-written OpenAPI file under `/v1`, served by the app and checked by tests (chosen). It costs one file to keep in step with the
+   code, which the contract test enforces.
+3. Pydantic response models with FastAPI's generated schema as the contract. Less duplication, but the contract is then whatever the code
+   happens to be, and the generated error schema differs from the uniform error body.
+
+## Decision
+
+1. The contract is `docs/api/openapi.yaml` (OpenAPI 3.1), version `1.0.0`. The app serves it at `/openapi.json` and `/docs`. All
+   routes are under `/v1`. The M2-07 paths stay as hidden aliases until the MS2 page is replaced (M4-06), and are not in the contract.
+2. Every response carries `data_version` and `model_version`. Errors have one body: `{error: {status, code, message, request_id},
+   data_version, model_version}`. `request_id` is also the `X-Request-ID` response header and is in the request's log line.
+3. `GET /v1/companies/{cik}/claims` is paged (`limit` 1-500, default 100; `offset`). `counts` are taken before the `scored` filter and
+   the page, so the sample size is always visible.
+4. `GET /v1/companies/{cik}/ledger` returns one row per metric family x horizon. Each row has the counts (scored = fulfilled +
+   not_fulfilled + withdrawn), the fulfilled rate with a 95% Wilson interval, and the peer rate. Peers are all other served companies
+   with the same metric family x horizon: the sample has no industry column, which is M3-05 assumption 3's fallback. Revisit this when
+   the label store carries `ff12`. There is no company-level score. Repeated mentions of the same guidance count once per mention until
+   claim lineage exists (M3-01.2), and the response says so.
+5. `POST /v1/predict {claim_id}` returns, until M3-04 is deployed, the **development base rate** of the claim's metric family. That is
+   the share fulfilled among claims issued before 2025-01-01 whose outcome was reported before 2025-01-01 (the purge) and before the
+   claim's t0, with fulfilled or not_fulfilled verdicts, as a probability with a Wilson interval and `n`. Fewer than 20 such claims
+   gives `insufficient_support`. A claim issued from 2025-01-01 that already has a verdict is `withheld`, because its prediction is
+   scored once in M4-02. Its `method` says it is a baseline, and `model_version` is `baseline`. The claim's own guidance is returned as
+   `threshold`, next to the probability. The actual is never in this response.
+6. When M3-04 is deployed, `model_version` becomes the artifact version. The `prediction` object of `/v1/predict` gets the predictor's
+   numerical outcome, unit and interval as **added** fields, so v1 clients keep working. Removing or renaming a field marked
+   `x-frontend: true` needs contract version 2 and a new ADR.
+
+## Consequences
+
+- The frontend, the smoke test and the TF read one documented contract. `tests/api/test_contract.py` fails when the code and the file
+  disagree, in either direction: a response field the file does not allow, or a `/v1` route that the file does not list or the other
+  way round.
+- The baseline in `/v1/predict` is computed by the API from the served verdicts. It is the "base rate per metric family" baseline
+  (AGENTS.md section 5) over development claims only, and is not an evaluation. No held-out outcome feeds it, and resolved held-out
+  claims get no prediction.
+- `pyyaml` becomes a runtime dependency of `src/api`. `jsonschema` and `pytest-cov` are test dependencies.
+- The MS2 page keeps calling the unversioned paths, which now also carry `model_version` and `request_id` (added fields only).
+
+## Rollback plan
+
+Revert to the M2-07 routes (the aliases are still there). Nothing outside `src/api`, `tests/api`, `docs/api` and `deploy/cloudrun` reads
+the contract yet.

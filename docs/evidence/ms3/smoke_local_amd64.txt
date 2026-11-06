@@ -1,0 +1,53 @@
+# smoke test of http://localhost:8080, 20261103T152247 UTC, scripts/smoke_cloudrun.py
+
+$ curl -s -X GET 'http://localhost:8080/v1/health'
+# HTTP 200, X-Request-ID smoke-20261103T152247-1
+{"status": "ok", "data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline"}
+
+$ curl -s -X GET 'http://localhost:8080/v1/ready'
+# HTTP 200, X-Request-ID smoke-20261103T152247-2
+{"ready": true, "data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "inputs": {"companies": {"available": true, "required": true, "rows": 5}, "filings": {"available": true, "required": true, "rows": 432}, "sentences": {"available": true, "required": false, "rows": 149254}, "resolved": {"available": true, "required": true, "rows": 2000}, "extractions": {"available": true, "required": false, "rows": 2000}, "predictions": {"available": true, "required": false, "rows": 76}}}
+
+$ curl -s -X GET 'http://localhost:8080/v1/version'
+# HTTP 200, X-Request-ID smoke-20261103T152247-3
+{"api_version": "0.3.0", "contract_version": "1.0.0", "code_commit": "f38cb268b16047d9c8af17893e1774c3725e029a", "data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "processed_run": "proc_20261002_r2", "resolved_file": true, "predictions_file": true, "stages": {"extract": {"implemented": true, "note": "replay of the committed ext_doc_v1 sample (no LLM call); the run itself was made on the team's hosts (M2-05)"}, "resolve": {"implemented": true, "note": ""}}, "note": "M3-05: contract v1 ...
+
+$ curl -s -X GET 'http://localhost:8080/v1/companies'
+# HTTP 200, X-Request-ID smoke-20261103T152247-4
+{"data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "n": 5, "items": [{"cik": "0000320193", "ticker": "AAPL", "name": "Apple Inc.", "fye_month": 9, "n_filings": 87, "n_claims": 296}, {"cik": "0001652044", "ticker": "GOOG", "name": "Alphabet Inc.", "fye_month": 12, "n_filings": 87, "n_claims": 252}, {"cik": "0000789019", "ticker": "MSFT", "name": "MICROSOFT CORP", "fye_month": 6, "n_filings": 86, "n_claims": 178}, {"cik": "0001018724", "ticker": "AMZN", "name": "AMAZON COM INC", "fye_m ...
+
+$ curl -s -X GET 'http://localhost:8080/v1/companies/0000320193/claims?metric=revenue&limit=500'
+# HTTP 200, X-Request-ID smoke-20261103T152247-5
+{"data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "cik": "0000320193", "filters": {"metric": "revenue", "horizon": null, "scored": null}, "counts": {"propositions": 18, "scored": 17, "by_status": {"fulfilled": 15, "not_fulfilled": 2, "indeterminate": 1}}, "total": 18, "limit": 500, "offset": 0, "n": 18, "items": [{"claim_id": "00db19b7020e2e6cc554#1", "cik": "0000320193", "ticker": "AAPL", "claim": {"metric_family": "revenue", "metric_text": null, "basis": "GAAP", "target_period": " ...
+
+$ curl -s -X GET 'http://localhost:8080/v1/companies/0001652044/claims?metric=revenue&limit=500'
+# HTTP 200, X-Request-ID smoke-20261103T152247-6
+{"data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "cik": "0001652044", "filters": {"metric": "revenue", "horizon": null, "scored": null}, "counts": {"propositions": 1, "scored": 0, "by_status": {"not_scored": 1}}, "total": 1, "limit": 500, "offset": 0, "n": 1, "items": [{"claim_id": "cf97e31ea618e693a23e#1", "cik": "0001652044", "ticker": "GOOG", "claim": {"metric_family": "revenue", "metric_text": null, "basis": "GAAP", "target_period": null, "target_period_kind": "vague", "horizon ...
+
+$ curl -s -X GET 'http://localhost:8080/v1/companies/0000789019/claims?metric=revenue&limit=500'
+# HTTP 200, X-Request-ID smoke-20261103T152247-7
+{"data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "cik": "0000789019", "filters": {"metric": "revenue", "horizon": null, "scored": null}, "counts": {"propositions": 0, "scored": 0, "by_status": {}}, "total": 0, "limit": 500, "offset": 0, "n": 0, "items": [], "note": "no claims for this company and filter", "notice": "Sample data. Not investment advice. A miss is not an accusation of bad faith."}
+
+$ curl -s -X GET 'http://localhost:8080/v1/companies/0001018724/claims?metric=revenue&limit=500'
+# HTTP 200, X-Request-ID smoke-20261103T152247-8
+{"data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "cik": "0001018724", "filters": {"metric": "revenue", "horizon": null, "scored": null}, "counts": {"propositions": 175, "scored": 166, "by_status": {"fulfilled": 166, "not_scored": 5, "indeterminate": 4}}, "total": 175, "limit": 500, "offset": 0, "n": 175, "items": [{"claim_id": "0389311f0233df8190fa#1", "cik": "0001018724", "ticker": "AMZN", "claim": {"metric_family": "revenue", "metric_text": null, "basis": "GAAP", "target_period": ...
+
+$ curl -s -X GET 'http://localhost:8080/v1/companies/0001018724/ledger'
+# HTTP 200, X-Request-ID smoke-20261103T152247-9
+{"data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "cik": "0001018724", "ticker": "AMZN", "peer_group": "all other companies served, same metric family x horizon (the served data has no industry column; M3-05 assumption 3)", "n_rows": 10, "rows": [{"metric_family": "capex", "horizon": "year", "n_claims": 10, "n_scored": 0, "n_fulfilled": 0, "n_not_fulfilled": 0, "n_withdrawn": 0, "fulfilled_rate": null, "interval": null, "peer": {"n_companies": 0, "n_scored": 0, "n_fulfilled": 0, "fu ...
+
+$ curl -s -X GET 'http://localhost:8080/v1/claims/4bb2ae0c4b35eaf094f7%231'
+# HTTP 200, X-Request-ID smoke-20261103T152247-10
+{"data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "item": {"claim_id": "4bb2ae0c4b35eaf094f7#1", "cik": "0001018724", "ticker": "AMZN", "claim": {"metric_family": "revenue", "metric_text": null, "basis": "GAAP", "target_period": "FY2026Q3", "target_period_kind": "explicit", "horizon": "quarter", "comparison": "level", "base_period": null, "guidance": {"op": "between", "value": null, "low": 197000000000, "high": 202000000000, "unit": "usd"}, "conditionality": "conditional"}, "source" ...
+
+$ curl -s -X POST 'http://localhost:8080/v1/predict' -d '{"claim_id": "4bb2ae0c4b35eaf094f7#1"}'
+# HTTP 200, X-Request-ID smoke-20261103T152247-11
+{"data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline", "claim_id": "4bb2ae0c4b35eaf094f7#1", "status": "available", "target": {"metric_family": "revenue", "target_period": "FY2026Q3", "horizon": "quarter", "t0_date": "2026-07-30"}, "threshold": {"op": "between", "value": null, "low": 197000000000, "high": 202000000000, "unit": "usd"}, "prediction": {"kind": "probability", "p_fulfilled": 0.9881, "interval": {"low": 0.9576, "high": 0.9967, "level": 0.95, "method": "wilson"}, "n": 168, "met ...
+
+$ curl -s -X GET 'http://localhost:8080/v1/companies/0001018724/claims?metric=not_a_metric'
+# HTTP 422, X-Request-ID smoke-20261103T152247-12
+{"error": {"status": 422, "code": "invalid_parameter", "message": "invalid value for: metric", "request_id": "smoke-20261103T152247-12"}, "data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline"}
+
+$ curl -s -X GET 'http://localhost:8080/v1/claims/does-not-exist'
+# HTTP 404, X-Request-ID smoke-20261103T152247-13
+{"error": {"status": 404, "code": "not_found", "message": "claim does-not-exist not found", "request_id": "smoke-20261103T152247-13"}, "data_version": "DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-10-30", "model_version": "baseline"}

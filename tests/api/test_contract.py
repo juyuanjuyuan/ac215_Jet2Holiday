@@ -1,0 +1,78 @@
+"""Contract test of src/api against docs/api/openapi.yaml (M3-05.5, ADR-0021): the app's /v1 routes equal the file's paths, every
+component schema is a valid JSON Schema, and every /v1 response the requests below produce validates against the schema the file gives
+for that path, method and status. Offline, on the synthetic fixture of conftest.py."""
+from pathlib import Path
+
+import pytest
+import yaml
+from jsonschema import Draft202012Validator
+
+from conftest import CIK_A, CIK_C
+import src.api.main as main
+
+CONTRACT = yaml.safe_load((Path(__file__).resolve().parents[2] / "docs" / "api" / "openapi.yaml").read_text())
+
+# (method, path template, concrete path, request body); each one is sent and its response checked against the contract
+REQUESTS = [
+    ("get", "/v1/health", "/v1/health", None),
+    ("get", "/v1/ready", "/v1/ready", None),
+    ("get", "/v1/version", "/v1/version", None),
+    ("get", "/v1/companies", "/v1/companies", None),
+    ("get", "/v1/companies/{cik}/claims", f"/v1/companies/{CIK_A}/claims", None),
+    ("get", "/v1/companies/{cik}/claims", f"/v1/companies/{CIK_A}/claims?metric=revenue&horizon=quarter&scored=true&limit=5&offset=2", None),
+    ("get", "/v1/companies/{cik}/claims", f"/v1/companies/{CIK_C}/claims", None),
+    ("get", "/v1/companies/{cik}/claims", f"/v1/companies/{CIK_A}/claims?offset=999", None),
+    ("get", "/v1/companies/{cik}/claims", f"/v1/companies/{CIK_A}/claims?metric=eps", None),
+    ("get", "/v1/companies/{cik}/claims", "/v1/companies/9999999999/claims", None),
+    ("get", "/v1/companies/{cik}/ledger", f"/v1/companies/{CIK_A}/ledger", None),
+    ("get", "/v1/companies/{cik}/ledger", f"/v1/companies/{CIK_C}/ledger", None),
+    ("get", "/v1/companies/{cik}/ledger", "/v1/companies/9999999999/ledger", None),
+    *[("get", "/v1/claims/{claim_id}", f"/v1/claims/{pid}", None) for pid in ("a00", "a05", "a_open", "a_unscorable", "a_heldout", "nope")],
+    *[("post", "/v1/predict", "/v1/predict", {"claim_id": pid}) for pid in ("a_open", "a20", "a00", "a_heldout", "a_unscorable", "nope")],
+    ("post", "/v1/predict", "/v1/predict", {}),
+]
+
+
+def _validator(schema: dict) -> Draft202012Validator:
+    # the schema's $refs point into #/components of the contract, so the contract's components sit at the root
+    return Draft202012Validator({**schema, "components": CONTRACT["components"]})
+
+
+def _response_schema(template: str, method: str, status: int) -> dict:
+    responses = CONTRACT["paths"][template][method]["responses"]
+    assert str(status) in responses, f"{method.upper()} {template} answered {status}, which the contract does not list"
+    resp = responses[str(status)]
+    if "$ref" in resp:
+        resp = CONTRACT["components"]["responses"][resp["$ref"].rsplit("/", 1)[1]]
+    return resp["content"]["application/json"]["schema"]
+
+
+def test_app_routes_equal_contract_paths():
+    app_routes = {(r.path, m.lower()) for r in main.app.routes if r.path.startswith("/v1") for m in getattr(r, "methods", ()) if m != "HEAD"}
+    contract = {(p, m) for p, ops in CONTRACT["paths"].items() for m in ops}
+    assert app_routes == contract
+
+
+def test_component_schemas_are_valid_json_schema():
+    for schema in CONTRACT["components"]["schemas"].values():
+        Draft202012Validator.check_schema(schema)   # raises SchemaError naming the bad keyword
+
+
+def test_contract_version_matches_the_app():
+    assert CONTRACT["info"]["version"] == main.CONTRACT_VERSION
+
+
+def test_app_serves_the_contract(v1_client):
+    served = v1_client.get("/openapi.json").json()
+    assert served["info"]["version"] == main.CONTRACT_VERSION and set(served["paths"]) == set(CONTRACT["paths"])
+
+
+@pytest.mark.parametrize("method,template,path,body", REQUESTS, ids=[f"{m} {p}" for m, _, p, _ in REQUESTS])
+def test_response_matches_contract(v1_client, method, template, path, body):
+    r = v1_client.post(path, json=body) if method == "post" else v1_client.get(path)
+    errors = sorted(_validator(_response_schema(template, method, r.status_code)).iter_errors(r.json()), key=str)
+    assert not errors, "\n".join(f"{list(e.absolute_path)}: {e.message}" for e in errors[:5])
+
+
+def test_every_contract_path_is_exercised():
+    assert {t for _, t, _, _ in REQUESTS} == set(CONTRACT["paths"])
