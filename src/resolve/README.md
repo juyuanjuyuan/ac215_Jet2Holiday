@@ -77,6 +77,29 @@ pipeline M3-03). By issue date t0 and the date the outcome became public (`resol
   entry point to its allow-list in that entry point's PR).
 - The boundary equals `src/predict/data.py` `DEV_END` (a test checks it); the predictor can switch to `read_split` without a change in rows.
 
+## Label store (M3-01.7, M3-01.11): `label_store.py`
+Schema `label_store_v1`, ADR-0023 (proposed). One table over every extraction run against ONE processed run:
+
+```bash
+uv run --project src/resolve python -m src.resolve.label_store build --label-run-id labels_YYYYMMDD_rN \
+    --processed-dir <processed run folder with fin_periods, dim_company, filings, manifest.json> \
+    --extraction ext_doc_v1='<dir>/shard_*.records.jsonl' --extraction ext_doc_v1_d25='...' --extraction ext_doc_v1_d25b='...'
+uv run --project src/resolve python -m src.resolve.label_store publish --dir ingest_outputs/labels/labels_YYYYMMDD_rN
+# the sample: --processed-dir data/sample/processed --processed-run sample-5co-r2 --extraction ext_doc_v1=data/sample/extractions/ext_doc_v1.records.jsonl
+```
+
+- Columns: the resolver v0 columns above, unchanged and in order, then `label_run_id`, `schema_version`, `extraction_run`, `sent_id`,
+  `section`, `char_start`, `char_end`, `metric_family`, `metric_basis`, `direction`, `extractor_tier`, `quarters_ahead`, `t0_record`,
+  `t0_from`, `split`, `company_group`, `inclusion_prob`, `claim_key` (meanings in ADR-0023).
+- t0: each record's `source.t0_date` is replaced by the processed run's `filings.parquet` t0 of its accession (ADR-0019), so all extraction
+  runs share one t0 rule; the record's value stays in `t0_record`.
+- Stops on: a run id not shaped `labels_YYYYMMDD_rN`, an output folder already used, a `proposition_id` in two runs, a row without t0,
+  and the resolver's own gates.
+- `manifest.json` and `counts.md`: input sha256s, code commit (and uncommitted changes under `src/`), rows by run, split and verdict
+  (held-out: total only), scored rows by split and company group, t0 changes, coverage of the 350 (the 11 `still_held` listed).
+- `publish`: create-only (`gcloud storage cp --no-clobber`; stops if `labels/<id>/` has objects or cannot be listed), then lists and reads
+  back the `labels.parquet` sha256. Register the run in `data_versions.yaml` in the PR that publishes it.
+
 ## State (2026-10-17)
 - M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
