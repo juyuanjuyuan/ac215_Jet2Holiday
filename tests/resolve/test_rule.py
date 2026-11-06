@@ -210,6 +210,14 @@ def test_suspect_revenue_concept_is_indeterminate():  # D7: kept literal, never 
     assert (out["verdict"], out["reason"]) == ("indeterminate", "revenue_concept_suspect")
 
 
+def test_growth_claim_whose_base_period_has_a_suspect_revenue_concept_is_indeterminate():
+    """D25 record 0169f4dc0470cfe2bae4#2 (2026-11-04): the FY base row was suspect, as_of dropped it, and the run stopped on an assert."""
+    fin = fin_clean()
+    fin.loc[(fin.period_type == "FY") & (fin.fiscal_year == 2020), "revenue_concept_suspect"] = True
+    out = resolve(rec(label="FY2021", ctype="yoy", unit="pct", op="between", low=8, high=12, t0="2021-03-01"), fin)
+    assert (out["verdict"], out["reason"]) == ("indeterminate", "revenue_concept_suspect")
+
+
 def test_target_that_ended_before_t0_is_not_a_forecast():
     out = resolve(rec(label="FY2021Q2", t0="2021-07-15", low=200, high=260))  # a preliminary result for a closed quarter
     assert (out["verdict"], out["reason"]) == ("indeterminate", "target_period_ended_before_t0")
