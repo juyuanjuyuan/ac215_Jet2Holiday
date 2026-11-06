@@ -35,7 +35,7 @@ No rubric is published for MS3 either: ask the TF (M3-06.1).
 | M3-02 LLM few-shot batch extraction and quality control | [`02-llm-batch-extraction.md`](02-llm-batch-extraction.md) | extract | paranxia919 | 2026-11-02 | M2-04, M2-05 | proposed |
 | M3-03 Outcome training, experiment tracking and Vertex pipeline | [`03-vertex-pipeline-and-tracking.md`](03-vertex-pipeline-and-tracking.md) | mlops | emilyyyliuu | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | proposed |
 | M3-04 Outcome predictor v0 with numerical targets and conformal intervals | [`04-predictor-v0-conformal.md`](04-predictor-v0-conformal.md) | predict | longtimenos | 2026-11-05 | M3-01, M2-09 | proposed |
-| M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | [`05-api-cloud-run-monitoring.md`](05-api-cloud-run-monitoring.md) | api/mlops | juyuanjuyuan | 2026-11-06 | M2-07, M3-04 | in-progress |
+| M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | [`05-api-cloud-run-monitoring.md`](05-api-cloud-run-monitoring.md) | api/mlops | juyuanjuyuan | 2026-11-11 | M2-07, M3-04 | in-progress |
 | M3-06 MS3 README, evidence, submission and TF presentation | [`06-delivery-and-presentation.md`](06-delivery-and-presentation.md) | docs | TBD | 2026-11-11 | M3-01, M3-02, M3-03, M3-04, M3-05 | proposed |
 
 ## Proposed schedule (23 days from the MS2 deadline)
