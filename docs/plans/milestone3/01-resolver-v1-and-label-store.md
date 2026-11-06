@@ -3,7 +3,7 @@ title: Resolver v1 - tiers, claim lineage, withdrawn detection, label store, spl
 plan_id: M3-01
 milestone: 3
 stage: resolve
-status: proposed
+status: in-progress
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-03
@@ -11,7 +11,7 @@ depends_on: [M2-06, M3-02]
 course_reqs: []
 proposal_refs: ["detailed proposal MS3: resolver with point-in-time facts and tiered verdicts; first labeled history", "team proposal MS3: check the remaining metrics", "detailed proposal: resolvability ladder, common directional predicate, purging"]
 created: 2026-10-08
-updated: 2026-11-04
+updated: 2026-11-05
 ---
 
 # M3-01 Resolver v1 and label store
@@ -48,7 +48,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | M3-01.3 | Tiers on the **common directional predicate**: tier 3 (direction + magnitude + explicit horizon) is also scored on the directional predicate so tiers are comparable (detailed proposal); tier 2 (direction only) and tier 1 (vague horizon, scored over a declared window, suggested 4 quarters, stated in the ADR); tier 0 is never scored, only counted | `src/resolve/tiers.py` + tests | none | todo |
 | M3-01.4 | Metric families per D6: revenue (done in v0), the chosen second family, and gross margin as direction-only if D6 says so. Non-GAAP and operational claims are logged with `unscorable_reason`, not scored | resolver update + tests | none | todo |
 | M3-01.5 | `withdrawn` detection: lexicon over later 8-K / 10-Q text for explicit withdrawal or suspension of guidance for the target period; anything not matching stays `indeterminate`. An update ("now expects") is a new claim in the lineage, not a withdrawal | `src/resolve/withdrawn.py` + lexicon YAML (versioned, hashed in the manifest) + tests | none | todo |
-| M3-01.6 | Split and purge in one place: `src/resolve/split.py` returns `development` / `heldout` / `live` per claim by issue date (live = issued in 2026 with the horizon not yet passed), applies the purge using `resolved_at`, and refuses to return held-out rows unless called with an explicit `final_evaluation=True` that logs the call. Tests: boundary dates, purge case (2024 claim resolving in late 2025), live claims excluded, attempted access raises | `split.py` + `tests/resolve/test_split.py` | none | todo |
+| M3-01.6 | Split and purge in one place: `src/resolve/split.py` returns `development` / `heldout` / `live` per claim by issue date (live = issued in 2026 with the horizon not yet passed), applies the purge using `resolved_at`, and refuses to return held-out rows unless called with an explicit `final_evaluation=True` that logs the call. Tests: boundary dates, purge case (2024 claim resolving in late 2025), live claims excluded, attempted access raises | `split.py` + `tests/resolve/test_split.py` | none | done 2026-11-05: `src/resolve/split.py` (`assign_split`, `read_split` with the held-out guard and access log, `split_counts`), `tests/resolve/test_split.py` 23 offline tests (`docs/worklog/ewu18/1105.md`) |
 | M3-01.7 | Label store schema (frozen by ADR): claim_id, lineage_id, cik, form, accession, sent_id, char offsets, t0_date, metric_family, tier, horizon_quarters, direction, threshold, comparison, verdict, reason, realized, resolved_at, fact accession and filed date, split, processed run id, annotation export id, resolver code commit. Publish create-only to the prefix chosen in D17, e.g. `gs://claimledger/labels/<run_id>/` | `labels.parquet`, `manifest.json`, README | **[SIDE EFFECT]** bucket write; approval = bucket owner | todo |
 | M3-01.8 | Coverage tables for the ladder screen: claims by metric x year x tier; verdict by reason; share of guidance that cannot be falsified (tier 0 and unscorable) per company | `docs/experiments/ms3-label-coverage.md` | none | todo |
 | M3-01.9 | Stratified human audit, 100 verdicts, 25 per stratum (tier 3 fulfilled, tier 3 not fulfilled, tier 2, indeterminate), two independent checkers on 20 of them to estimate checker agreement; report agreement by tier with Wilson intervals and a failure taxonomy | `docs/evidence/ms3/resolver_audit.md` | none | todo |
@@ -100,4 +100,5 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: ewu18. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state notes the 350-company label store, the reporting columns and the financials' revenue concepts. Tasks and dates unchanged. |
 | 2026-11-04 | juyuanjuyuan (agent session, PR #100) | modify | Current state: the 52 held companies and PR #97. Added M3-01.11 (labels for the 41 companies PR #97 brings back, after M3-02.9). M3-01.1 now follows the M3-02.7 processed run instead of replacing r2; the bundling decision row says so, and a row on when the label store includes the 41. Header fields other than `updated` unchanged. Needs the owner's (ewu18) audit. |
+| 2026-11-05 | ewu18 (owner; agent session) | follow | Owner starts the plan: status `in-progress`; M3-01.6 `done`. Live = t0 on or after 2025-01-01 with the outcome not public yet (the plan's "issued in 2026" read as "open at the data cut-off", which also covers 2025 claims still open); open development-period claims are purged. Other tasks and dates unchanged. |
 | | | | |

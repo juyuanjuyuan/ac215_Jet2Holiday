@@ -59,6 +59,24 @@ uv run --project src/resolve python -m src.resolve.run \
 Compose runs it on the sample: `--propositions /data/sample/extractions/ext_doc_v1.records.jsonl --processed-dir /data/sample/processed --processed-run sample-5co-r2`.
 The sample records are rebuilt with `scripts/make_sample_extractions.py`. Without `--propositions` the command only writes a `stage_status.json` with `"implemented": false`.
 
+## Split and purge (M3-01.6): `split.py`
+The one shared implementation of AGENTS.md section 5's split; every reader of labels uses it (label store M3-01.7, predictor M3-04, Vertex
+pipeline M3-03). By issue date t0 and the date the outcome became public (`resolved_at`):
+
+| Split | Rule | Use |
+|---|---|---|
+| `development` | t0 before 2025-01-01, outcome public before 2025-01-01, or nothing to wait for (`indeterminate` for a scope reason) | fitting, model selection |
+| `purged` | t0 before 2025-01-01, outcome public on or after 2025-01-01, or still `not_yet_reported` | nothing (counted only) |
+| `heldout` | t0 on or after 2025-01-01, outcome public, or nothing to wait for | the final evaluation only (M4-02, M5-05) |
+| `live` | t0 on or after 2025-01-01, `not_yet_reported` | the open claims the app predicts (D13) |
+
+- `assign_split(df)` adds the `split` column (labelling a row is not a use of it); `split_counts(df)` gives the counts table.
+- `read_split(path, "development")` filters t0 in the parquet reader, so no held-out row is loaded; `"live"` loads only open claims.
+- `read_split(path, "heldout", final_evaluation=True, purpose="...")` is the only way to get held-out rows; each call appends a line to
+  `ingest_outputs/heldout_access.jsonl` and warns. A test fails if `final_evaluation=True` appears anywhere else in `src/` (add an evaluation
+  entry point to its allow-list in that entry point's PR).
+- The boundary equals `src/predict/data.py` `DEV_END` (a test checks it); the predictor can switch to `read_split` without a change in rows.
+
 ## State (2026-10-17)
 - M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
