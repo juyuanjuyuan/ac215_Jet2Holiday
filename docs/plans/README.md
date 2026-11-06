@@ -67,7 +67,7 @@ Goal: versioned LLM few-shot batch extraction; resolver v1 and XBRL numerical la
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|
-| M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | `milestone3/01-resolver-v1-and-label-store.md` | resolve | ewu18 | 2026-11-03 | M2-06, M3-02 | (project) | proposed |
+| M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | `milestone3/01-resolver-v1-and-label-store.md` | resolve | ewu18 | 2026-11-03 | M2-06, M3-02 | (project) | in-progress |
 | M3-02 LLM few-shot batch extraction and quality control | `milestone3/02-llm-batch-extraction.md` | extract | paranxia919 | 2026-11-02 | M2-04, M2-05 | (project) | proposed |
 | M3-03 Outcome training, experiment tracking and Vertex pipeline | `milestone3/03-vertex-pipeline-and-tracking.md` | mlops | emilyyyliuu | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | C3.1, C3.2, C3.3, C3.5 | proposed |
 | M3-04 Outcome predictor v0 with numerical targets and conformal intervals | `milestone3/04-predictor-v0-conformal.md` | predict | longtimenos | 2026-11-05 | M3-01, M2-09 | C3.1, C3.2, C3.7 | proposed |

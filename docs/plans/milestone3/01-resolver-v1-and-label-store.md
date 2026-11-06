@@ -3,7 +3,7 @@ title: Resolver v1 - tiers, claim lineage, withdrawn detection, label store, spl
 plan_id: M3-01
 milestone: 3
 stage: resolve
-status: proposed
+status: in-progress
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-03
@@ -11,7 +11,7 @@ depends_on: [M2-06, M3-02]
 course_reqs: []
 proposal_refs: ["detailed proposal MS3: resolver with point-in-time facts and tiered verdicts; first labeled history", "team proposal MS3: check the remaining metrics", "detailed proposal: resolvability ladder, common directional predicate, purging"]
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-11-05
 ---
 
 # M3-01 Resolver v1 and label store
@@ -36,22 +36,24 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 - `processed/` open decisions that change what the resolver can see: revenue-concept rule (D7), `level_guidance_flag` (STATUS open decision 3: 2,051 range / level guidance sentences are tier 0 under the literal rule, which are exactly the "revenue of $A-$B" claims), YHOO scope (decision 5), D7 checks window (decision 4), gross-margin unresolvable set (decision 2). Any change to `src/process` needs a **new run id**.
 - Known data gaps that bias coverage: earnings 8-Ks outside Item 2.02 are missing from `processed/proc_20261002_r2` (at least 7 accessions plus AAL's 18 IR-update 8-Ks, `docs/STATUS.md` caveat 2). D14 is decided (backfill, ADR-0018); they reach the resolver only after a new processed run and extraction run read them. YHOO becomes Altaba in 2017; DISH has one 2.02 8-K.
 - D25 decided (ADR-0020, 2026-10-29): 300 companies are added to the 50 in MS3. The label store covers all 350 from the next processed run and `ext_doc_v1_d25`; every row keeps its CIK, so the three reporting columns of ADR-0020 (the 50; the 300 weighted by `inclusion_prob`; the 350 unweighted) can be built. 72 of the 300 are financials (FF12 Money), whose revenue concepts may give more `indeterminate` verdicts (no imputation). The splits and the purge apply to the added companies as to the 50.
+- 2026-11-04: `proc_20261030_r2` (the run `ext_doc_v1_d25` read) held 52 of the 300 (`docs/STATUS.md` caveat 13), so they have no extraction and no labels. PR #97 brings 41 back; their processed run and extraction are M3-02.7 to .9, their labels M3-01.11 below; 11 stay held until D7 (list: `docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv`).
 - Counts from M3-01.10 will replace the estimates below. Sentences, not claims: tier 2 = 2,072, tier 3 = 2,210 candidate sentences over all metrics.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-01.1 | Bundle the pending `processed/` decisions (D7, `level_guidance_flag`, capex lexicon if D6 chose capex, STATUS decisions 2, 4, 5) into **one** new run `proc_<date>_r3`, so downstream is built once on one data version: decide each in an ADR, change `src/process` and its tests, `--compare-with` the previous run for the unchanged tables, publish create-only. Skip this task and keep r2 only if D7 and D6 are "no change" | ADRs; `proc_<date>_r3` or an explicit "r2 stays" note in `data_versions.yaml` | **[SIDE EFFECT]** bucket write under `processed/`; owner of `src/process` approves | todo |
+| M3-01.1 | Bundle the pending `processed/` decisions (D7, `level_guidance_flag`, capex lexicon if D6 chose capex, STATUS decisions 2, 4, 5) into **one** new run after the M3-02.7 run (PR #97's fixes, which does not wait for these decisions), so downstream is built once more on one data version: decide each in an ADR, change `src/process` and its tests, `--compare-with` the previous run for the unchanged tables, publish create-only. Skip this task and keep the M3-02.7 run only if D7 and D6 are "no change" | ADRs; a new `processed/` run id or an explicit "the M3-02.7 run stays" note in `data_versions.yaml` | **[SIDE EFFECT]** bucket write under `processed/`; owner of `src/process` approves | todo |
 | M3-01.2 | Claim identity and lineage: `claim_id` = hash of (cik, accession, character span, canonical proposition); `lineage_id` groups repeated guidance for the same cik + metric + target period (initial, raised, lowered, reiterated); each claim is resolved on its own `t0`; the label store keeps all of them | `src/resolve/lineage.py` + tests | none | todo |
 | M3-01.3 | Tiers on the **common directional predicate**: tier 3 (direction + magnitude + explicit horizon) is also scored on the directional predicate so tiers are comparable (detailed proposal); tier 2 (direction only) and tier 1 (vague horizon, scored over a declared window, suggested 4 quarters, stated in the ADR); tier 0 is never scored, only counted | `src/resolve/tiers.py` + tests | none | todo |
 | M3-01.4 | Metric families per D6: revenue (done in v0), the chosen second family, and gross margin as direction-only if D6 says so. Non-GAAP and operational claims are logged with `unscorable_reason`, not scored | resolver update + tests | none | todo |
 | M3-01.5 | `withdrawn` detection: lexicon over later 8-K / 10-Q text for explicit withdrawal or suspension of guidance for the target period; anything not matching stays `indeterminate`. An update ("now expects") is a new claim in the lineage, not a withdrawal | `src/resolve/withdrawn.py` + lexicon YAML (versioned, hashed in the manifest) + tests | none | todo |
-| M3-01.6 | Split and purge in one place: `src/resolve/split.py` returns `development` / `heldout` / `live` per claim by issue date (live = issued in 2026 with the horizon not yet passed), applies the purge using `resolved_at`, and refuses to return held-out rows unless called with an explicit `final_evaluation=True` that logs the call. Tests: boundary dates, purge case (2024 claim resolving in late 2025), live claims excluded, attempted access raises | `split.py` + `tests/resolve/test_split.py` | none | todo |
+| M3-01.6 | Split and purge in one place: `src/resolve/split.py` returns `development` / `heldout` / `live` per claim by issue date (live = issued in 2026 with the horizon not yet passed), applies the purge using `resolved_at`, and refuses to return held-out rows unless called with an explicit `final_evaluation=True` that logs the call. Tests: boundary dates, purge case (2024 claim resolving in late 2025), live claims excluded, attempted access raises | `split.py` + `tests/resolve/test_split.py` | none | done 2026-11-05: `src/resolve/split.py` (`assign_split`, `read_split` with the held-out guard and access log, `split_counts`), `tests/resolve/test_split.py` 23 offline tests (`docs/worklog/ewu18/1105.md`) |
 | M3-01.7 | Label store schema (frozen by ADR): claim_id, lineage_id, cik, form, accession, sent_id, char offsets, t0_date, metric_family, tier, horizon_quarters, direction, threshold, comparison, verdict, reason, realized, resolved_at, fact accession and filed date, split, processed run id, annotation export id, resolver code commit. Publish create-only to the prefix chosen in D17, e.g. `gs://claimledger/labels/<run_id>/` | `labels.parquet`, `manifest.json`, README | **[SIDE EFFECT]** bucket write; approval = bucket owner | todo |
 | M3-01.8 | Coverage tables for the ladder screen: claims by metric x year x tier; verdict by reason; share of guidance that cannot be falsified (tier 0 and unscorable) per company | `docs/experiments/ms3-label-coverage.md` | none | todo |
 | M3-01.9 | Stratified human audit, 100 verdicts, 25 per stratum (tier 3 fulfilled, tier 3 not fulfilled, tier 2, indeterminate), two independent checkers on 20 of them to estimate checker agreement; report agreement by tier with Wilson intervals and a failure taxonomy | `docs/evidence/ms3/resolver_audit.md` | none | todo |
 | M3-01.10 | Count study for D6: de-duplicate tier-3 sentences into claims (same cik + accession + metric + target period + magnitude); count claims per company-year for revenue and gross margin; hand-classify the GAAP vs non-GAAP basis for the 80 gross-margin sentences of tiers 2-3; count capex candidates with a quick lexicon pass (a read-only script; adding capex to `processed/` is a later contract change with a new run id). Ends with a written D6 recommendation backed by numbers, before 2026-10-27 | `docs/experiments/ms3-resolver-counts.md`; recommendation for D6 | none | todo |
+| M3-01.11 | **Labels for the 41 companies PR #97 brings back** (ewu18; needs M3-02.9): the label store run (M3-01.7) reads `fin_periods` from the M3-02.7 processed run (339 companies; the 298 equal `proc_20261030_r2`, M3-02.7 checks it) and the records of `ext_doc_v1`, `ext_doc_v1_d25` and `ext_doc_v1_d25b`. Rows with `period_status = sum_check_failed` (8 fiscal years of 8 of the 41) are unusable like any `period_status != "ok"`. Acceptance: every one of the 41 CIKs has rows or a stated reason; the 11 `still_held` CIKs are counted as missing in the coverage table (M3-01.8) and the three ADR-0020 columns. If the label store must be published before M3-02.9 is uploaded, publish it without the 41 and once more with them, each under its own `labels/<run_id>/` | `labels/<run_id>/` including the 41 | **[SIDE EFFECT]** create-only bucket write (ADR-0017 C1, approved in advance); no API spend | todo |
 
 ## Acceptance
 
@@ -77,7 +79,8 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 |---|---|---|---|
 | What the course-minimum chain needs from this plan | the whole plan; only the split and schema (M3-01.6, .7) over resolver v0 output | the split and the schema first; the rest (tiers, lineage, withdrawn detection, processed r3, audit) is extension | M3-03.5, M3-04.2 and M3-05.2 can start on resolver v0 output; richer labels replace it when ready |
 | D17 prefix for derived layers | `labels/`, `models/`, `predictions/` as new top-level prefixes; one `derived/` prefix; keep inside `processed/` | decided 2026-10-27: separate top-level prefixes, as used now (`labels/`; later `models/`), each create-only and code-generated (ADR-0017 C2) | layout recorded in `docs/architecture.md`; create-only writes by the pipeline under `labels/<version>/` are approved in advance (ADR-0017 C1) |
-| One bundled processed r3 vs several | bundle; piecemeal | bundle | fewer data versions to carry through MS3-MS5 |
+| One bundled processed r3 vs several | bundle; piecemeal | the M3-02.7 run (PR #97, the 41 companies) first, because D7 is still open and the code freeze is 2026-11-09; the decisions of M3-01.1 bundle into the run after it | two data versions after `proc_20261030_r2` instead of one; the process owner (juyuanjuyuan) decides |
+| When the label store includes the 41 (M3-01.11) | one label run after M3-02.9; one now and one after | one run after M3-02.9 if it is uploaded by 2026-11-07; otherwise both | M3-04 trains on the label run id it reads; a second label run means retraining on it |
 | Tier-1 window | 2, 4 or 8 quarters | 4 | changes tier-1 rates; the ladder screen shows the window |
 | Count lineage revisions as separate claims in track records | yes; latest only | yes, all, shown with their `t0` | track record counts depend on it; state in the UI |
 | Dedup press-release vs 10-Q repetition | keep first by `t0`; keep all | keep first, mark the others as `duplicate_of` | avoids double counting |
@@ -86,7 +89,7 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 
 - Few claims in development per family: pool across companies (declared), report sample sizes always.
 - Audit disagreement concentrated in one tier: do not average it away; show the tier-specific agreement.
-- Bundling delays everything if D7 stalls: decide by 10-27 or keep r2 and carry the CHTR exception forward as documented `indeterminate` rows.
+- Bundling delays everything if D7 stalls: keep the M3-02.7 run and carry the CHTR exception forward as documented `indeterminate` rows; the 11 companies held for D7 stay out of the label store until then.
 - Any claim with a `resolved_at` after the data cut-off must be `open`/live, never forced into a verdict.
 
 ## Audit log
@@ -96,4 +99,6 @@ A published, versioned **label store**: one row per claim with tier, metric fami
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D17 row: decided, separate top-level prefixes (ADR-0017 C2, accepted 2026-10-27). Tasks unchanged. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: ewu18. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state notes the 350-company label store, the reporting columns and the financials' revenue concepts. Tasks and dates unchanged. |
+| 2026-11-04 | juyuanjuyuan (agent session, PR #100) | modify | Current state: the 52 held companies and PR #97. Added M3-01.11 (labels for the 41 companies PR #97 brings back, after M3-02.9). M3-01.1 now follows the M3-02.7 processed run instead of replacing r2; the bundling decision row says so, and a row on when the label store includes the 41. Header fields other than `updated` unchanged. Needs the owner's (ewu18) audit. |
+| 2026-11-05 | ewu18 (owner; agent session) | follow | Owner starts the plan: status `in-progress`; M3-01.6 `done`. Live = t0 on or after 2025-01-01 with the outcome not public yet (the plan's "issued in 2026" read as "open at the data cut-off", which also covers 2025 claims still open); open development-period claims are purged. Other tasks and dates unchanged. |
 | | | | |

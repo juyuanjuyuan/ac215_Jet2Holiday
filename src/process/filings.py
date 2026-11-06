@@ -18,6 +18,7 @@ import yaml
 from . import auditrun, fiscal, t0
 from .common import CACHE, D25_CSV, EIGHT_K_TYPES, UNIVERSE_CSV, form_of, sha256_bytes, sha256_file
 from .gates import Gates, by_cik
+from .mdna import NO_MDNA_METHODS
 
 CONFIG = Path(__file__).parent / "config"
 
@@ -73,6 +74,17 @@ def universe_facts() -> dict:
         "d25": {"file": "data/universe/d25/added.csv", "companies": sum(1 for _ in open(D25_CSV)) - 1, "sha256": sha256_file(D25_CSV),
                 "rule": "data/universe/d25/README.md", "decision": "ADR-0020"},
     }
+
+
+def mark_nothing_to_extract(df: pd.DataFrame) -> None:
+    """In place: filings kept for the audit's counts but with nothing to extract go out of scope (2026-11-04): an 8-K release made
+    only of images (n_chars 0), and a 10-K whose MD&A is in an exhibit raw/ does not store or whose stored document is too short to
+    hold one (mdna.NO_MDNA_METHODS). A filing already out of scope keeps its note."""
+    for i, n, m, s in zip(df.index, df.n_chars, df.mdna_method, df.in_scope):
+        note = ("release has no text (images only)" if n == 0
+                else f"no MD&A in the stored document ({m})" if m in NO_MDNA_METHODS else None)
+        if note and s:
+            df.at[i, "in_scope"], df.at[i, "scope_note"] = False, note
 
 
 def submissions_main(cik: str) -> dict | None:
@@ -200,6 +212,7 @@ def build(run_clean_rows: list[dict], inventory: list[dict], gates: Gates, log=p
     vu = {cik: _date(d) for cik, d in scope["valid_until"].items()}
     df["in_scope"] = [(r.cik not in vu) or (r.t0_date is not None and r.t0_date <= vu[r.cik]) for r in df.itertuples()]
     df["scope_note"] = [None if s else f"after valid_until {vu[c]} (Altaba, not the operating company)" for s, c in zip(df.in_scope, df.cik)]
+    mark_nothing_to_extract(df)
 
     cols = ["cik", "accession", "ticker_2015", "form", "source_type", "filing_date", "report_date", "items_raw", "published_at_raw",
             "acceptance_et", "t0_date", "t0_rule", "t0_source_object", "t0_basis", "t0_ne_filing_date", "hdr_acceptance_date", "fiscal_year", "fiscal_quarter", "fy_end",

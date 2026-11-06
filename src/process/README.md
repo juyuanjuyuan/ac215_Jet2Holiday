@@ -53,8 +53,17 @@ Expected counts come from the audit run of the raw state (its `expectations.yaml
 `item_heading` (Item 7 / Item 2 + "Management's Discussion", tolerant of `I tem` drop caps and of the number and title in separate blocks)
 → `crossref_index` (topic-organised filings with a "Form 10-K Cross-Reference Index": INTC, ILMN; the body-level "Management's Discussion
 and Analysis" title, ended by the market-risk heading) → `narrative_analysis` ("Management's Narrative Analysis", reduced-disclosure format: DISH,
-flag `reduced_disclosure_format`) → `FAILED` (never silent; a gate requires zero). A span shorter than 15,000 chars is flagged `short`.
+flag `reduced_disclosure_format`) → `relaxed_heading` → `incorporated_by_reference` / `document_too_short` (no span; the filing is out of scope) → `FAILED` (never silent; a gate requires zero). A span shorter than 15,000 chars is flagged `short`.
 `mdna_char_start/end` are character offsets into the cleaned text file.
+
+`relaxed_heading` (2026-11-04, longtimenos) runs only when the three methods before it fail, so it cannot change a filing they locate (checked
+on the 619 10-K/10-Q of the 18 companies `proc_20261030_r2` held for D4: 476 located before, 0 changed). It covers the layouts those
+companies use: a heading split over several blocks or one word per block, a stray glyph before ITEM (`0ITEM 7`, `fITEM 2.`), `ITEM. 2`,
+`Items 2. and 3.`, a heading longer than 200 chars, `Item 7` in a 10-Q, and a 10-Q body titled "Financial Review" ended by the first
+statement (PNC); item-numbered ends are tried before title ends, and cross-reference rows near the heading are not ends. It locates 108 of
+those 143 FAILED filings. Flag `word_per_block_layout`: the filing is laid out a few words per block (CALM 10-Qs from 2021, ORC 10-Qs);
+the MD&A is located but about 90% of its sentences have three words or fewer. Not located by it: 34 10-Ks whose MD&A is incorporated by
+reference from Exhibit 13, which `raw/` does not store, and one ORC 10-K whose stored document is its Exhibit 21.1: since the same day they get `incorporated_by_reference` (a body MD&A heading followed, before the next item, by less than 1,500 chars that name the Annual Report) and `document_too_short` (the whole document is under 1,500 chars).
 
 ## t0 (A3)
 `t0_date` = America/New_York calendar day of SEC's acceptance time, per filing (ADR-0019 Decision 1, since `process-0.2.0`):
@@ -102,6 +111,24 @@ and so do holds of more than `max_held_share` (`config/holds.yaml`: 10% when D2 
   object not overwritten), and `test_all_recorded_gates_passed` accepts exactly that failure.
 - A held company's filing that stage A rejected keeps its own reason in `rejects.csv` (`proc_20261030_r2`: the 4 `empty_text` 8-Ks of
   FMBI and FWRD, the filings their holds are about). `test_reconciliation` counts every reject of a company held by `process` as held.
+- **The 52 held by `proc_20261030_r2`, revisited (2026-11-04, longtimenos, `docs/worklog/longtimenos/1104.md`; run by the operator as
+  `proc_20261104_r1`, 339 companies, 11 held, the 298 identical to r2: `docs/worklog/juyuanjuyuan/1104.md`).** Changes that let 41 of them through; none changes a table of the 298 published companies (`fin_periods` of the 298
+  rebuilt with them is identical to r2's; on the 619 periodic filings of the 18 MD&A companies no located MD&A moved):
+  - C1: a company with none of the revenue concepts gets no revenue rows instead of `KeyError: 'start'` (CFNB, IRC, ORC).
+  - D4/B1: `relaxed_heading` and the no-MD&A methods `incorporated_by_reference` / `document_too_short` (section A2). A 10-K with a
+    no-MD&A method is kept, out of scope (`scope_note` "no MD&A in the stored document ...").
+  - A3/D1/D5: an 8-K release made only of images (`<img>` tags, no text) is kept as a filing with an empty text file, out of scope
+    ("release has no text (images only)"), so it matches the audit's tables (FMBI, FWRD); an 8-K without text or images is still rejected.
+  - D3: SEC acceptance 1-5 days after the filing date is explained (t0 later than the filing date is conservative; CINF, PRFT, FFNW);
+    evidence item `D3.t0_accepted_after_filing_date`.
+  - D7 gross margin: a gross loss larger than revenue on positive revenue is a real number of a small company, listed as evidence
+    (`D7.gross_loss_larger_than_revenue_in_window`); gross profit above revenue, or revenue <= 0 (a wrong revenue concept), still fails.
+  - D7 sums: stage C gives a fiscal year whose unrestated quarters disagree with its YTD (first reported from 2016) period_status
+    `sum_check_failed` on its Q, H1_YTD and M9_YTD rows (FY kept), before any growth rate is built on them; `as_of` and the resolver
+    skip them. Evidence item `C1.sum_check_years_quarantined` (AVP 2020, UTL 2017, HIG 2026, ZIOP 2024, TBNK 2017, AMRK 2026, HTZ 2019,
+    ASH 2016).
+  - Still held (11): gross profit above revenue or negative revenue, i.e. the revenue concept rule picks a subtotal (ESS, FCFS, FF, GNE,
+    IPAR, KNDI, MANH, MGPI, NPO, PDLI, SRNE), until open decision D7.
 
 ## Companies (A4) — `dim_company`, and the contract change of `process-0.2.0`
 One row per company of the universe that the raw state holds: the 50 of `data/universe/universe.csv` (`universe_source = top50_2015`,
