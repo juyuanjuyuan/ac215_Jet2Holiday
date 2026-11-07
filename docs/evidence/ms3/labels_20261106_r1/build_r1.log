@@ -1,0 +1,47 @@
+coverage: 339 of 350 companies have rows
+{
+ "label_run_id": "labels_20261106_r1",
+ "processed_run": "proc_20261104_r1",
+ "rows": 210835,
+ "rows_by_extraction_run": {
+  "ext_doc_v1": 43236,
+  "ext_doc_v1_d25": 149989,
+  "ext_doc_v1_d25b": 17610
+ },
+ "verdicts_outside_heldout": {
+  "fulfilled": 5754,
+  "indeterminate": 174194,
+  "not_fulfilled": 1600
+ },
+ "split_by_verdict": {
+  "development": {
+   "fulfilled": 5320,
+   "indeterminate": 173599,
+   "not_fulfilled": 1437,
+   "total": 180356
+  },
+  "purged": {
+   "fulfilled": 434,
+   "indeterminate": 60,
+   "not_fulfilled": 163,
+   "total": 657
+  },
+  "heldout": {
+   "fulfilled": null,
+   "indeterminate": null,
+   "not_fulfilled": null,
+   "total": 29287
+  },
+  "live": {
+   "fulfilled": 0,
+   "indeterminate": 535,
+   "not_fulfilled": 0,
+   "total": 535
+  }
+ },
+ "scored_rows": 8323,
+ "scored_distinct_claims": 4832,
+ "t0": {
+  "t0_same": 210835
+ }
+}

@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-11-04
+updated: 2026-11-06
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -200,6 +200,16 @@ layers:
     hash: 8a6317e9b3996d000d3529a210d5b46481df8cd11714a05c18b9b7314468ba6e
     records: 43236
     note: "Rule resolve_v0 (src/resolve, code a1ded39) over extractions ext_doc_v1 (hash baf1e06d...) and processed proc_20261002_r2 fin_periods; 2,288 rows scored. The summary holds the input sha256s. Prefix taken as D17's labels/ option."
+
+  labels:
+    id: labels_20261106_r1
+    status: current                    # published 2026-11-06 (M3-01.11, ewu18)
+    location: gs://claimledger/labels/labels_20261106_r1/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e
+    records: 210835
+    reads: [processed, extractions]
+    note: "Label store schema label_store_v1 (ADR-0023, proposed), rule resolve_v0 with longtimenos' base-period fix, built by python -m src.resolve.label_store (code fae24fb, src clean) from processed proc_20261104_r1 (manifest dc4151341538...) and the records of ext_doc_v1 (shards 1-5, 43,236), ext_doc_v1_d25 (shards 1-5, 149,989) and ext_doc_v1_d25b (shard 1, 17,610); every shard's sha256 is in the manifest. 339 of 350 companies have rows (the 11 still held for D7 do not); 8,323 rows scored (4,832 distinct claims). Splits: development 180,356, purged 657, heldout 29,287, live 535 (held-out verdict counts are not published). Rebuilt byte-identical. Counts: docs/evidence/ms3/labels_20261106_r1/. Supersedes verdicts resolve_v0 as the label input of M3-04 and M3-05.2."
 
   baselines:
     id: m2_09_numeric_v1
