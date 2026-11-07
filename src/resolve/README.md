@@ -100,6 +100,16 @@ uv run --project src/resolve python -m src.resolve.label_store publish --dir ing
 - `publish`: create-only (`gcloud storage cp --no-clobber`; stops if `labels/<id>/` has objects or cannot be listed), then lists and reads
   back the `labels.parquet` sha256. Register the run in `data_versions.yaml` in the PR that publishes it.
 
+## Coverage tables (M3-01.8): `coverage.py`
+```bash
+uv run --project src/resolve python -m src.resolve.coverage --labels <label run>/labels.parquet --manifest <label run>/manifest.json \
+    --out-dir docs/evidence/ms3/<label run>/coverage
+```
+Writes `metric_year_tier.csv` (forward-looking rows by metric family, issue year and extractor tier), `verdict_reason.csv` (development,
+purged and live rows by verdict and reason), `per_company.csv` (share of forward-looking rows that cannot be falsified: tier 0 or marked
+unscorable by the extractor; share scored) and `coverage.md`. Held-out rows are counted only where extractor fields are used, never in a
+verdict or reason count (AGENTS.md 6.6); a gate stops the run otherwise. Tier is the extractor's `resolvability_tier` until the M3-01.3 ladder.
+
 ## State (2026-10-17)
 - M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
