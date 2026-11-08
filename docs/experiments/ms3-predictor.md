@@ -81,8 +81,8 @@ By claim kind and company group:
 
 ## Limitations
 - **t0 only**, and numeric revenue claims only (level and year-over-year growth).
-- **The probability is no better than the base rate** on development. On the held-out test, the research version of this model was
-  worse than the base rate (Brier 0.120 against 0.099; results file 4.9 on the research branch).
+- **The probability is no better than the base rate** on development. On the held-out test, the research t0 candidate (variant
+  `base+macro`) was worse than the base rate (Brier 0.120 against 0.099; results file 4.9 on the research branch).
 - **Coverage** depends on the calibration year resembling the next one (2020).
 - **Live claims:** the track-record features stop at 2024, because held-out outcomes are not used for model work.
 - **Labels:** the label store as published. The research branch's label corrections are not applied; on the 2,332 common claims the

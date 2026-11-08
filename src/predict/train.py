@@ -200,8 +200,8 @@ def model_card(run: dict, M: dict) -> str:
         f"{p['cov']:.3f} | {p['brier']:.4f} | {p['brier_b2']:.4f} | {bri[0]:+.4f} [{bri[1]:+.4f}, {bri[2]:+.4f}] |", "",
         f"80% coverage by test year: {years}. Company-clustered 95% intervals.", "",
         "## Limitations",
-        f"- The probability shows {skill}. On the held-out test, the research version of this model was worse than the base rate "
-        "(Brier 0.120 against 0.099; branch `longtimenos/predict-asof-research`, results file 4.9).",
+        f"- The probability shows {skill}. On the held-out test, the research t0 candidate (variant base+macro) was worse than the base "
+        "rate (Brier 0.120 against 0.099; branch `longtimenos/predict-asof-research`, results file 4.9).",
         f"- The interval assumes the next year resembles the calibration year; its lowest coverage was {low_b['cov']:.2f} in {low_y}.",
         "- For live claims the track-record features stop at the development cutoff: held-out outcomes are not used for model work "
         "(AGENTS.md section 5).",
