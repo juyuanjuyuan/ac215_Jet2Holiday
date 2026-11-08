@@ -1,0 +1,202 @@
+{
+ "insufficient_support": 0,
+ "pooled": {
+  "n": 2501,
+  "companies": 131,
+  "share_fulfilled": 0.7977,
+  "pinball": 1.8558,
+  "ae": 4.3774,
+  "ae_b3": 4.633,
+  "cov": 0.8009,
+  "width": 13.3204,
+  "brier": 0.1591,
+  "brier_b1": 0.2023,
+  "brier_b2": 0.1626,
+  "mae_minus_b3 [mean, 95% low, high]": [
+   -0.2556,
+   -0.4587,
+   -0.0825
+  ],
+  "brier_minus_b2 [mean, 95% low, high]": [
+   -0.0035,
+   -0.0105,
+   0.0032
+  ]
+ },
+ "by_year": {
+  "2019": {
+   "n": 483,
+   "companies": 108,
+   "share_fulfilled": 0.7764,
+   "pinball": 1.4342,
+   "ae": 3.4791,
+   "ae_b3": 3.758,
+   "cov": 0.7992,
+   "width": 9.4975,
+   "brier": 0.1536,
+   "brier_b1": 0.2236,
+   "brier_b2": 0.1765
+  },
+  "2020": {
+   "n": 367,
+   "companies": 101,
+   "share_fulfilled": 0.7411,
+   "pinball": 3.5851,
+   "ae": 8.1377,
+   "ae_b3": 8.7778,
+   "cov": 0.4877,
+   "width": 9.1712,
+   "brier": 0.1926,
+   "brier_b1": 0.2589,
+   "brier_b2": 0.2005
+  },
+  "2021": {
+   "n": 488,
+   "companies": 100,
+   "share_fulfilled": 0.8955,
+   "pinball": 1.7873,
+   "ae": 4.3167,
+   "ae_b3": 5.0458,
+   "cov": 0.834,
+   "width": 14.2891,
+   "brier": 0.1239,
+   "brier_b1": 0.1045,
+   "brier_b2": 0.1009
+  },
+  "2022": {
+   "n": 506,
+   "companies": 98,
+   "share_fulfilled": 0.751,
+   "pinball": 1.6962,
+   "ae": 3.935,
+   "ae_b3": 3.8955,
+   "cov": 0.919,
+   "width": 19.166,
+   "brier": 0.1813,
+   "brier_b1": 0.249,
+   "brier_b2": 0.1907
+  },
+  "2023": {
+   "n": 480,
+   "companies": 97,
+   "share_fulfilled": 0.7812,
+   "pinball": 1.4966,
+   "ae": 3.6156,
+   "ae_b3": 3.4503,
+   "cov": 0.8708,
+   "width": 14.3737,
+   "brier": 0.1667,
+   "brier_b1": 0.2188,
+   "brier_b2": 0.1723
+  },
+  "2024": {
+   "n": 177,
+   "companies": 48,
+   "share_fulfilled": 0.8814,
+   "pinball": 1.04,
+   "ae": 2.5301,
+   "ae_b3": 2.604,
+   "cov": 0.8362,
+   "width": 10.1171,
+   "brier": 0.1177,
+   "brier_b1": 0.1186,
+   "brier_b2": 0.1093
+  }
+ },
+ "by_quantity": {
+  "level": {
+   "n": 1531,
+   "companies": 107,
+   "share_fulfilled": 0.8334,
+   "pinball": 1.7151,
+   "ae": 4.0663,
+   "ae_b3": 4.3739,
+   "cov": 0.8027,
+   "width": 12.5248,
+   "brier": 0.1392,
+   "brier_b1": 0.1666,
+   "brier_b2": 0.1397,
+   "mae_minus_b3 [mean, 95% low, high]": [
+    -0.3076,
+    -0.5147,
+    -0.107
+   ],
+   "brier_minus_b2 [mean, 95% low, high]": [
+    -0.0005,
+    -0.0064,
+    0.0061
+   ]
+  },
+  "yoy_pct": {
+   "n": 970,
+   "companies": 97,
+   "share_fulfilled": 0.7412,
+   "pinball": 2.0779,
+   "ae": 4.8685,
+   "ae_b3": 5.0419,
+   "cov": 0.7979,
+   "width": 14.5761,
+   "brier": 0.1904,
+   "brier_b1": 0.2588,
+   "brier_b2": 0.1987,
+   "mae_minus_b3 [mean, 95% low, high]": [
+    -0.1735,
+    -0.4034,
+    0.0254
+   ],
+   "brier_minus_b2 [mean, 95% low, high]": [
+    -0.0083,
+    -0.0209,
+    0.0035
+   ]
+  }
+ },
+ "by_company_group": {
+  "added_300": {
+   "n": 1784,
+   "companies": 100,
+   "share_fulfilled": 0.7623,
+   "pinball": 2.1079,
+   "ae": 4.968,
+   "ae_b3": 5.1298,
+   "cov": 0.7853,
+   "width": 14.3002,
+   "brier": 0.1805,
+   "brier_b1": 0.2377,
+   "brier_b2": 0.1854,
+   "mae_minus_b3 [mean, 95% low, high]": [
+    -0.1618,
+    -0.3905,
+    0.0448
+   ],
+   "brier_minus_b2 [mean, 95% low, high]": [
+    -0.0048,
+    -0.0134,
+    0.004
+   ]
+  },
+  "original_50": {
+   "n": 717,
+   "companies": 31,
+   "share_fulfilled": 0.8856,
+   "pinball": 1.2285,
+   "ae": 2.9079,
+   "ae_b3": 3.3969,
+   "cov": 0.8396,
+   "width": 10.8825,
+   "brier": 0.1056,
+   "brier_b1": 0.1144,
+   "brier_b2": 0.106,
+   "mae_minus_b3 [mean, 95% low, high]": [
+    -0.489,
+    -0.935,
+    -0.1458
+   ],
+   "brier_minus_b2 [mean, 95% low, high]": [
+    -0.0003,
+    -0.0112,
+    0.0097
+   ]
+  }
+ }
+}
