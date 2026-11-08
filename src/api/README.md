@@ -9,8 +9,9 @@ labelled as such. Deployed on Cloud Run with the commands in `deploy/cloudrun/` 
 
 Two data modes:
 - **Label-store mode** (`BUNDLE_DIR` set; the Cloud Run image, M3-05.2): the API serves a published label store (ADR-0023) through a
-  serving bundle that `src/api/bundle.py` builds offline. The bundle holds the development, purged and live claims only, so held-out
-  claims are never served (404). See "Label-store mode" below.
+  serving bundle that `src/api/bundle.py` builds offline. Since 2026-11-08 it also holds the held-out claims (ADR-0025): they are
+  shown with their verdicts, predictions for them are `withheld`, and AGENTS.md section 5 forbids using them for model work.
+  See "Label-store mode" below.
 - **Sample mode** (`BUNDLE_DIR` unset; `make run`): the 5-company sample, the sample stack's resolver output, the extraction records
   and the M2-09 baselines, joined at request time.
 
@@ -25,7 +26,7 @@ Two data modes:
 | `GET /v1/companies/{cik}/claims?metric=&horizon=&scored=&limit=&offset=` | the company's claims, paged (`limit` 1-500, default 100); `counts` before the `scored` filter and the page, `total` after the filters |
 | `GET /v1/companies/{cik}/ledger` | one row per metric family x horizon: counts, fulfilled rate with a 95% Wilson interval, and the peer rate (all other served companies, unweighted; no industry peers in MS3). Never a company-level score |
 | `GET /v1/claims/{claim_id}` | one claim, in the same shape as a list item. `claim_id` is the resolver's `proposition_id` and contains `#`: percent-encode it (`%23`) |
-| `POST /v1/predict` `{"claim_id": ...}` | `status` `available` (a probability, its interval, `n`, `method`, `as_of` = t0), `insufficient_support` (fewer than 20 development outcomes before t0, or the claim is not scorable) or `withheld` (a held-out claim, issued from 2025, that already has a verdict; scored once in M4-02; only in sample mode, because label-store mode does not serve held-out claims). The claim's guidance is returned as `threshold`; the actual never is |
+| `POST /v1/predict` `{"claim_id": ...}` | `status` `available` (a probability, its interval, `n`, `method`, `as_of` = t0), `insufficient_support` (fewer than 20 development outcomes before t0, or the claim is not scorable) or `withheld` (a held-out claim, issued from 2025, that already has a verdict; scored once in M4-02). The claim's guidance is returned as `threshold`; the actual never is |
 
 The M2-07 paths without `/v1` (`/health`, `/companies`, ...) still answer, for the MS2 page, and are not in the contract.
 Every response carries `data_version`, `model_version` and (where it lists data) a `notice`: a data-scope sentence (the bundle's
@@ -77,9 +78,12 @@ deploy/cloudrun/deploy.sh build
 
 `deploy.sh bundle` runs `uv run --project src/api python -m src.api.bundle --labels ... --label-manifest ... --processed ... --records
 ... --out out/api_bundle` (pandas is a dev dependency of `src/api` for this; the runtime image does not have it). The builder:
-- reads rows only through `src.resolve.split.read_split(..., "development" | "purged" | "live")`. The parquet reader filters on t0,
-  so no held-out row is loaded (AGENTS.md 6.6), and `ingest_outputs/heldout_access.jsonl` gets no line. It checks once more that every
-  row from 2025 is a `live` row with reason `not_yet_reported`;
+- reads rows only through `src.resolve.split.read_split`. The default is `"development" | "purged" | "live"`: the parquet reader filters
+  on t0, so no held-out row is loaded, and `ingest_outputs/heldout_access.jsonl` gets no line.
+  - With `--include-heldout` (passed by `deploy.sh bundle` while `INCLUDE_HELDOUT=1`, the default under ADR-0025) it also reads
+    `"heldout"`, with `final_evaluation=True` and the purpose "M3-05 API serving, not an evaluation". That read is logged as one line
+    per build.
+  - It checks once more that every row from 2025 is a held-out row or a `live` row with reason `not_yet_reported`;
 - checks every input's sha256 (labels.parquet, the processed run's `dim_company` and `filings`, each records shard) and the rows per
   split against the label store's `manifest.json`, and stops on a mismatch, a missing record or a duplicate id;
 - joins each row with its extraction record by `rows.flat_row`, the join sample mode runs per request, so a claim item is the same in

@@ -1,4 +1,4 @@
-"""Build the API's serving bundle from a published label store (M3-05.2). Offline, deterministic, never reads a held-out row.
+"""Build the API's serving bundle from a published label store (M3-05.2). Offline and deterministic.
 
     uv run --project src/api python -m src.api.bundle \\
         --labels  <dir>/labels/labels.parquet            (gs://claimledger/labels/<label_run_id>/labels.parquet, ADR-0023)
@@ -6,9 +6,13 @@
         --processed <dir>/processed                      (dim_company.parquet and filings.parquet of the label run's processed run)
         --records <dir>/extractions/<run>/*.records.jsonl (the extraction records the label store was built from)
         --out out/api_bundle
+        [--include-heldout]                              (ADR-0025; deploy/cloudrun/deploy.sh bundle passes it while INCLUDE_HELDOUT=1)
 
-Rows come only from `src.resolve.split.read_split(..., "development" | "purged" | "live")`: the parquet reader filters on t0, so a
-held-out row (t0 from 2025-01-01 and an outcome or no outcome to wait for) is never loaded, here or in the image (AGENTS.md 6.6).
+Rows come only from `src.resolve.split.read_split`. Without --include-heldout: "development", "purged" and "live" only. The parquet
+reader filters on t0, so a held-out row (t0 from 2025-01-01, with an outcome or no outcome to wait for) is never loaded. With
+--include-heldout (the M3-05 owner's decision of 2026-11-08, ADR-0025): also "heldout", read with `final_evaluation=True` and the
+purpose HELDOUT_PURPOSE. split.py logs that read to ingest_outputs/heldout_access.jsonl, so every build that serves held-out claims
+leaves a line naming why.
 The resolver columns of each row are joined with its extraction record by `rows.flat_row`, the same join the API runs in sample mode;
 the source sentence is the record's `raw_span` (the label store has no sentence text).
 
@@ -37,7 +41,9 @@ from src.resolve import split as splitmod
 from .rows import FLAT_COLUMNS, RESOLVER_COLUMNS, flat_row
 
 BUNDLE_VERSION = "api_bundle_v1"
-SERVED_SPLITS = ("development", "purged", "live")   # never "heldout"
+SERVED_SPLITS = ("development", "purged", "live")
+HELDOUT_PURPOSE = ("M3-05 API serving, not an evaluation: the public API shows held-out claims and their verdicts by the M3-05 "
+                   "owner's decision of 2026-11-08 (ADR-0025); predictions for them stay withheld")
 LABEL_COLUMNS = RESOLVER_COLUMNS + ["extraction_run", "label_run_id", "processed_run", "schema_version"]
 COMPANY_COLUMNS = ["cik", "ticker_2015", "name_universe", "name_sec_now", "fye_month", "n_10k", "n_10q", "n_8k", "ff12", "inclusion_prob"]
 FILING_COLUMNS = ["accession", "cik", "form", "filing_date", "t0_date"]
@@ -48,6 +54,10 @@ CLAIMS_SCHEMA = pa.schema([(c, pa.float64() if c in _FLOAT else pa.date32() if c
 NOTICE = ("Claims from the label store {label_run_id} ({n_companies} companies, issued before 2025-01-01, plus open claims issued since). "
           "Claims issued from 2025-01-01 whose outcome is known are held out for the final evaluation and not shown. "
           "Extracted by an LLM; no person checked each claim.")
+NOTICE_WITH_HELDOUT = ("Claims from the label store {label_run_id} ({n_companies} companies). Claims issued from 2025-01-01 whose outcome "
+                       "is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are "
+                       "withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked "
+                       "each claim.")
 
 
 class BundleError(RuntimeError):
@@ -77,20 +87,29 @@ def _scalar(v: Any) -> Any:
         return None if str(v) in ("<NA>", "NaT") else v
 
 
-def served_label_rows(labels: Path) -> list[dict[str, Any]]:
-    """The development, purged and live rows of a label store, through read_split only. Each row gets its `split`."""
+def served_label_rows(labels: Path, include_heldout: bool = False) -> list[dict[str, Any]]:
+    """The development, purged and live rows of a label store, plus the held-out rows when `include_heldout` (ADR-0025), through
+    read_split only. Each row gets its `split`."""
     out: list[dict[str, Any]] = []
-    for which in SERVED_SPLITS:
-        df = splitmod.read_split(labels, which, columns=LABEL_COLUMNS)
+    for which in served_splits(include_heldout):
+        if which == "heldout":
+            df = splitmod.read_split(labels, which, columns=LABEL_COLUMNS, final_evaluation=True, purpose=HELDOUT_PURPOSE)
+        else:
+            df = splitmod.read_split(labels, which, columns=LABEL_COLUMNS)
         for rec in df.to_dict("records"):
             row = {k: _scalar(v) for k, v in rec.items()}
             row["split"] = which
             out.append(row)
     start = splitmod.HELDOUT_START
-    for r in out:   # the reader filter already guarantees this; checked again because it is the rule this bundle exists for
-        if r["t0_date"] >= start and not (r["split"] == "live" and r["reason"] == splitmod.OPEN_REASON):
-            raise BundleError(f"a held-out row was read: {r['proposition_id']}")
+    for r in out:   # the reader filter already guarantees this; checked again because the image must hold only what was asked for
+        if (r["t0_date"] >= start and r["split"] != "heldout"
+                and not (r["split"] == "live" and r["reason"] == splitmod.OPEN_REASON)):
+            raise BundleError(f"a held-out row was read outside the held-out split: {r['proposition_id']}")
     return out
+
+
+def served_splits(include_heldout: bool) -> tuple[str, ...]:
+    return SERVED_SPLITS + ("heldout",) if include_heldout else SERVED_SPLITS
 
 
 def load_records(paths: list[Path], wanted: set[str]) -> dict[str, dict[str, Any]]:
@@ -115,8 +134,9 @@ def _write(table: pa.Table, path: Path) -> None:
     pq.write_table(table, path, compression="zstd", write_statistics=True)
 
 
-def build(labels: Path, processed: Path, records: list[Path], out: Path, label_manifest: Path | None = None) -> dict[str, Any]:
-    """Build the bundle into `out` and return bundle.json's content."""
+def build(labels: Path, processed: Path, records: list[Path], out: Path, label_manifest: Path | None = None,
+          include_heldout: bool = False) -> dict[str, Any]:
+    """Build the bundle into `out` and return bundle.json's content. `include_heldout` adds the held-out claims (ADR-0025)."""
     manifest = json.loads(label_manifest.read_text()) if label_manifest else None
     if manifest is not None:
         if manifest.get("outputs", {}).get("labels.parquet") not in (None, sha256(labels)):
@@ -134,7 +154,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
             if want is not None and want != sha256(processed / name):
                 raise BundleError(f"{name} does not match the label store manifest")
 
-    rows = served_label_rows(labels)
+    splits = served_splits(include_heldout)
+    rows = served_label_rows(labels, include_heldout)
     recs = load_records(records, {r["proposition_id"] for r in rows})
     missing = [r["proposition_id"] for r in rows if r["proposition_id"] not in recs]
     if missing:
@@ -171,10 +192,10 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     filing_schema = pq.read_schema(processed / "filings.parquet")
     _write(pa.Table.from_pylist(filings, schema=pa.schema([filing_schema.field(c) for c in FILING_COLUMNS])), out / "filings.parquet")
 
-    by_split = {s: sum(f["split"] == s for f in flat) for s in SERVED_SPLITS}
-    scored = {s: sum(f["split"] == s and f["verdict"] in ("fulfilled", "not_fulfilled") for f in flat) for s in SERVED_SPLITS}
+    by_split = {s: sum(f["split"] == s for f in flat) for s in splits}
+    scored = {s: sum(f["split"] == s and f["verdict"] in ("fulfilled", "not_fulfilled") for f in flat) for s in splits}
     if manifest is not None:
-        published = {s: manifest["split_by_verdict"][s]["total"] for s in SERVED_SPLITS if s in manifest.get("split_by_verdict", {})}
+        published = {s: manifest["split_by_verdict"][s]["total"] for s in splits if s in manifest.get("split_by_verdict", {})}
         if published and published != by_split:
             raise BundleError(f"rows by split {by_split} differ from the label store manifest {published}")
     outputs = {name: sha256(out / name) for name in ("claims.parquet", "companies.parquet", "filings.parquet")}
@@ -189,8 +210,9 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         "label_schema_version": schema_version,
         "rule_version": sorted({f["resolver_version"] for f in flat if f["resolver_version"]}),
         "extraction_runs": extraction_runs,
-        "served_splits": list(SERVED_SPLITS),
-        "heldout_rows_read": 0,
+        "served_splits": list(splits),
+        "heldout_rows_read": by_split.get("heldout", 0),
+        "heldout_read_purpose": HELDOUT_PURPOSE if include_heldout else None,
         "rows": len(flat),
         "rows_by_split": by_split,
         "scored_rows_by_split": scored,
@@ -209,7 +231,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         "data_version": (f"DATA_VERSION container=api profile=label_store reads=labels:{label_run_id}@{sha256(labels)[:12]},"
                          f"processed:{processed_run},extractions:{'+'.join(extraction_runs)} writes=- "
                          f"bundle={BUNDLE_VERSION}@{outputs['claims.parquet'][:12]}"),
-        "notice": NOTICE.format(label_run_id=label_run_id, n_companies=with_claims),
+        "notice": (NOTICE_WITH_HELDOUT if include_heldout else NOTICE).format(label_run_id=label_run_id, n_companies=with_claims),
         "code_commit": commit,
         "code_dirty": dirty,
     }
@@ -224,9 +246,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--processed", type=Path, required=True)
     ap.add_argument("--records", type=Path, nargs="+", required=True)
     ap.add_argument("--out", type=Path, default=Path("out/api_bundle"))
+    ap.add_argument("--include-heldout", action="store_true",
+                    help="also serve the held-out claims (ADR-0025); the read is logged by split.py with its purpose")
     a = ap.parse_args(argv)
-    meta = build(a.labels, a.processed, a.records, a.out, a.label_manifest)
-    print(json.dumps({k: meta[k] for k in ("label_run_id", "rows", "rows_by_split", "scored_rows_by_split", "companies_with_claims",
+    meta = build(a.labels, a.processed, a.records, a.out, a.label_manifest, include_heldout=a.include_heldout)
+    print(json.dumps({k: meta[k] for k in ("label_run_id", "served_splits", "rows", "rows_by_split", "companies_with_claims",
                                            "filings", "outputs", "code_dirty")}, indent=1))
     return 0
 

@@ -109,6 +109,11 @@ def _bundle_meta() -> dict[str, Any]:
     return _meta_cache["meta"]
 
 
+def _serves_heldout() -> bool:
+    """Whether the served bundle includes the held-out claims (bundle.py --include-heldout, ADR-0025)."""
+    return "heldout" in (_bundle_meta().get("served_splits") or [])
+
+
 def _data_version() -> str:
     return os.environ.get("DATA_VERSION_API") or _bundle_meta().get("data_version") or "unknown"
 
@@ -335,7 +340,9 @@ def _prediction_block(r: dict[str, Any], predictions: dict[str, dict[str, Any]] 
     p = (predictions or {}).get(r["proposition_id"])
     if p is None:
         t0 = str(_iso(r["t0_date"]) or "")
-        if predictions is None and _bundle_dir() is not None:
+        if _bundle_dir() is not None and t0 >= HELD_OUT_FROM and r["verdict"] in BASELINE_VERDICTS:
+            reason = "held-out test claim (issued from 2025-01-01, outcome known): no estimate is shown before the final evaluation (M4-02)"
+        elif predictions is None and _bundle_dir() is not None:
             reason = ("no M2-09 baselines for this label store (M2-09 ran on resolve_v0; the trained predictor is M3-04); "
                       "POST /v1/predict gives the development base rate")
         elif predictions is None:
@@ -560,9 +567,10 @@ def version() -> dict:
     sample_meta = _sample_dir().parent / "SAMPLE.json"
     if _bundle_dir() is not None:
         processed_run = meta.get("processed_run")
+        scope = ("held-out claims served with predictions withheld (ADR-0025)" if _serves_heldout()
+                 else "development, purged and live claims only (held-out claims are not served)")
         note = (f"M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the label store {meta.get('label_run_id')} (ADR-0023), "
-                "development, purged and live claims only (held-out claims are not served); model_version is baseline until the "
-                "M3-04 predictor is deployed")
+                f"{scope}; model_version is baseline until the M3-04 predictor is deployed")
     else:
         processed_run = json.loads(sample_meta.read_text()).get("source_run_id") if sample_meta.is_file() else None
         note = ("M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the resolver (M2-06), baselines from M2-09; "
@@ -627,6 +635,8 @@ def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon:
 
 LEDGER_PEER_GROUP = ("all other companies served, same metric family x horizon, unweighted: no industry peers and no "
                      "inclusion-probability weights in MS3 (M3-05 assumption 3; owner's decision 2026-11-07)")
+LEDGER_HELDOUT_NOTE = ("The counts include the held-out test claims (issued from 2025-01-01, outcome known; ADR-0025): they are "
+                       "shown, but not for building or tuning a model.")
 LEDGER_NOTE = ("Not a company score: one row per metric family x horizon. Counts are propositions: guidance repeated in later filings "
                "is counted once per mention until claim lineage exists (M3-01.2). The rate is fulfilled / scored (fulfilled, not "
                "fulfilled, withdrawn); indeterminate and unscorable claims count in n_claims only.")
@@ -637,6 +647,8 @@ def company_ledger(cik: str) -> dict:
     cos = _company_or_404(cik)
     resolved = _resolved()
     note = LEDGER_NOTE if resolved is not None else "no resolved claims yet: the resolver output (M2-06) does not exist"
+    if resolved is not None and _serves_heldout():
+        note += " " + LEDGER_HELDOUT_NOTE
     idx = _index(resolved or [])
     own: dict[tuple, dict[str, int]] = {}
     for r in idx["by_cik"].get(cik, []):

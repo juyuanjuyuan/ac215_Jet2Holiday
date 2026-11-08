@@ -250,3 +250,87 @@ def test_bundle_responses_match_contract(bundle_client, method, template, path, 
     r = bundle_client.post(path, json=body) if method == "post" else bundle_client.get(path)
     errors = sorted(_validator(_response_schema(template, method, r.status_code)).iter_errors(r.json()), key=str)
     assert not errors, "\n".join(f"{list(e.absolute_path)}: {e.message}" for e in errors[:5])
+
+
+# ---- held-out claims served (bundle.py --include-heldout, ADR-0025) ---------------------------------------------------
+
+@pytest.fixture()
+def built_heldout(tmp_path, monkeypatch):
+    log = tmp_path / "heldout_access.jsonl"
+    monkeypatch.setattr(splitmod, "ACCESS_LOG", log)
+    inputs = make_inputs(tmp_path / "in")
+    out = tmp_path / "bundle_heldout"
+    meta = bundle.build(inputs["labels"], inputs["processed"], inputs["records"], out, inputs["label_manifest"], include_heldout=True)
+    return {"inputs": inputs, "out": out, "meta": meta, "log": log, "tmp": tmp_path}
+
+
+@pytest.fixture()
+def heldout_client(built_heldout, monkeypatch):
+    monkeypatch.setenv("BUNDLE_DIR", str(built_heldout["out"]))
+    for var in ("DATA_VERSION_API", "DATA_NOTICE", "MODEL_VERSION"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("PREDICTIONS_PATH", str(built_heldout["tmp"] / "no_baselines.parquet"))
+    monkeypatch.setenv("STAGE_STATUS_DIR", str(built_heldout["tmp"] / "out"))
+    return TestClient(main.app)
+
+
+def test_include_heldout_serves_them_and_logs_the_read(built_heldout):
+    ids = set(pq.read_table(built_heldout["out"] / "claims.parquet").column("proposition_id").to_pylist())
+    assert ids == {s["pid"] for s in bundle_specs()}
+    meta = built_heldout["meta"]
+    assert meta["served_splits"] == ["development", "purged", "live", "heldout"]
+    assert meta["heldout_rows_read"] == meta["rows_by_split"]["heldout"] == len(HELD_OUT_IDS)
+    assert "ADR-0025" in meta["heldout_read_purpose"] and "must not be used to build or tune a model" in meta["notice"]
+    lines = [json.loads(x) for x in built_heldout["log"].read_text().splitlines()]
+    assert len(lines) == 1 and lines[0]["rows"] == len(HELD_OUT_IDS) and lines[0]["purpose"] == bundle.HELDOUT_PURPOSE
+
+
+def test_include_heldout_asks_read_split_for_a_final_evaluation_read(monkeypatch, tmp_path):
+    calls = []
+    real = splitmod.read_split
+
+    def spy(path, which, **kw):
+        calls.append((which, kw.get("final_evaluation", False), kw.get("purpose", "")))
+        return real(path, which, **kw)
+    monkeypatch.setattr(splitmod, "read_split", spy)
+    monkeypatch.setattr(splitmod, "ACCESS_LOG", tmp_path / "log.jsonl")
+    inputs = make_inputs(tmp_path)
+    bundle.build(inputs["labels"], inputs["processed"], inputs["records"], tmp_path / "b", include_heldout=True)
+    assert [c[0] for c in calls] == ["development", "purged", "live", "heldout"]
+    assert calls[-1][1:] == (True, bundle.HELDOUT_PURPOSE) and not any(c[1] for c in calls[:-1])
+
+
+def test_cli_include_heldout_flag(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(splitmod, "ACCESS_LOG", tmp_path / "log.jsonl")
+    i = make_inputs(tmp_path)
+    args = ["--labels", str(i["labels"]), "--processed", str(i["processed"]), "--records", *map(str, i["records"]),
+            "--out", str(tmp_path / "b"), "--include-heldout"]
+    assert bundle.main(args) == 0
+    assert json.loads(capsys.readouterr().out)["served_splits"][-1] == "heldout"
+
+
+def test_heldout_claims_shown_with_predictions_withheld(heldout_client):
+    item = heldout_client.get("/v1/claims/a_heldout").json()["item"]
+    assert item["verdict"]["status"] == "fulfilled"
+    assert item["prediction"]["status"] == "not_available" and "held-out" in item["prediction"]["reason"]
+    body = heldout_client.post("/v1/predict", json={"claim_id": "a_heldout"}).json()
+    assert body["status"] == "withheld" and body["prediction"] is None
+    ids = {i["claim_id"] for i in heldout_client.get(f"/v1/companies/{CIK_A}/claims?limit=500").json()["items"]}
+    assert HELD_OUT_IDS <= ids
+
+
+def test_heldout_notes(heldout_client, built_heldout):
+    assert "ADR-0025" in heldout_client.get(f"/v1/companies/{CIK_A}/ledger").json()["note"]
+    assert "ADR-0025" in heldout_client.get("/v1/version").json()["note"]
+    assert heldout_client.get("/v1/companies").json()["notice"].startswith(built_heldout["meta"]["notice"])
+
+
+def test_ledger_note_without_heldout_does_not_mention_it(bundle_client):
+    assert "ADR-0025" not in bundle_client.get(f"/v1/companies/{CIK_A}/ledger").json()["note"]
+
+
+@pytest.mark.parametrize("method,template,path,body", REQUESTS, ids=[f"{m} {p}" for m, _, p, _ in REQUESTS])
+def test_heldout_bundle_responses_match_contract(heldout_client, method, template, path, body):
+    r = heldout_client.post(path, json=body) if method == "post" else heldout_client.get(path)
+    errors = sorted(_validator(_response_schema(template, method, r.status_code)).iter_errors(r.json()), key=str)
+    assert not errors, "\n".join(f"{list(e.absolute_path)}: {e.message}" for e in errors[:5])

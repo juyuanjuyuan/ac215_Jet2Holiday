@@ -12,8 +12,10 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
 - One image, `us-central1-docker.pkg.dev/ac215-508218/claimledger/api:<commit>`, built from `deploy/cloudrun/Dockerfile` for `linux/amd64`.
 - The data is **baked into the image** (M3-05's MS3 default; loading from GCS is M5-03). Since M3-05.2 that data is the serving
   bundle `out/api_bundle`, which `deploy.sh bundle` builds from the label store `LABEL_RUN` (default `labels_20261106_r1`, 339
-  companies). The bundle holds the development, purged and live claims only; **held-out claims are not in the image** and answer 404
-  (AGENTS.md 6.6, ADR-0021 decision 6; `src/api/README.md`, "Label-store mode"). The bundle's data version line names the label run,
+  companies). Since 2026-11-08 the bundle includes the **held-out claims with their verdicts** (ADR-0025, the owner's decision;
+  `INCLUDE_HELDOUT=1` is the default; predictions for them are `withheld`; AGENTS.md section 5 forbids using them for model work).
+  `INCLUDE_HELDOUT=0 deploy.sh bundle` builds a bundle without them, and held-out claims then answer 404 (revision
+  `claimledger-api-00004-kqh` was built that way). See `src/api/README.md`, "Label-store mode". The bundle's data version line names the label run,
   the processed run, the extraction runs and the bundle hash, and is in every response as `data_version`. A data change therefore
   means a new bundle, a new image and a new revision. Before 2026-11-07 the image served the 5-company sample (revisions up to
   `claimledger-api-00003-mj2`).

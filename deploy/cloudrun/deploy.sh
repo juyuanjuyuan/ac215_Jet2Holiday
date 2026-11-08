@@ -5,7 +5,8 @@
 #   deploy/cloudrun/deploy.sh setup                 [SIDE EFFECT] only what is missing: enable the Run and Artifact Registry APIs, create
 #                                                   the repo and the runtime service account (no roles); always: let docker push to the repo
 #   deploy/cloudrun/deploy.sh bundle                read-only on GCS: fetch the label store LABEL_RUN and its inputs, then build the
-#                                                   serving bundle out/api_bundle (src/api/bundle.py; no held-out row is read)
+#                                                   serving bundle out/api_bundle (src/api/bundle.py; held-out claims included while
+#                                                   INCLUDE_HELDOUT=1, ADR-0025; the read is logged to ingest_outputs/heldout_access.jsonl)
 #   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (bakes in out/api_bundle: run bundle first)
 #   deploy/cloudrun/deploy.sh push                  [SIDE EFFECT] push the image to Artifact Registry
 #   deploy/cloudrun/deploy.sh deploy                [SIDE EFFECT] deploy it as a new revision and send all traffic to it
@@ -29,6 +30,7 @@ MEMORY="${MEMORY:-1Gi}"
 LABEL_RUN="${LABEL_RUN:-labels_20261106_r1}"   # the label store the image serves (M3-05.2; data_versions.yaml layer labels)
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into the image (git-ignored; rebuilt from GCS by `bundle`)
 BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
+INCLUDE_HELDOUT="${INCLUDE_HELDOUT:-1}"        # 1: the API shows the held-out claims, predictions withheld (ADR-0025); 0: not served
 
 COMMIT="$(git rev-parse HEAD)"
 TAG="${TAG:-$(git rev-parse --short=12 HEAD)}"
@@ -117,8 +119,14 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
     gcloud storage cp --no-clobber "gs://claimledger/extractions/${run}/${name%.records.jsonl}/${name}" "$in/extractions/$run/"
   done
   # the builder checks every input's sha256 against the label store manifest and stops on a mismatch
+  local heldout_flag=""
+  case "$INCLUDE_HELDOUT" in
+    1) heldout_flag="--include-heldout"; echo "held-out claims are included (ADR-0025); the read is logged to ingest_outputs/heldout_access.jsonl" ;;
+    0) echo "held-out claims are not included (INCLUDE_HELDOUT=0)" ;;
+    *) die "INCLUDE_HELDOUT must be 1 or 0, not $INCLUDE_HELDOUT" ;;
+  esac
   uv run --project src/api python -m src.api.bundle --labels "$in/labels/labels.parquet" --label-manifest "$in/labels/manifest.json" \
-    --processed "$in/processed" --records "$in"/extractions/*/*.records.jsonl --out "$API_BUNDLE"
+    --processed "$in/processed" --records "$in"/extractions/*/*.records.jsonl --out "$API_BUNDLE" $heldout_flag
 }
 
 cmd_build() {
@@ -218,5 +226,5 @@ case "${1:-}" in
   latest) cmd_latest ;;
   logs) cmd_logs "${2:-20}" ;;
   errors) cmd_logs "${2:-20}" 'AND severity>=WARNING' ;;
-  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

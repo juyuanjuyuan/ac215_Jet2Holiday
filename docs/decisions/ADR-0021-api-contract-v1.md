@@ -46,12 +46,15 @@
    gives `insufficient_support`. A claim issued from 2025-01-01 that already has a verdict is `withheld`, because its prediction is
    scored once in M4-02. Its `method` says it is a baseline, and `model_version` is `baseline`. The claim's own guidance is returned as
    `threshold`, next to the probability. The actual is never in this response.
-6. **Served data.** The deployed service serves a label store through a serving bundle built offline by `src/api/bundle.py`
-   (M3-05.2). The bundle holds the development, purged and live claims only, read with `split.read_split`, so no held-out row is
-   in the image (M3-05 owner's decision, 2026-11-07). For a held-out claim, `/v1/claims/{claim_id}` and `/v1/predict` answer 404.
-   Lists, counts and the ledger leave held-out claims out. `withheld` stays in the contract for inputs that still contain held-out
-   rows (the compose sample stack, which serves the resolver output as it is). The source sentence is the extraction record's
-   `raw_span`. The `notice` field names the label store and says that held-out claims are not shown.
+6. **Served data.** The deployed service serves a label store through a serving bundle that `src/api/bundle.py` builds offline
+   (M3-05.2), reading rows with `split.read_split`. Since 2026-11-08 the bundle also holds the held-out claims, with their
+   verdicts (ADR-0025, the M3-05 owner's decision):
+   - they are shown in lists, details and the ledger counts;
+   - `POST /v1/predict` answers `withheld` for those with a verdict (decision 5);
+   - the `notice` and the ledger `note` say they are the held-out test set and not for model work.
+
+   `bundle.py` without `--include-heldout` (`INCLUDE_HELDOUT=0`) builds a bundle with no held-out row. Held-out claims then answer
+   404. That was the first deploy, revision `claimledger-api-00004-kqh`. The source sentence is the extraction record's `raw_span`.
 7. When M3-04 is deployed, `model_version` becomes the artifact version. The `prediction` object of `/v1/predict` gets the predictor's
    numerical outcome, unit and interval as **added** fields, so v1 clients keep working. Removing or renaming a field marked
    `x-frontend: true` needs contract version 2 and a new ADR.
@@ -63,7 +66,7 @@
   way round.
 - The baseline in `/v1/predict` is computed by the API from the served verdicts. It is the "base rate per metric family" baseline
   (AGENTS.md section 5) over development claims only, and is not an evaluation. No held-out outcome feeds it, and resolved held-out
-  claims get no prediction. In the deployed service held-out claims are not served at all (decision 6).
+  claims get no prediction. Their verdicts are shown since 2026-11-08 (decision 6, ADR-0025).
 - `pyyaml` becomes a runtime dependency of `src/api`. `jsonschema` and `pytest-cov` are test dependencies.
 - The MS2 page keeps calling the unversioned paths, which now also carry `model_version` and `request_id` (added fields only).
 

@@ -480,7 +480,7 @@ components:
         status:
           type: string
           enum: [available, insufficient_support, withheld]
-          description: "withheld: a held-out test claim (issued from 2025-01-01) that already has a verdict; scored once in M4-02. The deployed service does not serve held-out claims at all (404; ADR-0021 decision 6), so only inputs that contain them (the compose sample stack) give it"
+          description: "withheld: a held-out test claim (issued from 2025-01-01) that already has a verdict; scored once in M4-02. The deployed service shows held-out claims with their verdicts and answers withheld for them (ADR-0021 decision 6, ADR-0025)"
         target:
           type: object
           required: [metric_family, target_period, horizon, t0_date]
