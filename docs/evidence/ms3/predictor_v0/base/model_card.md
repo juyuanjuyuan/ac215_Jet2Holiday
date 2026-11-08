@@ -27,7 +27,7 @@ Not investment advice. A missed guidance is not an accusation of bad faith.
 80% coverage by test year: 2019 0.80 / 2020 0.49 / 2021 0.83 / 2022 0.92 / 2023 0.87 / 2024 0.84. Company-clustered 95% intervals.
 
 ## Limitations
-- The probability shows no skill beyond the base rate on development (the interval of the Brier difference includes zero). On the held-out test, the research version of this model was worse than the base rate (Brier 0.120 against 0.099; branch `longtimenos/predict-asof-research`, results file 4.9).
+- The probability shows no skill beyond the base rate on development (the interval of the Brier difference includes zero). On the held-out test, the research t0 candidate (variant base+macro) was worse than the base rate (Brier 0.120 against 0.099; branch `longtimenos/predict-asof-research`, results file 4.9).
 - The interval assumes the next year resembles the calibration year; its lowest coverage was 0.49 in 2020.
 - For live claims the track-record features stop at the development cutoff: held-out outcomes are not used for model work (AGENTS.md section 5).
 - Labels are the label store as published; the research branch's label corrections are not applied.
