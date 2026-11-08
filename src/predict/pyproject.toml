@@ -4,9 +4,11 @@ version = "0.1.0"
 description = "Claim Ledger predict stage: outcome prediction. M2-09 numeric baselines on development (resolver v0 labels); the LLM baseline is scored in M4-02"
 requires-python = ">=3.12"
 dependencies = [
+    "lightgbm>=4.5",
     "numpy>=1.26",
     "pandas>=2.2",
     "pyarrow>=15",
+    "python-calamine>=0.2",
     "pyyaml>=6",
 ]
 

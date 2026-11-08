@@ -1,0 +1,169 @@
+"""M3-04 v0 (src/predict/dataset.py, features.py, models.py, train.py). Offline: a synthetic label store and records in a temp dir."""
+import datetime as dt
+import json
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from src.predict import dataset, features, models, train
+from src.resolve import split
+
+from .conftest import SCHEMA, row
+
+D = dt.date
+LABEL_SCHEMA = SCHEMA.append(pa.field("unit", pa.string())).append(pa.field("label_run_id", pa.string())) \
+    .append(pa.field("company_group", pa.string())).append(pa.field("inclusion_prob", pa.float64())) \
+    .append(pa.field("metric_family", pa.string()))
+
+
+def lrow(*a, **k):
+    return {**row(*a, **k), "unit": "usd", "label_run_id": "labels_fixture_r1", "company_group": "original_50", "inclusion_prob": 1.0,
+            "metric_family": "revenue"}
+
+
+def rec(pid, op="between", lo=100.0, hi=110.0, v=None, direction="increase", sent="s1"):
+    return {"proposition_id": pid, "direction": direction, "conditionality": "unconditional", "source": {"sent_id": sent},
+            "magnitude": {"op": op, "low": lo, "high": hi, "value": v}}
+
+
+def label_store(tmp_path):
+    rows = [
+        lrow("d1", "c1", "a1", D(2019, 2, 1), "FY2019", "fulfilled", 108.0, D(2020, 1, 20)),
+        lrow("d1b", "c1", "a2", D(2019, 5, 1), "FY2019", "fulfilled", 108.0, D(2020, 1, 20)),           # restated: same claim as d1
+        lrow("d2", "c1", "a3", D(2020, 2, 1), "FY2020", "not_fulfilled", 95.0, D(2021, 2, 1)),
+        lrow("d3", "c2", "a4", D(2020, 3, 1), "FY2020", "fulfilled", 3.0, D(2021, 2, 10), quantity="yoy_pct", op="<=", lo=-5.0, hi=-5.0),
+        # live: open claims issued from 2025 (the second is a restatement of the first; the third has a swapped op)
+        lrow("l1", "c1", "a5", D(2025, 8, 1), "FY2026", "indeterminate", reason="not_yet_reported"),
+        lrow("l1b", "c1", "a6", D(2025, 11, 1), "FY2026", "indeterminate", reason="not_yet_reported"),
+        lrow("l2", "c2", "a7", D(2026, 2, 1), "FY2026", "indeterminate", reason="not_yet_reported", quantity="yoy_pct", op="<=", lo=-5.0, hi=-5.0),
+        # an open point claim: resolver v0 leaves its tolerance empty until it resolves the claim
+        lrow("l3", "c2", "a10", D(2026, 1, 15), "Q1FY2026", "indeterminate", reason="not_yet_reported", op="=", lo=200.0, hi=200.0, tol=None),
+        # held-out rows (resolved claims issued from 2025): sentinel values that must never be read
+        lrow("h1", "c1", "a8", D(2025, 2, 1), "FY2025", "fulfilled", 1e12, D(2026, 2, 1)),
+        lrow("h2", "c3", "a9", D(2025, 3, 1), "FY2025", "not_fulfilled", -1e9, D(2025, 9, 1)),
+    ]
+    p = tmp_path / "labels.parquet"
+    pq.write_table(pa.Table.from_pylist(rows, schema=LABEL_SCHEMA), p)
+    recs = [rec("d1"), rec("d1b"), rec("d2"), rec("d3", op="<=", lo=None, hi=None, v=5.0, direction="decrease"), rec("l1"), rec("l1b"),
+            rec("l2", op="<=", lo=None, hi=None, v=5.0, direction="decrease"), rec("l3", op="=", lo=None, hi=None, v=200.0),
+            rec("h1"), rec("h2")]
+    jp = tmp_path / "records.jsonl"
+    jp.write_text("\n".join(json.dumps(r) for r in recs))
+    return str(p), [str(jp)]
+
+
+def test_only_the_development_and_live_splits_are_requested(tmp_path, monkeypatch):
+    path, recs = label_store(tmp_path)
+    asked = []
+    real = split.read_split
+    monkeypatch.setattr(split, "read_split", lambda p, which, **k: asked.append(which) or real(p, which, **k))
+    dev, _, _, drows = dataset.development_claims(path, recs)
+    live, _, _, lrows = dataset.live_claims(path, recs)
+    assert asked == ["development", "live"]
+    seen = set(drows.proposition_id) | set(lrows.proposition_id) | set(dev.proposition_id) | set(live.proposition_id)
+    assert not seen & {"h1", "h2"}
+    with pytest.raises(ValueError):
+        dataset._read(path, "heldout")
+
+
+def test_development_claims_one_per_claim_with_target_threshold_and_signed_op(tmp_path):
+    dev, counts, _, _ = dataset.development_claims(*label_store(tmp_path))
+    c = dev.set_index("proposition_id")
+    assert list(c.index) == ["d1", "d2", "d3"]                                    # d1b is the same claim restated
+    assert c.loc["d1", "target"] == pytest.approx(100 * (108 / 105 - 1))
+    assert c.loc["d3", "op_effective"] == ">=" and c.loc["d3", "side"] == "ge" and counts["op_swapped_by_sign"] == 1
+
+
+def test_live_claims_are_open_claims_one_per_claim_and_every_mention_maps_to_its_claim(tmp_path):
+    live, counts, _, lrows = dataset.live_claims(*label_store(tmp_path))
+    assert list(live.proposition_id) == ["l1", "l3", "l2"] and counts["rows_read"] == 4
+    c = live.set_index("proposition_id")
+    assert c.loc["l2", "side"] == "ge"                                            # "a decline of at most 5%": >= -5 applied
+    assert counts["tolerance_from_rule"] == 1 and c.loc["l3", "tolerance"] == pytest.approx(2.0)   # 1% of a $200 point claim
+    assert c.loc["l3", "threshold"] == pytest.approx(-1.0) and c.loc["l3", "side"] == "ge"
+    m = dataset.mentions(lrows, live).set_index("claim_id").first_issue_id.to_dict()
+    assert m == {"l1": "l1", "l1b": "l1", "l2": "l2", "l3": "l3"}
+
+
+def test_track_features_of_live_claims_use_development_outcomes_only(tmp_path):
+    dev, _, _, _ = dataset.development_claims(*label_store(tmp_path))
+    live, _, _, _ = dataset.live_claims(*label_store(tmp_path))
+    t = features.track(live, history=dev).set_index(live.proposition_id)
+    assert t.loc["l1", "track_n"] == 2 and t.loc["l1", "track_hit_rate"] == 0.5   # d1 and d2 of company c1
+    leaked = dev.assign(resolved_at=dev.resolved_at.where(dev.proposition_id != "d1", pd.Timestamp(2025, 3, 1)))
+    with pytest.raises(AssertionError, match="2025-01-01"):
+        features.track(live, history=leaked)
+
+
+def test_live_rows_must_be_open_and_feature_dates_must_not_follow_t0(tmp_path):
+    live, _, _, _ = dataset.live_claims(*label_store(tmp_path))
+    dataset.assert_point_in_time(live.assign(known_x=live.t0_date), ["known_x"], live=True)
+    with pytest.raises(AssertionError, match="known_x"):
+        dataset.assert_point_in_time(live.assign(known_x=live.t0_date + pd.Timedelta(days=1)), ["known_x"], live=True)
+    with pytest.raises(AssertionError, match="open claim"):
+        dataset.assert_point_in_time(live.assign(reason="out_of_scope_metric"), [], live=True)
+    with pytest.raises(AssertionError, match="held-out"):
+        dataset.assert_point_in_time(live, [])                                    # live rows are not development rows
+
+
+def test_values_come_back_on_the_claims_own_scale():
+    assert dataset.value_from_surprise("level", 2.0, 100.0) == pytest.approx(102.0)
+    assert dataset.value_from_surprise("yoy_pct", 1.5, 6.0) == pytest.approx(7.5)
+    for q, v, m in (("level", 108.0, 105.0), ("yoy_pct", 3.0, -5.0)):
+        assert dataset.value_from_surprise(q, dataset.surprise_units(q, v, m), m) == pytest.approx(v)
+
+
+def test_a_saved_model_predicts_exactly_what_the_fitted_model_predicts(tmp_path):
+    rng = np.random.default_rng(1)
+    n = 300
+    X = pd.DataFrame({"quantity": rng.choice(["level", "yoy_pct"], n), "op": "between", "x1": rng.normal(size=n),
+                      "x2": np.where(rng.random(n) < 0.1, np.nan, rng.normal(size=n))})
+    y = X.x1 * 2 + rng.normal(size=n)
+    m = models.QuantileModel(["quantity", "op"], ["x1", "x2"], {"num_leaves": 4, "n_estimators": 20, "min_child_samples": 10}).fit(X, y)
+    m.save(tmp_path / "model")
+    assert np.array_equal(models.QuantileModel.load(tmp_path / "model").predict(X), m.predict(X))
+
+
+def test_conformal_shift_reaches_its_coverage_and_falls_back_when_support_is_small():
+    rng = np.random.default_rng(0)
+    y = rng.normal(0, 2, 2000)
+    q = np.tile(np.array(models.QUANTILES) - 0.5, (2000, 1))                    # an overconfident raw model
+    cal = models.calibrate(q[:1000], y[:1000], np.array(["level"] * 1000))
+    qs, src = models.apply_calibration(q[1000:], np.array(["level"] * 1000), cal)
+    cov = ((y[1000:] >= qs[:, models.I10]) & (y[1000:] <= qs[:, models.I90])).mean()
+    assert 0.75 <= cov <= 0.85 and (np.diff(qs, axis=1) >= 0).all() and set(src) == {"level"}
+    small = models.calibrate(q[:10], y[:10], np.array(["level"] * 10))
+    out, src = models.apply_calibration(q[:1], np.array(["level"]), small)
+    assert list(src) == ["insufficient_support"] and np.isnan(out).all()
+    assert models.calibration_from_json(models.calibration_to_json(cal))["level"] == pytest.approx(cal["level"])
+
+
+def _table():
+    pred = pd.DataFrame({"first_issue_id": ["l1", "d1"], "cik": ["c1", "c1"], "split": ["live", "development"],
+                         "as_of": ["2025-08-01", "2019-02-01"], "metric_family": "revenue", "quantity": "level", "unit": "usd",
+                         "guided_low": 100.0, "guided_high": 110.0, "side": "ge", "value_q10": [99.0, 98.0], "value_q50": [105.0, 104.0],
+                         "value_q90": [111.0, 110.0], "interval_level": 0.8, "p_fulfilled": [0.8, 0.7], "calibration": "level",
+                         "model_source": ["final", "fold_2019"], "model_version": "m3-04-v0:test", "label_run_id": "labels_fixture_r1"})
+    ments = pd.DataFrame({"claim_id": ["l1", "l1b", "d1", "d1b"], "first_issue_id": ["l1", "l1", "d1", "d1"]})
+    return train.expand(pred, ments)
+
+
+def test_every_mention_gets_its_claims_prediction_and_the_table_checks_pass():
+    T = _table()
+    assert list(T.columns) == train.PRED_COLUMNS and len(T) == 4
+    assert T.set_index("claim_id").loc["l1b", "value_q50"] == 105.0 and T.set_index("claim_id").loc["l1b", "as_of"] == "2025-08-01"
+    train.check_table(T)
+
+
+@pytest.mark.parametrize("bad", [
+    lambda T: T.assign(value_q10=T.value_q90 + 1),                                # quantiles out of order
+    lambda T: T.assign(p_fulfilled=0.99),                                          # outside [0.025, 0.975]
+    lambda T: T.assign(split="heldout"),                                           # a held-out row
+    lambda T: pd.concat([T, T.iloc[:1]]),                                          # a duplicated claim_id
+])
+def test_the_table_checks_catch_a_bad_table(bad):
+    with pytest.raises(AssertionError):
+        train.check_table(bad(_table()))
