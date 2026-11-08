@@ -35,8 +35,8 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
   `final_evaluation=True` (AGENTS.md section 5, ADR-0025). The pipeline reads training data only through it.
 - M3-04 has no merged training entry point (D8 open; longtimenos' research branch `predict-asof-research` is unmerged). The training
   step therefore starts as a placeholder model, labelled as one, behind a fixed command line that the M3-04 entry point replaces.
-- GCP: project `ac215-508218`, region `us-central1`; the Artifact Registry repository `claimledger` exists (created for M3-05's
-  Cloud Run image, `deploy/cloudrun/`). D4 and D10 are not decided.
+- GCP: project `ac215-508218`, region `us-central1`; the Vertex AI API is enabled and the Artifact Registry repository `claimledger`
+  exists (created for M3-05's Cloud Run image, `deploy/cloudrun/`). D4 and D10's Vertex line item are decided (ADR-0026).
 
 ## Tasks
 
@@ -72,8 +72,8 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| D4 tracker | W&B; equivalent | W&B pending ADR | one shared run contract |
-| D10 training budget | CPU machine/time/cap; different compute | CPU predictor first | resource cap follows the selected outcome architecture |
+| D4 tracker | W&B; equivalent | **decided 2026-11-08: W&B (ADR-0026)** | one shared run contract (M3-03.1) |
+| D10 training budget | CPU machine/time/cap; different compute | **decided 2026-11-08: CPU only, USD 10 for all M3-03 jobs and pipeline runs in MS3, 30-minute job limit (ADR-0026)** | more compute needs a new approval |
 | D17 artifacts | approved prefix layout | decided 2026-10-27: separate top-level prefixes (`models/` later), create-only versions and pointers (ADR-0017 C2) | layout recorded in `docs/architecture.md` |
 
 ## Risks and fallbacks
@@ -91,3 +91,4 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D17 row: decided, separate top-level prefixes (ADR-0017 C2, accepted 2026-10-27). Tasks unchanged. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: emilyyyliuu. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
 | 2026-11-08 | emilyyyliuu (owner; agent session) | modify | Audited and started (`in-progress`, M3-03.1 `doing`). Current state rewritten: label store `labels_20261106_r1` and `read_split` as the only training input; no M3-04 entry point yet, so a labelled placeholder model behind a fixed command line (risk row rewritten). D4 and D10 still open; the owner proposes W&B and a CPU-only cap of about USD 10. Open question for the project owner: the Vertex job identity of M3-03.3 next to ADR-0017 B1 (no service accounts for the pipeline operator). Assumption 1: the Artifact Registry repository exists (M3-05); Vertex API state to be checked after login. |
+| 2026-11-08 | emilyyyliuu (team decision; agent session) | follow | D4 (W&B) and D10's Vertex line item (CPU only, USD 10) decided by the team, ADR-0026; Decisions table and Current state updated. Assumption 1 checked: Vertex AI and Artifact Registry APIs enabled, repository `claimledger` exists, the owner's account has project owner/editor. |
