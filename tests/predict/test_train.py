@@ -167,3 +167,16 @@ def test_every_mention_gets_its_claims_prediction_and_the_table_checks_pass():
 def test_the_table_checks_catch_a_bad_table(bad):
     with pytest.raises(AssertionError):
         train.check_table(bad(_table()))
+
+
+def test_the_base_variant_reads_no_macro_file(tmp_path, monkeypatch):
+    calls = []
+    for name in ("claim", "wording", "company", "track", "macro"):
+        monkeypatch.setattr(features, name, (lambda n: lambda c, *a, **k: calls.append(n) or pd.DataFrame(index=c.index))(name))
+    monkeypatch.setattr(features.pd, "read_parquet", lambda p: pd.DataFrame())
+    c = pd.DataFrame({"x": [1]})
+    features.build(c, {}, str(tmp_path), None)
+    assert calls == ["claim", "wording", "company", "track"]
+    features.build(c, {}, str(tmp_path), "macro_dir")
+    assert calls[-1] == "macro"
+    assert features.VARIANTS["base"] == features.BASE_NUMS and features.VARIANTS["base+macro"] == features.BASE_NUMS + features.MACRO_NUMS

@@ -7,8 +7,8 @@ dates, a `known_*` column that `dataset.assert_point_in_time` checks. Ported fro
   company     `filing_context` of the claim's filing (first-reported revenue growth and gross margin history as of t0), log of the
               last first-reported quarterly revenue (`xbrl.as_of`), SIC2, the company group (ADR-0020)
   track       the company's earlier development claims resolved strictly before t0: count, mean surprise, share fulfilled
-  macro       Philadelphia Fed Real-Time Data Set vintages available at t0 (a monthly vintage counts from the first day of the next
-              month, a quarterly vintage from the first day of the next quarter)
+  macro       (variant "base+macro" only) Philadelphia Fed Real-Time Data Set vintages available at t0 (a monthly vintage counts from
+              the first day of the next month, a quarterly vintage from the first day of the next quarter)
 """
 from __future__ import annotations
 
@@ -31,7 +31,9 @@ MACRO_FILES = {  # file stem -> (feature, transform)
     "pcpiMvMd": ("rt_cpi_yoy", "yoy"), "pcpixMvMd": ("rt_core_cpi_yoy", "yoy"), "iptMvMd": ("rt_indpro_yoy", "yoy"),
 }
 MACRO_NUMS = [f for f, _ in MACRO_FILES.values()]
-NUMS = BASE_NUMS + MACRO_NUMS  # the research variant "base+macro"
+# The two research variants without licensed data. "base+macro" adds the Philadelphia Fed real-time macro vintages, a source outside the
+# 22 indicators of ADR-0009 (D21), with the macro feature policy D23 still open: a team decision. The default is "base".
+VARIANTS = {"base": BASE_NUMS, "base+macro": BASE_NUMS + MACRO_NUMS}
 
 
 def claim(claims: pd.DataFrame, dim: pd.DataFrame) -> pd.DataFrame:
@@ -137,12 +139,15 @@ def macro(claims: pd.DataFrame, macro_dir: str) -> pd.DataFrame:
     return out
 
 
-def build(claims: pd.DataFrame, recs: dict[str, dict], processed_dir: str, macro_dir: str, history: pd.DataFrame | None = None) -> pd.DataFrame:
-    """All features of `claims`, next to the claim columns."""
+def build(claims: pd.DataFrame, recs: dict[str, dict], processed_dir: str, macro_dir: str | None = None,
+          history: pd.DataFrame | None = None) -> pd.DataFrame:
+    """All features of `claims`, next to the claim columns; the macro block only when `macro_dir` is given."""
     P = Path(processed_dir)
     dim = pd.read_parquet(P / "dim_company.parquet")
-    X = pd.concat([claims, claim(claims, dim), wording(claims, recs, str(P / "sentences.parquet")),
-                   company(claims, str(P / "filing_context.parquet"), str(P / "fin_periods.parquet"), dim),
-                   track(claims, history), macro(claims, macro_dir)], axis=1)
+    parts = [claims, claim(claims, dim), wording(claims, recs, str(P / "sentences.parquet")),
+             company(claims, str(P / "filing_context.parquet"), str(P / "fin_periods.parquet"), dim), track(claims, history)]
+    if macro_dir is not None:
+        parts.append(macro(claims, macro_dir))
+    X = pd.concat(parts, axis=1)
     # a duplicated name keeps the claim's own (first) column, as in the research build: `op` is the op the record states
     return X.loc[:, ~X.columns.duplicated()]

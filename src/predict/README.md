@@ -24,8 +24,10 @@ D8 (architecture) is still open: the team reviews this v0 before anything is pub
 - `dataset.py`: claims from the label store (ADR-0023), read only through `src.resolve.split.read_split` for `development` and `live`.
   Development claims: one per claim (first issue), with the target (realized surprise against the guidance midpoint: percent for
   levels, points for growth) and the threshold that reproduces each verdict. Live claims: the open claims, one per claim.
-- `features.py`: 7 categorical and 25 numeric features, all public at t0 (checked by `dataset.assert_point_in_time`); no price or
-  licensed data. Track-record features use development claims only, so a live claim never uses a held-out outcome.
+- `features.py`: 7 categorical and 16 numeric features (variant `base`, the default), all public at t0 (checked by
+  `dataset.assert_point_in_time`); no price or licensed data. Track-record features use development claims only, so a live claim never
+  uses a held-out outcome. Variant `base+macro` adds 9 Philadelphia Fed real-time macro features: its source is outside the 22
+  indicators of ADR-0009 and the macro feature policy (D23) is open, so using it is a team decision.
 - `models.py`: one LightGBM quantile regressor per level 0.05 ... 0.95 (config c1, seed 20261104), split-conformal calibration per
   claim kind (at least 30 claims), p(fulfilled) read off the calibrated distribution. Frozen from the local exploration on development
   folds (branch `longtimenos/predict-asof-research`).
@@ -36,8 +38,8 @@ D8 (architecture) is still open: the team reviews this v0 before anything is pub
 uv run --project src/predict python -m src.predict.train \
     --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
     --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
-    --records 'ingest_outputs/extractions/ext_doc_v1*/*.records.jsonl' --macro-dir ingest_outputs/macro_rt \
-    --out ingest_outputs/predict_m304/<run_id>
+    --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --features base \
+    --out ingest_outputs/predict_m304/<run_id>       # --features base+macro --macro-dir ingest_outputs/macro_rt for the other variant
 ```
 Writes under `--out`: `model/` (19 LightGBM text files, `prep.json`, `config.json`, `calibration.json`), `predictions.parquet`,
 `rolling.parquet` (the development evaluation's rows with their outcomes; for reports, never served), `metrics.json`, `run.json` (config, seed, label run, processed run, input sha256s, code commit, counts, held-out access log lines before

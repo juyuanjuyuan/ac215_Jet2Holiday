@@ -5,8 +5,11 @@ prediction; the held-out split is never read (AGENTS.md section 5, ADR-0025).
     uv run --project src/predict python -m src.predict.train \\
         --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \\
         --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \\
-        --records 'ingest_outputs/extractions/ext_doc_v1*/*.records.jsonl' --macro-dir ingest_outputs/macro_rt \\
-        --out ingest_outputs/predict_m304/m304_v0_20261108_r1
+        --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --features base \\
+        --out ingest_outputs/predict_m304/m304_v0_base_20261108_r1
+
+`--features base+macro --macro-dir ingest_outputs/macro_rt` adds the Philadelphia Fed real-time macro vintages (a team decision: the
+source is outside ADR-0009's 22 indicators and the macro feature policy D23 is open).
 
 Writes under --out: `model/` (19 LightGBM text files, prep.json, config.json, calibration.json), `predictions.parquet`,
 `rolling.parquet` (the development evaluation's rows, with their outcomes; never served), `metrics.json`, `run.json`, `model_card.md`.
@@ -51,8 +54,8 @@ def known_cols(X: pd.DataFrame) -> list[str]:
     return [c for c in X.columns if c.startswith("known_")]
 
 
-def fit_calibrated(tr: pd.DataFrame, ca: pd.DataFrame) -> tuple[models.QuantileModel, dict]:
-    m = models.QuantileModel(features.CATEGORICAL, features.NUMS).fit(tr, tr.target.to_numpy())
+def fit_calibrated(tr: pd.DataFrame, ca: pd.DataFrame, nums: list[str]) -> tuple[models.QuantileModel, dict]:
+    m = models.QuantileModel(features.CATEGORICAL, nums).fit(tr, tr.target.to_numpy())
     cal = models.calibrate(m.predict(ca), ca.target.to_numpy(), ca.quantity.to_numpy())
     return m, cal
 
@@ -65,12 +68,12 @@ def predict_block(m: models.QuantileModel, cal: dict, X: pd.DataFrame) -> pd.Dat
     return out
 
 
-def rolling(X: pd.DataFrame) -> pd.DataFrame:
+def rolling(X: pd.DataFrame, nums: list[str]) -> pd.DataFrame:
     """Out-of-sample predictions of every development claim issued in a fold year, from the model of its fold, with the fold's base
     rate (share fulfilled among the claims the fold may use)."""
     parts = []
     for y, f in dataset.folds(X).items():
-        m, cal = fit_calibrated(X[f["train"]], X[f["calib"]])
+        m, cal = fit_calibrated(X[f["train"]], X[f["calib"]], nums)
         P = predict_block(m, cal, X[f["test"]])
         P["fold"] = y
         P["b2_p"] = float(X.loc[f["train"] | f["calib"], "fulfilled"].mean())
@@ -176,10 +179,11 @@ def model_card(run: dict, M: dict) -> str:
         f"claim kind (minimum {models.MIN_CALIB} claims), p read off the calibrated distribution at the claim's threshold.", "",
         "## Inputs (all public at t0)",
         f"- Categorical: {', '.join(features.CATEGORICAL)}.",
-        f"- Numeric: {', '.join(features.NUMS)}.",
+        f"- Numeric ({run['features']['variant']}): {', '.join(run['features']['numeric'])}.",
         "- Sources: the claim (label store), its sentence and filing context and first-reported XBRL revenue (processed run), the "
-        "company's earlier development claims resolved before t0, Philadelphia Fed real-time macro vintages available at t0. No price "
-        "or licensed data.", "",
+        "company's earlier development claims resolved before t0"
+        + (", Philadelphia Fed real-time macro vintages available at t0" if run["features"]["variant"] == "base+macro" else "")
+        + ". No price or licensed data.", "",
         "## Data",
         f"- Label store `{i['label_run_id']}` (rule `resolve_v0`), processed run `{i['processed_run']}`, extraction runs "
         f"{', '.join(i['extraction_runs'])}. Development split only (issued and resolved before 2025-01-01).",
@@ -210,7 +214,9 @@ def main(argv=None) -> int:
     ap.add_argument("--labels", required=True, help="label store labels.parquet (ADR-0023)")
     ap.add_argument("--processed-dir", required=True, help="the label store's processed run (dim_company, fin_periods, filing_context, sentences)")
     ap.add_argument("--records", nargs="+", required=True, help="extraction record files (globs)")
-    ap.add_argument("--macro-dir", default="ingest_outputs/macro_rt")
+    ap.add_argument("--features", choices=list(features.VARIANTS), default="base",
+                    help="base (default) or base+macro (Philadelphia Fed real-time vintages; a team decision, D23)")
+    ap.add_argument("--macro-dir", default="ingest_outputs/macro_rt", help="used only with --features base+macro")
     ap.add_argument("--out", required=True)
     ap.add_argument("--bootstrap", type=int, default=1000)
     a = ap.parse_args(argv)
@@ -223,20 +229,22 @@ def main(argv=None) -> int:
 
     dev, dcounts, drecs, drows = dataset.development_claims(a.labels, recs_paths)
     live, lcounts, lrecs, lrows = dataset.live_claims(a.labels, recs_paths)
-    Xd = features.build(dev, drecs, a.processed_dir, a.macro_dir)
-    Xl = features.build(live, lrecs, a.processed_dir, a.macro_dir, history=dev)
+    nums = features.VARIANTS[a.features]
+    macro_dir = a.macro_dir if a.features == "base+macro" else None
+    Xd = features.build(dev, drecs, a.processed_dir, macro_dir)
+    Xl = features.build(live, lrecs, a.processed_dir, macro_dir, history=dev)
     dataset.assert_point_in_time(Xd, known_cols(Xd))
     dataset.assert_point_in_time(Xl, known_cols(Xl), live=True)
     print(f"development claims {len(Xd)}, live claims {len(Xl)} ({time.time() - t_start:.0f} s)", flush=True)
 
-    R = rolling(Xd)
+    R = rolling(Xd, nums)
     M = metrics(Xd, R, a.bootstrap)
     keep = ["proposition_id", "cik", "company_group", "quantity", "t0_date", "resolved_at", "target", "threshold", "side", "fulfilled"]
     Xd.loc[R.index, keep].join(R).to_parquet(out / "rolling.parquet")   # development only: the evaluation's rows, for reports
     print(f"rolling folds: {json.dumps(M['pooled'])}", flush=True)
 
     f = dataset.folds(Xd, years=(2025,))[2025]
-    m, cal = fit_calibrated(Xd[f["train"]], Xd[f["calib"]])
+    m, cal = fit_calibrated(Xd[f["train"]], Xd[f["calib"]], nums)
     m.save(out / "model")
     (out / "model" / "calibration.json").write_text(json.dumps(models.calibration_to_json(cal), indent=1) + "\n")
     L = predict_block(m, cal, Xl)
@@ -258,7 +266,7 @@ def main(argv=None) -> int:
     P = Path(a.processed_dir)
     run = {
         "model_version": model_version, "seed": models.SEED, "config": models.CONFIG, "quantiles": list(models.QUANTILES),
-        "min_calib": models.MIN_CALIB, "features": {"categorical": features.CATEGORICAL, "numeric": features.NUMS},
+        "min_calib": models.MIN_CALIB, "features": {"variant": a.features, "categorical": features.CATEGORICAL, "numeric": nums},
         "final_model": {"train": "development claims resolved before 2024-01-01", "calibrate": "development claims resolved in 2024",
                         "n_train": int(f["train"].sum()), "n_calibrate": int(f["calib"].sum()),
                         "calibration_groups": {g: s is not None for g, s in cal.items()}},
@@ -269,7 +277,7 @@ def main(argv=None) -> int:
                    "processed_sha256": {n: sha256(P / n) for n in ("dim_company.parquet", "fin_periods.parquet", "filing_context.parquet", "sentences.parquet")},
                    "extraction_runs": sorted({Path(p).parent.name for p in recs_paths}),
                    "records_sha256": {p: sha256(p) for p in recs_paths},
-                   "macro_sha256": {f"{s}.xlsx": sha256(Path(a.macro_dir) / f"{s}.xlsx") for s in features.MACRO_FILES}},
+                   "macro_sha256": ({f"{s}.xlsx": sha256(Path(macro_dir) / f"{s}.xlsx") for s in features.MACRO_FILES} if macro_dir else None)},
         **git_state(),
         "counts": {"development": dcounts, "live": lcounts,
                    "predictions": {"development_claims": int(len(R)), "live_claims": int(len(L)), "rows": int(len(T)),
