@@ -3,15 +3,15 @@ title: Outcome training, experiment tracking and Vertex pipeline
 plan_id: M3-03
 milestone: 3
 stage: mlops
-status: proposed
+status: in-progress
 owner: emilyyyliuu
-reviewers: []
+reviewers: [emilyyyliuu]
 internal_due: 2026-11-06
 depends_on: [M2-01, M2-02, M2-03, M3-01, M3-04]
 course_reqs: [C3.1, C3.2, C3.3, C3.5]
 proposal_refs: ["team proposal MS3: training and an automated pipeline on Vertex AI, tracked in Weights & Biases", "detailed proposal: every run logs config, seed, data version, metrics"]
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-11-08
 ---
 
 # M3-03 Outcome training, experiment tracking and Vertex pipeline
@@ -27,16 +27,22 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 - C3.1 tracking, C3.2 at least one logged reproducible serverless training run, C3.3 distributed training if applicable, C3.5 automated pipeline. Prompt-only MS2 baselines do not replace MS3 trained-model evidence.
 - The outcome predictor is the training component. Project setup/resources require D4/D10 approvals.
 
-## Current state (as of 2026-10-09)
+## Current state (as of 2026-11-08)
 
-- No tracker/Vertex job/pipeline is recorded. Containers and data versions are prerequisites; initial labels can come from resolver v0.
-- CPU quantile prediction is specified in M3-04, with a predictor training image and optional preprocessing inference image.
+- No tracker, Vertex job or pipeline exists yet; no W&B, Vertex AI or KFP code is in the repository.
+- Training data: the label store `labels/labels_20261106_r1/` is published (M3-01.11, 339 of the 350 companies), and
+  `src.resolve.split.read_split` (M3-01.6) returns development rows and refuses held-out rows unless called with
+  `final_evaluation=True` (AGENTS.md section 5, ADR-0025). The pipeline reads training data only through it.
+- M3-04 has no merged training entry point (D8 open; longtimenos' research branch `predict-asof-research` is unmerged). The training
+  step therefore starts as a placeholder model, labelled as one, behind a fixed command line that the M3-04 entry point replaces.
+- GCP: project `ac215-508218`, region `us-central1`; the Artifact Registry repository `claimledger` exists (created for M3-05's
+  Cloud Run image, `deploy/cloudrun/`). D4 and D10 are not decided.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-03.1 | Decide D4 and configure W&B. Logging contract: config, seed, processed and label-store versions, extraction model/prompt/example/schema hashes, split/calibration hashes, outcome target/unit, code commit, metrics and artifact URI. LLM inference runs also log provider settings/tokens/cost | `docs/experiments/README.md` + ADR | account setup; personal credentials remain outside git | todo |
+| M3-03.1 | Decide D4 and configure W&B. Logging contract: config, seed, processed and label-store versions, extraction model/prompt/example/schema hashes, split/calibration hashes, outcome target/unit, code commit, metrics and artifact URI. LLM inference runs also log provider settings/tokens/cost | `docs/experiments/README.md` + ADR | account setup; personal credentials remain outside git | doing ([entry](../../worklog/emilyyyliuu/1108.md)) |
 | M3-03.2 | Build/push `predict-train` and pipeline component images; optionally an extraction inference image | image tags + pipeline doc | **[SIDE EFFECT]** Artifact Registry setup/push; D10 | todo |
 | M3-03.3 | Least-privilege job identity: read processed, extraction and labels; write run/model artifacts, access required secrets. No downloaded service-account keys | IAM doc | **[SIDE EFFECT]** owner-approved IAM change | todo |
 | M3-03.4 | Custom job and reproduction command for trained outcome prediction, CPU first; record image/config/seed and exact dataset | `deploy/vertex/custom_job.yaml`, `make train-vertex STAGE=predict` | **[SIDE EFFECT]** Vertex training job; D10 | todo |
@@ -74,7 +80,9 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 
 - IAM/setup can delay deployment; prove a small CPU job early. A local reproduction alone is not a claimed successful Vertex run.
 - W&B unavailable: retain the versioned JSON record; record missing course evidence.
-- No working trained predictor by MS3: record the shortfall; an inference-only LLM baseline is not silently called a training job.
+- No M3-04 training entry point by the freeze: the job and the pipeline run a placeholder model trained on the same development rows,
+  labelled as a placeholder in W&B, in the model card and in the README, and the shortfall is recorded. An inference-only LLM baseline is
+  not silently called a training job.
 
 ## Audit log
 
@@ -82,4 +90,4 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 |---|---|---|---|
 | 2026-10-27 | juyuanjuyuan (team decision; agent session) | modify | D17 row: decided, separate top-level prefixes (ADR-0017 C2, accepted 2026-10-27). Tasks unchanged. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | follow | Owner assigned by the team: emilyyyliuu. Tasks, dates and dependencies unchanged; status stays `proposed` until the plan is audited. |
-| | | | |
+| 2026-11-08 | emilyyyliuu (owner; agent session) | modify | Audited and started (`in-progress`, M3-03.1 `doing`). Current state rewritten: label store `labels_20261106_r1` and `read_split` as the only training input; no M3-04 entry point yet, so a labelled placeholder model behind a fixed command line (risk row rewritten). D4 and D10 still open; the owner proposes W&B and a CPU-only cap of about USD 10. Open question for the project owner: the Vertex job identity of M3-03.3 next to ADR-0017 B1 (no service accounts for the pipeline operator). Assumption 1: the Artifact Registry repository exists (M3-05); Vertex API state to be checked after login. |
