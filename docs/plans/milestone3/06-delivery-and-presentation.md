@@ -34,7 +34,7 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-06.1 | Ask the TF: rubric, authentication expectation for the public service, whether a documented non-Vertex equivalent is acceptable if quota fails, presentation slot | answers in the Audit log and the roadmap Calendar | none | todo |
+| M3-06.1 | Ask the TF: rubric, authentication expectation for the public service, whether a documented non-Vertex equivalent is acceptable if quota fails, presentation slot | answers in the Audit log and the roadmap Calendar | none | doing: authentication answered by the TF (recorded 2026-11-07: public access is fine for MS3; ADR-0024, Audit log); rubric, non-Vertex fallback and presentation slot not recorded yet |
 | M3-06.2 | README rewrite of the MS3 sections: "What changed since MS2" (with links); "Reproduce a training run" (W&B setup, image tag, Vertex job command, config, seed, data versions); "Deploy the service" (commands for deploy, redeploy, rollback); "Run the ML pipeline"; "Use the API" (endpoints, a curl per endpoint, the OpenAPI file); "Monitoring"; known gaps | root `README.md` | none | todo |
 | M3-06.3 | Evidence pack: W&B run screenshot and link; Vertex job and pipeline screenshots with ids; Cloud Run service screen; `curl` screenshot; Cloud Logging screenshot; cost table; test and coverage output. Each file records the date and commit | `docs/evidence/ms3/README.md` + files | none | todo |
 | M3-06.4 | Branch and tag: snapshot `main` at the freeze as `milestone3`, tag `ms3-submit`; no direct commits, no force-push (same protocol as M2-08.2) | branch + tag | pushes a branch and a tag | todo |
@@ -74,4 +74,5 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-11-07 | juyuanjuyuan (M3-05 owner; agent session) | follow | M3-06.1, authentication part only: asked by email by juyuanjuyuan, the TF (Peter) answered "Public access should be fine for MS3." Recorded as ADR-0024 (D11 decided for MS3). Plan status, owner and dates unchanged; the other M3-06.1 questions are still open. |
 | | | | |

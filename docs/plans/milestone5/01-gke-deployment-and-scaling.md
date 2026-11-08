@@ -29,7 +29,7 @@ The API and the frontend run on a GKE cluster from images in Artifact Registry, 
 
 ## Current state (as of 2026-10-08)
 
-- No cluster, no manifests, no Kubernetes knowledge recorded. MS3 deploys the same API on Cloud Run (M3-05); MS4 produces the frontend image and the compose stack. The proposals disagree on serving (decision D11); the course sequence (Cloud Run in MS3, Kubernetes in MS5) resolves it in favour of both.
+- No cluster, no manifests, no Kubernetes knowledge recorded. MS3 deploys the same API on Cloud Run (M3-05); MS4 produces the frontend image and the compose stack. The proposals disagree on serving (decision D11); the course sequence (Cloud Run in MS3, Kubernetes in MS5) resolves it in favour of both. Authentication: for MS3 the TF accepted a public, unauthenticated read-only API (ADR-0024, 2026-11-07). That answer covers MS3 only, so public read-only is this plan's default and is re-confirmed with the TF at the MS5 audit on 11-17.
 - Cost and quota: unknown; GKE Autopilot bills per pod resource request, Standard bills per node.
 
 ## Tasks
@@ -82,4 +82,5 @@ M5-01.2/.3 deploy the trained outcome predictor in the API and read versioned se
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-11-07 | juyuanjuyuan (M3-05 owner; agent session) | follow | D11 decided for MS3 (ADR-0024: public, unauthenticated, read-only, accepted by the TF). Current state notes that the GKE deployment keeps public read-only as its default, to be re-confirmed with the TF at the 11-17 MS5 audit. Owner, status, dates and dependencies unchanged. |
 | | | | |

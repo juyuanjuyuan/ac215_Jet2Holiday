@@ -23,8 +23,8 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
 
 | Item | Why | Default |
 |---|---|---|
-| D10 cost line | AGENTS.md 6.3: a new Cloud Run service and an Artifact Registry repository are spending | owner approves a cap in the work log entry |
-| D11 auth | public read-only vs only invited accounts | `AUTH=public` (the plan's default; there is no personal data, and max instances cap the load); confirm with the TF |
+| D10 cost line | AGENTS.md 6.3: a new Cloud Run service and an Artifact Registry repository are spending | decided 2026-11-06 by the owner: USD 10 until the end of the course (roadmap D10 row); above it, scale down or stop the service and ask |
+| D11 auth | public read-only vs only invited accounts | `AUTH=public` (there is no personal data, and max instances cap the load); decided for MS3 2026-11-07, the TF accepted it (ADR-0024) |
 | Who runs it | needs a person's `gcloud` login | the M3-05 owner; a second person repeats it once (M3-05 acceptance; done 2026-11-04 by paranxia919, PR #95) |
 
 Expected cost at list price (check https://cloud.google.com/run/pricing): with min 0 instances and CPU billed only during requests,
