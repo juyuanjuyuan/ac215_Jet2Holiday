@@ -1,6 +1,12 @@
 """Claim Ledger read-only API: contract v1 under /v1 (M3-05, docs/api/openapi.yaml, ADR-0021), built on the M2-07 sample API.
 
-Reads, never writes:
+Reads, never writes. Two modes:
+- label-store mode (BUNDLE_DIR set; the Cloud Run image, M3-05.2): the serving bundle that src/api/bundle.py builds offline from a published
+  label store (labels/<run>/labels.parquet, ADR-0023), its processed run and its extraction records: claims.parquet (the flat rows, already
+  joined; development, purged and live splits only, so no held-out row is ever loaded, AGENTS.md 6.6), companies.parquet, filings.parquet and
+  bundle.json (inputs, counts, data version line, notice). The source sentence is the record's raw_span.
+- sample mode (BUNDLE_DIR unset; the compose sample stack, `make run`), with the inputs below.
+Sample mode reads:
 - SAMPLE_DIR: the sample `processed` tables (dim_company, filings, sentences), default data/sample/processed;
 - RESOLVED_PATH: the resolver output resolved_v0.parquet (M2-06), default out/resolve/resolved_v0.parquet;
 - EXTRACTIONS_PATH: the extraction records (schema v0 JSONL, ext_doc_v1) the resolver ran on, default data/sample/extractions/ext_doc_v1.records.jsonl;
@@ -10,9 +16,9 @@ Reads, never writes:
 A missing resolver or predictions file is not an error: claims are then empty, or shown without a prediction, and the response says why
 (`/v1/ready` reports it as not ready). A missing extraction file only leaves the claim fields and the source sentence empty.
 
-Other config: GIT_COMMIT (set at build), DATA_VERSION_API (the data version line of the served inputs), STAGE_STATUS_DIR (where the batch
+Other config: GIT_COMMIT (set at build), DATA_VERSION_API (the data version line of the served inputs; default: the bundle's line), STAGE_STATUS_DIR (where the batch
 stages wrote their stage_status.json), MODEL_VERSION (`baseline` until the M3-04 predictor is deployed), DATA_NOTICE (the data-scope
-sentence that starts every notice, default "Sample data."), CORS_ALLOW_ORIGINS (comma-separated browser origins allowed to call the API;
+sentence that starts every notice, default: the bundle's notice, else "Sample data."), CORS_ALLOW_ORIGINS (comma-separated browser origins allowed to call the API;
 empty = no CORS headers), GOOGLE_CLOUD_PROJECT (only to link log lines to Cloud Trace), OPENAPI_PATH (the contract served at /openapi.json).
 Every response carries data_version and model_version. The M2-07 unversioned paths stay as hidden aliases for the MS2 page.
 """
@@ -27,6 +33,8 @@ import sys
 import time
 import traceback
 import uuid
+from contextlib import asynccontextmanager
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal
 
@@ -40,11 +48,25 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from .rows import FLAT_COLUMNS, RESOLVER_COLUMNS, FlatRow, flat_row
+
 API_VERSION = "0.3.0"
 CONTRACT_VERSION = "1.0.0"   # info.version of docs/api/openapi.yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-app = FastAPI(title="Claim Ledger API", version=API_VERSION)
+
+
+@asynccontextmanager
+async def _lifespan(_app):
+    """Label-store mode loads and indexes the bundle before the first request (a few seconds), so no request waits for it."""
+    if _bundle_dir() is not None:
+        rows = _resolved()
+        if rows is not None:
+            _index(rows)
+    yield
+
+
+app = FastAPI(title="Claim Ledger API", version=API_VERSION, lifespan=_lifespan)
 log = logging.getLogger("claimledger.api")
 if not log.handlers:
     _h = logging.StreamHandler(sys.stdout)   # Cloud Run sends stdout to Cloud Logging, which parses one JSON object per line
@@ -66,8 +88,29 @@ class NotFound(Exception):
 
 # ---- configuration --------------------------------------------------------------------------------------------------
 
+def _bundle_dir() -> Path | None:
+    """The serving bundle built by src/api/bundle.py from a label store (M3-05.2); None = sample mode."""
+    value = os.environ.get("BUNDLE_DIR", "").strip()
+    return Path(value) if value else None
+
+
+_meta_cache: dict[str, Any] = {"key": None, "meta": {}}
+
+
+def _bundle_meta() -> dict[str, Any]:
+    """bundle.json of the serving bundle (cached per modification time); empty in sample mode or when the file is missing."""
+    bundle = _bundle_dir()
+    path = bundle / "bundle.json" if bundle else None
+    if path is None or not path.is_file():
+        return {}
+    key = (str(path), path.stat().st_mtime)
+    if _meta_cache["key"] != key:
+        _meta_cache.update(key=key, meta=json.loads(path.read_text()))
+    return _meta_cache["meta"]
+
+
 def _data_version() -> str:
-    return os.environ.get("DATA_VERSION_API", "unknown")
+    return os.environ.get("DATA_VERSION_API") or _bundle_meta().get("data_version") or "unknown"
 
 
 def _model_version() -> str:
@@ -75,7 +118,8 @@ def _model_version() -> str:
 
 
 def _notice() -> str:
-    return os.environ.get("DATA_NOTICE", "Sample data.") + " Not investment advice. A miss is not an accusation of bad faith."
+    scope = os.environ.get("DATA_NOTICE") or _bundle_meta().get("notice") or "Sample data."
+    return scope + " Not investment advice. A miss is not an accusation of bad faith."
 
 
 def _sample_dir() -> Path:
@@ -121,22 +165,33 @@ def _rows(path: Path, columns: list[str] | None = None) -> list[dict[str, Any]] 
     return rows
 
 
+def _table_path(sample_name: str, bundle_name: str) -> Path:
+    bundle = _bundle_dir()
+    return bundle / bundle_name if bundle else _sample_dir() / sample_name
+
+
 def _companies() -> list[dict[str, Any]]:
-    return _rows(_sample_dir() / "dim_company.parquet", ["cik", "ticker_2015", "name_universe", "name_sec_now", "fye_month", "n_10k", "n_10q", "n_8k"]) or []
+    return _rows(_table_path("dim_company.parquet", "companies.parquet"), ["cik", "ticker_2015", "name_universe", "name_sec_now", "fye_month", "n_10k", "n_10q", "n_8k"]) or []
 
 
 def _filings_by_accession() -> dict[str, dict[str, Any]]:
-    rows = _rows(_sample_dir() / "filings.parquet", ["accession", "cik", "form", "filing_date", "t0_date"]) or []
-    return {r["accession"]: r for r in rows}
+    rows = _rows(_table_path("filings.parquet", "filings.parquet"), ["accession", "cik", "form", "filing_date", "t0_date"]) or []
+    if _filings_cache.get("rows") is not rows:   # the dict is rebuilt only when the cached rows change
+        _filings_cache.update(rows=rows, by_accession={r["accession"]: r for r in rows})
+    return _filings_cache["by_accession"]
+
+
+_filings_cache: dict[str, Any] = {}
 
 
 _sent_index: dict[str, Any] = {"key": None, "text": {}}
 
 
 def _sentence_text(sent_id: str | None) -> str | None:
-    """Source sentence text by sent_id from the sample sentences table (index rebuilt when the file changes)."""
+    """Source sentence text by sent_id from the sample sentences table (index rebuilt when the file changes). The bundle has no
+    sentences table: in label-store mode the text is the extraction record's raw_span."""
     path = _sample_dir() / "sentences.parquet"
-    if not sent_id or not path.is_file():
+    if not sent_id or _bundle_dir() is not None or not path.is_file():
         return None
     key = (str(path), path.stat().st_mtime)
     if _sent_index["key"] != key:
@@ -145,18 +200,12 @@ def _sentence_text(sent_id: str | None) -> str | None:
     return _sent_index["text"].get(sent_id)
 
 
-# Columns read from the real resolver output (src/resolve/README.md) and from the M2-09 baselines file (src/predict/README.md).
-RESOLVER_COLUMNS = [
-    "proposition_id", "cik", "accession", "t0_date", "comparison_type", "unit", "op", "conditionality", "verdict", "reason",
-    "quantity", "guided_low", "guided_high", "realized", "base_revenue", "fact_accession", "resolved_at", "rule_version",
-]
+# Columns read from the M2-09 baselines file (src/predict/README.md); the resolver columns are in rows.py.
 PREDICTION_COLUMNS = ["proposition_id", "b1_p", "b1_label", "b2_p", "b2_label", "b2_n_train", "b3_pred", "b3_label",
                       "b4_pred", "b4_label", "b4_n_history", "b4_fallback"]
 BASELINE_VERDICTS = {"fulfilled", "not_fulfilled"}   # M2-09 builds baselines on these scored verdicts only
 BASELINE_FIRST_EVAL_YEAR = 2018   # M2-09 default: earlier claims have no history, so no baseline row
 HELD_OUT_FROM = "2025-01-01"      # the held-out test; M2-09 never loads these rows
-# unit of the realized number by the resolver's `quantity`
-REALIZED_UNIT = {"level": "usd", "yoy_usd": "usd", "yoy_pct": "pct", "qoq_pct": "pct"}
 
 _records_cache: dict[str, Any] = {"key": None, "rows": {}}
 
@@ -179,30 +228,62 @@ def _records() -> dict[str, dict[str, Any]]:
 
 
 def _resolved() -> list[dict[str, Any]] | None:
-    """One flat row per proposition: the resolver's verdict and numbers joined with the claim fields and the source text of its record."""
+    """One flat row per proposition (rows.FLAT_COLUMNS): the resolver's verdict and numbers joined with the claim fields and the source
+    text of its record. Label-store mode reads the rows the bundle builder already joined; sample mode joins at request time."""
+    bundle = _bundle_dir()
+    if bundle is not None:
+        return _claim_rows(bundle / "claims.parquet")
     res = _rows(_resolved_path(), RESOLVER_COLUMNS)
     if res is None:
         return None
     recs = _records()
-    out = []
-    for r in res:
-        rec = recs.get(r["proposition_id"]) or {}
-        src, metric, target = rec.get("source") or {}, rec.get("metric") or {}, rec.get("target_period") or {}
-        comp, mag = rec.get("comparison") or {}, rec.get("magnitude") or {}
-        out.append({
-            "proposition_id": r["proposition_id"], "cik": r["cik"], "accession": r["accession"] or src.get("accession"),
-            "sent_id": src.get("sent_id"), "t0_date": r["t0_date"] or src.get("t0_date"), "raw_span": rec.get("raw_span"),
-            "metric_family": metric.get("family"), "metric_text": metric.get("concept"), "basis": metric.get("basis"),
-            "target_period": target.get("label"), "target_period_kind": target.get("kind"),
-            "comparison": comp.get("type") or r["comparison_type"], "base_period": comp.get("base_period"),
-            "op": mag.get("op") or r["op"], "value": mag.get("value"), "low": mag.get("low"), "high": mag.get("high"),
-            "unit": mag.get("unit") or r["unit"], "conditionality": rec.get("conditionality") or r["conditionality"],
-            "unscorable_reason": rec.get("unscorable_reason"),
-            "verdict": r["verdict"], "verdict_reason": r["reason"],
-            "realized_value": r["realized"], "base_value": r["base_revenue"], "actual_unit": REALIZED_UNIT.get(r["quantity"]),
-            "fact_accession": r["fact_accession"], "fact_filed_date": r["resolved_at"], "resolver_version": r["rule_version"],
-        })
-    return out
+    return [flat_row(r, recs.get(r["proposition_id"])) for r in res]
+
+
+# columns whose values are (almost) all different; every other column's equal values are shared between rows to save memory
+_UNIQUE_COLUMNS = {"proposition_id", "sent_id", "raw_span"}
+_claims_cache: dict[str, Any] = {"key": None, "rows": None}
+
+
+def _claim_rows(path: Path) -> list[FlatRow] | None:
+    """The bundle's claims.parquet as compact rows (cached per modification time); None if the file does not exist."""
+    if not path.is_file():
+        return None
+    key = (str(path), path.stat().st_mtime)
+    if _claims_cache["key"] != key:
+        table = pq.read_table(path, columns=FLAT_COLUMNS)
+        columns = []
+        for name in FLAT_COLUMNS:
+            values = table.column(name).to_pylist()
+            if name not in _UNIQUE_COLUMNS:
+                shared: dict[Any, Any] = {}
+                values = [shared.setdefault(v, v) for v in values]
+            columns.append(values)
+        del table
+        _claims_cache.update(key=key, rows=[FlatRow._make(v) for v in zip(*columns)])
+    return _claims_cache["rows"]
+
+
+_index_cache: dict[str, Any] = {}
+
+
+def _index(resolved: list[dict[str, Any]]) -> dict[str, Any]:
+    """Rows by claim id and by company, and scored counts per (metric family, horizon) and company, for one list of rows.
+    Rebuilt only when the list object changes (label-store mode keeps one cached list; sample mode builds a new one per request)."""
+    if _index_cache.get("rows") is not resolved:
+        by_pid: dict[str, dict[str, Any]] = {}
+        by_cik: dict[str, list[dict[str, Any]]] = {}
+        scored: dict[tuple, dict[str, list[int]]] = {}   # (family, horizon) -> cik -> [n_scored, n_fulfilled]
+        for r in resolved:
+            by_pid[r["proposition_id"]] = r
+            by_cik.setdefault(r["cik"], []).append(r)
+            st = _status(r)
+            if st in SCORED_STATUSES:
+                c = scored.setdefault((r["metric_family"], _horizon(r["target_period"])), {}).setdefault(r["cik"], [0, 0])
+                c[0] += 1
+                c[1] += st == "fulfilled"
+        _index_cache.update(rows=resolved, by_pid=by_pid, by_cik=by_cik, scored=scored)
+    return _index_cache
 
 
 def _predictions() -> dict[str, dict[str, Any]] | None:
@@ -227,6 +308,7 @@ def _filing_url(cik: str | None, accession: str | None) -> str | None:
     return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/"
 
 
+@lru_cache(maxsize=4096)
 def _horizon(target_period: str | None) -> str | None:
     if not target_period:
         return None
@@ -253,7 +335,10 @@ def _prediction_block(r: dict[str, Any], predictions: dict[str, dict[str, Any]] 
     p = (predictions or {}).get(r["proposition_id"])
     if p is None:
         t0 = str(_iso(r["t0_date"]) or "")
-        if predictions is None:
+        if predictions is None and _bundle_dir() is not None:
+            reason = ("no M2-09 baselines for this label store (M2-09 ran on resolve_v0; the trained predictor is M3-04); "
+                      "POST /v1/predict gives the development base rate")
+        elif predictions is None:
             reason = "no baselines file (M2-09 not run)"
         elif t0 >= HELD_OUT_FROM:
             reason = "held-out period (t0 from 2025): baselines are not scored on it before the final evaluation"
@@ -437,6 +522,20 @@ def health() -> dict:
 
 @_route("GET", "/ready")
 def ready() -> JSONResponse:
+    bundle = _bundle_dir()
+    if bundle is not None:
+        claims = _input_state(bundle / "claims.parquet", True)
+        inputs = {
+            "companies": _input_state(bundle / "companies.parquet", True),
+            "filings": _input_state(bundle / "filings.parquet", True),
+            "sentences": {"available": False, "required": False, "rows": None},   # the text is the record's raw_span
+            "resolved": claims,
+            "extractions": {**claims, "required": False},                         # joined into claims.parquet by the builder
+            "predictions": _input_state(_predictions_path(), False),
+            "bundle": {"available": (bundle / "bundle.json").is_file(), "required": True, "rows": None},
+        }
+        ok = all(s["available"] for s in inputs.values() if s["required"])
+        return JSONResponse(status_code=200 if ok else 503, content={"ready": ok, **_versions(), "inputs": inputs})
     sample = _sample_dir()
     inputs = {
         "companies": _input_state(sample / "dim_company.parquet", True),
@@ -457,28 +556,34 @@ def version() -> dict:
     for p in sorted(status_dir.glob("*/stage_status.json")):
         s = json.loads(p.read_text())
         stages[s["stage"]] = {"implemented": s["implemented"], "note": s.get("note", "")}
+    meta = _bundle_meta()
     sample_meta = _sample_dir().parent / "SAMPLE.json"
-    processed_run = json.loads(sample_meta.read_text()).get("source_run_id") if sample_meta.is_file() else None
+    if _bundle_dir() is not None:
+        processed_run = meta.get("processed_run")
+        note = (f"M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the label store {meta.get('label_run_id')} (ADR-0023), "
+                "development, purged and live claims only (held-out claims are not served); model_version is baseline until the "
+                "M3-04 predictor is deployed")
+    else:
+        processed_run = json.loads(sample_meta.read_text()).get("source_run_id") if sample_meta.is_file() else None
+        note = ("M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the resolver (M2-06), baselines from M2-09; "
+                "model_version is baseline until the M3-04 predictor is deployed")
     return {
         "api_version": API_VERSION,
         "contract_version": CONTRACT_VERSION,
         "code_commit": os.environ.get("GIT_COMMIT", "unknown"),
         **_versions(),
         "processed_run": processed_run,
-        "resolved_file": _resolved_path().is_file(),
+        "resolved_file": (_bundle_dir() / "claims.parquet").is_file() if _bundle_dir() is not None else _resolved_path().is_file(),
         "predictions_file": _predictions_path().is_file(),
         "stages": stages,
-        "note": ("M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the resolver (M2-06), baselines from M2-09; "
-                 "model_version is baseline until the M3-04 predictor is deployed"),
+        "note": note,
     }
 
 
 @_route("GET", "/companies")
 def companies() -> dict:
-    resolved = _resolved() or []
-    counts: dict[str, int] = {}
-    for r in resolved:
-        counts[r["cik"]] = counts.get(r["cik"], 0) + 1
+    by_cik = _index(_resolved() or [])["by_cik"]
+    counts = {cik: len(rows) for cik, rows in by_cik.items()}
     items = [{
         "cik": c["cik"], "ticker": c["ticker_2015"], "name": c["name_universe"] or c["name_sec_now"], "fye_month": c["fye_month"],
         "n_filings": sum(int(c[k] or 0) for k in ("n_10k", "n_10q", "n_8k")), "n_claims": counts.get(c["cik"], 0),
@@ -502,7 +607,7 @@ def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon:
     note = None
     if resolved is None:
         resolved, note = [], "no resolved claims yet: the resolver output (M2-06) does not exist"
-    rows = [r for r in resolved if r["cik"] == cik and (metric is None or r["metric_family"] == metric)
+    rows = [r for r in _index(resolved)["by_cik"].get(cik, []) if (metric is None or r["metric_family"] == metric)
             and (horizon is None or _horizon(r["target_period"]) == horizon)]
     counts = {"propositions": len(rows), "scored": sum(_is_scored(r) for r in rows), "by_status": {}}
     for r in rows:
@@ -520,8 +625,8 @@ def company_claims(cik: str, metric: MetricFamily | None = Query(None), horizon:
             "note": note, "notice": _notice()}
 
 
-LEDGER_PEER_GROUP = ("all other companies served, same metric family x horizon (the served data has no industry column; "
-                     "M3-05 assumption 3)")
+LEDGER_PEER_GROUP = ("all other companies served, same metric family x horizon, unweighted: no industry peers and no "
+                     "inclusion-probability weights in MS3 (M3-05 assumption 3; owner's decision 2026-11-07)")
 LEDGER_NOTE = ("Not a company score: one row per metric family x horizon. Counts are propositions: guidance repeated in later filings "
                "is counted once per mention until claim lineage exists (M3-01.2). The rate is fulfilled / scored (fulfilled, not "
                "fulfilled, withdrawn); indeterminate and unscorable claims count in n_claims only.")
@@ -532,20 +637,19 @@ def company_ledger(cik: str) -> dict:
     cos = _company_or_404(cik)
     resolved = _resolved()
     note = LEDGER_NOTE if resolved is not None else "no resolved claims yet: the resolver output (M2-06) does not exist"
+    idx = _index(resolved or [])
     own: dict[tuple, dict[str, int]] = {}
-    peers: dict[tuple, dict[str, Any]] = {}
-    for r in resolved or []:
+    for r in idx["by_cik"].get(cik, []):
         key, st = (r["metric_family"], _horizon(r["target_period"])), _status(r)
-        if r["cik"] == cik:
-            g = own.setdefault(key, {"n_claims": 0, "fulfilled": 0, "not_fulfilled": 0, "withdrawn": 0})
-            g["n_claims"] += 1
-            if st in SCORED_STATUSES:
-                g[st] += 1
-        elif st in SCORED_STATUSES:
-            p = peers.setdefault(key, {"ciks": set(), "n_scored": 0, "n_fulfilled": 0})
-            p["ciks"].add(r["cik"])
-            p["n_scored"] += 1
-            p["n_fulfilled"] += st == "fulfilled"
+        g = own.setdefault(key, {"n_claims": 0, "fulfilled": 0, "not_fulfilled": 0, "withdrawn": 0})
+        g["n_claims"] += 1
+        if st in SCORED_STATUSES:
+            g[st] += 1
+    peers: dict[tuple, dict[str, Any]] = {}
+    for key, by_company in idx["scored"].items():
+        others = [(c, n) for c, n in by_company.items() if c != cik]
+        peers[key] = {"ciks": {c for c, _ in others}, "n_scored": sum(n[0] for _, n in others),
+                      "n_fulfilled": sum(n[1] for _, n in others)}
     rows = []
     for key in sorted(own, key=lambda k: (k[0] is None, k[0] or "", HORIZON_ORDER.get(k[1], 9))):
         g, p = own[key], peers.get(key, {"ciks": set(), "n_scored": 0, "n_fulfilled": 0})
@@ -568,7 +672,7 @@ def claim(claim_id: str) -> dict:
     resolved = _resolved()
     if resolved is None:
         raise NotFound("no resolved claims yet: the resolver output (M2-06) does not exist")
-    r = next((x for x in resolved if x["proposition_id"] == claim_id), None)
+    r = _index(resolved)["by_pid"].get(claim_id)
     if r is None:
         raise NotFound(f"claim {claim_id} not found")
     tickers = {c["cik"]: c["ticker_2015"] for c in _companies()}
@@ -592,7 +696,7 @@ def predict(body: PredictRequest) -> dict:
     resolved = _resolved()
     if resolved is None:
         raise NotFound("no resolved claims yet: the resolver output (M2-06) does not exist")
-    r = next((x for x in resolved if x["proposition_id"] == body.claim_id), None)
+    r = _index(resolved)["by_pid"].get(body.claim_id)
     if r is None:
         raise NotFound(f"claim {body.claim_id} not found")
     t0 = _day(r["t0_date"])

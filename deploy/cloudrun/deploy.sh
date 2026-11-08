@@ -4,7 +4,9 @@
 #   deploy/cloudrun/deploy.sh check                 read-only: login, project, APIs, bucket region, repo, service account, service
 #   deploy/cloudrun/deploy.sh setup                 [SIDE EFFECT] only what is missing: enable the Run and Artifact Registry APIs, create
 #                                                   the repo and the runtime service account (no roles); always: let docker push to the repo
-#   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (needs `make run` first: it bakes in out/)
+#   deploy/cloudrun/deploy.sh bundle                read-only on GCS: fetch the label store LABEL_RUN and its inputs, then build the
+#                                                   serving bundle out/api_bundle (src/api/bundle.py; no held-out row is read)
+#   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (bakes in out/api_bundle: run bundle first)
 #   deploy/cloudrun/deploy.sh push                  [SIDE EFFECT] push the image to Artifact Registry
 #   deploy/cloudrun/deploy.sh deploy                [SIDE EFFECT] deploy it as a new revision and send all traffic to it
 #   deploy/cloudrun/deploy.sh all                   build, push, deploy, then the smoke test (it waits until this commit answers)
@@ -24,6 +26,9 @@ AUTH="${AUTH:-public}"                     # public: anyone may call the read-on
 MIN_INSTANCES="${MIN_INSTANCES:-0}"        # 0 = no cost while idle; 1 only for demo days (cold starts), then back to 0
 MAX_INSTANCES="${MAX_INSTANCES:-2}"        # caps cost and load on a public URL
 MEMORY="${MEMORY:-1Gi}"
+LABEL_RUN="${LABEL_RUN:-labels_20261106_r1}"   # the label store the image serves (M3-05.2; data_versions.yaml layer labels)
+API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into the image (git-ignored; rebuilt from GCS by `bundle`)
+BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
 
 COMMIT="$(git rev-parse HEAD)"
 TAG="${TAG:-$(git rev-parse --short=12 HEAD)}"
@@ -43,12 +48,8 @@ logged_in() {
 say() { printf '%-28s %s\n' "$1" "$2"; }
 
 data_version_line() {
-  # the line `make run` wrote for the api container (docs/data-versioning.md section 6); the image serves the same inputs
-  if [ -f .data_versions.env ] && grep -q '^DATA_VERSION_API=' .data_versions.env; then
-    grep '^DATA_VERSION_API=' .data_versions.env | head -1 | cut -d= -f2- | sed "s/^'//; s/'\$//"
-  else
-    echo "DATA_VERSION container=api profile=sample (no .data_versions.env: run make run)"
-  fi
+  # the bundle's line (docs/data-versioning.md section 6): label run and hash, processed run, extraction runs, bundle hash
+  python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["data_version"])' "$API_BUNDLE/bundle.json"
 }
 
 cmd_check() {
@@ -101,10 +102,30 @@ cmd_setup() {
   gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
 }
 
+cmd_bundle() {
+  need gcloud; need uv; need python3; logged_in
+  local in="$BUNDLE_INPUTS" proc
+  mkdir -p "$in/labels" "$in/processed"
+  echo "reading gs://claimledger/labels/${LABEL_RUN}/ and the inputs its manifest names into $in (read-only, about 380 MB; kept files are not fetched again)"
+  gcloud storage cp --no-clobber "gs://claimledger/labels/${LABEL_RUN}/labels.parquet" "gs://claimledger/labels/${LABEL_RUN}/manifest.json" "$in/labels/"
+  proc="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["processed_run"])' "$in/labels/manifest.json")"
+  gcloud storage cp --no-clobber "gs://claimledger/processed/${proc}/dim_company.parquet" "gs://claimledger/processed/${proc}/filings.parquet" "$in/processed/"
+  python3 -c 'import json,sys
+for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
+    for name in files: print(run, name)' "$in/labels/manifest.json" | while read -r run name; do
+    mkdir -p "$in/extractions/$run"
+    gcloud storage cp --no-clobber "gs://claimledger/extractions/${run}/${name%.records.jsonl}/${name}" "$in/extractions/$run/"
+  done
+  # the builder checks every input's sha256 against the label store manifest and stops on a mismatch
+  uv run --project src/api python -m src.api.bundle --labels "$in/labels/labels.parquet" --label-manifest "$in/labels/manifest.json" \
+    --processed "$in/processed" --records "$in"/extractions/*/*.records.jsonl --out "$API_BUNDLE"
+}
+
 cmd_build() {
-  need docker
-  [ -f out/resolve/resolved_v0.parquet ] && [ -f out/predict/baselines_dev.parquet ] && [ -f out/extract/stage_status.json ] \
-    || die "out/resolve, out/predict or out/extract is missing: run 'make run' first (the image bakes in the sample stack's outputs)"
+  need docker; need python3
+  [ -f "$API_BUNDLE/bundle.json" ] && [ -f "$API_BUNDLE/claims.parquet" ] \
+    || die "no serving bundle in $API_BUNDLE: run 'deploy/cloudrun/deploy.sh bundle' first (the image bakes it in)"
+  [ "$API_BUNDLE" = out/api_bundle ] || die "the Dockerfile copies out/api_bundle; build the bundle there"
   case "$TAG" in
     *-dirty) [ "${ALLOW_DIRTY:-0}" = 1 ] \
                || die "uncommitted changes in src/api, docs/api, deploy or data/sample: commit first (the tag is the commit), or ALLOW_DIRTY=1 for a local test" ;;
@@ -186,6 +207,7 @@ cmd_logs() {
 case "${1:-}" in
   check) cmd_check ;;
   setup) cmd_setup ;;
+  bundle) cmd_bundle ;;
   build) cmd_build ;;
   push) cmd_push ;;
   deploy) cmd_deploy ;;
@@ -196,5 +218,5 @@ case "${1:-}" in
   latest) cmd_latest ;;
   logs) cmd_logs "${2:-20}" ;;
   errors) cmd_logs "${2:-20}" 'AND severity>=WARNING' ;;
-  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+  *) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac
