@@ -40,7 +40,7 @@ uv run --project src/predict python -m src.predict.train \
     --out ingest_outputs/predict_m304/<run_id>
 ```
 Writes under `--out`: `model/` (19 LightGBM text files, `prep.json`, `config.json`, `calibration.json`), `predictions.parquet`,
-`metrics.json`, `run.json` (config, seed, label run, processed run, input sha256s, code commit, counts, held-out access log lines before
+`rolling.parquet` (the development evaluation's rows with their outcomes; for reports, never served), `metrics.json`, `run.json` (config, seed, label run, processed run, input sha256s, code commit, counts, held-out access log lines before
 and after the run) and `model_card.md`.
 
 ### Prediction table for the API (proposed; M3-05 to confirm)

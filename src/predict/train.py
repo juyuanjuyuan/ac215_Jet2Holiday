@@ -9,7 +9,7 @@ prediction; the held-out split is never read (AGENTS.md section 5, ADR-0025).
         --out ingest_outputs/predict_m304/m304_v0_20261108_r1
 
 Writes under --out: `model/` (19 LightGBM text files, prep.json, config.json, calibration.json), `predictions.parquet`,
-`metrics.json`, `run.json`, `model_card.md`.
+`rolling.parquet` (the development evaluation's rows, with their outcomes; never served), `metrics.json`, `run.json`, `model_card.md`.
 """
 from __future__ import annotations
 
@@ -231,6 +231,8 @@ def main(argv=None) -> int:
 
     R = rolling(Xd)
     M = metrics(Xd, R, a.bootstrap)
+    keep = ["proposition_id", "cik", "company_group", "quantity", "t0_date", "resolved_at", "target", "threshold", "side", "fulfilled"]
+    Xd.loc[R.index, keep].join(R).to_parquet(out / "rolling.parquet")   # development only: the evaluation's rows, for reports
     print(f"rolling folds: {json.dumps(M['pooled'])}", flush=True)
 
     f = dataset.folds(Xd, years=(2025,))[2025]
