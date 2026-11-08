@@ -21,4 +21,9 @@ Files:
   2026-11-06: `python3 scripts/smoke_cloudrun.py http://localhost:3000/api` 13 requests, 0 failed, and the page loads the companies, the
   ledger, a claim detail and the footer versions from Cloud Run (`docs/evidence/ms3/frontend_cloudrun.txt`). The page still calls the
   M2-07 paths (`/api/companies`, ...), which the API keeps as hidden aliases of `/v1`; moving it to `/v1` belongs to M4-06.
+- Data label (M3-05.2, 2026-11-07): the header label and the first footer line come from the API. The label shows "Sample data" when the
+  API's `notice` starts with it, else the number of companies served. The footer shows the API's `notice`, which carries the required
+  wording. Before that both said "Sample data" whatever the API served. The company list is sorted by ticker. Checked with the frontend
+  image against the label-store API image on localhost: the smoke test through `localhost:3001/api` gave 11 requests, 0 failed. The
+  page showed "339 companies", the label store's notice, and AAPL with 274 propositions (17 scored: 15 fulfilled, 2 not fulfilled).
 - Checked on 2026-10-18: `make run` (sample profile, Docker Desktop 29.8.0, Apple silicon / linux-aarch64, commit `bed1f9d`) built the four images and started the stack; `docker compose ps` shows api and frontend healthy, `curl localhost:9000/health` and `curl localhost:3000/api/health` return ok, `localhost:3000/` returns 200, and through nginx the API returns the same counts as the local run (AAPL 296 propositions, 17 scored). Not yet checked in a container: the M2-09 predictions (the file does not exist yet), a clean-machine build, and an amd64 build.

@@ -130,6 +130,10 @@ the skipped count and why (on a machine without a local processed run, the data-
 - Split by **claim issue date**: development before 2025-01-01, held-out test from 2025-01-01. Purge any development claim
   whose outcome was reported on or after the first test issue date. The held-out set is not used for model or hyperparameter
   selection; report every variant you tried, not only the best.
+- The public API and the frontend show the held-out claims and their verdicts (ADR-0025). Never use them for model work: features,
+  model or hyperparameter selection, prompts, few-shot examples, or error analysis that feeds back into a model. Read the held-out
+  set only through `src.resolve.split.read_split(..., final_evaluation=True)` in the final evaluation, and never from the API, the
+  frontend or `out/api_bundle`.
 - Required baselines, for the outcome predictor only: the base rate per metric family; the zero-shot pretrained-LLM outcome
   prediction (M2-09); for the text-aware predictor, the structured-feature predictor. The extractor is not a learned task and has no
   model baseline (ADR-0011). Its `ext_doc_v1` output was reviewed by team members (ADR-0016); until that review is recorded in

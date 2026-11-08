@@ -10,9 +10,15 @@ Live since 2026-11-03: https://claimledger-api-y4o5dixf6a-uc.a.run.app (`deploy.
 address https://claimledger-api-663206877183.us-central1.run.app). Send the teaching staff `<url>/docs`: the root `/` is not a route and returns 404.
 
 - One image, `us-central1-docker.pkg.dev/ac215-508218/claimledger/api:<commit>`, built from `deploy/cloudrun/Dockerfile` for `linux/amd64`.
-- The data is **baked into the image** (M3-05's MS3 default; loading from GCS is M5-03). That data is the committed sample (`data/sample/`,
-  5 companies), plus the resolver and M2-09 outputs that `make run` writes to `out/`. The data version line from `.data_versions.env`
-  is in every response as `data_version`. A data change therefore means a new image and a new revision.
+- The data is **baked into the image** (M3-05's MS3 default; loading from GCS is M5-03). Since M3-05.2 that data is the serving
+  bundle `out/api_bundle`, which `deploy.sh bundle` builds from the label store `LABEL_RUN` (default `labels_20261106_r1`, 339
+  companies). Since 2026-11-08 the bundle includes the **held-out claims with their verdicts** (ADR-0025, the owner's decision;
+  `INCLUDE_HELDOUT=1` is the default; predictions for them are `withheld`; AGENTS.md section 5 forbids using them for model work).
+  `INCLUDE_HELDOUT=0 deploy.sh bundle` builds a bundle without them, and held-out claims then answer 404 (revision
+  `claimledger-api-00004-kqh` was built that way). See `src/api/README.md`, "Label-store mode". The bundle's data version line names the label run,
+  the processed run, the extraction runs and the bundle hash, and is in every response as `data_version`. A data change therefore
+  means a new bundle, a new image and a new revision. Before 2026-11-07 the image served the 5-company sample (revisions up to
+  `claimledger-api-00003-mj2`).
 - `model_version` is `baseline` until the M3-04 predictor is deployed: `POST /v1/predict` returns the development base rate (ADR-0021).
 - Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs. The
   runtime service account `claimledger-api@ac215-508218.iam.gserviceaccount.com` has **no roles**, because the service reads no GCP resource.
@@ -46,8 +52,7 @@ against that.
 ```bash
 deploy/cloudrun/deploy.sh check      # read-only: login, project, APIs, bucket region, repo, service account, service
 deploy/cloudrun/deploy.sh setup      # [SIDE EFFECT] only what is missing: 2 APIs, the repo, the service account; always: docker login to the repo
-make run                             # the sample stack writes out/resolve, out/predict (no credentials, no network)
-make down                            # stops the local api (:9000) and frontend (:3000) that make run left running; out/ stays
+deploy/cloudrun/deploy.sh bundle     # read-only on GCS: the label store and its inputs (about 380 MB) -> out/api_bundle
 deploy/cloudrun/deploy.sh build      # local linux/amd64 image; refuses uncommitted changes in src/api, docs/api, deploy, data/sample
 deploy/cloudrun/deploy.sh push       # [SIDE EFFECT] push to Artifact Registry
 deploy/cloudrun/deploy.sh deploy     # [SIDE EFFECT] new revision, all traffic to it; prints the URL
@@ -61,7 +66,8 @@ from the bucket. On a second machine, where everything exists, `setup` only lets
 
 ## Redeploy (after a code or data change)
 
-Commit, then `make run` (if the data or the resolver/predict code changed) and `make deploy-cloudrun`. Each deploy is a new revision
+Commit, then `deploy/cloudrun/deploy.sh bundle` (if the label store, `src/api/bundle.py` or `src/api/rows.py` changed; a new label
+store: `LABEL_RUN=<run> deploy/cloudrun/deploy.sh bundle`) and `make deploy-cloudrun`. Each deploy is a new revision
 tagged with the commit. The previous revision stays and can take the traffic back.
 
 If the traffic was pinned by a rollback, `gcloud run deploy` prints "revision [<the pinned one>] has been deployed and is serving 100
@@ -125,12 +131,15 @@ with the same `request_id`.
 | deploy fails with `iam.serviceaccounts.actAs` | you need Service Account User on `claimledger-api@ac215-508218.iam.gserviceaccount.com` |
 | deploy succeeds but the URL returns 403 | the service is IAM-only (`AUTH=iam`, or the public binding failed). Call it with `TOKEN="$(gcloud auth print-identity-token)"` (the smoke script reads `TOKEN`) |
 | `One or more users named in the policy do not belong to a permitted customer` | an organization policy forbids public (`allUsers`) access. Deploy with `AUTH=iam` and grant the TF `roles/run.invoker` (`gcloud run services add-iam-policy-binding claimledger-api --region us-central1 --member user:<tf-email> --role roles/run.invoker`), after agreeing it with the TF (D11) |
-| `/v1/ready` returns 503 | the image lacks a data file: run `make run`, rebuild, redeploy |
+| `/v1/ready` returns 503 | the image lacks a bundle file: run `deploy.sh bundle`, rebuild, redeploy |
+| `deploy.sh bundle` stops: "does not match the label store manifest" | a downloaded input differs from what the label store was built from: delete that file under `ingest_outputs/scratch/api_bundle_inputs/<label run>/` and run `bundle` again (it fetches only missing files) |
+| the service restarts with "Memory limit exceeded" | a bigger label store: raise `MEMORY=2Gi` for the deploy (cost noted under D10); 2026-11-07 the container used 446 MiB of 1 GiB |
 | `deploy.sh build` refuses: uncommitted changes | commit first: the image tag is the commit. `ALLOW_DIRTY=1` builds a `-dirty` image for a local test, and `push` refuses it |
 
 ## Local test of the same image (no cloud)
 
 ```bash
+deploy/cloudrun/deploy.sh bundle                              # once; reads GCS
 ALLOW_DIRTY=1 deploy/cloudrun/deploy.sh build                 # or without ALLOW_DIRTY on a clean tree
 docker run --rm -d --name claimledger-api-cr -p 8080:8080 claimledger-api-cloudrun:local
 python3 scripts/smoke_cloudrun.py http://localhost:8080

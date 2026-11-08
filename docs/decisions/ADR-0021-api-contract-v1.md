@@ -14,7 +14,8 @@
 - The trained outcome predictor (M3-04) is not built, and D8 (its architecture and target) is still open. M3-05's own fallback is to
   serve the ledger and baseline numbers with `model_version: baseline` and say so.
 - The held-out test (claims issued from 2025-01-01) may only be used for the final evaluation (AGENTS.md sections 5, 6.6). The M2-07 API
-  already shows verdicts of 2025 claims and gives no baseline for them.
+  already shows verdicts of 2025 claims and gives no baseline for them. The label store (ADR-0023) holds the held-out rows with their
+  verdicts; `src/resolve/split.py` returns them only to a logged final-evaluation read.
 
 ## Options
 
@@ -34,8 +35,10 @@
    the page, so the sample size is always visible.
 4. `GET /v1/companies/{cik}/ledger` returns one row per metric family x horizon. Each row has the counts (scored = fulfilled +
    not_fulfilled + withdrawn), the fulfilled rate with a 95% Wilson interval, and the peer rate. Peers are all other served companies
-   with the same metric family x horizon: the sample has no industry column, which is M3-05 assumption 3's fallback. Revisit this when
-   the label store carries `ff12`. There is no company-level score. Repeated mentions of the same guidance count once per mention until
+   with the same metric family x horizon, unweighted: no industry peers and no `inclusion_prob` weights (M3-05 owner's decision,
+   2026-11-07). The label store's companies have `ff12`, but only about 160 companies have scored claims, so industry x metric family x
+   horizon cells would be too small; industry peers are revisited in MS4. The response's `peer_group` says this. There is no
+   company-level score. Repeated mentions of the same guidance count once per mention until
    claim lineage exists (M3-01.2), and the response says so.
 5. `POST /v1/predict {claim_id}` returns, until M3-04 is deployed, the **development base rate** of the claim's metric family. That is
    the share fulfilled among claims issued before 2025-01-01 whose outcome was reported before 2025-01-01 (the purge) and before the
@@ -43,7 +46,16 @@
    gives `insufficient_support`. A claim issued from 2025-01-01 that already has a verdict is `withheld`, because its prediction is
    scored once in M4-02. Its `method` says it is a baseline, and `model_version` is `baseline`. The claim's own guidance is returned as
    `threshold`, next to the probability. The actual is never in this response.
-6. When M3-04 is deployed, `model_version` becomes the artifact version. The `prediction` object of `/v1/predict` gets the predictor's
+6. **Served data.** The deployed service serves a label store through a serving bundle that `src/api/bundle.py` builds offline
+   (M3-05.2), reading rows with `split.read_split`. Since 2026-11-08 the bundle also holds the held-out claims, with their
+   verdicts (ADR-0025, the M3-05 owner's decision):
+   - they are shown in lists, details and the ledger counts;
+   - `POST /v1/predict` answers `withheld` for those with a verdict (decision 5);
+   - the `notice` and the ledger `note` say they are the held-out test set and not for model work.
+
+   `bundle.py` without `--include-heldout` (`INCLUDE_HELDOUT=0`) builds a bundle with no held-out row. Held-out claims then answer
+   404. That was the first deploy, revision `claimledger-api-00004-kqh`. The source sentence is the extraction record's `raw_span`.
+7. When M3-04 is deployed, `model_version` becomes the artifact version. The `prediction` object of `/v1/predict` gets the predictor's
    numerical outcome, unit and interval as **added** fields, so v1 clients keep working. Removing or renaming a field marked
    `x-frontend: true` needs contract version 2 and a new ADR.
 
@@ -54,7 +66,7 @@
   way round.
 - The baseline in `/v1/predict` is computed by the API from the served verdicts. It is the "base rate per metric family" baseline
   (AGENTS.md section 5) over development claims only, and is not an evaluation. No held-out outcome feeds it, and resolved held-out
-  claims get no prediction.
+  claims get no prediction. Their verdicts are shown since 2026-11-08 (decision 6, ADR-0025).
 - `pyyaml` becomes a runtime dependency of `src/api`. `jsonschema` and `pytest-cov` are test dependencies.
 - The MS2 page keeps calling the unversioned paths, which now also carry `model_version` and `request_id` (added fields only).
 

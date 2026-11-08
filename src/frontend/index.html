@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Claim Ledger (sample data)</title>
+<title>Claim Ledger</title>
 <style>
   :root {
     --bg: #f4f6f9; --card: #fff; --ink: #1c2430; --muted: #5d6b7c; --line: #e3e8ef; --brand: #1f3a5f;
@@ -81,7 +81,7 @@
 <div class="top"><div>
   <h1>Claim Ledger</h1>
   <p>What companies said they expected, and what they reported later.</p>
-  <span class="pill">Sample data</span>
+  <span class="pill" id="scope">Loading&hellip;</span>
 </div></div>
 
 <main>
@@ -114,7 +114,7 @@
 </main>
 
 <footer>
-  <div>Sample data. Not investment advice. A miss is not an accusation of bad faith.</div>
+  <div id="notice">Not investment advice. A miss is not an accusation of bad faith.</div>
   <div>Claims were extracted by an LLM and not checked by a person; the figures above are counts, not accuracy.</div>
   <div id="versions">Versions: loading&hellip;</div>
 </footer>
@@ -323,15 +323,18 @@
   api("/companies").then(function (b) {
     var sel = $("company");
     sel.textContent = "";
-    if (!b.items.length) { setStatus("No companies in the sample."); return; }
-    b.items.forEach(function (c) {
+    // the API's notice names the data it serves (the sample, or a label store) and carries the required wording
+    if (b.notice) { $("notice").textContent = b.notice; }
+    $("scope").textContent = /^Sample data/.test(b.notice || "") ? "Sample data" : b.items.length + " companies";
+    if (!b.items.length) { setStatus("No companies served."); return; }
+    b.items.slice().sort(function (x, y) { return (x.ticker || x.name || "").localeCompare(y.ticker || y.name || ""); }).forEach(function (c) {
       var o = el("option", null, c.ticker + " – " + c.name + " (" + c.n_claims + " propositions)");
       o.value = c.cik;
       sel.appendChild(o);
     });
     sel.disabled = false;
     loadClaims();
-  }).catch(function (e) { setStatus("The API is not reachable: " + e.message, true); });
+  }).catch(function (e) { $("scope").textContent = "No data"; setStatus("The API is not reachable: " + e.message, true); });
 
   ["company", "metric", "horizon", "scoredOnly"].forEach(function (id) { $(id).addEventListener("change", loadClaims); });
 
