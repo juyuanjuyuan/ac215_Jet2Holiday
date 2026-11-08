@@ -1,0 +1,61 @@
+# ADR-0025: the Cloud Run API shows the held-out claims, predictions withheld (docs/worklog/juyuanjuyuan/1108.md)
+# 2026-11-08T06:22:58Z by juyuanjuyuan's agent; commit d0949b47b8ed305908fb12dd09bcafe3f5970058; deployed with deploy/cloudrun/deploy.sh bundle (INCLUDE_HELDOUT=1) and deploy.sh all, on the owner's instruction in chat
+# held-out verdict counts are deliberately not printed here
+
+## deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00005-n9c  d0949b47b8ed  2026-11-08T06:22:17.003788Z
+claimledger-api-00004-kqh  1e7e42d7addf  2026-11-08T05:59:49.477263Z
+claimledger-api-00003-mj2  9c3d4912f99c  2026-11-04T05:35:23.249413Z
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+
+## python3 scripts/smoke_cloudrun.py https://claimledger-api-y4o5dixf6a-uc.a.run.app --expect-commit d0949b47b8ed305908fb12dd09bcafe3f5970058
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit d0949b47b8ed  (commit d0949b47b8ed, DATA_VERSION container=api profile=label_store reads=labels:labels_20261106_r1@d95536c6b68b,processed:proc_20261104_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b writes=- bundle=api_bundle_v1@b08acf9b6dcb)
+PASS  GET /v1/companies lists companies with claims  (339 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0000006201/ledger has rows with n and the peer rate  (13 rows)
+PASS  GET /v1/claims/57c928f2d0be9fbf7dd3#2 links its source filing
+PASS  POST /v1/predict for 57c928f2d0be9fbf7dd3#2 gives a probability with an interval  (available, p=0.7873, interval={'low': 0.7774, 'high': 0.7969, 'level': 0.95, 'method': 'wilson'}, n=6757, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261108T062259-10)
+PASS  an unknown claim gets 404 not_found
+11 requests, 0 failed checks; request ids smoke-20261108T062259-1 .. smoke-20261108T062259-11
+
+## /v1/version note and data version; /v1/ready rows
+d0949b47b8ed305908fb12dd09bcafe3f5970058
+DATA_VERSION container=api profile=label_store reads=labels:labels_20261106_r1@d95536c6b68b,processed:proc_20261104_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b writes=- bundle=api_bundle_v1@b08acf9b6dcb
+M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the label store labels_20261106_r1 (ADR-0023), held-out claims served with predictions withheld (ADR-0025); model_version is baseline until the M3-04 predictor is deployed
+ready True {'companies': 339, 'filings': 21141, 'sentences': None, 'resolved': 210835, 'extractions': 210835, 'predictions': None, 'bundle': None}
+
+## the held-out ids that answered 404 on revision 00004-kqh now answer 200 (claim shown)
+00000ab7f5468a5d83b5#1  GET /v1/claims -> 200
+00006520fb069ec94e48#1  GET /v1/claims -> 200
+0007dbe034ad29be4e1d#1  GET /v1/claims -> 200
+
+## a held-out claim WITH a verdict (the first company by CIK that has a scored claim issued from 2025-01-01): POST /v1/predict answers withheld
+0cee4024b2bfd46ef9cf#3 (AAL, t0 2025-01-23) -> predict status: withheld | prediction: None
+reason: held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final evaluation (M4-02) and not served before
+claim's baseline block: held-out test claim (issued from 2025-01-01, outcome known): no estimate is shown before the final evaluation (M4-02)
+
+## notice (first sentence block) and ledger note
+Claims from the label store labels_20261106_r1 (339 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith.
+Not a company score: one row per metric family x horizon. Counts are propositions: guidance repeated in later filings is counted once per mention until claim lineage exists (M3-01.2). The rate is fulfilled / scored (fulfilled, not fulfilled, withdrawn); indeterminate and unscorable claims count in n_claims only. The counts include the held-out test claims (issued from 2025-01-01, outcome known; ADR-0025): they are shown, but not for building or tuning a model.
+
+## deploy/cloudrun/deploy.sh logs 8
+TIMESTAMP                    REVISION                   SEVERITY  STATUS  METHOD  ROUTE                       LATENCY_MS  REQUEST_ID
+2026-11-08T06:23:02.059495Z  claimledger-api-00005-n9c  INFO      200     GET     /v1/companies/{cik}/ledger  3.3         7d016ad0ed164992af48b85e4aeb7d86
+2026-11-08T06:23:01.944397Z  claimledger-api-00005-n9c  INFO      200     GET     /v1/companies               2.5         643132389f014957850813ee4e052e44
+2026-11-08T06:23:01.825869Z  claimledger-api-00005-n9c  INFO      200     GET     /v1/companies/{cik}/claims  3.8         f2b1662e109f40be92074349abbf7575
+2026-11-08T06:23:01.690087Z  claimledger-api-00005-n9c  INFO      200     GET     /v1/claims/{claim_id}       1.9         83b8169ffe0741da9e0d9454d7d1b415
+2026-11-08T06:23:01.575737Z  claimledger-api-00005-n9c  INFO      200     GET     /v1/claims/{claim_id}       1.9         6137e991e3214be2b40330192709109b
+2026-11-08T06:23:01.463661Z  claimledger-api-00005-n9c  INFO      200     GET     /v1/claims/{claim_id}       2           2f82b4fa9c024c8fb32dc8c58584d8c9
+2026-11-08T06:23:01.350504Z  claimledger-api-00005-n9c  INFO      200     GET     /v1/ready                   2.4         294433037a1a4b7fac272f8215245bbf
+2026-11-08T06:23:01.254638Z  claimledger-api-00005-n9c  INFO      200     GET     /v1/version                 1.7         4023d612ee8d47fcac2ee179bc9cba7f
+
+## container error lines of revision 00005-n9c (memory, crash), last 1 h
+(end)
