@@ -1,0 +1,85 @@
+# M3-05.2: the Cloud Run API serving the label store labels_20261106_r1 (docs/worklog/juyuanjuyuan/1108.md)
+# 2026-11-08T06:00:41Z by juyuanjuyuan's agent; commit 1e7e42d7addfe63419c99d7039b480d290e7b431; service claimledger-api, us-central1, project ac215-508218
+# deployed with: deploy/cloudrun/deploy.sh all (owner's approval in chat, 2026-11-08); bundle built by deploy/cloudrun/deploy.sh bundle
+
+## deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00004-kqh  1e7e42d7addf  2026-11-08T05:59:49.477263Z
+claimledger-api-00003-mj2  9c3d4912f99c  2026-11-04T05:35:23.249413Z
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00004-kqh  100      True
+
+## python3 scripts/smoke_cloudrun.py https://claimledger-api-y4o5dixf6a-uc.a.run.app --expect-commit 1e7e42d7addfe63419c99d7039b480d290e7b431
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit 1e7e42d7addf  (commit 1e7e42d7addf, DATA_VERSION container=api profile=label_store reads=labels:labels_20261106_r1@d95536c6b68b,processed:proc_20261104_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b writes=- bundle=api_bundle_v1@6b0f9c36154f)
+PASS  GET /v1/companies lists companies with claims  (339 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0000006201/ledger has rows with n and the peer rate  (11 rows)
+PASS  GET /v1/claims/57c928f2d0be9fbf7dd3#2 links its source filing
+PASS  POST /v1/predict for 57c928f2d0be9fbf7dd3#2 gives a probability with an interval  (available, p=0.7873, interval={'low': 0.7774, 'high': 0.7969, 'level': 0.95, 'method': 'wilson'}, n=6757, model baseline)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261108T060042-10)
+PASS  an unknown claim gets 404 not_found
+11 requests, 0 failed checks; request ids smoke-20261108T060042-1 .. smoke-20261108T060042-11
+
+## GET /v1/version and /v1/ready
+{
+ "code_commit": "1e7e42d7addfe63419c99d7039b480d290e7b431",
+ "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261106_r1@d95536c6b68b,processed:proc_20261104_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b writes=- bundle=api_bundle_v1@6b0f9c36154f",
+ "model_version": "baseline",
+ "processed_run": "proc_20261104_r1",
+ "resolved_file": true,
+ "note": "M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the label store labels_20261106_r1 (ADR-0023), development, purged and live claims only (held-out claims are not served); model_version is baseline until the M3-04 predictor is deployed"
+}
+{"ready": true, "inputs": {"companies": {"available": true, "required": true, "rows": 339}, "filings": {"available": true, "required": true, "rows": 18484}, "sentences": {"available": false, "required": false, "rows": null}, "resolved": {"available": true, "required": true, "rows": 181548}, "extractions": {"available": true, "required": false, "rows": 181548}, "predictions": {"available": false, "required": false, "rows": null}, "bundle": {"available": true, "required": true, "rows": null}}}
+
+## held-out claims (t0 from 2025-01-01, not live) are not served: GET /v1/claims/{id} and POST /v1/predict
+## (ids picked by reading only proposition_id and t0_date of labels.parquet; no verdict or reason was read)
+00000ab7f5468a5d83b5#1  GET /v1/claims -> 404   POST /v1/predict -> 404
+00006520fb069ec94e48#1  GET /v1/claims -> 404   POST /v1/predict -> 404
+0007dbe034ad29be4e1d#1  GET /v1/claims -> 404   POST /v1/predict -> 404
+
+## the AAPL ledger (company x metric family x horizon, with the peer rate)
+all other companies served, same metric family x horizon, unweighted: no industry peers and no inclusion-probability weights in MS3 (M3-05 assumption 3; owner's decision 2026-11-07)
+capex year n_claims 15 n_scored 0 rate None peer 0 0 None
+gross_margin quarter n_claims 33 n_scored 0 rate None peer 0 0 None
+gross_margin None n_claims 23 n_scored 0 rate None peer 0 0 None
+none quarter n_claims 24 n_scored 0 rate None peer 0 0 None
+none None n_claims 33 n_scored 0 rate None peer 0 0 None
+other quarter n_claims 74 n_scored 0 rate None peer 0 0 None
+other year n_claims 6 n_scored 0 rate None peer 0 0 None
+other None n_claims 47 n_scored 0 rate None peer 0 0 None
+revenue quarter n_claims 19 n_scored 17 rate 0.8824 peer 94 2507 0.8771
+notice: Claims from the label store labels_20261106_r1 (339 companies, issued before 2025-01-01, plus open claims issued since). Claims issued from 2025-01-01 whose outcome is known are held out for the final evaluation and not shown. Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith.
+
+## deploy/cloudrun/deploy.sh logs 14 (Cloud Logging, newest first)
+TIMESTAMP                    REVISION                   SEVERITY  STATUS  METHOD  ROUTE                       LATENCY_MS  REQUEST_ID
+2026-11-08T06:00:44.787240Z  claimledger-api-00004-kqh  INFO      200     GET     /v1/companies/{cik}/ledger  1.9         fafd419121e540af9148194f10639aed
+2026-11-08T06:00:44.684469Z  claimledger-api-00004-kqh  WARNING   404     POST    /v1/predict                 2.5         81f10a39667e491a8e1d2aa959741a27
+2026-11-08T06:00:44.526545Z  claimledger-api-00004-kqh  WARNING   404     GET     /v1/claims/{claim_id}       0.8         f63b85fe29584847ad538469ef872b92
+2026-11-08T06:00:44.407279Z  claimledger-api-00004-kqh  WARNING   404     POST    /v1/predict                 1.2         1c22b8c58f48475cba4c1cc2bca138c1
+2026-11-08T06:00:44.315263Z  claimledger-api-00004-kqh  WARNING   404     GET     /v1/claims/{claim_id}       0.9         3c6e4e8d75784ef1b01eb46d8d260643
+2026-11-08T06:00:44.196902Z  claimledger-api-00004-kqh  WARNING   404     POST    /v1/predict                 1.1         f933ba48c08b4b8483b408292729509b
+2026-11-08T06:00:44.103701Z  claimledger-api-00004-kqh  WARNING   404     GET     /v1/claims/{claim_id}       0.9         292fcd5bbb84414aa1721961ac47d0ee
+2026-11-08T06:00:43.899983Z  claimledger-api-00004-kqh  INFO      200     GET     /v1/ready                   1.6         6e48b50d84194b9d925aece7af16c3d7
+2026-11-08T06:00:43.801969Z  claimledger-api-00004-kqh  INFO      200     GET     /v1/version                 1.1         3d789d9460a646ecb10121f9c1ccfab5
+2026-11-08T06:00:43.698907Z  claimledger-api-00004-kqh  WARNING   404     GET     /v1/claims/{claim_id}       0.9         smoke-20261108T060042-11
+2026-11-08T06:00:43.617011Z  claimledger-api-00004-kqh  WARNING   422     GET     /v1/companies/{cik}/claims  0.5         smoke-20261108T060042-10
+2026-11-08T06:00:43.526645Z  claimledger-api-00004-kqh  INFO      200     POST    /v1/predict                 53.3        smoke-20261108T060042-9
+2026-11-08T06:00:43.387573Z  claimledger-api-00004-kqh  INFO      200     GET     /v1/claims/{claim_id}       1.2         smoke-20261108T060042-8
+2026-11-08T06:00:43.303742Z  claimledger-api-00004-kqh  INFO      200     GET     /v1/companies/{cik}/ledger  5           smoke-20261108T060042-7
+
+## deploy/cloudrun/deploy.sh errors 5 (WARNING or worse, newest first)
+TIMESTAMP                    REVISION                   SEVERITY  STATUS  METHOD  ROUTE                  LATENCY_MS  REQUEST_ID
+2026-11-08T06:00:44.684469Z  claimledger-api-00004-kqh  WARNING   404     POST    /v1/predict            2.5         81f10a39667e491a8e1d2aa959741a27
+2026-11-08T06:00:44.526545Z  claimledger-api-00004-kqh  WARNING   404     GET     /v1/claims/{claim_id}  0.8         f63b85fe29584847ad538469ef872b92
+2026-11-08T06:00:44.407279Z  claimledger-api-00004-kqh  WARNING   404     POST    /v1/predict            1.2         1c22b8c58f48475cba4c1cc2bca138c1
+2026-11-08T06:00:44.315263Z  claimledger-api-00004-kqh  WARNING   404     GET     /v1/claims/{claim_id}  0.9         3c6e4e8d75784ef1b01eb46d8d260643
+2026-11-08T06:00:44.196902Z  claimledger-api-00004-kqh  WARNING   404     POST    /v1/predict            1.1         f933ba48c08b4b8483b408292729509b
+
+## container-level errors of revision 00004-kqh (memory limit, crashes), last 2 h
+(end)
