@@ -7,6 +7,13 @@ claims, their verdicts (resolver, M2-06), the M2-09 baselines, a per-company led
 predictor is deployed, `model_version` is `baseline` and `/v1/predict` returns the development base rate of the claim's metric family,
 labelled as such. Deployed on Cloud Run with the commands in `deploy/cloudrun/` (runbook: `deploy/cloudrun/README.md`).
 
+Two data modes:
+- **Label-store mode** (`BUNDLE_DIR` set; the Cloud Run image, M3-05.2): the API serves a published label store (ADR-0023) through a
+  serving bundle that `src/api/bundle.py` builds offline. The bundle holds the development, purged and live claims only, so held-out
+  claims are never served (404). See "Label-store mode" below.
+- **Sample mode** (`BUNDLE_DIR` unset; `make run`): the 5-company sample, the sample stack's resolver output, the extraction records
+  and the M2-09 baselines, joined at request time.
+
 ## Endpoints (contract v1)
 
 | Endpoint | Returns |
@@ -16,13 +23,13 @@ labelled as such. Deployed on Cloud Run with the commands in `deploy/cloudrun/` 
 | `GET /v1/version` | API and contract version, code commit, `data_version`, `model_version`, `processed_run`, which files exist, the batch stages' `stage_status.json` |
 | `GET /v1/companies` | the companies with `n_filings` and `n_claims` |
 | `GET /v1/companies/{cik}/claims?metric=&horizon=&scored=&limit=&offset=` | the company's claims, paged (`limit` 1-500, default 100); `counts` before the `scored` filter and the page, `total` after the filters |
-| `GET /v1/companies/{cik}/ledger` | one row per metric family x horizon: counts, fulfilled rate with a 95% Wilson interval, and the peer rate (all other served companies; no industry column yet). Never a company-level score |
+| `GET /v1/companies/{cik}/ledger` | one row per metric family x horizon: counts, fulfilled rate with a 95% Wilson interval, and the peer rate (all other served companies, unweighted; no industry peers in MS3). Never a company-level score |
 | `GET /v1/claims/{claim_id}` | one claim, in the same shape as a list item. `claim_id` is the resolver's `proposition_id` and contains `#`: percent-encode it (`%23`) |
-| `POST /v1/predict` `{"claim_id": ...}` | `status` `available` (a probability, its interval, `n`, `method`, `as_of` = t0), `insufficient_support` (fewer than 20 development outcomes before t0, or the claim is not scorable) or `withheld` (a held-out claim, issued from 2025, that already has a verdict; scored once in M4-02). The claim's guidance is returned as `threshold`; the actual never is |
+| `POST /v1/predict` `{"claim_id": ...}` | `status` `available` (a probability, its interval, `n`, `method`, `as_of` = t0), `insufficient_support` (fewer than 20 development outcomes before t0, or the claim is not scorable) or `withheld` (a held-out claim, issued from 2025, that already has a verdict; scored once in M4-02; only in sample mode, because label-store mode does not serve held-out claims). The claim's guidance is returned as `threshold`; the actual never is |
 
 The M2-07 paths without `/v1` (`/health`, `/companies`, ...) still answer, for the MS2 page, and are not in the contract.
-Every response carries `data_version`, `model_version` and (where it lists data) a `notice` ("Sample data. Not investment advice.
-A miss is not an accusation of bad faith."). Errors have one shape: `{"error": {"status", "code", "message", "request_id"},
+Every response carries `data_version`, `model_version` and (where it lists data) a `notice`: a data-scope sentence (the bundle's
+notice in label-store mode, "Sample data." in sample mode), then "Not investment advice. A miss is not an accusation of bad faith.". Errors have one shape: `{"error": {"status", "code", "message", "request_id"},
 "data_version", "model_version"}` (`not_found` 404, `invalid_parameter` 422, `internal_error` 500). Dynamic responses are
 `Cache-Control: no-store` and carry `X-Request-ID` (a caller's safe `X-Request-ID` header is kept, otherwise a new id).
 
@@ -44,20 +51,52 @@ A claim item keeps four things apart:
 
 | Variable | Default | Meaning |
 |---|---|---|
+| `BUNDLE_DIR` | unset | the serving bundle (`claims.parquet`, `companies.parquet`, `filings.parquet`, `bundle.json`); set = label-store mode, and the four sample-mode inputs below are not read |
 | `SAMPLE_DIR` | `data/sample/processed` | sample `dim_company`, `filings`, `sentences` parquet |
 | `RESOLVED_PATH` | `out/resolve/resolved_v0.parquet` | resolver output (M2-06); absent = no claims |
 | `EXTRACTIONS_PATH` | `data/sample/extractions/ext_doc_v1.records.jsonl` | the extraction records the resolver ran on; claim fields and source sentence; absent = verdicts without claim text |
 | `PREDICTIONS_PATH` | `out/predict/baselines_dev.parquet` | M2-09 numeric baselines on development claims (`src/predict`); absent = no estimates, with the reason |
-| `DATA_VERSION_API` | `unknown` | the start-up line from `data_versions.yaml`, passed by compose |
+| `DATA_VERSION_API` | the bundle's line, else `unknown` | the start-up line from `data_versions.yaml`, passed by compose; `deploy.sh build` passes the bundle's line |
 | `GIT_COMMIT` | `unknown` | build argument |
 | `STAGE_STATUS_DIR` | `out` | where the batch stages write `stage_status.json` |
 | `MODEL_VERSION` | `baseline` | the served model's version; `baseline` until the M3-04 predictor is deployed |
-| `DATA_NOTICE` | `Sample data.` | the data-scope sentence that starts every `notice` |
+| `DATA_NOTICE` | the bundle's notice, else `Sample data.` | the data-scope sentence that starts every `notice` |
 | `CORS_ALLOW_ORIGINS` | empty | comma-separated browser origins allowed to call the API directly; empty = no CORS headers (the MS2 page goes through its nginx proxy and needs none) |
 | `GOOGLE_CLOUD_PROJECT` | unset | only to link log lines to Cloud Trace (set by `deploy/cloudrun/deploy.sh`) |
 | `OPENAPI_PATH` | `docs/api/openapi.yaml` | the contract served at `/openapi.json` |
 
-## Inputs: what is read from where
+## Label-store mode (M3-05.2)
+
+Build the bundle from the published label store (read-only on GCS, about 380 MB of extraction records; files already fetched are
+kept), then the image:
+
+```bash
+deploy/cloudrun/deploy.sh bundle          # LABEL_RUN=labels_20261106_r1 by default; writes out/api_bundle/
+deploy/cloudrun/deploy.sh build
+```
+
+`deploy.sh bundle` runs `uv run --project src/api python -m src.api.bundle --labels ... --label-manifest ... --processed ... --records
+... --out out/api_bundle` (pandas is a dev dependency of `src/api` for this; the runtime image does not have it). The builder:
+- reads rows only through `src.resolve.split.read_split(..., "development" | "purged" | "live")`. The parquet reader filters on t0,
+  so no held-out row is loaded (AGENTS.md 6.6), and `ingest_outputs/heldout_access.jsonl` gets no line. It checks once more that every
+  row from 2025 is a `live` row with reason `not_yet_reported`;
+- checks every input's sha256 (labels.parquet, the processed run's `dim_company` and `filings`, each records shard) and the rows per
+  split against the label store's `manifest.json`, and stops on a mismatch, a missing record or a duplicate id;
+- joins each row with its extraction record by `rows.flat_row`, the join sample mode runs per request, so a claim item is the same in
+  both modes except the source text (here the record's `raw_span`) and the baseline block's reason (tested);
+- writes `claims.parquet` (rows.FLAT_COLUMNS plus `split`, `extraction_run`), `companies.parquet` (the API's `dim_company` columns
+  plus `ff12`, `inclusion_prob`), `filings.parquet` (the cited filings) and `bundle.json`. `bundle.json` holds the input and output
+  sha256s, rows and scored rows by split, the data version line, the notice and the code commit. Same inputs and code give
+  byte-identical files.
+
+`labels_20261106_r1` gives 181,548 rows: development 180,356, purged 657, live 535 (the label store's counts). Scored rows: 6,757
+and 597. 339 companies, 18,484 filings. `claims.parquet` is 10.6 MB, sha256 `6b0f9c36154f...` (2026-11-07). The rows are held as
+compact tuples (`rows.FlatRow`) with shared repeated values: 145 MB of Python objects instead of 331 MB as dicts. The `linux/amd64`
+container used 446 MiB of its 1 GiB after start and 349 MiB after the smoke test. The bundle is loaded and indexed at start-up.
+No M2-09 baselines exist for a label store (M2-09 ran on `resolve_v0`), so each claim's `prediction` block says so.
+`POST /v1/predict` computes the development base rate from the served rows.
+
+## Inputs in sample mode: what is read from where
 
 - `resolved_v0.parquet` (M2-06, real columns, `src/resolve/README.md`): `proposition_id`, `cik`, `accession`, `t0_date`, `comparison_type`, `unit`, `op`, `conditionality`, `verdict`, `reason`, `quantity`, `guided_low`, `guided_high`, `realized`, `base_revenue`, `fact_accession`, `resolved_at`, `rule_version`. These give the verdict, the reason and the realized number. The unit of `realized` follows `quantity` (`level`, `yoy_usd` in usd; `yoy_pct`, `qoq_pct` in percent).
 - `ext_doc_v1.records.jsonl` (schema v0), joined to the resolver rows by `proposition_id`: `source.sent_id`, `raw_span`, `metric.{family,concept,basis}`, `target_period.{label,kind}`, `comparison.{type,base_period}`, `magnitude.{op,value,low,high,unit}`, `conditionality`, `unscorable_reason`. These give the claim as extracted and the source sentence. The API does not ask M2-06 to change its output; it joins the two files itself.
@@ -68,8 +107,8 @@ A claim item keeps four things apart:
 ## Run and test
 
 - Run: `SAMPLE_DIR=data/sample/processed uv run --project src/api uvicorn src.api.main:app --port 9000` from the repo root, or `make run` for the whole sample stack (api on `localhost:9000`, `/docs` shows the contract).
-- Test: `uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing` (offline; 2026-11-03: 66 passed, 0 skipped, coverage of `src/api` 98%).
+- Test: `uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing` (offline; 2026-11-07: 108 passed, 0 skipped, coverage of `src/api` 97%).
   `tests/api/test_claims.py` (M2-07) and `tests/api/conftest.py` (M3-05) use **synthetic** fixtures with the real resolver column names, written to a temp directory; they are for tests only, never for the demo.
-  `tests/api/test_contract.py` checks that the app's `/v1` routes equal the contract's paths and that every `/v1` response validates against its schema; `tests/api/test_v1.py` covers ready, paging, the ledger, predict, the log lines and CORS.
+  `tests/api/test_contract.py` checks that the app's `/v1` routes equal the contract's paths and that every `/v1` response validates against its schema; `tests/api/test_v1.py` covers ready, paging, the ledger, predict, the log lines and CORS. `tests/api/test_bundle.py` builds a synthetic label store with held-out rows and checks that the builder never asks for or writes them, rebuilds byte-identical and stops on inputs that do not match the manifest. It also runs the API in label-store mode against the contract and against sample mode.
 - Smoke test of a running service: `python3 scripts/smoke_cloudrun.py <base url>` (standard library only; `make smoke URL=...`).
-- Containers: `src/api/Dockerfile` for the compose stack (port 9000; built and run in `make run` on 2026-11-03 at this branch, owner's Mac, arm64), and `deploy/cloudrun/Dockerfile` for Cloud Run (port 8080, `linux/amd64`, the sample data and the sample stack's outputs baked in; built and smoke-tested locally on 2026-11-03, `docs/evidence/ms3/smoke_local_amd64.txt`).
+- Containers: `src/api/Dockerfile` for the compose stack (port 9000; built and run in `make run` on 2026-11-03 at this branch, owner's Mac, arm64), and `deploy/cloudrun/Dockerfile` for Cloud Run (port 8080, `linux/amd64`, the serving bundle `out/api_bundle` baked in since M3-05.2; image 195 MB; built and smoke-tested locally on 2026-11-07: 11 requests, 0 failed, held-out ids 404). Until 2026-11-07 that image baked in the sample (`docs/evidence/ms3/smoke_local_amd64.txt`).
