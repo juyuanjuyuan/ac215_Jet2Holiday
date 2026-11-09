@@ -3,8 +3,9 @@
 Reads, never writes. Two modes:
 - label-store mode (BUNDLE_DIR set; the Cloud Run image, M3-05.2): the serving bundle that src/api/bundle.py builds offline from a published
   label store (labels/<run>/labels.parquet, ADR-0023), its processed run and its extraction records: claims.parquet (the flat rows, already
-  joined; development, purged and live splits only, so no held-out row is ever loaded, AGENTS.md 6.6), companies.parquet, filings.parquet and
-  bundle.json (inputs, counts, data version line, notice). The source sentence is the record's raw_span.
+  joined; development, purged and live splits, plus the held-out claims when built with --include-heldout, ADR-0025), companies.parquet,
+  filings.parquet, predictions.parquet (the M3-04 predictor's batch predictions, keyed by claim id; no rows when it was built without
+  them) and bundle.json (inputs, counts, data version line, model version, notice). The source sentence is the record's raw_span.
 - sample mode (BUNDLE_DIR unset; the compose sample stack, `make run`), with the inputs below.
 Sample mode reads:
 - SAMPLE_DIR: the sample `processed` tables (dim_company, filings, sentences), default data/sample/processed;
@@ -17,7 +18,7 @@ A missing resolver or predictions file is not an error: claims are then empty, o
 (`/v1/ready` reports it as not ready). A missing extraction file only leaves the claim fields and the source sentence empty.
 
 Other config: GIT_COMMIT (set at build), DATA_VERSION_API (the data version line of the served inputs; default: the bundle's line), STAGE_STATUS_DIR (where the batch
-stages wrote their stage_status.json), MODEL_VERSION (`baseline` until the M3-04 predictor is deployed), DATA_NOTICE (the data-scope
+stages wrote their stage_status.json), MODEL_VERSION (default: the bundle's M3-04 model version, else `baseline`), DATA_NOTICE (the data-scope
 sentence that starts every notice, default: the bundle's notice, else "Sample data."), CORS_ALLOW_ORIGINS (comma-separated browser origins allowed to call the API;
 empty = no CORS headers), GOOGLE_CLOUD_PROJECT (only to link log lines to Cloud Trace), OPENAPI_PATH (the contract served at /openapi.json).
 Every response carries data_version and model_version. The M2-07 unversioned paths stay as hidden aliases for the MS2 page.
@@ -50,8 +51,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .rows import FLAT_COLUMNS, RESOLVER_COLUMNS, FlatRow, flat_row
 
-API_VERSION = "0.3.0"
-CONTRACT_VERSION = "1.0.0"   # info.version of docs/api/openapi.yaml
+API_VERSION = "0.4.0"
+CONTRACT_VERSION = "1.1.0"   # info.version of docs/api/openapi.yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -119,7 +120,8 @@ def _data_version() -> str:
 
 
 def _model_version() -> str:
-    return os.environ.get("MODEL_VERSION", "baseline")
+    """MODEL_VERSION if set; else the M3-04 artifact version the bundle was built with; else `baseline` (ADR-0021 decision 7)."""
+    return os.environ.get("MODEL_VERSION") or (_bundle_meta().get("predictions") or {}).get("model_version") or "baseline"
 
 
 def _notice() -> str:
@@ -296,6 +298,25 @@ def _predictions() -> dict[str, dict[str, Any]] | None:
     return None if rows is None else {r["proposition_id"]: r for r in rows}
 
 
+def _model_path() -> Path | None:
+    bundle = _bundle_dir()
+    return bundle / "predictions.parquet" if bundle else None
+
+
+_model_cache: dict[str, Any] = {}
+
+
+def _model_predictions() -> dict[str, dict[str, Any]]:
+    """The M3-04 predictions of the bundle by claim id (bundle.py --predictions); empty in sample mode or when there are none."""
+    path = _model_path()
+    rows = _rows(path) if path is not None else None
+    if not rows:
+        return {}
+    if _model_cache.get("source") is not rows:   # _rows returns the same list until the file changes
+        _model_cache.update(source=rows, rows={r["claim_id"]: r for r in rows})
+    return _model_cache["rows"]
+
+
 # ---- response shapes ------------------------------------------------------------------------------------------------
 
 def _iso(v: Any) -> Any:
@@ -343,8 +364,8 @@ def _prediction_block(r: dict[str, Any], predictions: dict[str, dict[str, Any]] 
         if _bundle_dir() is not None and t0 >= HELD_OUT_FROM and r["verdict"] in BASELINE_VERDICTS:
             reason = "held-out test claim (issued from 2025-01-01, outcome known): no estimate is shown before the final evaluation (M4-02)"
         elif predictions is None and _bundle_dir() is not None:
-            reason = ("no M2-09 baselines for this label store (M2-09 ran on resolve_v0; the trained predictor is M3-04); "
-                      "POST /v1/predict gives the development base rate")
+            reason = ("no M2-09 baselines for this label store (M2-09 ran on resolve_v0); the M3-04 predictor's estimate is in "
+                      "`model`, and POST /v1/predict gives the development base rate")
         elif predictions is None:
             reason = "no baselines file (M2-09 not run)"
         elif t0 >= HELD_OUT_FROM:
@@ -357,7 +378,8 @@ def _prediction_block(r: dict[str, Any], predictions: dict[str, dict[str, Any]] 
         else:
             reason = ("the same guidance was mentioned more than once; M2-09 keeps one row per claim, on its first mention "
                       "(or this claim was purged or had too little history)")
-        return {"status": "not_available", "source": "m2_09_numeric_baselines", "unit": None, "baselines": [], "reason": reason}
+        return {"status": "not_available", "source": "m2_09_numeric_baselines", "unit": None, "baselines": [], "reason": reason,
+                "model": _model_block(r)}
 
     def implied(label: Any) -> bool | None:
         return None if label is None else bool(label)
@@ -376,7 +398,66 @@ def _prediction_block(r: dict[str, Any], predictions: dict[str, dict[str, Any]] 
         {"id": "b4", "name": "prior surprise", "kind": "number", "value": p["b4_pred"], "p_fulfilled": None,
          "implied_fulfilled": implied(p["b4_label"]), "note": note4},
     ]
-    return {"status": "available", "source": "m2_09_numeric_baselines", "unit": unit, "baselines": baselines, "reason": None}
+    return {"status": "available", "source": "m2_09_numeric_baselines", "unit": unit, "baselines": baselines, "reason": None,
+            "model": _model_block(r)}
+
+
+OPEN_REASON = "not_yet_reported"   # the resolver's reason for a claim whose outcome is not public yet (src/resolve/split.py)
+
+
+def _split(r: dict[str, Any]) -> str | None:
+    """The claim's split, by the rule of src/resolve/split.py split_of (that module is not in the API image)."""
+    t0 = _day(r["t0_date"])
+    if t0 is None:
+        return None
+    is_open = r["verdict_reason"] == OPEN_REASON
+    if t0 < HELD_OUT_FROM:
+        return "purged" if is_open or (_day(r["fact_filed_date"]) or "") >= HELD_OUT_FROM else "development"
+    return "live" if is_open else "heldout"
+
+
+def _fit_note(fit: str | None) -> str | None:
+    m = re.fullmatch(r"fold_(\d{4})", fit or "")
+    if m:
+        y = int(m.group(1))
+        return (f"out of sample: rolling fold {y}, fitted on development claims issued up to {y - 2} and calibrated on {y - 1}, "
+                "before this claim's outcome was known")
+    if fit == "final":
+        return "final model, fitted and calibrated on development claims; the outcome is not reported yet"
+    return None
+
+
+def _model_block(r: dict[str, Any]) -> dict[str, Any]:
+    """The M3-04 predictor's estimate of the claim's realized value with its interval (ADR-0021 decision 7), or why there is none.
+    Kept apart from the actual. Its fulfilment probability is not shown (D8 proposal: the API keeps the development base rate)."""
+    m = _model_predictions().get(r["proposition_id"])
+    out = {"status": "not_available", "model_version": None, "kind": "number", "value": None, "low": None, "high": None,
+           "level": None, "unit": None, "fit": None, "note": None, "as_of": None, "first_issue_id": None, "reason": None}
+    split = _split(r)
+    if m is not None:
+        return {**out, "status": "available", "model_version": _model_version(), "value": m["value_q50"], "low": m["value_q10"],
+                "high": m["value_q90"], "level": m["interval_level"], "unit": m["unit"], "fit": m["model_source"],
+                "note": _fit_note(m["model_source"]), "as_of": _day(m["as_of"]), "first_issue_id": m["first_issue_id"]}
+    meta = _bundle_meta().get("predictions") or {}
+    first_fold = meta.get("first_fold_year")
+    t0 = _day(r["t0_date"]) or ""
+    if split == "heldout":
+        return {**out, "status": "withheld", "reason": ("held-out test claim (issued from 2025-01-01, outcome known): its prediction "
+                                                        "is scored once in the final evaluation (M4-02) and not shown before")}
+    if not meta:
+        reason = "no M3-04 predictions in this deployment"
+    elif split == "purged":
+        reason = ("purged: issued before 2025-01-01 but its outcome was reported later, so it is in neither the predictor's "
+                  "development data nor its live predictions")
+    elif r["unscorable_reason"] or (split == "development" and r["verdict"] not in BASELINE_VERDICTS):
+        reason = ("not predicted: the predictor covers open claims and development claims with a fulfilled or not fulfilled "
+                  "verdict")
+    elif split == "development" and first_fold and t0[:4].isdigit() and int(t0[:4]) < first_fold:
+        reason = (f"issued before {first_fold}: there are no earlier years to fit an out-of-sample model on")
+    else:
+        reason = ("not predicted by this model version: it covers level and year-over-year percent claims "
+                  "(see its model card, src/predict/README.md)")
+    return {**out, "reason": reason}
 
 
 def _status(r: dict[str, Any]) -> str:
@@ -538,7 +619,7 @@ def ready() -> JSONResponse:
             "sentences": {"available": False, "required": False, "rows": None},   # the text is the record's raw_span
             "resolved": claims,
             "extractions": {**claims, "required": False},                         # joined into claims.parquet by the builder
-            "predictions": _input_state(_predictions_path(), False),
+            "predictions": _input_state(bundle / "predictions.parquet", False, len(_model_predictions())),
             "bundle": {"available": (bundle / "bundle.json").is_file(), "required": True, "rows": None},
         }
         ok = all(s["available"] for s in inputs.values() if s["required"])
@@ -569,8 +650,11 @@ def version() -> dict:
         processed_run = meta.get("processed_run")
         scope = ("held-out claims served with predictions withheld (ADR-0025)" if _serves_heldout()
                  else "development, purged and live claims only (held-out claims are not served)")
+        model = (f"value and 80% interval from the M3-04 predictor {meta['predictions']['model_version']}, fulfilment "
+                 "probability from the development base rate" if meta.get("predictions")
+                 else "model_version is baseline until the M3-04 predictor is deployed")
         note = (f"M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the label store {meta.get('label_run_id')} (ADR-0023), "
-                f"{scope}; model_version is baseline until the M3-04 predictor is deployed")
+                f"{scope}; {model}")
     else:
         processed_run = json.loads(sample_meta.read_text()).get("source_run_id") if sample_meta.is_file() else None
         note = ("M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the resolver (M2-06), baselines from M2-09; "
@@ -582,7 +666,7 @@ def version() -> dict:
         **_versions(),
         "processed_run": processed_run,
         "resolved_file": (_bundle_dir() / "claims.parquet").is_file() if _bundle_dir() is not None else _resolved_path().is_file(),
-        "predictions_file": _predictions_path().is_file(),
+        "predictions_file": bool(_model_predictions()) if _bundle_dir() is not None else _predictions_path().is_file(),
         "stages": stages,
         "note": note,
     }
@@ -698,13 +782,15 @@ class PredictRequest(BaseModel):
 
 MIN_SUPPORT = 20   # fewer development claims than this behind a base rate -> insufficient_support
 BASE_RATE_METHOD = ("baseline: development base rate of the metric family (claims issued before 2025-01-01 whose outcome was "
-                    "reported before 2025-01-01 and before this claim's t0); not the trained predictor (M3-04)")
+                    "reported before 2025-01-01 and before this claim's t0); not the trained predictor (M3-04), whose estimate of "
+                    "the value is in `outcome`")
 
 
 @_route("POST", "/predict")
 def predict(body: PredictRequest) -> dict:
-    """The probability that the claim's guidance is met, from outcomes reported before its t0 (ADR-0021 decision 5).
-    Until M3-04 is deployed this is the development base rate of the metric family, labelled as a baseline."""
+    """The probability that the claim's guidance is met, from outcomes reported before its t0 (ADR-0021 decision 5): the development
+    base rate of the metric family, labelled as a baseline. With the M3-04 predictions in the bundle, `outcome` adds the predictor's
+    estimate of the realized value and its interval (decision 7)."""
     resolved = _resolved()
     if resolved is None:
         raise NotFound("no resolved claims yet: the resolver output (M2-06) does not exist")
@@ -736,7 +822,7 @@ def predict(body: PredictRequest) -> dict:
                          f"at least {MIN_SUPPORT} are needed")
         return out
     out.update(status="available", prediction={"kind": "probability", "p_fulfilled": round(k / n, 4), "interval": _wilson(k, n),
-                                               "n": n, "method": BASE_RATE_METHOD, "as_of": t0})
+                                               "n": n, "method": BASE_RATE_METHOD, "as_of": t0, "outcome": _model_block(r)})
     return out
 
 

@@ -6,7 +6,8 @@
 #                                                   the repo and the runtime service account (no roles); always: let docker push to the repo
 #   deploy/cloudrun/deploy.sh bundle                read-only on GCS: fetch the label store LABEL_RUN and its inputs, then build the
 #                                                   serving bundle out/api_bundle (src/api/bundle.py; held-out claims included while
-#                                                   INCLUDE_HELDOUT=1, ADR-0025; the read is logged to ingest_outputs/heldout_access.jsonl)
+#                                                   INCLUDE_HELDOUT=1, ADR-0025; the read is logged to ingest_outputs/heldout_access.jsonl;
+#                                                   with PREDICT_RUN set, also the M3-04 predictions of gs://claimledger/models/PREDICT_RUN/)
 #   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (bakes in out/api_bundle: run bundle first)
 #   deploy/cloudrun/deploy.sh push                  [SIDE EFFECT] push the image to Artifact Registry
 #   deploy/cloudrun/deploy.sh deploy                [SIDE EFFECT] deploy it as a new revision and send all traffic to it
@@ -28,6 +29,8 @@ MIN_INSTANCES="${MIN_INSTANCES:-0}"        # 0 = no cost while idle; 1 only for 
 MAX_INSTANCES="${MAX_INSTANCES:-2}"        # caps cost and load on a public URL
 MEMORY="${MEMORY:-1Gi}"
 LABEL_RUN="${LABEL_RUN:-labels_20261106_r1}"   # the label store the image serves (M3-05.2; data_versions.yaml layer labels)
+PREDICT_RUN="${PREDICT_RUN:-}"                  # the M3-04 predictions run under gs://claimledger/models/ (empty: no model, model_version baseline)
+PREDICTIONS_SHA256="${PREDICTIONS_SHA256:-}"    # the sha256 its owner published for predictions.parquet (checked by the builder when set)
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into the image (git-ignored; rebuilt from GCS by `bundle`)
 BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
 INCLUDE_HELDOUT="${INCLUDE_HELDOUT:-1}"        # 1: the API shows the held-out claims, predictions withheld (ADR-0025); 0: not served
@@ -125,8 +128,19 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
     0) echo "held-out claims are not included (INCLUDE_HELDOUT=0)" ;;
     *) die "INCLUDE_HELDOUT must be 1 or 0, not $INCLUDE_HELDOUT" ;;
   esac
+  local model_flags=()
+  if [ -n "$PREDICT_RUN" ]; then
+    mkdir -p "$in/models/$PREDICT_RUN"
+    echo "reading gs://claimledger/models/${PREDICT_RUN}/predictions.parquet and run.json (read-only)"
+    gcloud storage cp --no-clobber "gs://claimledger/models/${PREDICT_RUN}/predictions.parquet" "gs://claimledger/models/${PREDICT_RUN}/run.json" \
+      "$in/models/$PREDICT_RUN/"
+    model_flags=(--predictions "$in/models/$PREDICT_RUN/predictions.parquet" --model-version "m3-04-v0:${PREDICT_RUN}")
+    [ -n "$PREDICTIONS_SHA256" ] && model_flags+=(--predictions-sha256 "$PREDICTIONS_SHA256")
+  else
+    echo "no PREDICT_RUN: the bundle has no M3-04 predictions and the API reports model_version baseline"
+  fi
   uv run --project src/api python -m src.api.bundle --labels "$in/labels/labels.parquet" --label-manifest "$in/labels/manifest.json" \
-    --processed "$in/processed" --records "$in"/extractions/*/*.records.jsonl --out "$API_BUNDLE" $heldout_flag
+    --processed "$in/processed" --records "$in"/extractions/*/*.records.jsonl --out "$API_BUNDLE" $heldout_flag ${model_flags[@]+"${model_flags[@]}"}
 }
 
 cmd_build() {
@@ -166,7 +180,7 @@ cmd_deploy() {
     --port 8080 --cpu 1 --memory "$MEMORY" --concurrency 20 --timeout 30 \
     --min-instances "$MIN_INSTANCES" --max-instances "$MAX_INSTANCES" \
     --service-account "$SA_EMAIL" \
-    --set-env-vars "GOOGLE_CLOUD_PROJECT=${PROJECT},MODEL_VERSION=baseline" \
+    --set-env-vars "GOOGLE_CLOUD_PROJECT=${PROJECT}" \
     --labels "app=claimledger,component=api,commit=${TAG}" \
     "$auth_flag" --quiet
   # a rollback pins traffic to one revision, and then gcloud run deploy above names the pinned (old) revision as serving 100%;

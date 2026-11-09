@@ -66,8 +66,9 @@ from the bucket. On a second machine, where everything exists, `setup` only lets
 
 ## Redeploy (after a code or data change)
 
-Commit, then `deploy/cloudrun/deploy.sh bundle` (if the label store, `src/api/bundle.py` or `src/api/rows.py` changed; a new label
-store: `LABEL_RUN=<run> deploy/cloudrun/deploy.sh bundle`) and `make deploy-cloudrun`. Each deploy is a new revision
+Commit, then `deploy/cloudrun/deploy.sh bundle` (if the label store, the predictions, `src/api/bundle.py` or `src/api/rows.py` changed;
+a new label store: `LABEL_RUN=<run> deploy/cloudrun/deploy.sh bundle`; with the M3-04 predictions:
+`PREDICT_RUN=<run> PREDICTIONS_SHA256=<hash> deploy/cloudrun/deploy.sh bundle`) and `make deploy-cloudrun`. Each deploy is a new revision
 tagged with the commit. The previous revision stays and can take the traffic back.
 
 If the traffic was pinned by a rollback, `gcloud run deploy` prints "revision [<the pinned one>] has been deployed and is serving 100
@@ -132,6 +133,7 @@ with the same `request_id`.
 | deploy succeeds but the URL returns 403 | the service is IAM-only (`AUTH=iam`, or the public binding failed). Call it with `TOKEN="$(gcloud auth print-identity-token)"` (the smoke script reads `TOKEN`) |
 | `One or more users named in the policy do not belong to a permitted customer` | an organization policy forbids public (`allUsers`) access. Deploy with `AUTH=iam` and grant the TF `roles/run.invoker` (`gcloud run services add-iam-policy-binding claimledger-api --region us-central1 --member user:<tf-email> --role roles/run.invoker`), after agreeing it with the TF (D11) |
 | `/v1/ready` returns 503 | the image lacks a bundle file: run `deploy.sh bundle`, rebuild, redeploy |
+| `deploy.sh bundle` stops on the predictions table ("not a served claim", "the heldout claim", "fold of its first issue year", ...) | the table does not fit the label store it is served with (`src/api/README.md`, "M3-04 predictions in the bundle"); ask the M3-04 owner, never edit the table |
 | `deploy.sh bundle` stops: "does not match the label store manifest" | a downloaded input differs from what the label store was built from: delete that file under `ingest_outputs/scratch/api_bundle_inputs/<label run>/` and run `bundle` again (it fetches only missing files) |
 | the service restarts with "Memory limit exceeded" | a bigger label store: raise `MEMORY=2Gi` for the deploy (cost noted under D10); 2026-11-07 the container used 446 MiB of 1 GiB |
 | `deploy.sh build` refuses: uncommitted changes | commit first: the image tag is the commit. `ALLOW_DIRTY=1` builds a `-dirty` image for a local test, and `push` refuses it |

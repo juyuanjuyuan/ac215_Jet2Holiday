@@ -7,6 +7,8 @@
         --records <dir>/extractions/<run>/*.records.jsonl (the extraction records the label store was built from)
         --out out/api_bundle
         [--include-heldout]                              (ADR-0025; deploy/cloudrun/deploy.sh bundle passes it while INCLUDE_HELDOUT=1)
+        [--predictions <dir>/models/<run>/predictions.parquet --model-version m3-04-v0:<run> [--predictions-sha256 <hex>]]
+                                                         (the M3-04 predictor's batch predictions, src/predict/README.md)
 
 Rows come only from `src.resolve.split.read_split`. Without --include-heldout: "development", "purged" and "live" only. The parquet
 reader filters on t0, so a held-out row (t0 from 2025-01-01, with an outcome or no outcome to wait for) is never loaded. With
@@ -16,10 +18,18 @@ leaves a line naming why.
 The resolver columns of each row are joined with its extraction record by `rows.flat_row`, the same join the API runs in sample mode;
 the source sentence is the record's `raw_span` (the label store has no sentence text).
 
+--predictions (M3-05.2, ADR-0021 decision 7): the M3-04 predictor's table, one row per mention, `claim_id` = the label store's
+proposition_id. The builder checks it before baking it in: every id is a served development or live claim (never held-out, purged or
+unknown: the predictor reads only those two splits, AGENTS.md section 5), its `split` agrees with the label store's, `model_source` is
+`final` for live and `fold_<Y>` for development with Y the year of `as_of`, `as_of` is not after the claim's t0, and q10 <= q50 <= q90.
+Only the columns the API shows are kept; the model's fulfilment probability is not (the team's D8 proposal of 2026-11-08: the API
+keeps the development base rate as the probability, because the model's was not better).
+
 Writes into --out (created; existing files with these names are replaced, nothing else is touched):
   claims.parquet     one flat row per served claim (rows.FLAT_COLUMNS, then `split` and `extraction_run`), sorted by proposition_id
   companies.parquet  the processed run's dim_company columns the API reads, plus ff12 and inclusion_prob, sorted by cik
   filings.parquet    accession, cik, form, filing_date, t0_date of the filings the served claims cite, sorted by accession
+  predictions.parquet PREDICTION_COLUMNS of the M3-04 predictions, sorted by claim_id (always written; no rows without --predictions)
   bundle.json        input and output sha256s, counts by split, the data version line, the notice, code commit
 The same inputs and code give byte-identical files (no timestamps; fixed schemas; sorted rows).
 """
@@ -27,7 +37,9 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import datetime as dt
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -58,6 +70,16 @@ NOTICE_WITH_HELDOUT = ("Claims from the label store {label_run_id} ({n_companies
                        "is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are "
                        "withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked "
                        "each claim.")
+
+
+# the columns of the M3-04 predictions table (src/predict/README.md) that the builder reads and keeps for the API; p_fulfilled is not kept
+PREDICTION_COLUMNS = ["claim_id", "first_issue_id", "split", "model_source", "as_of", "unit", "value_q10", "value_q50", "value_q90",
+                      "interval_level"]
+PREDICTIONS_SCHEMA = pa.schema([(c, pa.float64() if c.startswith(("value_", "interval_")) else pa.date32() if c == "as_of" else pa.string())
+                                for c in PREDICTION_COLUMNS])
+PREDICTED_SPLITS = ("development", "live")
+MODEL_UNIT = {"usd": "usd", "percent": "pct", "pct": "pct"}   # the API's unit names (rows.REALIZED_UNIT): growth in percent, 10% -> 10
+_FOLD = re.compile(r"fold_(\d{4})")
 
 
 class BundleError(RuntimeError):
@@ -130,13 +152,78 @@ def load_records(paths: list[Path], wanted: set[str]) -> dict[str, dict[str, Any
     return recs
 
 
+def _as_date(v: Any) -> dt.date | None:
+    if v is None:
+        return None
+    if isinstance(v, dt.datetime):
+        return v.date()
+    if isinstance(v, dt.date):
+        return v
+    return dt.date.fromisoformat(str(v)[:10])
+
+
+def load_predictions(path: Path, served: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The M3-04 prediction rows the API shows, checked against the served claims `served` (proposition_id -> flat row with `split`)."""
+    names = pq.read_schema(path).names
+    missing = [c for c in PREDICTION_COLUMNS if c not in names]
+    if missing:
+        raise BundleError(f"the predictions table has no column(s) {missing} (src/predict/README.md)")
+    rows = pq.read_table(path, columns=PREDICTION_COLUMNS).to_pylist()
+    ids = [r["claim_id"] for r in rows]
+    if len(set(ids)) != len(ids):
+        raise BundleError("duplicate claim_id in the predictions table (one row per mention)")
+    known = set(ids)
+    out = []
+    for r in rows:
+        cid = r["claim_id"]
+        f = served.get(cid)
+        if f is None:
+            raise BundleError(f"prediction for {cid}, which is not a served claim (claim_id must be the label store's proposition_id)")
+        if f["split"] not in PREDICTED_SPLITS:
+            raise BundleError(f"prediction for the {f['split']} claim {cid}: the predictor reads only the development and live splits "
+                              "(AGENTS.md section 5; held-out predictions are withheld, ADR-0025)")
+        if r["split"] != f["split"]:
+            raise BundleError(f"{cid} is {f['split']} in the label store but {r['split']} in the predictions table")
+        as_of = _as_date(r["as_of"])
+        t0 = _as_date(f["t0_date"])
+        if as_of is None or (t0 is not None and as_of > t0):
+            raise BundleError(f"{cid}: as_of {as_of} is missing or after the claim's t0 {f['t0_date']} (not point in time)")
+        fit = r["model_source"] or ""
+        fold = _FOLD.fullmatch(fit)
+        if f["split"] == "live" and fit != "final":
+            raise BundleError(f"{cid}: a live claim must be predicted by the final model, not {fit!r}")
+        if f["split"] == "development" and (fold is None or int(fold.group(1)) != as_of.year):
+            raise BundleError(f"{cid}: a development claim must be predicted by the fold of its first issue year {as_of.year}, not {fit!r}")
+        q = [r["value_q10"], r["value_q50"], r["value_q90"]]
+        if any(v is None or v != v for v in q) or not q[0] <= q[1] <= q[2]:
+            raise BundleError(f"{cid}: quantiles {q} are missing or not ordered")
+        level = r["interval_level"]
+        if level is None or not 0 < level < 1:
+            raise BundleError(f"{cid}: interval_level {level} is not between 0 and 1")
+        if r["unit"] not in MODEL_UNIT:
+            raise BundleError(f"{cid}: unknown unit {r['unit']!r} (expected one of {sorted(MODEL_UNIT)})")
+        if r["first_issue_id"] is not None and r["first_issue_id"] not in known:
+            raise BundleError(f"{cid}: its first issue {r['first_issue_id']} has no row in the predictions table")
+        out.append({**r, "as_of": as_of, "unit": MODEL_UNIT[r["unit"]], "value_q10": float(q[0]), "value_q50": float(q[1]),
+                    "value_q90": float(q[2]), "interval_level": float(level)})
+    out.sort(key=lambda r: r["claim_id"])
+    return out
+
+
 def _write(table: pa.Table, path: Path) -> None:
     pq.write_table(table, path, compression="zstd", write_statistics=True)
 
 
 def build(labels: Path, processed: Path, records: list[Path], out: Path, label_manifest: Path | None = None,
-          include_heldout: bool = False) -> dict[str, Any]:
-    """Build the bundle into `out` and return bundle.json's content. `include_heldout` adds the held-out claims (ADR-0025)."""
+          include_heldout: bool = False, predictions: Path | None = None, model_version: str | None = None,
+          predictions_sha256: str | None = None) -> dict[str, Any]:
+    """Build the bundle into `out` and return bundle.json's content. `include_heldout` adds the held-out claims (ADR-0025);
+    `predictions` (with its `model_version`) adds the M3-04 predictions."""
+    if predictions is not None:
+        if not model_version:
+            raise BundleError("--predictions needs --model-version (the artifact version the API reports as model_version)")
+        if predictions_sha256 and sha256(predictions) != predictions_sha256.lower():
+            raise BundleError(f"{predictions} does not have the published sha256 {predictions_sha256}")
     manifest = json.loads(label_manifest.read_text()) if label_manifest else None
     if manifest is not None:
         if manifest.get("outputs", {}).get("labels.parquet") not in (None, sha256(labels)):
@@ -184,6 +271,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     known = {c["cik"] for c in companies}
     if any(f["cik"] not in known for f in flat):
         raise BundleError("a served claim's company is not in dim_company")
+    preds = load_predictions(predictions, {f["proposition_id"]: f for f in flat}) if predictions is not None else []
 
     out.mkdir(parents=True, exist_ok=True)
     _write(pa.Table.from_pylist(flat, schema=CLAIMS_SCHEMA), out / "claims.parquet")
@@ -191,6 +279,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     _write(pa.Table.from_pylist(companies, schema=pa.schema([company_schema.field(c) for c in COMPANY_COLUMNS])), out / "companies.parquet")
     filing_schema = pq.read_schema(processed / "filings.parquet")
     _write(pa.Table.from_pylist(filings, schema=pa.schema([filing_schema.field(c) for c in FILING_COLUMNS])), out / "filings.parquet")
+    _write(pa.Table.from_pylist(preds, schema=PREDICTIONS_SCHEMA), out / "predictions.parquet")
 
     by_split = {s: sum(f["split"] == s for f in flat) for s in splits}
     scored = {s: sum(f["split"] == s and f["verdict"] in ("fulfilled", "not_fulfilled") for f in flat) for s in splits}
@@ -198,11 +287,25 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         published = {s: manifest["split_by_verdict"][s]["total"] for s in splits if s in manifest.get("split_by_verdict", {})}
         if published and published != by_split:
             raise BundleError(f"rows by split {by_split} differ from the label store manifest {published}")
-    outputs = {name: sha256(out / name) for name in ("claims.parquet", "companies.parquet", "filings.parquet")}
+    outputs = {name: sha256(out / name) for name in ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet")}
     with_claims = len({f["cik"] for f in flat})
     extraction_runs = sorted({f["extraction_run"] for f in flat})
     commit = (_git("rev-parse", "HEAD") or "unknown").strip()
     dirty = bool((_git("status", "--porcelain", "--", "src/api", "src/resolve") or "").strip())
+    model = None
+    if predictions is not None:
+        folds = sorted({int(m.group(1)) for r in preds if (m := _FOLD.fullmatch(r["model_source"]))})
+        model = {
+            "model_version": model_version,
+            "input": {"predictions.parquet": sha256(predictions)},
+            "rows": len(preds),
+            "rows_by_split": {s: sum(r["split"] == s for r in preds) for s in PREDICTED_SPLITS},
+            "claims": len({r["first_issue_id"] or r["claim_id"] for r in preds}),
+            "first_fold_year": folds[0] if folds else None,
+            "interval_levels": sorted({r["interval_level"] for r in preds}),
+            "units": sorted({r["unit"] for r in preds}),
+            "shown": "value_q50 with the q10-q90 interval; the fulfilment probability stays the development base rate (D8 proposal)",
+        }
     meta = {
         "bundle_version": BUNDLE_VERSION,
         "label_run_id": label_run_id,
@@ -229,8 +332,10 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         },
         "outputs": outputs,
         "data_version": (f"DATA_VERSION container=api profile=label_store reads=labels:{label_run_id}@{sha256(labels)[:12]},"
-                         f"processed:{processed_run},extractions:{'+'.join(extraction_runs)} writes=- "
+                         f"processed:{processed_run},extractions:{'+'.join(extraction_runs)}"
+                         f"{f',predictions:{sha256(predictions)[:12]}' if predictions is not None else ''} writes=- "
                          f"bundle={BUNDLE_VERSION}@{outputs['claims.parquet'][:12]}"),
+        "predictions": model,
         "notice": (NOTICE_WITH_HELDOUT if include_heldout else NOTICE).format(label_run_id=label_run_id, n_companies=with_claims),
         "code_commit": commit,
         "code_dirty": dirty,
@@ -248,10 +353,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=Path("out/api_bundle"))
     ap.add_argument("--include-heldout", action="store_true",
                     help="also serve the held-out claims (ADR-0025); the read is logged by split.py with its purpose")
+    ap.add_argument("--predictions", type=Path, help="the M3-04 predictions table (models/<run>/predictions.parquet)")
+    ap.add_argument("--model-version", help="its artifact version, reported as model_version (e.g. m3-04-v0:<run>)")
+    ap.add_argument("--predictions-sha256", help="the sha256 the predictor's owner published for the table; checked when given")
     a = ap.parse_args(argv)
-    meta = build(a.labels, a.processed, a.records, a.out, a.label_manifest, include_heldout=a.include_heldout)
+    meta = build(a.labels, a.processed, a.records, a.out, a.label_manifest, include_heldout=a.include_heldout,
+                 predictions=a.predictions, model_version=a.model_version, predictions_sha256=a.predictions_sha256)
     print(json.dumps({k: meta[k] for k in ("label_run_id", "served_splits", "rows", "rows_by_split", "companies_with_claims",
-                                           "filings", "outputs", "code_dirty")}, indent=1))
+                                           "filings", "predictions", "outputs", "code_dirty")}, indent=1, default=str))
     return 0
 
 

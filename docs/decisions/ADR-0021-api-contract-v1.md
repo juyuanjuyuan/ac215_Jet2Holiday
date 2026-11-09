@@ -59,6 +59,16 @@
    numerical outcome, unit and interval as **added** fields, so v1 clients keep working. Removing or renaming a field marked
    `x-frontend: true` needs contract version 2 and a new ADR.
 
+   Contract 1.1.0 (2026-11-08, M3-05.2) does this with one added schema, `ModelEstimate`:
+   - it is in the claim item as `prediction.model` and in `/v1/predict` as `prediction.outcome`;
+   - it holds the median of the realized value, the interval (`low`, `high`, `level`), the unit, the fit (`final` or `fold_<Y>`) and
+     `as_of`, or `not_available` / `withheld` with a reason;
+   - the predictions are a batch table baked into the serving bundle (`bundle.py --predictions`), not a model run per request.
+
+   The probability stays the development base rate of decision 5, following the D8 proposal the M3-04 owner put to the team on
+   2026-11-08: the predictor's fulfilment probability was not better than the base rate, so it is not served. The team's
+   confirmation is recorded in the PR.
+
 ## Consequences
 
 - The frontend, the smoke test and the TF read one documented contract. `tests/api/test_contract.py` fails when the code and the file
