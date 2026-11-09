@@ -19,8 +19,8 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
   (`docs/evidence/ms2/llm_heldout/scores_gpt-oss-120b.md`). `heldout` reads held-out rows only with `--approval ADR-0015`; `score` adds the references.
 - **Not yet:** the M4-02 comparison of the predictor with gpt-oss-120b on the final claim set (gpt-oss-20b withdrawn, ADR-0015).
 
-## Predictor v0 (M3-04, `predictor.py`; 2026-11-08, local, not published)
-D8 (architecture) is still open: the team reviews this v0 before anything is published or served. M3-03's tracked training entry point (`train.py`, emilyyyliuu, PR #111) is meant to call `predictor` in place of its placeholder model.
+## Predictor v0 (M3-04, `predictor.py`; 2026-11-08; the `base` run published at `models/m304_v0_base_20261108_r1/`)
+D8 (architecture) is still open. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, `manifest.json` lists every file's sha256); serving is M3-05 (PR #112). M3-03's tracked training entry point (`train.py`, emilyyyliuu, PR #111) is meant to call `predictor` in place of its placeholder model.
 - `dataset.py`: claims from the label store (ADR-0023), read only through `src.resolve.split.read_split` for `development` and `live`.
   Development claims: one per claim (first issue), with the target (realized surprise against the guidance midpoint: percent for
   levels, points for growth) and the threshold that reproduces each verdict. Live claims: the open claims, one per claim.

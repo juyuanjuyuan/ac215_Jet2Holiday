@@ -1,7 +1,7 @@
 # MS3 outcome predictor v0: development evaluation (M3-04)
 
-2026-11-08, longtimenos, branch `longtimenos/predict-m3-04-v0`. Local runs: nothing is published or served yet. The feature variant,
-D8 and publication are team decisions (last section). Work log: `docs/worklog/longtimenos/1108.md`.
+2026-11-08, longtimenos, PR #113. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, 2026-11-09 03:48 UTC);
+the API serves it once M3-05 deploys PR #112. The feature variant and D8 are team decisions (last section). Work log: `docs/worklog/longtimenos/1108.md`.
 
 Not investment advice. A missed guidance is not an accusation of bad faith.
 
@@ -95,7 +95,7 @@ By claim kind and company group:
 ## Decisions for the team
 1. **Variant for the API:** `base` (no new data source) or `base+macro` (needs an ADR for the Philadelphia Fed real-time data, and D23).
 2. **The probability shown next to the base rate** (D8).
-3. **Publication:** the model and the table to GCS (M3-04.7), and the column contract with M3-05 (ADR-0021 decision 7).
+3. **Publication:** done for `base` (M3-04.7). M3-05 built the column contract into PR #112 (ADR-0021 decision 7).
 
 ## Reproduction
 ```bash
