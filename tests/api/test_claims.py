@@ -233,7 +233,8 @@ def test_reasons_for_claims_without_a_baseline_row():
     from src.api.main import _prediction_block
 
     def row(t0, verdict="fulfilled", unscorable=None):
-        return {"proposition_id": "x", "t0_date": t0, "actual_unit": "usd", "unit": "usd", "verdict": verdict, "unscorable_reason": unscorable}
+        return {"proposition_id": "x", "t0_date": t0, "actual_unit": "usd", "unit": "usd", "verdict": verdict, "unscorable_reason": unscorable,
+                "verdict_reason": None, "fact_filed_date": None}
     assert "held-out" in _prediction_block(row(dt.date(2025, 2, 1)), {})["reason"]
     assert "was not scored" in _prediction_block(row(dt.date(2020, 2, 1), verdict="indeterminate"), {})["reason"]
     assert "was not scored" in _prediction_block(row(dt.date(2020, 2, 1), unscorable="non_gaap_basis"), {})["reason"]

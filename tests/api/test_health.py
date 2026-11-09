@@ -29,4 +29,4 @@ def test_version_lists_stage_status_and_says_skeleton(monkeypatch, tmp_path):
     body = client.get("/version").json()
     assert body["code_commit"] == "abc123"
     assert body["stages"]["resolve"]["implemented"] is False
-    assert "M3-05" in body["note"] and body["contract_version"] == "1.0.0"
+    assert "M3-05" in body["note"] and body["contract_version"] == "1.1.0"
