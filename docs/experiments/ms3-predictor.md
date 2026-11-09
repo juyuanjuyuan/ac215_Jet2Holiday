@@ -105,7 +105,7 @@ gcloud storage cp gs://claimledger/processed/proc_20261104_r1/{dim_company,filin
 for r in ext_doc_v1 ext_doc_v1_d25 ext_doc_v1_d25b; do
     gcloud storage cp "gs://claimledger/extractions/$r/shard_*/shard_*.records.jsonl" ingest_outputs/extractions_gcs/$r/
 done
-uv run --project src/predict python -m src.predict.train --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
+uv run --project src/predict python -m src.predict.predictor --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
     --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
     --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --features base \
     --out ingest_outputs/predict_m304/m304_v0_base_20261108_r1

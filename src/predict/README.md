@@ -19,8 +19,8 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
   (`docs/evidence/ms2/llm_heldout/scores_gpt-oss-120b.md`). `heldout` reads held-out rows only with `--approval ADR-0015`; `score` adds the references.
 - **Not yet:** the M4-02 comparison of the predictor with gpt-oss-120b on the final claim set (gpt-oss-20b withdrawn, ADR-0015).
 
-## Predictor v0 (M3-04, `train.py`; 2026-11-08, local, not published)
-D8 (architecture) is still open: the team reviews this v0 before anything is published or served.
+## Predictor v0 (M3-04, `predictor.py`; 2026-11-08, local, not published)
+D8 (architecture) is still open: the team reviews this v0 before anything is published or served. M3-03's tracked training entry point (`train.py`, emilyyyliuu, PR #111) is meant to call `predictor` in place of its placeholder model.
 - `dataset.py`: claims from the label store (ADR-0023), read only through `src.resolve.split.read_split` for `development` and `live`.
   Development claims: one per claim (first issue), with the target (realized surprise against the guidance midpoint: percent for
   levels, points for growth) and the threshold that reproduces each verdict. Live claims: the open claims, one per claim.
@@ -31,11 +31,11 @@ D8 (architecture) is still open: the team reviews this v0 before anything is pub
 - `models.py`: one LightGBM quantile regressor per level 0.05 ... 0.95 (config c1, seed 20261104), split-conformal calibration per
   claim kind (at least 30 claims), p(fulfilled) read off the calibrated distribution. Frozen from the local exploration on development
   folds (branch `longtimenos/predict-asof-research`).
-- `train.py`: rolling development folds (test years 2019-2024) for evaluation; the final model trained on claims resolved before
+- `predictor.py` (`python -m src.predict.predictor`): rolling development folds (test years 2019-2024) for evaluation; the final model trained on claims resolved before
   2024-01-01 and calibrated on those resolved in 2024; the prediction table below.
 
 ```bash
-uv run --project src/predict python -m src.predict.train \
+uv run --project src/predict python -m src.predict.predictor \
     --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
     --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
     --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --features base \

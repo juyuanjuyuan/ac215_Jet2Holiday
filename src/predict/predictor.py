@@ -1,8 +1,9 @@
 """M3-04 v0 (plan tasks M3-04.2-.4 and .7): train, evaluate and export the t0 outcome predictor on the label store, and write the
 prediction table the API joins (C3.7; ADR-0021 decision 7). Development rows are used for fitting and evaluation, live rows for
-prediction; the held-out split is never read (AGENTS.md section 5, ADR-0025).
+prediction; the held-out split is never read (AGENTS.md section 5, ADR-0025). M3-03's tracked training entry point
+(`src/predict/train.py`, PR #111) is meant to call this module in place of its placeholder model.
 
-    uv run --project src/predict python -m src.predict.train \\
+    uv run --project src/predict python -m src.predict.predictor \\
         --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \\
         --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \\
         --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --features base \\
@@ -213,7 +214,7 @@ def model_card(run: dict, M: dict) -> str:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="src.predict.train")
+    ap = argparse.ArgumentParser(prog="src.predict.predictor")
     ap.add_argument("--labels", required=True, help="label store labels.parquet (ADR-0023)")
     ap.add_argument("--processed-dir", required=True, help="the label store's processed run (dim_company, fin_periods, filing_context, sentences)")
     ap.add_argument("--records", nargs="+", required=True, help="extraction record files (globs)")

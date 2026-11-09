@@ -1,4 +1,4 @@
-"""M3-04 v0 (src/predict/dataset.py, features.py, models.py, train.py). Offline: a synthetic label store and records in a temp dir."""
+"""M3-04 v0 (src/predict/dataset.py, features.py, models.py, predictor.py). Offline: a synthetic label store and records in a temp dir."""
 import datetime as dt
 import json
 
@@ -8,7 +8,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from src.predict import dataset, features, models, train
+from src.predict import dataset, features, models, predictor
 from src.resolve import split
 
 from .conftest import SCHEMA, row
@@ -148,14 +148,14 @@ def _table():
                          "value_q90": [111.0, 110.0], "interval_level": 0.8, "p_fulfilled": [0.8, 0.7], "calibration": "level",
                          "model_source": ["final", "fold_2019"], "model_version": "m3-04-v0:test", "label_run_id": "labels_fixture_r1"})
     ments = pd.DataFrame({"claim_id": ["l1", "l1b", "d1", "d1b"], "first_issue_id": ["l1", "l1", "d1", "d1"]})
-    return train.expand(pred, ments)
+    return predictor.expand(pred, ments)
 
 
 def test_every_mention_gets_its_claims_prediction_and_the_table_checks_pass():
     T = _table()
-    assert list(T.columns) == train.PRED_COLUMNS and len(T) == 4
+    assert list(T.columns) == predictor.PRED_COLUMNS and len(T) == 4
     assert T.set_index("claim_id").loc["l1b", "value_q50"] == 105.0 and T.set_index("claim_id").loc["l1b", "as_of"] == "2025-08-01"
-    train.check_table(T)
+    predictor.check_table(T)
 
 
 @pytest.mark.parametrize("bad", [
@@ -166,7 +166,7 @@ def test_every_mention_gets_its_claims_prediction_and_the_table_checks_pass():
 ])
 def test_the_table_checks_catch_a_bad_table(bad):
     with pytest.raises(AssertionError):
-        train.check_table(bad(_table()))
+        predictor.check_table(bad(_table()))
 
 
 def test_the_base_variant_reads_no_macro_file(tmp_path, monkeypatch):
@@ -186,6 +186,6 @@ def test_a_claim_without_a_prediction_gets_no_row():
     X = pd.DataFrame({"proposition_id": ["a", "b"], "cik": "c1", "split": "live", "t0_date": pd.to_datetime(["2025-03-01"] * 2),
                       "metric_family": "revenue", "quantity": "level", "unit": "usd", "guided_low": 100.0, "guided_high": 110.0,
                       "side": "ge", "midpoint": 105.0, "label_run_id": "labels_fixture_r1"})
-    P = pd.DataFrame({c: [0.0, np.nan] for c in train.QCOLS} | {"calibration": ["level", "insufficient_support"], "p_fulfilled": [0.6, np.nan]})
-    out = train.claim_predictions(X, P, pd.Series("final", index=P.index), "m3-04-v0:test")
+    P = pd.DataFrame({c: [0.0, np.nan] for c in predictor.QCOLS} | {"calibration": ["level", "insufficient_support"], "p_fulfilled": [0.6, np.nan]})
+    out = predictor.claim_predictions(X, P, pd.Series("final", index=P.index), "m3-04-v0:test")
     assert list(out.first_issue_id) == ["a"] and out.value_q50.iloc[0] == pytest.approx(105.0)
