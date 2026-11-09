@@ -100,7 +100,7 @@ EOF
     mkdir -p "$dest"
     gcloud storage cp -r "gs://${BUCKET}/models/$2/*" "$dest/"
     WANDB_ENTITY="$WANDB_ENTITY" WANDB_PROJECT="$WANDB_PROJECT" \
-      uv run --project src/predict wandb sync --include-offline "$dest"/wandb/offline-run-*
+      uv run --project src/predict wandb sync "$dest"/wandb/offline-run-*
     ;;
   *)
     sed -n '2,13p' "$0"; exit 64 ;;
