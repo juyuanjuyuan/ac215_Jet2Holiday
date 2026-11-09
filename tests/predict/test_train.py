@@ -61,8 +61,18 @@ def test_output_directory_is_create_only(resolved, tmp_path, monkeypatch):
     monkeypatch.setenv("WANDB_MODE", "disabled")
     out = tmp_path / "exists"
     out.mkdir()
+    (out / "model.json").write_text("{}")
     assert _run(resolved, out) == 2
-    assert not any(out.iterdir())
+    assert [p.name for p in out.iterdir()] == ["model.json"] and (out / "model.json").read_text() == "{}"
+
+
+def test_empty_output_directory_is_accepted(resolved, tmp_path, monkeypatch):
+    # Vertex AI pipelines create each step's output directory before the step runs
+    monkeypatch.setenv("WANDB_MODE", "disabled")
+    out = tmp_path / "precreated"
+    out.mkdir()
+    assert _run(resolved, out) == 0
+    assert (out / "run_record.json").is_file()
 
 
 def test_features_use_no_outcome_columns(resolved):

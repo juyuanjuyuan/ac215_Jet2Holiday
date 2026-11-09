@@ -214,8 +214,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--artifact-uri", default=None, help="where the outputs live after the run, e.g. gs://claimledger/models/<run_id>/")
     args = ap.parse_args(argv)
 
-    if args.out.exists():
-        print(f"train: {args.out} already exists; outputs are create-only, choose a new directory", file=sys.stderr)
+    if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
+        # an existing EMPTY directory is accepted: Vertex AI pipelines create each step's output directory before the step starts
+        print(f"train: {args.out} already exists and is not empty; outputs are create-only, choose a new directory", file=sys.stderr)
         return 2
     started = time.time()
     run_id = args.run_id or "train_" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
@@ -227,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     metrics = evaluate(claims, p)
     scaler, model = fit_model(x, claims["fulfilled"], args.seed)
 
-    args.out.mkdir(parents=True)
+    args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "model.json").write_text(json.dumps(model_json(scaler, model, len(claims)), indent=1) + "\n")
     (args.out / "metrics.json").write_text(json.dumps(metrics, indent=1) + "\n")
     record = {
