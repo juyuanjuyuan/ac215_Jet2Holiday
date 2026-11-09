@@ -59,11 +59,12 @@ and after the run) and `model_card.md`.
 | `guided_low`, `guided_high`, `side` | the claim's signed bounds as stored; `side` `ge`: met at or above the threshold, `le`: at or below |
 | `value_q10`, `value_q50`, `value_q90` | the predicted realized value on the claim's own scale: the median and an 80% interval (`interval_level` 0.8) |
 | `p_fulfilled` | the model's probability that the guidance is met under resolver v0 |
-| `calibration` | the calibration group (`level`, `yoy_pct`, `pooled`); `insufficient_support`: no prediction, values empty |
+| `calibration` | the calibration group: `level`, `yoy_pct`, or `pooled` when the claim's kind had fewer than 30 calibration claims |
 | `model_source` | `fold_<year>` or `final` |
 | `model_version` | `m3-04-v0:<run_id>`, the value for the API's `model_version` |
 | `label_run_id` | the label store the rows come from |
 
+- A claim without a prediction (fewer than 30 calibration claims in its kind and pooled) has no row; `run.json` counts them.
 - Never in the table: held-out claims (issued from 2025-01-01 with an outcome; the API answers `withheld`), purged claims, development
   claims issued before 2019, and claims that are not numeric revenue claims (the API keeps `insufficient_support`).
 - ADR-0021 decision 7: these become added fields of `prediction` in `POST /v1/predict`. The existing `p_fulfilled` and its Wilson

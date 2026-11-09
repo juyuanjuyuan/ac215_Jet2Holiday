@@ -121,7 +121,10 @@ def metrics(X: pd.DataFrame, P: pd.DataFrame, n_boot: int = 1000) -> dict:
 
 
 def claim_predictions(X: pd.DataFrame, P: pd.DataFrame, source: pd.Series, model_version: str) -> pd.DataFrame:
-    """One row per predicted claim, the quantiles back on the claim's own scale (revenue in its unit; growth in percent)."""
+    """One row per predicted claim, the quantiles back on the claim's own scale (revenue in its unit; growth in percent). A claim
+    without a prediction (`insufficient_support`) gets no row; `main` counts them."""
+    keep = P.calibration != "insufficient_support"
+    P, source = P[keep], source[keep]
     x = X.loc[P.index]
     val = {k: [dataset.value_from_surprise(q, s, m) for q, s, m in zip(x.quantity, P[f"q{t:.2f}"], x.midpoint)]
            for k, t in (("value_q10", 0.1), ("value_q50", 0.5), ("value_q90", 0.9))}
@@ -282,7 +285,8 @@ def main(argv=None) -> int:
         "counts": {"development": dcounts, "live": lcounts,
                    "predictions": {"development_claims": int(len(R)), "live_claims": int(len(L)), "rows": int(len(T)),
                                    "rows_by_split": T.split.value_counts().to_dict(),
-                                   "insufficient_support": int((T.calibration == "insufficient_support").sum())}},
+                                   "claims_without_prediction": int((R.calibration == "insufficient_support").sum()
+                                                                    + (L.calibration == "insufficient_support").sum())}},
         "heldout_access_log_lines": {"before": log_before, "after": log_after},
         "seconds": round(time.time() - t_start)}
     run["inputs"]["label_run_id"] = run["inputs"]["label_run_id"][0] if len(run["inputs"]["label_run_id"]) == 1 else run["inputs"]["label_run_id"]

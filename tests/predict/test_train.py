@@ -180,3 +180,12 @@ def test_the_base_variant_reads_no_macro_file(tmp_path, monkeypatch):
     features.build(c, {}, str(tmp_path), "macro_dir")
     assert calls[-1] == "macro"
     assert features.VARIANTS["base"] == features.BASE_NUMS and features.VARIANTS["base+macro"] == features.BASE_NUMS + features.MACRO_NUMS
+
+
+def test_a_claim_without_a_prediction_gets_no_row():
+    X = pd.DataFrame({"proposition_id": ["a", "b"], "cik": "c1", "split": "live", "t0_date": pd.to_datetime(["2025-03-01"] * 2),
+                      "metric_family": "revenue", "quantity": "level", "unit": "usd", "guided_low": 100.0, "guided_high": 110.0,
+                      "side": "ge", "midpoint": 105.0, "label_run_id": "labels_fixture_r1"})
+    P = pd.DataFrame({c: [0.0, np.nan] for c in train.QCOLS} | {"calibration": ["level", "insufficient_support"], "p_fulfilled": [0.6, np.nan]})
+    out = train.claim_predictions(X, P, pd.Series("final", index=P.index), "m3-04-v0:test")
+    assert list(out.first_issue_id) == ["a"] and out.value_q50.iloc[0] == pytest.approx(105.0)
