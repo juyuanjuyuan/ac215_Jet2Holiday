@@ -1,0 +1,26 @@
+# Claim Ledger predict stage: M3-03 training image (src.predict.train), used locally and by the Vertex AI custom job and pipeline.
+# Build from the REPO ROOT, for Vertex AI's x86 machines:
+#   docker build --platform linux/amd64 -f src/predict/Dockerfile.train --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t predict-train .
+# Run locally (labels mounted read-only, outputs to a new directory; W&B off unless WANDB_MODE/WANDB_API_KEY are passed):
+#   docker run --rm -e WANDB_MODE=disabled -v $PWD/ingest_outputs/labels_cache/labels_20261106_r1:/labels:ro -v $PWD/out:/out \
+#     predict-train --labels /labels/labels.parquet --out /out/<run_id> --run-id <run_id>
+# On Vertex AI the arguments point at the bucket's FUSE mount (/gcs/claimledger/...), see deploy/vertex/.
+# src/resolve is copied for src.resolve.split.read_split (the only allowed reader of the label store, M3-01.6) and src/process because
+# src.predict.data imports src.resolve.rule, which imports src.process; their own dependencies are not installed (the imported modules
+# need only numpy, pandas and pyarrow, which src/predict declares). No credentials are baked in: the W&B key comes from the job's
+# environment at run time (ADR-0026). Build state: docs/pipeline.md.
+FROM python:3.13-slim
+
+ARG GIT_COMMIT=unknown
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv GIT_COMMIT=${GIT_COMMIT} WANDB_MODE=offline
+RUN pip install --no-cache-dir uv==0.12.5
+
+WORKDIR /app
+COPY src/predict/pyproject.toml src/predict/uv.lock src/predict/
+RUN uv sync --project src/predict --frozen --no-dev
+
+COPY src/predict src/predict
+COPY src/resolve src/resolve
+COPY src/process src/process
+
+ENTRYPOINT ["uv", "run", "--project", "src/predict", "--no-sync", "python", "-m", "src.predict.train"]
