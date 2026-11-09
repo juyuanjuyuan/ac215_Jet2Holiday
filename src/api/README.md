@@ -127,7 +127,10 @@ split, first fold year), and the data version line names the table's hash. Witho
 `predictions.parquet`, so the image always copies the same files.
 
 A claim without a row says why in `prediction.model.reason`: held-out with a known outcome (`withheld`), purged, not scored, issued
-before the first fold year, or not covered by this model version (v0 covers level and year-over-year percent claims).
+before the first fold year, or not covered by this model version. v0 covers level and year-over-year percent claims first issued
+from 2019; it leaves out quarter-over-quarter and dollar-growth claims, later mentions of a claim first issued before 2019, and 5
+claims it judged implausible (its `run.json` counts them). In `m304_v0_base_20261108_r1` that reason applies to 62 scored development
+mentions issued from 2019 and the 4 open quarter-over-quarter mentions.
 
 ## Inputs in sample mode: what is read from where
 

@@ -455,8 +455,8 @@ def _model_block(r: dict[str, Any]) -> dict[str, Any]:
     elif split == "development" and first_fold and t0[:4].isdigit() and int(t0[:4]) < first_fold:
         reason = (f"issued before {first_fold}: there are no earlier years to fit an out-of-sample model on")
     else:
-        reason = ("not predicted by this model version: it covers level and year-over-year percent claims "
-                  "(see its model card, src/predict/README.md)")
+        reason = ("not predicted by this model version: it covers level and year-over-year percent claims first issued from its "
+                  "first fold year on, and leaves out a few as implausible (its run.json counts them; src/predict/README.md)")
     return {**out, "reason": reason}
 
 
