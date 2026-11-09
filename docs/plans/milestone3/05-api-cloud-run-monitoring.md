@@ -3,7 +3,7 @@ title: Prediction API v1 on Cloud Run with Cloud Logging, tests and documented r
 plan_id: M3-05
 milestone: 3
 stage: api/mlops
-status: in-progress
+status: done
 owner: juyuanjuyuan
 reviewers: []
 internal_due: 2026-11-11
@@ -11,7 +11,7 @@ depends_on: [M2-07, M3-04]
 course_reqs: [C3.4, C3.6, C3.7]
 proposal_refs: ["team proposal MS3: prediction API on Cloud Run with logging", "skills/4-service-and-deploy.md 4.1 API rules"]
 created: 2026-10-08
-updated: 2026-11-08
+updated: 2026-11-09
 ---
 
 # M3-05 API, Cloud Run deployment and monitoring
@@ -27,11 +27,16 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 - C3.4 serverless deployment (public or staff-accessible; document configuration and redeploy); C3.6 logging at minimum, documented access, what is monitored; C3.7 functional API with documented endpoints, formats, examples, and unit or integration tests.
 - `skills/4-service-and-deploy.md` 4.1: read-only over published results; every response carries data version and model version; verdicts link to the source filing and sentence; never a single company-level score (company x metric family x horizon with the peer base rate, sample size and uncertainty); open claims return the interval, the threshold, the implied probability or "insufficient support"; unscorable claims returned with the reason; one response shape for list and detail; uniform errors; no secrets or full filing text in logs; `/health`.
 
-## Current state (as of 2026-11-08)
+## Current state (as of 2026-11-09)
+
+- **M3-05 is done (2026-11-09).** All seven tasks are `done`. ADR-0021, the API contract (`docs/api/openapi.yaml` 1.1.0), was
+  accepted on 2026-11-09 by its two reviewers: longtimenos (M3-04 owner) and emilyyyliuu (built the MS2 page; the M4-06 frontend
+  owner is TBD). Their edits are in: the fold note's wording, the contract's description, and `x-frontend` marks on the fields the
+  page reads (`docs/worklog/juyuanjuyuan/1109.md`). The live service is revision `claimledger-api-00006-wf9` (below).
 
 - Branch `juyuanjuyuan/api-m3-05-cloud-run` (PR #94, merged into `main` 2026-11-06;
   `docs/worklog/juyuanjuyuan/1103.md`, `1104.md`, `1106.md`): contract v1 (`docs/api/openapi.yaml`,
-  ADR-0021 proposed), `/v1` routes with `/v1/ready`, the ledger and `POST /v1/predict` (labelled baseline), Cloud Logging JSON lines,
+  ADR-0021), `/v1` routes with `/v1/ready`, the ledger and `POST /v1/predict` (labelled baseline), Cloud Logging JSON lines,
   CORS from an environment variable, 66 offline tests (98% coverage of `src/api`), and `deploy/cloudrun/` (Dockerfile, `deploy.sh`,
   runbook). **Deployed 2026-11-03 by the owner** with the runbook's defaults: service `claimledger-api` in `us-central1`, first revision
   `claimledger-api-00001-p7w` (commit `702b641abfc3`), public read-only, min 0 / max 2 instances,
@@ -44,7 +49,6 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
   D10 for Cloud Run decided 2026-11-06 by the owner: USD 10 until the end of the course for the service and its Artifact Registry images
   (expected about USD 0 a month at min 0 / max 2; above the cap, scale down or stop the service and ask; a GCP budget alert is not set up).
   D11 decided for MS3 2026-11-07 by the TF's answer (ADR-0024): public, unauthenticated, read-only; the live service is unchanged.
-  Open: the ADR-0021 review.
 - **Since 2026-11-08 the service serves the whole label store `labels_20261106_r1`, held-out claims included** (ewu18, PR #106;
   `proc_20261104_r1`). Revision `claimledger-api-00005-n9c` (commit `d0949b47b8ed`, 100% of traffic) has served it since 06:22 UTC.
   - `src/api/bundle.py` builds a serving bundle from the label store, its processed run and its extraction records, through
@@ -89,7 +93,7 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M3-05.1 | API contract v1 as an OpenAPI file plus an ADR: resources `companies`, `claims`, `ledger` (company x metric family x horizon with peer base rate, n, interval), `predictions` (`POST /predict` for an open claim), `version`; versioned path prefix `/v1`; error body `{error:{code,message,request_id}}`; pagination; every response has `data_version` and `model_version`. Mark which fields the frontend (M4-06) depends on | `docs/api/openapi.yaml`, `docs/decisions/ADR-NNNN-api-contract-v1.md` | none; the contract has consumers (frontend), so tag the owner | doing: contract and ADR-0021 (proposed) on the branch of PR #94; review by the frontend and M3-04 owners pending |
+| M3-05.1 | API contract v1 as an OpenAPI file plus an ADR: resources `companies`, `claims`, `ledger` (company x metric family x horizon with peer base rate, n, interval), `predictions` (`POST /predict` for an open claim), `version`; versioned path prefix `/v1`; error body `{error:{code,message,request_id}}`; pagination; every response has `data_version` and `model_version`. Mark which fields the frontend (M4-06) depends on | `docs/api/openapi.yaml`, `docs/decisions/ADR-NNNN-api-contract-v1.md` | none; the contract has consumers (frontend), so tag the owner | done 2026-11-09: `docs/api/openapi.yaml` 1.1.0 (1.0.0 with PR #94; 1.1.0 adds the M3-04 estimate, ADR-0021 decision 7) and ADR-0021, accepted 2026-11-09 by longtimenos (M3-04 owner) and emilyyyliuu (built the MS2 page; M4-06 owner TBD). The fields the page reads are marked `x-frontend: true` and a test keeps them marked (`tests/api/test_contract.py`). `docs/worklog/juyuanjuyuan/1109.md` |
 | M3-05.2 | Implement the endpoints over the label store and the predictor artifact (loaded at start from the immutable image for MS3; GCS loading is M5-03); config by environment variables; `/health` (process up) and `/ready` (artifacts loaded) | `src/api/` | none | done 2026-11-08: the label store `labels_20261106_r1` is served through the serving bundle `src/api/bundle.py` (held-out claims shown with predictions withheld, ADR-0025; `docs/worklog/juyuanjuyuan/1107.md`). The M3-04 v0 batch predictions `m304_v0_base_20261108_r1` (longtimenos, PR #113) are baked into the image, which loads them at start: `bundle.py --predictions` checks the published sha256 and the table; contract 1.1.0 adds `prediction.model` and `prediction.outcome` (ADR-0021 decision 7); `model_version` is `m3-04-v0:m304_v0_base_20261108_r1`. Revision `00006-wf9`, commit `6c62a71f8c7c` (`docs/worklog/juyuanjuyuan/1108.md`, PR #112) |
 | M3-05.3 | Container and Cloud Run service: image to Artifact Registry tagged with the commit; `gcloud run deploy` flags committed in `deploy/cloudrun/deploy.sh` or a service YAML (region, memory, CPU, concurrency, min instances 0, max instances small, service account, env, timeout); auth per D11; documented redeploy (`make deploy-cloudrun`) and rollback (route traffic to the previous revision) | `deploy/cloudrun/`, README "Deploy" | **[SIDE EFFECT]** creates and updates a Cloud Run service; spend; approval D10 | done 2026-11-04: deployed 2026-11-03 by the owner (revision `00001-p7w`, commit `702b641abfc3`, public, min 0 / max 2); redeploy (`make deploy-cloudrun`, revision `00002-mch`, commit `3d353436b200`) and rollback to `00001-p7w` and forward again run the same day by the owner's agent, smoke 13/13 each time (`docs/evidence/ms3/redeploy_rollback.txt`); second person: paranxia919 on 2026-11-04 (revision `00003-mj2`, commit `9c3d4912f99c`, rollback to `00002-mch` and forward, smoke 13/13 each time; `docs/evidence/ms3/second_run_paranxia919.txt`, `docs/worklog/paranxia919/1104.md`, [PR #95](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/95)); its runbook notes fixed (`docs/worklog/juyuanjuyuan/1104.md`, PR #94). D10: USD 10 cap decided 2026-11-06; D11 decided for MS3 2026-11-07 (ADR-0024: public read-only, accepted by the TF). Redeploy 2026-11-08 with the label store (`deploy.sh bundle`, then `deploy.sh all`): revision `00004-kqh`, commit `1e7e42d7addf`, smoke 11/11 (`docs/evidence/ms3/cloudrun_label_store.txt`); with the held-out claims (ADR-0025): revision `00005-n9c`, commit `d0949b47b8ed`, smoke 11/11 (`cloudrun_heldout_served.txt`); with the M3-04 v0 predictions (`PREDICT_RUN=m304_v0_base_20261108_r1 deploy.sh bundle`, then `deploy.sh all`): revision `00006-wf9`, commit `6c62a71f8c7c`, smoke 11/11 (`cloudrun_predictions_m304_v0.txt`) |
 | M3-05.4 | Logging: JSON logs to stdout (severity, request id, route, status, latency, data and model versions; no secrets, no filing text); documented `gcloud logging read` queries and console steps; a short table "what is monitored, where to look" (Cloud Logging, and the built-in Cloud Run metrics page) | README "Monitoring" | none (Cloud Run sends stdout to Cloud Logging by itself) | done: the documented query returned all 13 smoke request lines with their request ids, and the malformed request gave one WARNING line with the 422 body's request id (`docs/evidence/ms3/cloud_logging_smoke.txt`, console screenshots `cloud_logging_console.png` and `cloud_logging_warning_422.png`); the fix that keeps a claim id's `#n` in the logged path is live since revision `00002-mch` (`docs/worklog/juyuanjuyuan/1103.md`, PR #94); `deploy.sh logs` also shows the revision that answered (2026-11-04) |
@@ -113,7 +117,7 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 | 1 | Cloud Run is enabled in the project and the region matches the bucket | `gcloud run services list --region <region>` |
 | 2 | The TF accepts public read-only access or an IAM invoker grant for staff | M3-06.1. Holds for MS3: the TF accepted public read-only access (ADR-0024, 2026-11-07) |
 | 3 | A peer base rate by industry is computable | `dim_company` columns in `src/process/README.md`; if no industry field exists, define peers as "all other universe companies in the same metric family and period" and say so (ADR). Industry (`ff12`) is available, but cells are too small with about 160 companies with scored claims; MS3 uses all other served companies, unweighted (owner, 2026-11-07; ADR-0021 decision 4) |
-| 4 | The model artifact and parquet fixtures fit in the image (tens of MB) | measure. The serving bundle is 10.8 MB, the image 195 MB, and the container uses 446 MiB of 1 GiB (2026-11-07); the model artifact is not built yet |
+| 4 | The model artifact and parquet fixtures fit in the image (tens of MB) | holds: M3-04 serves a batch predictions table, not a model, and it is 0.19 MB in the bundle. The serving bundle with the predictions is 12.7 MB, the image `api:6c62a71f8c7c` 197 MB, and the container uses 391 MiB of 1 GiB (2026-11-08, revision `00006-wf9`) |
 | 5 | Request logs do not leak filing text | log schema test: assert the log record has no `text` field |
 
 ## Decisions for the auditor
@@ -146,4 +150,5 @@ A read-only FastAPI service, deployed on Cloud Run and reachable by the teaching
 | 2026-11-08 | juyuanjuyuan (owner; agent session) | modify | Held-out claims shown in the API with their verdicts, predictions withheld (ADR-0025, the owner's decision; team confirmation requested in PR #110). This supersedes the first M3-05.2 deploy, which did not serve them. AGENTS.md section 5 forbids using them for model work. Status, dates and dependencies unchanged. |
 | 2026-11-08 | juyuanjuyuan (owner; agent session) | follow | M3-04 has a v0 batch predictions table (longtimenos, to be published at `models/m304_v0_base_20261108_r1/` after the group confirms). The API integration is built to it: the bundle bakes the table in, and contract 1.1.0 adds the predictor's value and interval as new fields (ADR-0021 decision 7). The probability stays the base rate, per the D8 proposal. So M3-05.2 and .5 can close in MS3: there is no move to M4-05. Status, dates and dependencies unchanged. |
 | 2026-11-08 | juyuanjuyuan (owner; agent session) | follow | M3-05.2 and M3-05.5 `done`. The M3-04 v0 table `m304_v0_base_20261108_r1` was published by longtimenos (PR #113). It is served from revision `00006-wf9` with the owner's approval: `model_version` `m3-04-v0:m304_v0_base_20261108_r1`, 4,737 rows, smoke 11/11 (`docs/evidence/ms3/cloudrun_predictions_m304_v0.txt`). Checked on the real bundle: the model block is `withheld` only for held-out claims with a verdict, as `POST /v1/predict` is. The plan stays `in-progress` for M3-05.1 (the ADR-0021 review). Status, dates and dependencies unchanged. |
+| 2026-11-09 | juyuanjuyuan (owner; agent session) | follow | M3-05.1 `done`: ADR-0021 accepted by longtimenos and emilyyyliuu, relayed by the owner in chat; their edits are in (the fold note, the contract description, `x-frontend` marks). longtimenos's PR #112 suggestion is in too: the published sha256 is now required with the predictions. All tasks are `done`, so the plan is `done` (MS3 index, roadmap and STATUS synced). Dates and dependencies unchanged. |
 | | | | |

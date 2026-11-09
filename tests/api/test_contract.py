@@ -76,3 +76,20 @@ def test_response_matches_contract(v1_client, method, template, path, body):
 
 def test_every_contract_path_is_exercised():
     assert {t for _, t, _, _ in REQUESTS} == set(CONTRACT["paths"])
+
+
+# Fields the page (src/frontend/index.html) reads that emilyyyliuu listed in the ADR-0021 review (2026-11-09). A change to an
+# x-frontend field is a breaking change (header of openapi.yaml), so they must stay marked.
+FRONTEND_READS = [
+    ("Claim", "ticker"), ("Claim", "resolver_version"), ("CompanyList", "notice"), ("ClaimList", "note"),
+    ("Version", "code_commit"), ("Version", "data_version"), ("Version", "processed_run"),
+]
+
+
+@pytest.mark.parametrize("schema,field", FRONTEND_READS)
+def test_fields_the_page_reads_are_marked_x_frontend(schema, field):
+    assert CONTRACT["components"]["schemas"][schema]["properties"][field].get("x-frontend") is True
+
+
+def test_the_error_message_the_page_shows_is_marked_x_frontend():
+    assert CONTRACT["components"]["schemas"]["Error"]["properties"]["error"]["properties"]["message"].get("x-frontend") is True
