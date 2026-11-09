@@ -116,7 +116,9 @@ columns of `src/predict/README.md`. The builder stops unless:
 - `model_source` is `final` for live rows and `fold_<Y>` for development rows, with Y the year of `as_of`;
 - `as_of` is not after the claim's t0;
 - `value_q10 <= value_q50 <= value_q90`, `0 < interval_level < 1`, the unit is `usd` or `percent` (served as `pct`);
-- `first_issue_id`, when set, has its own row; ids are unique.
+- `first_issue_id`, when set, has its own row; ids are unique;
+- the table's own `model_version` and `label_run_id` columns, when present, name the `--model-version` given and the label store being
+  served (so a wrong `PREDICT_RUN` or `LABEL_RUN` stops the build).
 
 It keeps `claim_id`, `first_issue_id`, `split`, `model_source`, `as_of`, `unit`, the three quantiles and `interval_level` in
 `predictions.parquet`. It drops `p_fulfilled`: the API keeps the development base rate as the probability (the D8 proposal of

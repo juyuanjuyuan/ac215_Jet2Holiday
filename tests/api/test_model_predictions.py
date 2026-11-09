@@ -43,7 +43,8 @@ def prediction_rows() -> list[dict]:
             continue
         rows.append({"claim_id": pid, "first_issue_id": first, "split": split, "model_source": source,
                      "as_of": dt.datetime.combine(as_of, dt.time(16, 5)), "unit": "percent" if pid == "a_year" else "usd",
-                     "value_q10": 9.5e9, "value_q50": 10.4e9, "value_q90": 11.2e9, "interval_level": 0.8, "p_fulfilled": 0.71})
+                     "value_q10": 9.5e9, "value_q50": 10.4e9, "value_q90": 11.2e9, "interval_level": 0.8, "p_fulfilled": 0.71,
+                     "model_version": MODEL_VERSION, "label_run_id": "labels_test_r1"})
     return rows
 
 
@@ -148,7 +149,15 @@ BAD_TABLES = {
     "a first issue without a row": (_edit("a10", first_issue_id="a00"), "has no row"),
     "a duplicate claim id": (lambda rows: rows + [rows[0]], "duplicate claim_id"),
     "a missing column": (lambda rows: [{k: v for k, v in r.items() if k != "model_source"} for r in rows], "no column"),
+    "another model version": (_edit("a10", model_version="m3-04-v0:other_run"), "model_version"),
+    "another label store": (lambda rows: [{**r, "label_run_id": "labels_other_r1"} for r in rows], "label_run_id"),
 }
+
+
+def test_builder_accepts_a_table_without_its_own_version_columns(tmp_path, monkeypatch):
+    monkeypatch.setattr(splitmod, "ACCESS_LOG", tmp_path / "log.jsonl")
+    rows = [{k: v for k, v in r.items() if k not in ("model_version", "label_run_id")} for r in prediction_rows()]
+    assert _build(tmp_path, rows)["predictions"]["rows"] == len(rows)
 
 
 @pytest.mark.parametrize("name", BAD_TABLES)
