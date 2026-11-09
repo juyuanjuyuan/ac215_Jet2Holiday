@@ -23,3 +23,7 @@ deploy/vertex/train.sh sync <RUN_ID>  # W&B upload
 ```
 `make train-vertex` runs build, push and submit in one go. Prerequisites: `gcloud auth login --update-adc`, Docker running, `wandb login`
 (W&B entity `emilyliu-harvard-university`, project `claimledger`, host `forge.coreweave.com`).
+
+**Logs of a pipeline step.** The steps' stdout and stderr are in Cloud Logging under log name `workerpool0-0` (resource type `ml_job`),
+not under the job-id label the custom job uses:
+`gcloud logging read 'logName="projects/ac215-508218/logs/workerpool0-0" AND timestamp>="<start>"' --project ac215-508218 --limit 50`.

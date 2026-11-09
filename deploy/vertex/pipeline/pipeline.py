@@ -31,7 +31,7 @@ def build(image: str):
         return dsl.ContainerSpec(image=image, command=STEPS, args=["prepare", "--labels", labels, "--out", prepared.path])
 
     @dsl.container_component
-    def train(labels: str, run_id: str, seed: int, artifact_uri: str, prepared: dsl.Input[dsl.Dataset], model: dsl.Output[dsl.Model]):
+    def train(labels: str, run_id: str, seed: str, artifact_uri: str, prepared: dsl.Input[dsl.Dataset], model: dsl.Output[dsl.Model]):
         return dsl.ContainerSpec(image=image, command=STEPS, args=[
             "train", "--labels", labels, "--prepared", prepared.path, "--out", model.path, "--run-id", run_id, "--seed", seed,
             "--artifact-uri", artifact_uri])
@@ -46,7 +46,8 @@ def build(image: str):
             "export", "--prepared", prepared.path, "--model", model.path, "--evaluation", evaluation.path, "--dest", dest])
 
     @dsl.pipeline(name="claimledger-predictor-train", description="M3-03: prepare (leakage gate) -> train -> evaluate -> export")
-    def pipeline(run_id: str, labels: str = LABELS, seed: int = 20261017):
+    def pipeline(run_id: str, labels: str = LABELS, seed: str = "20261017"):
+        # seed is a string: Vertex AI formats integer parameters as floats (20261017 -> "2.0261e+07")
         dest = f"/gcs/{BUCKET}/models/{run_id}"
         p = prepare(labels=labels).set_display_name("prepare: leakage gate")
         t = train(labels=labels, run_id=run_id, seed=seed, artifact_uri=f"gs://{BUCKET}/models/{run_id}",

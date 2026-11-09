@@ -5,7 +5,9 @@
       leakage gate: development rows only through read_split; every t0 and every outcome report date before the first held-out issue
       date (purge), split == development, no duplicate proposition ids. Writes prepare.json (counts, label-store manifest and sha256).
   python -m src.predict.steps train    --labels <labels.parquet> --prepared <dir> --out <dir> --run-id <id> [--seed N] [--artifact-uri U]
-      src.predict.train (the placeholder model until M3-04), after checking that prepare passed on the same label file.
+      src.predict.train (the placeholder model until M3-04), after checking that prepare passed on the same label file. The pipeline
+      passes the seed as a string parameter: Vertex AI formats integer parameters as floats with 5 significant digits (20261017 ->
+      "2.0261e+07", which is a different number), so an int parameter would fail here (argparse, exit 2) rather than change the seed.
   python -m src.predict.steps evaluate --model <train dir> --out <dir>
       quality gate: the model is scored on the same claims as the baselines and its Brier score is no worse than B1 (always fulfilled).
       Writes evaluation.json.

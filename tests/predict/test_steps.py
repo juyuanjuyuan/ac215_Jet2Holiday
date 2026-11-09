@@ -79,3 +79,12 @@ def test_export_is_create_only_and_needs_a_passed_evaluation(resolved, tmp_path)
     (dest / "model.json").write_text("{}")
     assert steps.main(["export", "--prepared", str(prep), "--model", str(model), "--evaluation", str(ev), "--dest", str(dest)]) == 1
     assert (dest / "model.json").read_text() == "{}"
+
+
+
+def test_float_formatted_seed_is_refused_not_rounded(resolved, tmp_path):
+    # "2.0261e+07" is 20261000, not 20261017: refusing it is the only safe answer
+    with pytest.raises(SystemExit) as err:
+        steps.main(["train", "--labels", str(resolved), "--prepared", str(tmp_path), "--out", str(tmp_path / "m"), "--run-id", "r",
+                    "--seed", "2.0261e+07"])
+    assert err.value.code == 2

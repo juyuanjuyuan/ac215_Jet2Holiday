@@ -24,4 +24,5 @@ def test_compiles_to_the_four_step_dag(tmp_path):
         c = ex["container"]
         assert c["image"] == "example/predict-train:abc" and c["command"][-1] == "src.predict.steps"
         assert "accelerator" not in c.get("resources", {})          # CPU only (ADR-0026)
+    assert d["root"]["inputDefinitions"]["parameters"]["seed"]["parameterType"] == "STRING"   # Vertex formats ints as floats
     assert d["root"]["inputDefinitions"]["parameters"]["labels"]["defaultValue"].endswith("labels_20261106_r1/labels.parquet")
