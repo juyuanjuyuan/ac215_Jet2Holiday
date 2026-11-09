@@ -10,8 +10,11 @@ info:
     first-reported XBRL facts, a per-company ledger (company x metric family x horizon, next to the peer base rate) and a prediction
     for a claim. Every response carries `data_version` and `model_version`.
 
-    Until the trained outcome predictor (M3-04) is deployed, `model_version` is `baseline` and `POST /v1/predict` returns the
-    development base rate of the claim's metric family, labelled as such.
+    `model_version` is the version of the M3-04 outcome predictor baked into the deployment (since 2026-11-08
+    `m3-04-v0:m304_v0_base_20261108_r1`), or `baseline` when a deployment carries no predictions. `POST /v1/predict` returns the
+    development base rate of the claim's metric family as the probability, labelled as such (the D8 proposal). Since 1.1.0
+    (ADR-0021 decision 7), the predictor's estimate of the realized value and its 80% interval are in `prediction.outcome`, and in
+    the claim item's `prediction.model`. Held-out claims with a verdict are shown, and their predictions are `withheld` (ADR-0025).
 
     Not investment advice. A miss is not an accusation of bad faith.
 servers:
@@ -203,7 +206,7 @@ components:
           properties:
             status: {type: integer}
             code: {type: string, enum: [not_found, invalid_parameter, http_error, internal_error]}
-            message: {type: string}
+            message: {type: string, x-frontend: true}
             request_id: {type: string}
         data_version: {$ref: "#/components/schemas/DataVersion"}
         model_version: {$ref: "#/components/schemas/ModelVersion"}
@@ -243,10 +246,10 @@ components:
       properties:
         api_version: {type: string}
         contract_version: {type: string}
-        code_commit: {type: string}
-        data_version: {$ref: "#/components/schemas/DataVersion"}
+        code_commit: {type: string, x-frontend: true}
+        data_version: {$ref: "#/components/schemas/DataVersion", x-frontend: true}
         model_version: {$ref: "#/components/schemas/ModelVersion"}
-        processed_run: {$ref: "#/components/schemas/NullableString"}
+        processed_run: {$ref: "#/components/schemas/NullableString", x-frontend: true}
         resolved_file: {type: boolean}
         predictions_file: {type: boolean}
         stages:
@@ -278,7 +281,7 @@ components:
         model_version: {$ref: "#/components/schemas/ModelVersion"}
         n: {type: integer}
         items: {type: array, items: {$ref: "#/components/schemas/Company"}}
-        notice: {$ref: "#/components/schemas/Notice"}
+        notice: {$ref: "#/components/schemas/Notice", x-frontend: true, description: "the page matches its leading \"Sample data\""}
     Guidance:
       type: object
       required: [op, value, low, high, unit]
@@ -352,7 +355,7 @@ components:
       properties:
         claim_id: {type: string, x-frontend: true}
         cik: {type: string}
-        ticker: {$ref: "#/components/schemas/NullableString"}
+        ticker: {$ref: "#/components/schemas/NullableString", x-frontend: true}
         claim:
           type: object
           x-frontend: true
@@ -422,7 +425,7 @@ components:
             baselines: {type: array, items: {$ref: "#/components/schemas/Baseline"}}
             reason: {$ref: "#/components/schemas/NullableString"}
             model: {$ref: "#/components/schemas/ModelEstimate"}
-        resolver_version: {$ref: "#/components/schemas/NullableString"}
+        resolver_version: {$ref: "#/components/schemas/NullableString", x-frontend: true}
     ClaimList:
       type: object
       required: [data_version, model_version, cik, filters, counts, total, limit, offset, n, items, note, notice]
@@ -454,7 +457,7 @@ components:
         offset: {type: integer}
         n: {type: integer, description: "claims on this page"}
         items: {type: array, items: {$ref: "#/components/schemas/Claim"}}
-        note: {$ref: "#/components/schemas/NullableString"}
+        note: {$ref: "#/components/schemas/NullableString", x-frontend: true}
         notice: {$ref: "#/components/schemas/Notice"}
     ClaimDetail:
       type: object

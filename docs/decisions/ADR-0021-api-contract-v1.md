@@ -1,9 +1,15 @@
 # ADR-0021: API contract v1 (`/v1`), with a labelled baseline until the predictor is deployed
 
-- Status: proposed
-- Date: 2026-11-03
+- Status: accepted (2026-11-09)
+- Date: 2026-11-03 (proposed); 2026-11-09 (accepted)
 - Raised by: juyuanjuyuan (M3-05 owner), in `docs/worklog/juyuanjuyuan/1103.md` (M3-05.1)
-- Decided by: pending: the frontend owner (M4-06, TBD; emilyyyliuu built the MS2 page) and the M3-04 owner longtimenos review it in the PR
+- Decided by: juyuanjuyuan (M3-05 owner), with the two reviewers this ADR named. Both agreed on 2026-11-09 (relayed by the owner in
+  chat; `docs/worklog/juyuanjuyuan/1109.md`):
+  - longtimenos (M3-04 owner) checked this ADR and `openapi.yaml` 1.1.0 against the live revision `claimledger-api-00006-wf9` and
+    the published predictions. His earlier review of decision 7 is on PR #112.
+  - emilyyyliuu (built the MS2 page; the M4-06 frontend owner is TBD) checked that every field the page reads is in the contract
+    with the right type.
+  - Their edits are in: the fit note's wording (decision 7), the contract's description, and the `x-frontend` marks.
 - Related: ADR-0005 (outcome task), ADR-0013 and ADR-0015 (held-out use), D11 (auth), M3-04.1 and D8 (the predictor's target)
 
 ## Context
@@ -27,7 +33,8 @@
 
 ## Decision
 
-1. The contract is `docs/api/openapi.yaml` (OpenAPI 3.1), version `1.0.0`. The app serves it at `/openapi.json` and `/docs`. All
+1. The contract is `docs/api/openapi.yaml` (OpenAPI 3.1), version `1.1.0` (`1.0.0` until decision 7 added the predictor's fields on
+   2026-11-08). The app serves it at `/openapi.json` and `/docs`. All
    routes are under `/v1`. The M2-07 paths stay as hidden aliases until the MS2 page is replaced (M4-06), and are not in the contract.
 2. Every response carries `data_version` and `model_version`. Errors have one body: `{error: {status, code, message, request_id},
    data_version, model_version}`. `request_id` is also the `X-Request-ID` response header and is in the request's log line.
@@ -40,11 +47,13 @@
    horizon cells would be too small; industry peers are revisited in MS4. The response's `peer_group` says this. There is no
    company-level score. Repeated mentions of the same guidance count once per mention until
    claim lineage exists (M3-01.2), and the response says so.
-5. `POST /v1/predict {claim_id}` returns, until M3-04 is deployed, the **development base rate** of the claim's metric family. That is
+5. `POST /v1/predict {claim_id}` returns the **development base rate** of the claim's metric family as the probability. M3-04 is
+   deployed since 2026-11-08 (decision 7), and the probability is still this base rate. The base rate is
    the share fulfilled among claims issued before 2025-01-01 whose outcome was reported before 2025-01-01 (the purge) and before the
    claim's t0, with fulfilled or not_fulfilled verdicts, as a probability with a Wilson interval and `n`. Fewer than 20 such claims
    gives `insufficient_support`. A claim issued from 2025-01-01 that already has a verdict is `withheld`, because its prediction is
-   scored once in M4-02. Its `method` says it is a baseline, and `model_version` is `baseline`. The claim's own guidance is returned as
+   scored once in M4-02. Its `method` says it is a baseline. `model_version` is the deployed predictor's version, or `baseline` when
+   the deployment carries no predictions. The claim's own guidance is returned as
    `threshold`, next to the probability. The actual is never in this response.
 6. **Served data.** The deployed service serves a label store through a serving bundle that `src/api/bundle.py` builds offline
    (M3-05.2), reading rows with `split.read_split`. Since 2026-11-08 the bundle also holds the held-out claims, with their
@@ -62,12 +71,18 @@
    Contract 1.1.0 (2026-11-08, M3-05.2) does this with one added schema, `ModelEstimate`:
    - it is in the claim item as `prediction.model` and in `/v1/predict` as `prediction.outcome`;
    - it holds the median of the realized value, the interval (`low`, `high`, `level`), the unit, the fit (`final` or `fold_<Y>`) and
-     `as_of`, or `not_available` / `withheld` with a reason;
+     `as_of`, or `not_available` / `withheld` with a reason. It is `withheld` only for held-out claims with a verdict, the same rule as
+     decision 5;
+   - the fit's note says how it was fitted. A rolling fold Y is fitted on development claims whose outcome was reported before Y-1,
+     and calibrated on those reported in Y-1, so every outcome it used was public before the claim was issued (the M3-04 folds
+     split by the date the outcome was reported; longtimenos, 2026-11-09);
    - the predictions are a batch table baked into the serving bundle (`bundle.py --predictions`), not a model run per request.
 
    The probability stays the development base rate of decision 5, following the D8 proposal the M3-04 owner put to the team on
-   2026-11-08: the predictor's fulfilment probability was not better than the base rate, so it is not served. The team's
-   confirmation is recorded in the PR.
+   2026-11-08: the predictor's fulfilment probability was not better than the base rate, so it is not served. D8 itself stays a
+   whole-team decision (roadmap register). The API follows the proposal; changing it touches `_model_block` and `/v1/predict`.
+   Deployed 2026-11-08 as revision `claimledger-api-00006-wf9`, with `model_version` `m3-04-v0:m304_v0_base_20261108_r1`
+   (PR #114, `docs/evidence/ms3/cloudrun_predictions_m304_v0.txt`).
 
 ## Consequences
 

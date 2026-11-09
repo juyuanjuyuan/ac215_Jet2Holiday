@@ -420,10 +420,12 @@ def _fit_note(fit: str | None) -> str | None:
     m = re.fullmatch(r"fold_(\d{4})", fit or "")
     if m:
         y = int(m.group(1))
-        return (f"out of sample: rolling fold {y}, fitted on development claims issued up to {y - 2} and calibrated on {y - 1}, "
-                "before this claim's outcome was known")
+        # the M3-04 folds split by the date the outcome was reported (longtimenos, ADR-0021 review 2026-11-09)
+        return (f"out of sample: rolling fold {y}, fitted on development claims whose outcome was reported before {y - 1} and "
+                f"calibrated on those reported in {y - 1}, so every outcome it used was public before this claim was issued")
     if fit == "final":
-        return "final model, fitted and calibrated on development claims; the outcome is not reported yet"
+        return ("final model, fitted and calibrated on development claims, whose outcomes were all reported before 2025; this "
+                "claim's outcome is not reported yet")
     return None
 
 
