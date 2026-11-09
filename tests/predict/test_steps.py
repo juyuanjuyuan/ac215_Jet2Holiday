@@ -88,3 +88,18 @@ def test_float_formatted_seed_is_refused_not_rounded(resolved, tmp_path):
         steps.main(["train", "--labels", str(resolved), "--prepared", str(tmp_path), "--out", str(tmp_path / "m"), "--run-id", "r",
                     "--seed", "2.0261e+07"])
     assert err.value.code == 2
+
+
+def test_export_skips_wandb_symlinks_that_point_into_another_container(resolved, tmp_path):
+    # on Vertex AI the train step's W&B symlinks dangle in the export step's container
+    prep, model, ev, dest = _chain(resolved, tmp_path)
+    run = model / "wandb" / "offline-run-x"
+    (run / "logs").mkdir(parents=True)
+    (run / "run-x.wandb").write_text("record")
+    (run / "logs" / "debug-core.log").symlink_to("/nonexistent/cache/core-debug.log")
+    (model / "wandb" / "latest-run").symlink_to(run)
+    ev.mkdir()
+    (ev / "evaluation.json").write_text('{"gate": "passed"}')
+    assert steps.main(["export", "--prepared", str(prep), "--model", str(model), "--evaluation", str(ev), "--dest", str(dest)]) == 0
+    assert (dest / "wandb" / "offline-run-x" / "run-x.wandb").read_text() == "record"
+    assert not (dest / "wandb" / "latest-run").exists() and not (dest / "wandb" / "offline-run-x" / "logs" / "debug-core.log").exists()

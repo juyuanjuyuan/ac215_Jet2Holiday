@@ -92,8 +92,22 @@ def export(prepared: Path, model_dir: Path, evaluation: Path, dest: Path) -> lis
     shutil.copy2(prepared / "prepare.json", dest / "prepare.json")
     shutil.copy2(evaluation / "evaluation.json", dest / "evaluation.json")
     if (model_dir / "wandb").is_dir():
-        shutil.copytree(model_dir / "wandb", dest / "wandb")
+        # symlinks are skipped: W&B's `latest-run` and `logs/debug-core.log` point into the train step's container (its cache), which
+        # does not exist in this step's container on Vertex AI (each pipeline step is a separate container)
+        _copy_regular(model_dir / "wandb", dest / "wandb")
     return sorted(p.name for p in dest.iterdir())
+
+
+def _copy_regular(src: Path, dst: Path) -> None:
+    """Copy the regular files and directories under src, skipping every symlink (and so everything reached only through one)."""
+    dst.mkdir(parents=True, exist_ok=True)
+    for p in src.iterdir():
+        if p.is_symlink():
+            continue
+        if p.is_dir():
+            _copy_regular(p, dst / p.name)
+        elif p.is_file():
+            shutil.copy2(p, dst / p.name)
 
 
 def main(argv: list[str] | None = None) -> int:
