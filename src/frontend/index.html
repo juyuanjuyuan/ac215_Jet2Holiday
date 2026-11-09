@@ -277,9 +277,28 @@
     }
     pair.appendChild(ab);
 
+    var m = p.model;
+    if (m) {
+      var mb = el("div", "box" + (m.status === "available" ? "" : " na"));
+      mb.appendChild(el("h4", null, "Model estimate" + (m.model_version ? " (" + m.model_version + ")" : "")));
+      if (m.status === "available") {
+        mb.appendChild(el("div", "big", money(m.value, m.unit)));
+        var ml = el("dl");
+        row(ml, Math.round(m.level * 100) + " % interval", money(m.low, m.unit) + " to " + money(m.high, m.unit));
+        row(ml, "Made as of", m.as_of);
+        if (m.note) row(ml, "Model", m.note);
+        mb.appendChild(ml);
+      } else {
+        mb.appendChild(el("div", "why", (m.status === "withheld" ? "Withheld: " : "Not available: ") + (m.reason || "no reason given")));
+      }
+      pair.appendChild(mb);
+    }
+
     var pb = el("div", "box" + (p.status === "available" ? "" : " na"));
     pb.appendChild(el("h4", null, "Baseline estimates (development period)"));
-    if (p.status === "available") {
+    if (m && p.status !== "available") {
+      pb = null;   // the label store has no M2-09 baselines; the model box above says what there is
+    } else if (p.status === "available") {
       var list = el("div", "baselines");
       p.baselines.forEach(function (b) {
         var line = el("div", "bl");
@@ -293,9 +312,9 @@
     } else {
       pb.appendChild(el("div", "why", "Not available: " + (p.reason || "no reason given")));
     }
-    pair.appendChild(pb);
+    if (pb) pair.appendChild(pb);
     d.appendChild(pair);
-    d.appendChild(el("p", "hint", "Resolver: " + (it.resolver_version || "unknown") + ". Baseline estimates are shown apart from the actual and never merged with it."));
+    d.appendChild(el("p", "hint", "Resolver: " + (it.resolver_version || "unknown") + ". Estimates are shown apart from the actual and never merged with it."));
   }
 
   // ---- loading --------------------------------------------------------------------------------------------------
