@@ -30,15 +30,21 @@ JOB_SA="${JOB_SA:-663206877183-compute@developer.gserviceaccount.com}"
 WANDB_ENTITY="${WANDB_ENTITY:-emilyliu-harvard-university}"
 WANDB_PROJECT="${WANDB_PROJECT:-claimledger}"
 
-COMMIT="$(git rev-parse HEAD)"
-TAG="${TAG:-$(git rev-parse --short=12 HEAD)}"
-if ! git diff --quiet HEAD -- src/predict src/resolve src/process; then
+# The image is named after the last commit that changed what goes into it, so docs-only commits (work log lines) do not change the tag.
+IMAGE_INPUTS=(src/predict src/resolve src/process)
+COMMIT="$(git log -1 --format=%H -- "${IMAGE_INPUTS[@]}")"
+TAG="${TAG:-${COMMIT:0:12}}"
+if ! git diff --quiet HEAD -- "${IMAGE_INPUTS[@]}"; then
   TAG="${TAG}-dirty"
 fi
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/predict-train:${TAG}"
 RUN_ID="${RUN_ID:-train_$(date -u +%Y%m%d_%H%M%S)_${TAG}}"
 
 die() { echo "train.sh: $*" >&2; exit 1; }
+need_image() {   # never submit a job whose image is not in the registry (it would fail at pull time)
+  gcloud artifacts docker images describe "$IMAGE" --format='value(image_summary.digest)' >/dev/null 2>&1 \
+    || die "$IMAGE is not in Artifact Registry: run build and push first"
+}
 
 case "${1:-}" in
   check)
@@ -62,6 +68,7 @@ case "${1:-}" in
     ;;
   submit)
     [[ "$TAG" != *-dirty ]] || die "uncommitted changes under src/: commit first"
+    need_image
     cfg="$(mktemp -t vertex_job).yaml"
     cat > "$cfg" <<EOF
 workerPoolSpecs:
@@ -98,6 +105,7 @@ EOF
     ;;
   pipeline-submit)
     [[ "$TAG" != *-dirty ]] || die "uncommitted changes under src/: commit first"
+    need_image
     RUN_ID="${RUN_ID/#train_/pipe_}"
     uv run --project deploy/vertex/pipeline python deploy/vertex/pipeline/pipeline.py submit --image "$IMAGE" --run-id "$RUN_ID"
     ;;
