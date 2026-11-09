@@ -16,8 +16,8 @@ from pathlib import Path
 from kfp import compiler, dsl
 
 PROJECT, REGION, BUCKET = "ac215-508218", "us-central1", "claimledger"
-LABELS = f"/gcs/{BUCKET}/labels/labels_20261106_r1/labels.parquet"
-PIPELINE_ROOT = f"gs://{BUCKET}/runs/vertex_pipelines"        # KFP's intermediate artifacts (ADR-0017 runs/ prefix, create-only)
+# Defaults; train.sh passes its PROJECT, REGION, BUCKET and JOB_SA. Labels default to /gcs/<bucket>/labels/labels_20261106_r1/; KFP's
+# intermediate artifacts go to gs://<bucket>/runs/vertex_pipelines (ADR-0017 runs/ prefix, create-only).
 JOB_SA = "663206877183-compute@developer.gserviceaccount.com"  # same identity as the custom job (deploy/vertex/README.md)
 STEP_TIMEOUT = 1800  # seconds, ADR-0026's 30-minute maximum; KFP 2.18 has no per-task timeout, so the step's own command enforces it
 # coreutils `timeout` (in the python:3.13-slim image) stops the step after STEP_TIMEOUT s (exit 124, the pipeline fails). It bounds the
@@ -27,8 +27,8 @@ STEPS = ["timeout", "--kill-after=30", str(STEP_TIMEOUT),
 WANDB = {"WANDB_MODE": "offline", "WANDB_ENTITY": "emilyliu-harvard-university", "WANDB_PROJECT": "claimledger"}
 
 
-def build(image: str):
-    """The pipeline function for one image (KFP needs the image as a literal at compile time)."""
+def build(image: str, bucket: str = BUCKET):
+    """The pipeline function for one image and bucket (KFP needs both as literals at compile time)."""
 
     @dsl.container_component
     def prepare(labels: str, prepared: dsl.Output[dsl.Dataset]):
@@ -50,11 +50,11 @@ def build(image: str):
             "export", "--prepared", prepared.path, "--model", model.path, "--evaluation", evaluation.path, "--dest", dest])
 
     @dsl.pipeline(name="claimledger-predictor-train", description="M3-03: prepare (leakage gate) -> train -> evaluate -> export")
-    def pipeline(run_id: str, labels: str = LABELS, seed: str = "20261017"):
+    def pipeline(run_id: str, labels: str = f"/gcs/{bucket}/labels/labels_20261106_r1/labels.parquet", seed: str = "20261017"):
         # seed is a string: Vertex AI formats integer parameters as floats (20261017 -> "2.0261e+07")
-        dest = f"/gcs/{BUCKET}/models/{run_id}"
+        dest = f"/gcs/{bucket}/models/{run_id}"
         p = prepare(labels=labels).set_display_name("prepare: leakage gate")
-        t = train(labels=labels, run_id=run_id, seed=seed, artifact_uri=f"gs://{BUCKET}/models/{run_id}",
+        t = train(labels=labels, run_id=run_id, seed=seed, artifact_uri=f"gs://{bucket}/models/{run_id}",
                   prepared=p.outputs["prepared"]).set_display_name("train: placeholder model")
         for k, v in WANDB.items():
             t.set_env_variable(k, v)
@@ -68,8 +68,8 @@ def build(image: str):
     return pipeline
 
 
-def compile_to(image: str, out: Path) -> Path:
-    compiler.Compiler().compile(build(image), str(out))
+def compile_to(image: str, out: Path, bucket: str = BUCKET) -> Path:
+    compiler.Compiler().compile(build(image, bucket), str(out))
     return out
 
 
@@ -79,26 +79,32 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--image", required=True)
     ap.add_argument("--out", type=Path, default=None, help="compile: output JSON")
     ap.add_argument("--run-id", default=None, help="submit: the model run id (models/<run_id>/ must not exist)")
-    ap.add_argument("--labels", default=LABELS, help="submit: the label store, as a /gcs/ path")
+    ap.add_argument("--labels", default=None, help="submit: the label store, as a /gcs/<bucket>/labels/... path (default labels_20261106_r1)")
     ap.add_argument("--seed", default="20261017", help="submit: the training seed (an integer, passed as a string)")
+    # train.sh passes its PROJECT, REGION, BUCKET and JOB_SA here, so an override reaches the pipeline as it reaches the custom job
+    ap.add_argument("--project", default=PROJECT)
+    ap.add_argument("--region", default=REGION)
+    ap.add_argument("--bucket", default=BUCKET, help="compile and submit: the bucket for labels, models/ and the pipeline root")
+    ap.add_argument("--service-account", default=JOB_SA)
     args = ap.parse_args(argv)
     if args.action == "compile":
-        out = compile_to(args.image, args.out or Path("pipeline.json"))
+        out = compile_to(args.image, args.out or Path("pipeline.json"), args.bucket)
         print(f"compiled {out}")
         return 0
     if not args.run_id:
         ap.error("submit needs --run-id")
-    if not args.labels.startswith(f"/gcs/{BUCKET}/labels/") or not args.seed.isdigit():
-        ap.error("--labels must be /gcs/<bucket>/labels/... and --seed a non-negative integer")
+    labels = args.labels or f"/gcs/{args.bucket}/labels/labels_20261106_r1/labels.parquet"
+    if not labels.startswith(f"/gcs/{args.bucket}/labels/") or not args.seed.isdigit():
+        ap.error(f"--labels must be /gcs/{args.bucket}/labels/... and --seed a non-negative integer")
     from google.cloud import aiplatform
-    spec = compile_to(args.image, Path(tempfile.mkdtemp()) / "pipeline.json")
-    aiplatform.init(project=PROJECT, location=REGION)
-    job = aiplatform.PipelineJob(display_name=f"claimledger-{args.run_id}", template_path=str(spec), pipeline_root=PIPELINE_ROOT,
-                                 parameter_values={"run_id": args.run_id, "labels": args.labels, "seed": args.seed}, enable_caching=False,
+    spec = compile_to(args.image, Path(tempfile.mkdtemp()) / "pipeline.json", args.bucket)
+    aiplatform.init(project=args.project, location=args.region)
+    job = aiplatform.PipelineJob(display_name=f"claimledger-{args.run_id}", template_path=str(spec), pipeline_root=f"gs://{args.bucket}/runs/vertex_pipelines",
+                                 parameter_values={"run_id": args.run_id, "labels": labels, "seed": args.seed}, enable_caching=False,
                                  labels={"task": "m3-03", "model": "placeholder"})
-    job.submit(service_account=JOB_SA)
-    print(f"labels {args.labels}, seed {args.seed}")
-    print(f"submitted {job.resource_name}\nconsole {job._dashboard_uri()}\noutput gs://{BUCKET}/models/{args.run_id}/")
+    job.submit(service_account=args.service_account)
+    print(f"project {args.project}, region {args.region}, service account {args.service_account}, labels {labels}, seed {args.seed}")
+    print(f"submitted {job.resource_name}\nconsole {job._dashboard_uri()}\noutput gs://{args.bucket}/models/{args.run_id}/")
     return 0
 
 

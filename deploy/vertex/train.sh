@@ -101,7 +101,8 @@ EOF
     ;;
   pipeline-compile)
     mkdir -p out/vertex
-    uv run --project deploy/vertex/pipeline python deploy/vertex/pipeline/pipeline.py compile --image "$IMAGE" --out out/vertex/pipeline.json
+    uv run --project deploy/vertex/pipeline python deploy/vertex/pipeline/pipeline.py compile --image "$IMAGE" --out out/vertex/pipeline.json \
+      --bucket "$BUCKET"
     ;;
   pipeline-submit)
     [[ "$TAG" != *-dirty ]] || die "uncommitted changes under src/: commit first"
@@ -109,7 +110,8 @@ EOF
     [[ "$TIMEOUT" == 1800s ]] || die "TIMEOUT applies to the custom job only; pipeline steps stop after 1800 s (pipeline.py STEP_TIMEOUT)"
     RUN_ID="${RUN_ID/#train_/pipe_}"
     uv run --project deploy/vertex/pipeline python deploy/vertex/pipeline/pipeline.py submit --image "$IMAGE" --run-id "$RUN_ID" \
-      --labels "/gcs/${BUCKET}/labels/${LABEL_RUN}/labels.parquet" --seed "$SEED"
+      --labels "/gcs/${BUCKET}/labels/${LABEL_RUN}/labels.parquet" --seed "$SEED" \
+      --project "$PROJECT" --region "$REGION" --bucket "$BUCKET" --service-account "$JOB_SA"
     ;;
   status)
     [[ -n "${2:-}" ]] || die "usage: train.sh status <job>"

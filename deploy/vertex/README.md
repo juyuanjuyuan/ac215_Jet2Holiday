@@ -45,8 +45,9 @@ entity `emilyliu-harvard-university`, project `claimledger`, host `forge.corewea
    (always fulfilled). Writes `evaluation.json`.
 4. **export.** Copies the run to `models/<RUN_ID>/`; refuses a non-empty destination and a failed evaluation.
 
-`LABEL_RUN` and `SEED` reach both the custom job and the pipeline (`pipeline.py submit --labels --seed`, which refuses a path outside
-`/gcs/claimledger/labels/` and a non-integer seed). Every step's command runs under `timeout 1800` and fails with exit 124 after 30
+`train.sh`'s `PROJECT`, `REGION`, `BUCKET`, `JOB_SA`, `LABEL_RUN` and `SEED` reach both the custom job and the pipeline
+(`pipeline.py submit --project --region --bucket --service-account --labels --seed`, which refuses a label path outside
+`/gcs/<bucket>/labels/` and a non-integer seed). Every step's command runs under `timeout 1800` and fails with exit 124 after 30
 minutes. A failed gate exits 1 and stops the pipeline. Parameters are strings (Vertex formats integer parameters as lossy floats: 20261017 became
 `2.0261e+07`). Each step runs in its own container, so nothing may depend on another step's local files (W&B's symlinks are not exported).
 

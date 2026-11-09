@@ -34,3 +34,36 @@ def test_submit_refuses_a_bad_labels_path_or_seed():
     for extra in (["--labels", "gs://claimledger/labels/x.parquet"], ["--seed", "2.0261e+07"]):
         with pytest.raises(SystemExit):
             pipeline.main(["submit", "--image", "example/predict-train:abc", "--run-id", "pipe_x", *extra])
+
+
+def test_submit_passes_every_override_to_vertex(monkeypatch, capsys):
+    # train.sh's PROJECT, REGION, BUCKET, JOB_SA, LABEL_RUN and SEED must reach the pipeline job, not be dropped silently
+    import sys
+    import types
+    calls = {}
+
+    class FakeJob:
+        resource_name = "projects/p/locations/r/pipelineJobs/x"
+
+        def __init__(self, **kw):
+            calls["job"] = kw
+
+        def submit(self, service_account):
+            calls["sa"] = service_account
+
+        def _dashboard_uri(self):
+            return "console"
+
+    fake = types.SimpleNamespace(init=lambda **kw: calls.__setitem__("init", kw), PipelineJob=FakeJob)
+    import google.cloud
+    monkeypatch.setattr(google.cloud, "aiplatform", fake, raising=False)
+    monkeypatch.setitem(sys.modules, "google.cloud.aiplatform", fake)
+    assert pipeline.main(["submit", "--image", "example/predict-train:abc", "--run-id", "pipe_x", "--project", "proj2",
+                          "--region", "europe-west4", "--bucket", "bkt2", "--service-account", "sa2@x", "--seed", "7",
+                          "--labels", "/gcs/bkt2/labels/labels_new/labels.parquet"]) == 0
+    assert calls["init"] == {"project": "proj2", "location": "europe-west4"} and calls["sa"] == "sa2@x"
+    job = calls["job"]
+    assert job["pipeline_root"] == "gs://bkt2/runs/vertex_pipelines"
+    assert job["parameter_values"] == {"run_id": "pipe_x", "labels": "/gcs/bkt2/labels/labels_new/labels.parquet", "seed": "7"}
+    spec = json.loads(Path(job["template_path"]).read_text())
+    assert spec["root"]["dag"]["tasks"]["export"]["inputs"]["parameters"]["dest"]["runtimeValue"]["constant"].startswith("/gcs/bkt2/models/")
