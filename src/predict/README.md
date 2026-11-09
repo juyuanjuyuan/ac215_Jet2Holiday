@@ -45,6 +45,13 @@ Writes under `--out`: `model/` (19 LightGBM text files, `prep.json`, `config.jso
 `rolling.parquet` (the development evaluation's rows with their outcomes; for reports, never served), `metrics.json`, `run.json` (config, seed, label run, processed run, input sha256s, code commit, counts, held-out access log lines before
 and after the run) and `model_card.md`.
 
+Publication (M3-04.7, create-only, only after the team's go-ahead): `uv run --project src/predict python -m src.predict.publish
+--run-dir ingest_outputs/predict_m304/<run_id> [--execute]`. It writes `manifest.json` (sha256 and size of every file, model version,
+label run, processed run, code commit) and uploads `predictions.parquet`, `model/`, `metrics.json`, `run.json`, `model_card.md` and the
+manifest to `gs://claimledger/models/<run_id>/` (D17, ADR-0017 C2). It stops if that prefix already holds an object or cannot be
+listed, and checks every object's sha256 after the upload. `rolling.parquet` is not published. Without `--execute` it only writes the
+manifest and prints the plan.
+
 ### Prediction table for the API (proposed; M3-05 to confirm)
 `predictions.parquet`, one row per claim mention that has a prediction:
 
