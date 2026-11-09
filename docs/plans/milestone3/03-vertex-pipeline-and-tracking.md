@@ -33,8 +33,9 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
   `predict-train`, one Vertex AI custom job and one successful Vertex AI pipeline run (prepare leakage gate -> train -> evaluate quality
   gate -> export to `models/<run_id>/`). Runbook, reproduction record and the C3.3 statement: `deploy/vertex/README.md`; costs:
   `docs/experiments/ms3-costs.md` (about USD 0.25 of the USD 10 cap, estimate pending billing).
-- The model is a **placeholder** logistic regression (`placeholder_logreg_v0`), labelled as one in every run, because M3-04 has no merged
-  training entry point (D8 open). The M3-04 entry point replaces it behind `python -m src.predict.train --labels ... --out ... --seed ...`.
+- The model is a **placeholder** logistic regression (`placeholder_logreg_v0`), labelled as one in every run. The M3-04 predictor
+  (`src/predict/predictor.py`, PR #113) is a separate entry point with more inputs and other outputs; wiring it into `train.py`, the
+  pipeline steps and the image is open (list in the Handoff in `docs/worklog/emilyyyliuu/1109.md`), and with it M3-03.5 and .9.
 - Training reads only development rows of `labels/labels_20261106_r1/` through `src.resolve.split.read_split` (M3-01.6); no held-out
   access was logged.
 - Job identity: the project's Compute Engine default service account (project editor), because the bucket grants objects only through
@@ -82,7 +83,7 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 
 - IAM/setup can delay deployment; prove a small CPU job early. A local reproduction alone is not a claimed successful Vertex run.
 - W&B unavailable: retain the versioned JSON record; record missing course evidence.
-- No M3-04 training entry point by the freeze: the job and the pipeline run a placeholder model trained on the same development rows,
+- The M3-04 predictor not wired into the job and the pipeline by the freeze: they run a placeholder model trained on the same development rows,
   labelled as a placeholder in W&B, in the model card and in the README, and the shortfall is recorded. An inference-only LLM baseline is
   not silently called a training job.
 

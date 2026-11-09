@@ -35,8 +35,10 @@ Cross-stage import: `baselines.py` uses `src.resolve.rule.predicate` (which impo
 label is judged exactly like a resolver verdict.
 
 ## Training on Vertex AI (M3-03, 2026-11-09)
-- `src/predict/train.py`: the training entry point (a **placeholder** logistic regression, `placeholder_logreg_v0`, until M3-04 has its
-  model; development rows only through `read_split`; the M2-09 time folds; `model.json`, `metrics.json`, `run_record.json`, W&B run).
+- `src/predict/train.py`: the entry point of the Vertex job and pipeline. It trains a **placeholder** logistic regression
+  (`placeholder_logreg_v0`; development rows only through `read_split`; the M2-09 time folds; `model.json`, `metrics.json`,
+  `run_record.json`, W&B run) until it calls the M3-04 predictor (`src/predict/predictor.py`, PR #113) instead; what that swap needs is
+  in the Handoff in `docs/worklog/emilyyyliuu/1109.md`.
 - `src/predict/steps.py`: the four pipeline steps (prepare leakage gate, train, evaluate quality gate, export to `models/<run_id>/`).
 - `src/predict/Dockerfile.train`: the training image used by the Vertex AI custom job and pipeline.
 - Runbook, reproduce instructions with the recorded tolerance, and the C3.3 statement: `deploy/vertex/README.md`. Run-logging contract:

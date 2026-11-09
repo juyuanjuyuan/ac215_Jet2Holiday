@@ -4,14 +4,17 @@ One Markdown file per experiment or measurement (`ms2-outcome-baseline.md`, `ms3
 its inputs, code commit and work log entry.
 
 ## Run-logging contract (M3-03.1, ADR-0026)
-Every training or evaluation run of the outcome predictor writes `run_record.json` next to its artifacts and logs the same record to
-Weights & Biases (entity `emilyliu-harvard-university`, project `claimledger`, at `forge.coreweave.com`). Implemented in
+Scope: the M3-03 training entry point `src/predict/train.py`, as run locally, by the Vertex AI custom job and by the pipeline. Each run
+writes `run_record.json` next to its artifacts and logs the same record to Weights & Biases (entity `emilyliu-harvard-university`,
+project `claimledger`, at `forge.coreweave.com`). The M3-04 predictor run on its own (`python -m src.predict.predictor`, PR #113) writes
+its own `run.json` (seed, config, code commit, inputs, counts) and does not log to W&B; it comes under this contract when `train.py`
+calls it (Handoff in `docs/worklog/emilyyyliuu/1109.md`). Implemented in
 `src/predict/train.py` (`run_record.json`, `log_wandb`); the pipeline adds `prepare.json` and `evaluation.json` (`src/predict/steps.py`).
 
 | Field | Content |
 |---|---|
 | `run_id` | `train_<UTC time>_<image tag>` (custom job) or `pipe_<UTC time>_<image tag>` (pipeline) |
-| `placeholder`, `model` | `true`, `placeholder_logreg_v0` until M3-04 replaces the model |
+| `placeholder`, `model` | `true`, `placeholder_logreg_v0` while `train.py` trains the placeholder |
 | `seed` | random seed (default 20261017) |
 | `config` | features, model settings, evaluation years |
 | `data` | label store path and sha256, `label_run_id`, `processed_run`, `rule_version`, `schema_version`, label-store code commit, split (`development (read_split)`), exclusion counts (`purged_rows`: purged scored rows, from `read_split(..., "purged")`) |

@@ -3,9 +3,10 @@
     uv run --project src/predict python -m src.predict.train --labels <labels.parquet> --out <new dir> [--seed N]
 
 PLACEHOLDER MODEL. M3-04 (longtimenos) owns the predictor; its target, architecture (D8) and features are team decisions and are not
-made here. Until M3-04 has an entry point, this command trains a plain logistic regression for "the claim is fulfilled" on fields known
-at t0, so the tracking, the Vertex job and the pipeline can be built and checked. The M3-04 entry point replaces `fit_model` and
-`features` behind the same command line and outputs.
+made here. This command trains a plain logistic regression for "the claim is fulfilled" on fields known at t0, so the tracking, the
+Vertex job and the pipeline can be built and checked. It is to call the M3-04 predictor (src/predict/predictor.py, PR #113) instead; that
+predictor needs more inputs (--processed-dir, --records) and writes other outputs, so the command line, the pipeline steps and the image
+change with it (Handoff in docs/worklog/emilyyyliuu/1109.md).
 
 Data rules (AGENTS.md section 5, ADR-0025):
 - Rows come only from `src.resolve.split.read_split(labels, "development")`; held-out rows are never read.

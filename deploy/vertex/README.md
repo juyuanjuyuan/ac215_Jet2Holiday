@@ -1,8 +1,10 @@
 # deploy/vertex: M3-03 Vertex AI training job and pipeline
 
 Trains the outcome predictor on Vertex AI, on CPU, as a single custom job or as a four-step pipeline. The model is `src.predict.train`,
-currently the **placeholder** logistic regression (`placeholder_logreg_v0`, labelled as such in every run) until M3-04 has a training
-entry point; that entry point replaces the placeholder behind the same command line. Budget and rules: ADR-0026 (CPU only, USD 10 for all
+currently the **placeholder** logistic regression (`placeholder_logreg_v0`, labelled as such in every run). The M3-04 predictor
+(`python -m src.predict.predictor`, longtimenos, PR #113) is a separate entry point with more inputs (processed run, extraction records)
+and its own outputs; `train.py` is to call it in place of the placeholder, which needs changes to the train, evaluate and export steps and
+the image (Handoff in `docs/worklog/emilyyyliuu/1109.md`). Until then, these jobs train the placeholder only. Budget and rules: ADR-0026 (CPU only, USD 10 for all
 M3-03 jobs and pipeline runs in MS3, 30-minute maximum run time, every push and submission confirmed by the M3-03 owner). Costs:
 `docs/experiments/ms3-costs.md`. Evidence: `docs/evidence/ms3/m3-03_*.png`.
 
