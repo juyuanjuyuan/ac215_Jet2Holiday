@@ -14,7 +14,7 @@ Weights & Biases (entity `emilyliu-harvard-university`, project `claimledger`, a
 | `placeholder`, `model` | `true`, `placeholder_logreg_v0` until M3-04 replaces the model |
 | `seed` | random seed (default 20261017) |
 | `config` | features, model settings, evaluation years |
-| `data` | label store path and sha256, `label_run_id`, `processed_run`, `rule_version`, `schema_version`, label-store code commit, split (`development (read_split)`), exclusion counts |
+| `data` | label store path and sha256, `label_run_id`, `processed_run`, `rule_version`, `schema_version`, label-store code commit, split (`development (read_split)`), exclusion counts (`purged_rows`: purged scored rows, from `read_split(..., "purged")`) |
 | `code` | `code_commit` of the training code (from git, or the image's `GIT_COMMIT` build argument) |
 | `metrics` | model and baselines B1/B2 on the same claims: n, Brier, AUC, accuracy, recall and precision on misses |
 | `artifact_uri` | where the run's files live, e.g. `gs://claimledger/models/<run_id>` |

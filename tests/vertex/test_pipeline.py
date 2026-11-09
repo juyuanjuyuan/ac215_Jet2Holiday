@@ -24,5 +24,13 @@ def test_compiles_to_the_four_step_dag(tmp_path):
         c = ex["container"]
         assert c["image"] == "example/predict-train:abc" and c["command"][-1] == "src.predict.steps"
         assert "accelerator" not in c.get("resources", {})          # CPU only (ADR-0026)
+        assert c["command"][:3] == ["timeout", "--kill-after=30", "1800"]   # every step stops after 30 minutes (ADR-0026)
     assert d["root"]["inputDefinitions"]["parameters"]["seed"]["parameterType"] == "STRING"   # Vertex formats ints as floats
     assert d["root"]["inputDefinitions"]["parameters"]["labels"]["defaultValue"].endswith("labels_20261106_r1/labels.parquet")
+
+
+def test_submit_refuses_a_bad_labels_path_or_seed():
+    import pytest
+    for extra in (["--labels", "gs://claimledger/labels/x.parquet"], ["--seed", "2.0261e+07"]):
+        with pytest.raises(SystemExit):
+            pipeline.main(["submit", "--image", "example/predict-train:abc", "--run-id", "pipe_x", *extra])

@@ -55,7 +55,7 @@ def leakage_report(claims: pd.DataFrame) -> dict:
 
 
 def prepare(labels: Path, out: Path) -> dict:
-    claims, counts = train.load_development(labels)
+    claims, counts = train.load_development(labels, check=False)   # the checks below are the gate, not train's asserts
     report = {"gate": "passed", "labels_path": str(labels), "labels_sha256": sha256(labels), **train.label_manifest(labels),
               "counts": counts, **leakage_report(claims)}
     out.mkdir(parents=True, exist_ok=True)

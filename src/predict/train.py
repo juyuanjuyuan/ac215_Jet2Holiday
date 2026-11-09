@@ -37,7 +37,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
 from src.predict.baselines import always_fulfilled, base_rate
-from src.predict.data import EVAL_YEARS, build_claims, evaluation_mask, training_mask
+from src.predict.data import EVAL_YEARS, SCORED, build_claims, evaluation_mask, training_mask
 from src.predict.metrics import classification
 from src.predict.run import sha256
 from src.resolve.split import HELDOUT_START, read_split
@@ -53,12 +53,22 @@ FEATURES = [
 
 # ---- data ------------------------------------------------------------------------------------------------------------
 
-def load_development(labels: Path) -> tuple[pd.DataFrame, dict]:
-    """One row per development claim (first mention), with the M2-09 exclusion counts; asserts the split boundaries."""
+def load_development(labels: Path, *, check: bool = True) -> tuple[pd.DataFrame, dict]:
+    """One row per development claim (first mention), with the M2-09 exclusion counts; asserts the split boundaries.
+
+    `read_split(..., "development")` already drops the purged rows (t0 before 2025-01-01, outcome reported on or after it or not yet),
+    so build_claims finds none to purge; `purged_rows` counts them from `read_split(..., "purged")` instead (scored rows, as in M2-09).
+    `check=False` leaves the boundary checks to the caller: the pipeline's prepare step runs them as its leakage gate (steps.py)."""
     rows = read_split(labels, "development")
     for c in ("t0_date", "resolved_at"):
         rows[c] = pd.to_datetime(rows[c])
     claims, counts = build_claims(rows)
+    purged = read_split(labels, "purged", columns=["verdict"])
+    counts["purged_rows"] = int(purged["verdict"].isin(SCORED).sum())
+    counts["purged_rows_not_scored"] = int(len(purged) - counts["purged_rows"])
+    counts["purged_by"] = "read_split"
+    if not check:
+        return claims, counts
     end = pd.Timestamp(HELDOUT_START)
     if len(claims) and not ((claims["t0_date"] < end).all() and (claims["resolved_at"] < end).all()):
         raise AssertionError("a training claim was issued or resolved on or after the held-out start")

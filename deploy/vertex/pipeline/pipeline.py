@@ -19,7 +19,11 @@ PROJECT, REGION, BUCKET = "ac215-508218", "us-central1", "claimledger"
 LABELS = f"/gcs/{BUCKET}/labels/labels_20261106_r1/labels.parquet"
 PIPELINE_ROOT = f"gs://{BUCKET}/runs/vertex_pipelines"        # KFP's intermediate artifacts (ADR-0017 runs/ prefix, create-only)
 JOB_SA = "663206877183-compute@developer.gserviceaccount.com"  # same identity as the custom job (deploy/vertex/README.md)
-STEPS = ["uv", "run", "--project", "src/predict", "--no-sync", "python", "-m", "src.predict.steps"]
+STEP_TIMEOUT = 1800  # seconds, ADR-0026's 30-minute maximum; KFP 2.18 has no per-task timeout, so the step's own command enforces it
+# coreutils `timeout` (in the python:3.13-slim image) stops the step after STEP_TIMEOUT s (exit 124, the pipeline fails). It bounds the
+# step's run time, not Vertex's machine provisioning before it.
+STEPS = ["timeout", "--kill-after=30", str(STEP_TIMEOUT),
+         "uv", "run", "--project", "src/predict", "--no-sync", "python", "-m", "src.predict.steps"]
 WANDB = {"WANDB_MODE": "offline", "WANDB_ENTITY": "emilyliu-harvard-university", "WANDB_PROJECT": "claimledger"}
 
 
@@ -75,6 +79,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--image", required=True)
     ap.add_argument("--out", type=Path, default=None, help="compile: output JSON")
     ap.add_argument("--run-id", default=None, help="submit: the model run id (models/<run_id>/ must not exist)")
+    ap.add_argument("--labels", default=LABELS, help="submit: the label store, as a /gcs/ path")
+    ap.add_argument("--seed", default="20261017", help="submit: the training seed (an integer, passed as a string)")
     args = ap.parse_args(argv)
     if args.action == "compile":
         out = compile_to(args.image, args.out or Path("pipeline.json"))
@@ -82,13 +88,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not args.run_id:
         ap.error("submit needs --run-id")
+    if not args.labels.startswith(f"/gcs/{BUCKET}/labels/") or not args.seed.isdigit():
+        ap.error("--labels must be /gcs/<bucket>/labels/... and --seed a non-negative integer")
     from google.cloud import aiplatform
     spec = compile_to(args.image, Path(tempfile.mkdtemp()) / "pipeline.json")
     aiplatform.init(project=PROJECT, location=REGION)
     job = aiplatform.PipelineJob(display_name=f"claimledger-{args.run_id}", template_path=str(spec), pipeline_root=PIPELINE_ROOT,
-                                 parameter_values={"run_id": args.run_id}, enable_caching=False,
+                                 parameter_values={"run_id": args.run_id, "labels": args.labels, "seed": args.seed}, enable_caching=False,
                                  labels={"task": "m3-03", "model": "placeholder"})
     job.submit(service_account=JOB_SA)
+    print(f"labels {args.labels}, seed {args.seed}")
     print(f"submitted {job.resource_name}\nconsole {job._dashboard_uri()}\noutput gs://{BUCKET}/models/{args.run_id}/")
     return 0
 

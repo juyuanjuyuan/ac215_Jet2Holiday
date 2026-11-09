@@ -45,6 +45,22 @@ def test_leakage_gate_fails_on_a_heldout_claim(resolved):
         steps.leakage_report(bad)
 
 
+def test_prepare_step_reaches_its_leakage_gate(resolved, tmp_path, monkeypatch):
+    # The reader (read_split) and build_claims both drop purged rows; the gate is the last check on what reaches training. A row that
+    # slips past both must stop at the gate (GateError, exit 1), not at train's own asserts, which prepare leaves to the gate.
+    real = train.build_claims
+
+    def leaky(rows):
+        claims, counts = real(rows)
+        claims.loc[claims.index[0], "resolved_at"] = pd.Timestamp(2025, 2, 1)
+        return claims, counts
+
+    monkeypatch.setattr(train, "build_claims", leaky)
+    with pytest.raises(steps.GateError, match="purge"):
+        steps.prepare(resolved, tmp_path / "prep")
+    assert steps.main(["prepare", "--labels", str(resolved), "--out", str(tmp_path / "prep2")]) == 1
+
+
 def test_train_refuses_without_a_passed_prepare(resolved, tmp_path):
     prep = tmp_path / "prep"
     prep.mkdir()

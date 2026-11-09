@@ -32,13 +32,30 @@ def test_writes_model_metrics_and_run_record(resolved, tmp_path, monkeypatch):
     assert metrics[train.MODEL_NAME]["n"] == metrics["b1_always_fulfilled"]["n"] == metrics["eval"]["claims"]
 
 
-def test_heldout_rows_never_reach_training(resolved, tmp_path):
+def test_heldout_rows_never_reach_training(resolved, tmp_path, monkeypatch):
+    # watch the access log read_split really writes (it is resolved at call time) and every split that is requested
+    from src.resolve import split
+    log = tmp_path / "heldout_access.jsonl"
+    monkeypatch.setattr(split, "ACCESS_LOG", log)
+    asked, real = [], split.read_split
+    monkeypatch.setattr(train, "read_split", lambda path, which, **kw: asked.append(which) or real(path, which, **kw))
     claims, counts = train.load_development(resolved)
+    assert set(asked) == {"development", "purged"}                         # never "heldout" or "live"
+    assert not log.exists()
     assert (claims["t0_date"] < pd.Timestamp(2025, 1, 1)).all()
     assert (claims["resolved_at"] < pd.Timestamp(2025, 1, 1)).all()        # purged row p1 (resolved 2026) is out too
+    assert counts["purged_rows"] >= 1                                      # and counted, not reported as 0
     assert "9999999999" not in set(claims["cik"])                          # held-out sentinel company
     assert not claims["realized"].isin([-1e9, 1e12]).any()                 # held-out sentinel values
-    assert not (tmp_path / "heldout_access.jsonl").exists()
+
+
+def test_access_log_check_can_fail(resolved, tmp_path, monkeypatch):
+    # the check above is not vacuous: a held-out read does write the log it watches
+    from src.resolve import split
+    log = tmp_path / "heldout_access.jsonl"
+    monkeypatch.setattr(split, "ACCESS_LOG", log)
+    split.read_split(resolved, "heldout", final_evaluation=True, purpose="test that the access log is written")
+    assert log.exists()
 
 
 def test_track_record_counts_only_outcomes_reported_before_t0(tmp_path):

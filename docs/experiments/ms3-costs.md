@@ -35,6 +35,10 @@ GCS: the outputs under `models/` and `runs/vertex_pipelines/` are a few hundred 
 **Total against the USD 10 cap: about USD 0.25 of Vertex AI plus about USD 0.18 a month of image storage.** No GPU was used.
 
 ## Stop limits
-- Every job and pipeline step stops after 30 minutes (`scheduling.timeout`; pipeline steps run for seconds).
-- `deploy/vertex/train.sh` refuses to push or submit from uncommitted code and refuses to submit an image that is not in the registry.
+- Custom jobs stop after 30 minutes (`scheduling.timeout: 1800s`). Pipeline steps stop after 30 minutes since the review fixes of
+  2026-11-09: each step's command runs under `timeout 1800` (`pipeline.py` `STEP_TIMEOUT`; KFP has no per-task timeout). The limit
+  bounds a step's run time, not Vertex's machine provisioning. The six pipeline submissions above ran **without** a step limit; their
+  steps took seconds to minutes.
+- `deploy/vertex/train.sh` refuses to push or submit from uncommitted tracked changes and refuses to submit an image that is not in the
+  registry.
 - Each submission is confirmed by the M3-03 owner in chat and logged in the work log with its job id.
