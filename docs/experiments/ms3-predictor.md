@@ -1,7 +1,7 @@
 # MS3 outcome predictor v0: development evaluation (M3-04)
 
 2026-11-08, longtimenos, PR #113. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, 2026-11-09 03:48 UTC);
-the API serves it once M3-05 deploys PR #112. The feature variant and D8 are team decisions (last section). Work log: `docs/worklog/longtimenos/1108.md`.
+the API serves it (Cloud Run revision `00006-wf9`, M3-05, PR #114). The feature variant and D8 are team decisions (last section). Work log: `docs/worklog/longtimenos/1108.md`.
 
 Not investment advice. A missed guidance is not an accusation of bad faith.
 
