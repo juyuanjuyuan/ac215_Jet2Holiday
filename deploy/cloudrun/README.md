@@ -19,7 +19,10 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
   the processed run, the extraction runs and the bundle hash, and is in every response as `data_version`. A data change therefore
   means a new bundle, a new image and a new revision. Before 2026-11-07 the image served the 5-company sample (revisions up to
   `claimledger-api-00003-mj2`).
-- `model_version` is `baseline` until the M3-04 predictor is deployed: `POST /v1/predict` returns the development base rate (ADR-0021).
+- `model_version` comes from the bundle. Since 2026-11-08 (revision `claimledger-api-00006-wf9`) it is
+  `m3-04-v0:m304_v0_base_20261108_r1`: `PREDICT_RUN=m304_v0_base_20261108_r1` bakes in the M3-04 v0 batch predictions, and the
+  API shows their value and 80% interval. `POST /v1/predict` still returns the development base rate as the probability (D8
+  proposal; ADR-0021 decision 7). A bundle built without `PREDICT_RUN` reports `baseline`.
 - Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs. The
   runtime service account `claimledger-api@ac215-508218.iam.gserviceaccount.com` has **no roles**, because the service reads no GCP resource.
 - Settings are environment variables of `deploy.sh`: `PROJECT` (`ac215-508218`), `REGION` (`us-central1`), `REPO` (`claimledger`),
