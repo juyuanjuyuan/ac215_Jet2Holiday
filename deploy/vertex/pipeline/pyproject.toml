@@ -1,0 +1,12 @@
+[project]
+name = "vertex-pipeline"
+version = "0.1.0"
+description = "Claim Ledger M3-03: compile and submit the Vertex AI training pipeline (KFP). The steps themselves run in the predict-train image."
+requires-python = ">=3.12"
+dependencies = [
+    "kfp>=2.9",
+    "google-cloud-aiplatform>=1.70",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "pyyaml>=6"]

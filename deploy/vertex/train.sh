@@ -6,6 +6,9 @@
 #   deploy/vertex/train.sh push             [SIDE EFFECT] push it to Artifact Registry (storage counts toward the ADR-0026 USD 10 cap)
 #   deploy/vertex/train.sh submit           [SIDE EFFECT] one Vertex AI custom job: Vertex spend, and a create-only write to
 #                                           gs://claimledger/models/<RUN_ID>/ (the job refuses an existing output directory)
+#   deploy/vertex/train.sh pipeline-compile compile the Vertex AI pipeline (KFP) for this image to out/vertex/pipeline.json, offline
+#   deploy/vertex/train.sh pipeline-submit  [SIDE EFFECT] one Vertex AI pipeline run: prepare -> train -> evaluate -> export, Vertex
+#                                           spend, create-only writes under gs://claimledger/runs/vertex_pipelines/ and models/<RUN_ID>/
 #   deploy/vertex/train.sh status <job>     read-only: state, start and end time of a job (full resource name or numeric id)
 #   deploy/vertex/train.sh sync <RUN_ID>    read-only on GCS: download the run's offline W&B directory and upload it with `wandb sync`
 # Every push and submit is confirmed by the M3-03 owner first (ADR-0026). The W&B key never leaves the operator's machine: the job logs
@@ -89,6 +92,15 @@ EOF
       --display-name "claimledger-${RUN_ID}" --labels "task=m3-03,model=placeholder" --config "$cfg"
     echo "RUN_ID=${RUN_ID}  output gs://${BUCKET}/models/${RUN_ID}/"
     ;;
+  pipeline-compile)
+    mkdir -p out/vertex
+    uv run --project deploy/vertex/pipeline python deploy/vertex/pipeline/pipeline.py compile --image "$IMAGE" --out out/vertex/pipeline.json
+    ;;
+  pipeline-submit)
+    [[ "$TAG" != *-dirty ]] || die "uncommitted changes under src/: commit first"
+    RUN_ID="${RUN_ID/#train_/pipe_}"
+    uv run --project deploy/vertex/pipeline python deploy/vertex/pipeline/pipeline.py submit --image "$IMAGE" --run-id "$RUN_ID"
+    ;;
   status)
     [[ -n "${2:-}" ]] || die "usage: train.sh status <job>"
     gcloud ai custom-jobs describe "$2" --project "$PROJECT" --region "$REGION" \
@@ -103,5 +115,5 @@ EOF
       uv run --project src/predict wandb sync "$dest"/wandb/offline-run-*
     ;;
   *)
-    sed -n '2,13p' "$0"; exit 64 ;;
+    sed -n '2,15p' "$0"; exit 64 ;;
 esac
