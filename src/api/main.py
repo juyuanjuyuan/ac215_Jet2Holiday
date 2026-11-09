@@ -441,15 +441,15 @@ def _model_block(r: dict[str, Any]) -> dict[str, Any]:
     meta = _bundle_meta().get("predictions") or {}
     first_fold = meta.get("first_fold_year")
     t0 = _day(r["t0_date"]) or ""
-    if split == "heldout":
-        return {**out, "status": "withheld", "reason": ("held-out test claim (issued from 2025-01-01, outcome known): its prediction "
+    if split == "heldout" and _is_scored(r):   # the same rule as POST /v1/predict's withheld
+        return {**out, "status": "withheld", "reason": ("held-out test claim (issued from 2025-01-01) with a verdict: its prediction "
                                                         "is scored once in the final evaluation (M4-02) and not shown before")}
     if not meta:
         reason = "no M3-04 predictions in this deployment"
     elif split == "purged":
         reason = ("purged: issued before 2025-01-01 but its outcome was reported later, so it is in neither the predictor's "
                   "development data nor its live predictions")
-    elif r["unscorable_reason"] or (split == "development" and r["verdict"] not in BASELINE_VERDICTS):
+    elif r["unscorable_reason"] or (split in ("development", "heldout") and r["verdict"] not in BASELINE_VERDICTS):
         reason = ("not predicted: the predictor covers open claims and development claims with a fulfilled or not fulfilled "
                   "verdict")
     elif split == "development" and first_fold and t0[:4].isdigit() and int(t0[:4]) < first_fold:

@@ -126,7 +126,8 @@ It keeps `claim_id`, `first_issue_id`, `split`, `model_source`, `as_of`, `unit`,
 split, first fold year), and the data version line names the table's hash. Without `--predictions` the bundle still has an empty
 `predictions.parquet`, so the image always copies the same files.
 
-A claim without a row says why in `prediction.model.reason`: held-out with a known outcome (`withheld`), purged, not scored, issued
+A claim without a row says why in `prediction.model.reason`: held-out with a verdict (`withheld`, the same rule as `POST /v1/predict`),
+purged, not scored or indeterminate (held-out ones too), issued
 before the first fold year, or not covered by this model version. v0 covers level and year-over-year percent claims first issued
 from 2019; it leaves out quarter-over-quarter and dollar-growth claims, later mentions of a claim first issued before 2019, and 5
 claims it judged implausible (its `run.json` counts them). In `m304_v0_base_20261108_r1` that reason applies to 62 scored development

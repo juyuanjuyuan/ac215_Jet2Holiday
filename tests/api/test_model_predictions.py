@@ -227,7 +227,7 @@ def test_open_claim_and_later_mention(model_client):
 
 @pytest.mark.parametrize("pid,status,reason", [
     ("a_heldout", "withheld", "held-out test claim"),
-    ("a_heldout_ind", "withheld", "held-out test claim"),
+    ("a_heldout_ind", "not_available", "covers open claims and development claims with a fulfilled"),   # indeterminate: as /v1/predict
     ("a_purge", "not_available", "purged"),
     ("a_unscorable", "not_available", "covers open claims and development claims with a fulfilled"),
     ("a00", "not_available", "issued before 2019"),
