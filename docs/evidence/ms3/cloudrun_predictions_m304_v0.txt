@@ -1,0 +1,74 @@
+# M3-05.2: the Cloud Run API serves the M3-04 v0 predictions m304_v0_base_20261108_r1 (docs/worklog/juyuanjuyuan/1108.md)
+# 2026-11-09T04:53:10Z by juyuanjuyuan's agent; commit 6c62a71f8c7c6e8e7ebde2a2b994d7ef4e3cda63; deployed with
+#   PREDICT_RUN=m304_v0_base_20261108_r1 PREDICTIONS_SHA256=751636a25bf0107424d3f4d9aebf0e919a6ee5d862a8582740824d99940b6064 deploy/cloudrun/deploy.sh bundle
+#   and deploy.sh all, on the owner's instruction in chat (2026-11-08 23:50 EST)
+# held-out verdict counts are deliberately not printed here
+
+## deploy/cloudrun/deploy.sh revisions
+NAME                       COMMIT        CREATED
+claimledger-api-00006-wf9  6c62a71f8c7c  2026-11-09T04:51:42.795349Z
+claimledger-api-00005-n9c  d0949b47b8ed  2026-11-08T06:22:17.003788Z
+claimledger-api-00004-kqh  1e7e42d7addf  2026-11-08T05:59:49.477263Z
+claimledger-api-00003-mj2  9c3d4912f99c  2026-11-04T05:35:23.249413Z
+claimledger-api-00002-mch  3d353436b200  2026-11-04T00:39:53.433642Z
+claimledger-api-00001-p7w  702b641abfc3  2026-11-03T20:55:57.055272Z
+
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00006-wf9  100      True
+
+## python3 scripts/smoke_cloudrun.py https://claimledger-api-y4o5dixf6a-uc.a.run.app --expect-commit 6c62a71f8c7c6e8e7ebde2a2b994d7ef4e3cda63
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version m3-04-v0:m304_v0_base_20261108_r1)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit 6c62a71f8c7c  (commit 6c62a71f8c7c, DATA_VERSION container=api profile=label_store reads=labels:labels_20261106_r1@d95536c6b68b,processed:proc_20261104_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b,predictions:751636a25bf0 writes=- bundle=api_bundle_v1@b08acf9b6dcb)
+PASS  GET /v1/companies lists companies with claims  (339 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0000006201/ledger has rows with n and the peer rate  (13 rows)
+PASS  GET /v1/claims/57c928f2d0be9fbf7dd3#2 links its source filing
+PASS  POST /v1/predict for 57c928f2d0be9fbf7dd3#2 gives a probability with an interval  (available, p=0.7873, interval={'low': 0.7774, 'high': 0.7969, 'level': 0.95, 'method': 'wilson'}, n=6757, model m3-04-v0:m304_v0_base_20261108_r1)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261109T045312-10)
+PASS  an unknown claim gets 404 not_found
+11 requests, 0 failed checks; request ids smoke-20261109T045312-1 .. smoke-20261109T045312-11
+
+## /v1/health model_version; /v1/version; /v1/ready
+health model_version: m3-04-v0:m304_v0_base_20261108_r1
+version api_version: 0.4.0
+version contract_version: 1.1.0
+version code_commit: 6c62a71f8c7c6e8e7ebde2a2b994d7ef4e3cda63
+version model_version: m3-04-v0:m304_v0_base_20261108_r1
+version predictions_file: True
+version data_version: DATA_VERSION container=api profile=label_store reads=labels:labels_20261106_r1@d95536c6b68b,processed:proc_20261104_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b,predictions:751636a25bf0 writes=- bundle=api_bundle_v1@b08acf9b6dcb
+version note: M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the label store labels_20261106_r1 (ADR-0023), held-out claims served with predictions withheld (ADR-0025); value and 80% interval from the M3-04 predictor m3-04-v0:m304_v0_base_20261108_r1, fulfilment probability from the development base rate
+ready True {'companies': {'available': True, 'required': True, 'rows': 339}, 'filings': {'available': True, 'required': True, 'rows': 21141}, 'sentences': {'available': False, 'required': False, 'rows': None}, 'resolved': {'available': True, 'required': True, 'rows': 210835}, 'extractions': {'available': True, 'required': False, 'rows': 210835}, 'predictions': {'available': True, 'required': False, 'rows': 4737}, 'bundle': {'available': True, 'required': True, 'rows': None}}
+
+## the model estimate (claim item prediction.model) for one claim of each case
+000809a1a75d57654cd3#1 (SRDX, development, level, fold): available value 1.02475e+08 usd [9.43293e+07, 1.12239e+08] level 0.8 fit fold_2021 as_of 2021-11-10
+0010439b6d70e398b038#1 (PVH, development, yoy_pct, fold): available value 36.5908 pct [27.8151, 45.4394] level 0.8 fit fold_2021 as_of 2021-06-02
+00104fe3b325093983a4#1 (ARMK, open, level, final): available value 1.96119e+10 usd [1.91883e+10, 2.08205e+10] level 0.8 fit final as_of 2026-02-10
+00d7aea7a0f89d279cbb#1 (MKC, open, yoy_pct, final): available value 15.2113 pct [4.81001, 20.9748] level 0.8 fit final as_of 2026-01-22
+0a019ca70d0a8f86b660#2 (CALX, open, qoq_pct (not covered by v0)): not_available | not predicted by this model version: it covers level and year-over-year percent claims first issued from its first fold year on, and leaves out a few as implausible (its run.json counts them; src/predict/README.md)
+0033106a2f8fd79dcf07#1 (HSII, development, issued before 2019): not_available | issued before 2019: there are no earlier years to fit an out-of-sample model on
+015a03381f0956287697#1 (ZBH, development, judged implausible by M3-04): not_available | not predicted by this model version: it covers level and year-over-year percent claims first issued from its first fold year on, and leaves out a few as implausible (its run.json counts them; src/predict/README.md)
+006e3ee0f156f379f557#1 (NFLX, purged): not_available | purged: issued before 2025-01-01 but its outcome was reported later, so it is in neither the predictor's development data nor its live predictions
+00090694c51551025cf6#1 (AMAT, held-out with a verdict): withheld | held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final evaluation (M4-02) and not shown before
+00104fe3b325093983a4#2 (ARMK, held-out, not scored (non-GAAP)): not_available | not predicted: the predictor covers open claims and development claims with a fulfilled or not fulfilled verdict
+
+POST /v1/predict 00104fe3b325093983a4#1: status available, model_version m3-04-v0:m304_v0_base_20261108_r1, p_fulfilled 0.7873 (baseline: development base rate of the m...), outcome available value 1.96119e+10 fit final
+POST /v1/predict 00090694c51551025cf6#1: status withheld, model_version m3-04-v0:m304_v0_base_20261108_r1, prediction None | held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final evaluation (M4-02) and not served before
+
+## the service's environment (MODEL_VERSION no longer set: model_version comes from the bundle)
+{'name': 'GOOGLE_CLOUD_PROJECT', 'value': 'ac215-508218'}
+
+## deploy/cloudrun/deploy.sh logs 8
+TIMESTAMP                    REVISION                   SEVERITY  STATUS  METHOD  ROUTE                  LATENCY_MS  REQUEST_ID
+2026-11-09T04:53:03.330009Z  claimledger-api-00006-wf9  INFO      200     GET     /v1/version            2.4         d00d3cd1531042a1ac81969501f59404
+2026-11-09T04:52:56.402794Z  claimledger-api-00006-wf9  INFO      200     POST    /v1/predict            2           d6f758ab268e4b8f9474660050261008
+2026-11-09T04:52:56.241034Z  claimledger-api-00006-wf9  INFO      200     POST    /v1/predict            163.5       bf7f50b553244d04bed0e40ec1be8b29
+2026-11-09T04:52:55.996012Z  claimledger-api-00006-wf9  INFO      200     GET     /v1/claims/{claim_id}  2.6         990b08e6faec48729d90d40e721af48d
+2026-11-09T04:52:55.911177Z  claimledger-api-00006-wf9  INFO      200     GET     /v1/claims/{claim_id}  2.1         9da7cb79054e4762842b2273e6811de9
+2026-11-09T04:52:55.780060Z  claimledger-api-00006-wf9  INFO      200     GET     /v1/claims/{claim_id}  2           a746b9f18e1d4a399aacc6c0b306aa7b
+2026-11-09T04:52:55.693587Z  claimledger-api-00006-wf9  INFO      200     GET     /v1/claims/{claim_id}  1.9         a47e055e409b40f5a74beae94e260ada
+2026-11-09T04:52:55.610233Z  claimledger-api-00006-wf9  INFO      200     GET     /v1/claims/{claim_id}  2.3         07968d0ecf2441ef8a8a7cfff0dfb9f2
+
+## error lines of revision claimledger-api-00006-wf9, last 1 h
+(end)
