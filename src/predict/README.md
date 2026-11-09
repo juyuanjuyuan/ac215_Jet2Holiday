@@ -34,6 +34,18 @@ A claim is one value of (`cik`, `target_label`, `quantity`, `op`, `guided_low`, 
 Cross-stage import: `baselines.py` uses `src.resolve.rule.predicate` (which imports `src.process.fiscal` and `src.process.xbrl`) so an implied
 label is judged exactly like a resolver verdict.
 
+## Training on Vertex AI (M3-03, 2026-11-09)
+- `src/predict/train.py`: the training entry point (a **placeholder** logistic regression, `placeholder_logreg_v0`, until M3-04 has its
+  model; development rows only through `read_split`; the M2-09 time folds; `model.json`, `metrics.json`, `run_record.json`, W&B run).
+- `src/predict/steps.py`: the four pipeline steps (prepare leakage gate, train, evaluate quality gate, export to `models/<run_id>/`).
+- `src/predict/Dockerfile.train`: the training image used by the Vertex AI custom job and pipeline.
+- Runbook, reproduce instructions with the recorded tolerance, and the C3.3 statement: `deploy/vertex/README.md`. Run-logging contract:
+  `docs/experiments/README.md`. Costs: `docs/experiments/ms3-costs.md`.
+
+```bash
+WANDB_MODE=disabled uv run --project src/predict python -m src.predict.train --labels <labels.parquet> --out <new dir> [--seed N]
+```
+
 ## Commands (from the repository root)
 ```bash
 uv run --project src/predict pytest tests/predict -q -rs                     # offline, synthetic fixtures

@@ -56,6 +56,10 @@ make down
 As of 2026-10-18 all eight images are built and `make run` ran green from a fresh local clone after a no-cache rebuild on the owner's Mac (`docs/evidence/ms2/run.log`), and on teammates' Macs and one real `linux/amd64` host; one claim is traced from its sentence to the API response in `docs/evidence/ms2/sample_trace.md`. It was **not** run on a clean machine (M2-08.5), and the extraction itself does not run in a container: it ran on the team's hosts through the Claude Code CLI, and the `extract` container only checks the committed sample of its output. `make run-full` (owner's Mac, needs credentials, `SEC_USER_AGENT` and the raw cache) ran once, on 2026-10-10: ingest as `--dry-run`, `process` reproduced `proc_20261002_r2` (`docs/evidence/ms2/run_full_check.md`). The committed sample `data/sample/` is the first five companies of `proc_20261002_r2` (7.5 MB) and their `ext_doc_v1` extraction records.
 What exists, the build state and the data version each container uses: `docs/pipeline.md`. Setting up a machine: `docs/setup.md`.
 
+## Train the outcome predictor (Milestone 3)
+Vertex AI custom job and pipeline (prepare -> train -> evaluate -> export), W&B tracking, and how to reproduce a training run:
+`deploy/vertex/README.md`.
+
 ## Working on this repo (people and agents)
 
 Several people work on different stages from different machines, each with their own AI agent. The repo is the only shared memory.
