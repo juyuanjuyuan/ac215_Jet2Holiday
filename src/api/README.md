@@ -116,7 +116,9 @@ columns of `src/predict/README.md`. The builder stops unless:
 - `model_source` is `final` for live rows and `fold_<Y>` for development rows, with Y the year of `as_of`;
 - `as_of` is not after the claim's t0;
 - `value_q10 <= value_q50 <= value_q90`, `0 < interval_level < 1`, the unit is `usd` or `percent` (served as `pct`);
-- `first_issue_id`, when set, has its own row; ids are unique.
+- `first_issue_id`, when set, has its own row; ids are unique;
+- the table's own `model_version` and `label_run_id` columns, when present, name the `--model-version` given and the label store being
+  served (so a wrong `PREDICT_RUN` or `LABEL_RUN` stops the build).
 
 It keeps `claim_id`, `first_issue_id`, `split`, `model_source`, `as_of`, `unit`, the three quantiles and `interval_level` in
 `predictions.parquet`. It drops `p_fulfilled`: the API keeps the development base rate as the probability (the D8 proposal of
@@ -124,8 +126,12 @@ It keeps `claim_id`, `first_issue_id`, `split`, `model_source`, `as_of`, `unit`,
 split, first fold year), and the data version line names the table's hash. Without `--predictions` the bundle still has an empty
 `predictions.parquet`, so the image always copies the same files.
 
-A claim without a row says why in `prediction.model.reason`: held-out with a known outcome (`withheld`), purged, not scored, issued
-before the first fold year, or not covered by this model version (v0 covers level and year-over-year percent claims).
+A claim without a row says why in `prediction.model.reason`: held-out with a verdict (`withheld`, the same rule as `POST /v1/predict`),
+purged, not scored or indeterminate (held-out ones too), issued
+before the first fold year, or not covered by this model version. v0 covers level and year-over-year percent claims first issued
+from 2019; it leaves out quarter-over-quarter and dollar-growth claims, later mentions of a claim first issued before 2019, and 5
+claims it judged implausible (its `run.json` counts them). In `m304_v0_base_20261108_r1` that reason applies to 62 scored development
+mentions issued from 2019 and the 4 open quarter-over-quarter mentions.
 
 ## Inputs in sample mode: what is read from where
 

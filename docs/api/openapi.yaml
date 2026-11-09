@@ -309,7 +309,8 @@ components:
         calibrated interval, or why there is none. Kept apart from the actual and never merged with it. Development claims carry the
         out-of-sample estimate of the rolling fold of their first issue year; open claims carry the final model's. The predictor's
         fulfilment probability is not served: the probability in POST /v1/predict stays the development base rate (D8 proposal of
-        2026-11-08). withheld: a held-out test claim with a known outcome (ADR-0025).
+        2026-11-08). withheld: a held-out test claim with a verdict, the same rule as POST /v1/predict (ADR-0025); a held-out
+        claim that is not scored or indeterminate is not_available with its reason.
       required: [status, model_version, kind, value, low, high, level, unit, fit, note, as_of, first_issue_id, reason]
       additionalProperties: false
       properties:

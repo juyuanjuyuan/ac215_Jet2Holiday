@@ -162,12 +162,20 @@ def _as_date(v: Any) -> dt.date | None:
     return dt.date.fromisoformat(str(v)[:10])
 
 
-def load_predictions(path: Path, served: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
-    """The M3-04 prediction rows the API shows, checked against the served claims `served` (proposition_id -> flat row with `split`)."""
+def load_predictions(path: Path, served: dict[str, dict[str, Any]], model_version: str | None = None,
+                     label_run_id: str | None = None) -> list[dict[str, Any]]:
+    """The M3-04 prediction rows the API shows, checked against the served claims `served` (proposition_id -> flat row with `split`).
+    When the table carries its own `model_version` or `label_run_id` column (src/predict/README.md), every row must name the
+    version the bundle reports and the label store it serves."""
     names = pq.read_schema(path).names
     missing = [c for c in PREDICTION_COLUMNS if c not in names]
     if missing:
         raise BundleError(f"the predictions table has no column(s) {missing} (src/predict/README.md)")
+    for col, want in (("model_version", model_version), ("label_run_id", label_run_id)):
+        if col in names and want is not None:
+            found = set(pq.read_table(path, columns=[col]).column(col).to_pylist())
+            if found != {want}:
+                raise BundleError(f"the predictions table's {col} is {sorted(map(str, found))}, the bundle expects {want!r}")
     rows = pq.read_table(path, columns=PREDICTION_COLUMNS).to_pylist()
     ids = [r["claim_id"] for r in rows]
     if len(set(ids)) != len(ids):
@@ -271,7 +279,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     known = {c["cik"] for c in companies}
     if any(f["cik"] not in known for f in flat):
         raise BundleError("a served claim's company is not in dim_company")
-    preds = load_predictions(predictions, {f["proposition_id"]: f for f in flat}) if predictions is not None else []
+    preds = (load_predictions(predictions, {f["proposition_id"]: f for f in flat}, model_version, label_run_id)
+             if predictions is not None else [])
 
     out.mkdir(parents=True, exist_ok=True)
     _write(pa.Table.from_pylist(flat, schema=CLAIMS_SCHEMA), out / "claims.parquet")
