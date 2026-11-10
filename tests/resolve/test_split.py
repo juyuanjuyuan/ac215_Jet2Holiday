@@ -135,16 +135,37 @@ def test_unknown_split():
         sp.read_split("x.parquet", "test")
 
 
-def test_only_evaluation_entry_points_ask_for_heldout_rows():
-    """M3-01 acceptance: `final_evaluation=True` appears only in the evaluation entry points (M4-02, M5-05; none exist yet)."""
-    allowed: set[str] = set()                                          # add an entry point's path here in its own PR
+# Files allowed to read held-out rows, each with the decision that allows it. Evaluation entry points (M4-02, M5-05) add themselves in
+# their own PR; any other reader needs an accepted ADR (AGENTS.md 6.6) and must name it next to its read.
+HELDOUT_READERS = {
+    "src/api/bundle.py": "ADR-0025",   # the public API shows held-out claims and verdicts; predictions for them stay withheld
+}
+
+
+def _heldout_readers() -> list[str]:
     hits = []
     for f in (REPO / "src").rglob("*.py"):
         if f.name == "split.py" and f.parent.name == "resolve":
             continue
         if re.search(r"final_evaluation\s*=\s*True", f.read_text(errors="ignore")):
             hits.append(str(f.relative_to(REPO)))
-    assert set(hits) <= allowed, f"held-out rows requested outside the evaluation entry points: {hits}"
+    return hits
+
+
+def test_only_allowed_files_ask_for_heldout_rows():
+    """M3-01 acceptance: `final_evaluation=True` appears only in the files of HELDOUT_READERS (evaluation entry points, or a reader an
+    accepted ADR allows). The predictor (src/predict) and the Vertex pipeline (src/vertex) must never appear."""
+    hits = _heldout_readers()
+    assert set(hits) <= set(HELDOUT_READERS), f"held-out rows requested outside the allowed files: {sorted(set(hits) - set(HELDOUT_READERS))}"
+    assert not any(h.startswith(("src/predict/", "src/vertex/")) for h in HELDOUT_READERS)
+
+
+@pytest.mark.parametrize("path,decision", sorted(HELDOUT_READERS.items()))
+def test_each_allowed_heldout_reader_names_its_decision(path, decision):
+    """An allowed file states its decision where it reads held-out rows, so an entry cannot outlive it."""
+    f = REPO / path
+    assert f.is_file(), f"{path} is allowed to read held-out rows but does not exist; drop it from HELDOUT_READERS"
+    assert decision in f.read_text(errors="ignore"), f"{path} reads held-out rows but does not cite {decision}"
 
 
 def test_boundary_matches_the_predict_reader():
