@@ -126,6 +126,13 @@ is `initial`, `reiterated`, `raised`, `lowered`, `narrowed`, `widened` or `not_c
 so the fields are point-in-time. Decrease growth is signed as in `rule.py`. Not in the label store yet: it joins on `proposition_id`
 and goes into `label_store_v2` with resolver v1 (ADR-0023).
 
+## Directional predicate across tiers (M3-01.3): `tiers.py`
+Rule `direction_v1` (ADR-0027, proposed): a second verdict `dir_verdict` for revenue claims of tiers 1-3, "did revenue move in the
+stated direction", so fulfilment can be compared across tiers. Tier 3 takes its direction from the guidance (or, for level guidance,
+from the same period a year earlier as public at t0); tiers 1-2 from the stated direction; tier 1 is scored over the next four fiscal
+quarters. Second-order claims ("growth rate to decelerate") are left out. `python -m src.resolve.tiers count --labels ... --processed-dir
+... --extraction ... --out-dir ...` writes `directions.parquet` and a development-only `summary.md`. Not in the label store until resolver v1.
+
 ## State (2026-10-17)
 - M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
