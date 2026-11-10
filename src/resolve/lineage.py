@@ -11,7 +11,9 @@ Per proposition:
                  the repeat has `duplicate_of` set, so claim_id is unique among rows without `duplicate_of` (checked)
   duplicate_of   the first proposition (by character offset) in the same filing with the same metric family, basis, target period,
                  comparison and magnitude (ADR-0006 rule 2; the schema's definition); counting layers skip rows that have one
-  lineage_id     hash of cik, metric family, basis, target period and comparison; only for an explicit target period
+  lineage_id     hash of cik, metric family, basis, target period and comparison; only for an explicit target period and the families
+                 revenue, gross_margin and capex (`other` and `none` hold many metrics under one family, the extractor leaves
+                 metric.concept null, so their guidance cannot be chained)
   lineage_seq    1, 2, ... over the filings of the lineage, ordered by t0 then accession
   event          per filing of a lineage, against the previous filing (never a later one):
                  initial | reiterated (same magnitude) | raised / lowered (midpoint up / down) | narrowed / widened (same midpoint,
@@ -35,6 +37,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+LINEAGE_FAMILIES = ("revenue", "gross_margin", "capex")   # `other` and `none` mix metrics (metric.concept is null), so no lineage
 EVENTS = ("initial", "reiterated", "raised", "lowered", "narrowed", "widened", "not_comparable", "alternative_in_filing")
 REL_TOL = 1e-9
 COLUMNS = ["proposition_id", "claim_id", "duplicate_of", "lineage_id", "lineage_seq", "event", "prev_proposition_id", "days_since_prev",
@@ -159,7 +162,7 @@ def build(recs: pd.DataFrame, t0: pd.Series) -> pd.DataFrame:
     d["duplicate_of"] = pd.Series([f if f != p else None for f, p in zip(first, d["proposition_id"])], index=d.index, dtype=object)
 
     # lineages: explicit target period, not a reaffirmation shell
-    has = d["target_kind"].eq("explicit") & d["target"].notna() & ~d["reaffirmation"]
+    has = d["target_kind"].eq("explicit") & d["target"].notna() & ~d["reaffirmation"] & d["family"].isin(LINEAGE_FAMILIES)
     d["lineage_id"] = None
     d.loc[has, "lineage_id"] = [_h(*row, n=16) for row in d.loc[has, ["cik", "family", "basis", "target", "comparison"]].itertuples(index=False, name=None)]
     live = d[d["lineage_id"].notna() & d["duplicate_of"].isna()]
@@ -204,7 +207,7 @@ def summary_md(d: pd.DataFrame, source: dict) -> str:
     lines = [f"# Claim lineage over `{source['label_run_id']}`", "",
              f"Input `labels.parquet` sha256 `{source['labels_sha256']}`. Made by `python -m src.resolve.lineage build`.", "",
              f"- propositions {len(d):,}; in-filing duplicates (`duplicate_of`) {int(d['duplicate_of'].notna().sum()):,};",
-             f"- propositions in a lineage (explicit target period) {len(lin):,}; lineages {lin['lineage_id'].nunique():,}; filings per "
+             f"- propositions in a lineage (revenue, gross margin, capex; explicit target period) {len(lin):,}; lineages {lin['lineage_id'].nunique():,}; filings per "
              f"lineage: median {float(sizes.median()) if len(sizes) else 0:.0f}, 90th percentile {float(sizes.quantile(0.9)) if len(sizes) else 0:.0f}, "
              f"max {int(sizes.max()) if len(sizes) else 0};",
              f"- reaffirmation shells {len(sh):,}" + (": " + ", ".join(f"{k} {v:,}" for k, v in sh["link_status"].value_counts().items()) if len(sh) else "")

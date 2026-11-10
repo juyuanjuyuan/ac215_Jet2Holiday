@@ -59,8 +59,11 @@ def test_lineage_key():
              rec("b", "A2", "2020-04-30", low=1, high=2, basis="non_GAAP"),        # another basis: another lineage
              rec("c", "A3", "2020-04-30", low=1, high=2, comparison="yoy", unit="pct"),
              rec("d", "A4", "2020-04-30", low=1, high=2, cik="2"),
-             rec("e", "A5", "2020-04-30", low=1, high=2, kind="vague", target="next year")])   # no explicit period: no lineage
-    assert d.loc[list("abcd"), "lineage_id"].nunique() == 4 and d.loc["e", "lineage_id"] is None
+             rec("e", "A5", "2020-04-30", low=1, high=2, kind="vague", target="next year"),     # no explicit period: no lineage
+             rec("f", "A6", "2020-04-30", low=1, high=2, family="other"),                       # mixed-metric families: no lineage
+             rec("g", "A7", "2020-04-30", low=1, high=2, family="none")])
+    assert d.loc[list("abcd"), "lineage_id"].nunique() == 4 and d.loc[list("efg"), "lineage_id"].isna().all()
+    assert d.loc[list("fg"), "claim_id"].notna().all()
     assert (d.loc[list("abcd"), "event"] == "initial").all()
 
 

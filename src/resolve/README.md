@@ -121,7 +121,7 @@ Commands in the module docstring.
 `python -m src.resolve.lineage build --labels <label run>/labels.parquet --extraction '<records glob>' --out-dir <dir>` writes
 `lineage.parquet` (one row per proposition: `claim_id`, `duplicate_of`, `lineage_id`, `lineage_seq`, `event`, `prev_proposition_id`,
 `days_since_prev`, `reaffirms`, `link_status`) and `summary.md`. It implements ADR-0006's merge step (rule 2, `duplicate_of`) and
-reaffirmation linker (rule 1). A lineage is cik + metric family + basis + explicit target period + comparison; each filing's guidance
+reaffirmation linker (rule 1). A lineage is cik + metric family (revenue, gross margin, capex only) + basis + explicit target period + comparison; each filing's guidance
 is `initial`, `reiterated`, `raised`, `lowered`, `narrowed`, `widened` or `not_comparable` against the previous filing only (t0 order),
 so the fields are point-in-time. Decrease growth is signed as in `rule.py`. Not in the label store yet: it joins on `proposition_id`
 and goes into `label_store_v2` with resolver v1 (ADR-0023).
