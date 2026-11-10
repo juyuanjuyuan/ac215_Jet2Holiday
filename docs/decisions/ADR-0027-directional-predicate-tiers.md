@@ -30,7 +30,9 @@ Three facts shape the rule:
 Option 1, rule `direction_v1`, `src/resolve/tiers.py`. A second verdict, `dir_verdict`, next to rule v0's; the label store keeps both
 when resolver v1 adds it (`label_store_v2`).
 
-1. **Scope:** forward-looking, revenue, GAAP basis, tier 1-3, no extractor `unscorable_reason`, and **not a second-order claim**: a
+1. **Scope:** forward-looking, revenue, GAAP basis, tier 1-3, no extractor `unscorable_reason` except the one that names what the tier
+   lacks by definition (tier 2: `no_direction_or_magnitude`; tier 1: that or `no_target_period`, since the window replaces the period),
+   and **not a second-order claim**: a
    sentence matching `SECOND_ORDER` (growth rate, rate or pace of growth, accelerate, decelerate, slower / slowing, growth to moderate)
    is left out with reason `second_order_claim`. The pattern is crude on purpose and visible; M3-01.9's tier-2 stratum measures what it
    misses.

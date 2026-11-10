@@ -11,7 +11,7 @@ every tier is also scored on the same, weaker test, "did revenue move in the sta
         --out-dir ingest_outputs/tiers/labels_20261106_r1
 
 Scope (checked in this order; the reason of the first failed check is `dir_reason`): forward-looking; revenue; GAAP basis; tier 1-3;
-no extractor `unscorable_reason`; not a second-order claim (the sentence speaks of a growth *rate* or of acceleration / deceleration,
+no extractor `unscorable_reason` other than the one naming what the tier lacks by definition (ALLOWED_UNSCORABLE); not a second-order claim (the sentence speaks of a growth *rate* or of acceleration / deceleration,
 SECOND_ORDER); a direction:
   tier 3, growth (yoy / qoq)  the sign of the signed guidance midpoint (rule v0's signed bounds); a stated direction that disagrees
                               stops with `direction_conflict`
@@ -47,6 +47,9 @@ EPS = rule.EPS
 SECOND_ORDER = re.compile(r"\bgrowth rates?\b|\brates? of growth\b|\bpace of (?:revenue |sales )?growth\b|decelerat|accelerat|"
                           r"\bslow(?:er|ing|down)\b|\bgrowth (?:to|will|should|may) moderate\b|\bmoderat(?:e|ing|ion) (?:in|of) (?:the )?growth\b",
                           re.I)
+# The extractor marks why a claim fails rule v0; for the ladder, the reason that only names what the tier lacks by definition is not a
+# reason to drop it: tier 2 lacks a magnitude, tier 1 lacks an explicit period (scored over the window instead). ADR-0027 item 1.
+ALLOWED_UNSCORABLE = {1: ("no_target_period", "no_direction_or_magnitude"), 2: ("no_direction_or_magnitude",)}
 DIR_REASONS = ("not_forward_looking", "out_of_scope_metric", "non_gaap_basis", "basis_unclear", "tier_0", "unscorable_by_extractor",
                "second_order_claim", "no_direction", "comparison_not_directional", "no_target_period", "direction_conflict",
                "implied_direction_unknown", "company_unknown", "company_stopped_reporting", "not_yet_reported", "fact_missing",
@@ -55,7 +58,7 @@ DIR_REASONS = ("not_forward_looking", "out_of_scope_metric", "non_gaap_basis", "
                # passed through from rule v0's target-period and quantity checks (tier 3 and tier 2 reuse them)
                "half_year_not_mapped_v0", "comparison_not_supported_v0", "unit_not_supported_v0", "no_magnitude",
                "base_period_not_prior_year")
-OUT_KEYS = ("dir_rule_version", "dir_tier", "dir_verdict", "dir_reason", "dir_direction", "dir_direction_source", "dir_quantity",
+OUT_KEYS = ("dir_rule_version", "dir_tier", "extractor_unscorable", "dir_verdict", "dir_reason", "dir_direction", "dir_direction_source", "dir_quantity",
             "dir_window", "dir_realized", "dir_resolved_at")
 
 
@@ -87,7 +90,8 @@ def scope_reason(rec: dict) -> str | None:
         return "basis_unclear"
     if rec.get("resolvability_tier") not in (1, 2, 3):
         return "tier_0"
-    if rec.get("unscorable_reason") is not None:
+    u = rec.get("unscorable_reason")
+    if u is not None and u not in ALLOWED_UNSCORABLE.get(rec["resolvability_tier"], ()):
         return "unscorable_by_extractor"
     if SECOND_ORDER.search(rec.get("raw_span") or ""):
         return "second_order_claim"
@@ -188,6 +192,7 @@ def resolve_direction(rec: dict, ctx: Ctx) -> dict:
     t0 = dt.date.fromisoformat(src["t0_date"])
     out = {k: None for k in OUT_KEYS}
     out.update(proposition_id=rec["proposition_id"], dir_rule_version=DIR_RULE_VERSION, dir_tier=rec.get("resolvability_tier"),
+               extractor_unscorable=rec.get("unscorable_reason"),
                dir_verdict="indeterminate")
 
     def stop(reason: str) -> dict:
@@ -326,6 +331,10 @@ def summary_md(d: pd.DataFrame, label_run_id: str) -> str:
     lines += ["", "## Development rows not scored, by reason and tier", "", "| reason | " + " | ".join(str(c) for c in r.columns) + " |",
               "|---" * (len(r.columns) + 1) + "|"]
     lines += [f"| {k} | " + " | ".join(f"{int(v):,}" for v in row) + " |" for k, row in r.iterrows()]
+    u = dev[dev["dir_tier"].isin([1, 2])].fillna({"extractor_unscorable": "(none)"}).groupby(["extractor_unscorable", "dir_tier"]).size().unstack(fill_value=0)
+    lines += ["", "## Tiers 1-2, development rows by the extractor's unscorable_reason", "", "| unscorable_reason | " + " | ".join(str(c) for c in u.columns) + " |",
+              "|---" * (len(u.columns) + 1) + "|"]
+    lines += [f"| {k} | " + " | ".join(f"{int(v):,}" for v in row) + " |" for k, row in u.iterrows()]
     t3 = dev[(dev["dir_tier"] == 3) & dev["dir_verdict"].isin(["fulfilled", "not_fulfilled"]) & dev["v0_verdict"].isin(["fulfilled", "not_fulfilled"])]
     if len(t3):
         x = pd.crosstab(t3["v0_verdict"], t3["dir_verdict"])

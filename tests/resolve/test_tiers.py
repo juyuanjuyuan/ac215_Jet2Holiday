@@ -52,6 +52,10 @@ def test_scope_reasons():
     assert tr.scope_reason(rec(family="capex")) == "out_of_scope_metric"
     assert tr.scope_reason(rec(tier=0)) == "tier_0"
     assert tr.scope_reason(rec(unscorable="no_comparison_base")) == "unscorable_by_extractor"
+    assert tr.scope_reason(rec(tier=2, unscorable="no_direction_or_magnitude")) is None        # tier 2 lacks a magnitude by definition
+    assert tr.scope_reason(rec(tier=1, unscorable="no_target_period")) is None                 # tier 1 is scored over the window
+    assert tr.scope_reason(rec(tier=2, unscorable="no_target_period")) == "unscorable_by_extractor"
+    assert tr.scope_reason(rec(tier=3, unscorable="no_direction_or_magnitude")) == "unscorable_by_extractor"
 
 
 def test_tier2_yoy_uses_the_target_quarter(ctx):
