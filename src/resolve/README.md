@@ -117,6 +117,15 @@ processed run (capex has no column there), and writes a blind sheet of 80 gross-
 extractor's basis. A person fills `human_basis`; `score` compares it with the extractor's `metric.basis` (agreement, Wilson interval).
 Commands in the module docstring.
 
+## Claim lineage (M3-01.2): `lineage.py`
+`python -m src.resolve.lineage build --labels <label run>/labels.parquet --extraction '<records glob>' --out-dir <dir>` writes
+`lineage.parquet` (one row per proposition: `claim_id`, `duplicate_of`, `lineage_id`, `lineage_seq`, `event`, `prev_proposition_id`,
+`days_since_prev`, `reaffirms`, `link_status`) and `summary.md`. It implements ADR-0006's merge step (rule 2, `duplicate_of`) and
+reaffirmation linker (rule 1). A lineage is cik + metric family + basis + explicit target period + comparison; each filing's guidance
+is `initial`, `reiterated`, `raised`, `lowered`, `narrowed`, `widened` or `not_comparable` against the previous filing only (t0 order),
+so the fields are point-in-time. Decrease growth is signed as in `rule.py`. Not in the label store yet: it joins on `proposition_id`
+and goes into `label_store_v2` with resolver v1 (ADR-0023).
+
 ## State (2026-10-17)
 - M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
