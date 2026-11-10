@@ -20,6 +20,10 @@ REGION="${REGION:-us-central1}"
 REPO="${REPO:-claimledger}"
 BUCKET="${BUCKET:-claimledger}"
 LABEL_RUN="${LABEL_RUN:-labels_20261106_r1}"
+# The M3-04 predictor's other inputs (data_versions.yaml): the label store's processed run and the extraction record files (a glob over
+# ext_doc_v1, ext_doc_v1_d25 and ext_doc_v1_d25b; 11 files). Without them the image would train the placeholder model.
+PROCESSED_RUN="${PROCESSED_RUN:-proc_20261104_r1}"
+RECORDS="${RECORDS:-/gcs/${BUCKET}/extractions/ext_doc_v1*/shard_*/shard_*.records.jsonl}"
 MACHINE="${MACHINE:-n1-standard-4}"          # CPU only (ADR-0026)
 TIMEOUT="${TIMEOUT:-1800s}"                  # 30-minute maximum run time (ADR-0026)
 SEED="${SEED:-20261017}"
@@ -83,6 +87,8 @@ workerPoolSpecs:
         - --run-id=${RUN_ID}
         - --seed=${SEED}
         - --artifact-uri=gs://${BUCKET}/models/${RUN_ID}
+        - --processed-dir=/gcs/${BUCKET}/processed/${PROCESSED_RUN}
+        - --records=${RECORDS}
       env:
         - name: WANDB_MODE
           value: offline
@@ -96,7 +102,7 @@ scheduling:
 EOF
     echo "--- job config ($cfg)"; cat "$cfg"
     gcloud ai custom-jobs create --project "$PROJECT" --region "$REGION" \
-      --display-name "claimledger-${RUN_ID}" --labels "task=m3-03,model=placeholder" --config "$cfg"
+      --display-name "claimledger-${RUN_ID}" --labels "task=m3-03,model=m3-04-v0" --config "$cfg"
     echo "RUN_ID=${RUN_ID}  output gs://${BUCKET}/models/${RUN_ID}/"
     ;;
   pipeline-compile)
@@ -111,6 +117,7 @@ EOF
     RUN_ID="${RUN_ID/#train_/pipe_}"
     uv run --project deploy/vertex/pipeline python deploy/vertex/pipeline/pipeline.py submit --image "$IMAGE" --run-id "$RUN_ID" \
       --labels "/gcs/${BUCKET}/labels/${LABEL_RUN}/labels.parquet" --seed "$SEED" \
+      --processed-dir "/gcs/${BUCKET}/processed/${PROCESSED_RUN}" --records "$RECORDS" \
       --project "$PROJECT" --region "$REGION" --bucket "$BUCKET" --service-account "$JOB_SA"
     ;;
   status)

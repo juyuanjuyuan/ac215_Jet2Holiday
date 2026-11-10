@@ -21,6 +21,7 @@ import argparse
 import glob
 import hashlib
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -159,8 +160,15 @@ def check_table(T: pd.DataFrame) -> None:
 
 
 def git_state() -> dict:
+    """Code commit and uncommitted changes; in the training image (no git, no .git) the commit is GIT_COMMIT, set at build."""
     run = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
-    return {"code_commit": run("rev-parse", "HEAD"), "uncommitted_changes_in_src": bool(run("status", "--porcelain", "--", "src"))}
+    try:
+        commit = run("rev-parse", "HEAD")
+    except FileNotFoundError:
+        commit = ""
+    if not commit:
+        return {"code_commit": os.environ.get("GIT_COMMIT", "unknown"), "uncommitted_changes_in_src": None}
+    return {"code_commit": commit, "uncommitted_changes_in_src": bool(run("status", "--porcelain", "--", "src"))}
 
 
 def model_card(run: dict, M: dict) -> str:
@@ -223,10 +231,11 @@ def main(argv=None) -> int:
     ap.add_argument("--macro-dir", default="ingest_outputs/macro_rt", help="used only with --features base+macro")
     ap.add_argument("--out", required=True)
     ap.add_argument("--bootstrap", type=int, default=1000)
+    ap.add_argument("--run-id", default=None, help="default: the name of --out (a pipeline step's output directory is not the run id)")
     a = ap.parse_args(argv)
     t_start, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    run_id = out.name
+    run_id = a.run_id or out.name
     model_version = f"m3-04-v0:{run_id}"
     log_before = heldout_log_lines()
     recs_paths = sorted(p for g in a.records for p in glob.glob(g))

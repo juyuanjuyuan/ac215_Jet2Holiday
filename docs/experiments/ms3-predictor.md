@@ -81,6 +81,9 @@ By claim kind and company group:
   - none with insufficient support. Columns: `src/predict/README.md`.
 - Median p on live claims: 0.70 in both variants (range 0.053-0.975 for `base`, 0.346-0.944 for `base+macro`).
 - A rerun gives byte-identical outputs; only the run time in `run.json` differs.
+- **Vertex AI** (PR #116): the pipeline run `pipe_20261110_195722_011a05a5f686` (W&B `1nznf3x7`) trains `base` from the image
+  `predict-train:011a05a5f686`. Its predictions and model files equal a local run of that image. Against this run, the trees and
+  metrics are the same and the quantiles differ by at most 3.05e-5 (rounding between x86_64 and arm64).
 
 ## Limitations
 - **t0 only**, and numeric revenue claims only (level and year-over-year growth).
@@ -91,7 +94,6 @@ By claim kind and company group:
 - **Labels:** the label store as published. The research branch's label corrections are not applied; on the 2,332 common claims the
   verdicts and targets agree.
 - **Not done here:**
-  - W&B tracking and a Vertex training run (C3.1, C3.2, with M3-03);
   - RMSE, reliability and ECE;
   - the prior-surprise baseline B4.
 
