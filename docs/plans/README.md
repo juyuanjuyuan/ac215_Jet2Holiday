@@ -70,7 +70,7 @@ Goal: versioned LLM few-shot batch extraction; resolver v1 and XBRL numerical la
 | M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store, splits and a larger audit | `milestone3/01-resolver-v1-and-label-store.md` | resolve | ewu18 | 2026-11-03 | M2-06, M3-02 | (project) | in-progress |
 | M3-02 LLM few-shot batch extraction and quality control | `milestone3/02-llm-batch-extraction.md` | extract | paranxia919 | 2026-11-02 | M2-04, M2-05 | (project) | proposed |
 | M3-03 Outcome training, experiment tracking and Vertex pipeline | `milestone3/03-vertex-pipeline-and-tracking.md` | mlops | emilyyyliuu | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | C3.1, C3.2, C3.3, C3.5 | in-progress |
-| M3-04 Outcome predictor v0 with numerical targets and conformal intervals | `milestone3/04-predictor-v0-conformal.md` | predict | longtimenos | 2026-11-05 | M3-01, M2-09 | C3.1, C3.2, C3.7 | proposed |
+| M3-04 Outcome predictor v0 with numerical targets and conformal intervals | `milestone3/04-predictor-v0-conformal.md` | predict | longtimenos | 2026-11-05 | M3-01, M2-09 | C3.1, C3.2, C3.7 | in-progress |
 | M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | `milestone3/05-api-cloud-run-monitoring.md` | api/mlops | juyuanjuyuan | 2026-11-11 | M2-07, M3-04 | C3.4, C3.6, C3.7 | in-progress |
 | M3-06 MS3 README, evidence, submission and TF presentation | `milestone3/06-delivery-and-presentation.md` | docs | TBD | 2026-11-11 | M3-01, M3-02, M3-03, M3-04, M3-05 | C3.8, C3.9, C3.10 | proposed |
 ### MS4 — due 2026-12-01: "an application, tested, deployment-ready"

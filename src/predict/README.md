@@ -1,6 +1,6 @@
 # predict: outcome prediction (M2-09 baselines now; trained predictor in MS3)
 
-Owner: ewu18 (M2-09). Plan: `docs/plans/milestone2/09-outcome-llm-baseline.md`. Protocol: `docs/experiments/ms2-outcome-baseline.md`.
+Owner: ewu18 (M2-09); longtimenos (M3-04, from 2026-10-29). Plans: `docs/plans/milestone2/09-outcome-llm-baseline.md`, `docs/plans/milestone3/04-predictor-v0-conformal.md`. Protocol: `docs/experiments/ms2-outcome-baseline.md`.
 
 Not investment advice. A guidance miss is not an accusation of bad faith. No person checked the extraction output (ADR-0010 rejected).
 
@@ -17,8 +17,65 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
 - **Smoke test** (2026-10-19): gpt-oss-20b on a local Ollama, 20/20 valid answers on development claims (`docs/evidence/ms2/llm_smoke/`).
 - **Held-out run** (ADR-0015, 2026-10-19): gpt-oss-120b on Vertex AI, 174 held-out claims, accuracy 0.839 vs 0.966 always fulfilled
   (`docs/evidence/ms2/llm_heldout/scores_gpt-oss-120b.md`). `heldout` reads held-out rows only with `--approval ADR-0015`; `score` adds the references.
-- **Not yet:** the M4-02 comparison of the predictor with gpt-oss-120b on the final claim set (gpt-oss-20b withdrawn, ADR-0015)
-  and the trained predictor (M3-04).
+- **Not yet:** the M4-02 comparison of the predictor with gpt-oss-120b on the final claim set (gpt-oss-20b withdrawn, ADR-0015).
+
+## Predictor v0 (M3-04, `predictor.py`; 2026-11-08; the `base` run published at `models/m304_v0_base_20261108_r1/`)
+D8 (architecture) is still open. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, `manifest.json` lists every file's sha256); the API serves it (Cloud Run revision `00006-wf9`, M3-05, PR #114). M3-03's training entry point (`train.py`, PR #111) is to call `predictor` in place of its placeholder model; the M3-04 owner wires it into the Vertex job and pipeline, in a PR that M3-03 reviews (`docs/worklog/longtimenos/1109.md`).
+- `dataset.py`: claims from the label store (ADR-0023), read only through `src.resolve.split.read_split` for `development` and `live`.
+  Development claims: one per claim (first issue), with the target (realized surprise against the guidance midpoint: percent for
+  levels, points for growth) and the threshold that reproduces each verdict. Live claims: the open claims, one per claim.
+- `features.py`: 7 categorical and 16 numeric features (variant `base`, the default), all public at t0 (checked by
+  `dataset.assert_point_in_time`); no price or licensed data. Track-record features use development claims only, so a live claim never
+  uses a held-out outcome. Variant `base+macro` adds 9 Philadelphia Fed real-time macro features: its source is outside the 22
+  indicators of ADR-0009 and the macro feature policy (D23) is open, so using it is a team decision.
+- `models.py`: one LightGBM quantile regressor per level 0.05 ... 0.95 (config c1, seed 20261104), split-conformal calibration per
+  claim kind (at least 30 claims), p(fulfilled) read off the calibrated distribution. Frozen from the local exploration on development
+  folds (branch `longtimenos/predict-asof-research`).
+- `predictor.py` (`python -m src.predict.predictor`): rolling development folds (test years 2019-2024) for evaluation; the final model trained on claims resolved before
+  2024-01-01 and calibrated on those resolved in 2024; the prediction table below.
+
+```bash
+uv run --project src/predict python -m src.predict.predictor \
+    --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
+    --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
+    --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --features base \
+    --out ingest_outputs/predict_m304/<run_id>       # --features base+macro --macro-dir ingest_outputs/macro_rt for the other variant
+```
+Writes under `--out`: `model/` (19 LightGBM text files, `prep.json`, `config.json`, `calibration.json`), `predictions.parquet`,
+`rolling.parquet` (the development evaluation's rows with their outcomes; for reports, never served), `metrics.json`, `run.json` (config, seed, label run, processed run, input sha256s, code commit, counts, held-out access log lines before
+and after the run) and `model_card.md`.
+
+Publication (M3-04.7, create-only, only after the team's go-ahead): `uv run --project src/predict python -m src.predict.publish
+--run-dir ingest_outputs/predict_m304/<run_id> [--execute]`. It writes `manifest.json` (sha256 and size of every file, model version,
+label run, processed run, code commit) and uploads `predictions.parquet`, `model/`, `metrics.json`, `run.json`, `model_card.md` and the
+manifest to `gs://claimledger/models/<run_id>/` (D17, ADR-0017 C2). It stops if that prefix already holds an object or cannot be
+listed, and checks every object's sha256 after the upload. `rolling.parquet` is not published. Without `--execute` it only writes the
+manifest and prints the plan.
+
+### Prediction table for the API (proposed; M3-05 to confirm)
+`predictions.parquet`, one row per claim mention that has a prediction:
+
+| column | meaning |
+|---|---|
+| `claim_id` | the label store's `proposition_id`, the API's `claim_id` |
+| `first_issue_id` | the claim's first mention: every mention of a claim gets its first issue's prediction |
+| `cik` | the company |
+| `split` | `development`: issued 2019-2024, predicted by the rolling fold of its year (out of sample); `live`: an open claim, predicted by the final model |
+| `as_of` | t0 of the first issue: only information public then is used |
+| `metric_family`, `quantity`, `unit` | from the label store; `quantity` is `level` (unit from the label store) or `yoy_pct` (unit `percent`) |
+| `guided_low`, `guided_high`, `side` | the claim's signed bounds as stored; `side` `ge`: met at or above the threshold, `le`: at or below |
+| `value_q10`, `value_q50`, `value_q90` | the predicted realized value on the claim's own scale: the median and an 80% interval (`interval_level` 0.8) |
+| `p_fulfilled` | the model's probability that the guidance is met under resolver v0 |
+| `calibration` | the calibration group: `level`, `yoy_pct`, or `pooled` when the claim's kind had fewer than 30 calibration claims |
+| `model_source` | `fold_<year>` or `final` |
+| `model_version` | `m3-04-v0:<run_id>`, the value for the API's `model_version` |
+| `label_run_id` | the label store the rows come from |
+
+- A claim without a prediction (fewer than 30 calibration claims in its kind and pooled) has no row; `run.json` counts them.
+- Never in the table: held-out claims (issued from 2025-01-01 with an outcome; the API answers `withheld`), purged claims, development
+  claims issued before 2019, and claims that are not numeric revenue claims (the API keeps `insufficient_support`).
+- ADR-0021 decision 7: these become added fields of `prediction` in `POST /v1/predict`. The existing `p_fulfilled` and its Wilson
+  interval (the base rate) can stay as they are; which probability the product shows is a team decision (D8).
 
 ## Inputs and outputs (contract)
 | | What | Where |
