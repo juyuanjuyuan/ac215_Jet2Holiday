@@ -8,7 +8,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from src.predict import dataset, features, models, predictor
+from src.predict import baselines, dataset, features, models, predictor
 from src.resolve import split
 
 from .conftest import SCHEMA, row
@@ -197,3 +197,61 @@ def test_a_claim_without_a_prediction_gets_no_row():
     P = pd.DataFrame({c: [0.0, np.nan] for c in predictor.QCOLS} | {"calibration": ["level", "insufficient_support"], "p_fulfilled": [0.6, np.nan]})
     out = predictor.claim_predictions(X, P, pd.Series("final", index=P.index), "m3-04-v0:test")
     assert list(out.first_issue_id) == ["a"] and out.value_q50.iloc[0] == pytest.approx(105.0)
+
+
+# ---- M3-04.6: RMSE, reliability, ECE and B4 in the development metrics ----
+
+def test_reliability_table_and_ece_by_hand():
+    p, f = np.array([0.05, 0.15, 0.15, 0.95, 1.0]), np.array([0, 1, 0, 1, 1])
+    ece, rows = predictor.reliability(p, f)
+    assert [r["bin"] for r in rows] == [[0.0, 0.1], [0.1, 0.2], [0.9, 1.0]]   # empty bins are left out; 1.0 is in the last bin
+    assert [r["n"] for r in rows] == [1, 2, 2] and rows[1]["share_fulfilled"] == 0.5 and rows[2]["mean_p"] == 0.975
+    assert ece == pytest.approx(1 / 5 * 0.05 + 2 / 5 * 0.35 + 2 / 5 * 0.025)   # 0.16
+    assert predictor.reliability(np.ones(4), np.array([1, 1, 1, 0]))[0] == pytest.approx(0.25)   # B1: 1 - share fulfilled
+
+
+def _b4_claims() -> pd.DataFrame:
+    """Two companies, level and growth claims; targets 10, -5, 4, 2 (level, percent) and 3, -1, 0 (growth, points)."""
+    rows = [("A", "level", "2018-01-10", "2018-05-01", 100.0, 110.0), ("A", "level", "2018-02-10", "2018-08-01", 200.0, 190.0),
+            ("A", "level", "2018-06-01", "2019-03-01", 100.0, 104.0), ("A", "level", "2019-01-15", "2019-09-01", 50.0, 51.0),
+            ("A", "yoy_pct", "2018-01-10", "2018-04-01", 5.0, 8.0), ("A", "yoy_pct", "2018-02-01", "2018-05-01", 6.0, 5.0),
+            ("A", "yoy_pct", "2018-07-01", "2019-01-01", 7.0, 7.0), ("B", "level", "2019-01-15", "2019-06-01", 80.0, 88.0)]
+    X = pd.DataFrame(rows, columns=["cik", "quantity", "t0_date", "resolved_at", "midpoint", "realized"])
+    X["t0_date"], X["resolved_at"] = pd.to_datetime(X.t0_date), pd.to_datetime(X.resolved_at)
+    X["target"] = [dataset.surprise_units(q, r, m) for q, r, m in zip(X.quantity, X.realized, X.midpoint)]
+    X["op"], X["guided_low"], X["guided_high"], X["tolerance"] = "between", X.midpoint * 0.98, X.midpoint * 1.02, 0.0
+    return X
+
+
+def test_b4_is_the_mean_past_target_and_equals_m2_09s_prior_surprise():
+    X = _b4_claims()
+    pred, fallback = predictor.b4_target(X)
+    # A level 2019-01-15: claims resolved before t0 are the first two (10, -5); A growth 2018-07-01: the first two (3, -1)
+    assert list(pred) == pytest.approx([0, 0, 0, 2.5, 0, 0, 1.0, 0])
+    assert list(fallback) == [True, True, True, False, True, True, False, True]   # fewer than 2 resolved before t0 -> the midpoint
+    m2 = baselines.prior_surprise(X)
+    same = [dataset.surprise_units(q, v, m) for q, v, m in zip(X.quantity, m2.b4_pred, X.midpoint)]
+    assert list(pred) == pytest.approx(same) and list(fallback) == list(m2.b4_fallback)
+
+
+def test_metrics_add_rmse_ece_and_b4_after_the_v0_keys():
+    X = _b4_claims()
+    X["fulfilled"], X["company_group"] = [1, 0, 1, 1, 1, 0, 1, 1], "original_50"
+    y = X.target.to_numpy()
+    med = y + np.array([1.0, -2.0, 0.5, 0.0, 1.0, -1.0, 2.0, -3.0])
+    P = pd.DataFrame({c: med + (t - 0.5) * 8 for c, t in zip(predictor.QCOLS, models.QUANTILES)}, index=X.index)
+    P["calibration"], P["fold"], P["b2_p"] = "level", 2019, 0.75
+    P["p_fulfilled"] = [0.95, 0.35, 0.85, 0.65, 0.9, 0.15, 0.7, 0.55]
+    M = predictor.metrics(X, P, n_boot=50)
+    p = M["pooled"]
+    v0 = ["n", "companies", "share_fulfilled", "pinball", "ae", "ae_b3", "cov", "width", "brier", "brier_b1", "brier_b2",
+          "mae_minus_b3 [mean, 95% low, high]", "brier_minus_b2 [mean, 95% low, high]"]
+    assert list(p)[:len(v0)] == v0
+    b4, _ = predictor.b4_target(X)
+    assert p["rmse"] == pytest.approx(np.sqrt(np.mean((y - med) ** 2)), abs=1e-4)
+    assert p["rmse_b3"] == pytest.approx(np.sqrt(np.mean(y ** 2)), abs=1e-4)
+    assert p["rmse_b4"] == pytest.approx(np.sqrt(np.mean((y - b4) ** 2)), abs=1e-4)
+    assert p["ae_b4"] == pytest.approx(np.mean(np.abs(y - b4)), abs=1e-4) and p["b4_fallback_share"] == 0.75
+    assert p["ece"] == predictor.reliability(P.p_fulfilled, X.fulfilled)[0] and p["ece_b1"] == pytest.approx(1 - 6 / 8)
+    assert p["ece_b2"] == pytest.approx(abs(0.75 - 6 / 8)) and len(p["mae_minus_b4 [mean, 95% low, high]"]) == 3
+    assert M["reliability"]["bins"] == 10 and sum(r["n"] for r in M["reliability"]["predictor"]) == 8
