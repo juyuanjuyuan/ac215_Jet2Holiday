@@ -41,6 +41,9 @@ def label_store(tmp_path):
         lrow("l2", "c2", "a7", D(2026, 2, 1), "FY2026", "indeterminate", reason="not_yet_reported", quantity="yoy_pct", op="<=", lo=-5.0, hi=-5.0),
         # an open point claim: resolver v0 leaves its tolerance empty until it resolves the claim
         lrow("l3", "c2", "a10", D(2026, 1, 15), "Q1FY2026", "indeterminate", reason="not_yet_reported", op="=", lo=200.0, hi=200.0, tol=None),
+        # purged: issued before 2025, outcome public from 2025 (scored) or not yet (open); counted, never a claim
+        lrow("p1", "c2", "a11", D(2024, 6, 1), "FY2024", "fulfilled", 108.0, D(2025, 2, 1)),
+        lrow("p2", "c3", "a12", D(2024, 9, 1), "FY2025", "indeterminate", reason="not_yet_reported"),
         # held-out rows (resolved claims issued from 2025): sentinel values that must never be read
         lrow("h1", "c1", "a8", D(2025, 2, 1), "FY2025", "fulfilled", 1e12, D(2026, 2, 1)),
         lrow("h2", "c3", "a9", D(2025, 3, 1), "FY2025", "not_fulfilled", -1e9, D(2025, 9, 1)),
@@ -55,18 +58,23 @@ def label_store(tmp_path):
     return str(p), [str(jp)]
 
 
-def test_only_the_development_and_live_splits_are_requested(tmp_path, monkeypatch):
+def test_only_the_development_purged_and_live_splits_are_requested(tmp_path, monkeypatch):
     path, recs = label_store(tmp_path)
     asked = []
     real = split.read_split
     monkeypatch.setattr(split, "read_split", lambda p, which, **k: asked.append(which) or real(p, which, **k))
     dev, _, _, drows = dataset.development_claims(path, recs)
     live, _, _, lrows = dataset.live_claims(path, recs)
-    assert asked == ["development", "live"]
+    assert asked == ["development", "purged", "live"]                           # never "heldout"
     seen = set(drows.proposition_id) | set(lrows.proposition_id) | set(dev.proposition_id) | set(live.proposition_id)
-    assert not seen & {"h1", "h2"}
+    assert not seen & {"h1", "h2", "p1", "p2"}
     with pytest.raises(ValueError):
         dataset._read(path, "heldout")
+
+
+def test_purged_rows_are_counted_not_reported_as_zero(tmp_path):
+    _, counts, _, _ = dataset.development_claims(*label_store(tmp_path))
+    assert counts["purged_rows"] == 1 and counts["purged_rows_not_scored"] == 1 and counts["purged_by"] == "read_split"
 
 
 def test_development_claims_one_per_claim_with_target_threshold_and_signed_op(tmp_path):

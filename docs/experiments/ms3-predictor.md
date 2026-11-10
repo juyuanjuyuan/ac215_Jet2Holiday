@@ -12,6 +12,9 @@ Not investment advice. A missed guidance is not an accusation of bad faith.
     log is unchanged by the runs.
 - **Claims:** 3,989 development claims (first issue, scored, issued and resolved before 2025-01-01). 3,926 are modelled: level and
   growth claims; 58 claims of other kinds are counted; 5 implausible level claims are left out.
+  - Purged: 657 rows issued before 2025-01-01 whose outcome became public from that date or is not public yet (597 scored, 60 open).
+    `read_split` drops them before `build_claims`, so the v0 run records (`docs/evidence/ms3/predictor_v0/*/run.json` and the published
+    run) report `purged_rows: 0`. The count was wrong, not the data. Runs from PR #113's review fix on count them (`purged_by: read_split`).
 - **Target:** the realized surprise against the guidance midpoint, in percent of the midpoint for levels and in percentage points for
   growth. **Threshold:** the surprise at which the verdict flips; it reproduces every development verdict.
 - **Model**, frozen from the local exploration (no new choice):

@@ -98,9 +98,16 @@ def _threshold(claims: pd.DataFrame) -> pd.DataFrame:
 
 
 def development_claims(labels_path: str, records_paths: list[str]) -> tuple[pd.DataFrame, dict, dict, pd.DataFrame]:
-    """(claims, counts, their extraction records, the development rows they come from)."""
+    """(claims, counts, their extraction records, the development rows they come from).
+
+    `read_split(..., "development")` already drops the purged rows, so build_claims finds none to purge; `purged_rows` counts them
+    from `read_split(..., "purged")` instead (scored rows, as in M2-09; the same fix as `train.load_development`, PR #111)."""
     rows = _read(labels_path, "development")
     claims, counts = data.build_claims(rows)
+    purged = split.read_split(labels_path, "purged", columns=["verdict"])
+    counts["purged_rows"] = int(purged["verdict"].isin(data.SCORED).sum())
+    counts["purged_rows_not_scored"] = int(len(purged) - counts["purged_rows"])
+    counts["purged_by"] = "read_split"
     counts["not_modelled_by_quantity"] = claims[~claims.quantity.isin(data.NUMERIC_QUANTITIES)].quantity.value_counts().to_dict()
     claims = claims[claims.quantity.isin(data.NUMERIC_QUANTITIES)].copy()
     recs = read_records(records_paths, set(claims.proposition_id))
