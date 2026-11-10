@@ -118,3 +118,11 @@ def test_every_reason_rule_v0_can_pass_through_is_allowed(ctx):
     out = tr.resolve_direction(rec(tier=3, label="FY2019H1", op="between", low=1, high=2, unit="pct"), ctx)
     assert out["dir_reason"] == "half_year_not_mapped_v0"
     tr.check(pd.DataFrame([dict(out, t0_date="2018-11-06")]))
+
+
+def test_window_with_two_rows_for_one_quarter_is_ambiguous(ctx):
+    fin = ctx.fin
+    dup = fin[(fin.cik == AAPL) & (fin.period_type == "Q") & (fin.fiscal_year == 2019) & (fin.fiscal_quarter == 2)]
+    c2 = tr.Ctx(pd.concat([fin, dup]), ctx.fye_month, ctx.last_known, ctx.stopped)
+    out = tr.resolve_direction(rec(tier=1, kind="vague", label=None, ctype="unspecified"), c2)
+    assert out["dir_reason"] == "target_period_ambiguous"

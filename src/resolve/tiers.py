@@ -154,7 +154,10 @@ def _window_growth(rec: dict, ctx: Ctx, t0: dt.date, out: dict) -> str | None:
         return "not_yet_reported" if (cik not in ctx.stopped) else "company_stopped_reporting"
     k0 = int(after.k.iloc[0])
     want = list(range(k0 - WINDOW_QUARTERS, k0 + WINDOW_QUARTERS))
-    sel = q.set_index("k").reindex(want)
+    inwin = q[q.k.isin(want)]
+    if inwin.k.duplicated().any():
+        return "target_period_ambiguous"                           # two rows for one fiscal quarter (as rule v0: never guess)
+    sel = inwin.set_index("k").reindex(want)
     if sel.revenue_first_reported.isna().any() or (sel.period_status != "ok").any():
         return "window_incomplete"
     if sel.revenue_concept_suspect.astype(bool).any():
