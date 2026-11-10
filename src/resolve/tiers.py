@@ -51,7 +51,10 @@ DIR_REASONS = ("not_forward_looking", "out_of_scope_metric", "non_gaap_basis", "
                "second_order_claim", "no_direction", "comparison_not_directional", "no_target_period", "direction_conflict",
                "implied_direction_unknown", "company_unknown", "company_stopped_reporting", "not_yet_reported", "fact_missing",
                "target_period_ambiguous", "revenue_concept_suspect", "target_period_ended_before_t0", "base_fact_missing",
-               "outcome_known_at_t0", "window_incomplete")
+               "outcome_known_at_t0", "window_incomplete",
+               # passed through from rule v0's target-period and quantity checks (tier 3 and tier 2 reuse them)
+               "half_year_not_mapped_v0", "comparison_not_supported_v0", "unit_not_supported_v0", "no_magnitude",
+               "base_period_not_prior_year")
 OUT_KEYS = ("dir_rule_version", "dir_tier", "dir_verdict", "dir_reason", "dir_direction", "dir_direction_source", "dir_quantity",
             "dir_window", "dir_realized", "dir_resolved_at")
 

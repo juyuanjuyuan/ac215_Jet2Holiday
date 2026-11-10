@@ -104,3 +104,13 @@ def test_check_gate():
     d = pd.DataFrame([{"dir_verdict": "fulfilled", "dir_reason": None, "dir_resolved_at": "2019-01-01", "t0_date": "2019-02-01"}])
     with pytest.raises(AssertionError, match="public at t0"):
         tr.check(d)
+
+
+def test_every_reason_rule_v0_can_pass_through_is_allowed(ctx):
+    from src.resolve import rule
+    passed = {"no_target_period", "half_year_not_mapped_v0", "comparison_not_supported_v0", "unit_not_supported_v0", "no_magnitude",
+              "base_period_not_prior_year"}
+    assert passed <= set(rule.REASONS) and passed <= set(tr.DIR_REASONS)
+    out = tr.resolve_direction(rec(tier=3, label="FY2019H1", op="between", low=1, high=2, unit="pct"), ctx)
+    assert out["dir_reason"] == "half_year_not_mapped_v0"
+    tr.check(pd.DataFrame([dict(out, t0_date="2018-11-06")]))
