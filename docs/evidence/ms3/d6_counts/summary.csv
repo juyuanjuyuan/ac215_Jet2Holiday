@@ -1,0 +1,7 @@
+family,tiers,claims,claims_before_2025,claims_before_2025_basis_not_non_gaap,companies,company_years,median_claims_per_company_year,before_2025_from_companies_with_gm_in_processed
+revenue,tier 3,7155,5970,5970,195,1298,4.0,revenue (resolver v0)
+revenue,tiers 2-3,7979,6680,6680,219,1406,4.0,revenue (resolver v0)
+gross_margin,tier 3,1015,846,555,60,246,3.0,846
+gross_margin,tiers 2-3,1217,1019,707,79,317,3.0,1018
+capex,tier 3,3169,2708,2708,180,1308,2.0,n/a (no column in processed/)
+capex,tiers 2-3,3775,3218,3218,197,1435,2.0,n/a (no column in processed/)
