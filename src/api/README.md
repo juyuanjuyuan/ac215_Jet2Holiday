@@ -3,9 +3,11 @@
 Read-only FastAPI service over the published results: contract v1 under `/v1` (M3-05, owner juyuanjuyuan,
 `docs/plans/milestone3/05-api-cloud-run-monitoring.md`), built on the M2-07 sample API (emilyyyliuu, `docs/plans/milestone2/07-app-skeleton.md`).
 The contract is `docs/api/openapi.yaml` (ADR-0021); the service serves it at `/openapi.json` and `/docs`. It serves companies,
-claims, their verdicts (resolver, M2-06), the M2-09 baselines, a per-company ledger and `POST /v1/predict`. Until the M3-04
-predictor is deployed, `model_version` is `baseline` and `/v1/predict` returns the development base rate of the claim's metric family,
-labelled as such. Deployed on Cloud Run with the commands in `deploy/cloudrun/` (runbook: `deploy/cloudrun/README.md`).
+claims, their verdicts (resolver, M2-06), the M2-09 baselines, a per-company ledger and `POST /v1/predict`. `/v1/predict` returns the
+development base rate of the claim's metric family as the probability, labelled as such. When the serving bundle carries the M3-04
+predictions (`bundle.py --predictions`, contract 1.1.0), `model_version` is their artifact version and the claim item (`prediction.model`)
+and `/v1/predict` (`prediction.outcome`) add the predictor's estimate of the realized value with its 80% interval; otherwise
+`model_version` is `baseline`. Deployed on Cloud Run with the commands in `deploy/cloudrun/` (runbook: `deploy/cloudrun/README.md`).
 
 Two data modes:
 - **Label-store mode** (`BUNDLE_DIR` set; the Cloud Run image, M3-05.2): the API serves a published label store (ADR-0023) through a
@@ -46,7 +48,9 @@ A claim item keeps four things apart:
 - `claim`: the structured proposition (metric, basis, target period, comparison, guidance range or value, unit, conditionality);
 - `source`: the filing, its t0, the source sentence and a sec.gov link;
 - `verdict` and `actual`: from the resolver. Status `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate` (the project's verdict set), or `not_scored` (unscorable, with the reason) or `not_resolved` (no verdict in the file). The actual is the first-reported XBRL value with the accession that reported it, or `not_available` with a reason;
-- `prediction`: the M2-09 baseline estimates, or `not_available` with a reason. They are never mixed with the actual.
+- `prediction`: the M2-09 baseline estimates, or `not_available` with a reason; and `model` (contract 1.1.0): the M3-04 predictor's
+  median and interval of the realized value, its unit, which fit made it (`final` or `fold_<Y>`), `as_of` (the first issue's t0), or
+  `not_available` / `withheld` with a reason. They are never mixed with the actual.
 
 ## Configuration (environment variables only)
 
@@ -60,7 +64,7 @@ A claim item keeps four things apart:
 | `DATA_VERSION_API` | the bundle's line, else `unknown` | the start-up line from `data_versions.yaml`, passed by compose; `deploy.sh build` passes the bundle's line |
 | `GIT_COMMIT` | `unknown` | build argument |
 | `STAGE_STATUS_DIR` | `out` | where the batch stages write `stage_status.json` |
-| `MODEL_VERSION` | `baseline` | the served model's version; `baseline` until the M3-04 predictor is deployed |
+| `MODEL_VERSION` | the bundle's M3-04 model version, else `baseline` | overrides the reported model version (the Cloud Run deploy no longer sets it) |
 | `DATA_NOTICE` | the bundle's notice, else `Sample data.` | the data-scope sentence that starts every `notice` |
 | `CORS_ALLOW_ORIGINS` | empty | comma-separated browser origins allowed to call the API directly; empty = no CORS headers (the MS2 page goes through its nginx proxy and needs none) |
 | `GOOGLE_CLOUD_PROJECT` | unset | only to link log lines to Cloud Trace (set by `deploy/cloudrun/deploy.sh`) |
@@ -99,6 +103,36 @@ compact tuples (`rows.FlatRow`) with shared repeated values: 145 MB of Python ob
 container used 446 MiB of its 1 GiB after start and 349 MiB after the smoke test. The bundle is loaded and indexed at start-up.
 No M2-09 baselines exist for a label store (M2-09 ran on `resolve_v0`), so each claim's `prediction` block says so.
 `POST /v1/predict` computes the development base rate from the served rows.
+
+### M3-04 predictions in the bundle (ADR-0021 decision 7)
+
+`PREDICT_RUN=<run> deploy/cloudrun/deploy.sh bundle` also reads `gs://claimledger/models/<run>/predictions.parquet` and `run.json`
+(read-only) and passes `--predictions <file> --model-version m3-04-v0:<run> --predictions-sha256 $PREDICTIONS_SHA256`. The sha256 is
+required: the hash the predictor's owner published (the run's `manifest.json`). Without it, `deploy.sh` and the CLI stop, so the
+image always holds exactly the published object. The table is one row per mention keyed by `claim_id` (= `proposition_id`), with the
+columns of `src/predict/README.md`. The builder stops unless:
+- every `claim_id` is a served development or live claim: never a held-out, purged or unknown one (the predictor reads only those two
+  splits; held-out predictions stay `withheld`, ADR-0025);
+- its `split` equals the label store's;
+- `model_source` is `final` for live rows and `fold_<Y>` for development rows, with Y the year of `as_of`;
+- `as_of` is not after the claim's t0;
+- `value_q10 <= value_q50 <= value_q90`, `0 < interval_level < 1`, the unit is `usd` or `percent` (served as `pct`);
+- `first_issue_id`, when set, has its own row; ids are unique;
+- the table's own `model_version` and `label_run_id` columns, when present, name the `--model-version` given and the label store being
+  served (so a wrong `PREDICT_RUN` or `LABEL_RUN` stops the build).
+
+It keeps `claim_id`, `first_issue_id`, `split`, `model_source`, `as_of`, `unit`, the three quantiles and `interval_level` in
+`predictions.parquet`. It drops `p_fulfilled`: the API keeps the development base rate as the probability (the D8 proposal of
+2026-11-08, because the model's Brier score was not better). `bundle.json` gets `predictions` (model version, input sha256, rows by
+split, first fold year), and the data version line names the table's hash. Without `--predictions` the bundle still has an empty
+`predictions.parquet`, so the image always copies the same files.
+
+A claim without a row says why in `prediction.model.reason`: held-out with a verdict (`withheld`, the same rule as `POST /v1/predict`),
+purged, not scored or indeterminate (held-out ones too), issued
+before the first fold year, or not covered by this model version. v0 covers level and year-over-year percent claims first issued
+from 2019; it leaves out quarter-over-quarter and dollar-growth claims, later mentions of a claim first issued before 2019, and 5
+claims it judged implausible (its `run.json` counts them). In `m304_v0_base_20261108_r1` that reason applies to 62 scored development
+mentions issued from 2019 and the 4 open quarter-over-quarter mentions.
 
 ## Inputs in sample mode: what is read from where
 

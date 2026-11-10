@@ -19,7 +19,10 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
   the processed run, the extraction runs and the bundle hash, and is in every response as `data_version`. A data change therefore
   means a new bundle, a new image and a new revision. Before 2026-11-07 the image served the 5-company sample (revisions up to
   `claimledger-api-00003-mj2`).
-- `model_version` is `baseline` until the M3-04 predictor is deployed: `POST /v1/predict` returns the development base rate (ADR-0021).
+- `model_version` comes from the bundle. Since 2026-11-08 (revision `claimledger-api-00006-wf9`) it is
+  `m3-04-v0:m304_v0_base_20261108_r1`: `PREDICT_RUN=m304_v0_base_20261108_r1` bakes in the M3-04 v0 batch predictions, and the
+  API shows their value and 80% interval. `POST /v1/predict` still returns the development base rate as the probability (D8
+  proposal; ADR-0021 decision 7). A bundle built without `PREDICT_RUN` reports `baseline`.
 - Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs. The
   runtime service account `claimledger-api@ac215-508218.iam.gserviceaccount.com` has **no roles**, because the service reads no GCP resource.
 - Settings are environment variables of `deploy.sh`: `PROJECT` (`ac215-508218`), `REGION` (`us-central1`), `REPO` (`claimledger`),
@@ -66,8 +69,9 @@ from the bucket. On a second machine, where everything exists, `setup` only lets
 
 ## Redeploy (after a code or data change)
 
-Commit, then `deploy/cloudrun/deploy.sh bundle` (if the label store, `src/api/bundle.py` or `src/api/rows.py` changed; a new label
-store: `LABEL_RUN=<run> deploy/cloudrun/deploy.sh bundle`) and `make deploy-cloudrun`. Each deploy is a new revision
+Commit, then `deploy/cloudrun/deploy.sh bundle` (if the label store, the predictions, `src/api/bundle.py` or `src/api/rows.py` changed;
+a new label store: `LABEL_RUN=<run> deploy/cloudrun/deploy.sh bundle`; with the M3-04 predictions:
+`PREDICT_RUN=<run> PREDICTIONS_SHA256=<hash> deploy/cloudrun/deploy.sh bundle`) and `make deploy-cloudrun`. Each deploy is a new revision
 tagged with the commit. The previous revision stays and can take the traffic back.
 
 If the traffic was pinned by a rollback, `gcloud run deploy` prints "revision [<the pinned one>] has been deployed and is serving 100
@@ -132,6 +136,7 @@ with the same `request_id`.
 | deploy succeeds but the URL returns 403 | the service is IAM-only (`AUTH=iam`, or the public binding failed). Call it with `TOKEN="$(gcloud auth print-identity-token)"` (the smoke script reads `TOKEN`) |
 | `One or more users named in the policy do not belong to a permitted customer` | an organization policy forbids public (`allUsers`) access. Deploy with `AUTH=iam` and grant the TF `roles/run.invoker` (`gcloud run services add-iam-policy-binding claimledger-api --region us-central1 --member user:<tf-email> --role roles/run.invoker`), after agreeing it with the TF (D11) |
 | `/v1/ready` returns 503 | the image lacks a bundle file: run `deploy.sh bundle`, rebuild, redeploy |
+| `deploy.sh bundle` stops on the predictions table ("not a served claim", "the heldout claim", "fold of its first issue year", ...) | the table does not fit the label store it is served with (`src/api/README.md`, "M3-04 predictions in the bundle"); ask the M3-04 owner, never edit the table |
 | `deploy.sh bundle` stops: "does not match the label store manifest" | a downloaded input differs from what the label store was built from: delete that file under `ingest_outputs/scratch/api_bundle_inputs/<label run>/` and run `bundle` again (it fetches only missing files) |
 | the service restarts with "Memory limit exceeded" | a bigger label store: raise `MEMORY=2Gi` for the deploy (cost noted under D10); 2026-11-07 the container used 446 MiB of 1 GiB |
 | `deploy.sh build` refuses: uncommitted changes | commit first: the image tag is the commit. `ALLOW_DIRTY=1` builds a `-dirty` image for a local test, and `push` refuses it |

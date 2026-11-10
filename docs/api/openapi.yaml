@@ -4,14 +4,17 @@ openapi: 3.1.0
 # tests/api/test_contract.py checks every /v1 response of the test suite against these schemas and that the app's /v1 routes equal `paths`.
 info:
   title: Claim Ledger API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Read-only API over the published Claim Ledger results: companies, claims extracted from SEC filings, their verdicts against
     first-reported XBRL facts, a per-company ledger (company x metric family x horizon, next to the peer base rate) and a prediction
     for a claim. Every response carries `data_version` and `model_version`.
 
-    Until the trained outcome predictor (M3-04) is deployed, `model_version` is `baseline` and `POST /v1/predict` returns the
-    development base rate of the claim's metric family, labelled as such.
+    `model_version` is the version of the M3-04 outcome predictor baked into the deployment (since 2026-11-08
+    `m3-04-v0:m304_v0_base_20261108_r1`), or `baseline` when a deployment carries no predictions. `POST /v1/predict` returns the
+    development base rate of the claim's metric family as the probability, labelled as such (the D8 proposal). Since 1.1.0
+    (ADR-0021 decision 7), the predictor's estimate of the realized value and its 80% interval are in `prediction.outcome`, and in
+    the claim item's `prediction.model`. Held-out claims with a verdict are shown, and their predictions are `withheld` (ADR-0025).
 
     Not investment advice. A miss is not an accusation of bad faith.
 servers:
@@ -165,7 +168,7 @@ components:
       description: The data version line of the served inputs (docs/data-versioning.md)
     ModelVersion:
       type: string
-      description: "`baseline` until the M3-04 predictor is deployed, then its artifact version"
+      description: "`baseline` until the M3-04 predictor is deployed, then its artifact version (e.g. `m3-04-v0:<run_id>`)"
     Notice:
       type: string
       description: Data scope and wording rules (not investment advice; a miss is not bad faith)
@@ -203,7 +206,7 @@ components:
           properties:
             status: {type: integer}
             code: {type: string, enum: [not_found, invalid_parameter, http_error, internal_error]}
-            message: {type: string}
+            message: {type: string, x-frontend: true}
             request_id: {type: string}
         data_version: {$ref: "#/components/schemas/DataVersion"}
         model_version: {$ref: "#/components/schemas/ModelVersion"}
@@ -243,10 +246,10 @@ components:
       properties:
         api_version: {type: string}
         contract_version: {type: string}
-        code_commit: {type: string}
-        data_version: {$ref: "#/components/schemas/DataVersion"}
+        code_commit: {type: string, x-frontend: true}
+        data_version: {$ref: "#/components/schemas/DataVersion", x-frontend: true}
         model_version: {$ref: "#/components/schemas/ModelVersion"}
-        processed_run: {$ref: "#/components/schemas/NullableString"}
+        processed_run: {$ref: "#/components/schemas/NullableString", x-frontend: true}
         resolved_file: {type: boolean}
         predictions_file: {type: boolean}
         stages:
@@ -278,7 +281,7 @@ components:
         model_version: {$ref: "#/components/schemas/ModelVersion"}
         n: {type: integer}
         items: {type: array, items: {$ref: "#/components/schemas/Company"}}
-        notice: {$ref: "#/components/schemas/Notice"}
+        notice: {$ref: "#/components/schemas/Notice", x-frontend: true, description: "the page matches its leading \"Sample data\""}
     Guidance:
       type: object
       required: [op, value, low, high, unit]
@@ -301,6 +304,49 @@ components:
         p_fulfilled: {$ref: "#/components/schemas/NullableNumber"}
         implied_fulfilled: {type: [boolean, "null"]}
         note: {$ref: "#/components/schemas/NullableString"}
+    ModelEstimate:
+      type: object
+      x-frontend: true
+      description: >-
+        Added in 1.1.0 (ADR-0021 decision 7). The M3-04 predictor's estimate of the claim's realized value (the median) and its
+        calibrated interval, or why there is none. Kept apart from the actual and never merged with it. Development claims carry the
+        out-of-sample estimate of the rolling fold of their first issue year; open claims carry the final model's. The predictor's
+        fulfilment probability is not served: the probability in POST /v1/predict stays the development base rate (D8 proposal of
+        2026-11-08). withheld: a held-out test claim with a verdict, the same rule as POST /v1/predict (ADR-0025); a held-out
+        claim that is not scored or indeterminate is not_available with its reason.
+      required: [status, model_version, kind, value, low, high, level, unit, fit, note, as_of, first_issue_id, reason]
+      additionalProperties: false
+      properties:
+        status: {type: string, enum: [available, not_available, withheld]}
+        model_version: {$ref: "#/components/schemas/NullableString"}
+        kind: {type: string, const: number}
+        value:
+          description: The median of the predicted realized value (q50), in `unit`
+          $ref: "#/components/schemas/NullableNumber"
+        low:
+          description: The lower end of the interval (q10 for an 80% interval)
+          $ref: "#/components/schemas/NullableNumber"
+        high:
+          description: The upper end of the interval (q90 for an 80% interval)
+          $ref: "#/components/schemas/NullableNumber"
+        level:
+          description: The interval's nominal coverage (0.8), calibrated by conformalized quantile regression
+          type: [number, "null"]
+          exclusiveMinimum: 0
+          exclusiveMaximum: 1
+        unit:
+          description: "usd for a level, pct for year-over-year growth in percent (10% -> 10), as in `actual.unit`"
+          type: [string, "null"]
+          enum: [usd, pct, null]
+        fit:
+          description: "`final` (open claims) or `fold_<Y>` (development claims, out of sample)"
+          $ref: "#/components/schemas/NullableString"
+        note: {$ref: "#/components/schemas/NullableString"}
+        as_of:
+          description: The t0 of the claim's first issue; the prediction uses only what was known then. Later mentions keep it
+          $ref: "#/components/schemas/NullableString"
+        first_issue_id: {$ref: "#/components/schemas/NullableString"}
+        reason: {$ref: "#/components/schemas/NullableString"}
     Claim:
       type: object
       description: One claim. The prediction and the actual are kept in separate blocks and never mixed.
@@ -309,7 +355,7 @@ components:
       properties:
         claim_id: {type: string, x-frontend: true}
         cik: {type: string}
-        ticker: {$ref: "#/components/schemas/NullableString"}
+        ticker: {$ref: "#/components/schemas/NullableString", x-frontend: true}
         claim:
           type: object
           x-frontend: true
@@ -369,8 +415,8 @@ components:
         prediction:
           type: object
           x-frontend: true
-          description: The M2-09 numeric baselines (development claims only), never the actual
-          required: [status, source, unit, baselines, reason]
+          description: The M2-09 numeric baselines (development claims only) and, since 1.1.0, the M3-04 predictor's estimate (`model`); never the actual
+          required: [status, source, unit, baselines, reason, model]
           additionalProperties: false
           properties:
             status: {type: string, enum: [available, not_available]}
@@ -378,7 +424,8 @@ components:
             unit: {$ref: "#/components/schemas/NullableString"}
             baselines: {type: array, items: {$ref: "#/components/schemas/Baseline"}}
             reason: {$ref: "#/components/schemas/NullableString"}
-        resolver_version: {$ref: "#/components/schemas/NullableString"}
+            model: {$ref: "#/components/schemas/ModelEstimate"}
+        resolver_version: {$ref: "#/components/schemas/NullableString", x-frontend: true}
     ClaimList:
       type: object
       required: [data_version, model_version, cik, filters, counts, total, limit, offset, n, items, note, notice]
@@ -410,7 +457,7 @@ components:
         offset: {type: integer}
         n: {type: integer, description: "claims on this page"}
         items: {type: array, items: {$ref: "#/components/schemas/Claim"}}
-        note: {$ref: "#/components/schemas/NullableString"}
+        note: {$ref: "#/components/schemas/NullableString", x-frontend: true}
         notice: {$ref: "#/components/schemas/Notice"}
     ClaimDetail:
       type: object
@@ -499,7 +546,7 @@ components:
         prediction:
           oneOf:
             - type: object
-              required: [kind, p_fulfilled, interval, n, method, as_of]
+              required: [kind, p_fulfilled, interval, n, method, as_of, outcome]
               additionalProperties: false
               properties:
                 kind: {type: string, const: probability}
@@ -508,6 +555,9 @@ components:
                 n: {type: integer, description: "claims the rate is computed from"}
                 method: {type: string}
                 as_of: {type: string, description: "the claim's t0; only outcomes reported before it are used"}
+                outcome:
+                  description: "Added in 1.1.0: the M3-04 predictor's estimate of the realized value with its interval, or why there is none"
+                  $ref: "#/components/schemas/ModelEstimate"
             - {type: "null"}
         reason: {$ref: "#/components/schemas/NullableString"}
         notice: {$ref: "#/components/schemas/Notice"}
