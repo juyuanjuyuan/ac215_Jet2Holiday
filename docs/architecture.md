@@ -59,7 +59,8 @@ own prefix, written by code, create-only. Create-only writes by the pipeline und
 | `labels/<version>/` | verdicts and the label store | `src/resolve` |
 | `audit/<run_id>/` | an audit run's per-filing tables and a copy of its manifest (ADR-0019); the small files stay in git | `src/audit` (`upload`) |
 | `runs/` | run reports | `src/ingest` |
-| `models/`, `serving/` | later: predictor artifacts and pointers, serving snapshots | predict, api (not created yet) |
+| `models/<run_id>/` | predictor runs, create-only: prediction table, model files, metrics, run record, model card, sha256 manifest (first: `m304_v0_base_20261108_r1`, M3-04 v0) | `src/predict` (`publish`) |
+| `serving/` | later: serving snapshots and pointers | api (not created yet) |
 | `pilot/` | stale pilot of 5 tickers, not read by any stage; deletion pending the owner | - |
 
 ## Contracts (where each interface is documented)
