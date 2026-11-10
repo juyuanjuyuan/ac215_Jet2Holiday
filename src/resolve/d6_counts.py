@@ -121,7 +121,7 @@ def summary(d: pd.DataFrame, cy: pd.DataFrame, gm_ciks: set[str]) -> pd.DataFram
             dev = y[y["before_2025"]]
             resolv = "n/a (no column in processed/)" if fam == "capex" else (
                 str(int(dev["cik"].isin(gm_ciks).sum())) if fam == "gross_margin" else "revenue (resolver v0)")
-            gaap = dev[dev["basis"].isin(["GAAP", "unclear", "null"])] if fam == "gross_margin" else dev
+            gaap = dev[dev["basis"] != "non_GAAP"]                       # every family: non-GAAP claims are not scored (AGENTS.md 5)
             rows.append({"family": fam, "tiers": name, "claims": len(y), "claims_before_2025": len(dev),
                          "claims_before_2025_basis_not_non_gaap": len(gaap),
                          "companies": y["cik"].nunique(), "company_years": len(c),
@@ -159,10 +159,13 @@ def count(labels_path: Path, processed_dir: Path, patterns: list[str], out_dir: 
     ftb.to_csv(out_dir / "family_tier_basis.csv", index=False)
     cy.to_csv(out_dir / "company_year.csv", index=False)
     sm.to_csv(out_dir / "summary.csv", index=False)
-    sheet = out_dir / "gm_basis_sheet.csv"
-    if sheet.exists():
-        raise SystemExit(f"STOP: {sheet} exists; a filled sheet is never overwritten")
-    make_sheet(d, universe).to_csv(sheet, index=False)
+    sheet, blank = out_dir / "gm_basis_sheet.csv", make_sheet(d, universe)
+    if sheet.exists():                                                 # a rerun keeps the sheet; it may already be filled
+        old = pd.read_csv(sheet, dtype=str, keep_default_na=False)
+        if list(old["proposition_id"]) != list(blank["proposition_id"]):
+            raise SystemExit(f"STOP: {sheet} holds other claims than this run would draw; it is never overwritten")
+    else:
+        blank.to_csv(sheet, index=False)
     meta = {"label_run_id": str(labels["label_run_id"].iloc[0]), "labels_sha256": sha256(labels_path),
             "fin_periods_sha256": sha256(processed_dir / "fin_periods.parquet"), "rows": {f: int((d["family"] == f).sum()) for f in FAMILIES},
             "sheet": {"n": SHEET_N, "seed": SHEET_SEED, "pool": "gross_margin, tiers 2-3, first issue, t0 before 2025-01-01"}}

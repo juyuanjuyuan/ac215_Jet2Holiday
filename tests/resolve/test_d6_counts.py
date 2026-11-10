@@ -49,10 +49,32 @@ def test_sheet_is_blind_and_from_development_period(built):
     assert s["filing_index"].str.startswith("https://www.sec.gov/Archives/edgar/data/").all()
 
 
-def test_sheet_is_never_overwritten(built):
+def test_rerun_keeps_a_filled_sheet_and_refuses_another_draw(built, tmp_path):
     lab, out, _ = built
+    sheet = out / "gm_basis_sheet.csv"
+    s = pd.read_csv(sheet, dtype=str, keep_default_na=False)
+    s.loc[0, "notes"] = "kept"
+    s.to_csv(sheet, index=False)
+    d6.count(lab, REPO / "data/sample/processed", [RECS], out)              # same draw: the sheet is left as it is
+    assert pd.read_csv(sheet, dtype=str, keep_default_na=False).loc[0, "notes"] == "kept"
+    s.loc[0, "proposition_id"] = "other#1"
+    s.to_csv(sheet, index=False)
     with pytest.raises(SystemExit, match="never overwritten"):
         d6.count(lab, REPO / "data/sample/processed", [RECS], out)
+
+
+def test_summary_drops_non_gaap_for_every_family():
+    fams = ["capex", "capex", "revenue", "revenue", "gross_margin", "gross_margin"]
+    labels = pd.DataFrame({"proposition_id": list("abcdef"), "cik": ["1"] * 6, "t0_date": ["2020-01-01"] * 6, "split": ["development"] * 6,
+                           "metric_family": fams, "extractor_tier": [3] * 6, "label_run_id": ["x"] * 6})
+    recs = pd.DataFrame({"proposition_id": list("abcdef"), "accession": list("ABCDEF"), "doc_type": ["10-Q"] * 6, "family": fams,
+                         "basis": ["GAAP", "non_GAAP"] * 3, "target": ["FY2020", "FY2021"] * 3, "comparison": ["level"] * 6, "op": ["eq"] * 6,
+                         "unit": ["usd"] * 6, "mag": ["1.0||"] * 6, "sentence": ["s"] * 6})
+    d = d6.claims(labels, recs)
+    sm = d6.summary(d, d6.company_year(d), set()).set_index(["family", "tiers"])
+    for fam in d6.FAMILIES:
+        assert sm.loc[(fam, "tier 3"), "claims_before_2025"] == 2
+        assert sm.loc[(fam, "tier 3"), "claims_before_2025_basis_not_non_gaap"] == 1
 
 
 def test_dedup_keys():
