@@ -7,7 +7,7 @@
         --records <dir>/extractions/<run>/*.records.jsonl (the extraction records the label store was built from)
         --out out/api_bundle
         [--include-heldout]                              (ADR-0025; deploy/cloudrun/deploy.sh bundle passes it while INCLUDE_HELDOUT=1)
-        [--predictions <dir>/models/<run>/predictions.parquet --model-version m3-04-v0:<run> [--predictions-sha256 <hex>]]
+        [--predictions <dir>/models/<run>/predictions.parquet --model-version m3-04-v0:<run> --predictions-sha256 <hex>]
                                                          (the M3-04 predictor's batch predictions, src/predict/README.md)
 
 Rows come only from `src.resolve.split.read_split`. Without --include-heldout: "development", "purged" and "live" only. The parquet
@@ -364,8 +364,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="also serve the held-out claims (ADR-0025); the read is logged by split.py with its purpose")
     ap.add_argument("--predictions", type=Path, help="the M3-04 predictions table (models/<run>/predictions.parquet)")
     ap.add_argument("--model-version", help="its artifact version, reported as model_version (e.g. m3-04-v0:<run>)")
-    ap.add_argument("--predictions-sha256", help="the sha256 the predictor's owner published for the table; checked when given")
+    ap.add_argument("--predictions-sha256", help="the sha256 the predictor's owner published for the table (its manifest.json); "
+                    "required with --predictions, so the image holds exactly the published object")
     a = ap.parse_args(argv)
+    if a.predictions is not None and not a.predictions_sha256:
+        ap.error("--predictions needs --predictions-sha256 (the published sha256 of the table; longtimenos, PR #112 review)")
     meta = build(a.labels, a.processed, a.records, a.out, a.label_manifest, include_heldout=a.include_heldout,
                  predictions=a.predictions, model_version=a.model_version, predictions_sha256=a.predictions_sha256)
     print(json.dumps({k: meta[k] for k in ("label_run_id", "served_splits", "rows", "rows_by_split", "companies_with_claims",

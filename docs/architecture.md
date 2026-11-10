@@ -75,7 +75,7 @@ own prefix, written by code, create-only. Create-only writes by the pipeline und
 | Verdicts (`fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`) and the label store | resolve | predict, track records, API | not yet written (resolve owner) |
 | Prediction output (conformal interval, implied probability, "insufficient support") | predict | API | not yet written (predict owner) |
 | Explanation (text, citations to accession and sentence, drivers, versions; the number copied from the prediction output) | explain | API | not yet written (M4-10.1, `src/explain/schema/explanation.schema.json`; ADR-0008 proposed) |
-| API contract v1 (`/v1`: companies, claims, ledger, predict; `data_version` and `model_version` in every response; uniform errors with `request_id`; 1.1.0 adds the M3-04 estimate `prediction.model` / `prediction.outcome`) | `src/api` (reads the M3-04 batch predictions `models/<run>/predictions.parquet` through the serving bundle) | frontend (MS2 page, M4-06), the smoke test, teaching staff | `docs/api/openapi.yaml`, ADR-0021 (proposed), `src/api/README.md` |
+| API contract v1 (`/v1`: companies, claims, ledger, predict; `data_version` and `model_version` in every response; uniform errors with `request_id`; 1.1.0 adds the M3-04 estimate `prediction.model` / `prediction.outcome`) | `src/api` (reads the M3-04 batch predictions `models/<run>/predictions.parquet` through the serving bundle) | frontend (MS2 page, M4-06), the smoke test, teaching staff | `docs/api/openapi.yaml`, ADR-0021 (accepted 2026-11-09), `src/api/README.md` |
 
 When you create or change a contract: document it in the producer's README (or a schema file next to it), write an ADR if consumers exist, and update this table.
 

@@ -107,8 +107,9 @@ No M2-09 baselines exist for a label store (M2-09 ran on `resolve_v0`), so each 
 ### M3-04 predictions in the bundle (ADR-0021 decision 7)
 
 `PREDICT_RUN=<run> deploy/cloudrun/deploy.sh bundle` also reads `gs://claimledger/models/<run>/predictions.parquet` and `run.json`
-(read-only) and passes `--predictions <file> --model-version m3-04-v0:<run>` (plus `--predictions-sha256` when `PREDICTIONS_SHA256` is
-set to the hash the predictor's owner published). The table is one row per mention keyed by `claim_id` (= `proposition_id`), with the
+(read-only) and passes `--predictions <file> --model-version m3-04-v0:<run> --predictions-sha256 $PREDICTIONS_SHA256`. The sha256 is
+required: the hash the predictor's owner published (the run's `manifest.json`). Without it, `deploy.sh` and the CLI stop, so the
+image always holds exactly the published object. The table is one row per mention keyed by `claim_id` (= `proposition_id`), with the
 columns of `src/predict/README.md`. The builder stops unless:
 - every `claim_id` is a served development or live claim: never a held-out, purged or unknown one (the predictor reads only those two
   splits; held-out predictions stay `withheld`, ADR-0025);

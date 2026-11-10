@@ -30,7 +30,7 @@ MAX_INSTANCES="${MAX_INSTANCES:-2}"        # caps cost and load on a public URL
 MEMORY="${MEMORY:-1Gi}"
 LABEL_RUN="${LABEL_RUN:-labels_20261106_r1}"   # the label store the image serves (M3-05.2; data_versions.yaml layer labels)
 PREDICT_RUN="${PREDICT_RUN:-}"                  # the M3-04 predictions run under gs://claimledger/models/ (empty: no model, model_version baseline)
-PREDICTIONS_SHA256="${PREDICTIONS_SHA256:-}"    # the sha256 its owner published for predictions.parquet (checked by the builder when set)
+PREDICTIONS_SHA256="${PREDICTIONS_SHA256:-}"    # the sha256 its owner published for predictions.parquet (required with PREDICT_RUN; checked by the builder)
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into the image (git-ignored; rebuilt from GCS by `bundle`)
 BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
 INCLUDE_HELDOUT="${INCLUDE_HELDOUT:-1}"        # 1: the API shows the held-out claims, predictions withheld (ADR-0025); 0: not served
@@ -108,6 +108,9 @@ cmd_setup() {
 }
 
 cmd_bundle() {
+  # fail fast, before any download: the image must hold exactly the published predictions object
+  [ -z "$PREDICT_RUN" ] || [ -n "$PREDICTIONS_SHA256" ] \
+    || die "PREDICT_RUN needs PREDICTIONS_SHA256: the sha256 of predictions.parquet in gs://claimledger/models/${PREDICT_RUN}/manifest.json"
   need gcloud; need uv; need python3; logged_in
   local in="$BUNDLE_INPUTS" proc
   mkdir -p "$in/labels" "$in/processed"
@@ -134,8 +137,8 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
     echo "reading gs://claimledger/models/${PREDICT_RUN}/predictions.parquet and run.json (read-only)"
     gcloud storage cp --no-clobber "gs://claimledger/models/${PREDICT_RUN}/predictions.parquet" "gs://claimledger/models/${PREDICT_RUN}/run.json" \
       "$in/models/$PREDICT_RUN/"
-    model_flags=(--predictions "$in/models/$PREDICT_RUN/predictions.parquet" --model-version "m3-04-v0:${PREDICT_RUN}")
-    [ -n "$PREDICTIONS_SHA256" ] && model_flags+=(--predictions-sha256 "$PREDICTIONS_SHA256")
+    model_flags=(--predictions "$in/models/$PREDICT_RUN/predictions.parquet" --model-version "m3-04-v0:${PREDICT_RUN}"
+                 --predictions-sha256 "$PREDICTIONS_SHA256")
   else
     echo "no PREDICT_RUN: the bundle has no M3-04 predictions and the API reports model_version baseline"
   fi
