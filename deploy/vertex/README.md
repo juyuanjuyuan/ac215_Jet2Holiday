@@ -74,10 +74,15 @@ arm64, 0.62302755 on x86_64). **Tolerance: 1e-6 on every metric.**
 |---|---|---|
 | `train_20261109_033032_277a7dfa3c7d` | custom job `2742084770203697152` | W&B `8tojddpa`, `gs://claimledger/models/train_20261109_033032_277a7dfa3c7d/` |
 | `pipe_20261109_044759_616523332004` | pipeline `claimledger-predictor-train-20261108234803` | W&B `62ny4bc6`, `gs://claimledger/models/pipe_20261109_044759_616523332004/` |
+| `pipe_20261110_195722_011a05a5f686` (M3-04 predictor) | pipeline `claimledger-predictor-train-20261110145729` | W&B `1nznf3x7`, `gs://claimledger/models/pipe_20261110_195722_011a05a5f686/` |
 
-The `prepare.json` and `run_record.json` of these two runs say `purged_rows: 0`: that code counted purged rows after `read_split` had
+The `prepare.json` and `run_record.json` of the two 2026-11-09 runs say `purged_rows: 0`: that code counted purged rows after `read_split` had
 already dropped them. There were 597 purged scored rows (and 60 not scored); the training set (3,989 claims) is the same either way. The
-count is fixed in the code since the review fixes of 2026-11-09 and shows up in the next run's records.
+count is fixed in the code since the review fixes of 2026-11-09; the 2026-11-10 run records 597.
+
+The M3-04 predictor (2026-11-10, image `011a05a5f686`): the Vertex run's predictions and 22 model files are byte-identical to a local
+run of the same image under Docker. Against the Mac run (the published `m304_v0_base_20261108_r1`) the trees and metrics are the same
+and the quantiles differ by at most 3.05e-5 (floating-point rounding between x86_64 and arm64). Local command: `src/predict/README.md`.
 
 `gs://claimledger/models/pipe_20261109_043041_39e2d94873df/` is an **incomplete export** of a failed pipeline run (export stopped while
 copying `wandb/`): do not use it as a model. It is left in place because deleting bucket objects is a person's call.
@@ -87,9 +92,10 @@ The outcome predictor is a small tabular model (ADR-0005; D8 open): the developm
 run of the placeholder, including the seven yearly refits of the 2018-2024 time folds, takes 0.8 s on one laptop core and 3.1 s in the
 Vertex job (`run_record.json` `runtime.seconds`; the job's 31 s include container start). One CPU machine finishes far inside the
 30-minute limit, so GPUs, multiple GPUs or distributed workers would add cost and setup with nothing to speed up. The candidate D8 models
-(quantile linear or gradient-boosted models with conformal intervals) are of the same size class; their measured CPU run time is open
-(M3-03.9 stays `doing` until the M3-04 owner records it). If M3-04 picks a model that needs more
-than one CPU machine, that needs its own approval (ADR-0026) and this statement must be revised.
+(quantile linear or gradient-boosted models with conformal intervals) are of the same size class. The M3-04 predictor (19 LightGBM
+quantile models, one thread each, refit for six rolling folds and the final model) takes 20.4 s on a laptop (arm64) and 192.9 s in the
+pipeline's train step on Vertex (`e2-highmem-2`, run `pipe_20261110_195722_011a05a5f686`), also far inside the limit. If M3-04 picks a
+model that needs more than one CPU machine, that needs its own approval (ADR-0026) and this statement must be revised.
 
 ## Logs
 The steps' stdout and stderr are in Cloud Logging under log name `workerpool0-0` (resource type `ml_job`), not under the job-id label:
