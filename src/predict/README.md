@@ -20,7 +20,7 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
 - **Not yet:** the M4-02 comparison of the predictor with gpt-oss-120b on the final claim set (gpt-oss-20b withdrawn, ADR-0015).
 
 ## Predictor v0 (M3-04, `predictor.py`; 2026-11-08; the `base` run published at `models/m304_v0_base_20261108_r1/`)
-D8 (architecture) is still open. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, `manifest.json` lists every file's sha256); the API serves it (Cloud Run revision `00006-wf9`, M3-05, PR #114). M3-03's training entry point (`train.py`, PR #111) is to call `predictor` in place of its placeholder model; the M3-04 owner wires it into the Vertex job and pipeline, in a PR that M3-03 reviews (`docs/worklog/longtimenos/1109.md`).
+D8 (architecture) is still open. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, `manifest.json` lists every file's sha256); the API serves it (M3-05: Cloud Run revision `00007-p9p`, PR #115; first served by `00006-wf9`, PR #114). M3-03's training entry point (`train.py`, PR #111) is to call `predictor` in place of its placeholder model; the M3-04 owner wires it into the Vertex job and pipeline, in a PR that M3-03 reviews (`docs/worklog/longtimenos/1109.md`).
 - `dataset.py`: claims from the label store (ADR-0023), read only through `src.resolve.split.read_split` for `development` and `live`.
   Development claims: one per claim (first issue), with the target (realized surprise against the guidance midpoint: percent for
   levels, points for growth) and the threshold that reproduces each verdict. Live claims: the open claims, one per claim.
