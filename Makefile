@@ -16,7 +16,7 @@ GIT_COMMIT := $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 export GIT_COMMIT
 export PROFILE
 
-.PHONY: run run-full versions ps down logs test clean deploy-cloudrun rollback-cloudrun smoke
+.PHONY: run run-full versions ps down logs test clean deploy-cloudrun rollback-cloudrun smoke train-vertex
 
 run: versions
 	mkdir -p out
@@ -70,3 +70,6 @@ rollback-cloudrun:
 smoke:
 	@test -n "$(URL)" || { echo 'usage: make smoke URL=<base url>, e.g. URL=http://localhost:9000'; exit 2; }
 	python3 scripts/smoke_cloudrun.py $(URL)
+
+train-vertex:
+	deploy/vertex/train.sh build && deploy/vertex/train.sh push && deploy/vertex/train.sh submit
