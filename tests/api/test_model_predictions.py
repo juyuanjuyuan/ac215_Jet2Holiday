@@ -187,7 +187,11 @@ def test_cli_predictions_flags(tmp_path, capsys, monkeypatch):
     write_predictions(preds, prediction_rows())
     args = ["--labels", str(i["labels"]), "--processed", str(i["processed"]), "--records", *map(str, i["records"]),
             "--out", str(tmp_path / "b"), "--predictions", str(preds), "--model-version", MODEL_VERSION]
-    assert bundle.main(args) == 0
+    with pytest.raises(SystemExit):   # the published sha256 is required with --predictions (longtimenos, PR #112 review)
+        bundle.main(args)
+    assert "--predictions-sha256" in capsys.readouterr().err
+    sha = hashlib.sha256(preds.read_bytes()).hexdigest()
+    assert bundle.main(args + ["--predictions-sha256", sha]) == 0
     assert json.loads(capsys.readouterr().out)["predictions"]["model_version"] == MODEL_VERSION
 
 
@@ -213,6 +217,8 @@ def test_development_claim_shows_its_out_of_sample_estimate_apart_from_the_actua
     assert m["status"] == "available" and m["model_version"] == MODEL_VERSION and m["kind"] == "number"
     assert (m["low"], m["value"], m["high"], m["level"], m["unit"]) == (9.5e9, 10.4e9, 11.2e9, 0.8, "usd")
     assert m["fit"] == f"fold_{t0.year}" and "out of sample" in m["note"] and m["as_of"] == t0.isoformat()
+    # the folds split by the date the outcome was reported, not by issue date (ADR-0021 review, longtimenos)
+    assert f"reported before {t0.year - 1}" in m["note"] and f"reported in {t0.year - 1}" in m["note"] and "issued up to" not in m["note"]
     assert item["actual"]["status"] == "available" and item["actual"]["value"] != m["value"]   # two blocks, never merged
 
 
