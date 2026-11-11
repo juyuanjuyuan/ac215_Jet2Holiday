@@ -2,11 +2,13 @@
 # 2026-11-11 15:12 EST, paranxia919's Mac (Darwin arm64, uv 0.12.12), branch paranxia919/docs-m3-06-evidence at 8285f5d76bd5;
 # its src/ and tests/ equal main 680aba9 except src/extract/README.md (documentation only). docs/worklog/paranxia919/1111.md
 #
-# Summary: ingest 99 passed; process 134 passed, 13 skipped; resolve 139 passed; predict 96 passed, 2 FAILED; api 219 passed
-#   (coverage of src/api 97%); extract 78 passed, 1 skipped; audit 38 passed; scripts 80 passed, 1 skipped; vertex 5 passed.
-# The 2 predict failures are this machine's environment, not the code: LightGBM cannot load libomp.dylib (OpenMP is not
-#   installed here; 'brew install libomp' installs it). Failed: test_predictor.py::test_a_saved_model_predicts_exactly_what_the_fitted_model_predicts,
-#   test_variants.py::test_variants_reproduce_v0_and_aci_widens_after_a_shift. They are not re-run on a machine with libomp in this file.
+# Summary: ingest 99 passed; process 134 passed, 13 skipped; resolve 139 passed; predict 98 passed (see the re-run at the end);
+#   api 219 passed (coverage of src/api 97%); extract 78 passed, 1 skipped; audit 38 passed; scripts 80 passed, 1 skipped; vertex 5 passed.
+# predict: the first run below had 96 passed, 2 failed, because LightGBM could not load libomp.dylib (OpenMP was not installed on this
+#   Mac). After 'brew install libomp' (23.1.5) the suite was re-run at 15:38 on main 48a0a910ac00 (src/ and tests/ unchanged): 98 passed,
+#   0 skipped, exit status 0. The two tests that had failed were
+#   test_predictor.py::test_a_saved_model_predicts_exactly_what_the_fitted_model_predicts and
+#   test_variants.py::test_variants_reproduce_v0_and_aci_widens_after_a_shift.
 # Skipped (15): data-level checks that need gitignored local data (raw cache, a finished processed run, local copies of
 #   proc_20261002_r2 / proc_20261104_r1 files). A skipped test is not a passed test.
 
@@ -137,3 +139,10 @@ tests/vertex/test_pipeline.py::test_train_step_runs_the_m3_04_predictor_on_its_i
 FAILED tests/predict/test_predictor.py::test_a_saved_model_predicts_exactly_what_the_fitted_model_predicts
 FAILED tests/predict/test_variants.py::test_variants_reproduce_v0_and_aci_widens_after_a_shift
 2 failed, 96 passed in 9.82s
+
+## tests/predict re-run 2026-11-11 15:38 EST on main 48a0a910ac00, after 'brew install libomp' (23.1.5) on the same Mac
+$ uv run --project src/predict python -m pytest tests/predict -q -rs
+........................................................................ [ 73%]
+..........................                                               [100%]
+98 passed in 10.03s
+pytest exit status: 0
