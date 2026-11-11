@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-03, M3-04]
 course_reqs: []
 proposal_refs: ["ADR-0005: single numerical outcome task", "M3-04: development folds, predictor and uncertainty calibration"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-11-11
 ---
 
 # M4-01 Outcome predictor experiments, ablations and candidate freeze
@@ -30,7 +30,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 ## Current state (as of 2026-10-09)
 
 - M3-04 will deliver the outcome predictor, chronological development folds and conformal calibration. M2-09 delivers the numeric baselines on development and the frozen ordinary LLM outcome baseline (scored in M4-02); M3-02 delivers inference-only structured claims.
-- D8 supplies the outcome architecture, D10 the approved experiment budget, and D5 any uncached baseline inference cap.
+- D8 supplies the outcome architecture (decided 2026-11-11, ADR-0028: quantile LightGBM with split-conformal intervals per claim kind), D10 the approved experiment budget, and D5 any uncached baseline inference cap.
 
 ## Tasks
 
@@ -63,7 +63,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Experiment size | small declared set; larger tuning search | small set supported by n and D10 | experiment count follows sample support and the approved budget |
-| D8 outcome architecture | structured quantile model; separately specified text-aware outcome model | structured model | compare candidate architectures on the same numerical target and declared development folds |
+| D8 outcome architecture | structured quantile model; separately specified text-aware outcome model | structured model | compare candidate architectures on the same numerical target and declared development folds. Decided for MS3 by ADR-0028 (2026-11-11), the reference for these comparisons |
 
 ## Risks and fallbacks
 
@@ -76,3 +76,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 |---|---|---|---|
 | 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | M4-01.3 compares with the M2-09 numeric baselines; the LLM outcome baseline has no eligible development rows and is scored only in M4-02. |
 | 2026-10-17 | ewu18 (M2-09 owner; team discussion) | modify | M4-01.3 and assumption 3 follow ADR-0013 (proposed): LLM eligibility by documented pretraining cutoff; the LLM baseline stays off development by team decision. |
+| 2026-11-11 | longtimenos (M3-04 owner; agent session) | modify | D8 decided by the team (ADR-0028): current state and the D8 decision row name the decided architecture as the reference for M4-01's comparisons. Tasks, status and dates unchanged (`docs/worklog/longtimenos/1111.md`). |

@@ -1,0 +1,185 @@
+{
+ "features": {
+  "variant": "base+macro",
+  "categorical": [
+   "quantity",
+   "op",
+   "doc_type",
+   "target_is_fy",
+   "sic2",
+   "conditionality",
+   "universe_source"
+  ],
+  "numeric": [
+   "range_width",
+   "horizon_q",
+   "n_hedge_hits",
+   "hedge_proxy",
+   "is_conditional_heuristic",
+   "last_rev_yoy",
+   "rev_yoy_mean_last4",
+   "rev_yoy_std_last8",
+   "last_gm",
+   "gm_yoy_delta_last",
+   "gm_std_last8",
+   "n_quarters_history",
+   "log_revenue_q",
+   "track_n",
+   "track_mean_surprise",
+   "track_hit_rate",
+   "rt_gdp_yoy",
+   "rt_bus_inv_yoy",
+   "rt_real_pce_yoy",
+   "rt_core_pce_yoy",
+   "rt_payrolls_yoy",
+   "rt_unrate",
+   "rt_cpi_yoy",
+   "rt_core_cpi_yoy",
+   "rt_indpro_yoy"
+  ]
+ },
+ "variants": {
+  "v0": "predictor.rolling (the reference)",
+  "linear": "one scikit-learn QuantileRegressor per level 0.05 ... 0.95 (alpha 0, solver highs) on models.LinearPrep (training medians imputed with a missing flag, one-hot categoricals without the first level, standardised); v0's per-kind split-conformal calibration, probability and folds",
+  "aci_0.005": "v0's LightGBM quantiles; per level one effective level shared by the claim kinds, starting at the level in the first test year (2019) and carried across the folds; rank ceil((n+1) * level) of the kind's sorted calibration residuals (pooled below models.MIN_CALIB), clipped to [1, n] for the quantile shown; update level += step * (level0 - hit) when the claim's outcome becomes public (resolved_at), applied to claims with a later t0; hit = 1{y <= the level's own calibrated quantile}, 1 when the level is >= 1 and 0 when it is <= 0 (ACI's whole-line interval); added after the declared rule ran away; step 0.005",
+  "aci_0.02": "v0's LightGBM quantiles; per level one effective level shared by the claim kinds, starting at the level in the first test year (2019) and carried across the folds; rank ceil((n+1) * level) of the kind's sorted calibration residuals (pooled below models.MIN_CALIB), clipped to [1, n] for the quantile shown; update level += step * (level0 - hit) when the claim's outcome becomes public (resolved_at), applied to claims with a later t0; hit = 1{y <= the level's own calibrated quantile}, 1 when the level is >= 1 and 0 when it is <= 0 (ACI's whole-line interval); added after the declared rule ran away; step 0.02",
+  "aci_declared_0.005": "v0's LightGBM quantiles; per level one effective level shared by the claim kinds, starting at the level in the first test year (2019) and carried across the folds; rank ceil((n+1) * level) of the kind's sorted calibration residuals (pooled below models.MIN_CALIB), clipped to [1, n] for the quantile shown; update level += step * (level0 - hit) when the claim's outcome becomes public (resolved_at), applied to claims with a later t0; hit = 1{y <= the level's column of the sorted quantiles shown}, the rule as first declared; step 0.005",
+  "aci_declared_0.02": "v0's LightGBM quantiles; per level one effective level shared by the claim kinds, starting at the level in the first test year (2019) and carried across the folds; rank ceil((n+1) * level) of the kind's sorted calibration residuals (pooled below models.MIN_CALIB), clipped to [1, n] for the quantile shown; update level += step * (level0 - hit) when the claim's outcome becomes public (resolved_at), applied to claims with a later t0; hit = 1{y <= the level's column of the sorted quantiles shown}, the rule as first declared; step 0.02"
+ },
+ "checks": {
+  "v0_equals_predictor_rolling": true,
+  "aci_step_0_equals_v0": [
+   "paper",
+   "declared"
+  ]
+ },
+ "seed": 20261104,
+ "v0_config": {
+  "num_leaves": 7,
+  "learning_rate": 0.05,
+  "n_estimators": 400,
+  "min_child_samples": 40
+ },
+ "quantiles": [
+  0.05,
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.4,
+  0.45,
+  0.5,
+  0.55,
+  0.6,
+  0.65,
+  0.7,
+  0.75,
+  0.8,
+  0.85,
+  0.9,
+  0.95
+ ],
+ "min_calib": 30,
+ "inputs": {
+  "labels": "ingest_outputs/labels/labels_20261106_r1/labels.parquet",
+  "labels_sha256": "d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e",
+  "processed_dir": "ingest_outputs/processed_gcs/proc_20261104_r1",
+  "processed_sha256": {
+   "dim_company.parquet": "91b3bf2e6866569556f1d77d51da516309adc95f8222179c4a414ba765b70474",
+   "fin_periods.parquet": "8c5afe9277b89cc2ff2f9e65241a513ed0a26628c9a64138a14d3aab8e6e4b74",
+   "filing_context.parquet": "7bff4c5ecb248e01c837554ee11a30586509c7c61d7f51f02748923867dcb841",
+   "sentences.parquet": "bea2c92dabaef1253a21a528bdd51fa5578af46a7948a80ec46fbc4476899d0a"
+  },
+  "extraction_runs": [
+   "ext_doc_v1",
+   "ext_doc_v1_d25",
+   "ext_doc_v1_d25b"
+  ],
+  "records_sha256": {
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+  },
+  "macro_sha256": {
+   "routputMvQd.xlsx": "ae854a7518bf3a0504e4c477344bd7ed98c4321326ed2b1952b69ffaa1a7adce",
+   "rinvbfMvQd.xlsx": "2796c66b6e14f7481d7fb347f69a9b9a89c25c9ecce09ec7298bb230e1b7fc43",
+   "rconmMvMd.xlsx": "128eebf972171f9c65216f66fe556655000a3c9ac38e134c21d70ca5be5d3667",
+   "pconxMvQd.xlsx": "473a09c2bd1e1d313314039ba70ea1b27b5913e54bd18c54a0ebfa6efaa5a148",
+   "employMvMd.xlsx": "49553e6a60fa5e807f2039e4699400cfd407a51104b32ba670b7ba2260ce5437",
+   "rucQvMd.xlsx": "d971e59d3ed5f1322a46631743508fb1ad5eee39bfbe12425a641a277fdd9b9a",
+   "pcpiMvMd.xlsx": "2edd776f458f0c6d563e038ba364f0702d86b0b1da7e37fa3b097a0419076ece",
+   "pcpixMvMd.xlsx": "d0e36faddf162ba50193f8508cc3d65ebb2bd35843ad75754466d6ebe949f786",
+   "iptMvMd.xlsx": "dbace36b2b44618c7e89cf7e6dec7b568ed58df8b0156d03d64e3f6cb297edee"
+  }
+ },
+ "code_commit": "1eabffc13f7b4c17c54f6bfd81f9e8d5c8086117",
+ "uncommitted_changes_in_src": false,
+ "counts": {
+  "development": {
+   "rows_read": 180356,
+   "indeterminate_by_reason": {
+    "base_fact_missing": 10,
+    "basis_unclear": 41,
+    "company_stopped_reporting": 24,
+    "comparison_not_supported_v0": 2,
+    "fact_missing": 10,
+    "half_year_not_mapped_v0": 35,
+    "non_gaap_basis": 3108,
+    "out_of_scope_metric": 167934,
+    "revenue_concept_suspect": 57,
+    "target_period_ambiguous": 15,
+    "target_period_ended_before_t0": 428,
+    "tier_below_3": 1793,
+    "unit_not_supported_v0": 12,
+    "unscorable_by_extractor": 130
+   },
+   "scored_rows": 6757,
+   "purged_rows": 597,
+   "kept_rows": 6757,
+   "conflicting_rows": 0,
+   "conflicting_claims": 0,
+   "claims": 3989,
+   "claims_by_quantity": {
+    "level": 2441,
+    "qoq_pct": 44,
+    "yoy_pct": 1490,
+    "yoy_usd": 14
+   },
+   "claims_by_verdict": {
+    "fulfilled": 3220,
+    "not_fulfilled": 769
+   },
+   "purged_rows_not_scored": 60,
+   "purged_by": "read_split",
+   "not_modelled_by_quantity": {
+    "qoq_pct": 44,
+    "yoy_usd": 14
+   },
+   "op_swapped_by_sign": 4,
+   "implausible_excluded": [
+    "015a03381f0956287697#1",
+    "5adbbbe32a86352eb307#1",
+    "5f96eeaaa710ee18651f#1",
+    "974082393f2ad14925f9#1",
+    "e2d64b8333728c07df2b#1"
+   ],
+   "modelled_claims": 3926
+  },
+  "rolling_claims": 2501
+ },
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ },
+ "seconds": 76
+}

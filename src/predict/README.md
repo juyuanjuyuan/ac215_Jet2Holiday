@@ -20,7 +20,7 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
 - **Not yet:** the M4-02 comparison of the predictor with gpt-oss-120b on the final claim set (gpt-oss-20b withdrawn, ADR-0015).
 
 ## Predictor v0 (M3-04, `predictor.py`; 2026-11-08; the `base` run published at `models/m304_v0_base_20261108_r1/`)
-D8 (architecture) is still open. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, `manifest.json` lists every file's sha256); the API serves it (M3-05: Cloud Run revision `00007-p9p`, PR #115; first served by `00006-wf9`, PR #114). M3-03's training entry point (`train.py`, PR #111) is to call `predictor` in place of its placeholder model; the M3-04 owner wires it into the Vertex job and pipeline, in a PR that M3-03 reviews (`docs/worklog/longtimenos/1109.md`).
+D8 is decided by ADR-0028 (2026-11-11): this target, model, interval and probability rule. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, `manifest.json` lists every file's sha256); the API serves it (M3-05: Cloud Run revision `00007-p9p`, PR #115; first served by `00006-wf9`, PR #114). M3-03's training entry point (`train.py`, PR #111) is to call `predictor` in place of its placeholder model; the M3-04 owner wires it into the Vertex job and pipeline, in a PR that M3-03 reviews (`docs/worklog/longtimenos/1109.md`).
 - `dataset.py`: claims from the label store (ADR-0023), read only through `src.resolve.split.read_split` for `development` and `live`.
   Development claims: one per claim (first issue), with the target (realized surprise against the guidance midpoint: percent for
   levels, points for growth) and the threshold that reproduces each verdict. Live claims: the open claims, one per claim.
@@ -33,6 +33,13 @@ D8 (architecture) is still open. The `base` run is published at `gs://claimledge
   folds (branch `longtimenos/predict-asof-research`).
 - `predictor.py` (`python -m src.predict.predictor`): rolling development folds (test years 2019-2024) for evaluation; the final model trained on claims resolved before
   2024-01-01 and calibrated on those resolved in 2024; the prediction table below.
+- `variants.py` (`python -m src.predict.variants`, M3-04.3 and .5; development only, nothing served or published). It reruns v0's
+  folds and adds, on the same claims and metrics:
+  - the linear quantile baseline (`models.LinearQuantileModel`);
+  - adaptive conformal inference on v0's quantiles (`models.aci_calibrate`, steps 0.005 and 0.02).
+
+  Same arguments as `predictor.py`. It writes `metrics_<variant>.json`, `variants.json`, `run.json` and `rolling_<variant>.parquet`.
+  Results: `docs/experiments/ms3-predictor.md`, section "Variants". Neither variant is adopted.
 
 ```bash
 uv run --project src/predict python -m src.predict.predictor \
@@ -75,7 +82,7 @@ manifest and prints the plan.
 - Never in the table: held-out claims (issued from 2025-01-01 with an outcome; the API answers `withheld`), purged claims, development
   claims issued before 2019, and claims that are not numeric revenue claims (the API keeps `insufficient_support`).
 - ADR-0021 decision 7: these become added fields of `prediction` in `POST /v1/predict`. The existing `p_fulfilled` and its Wilson
-  interval (the base rate) can stay as they are; which probability the product shows is a team decision (D8).
+  interval (the base rate) stay as they are: the product shows the base rate while p does not beat it (ADR-0028).
 
 ## Inputs and outputs (contract)
 | | What | Where |
