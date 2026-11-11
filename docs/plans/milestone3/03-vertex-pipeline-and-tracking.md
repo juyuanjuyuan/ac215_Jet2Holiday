@@ -3,7 +3,7 @@ title: Outcome training, experiment tracking and Vertex pipeline
 plan_id: M3-03
 milestone: 3
 stage: mlops
-status: in-progress
+status: done
 owner: emilyyyliuu
 reviewers: [emilyyyliuu]
 internal_due: 2026-11-06
@@ -27,7 +27,7 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 - C3.1 tracking, C3.2 at least one logged reproducible serverless training run, C3.3 distributed training if applicable, C3.5 automated pipeline. Prompt-only MS2 baselines do not replace MS3 trained-model evidence.
 - The outcome predictor is the training component. Project setup/resources require D4/D10 approvals.
 
-## Current state (as of 2026-11-10)
+## Current state (as of 2026-11-11)
 
 - Built and run (PR #111, and PR #116 for the M3-04 predictor): W&B tracking (`src/predict/train.py`, contract in `docs/experiments/README.md`), the training image
   `predict-train`, one Vertex AI custom job and two successful Vertex AI pipeline runs, of the placeholder and of the M3-04 predictor (prepare leakage gate -> train -> evaluate quality
@@ -39,7 +39,9 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 - Training reads only development rows of `labels/labels_20261106_r1/` through `src.resolve.split.read_split` (M3-01.6); no held-out
   access was logged.
 - Job identity: the project's Compute Engine default service account (project editor), because the bucket grants objects only through
-  project roles. A least-privilege account (M3-03.3) is open for the project owner.
+  project roles. A least-privilege account (M3-03.3) is cut for MS3 (row .3).
+- **Done for MS3** (2026-11-11): every task `done` or `cut`. Follow-ups from the PR #111 review (models/ write safety, a quality gate
+  against B2, the image URI in the run record) are listed in the Handoff of `docs/worklog/emilyyyliuu/1109.md`.
 
 ## Tasks
 
@@ -47,10 +49,10 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 |---|---|---|---|---|
 | M3-03.1 | Decide D4 and configure W&B. Logging contract: config, seed, processed and label-store versions, extraction model/prompt/example/schema hashes, split/calibration hashes, outcome target/unit, code commit, metrics and artifact URI. LLM inference runs also log provider settings/tokens/cost | `docs/experiments/README.md` + ADR | account setup; personal credentials remain outside git | done ([entry](../../worklog/emilyyyliuu/1108.md), PR #111): `run_record.json` + W&B run per training run; contract in `docs/experiments/README.md`; ADR-0026 |
 | M3-03.2 | Build/push `predict-train` and pipeline component images; optionally an extraction inference image | image tags + pipeline doc | **[SIDE EFFECT]** Artifact Registry setup/push; D10 | done ([entry](../../worklog/emilyyyliuu/1108.md), PR #111): `src/predict/Dockerfile.train`, image `predict-train:616523332004` (one image serves every pipeline step); no extraction image |
-| M3-03.3 | Least-privilege job identity: read processed, extraction and labels; write run/model artifacts, access required secrets. No downloaded service-account keys | IAM doc | **[SIDE EFFECT]** owner-approved IAM change | doing ([entry](../../worklog/emilyyyliuu/1108.md), PR #111): jobs run as the existing Compute default service account (project editor; no new account, role or key). A least-privilege account needs the project owner |
+| M3-03.3 | Least-privilege job identity: read processed, extraction and labels; write run/model artifacts, access required secrets. No downloaded service-account keys | IAM doc | **[SIDE EFFECT]** owner-approved IAM change | cut for MS3 ([entry](../../worklog/emilyyyliuu/1111.md)): every M3-03 job ran as the existing Compute default service account (project editor; no new account, role or key file, so no downloaded key). A least-privilege account is an IAM change that needs the project owner, and the bucket grants objects only through project roles, so it also needs bucket-level grants; neither is needed for the MS3 runs, which are done. Revisit with M5-03 (automated retraining) |
 | M3-03.4 | Custom job and reproduction command for trained outcome prediction, CPU first; record image/config/seed and exact dataset | `deploy/vertex/custom_job.yaml`, `make train-vertex STAGE=predict` | **[SIDE EFFECT]** Vertex training job; D10 | done ([entry](../../worklog/emilyyyliuu/1108.md), PR #111): `deploy/vertex/train.sh submit` (config generated in the script instead of `custom_job.yaml`), `make train-vertex`; job `2742084770203697152` succeeded |
 | M3-03.5 | Pipeline: prepare label-store dataset with split/purge/t0 assertions -> train outcome model -> evaluate numerical loss, uncertainty and available probability metrics against same-set baselines -> export. Fail on leakage violations; compile and run once | pipeline + graph/run id | **[SIDE EFFECT]** capped CPU spend; D10 | done ([entry](../../worklog/emilyyyliuu/1108.md), PR #111; [entry](../../worklog/longtimenos/1110.md), PR #116): `deploy/vertex/pipeline/pipeline.py`; run `claimledger-predictor-train-20261108234803` succeeded with the placeholder, and run `claimledger-predictor-train-20261110145729` with the M3-04 predictor, whose evaluate step gates the median's MAE against B3, the 80% interval's coverage and Brier against B1 |
-| M3-03.6 | Optional preparation/evaluation integration: consume validated extraction cache and cached ordinary LLM outcome predictions; uncached provider calls are explicit, capped steps | compile/offline tests | API spend only with D5 approval | todo: optional, not started in MS3 (the training step uses no extraction cache or LLM predictions) |
+| M3-03.6 | Optional preparation/evaluation integration: consume validated extraction cache and cached ordinary LLM outcome predictions; uncached provider calls are explicit, capped steps | compile/offline tests | API spend only with D5 approval | cut for MS3 ([entry](../../worklog/emilyyyliuu/1111.md)): optional; the pipeline reads the published label store and extraction records directly and calls no provider, so there is no cache to integrate; the LLM outcome baseline is scored in M4-02 |
 | M3-03.7 | Separate CPU/Vertex training cost and extraction/prediction API cost; per-run totals and stop limits | `docs/experiments/ms3-costs.md` | none | done ([entry](../../worklog/emilyyyliuu/1108.md), PR #111): `docs/experiments/ms3-costs.md` (Vertex only; no API spend in M3-03); estimate, billed amount pending |
 | M3-03.8 | Reproduce a logged trained-predictor run from README and record metric tolerance; offline cache replay reproduces LLM scoring, not guaranteed fresh provider output | reproducibility record | repeat job spend under D10 | done ([entry](../../worklog/emilyyyliuu/1108.md), PR #111): reproduction record in `deploy/vertex/README.md`: same metrics on Mac, Docker and Vertex; tolerance 1e-6 |
 | M3-03.9 | Document C3.3 applicability for the outcome architecture chosen under D8: specify the CPU runtime for the quantile predictor and justify whether distributed training is applicable. Record compute needs and any resource approvals | README applicability statement | none | done ([entry](../../worklog/emilyyyliuu/1108.md), PR #111; [entry](../../worklog/longtimenos/1110.md), PR #116): statement in `deploy/vertex/README.md`: the placeholder 0.8 s local and 3.1 s on Vertex; the M3-04 predictor 20.4 s local and 192.9 s on Vertex (`e2-highmem-2`); one CPU machine, no distributed training |
@@ -99,3 +101,4 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 | 2026-11-09 | emilyyyliuu (owner; agent session) | modify | Teammate review of PR #111: .5 and .9 back to `doing` (they ask for the quantile predictor's numerical loss, uncertainty and run time, not the placeholder's); pipeline steps get the 30-minute limit (`timeout` in each step); `prepare.json` and `run_record.json` count the 597 purged scored rows (were 0). |
 | 2026-11-10 | longtimenos (M3-04 owner; agent session) | modify | .5 and .9 done with the M3-04 predictor: pipeline run `claimledger-predictor-train-20261110145729` (W&B `1nznf3x7`), its CPU run time in the C3.3 statement; Current state updated (`docs/worklog/longtimenos/1110.md`, PR #116). The plan stays `in-progress` (.3 doing, .6 todo). |
 | 2026-11-11 | longtimenos (M3-04 owner; agent session) | follow | D8 decided by the team (ADR-0028): the pipeline trains the decided model (quantile LightGBM, split-conformal intervals per claim kind); M3-03.9's C3.3 statement stands (one CPU machine). Tasks and status unchanged (`docs/worklog/longtimenos/1111.md`). |
+| 2026-11-11 | emilyyyliuu (owner; agent session) | modify | .3 and .6 `cut` for MS3 with reasons (rows); every task is `done` or `cut`, so the plan is `done`. MS3 index, roadmap and STATUS synced. |
