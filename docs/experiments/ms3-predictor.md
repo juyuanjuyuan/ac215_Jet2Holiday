@@ -112,7 +112,8 @@ By claim kind and company group:
 - A rerun gives byte-identical outputs; only the run time in `run.json` differs.
 - **Vertex AI** (PR #116): the pipeline run `pipe_20261110_195722_011a05a5f686` (W&B `1nznf3x7`) trains `base` from the image
   `predict-train:011a05a5f686`. Its predictions and model files equal a local run of that image. Against this run, the trees and
-  metrics are the same and the quantiles differ by at most 3.05e-5 (rounding between x86_64 and arm64).
+  metrics are the same and the quantiles differ by at most 3.05e-5 (rounding between x86_64 and arm64). Screenshots:
+  `docs/evidence/ms3/m3-04_vertex_pipeline_graph.png` and `m3-04_wandb_run_vertex.png`.
 
 ## Limitations
 - **t0 only**, and numeric revenue claims only (level and year-over-year growth).

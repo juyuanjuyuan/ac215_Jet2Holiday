@@ -110,6 +110,29 @@ purged and live rows by verdict and reason), `per_company.csv` (share of forward
 unscorable by the extractor; share scored) and `coverage.md`. Held-out rows are counted only where extractor fields are used, never in a
 verdict or reason count (AGENTS.md 6.6); a gate stops the run otherwise. Tier is the extractor's `resolvability_tier` until the M3-01.3 ladder.
 
+## D6 count study (M3-01.10): `d6_counts.py`
+`count` de-duplicates the revenue, gross-margin and capex propositions of a label store into claims (in a filing; across filings),
+counts them per family x tier x basis and per company-year, says which gross-margin claims come from companies with gross margin in the
+processed run (capex has no column there), and writes a blind sheet of 80 gross-margin claims (tiers 2-3, before 2025-01-01) without the
+extractor's basis. A person fills `human_basis`; `score` compares it with the extractor's `metric.basis` (agreement, Wilson interval).
+Commands in the module docstring.
+
+## Claim lineage (M3-01.2): `lineage.py`
+`python -m src.resolve.lineage build --labels <label run>/labels.parquet --extraction '<records glob>' --out-dir <dir>` writes
+`lineage.parquet` (one row per proposition: `claim_id`, `duplicate_of`, `lineage_id`, `lineage_seq`, `event`, `prev_proposition_id`,
+`days_since_prev`, `reaffirms`, `link_status`) and `summary.md`. It implements ADR-0006's merge step (rule 2, `duplicate_of`) and
+reaffirmation linker (rule 1). A lineage is cik + metric family (revenue, gross margin, capex only) + basis + explicit target period + comparison; each filing's guidance
+is `initial`, `reiterated`, `raised`, `lowered`, `narrowed`, `widened` or `not_comparable` against the previous filing only (t0 order),
+so the fields are point-in-time. Decrease growth is signed as in `rule.py`. Not in the label store yet: it joins on `proposition_id`
+and goes into `label_store_v2` with resolver v1 (ADR-0023).
+
+## Directional predicate across tiers (M3-01.3): `tiers.py`
+Rule `direction_v1` (ADR-0027, proposed): a second verdict `dir_verdict` for revenue claims of tiers 1-3, "did revenue move in the
+stated direction", so fulfilment can be compared across tiers. Tier 3 takes its direction from the guidance (or, for level guidance,
+from the same period a year earlier as public at t0); tiers 1-2 from the stated direction; tier 1 is scored over the next four fiscal
+quarters. Second-order claims ("growth rate to decelerate") are left out. `python -m src.resolve.tiers count --labels ... --processed-dir
+... --extraction ... --out-dir ...` writes `directions.parquet` and a development-only `summary.md`. Not in the label store until resolver v1.
+
 ## State (2026-10-17)
 - M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.
