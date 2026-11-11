@@ -119,3 +119,51 @@ def test_export_skips_wandb_symlinks_that_point_into_another_container(resolved,
     assert steps.main(["export", "--prepared", str(prep), "--model", str(model), "--evaluation", str(ev), "--dest", str(dest)]) == 0
     assert (dest / "wandb" / "offline-run-x" / "run-x.wandb").read_text() == "record"
     assert not (dest / "wandb" / "latest-run").exists() and not (dest / "wandb" / "offline-run-x" / "logs" / "debug-core.log").exists()
+
+
+def _predictor_run(model_dir, ae=4.0, ae_b3=4.6, cov=0.80, brier=0.16):
+    """A train step's outputs for the M3-04 predictor, as `predictor.main` and `train.train_predictor` write them."""
+    (model_dir / "model").mkdir(parents=True)
+    (model_dir / "model" / "q0.50.txt").write_text("tree")
+    (model_dir / "model" / "calibration.json").write_text("{}")
+    for name in ("predictions.parquet", "rolling.parquet", "run.json", "model_card.md"):
+        (model_dir / name).write_text(name)
+    pooled = {"n": 100, "ae": ae, "ae_b3": ae_b3, "pinball": 1.8, "cov": cov, "width": 13.0, "brier": brier, "brier_b1": 0.20,
+              "brier_b2": 0.163, "mae_minus_b3 [mean, 95% low, high]": [ae - ae_b3, -0.4, -0.1],
+              "brier_minus_b2 [mean, 95% low, high]": [brier - 0.163, -0.01, 0.003]}
+    (model_dir / "metrics.json").write_text(json.dumps({"insufficient_support": 3, "pooled": pooled}))
+    (model_dir / "run_record.json").write_text(json.dumps({"placeholder": False, "model": train.PREDICTOR_NAME}))
+
+
+@pytest.mark.parametrize("bad", [{"ae": 4.7}, {"cov": 0.70}, {"cov": 0.90}, {"brier": 0.21}])
+def test_predictor_evaluation_gate(tmp_path, bad):
+    _predictor_run(tmp_path / "good")
+    assert steps.main(["evaluate", "--model", str(tmp_path / "good"), "--out", str(tmp_path / "e1")]) == 0
+    r = json.loads((tmp_path / "e1" / "evaluation.json").read_text())
+    assert r["gate"] == "passed" and r["placeholder"] is False and r["coverage_80"] == 0.80 and r["beats_b2"] is True
+    _predictor_run(tmp_path / "bad", **bad)
+    assert steps.main(["evaluate", "--model", str(tmp_path / "bad"), "--out", str(tmp_path / "e2")]) == 1
+    assert json.loads((tmp_path / "e2" / "evaluation.json").read_text())["gate"] == "failed"
+
+
+def test_predictor_export_copies_the_published_files_not_the_development_rows(resolved, tmp_path):
+    prep, model, ev, dest = tmp_path / "prep", tmp_path / "model", tmp_path / "eval", tmp_path / "models/run1"
+    assert steps.main(["prepare", "--labels", str(resolved), "--out", str(prep)]) == 0
+    _predictor_run(model)
+    assert steps.main(["evaluate", "--model", str(model), "--out", str(ev)]) == 0
+    assert steps.main(["export", "--prepared", str(prep), "--model", str(model), "--evaluation", str(ev), "--dest", str(dest)]) == 0
+    assert {p.name for p in dest.iterdir()} == {"model", "predictions.parquet", "metrics.json", "run.json", "model_card.md",
+                                                "run_record.json", "prepare.json", "evaluation.json"}   # no rolling.parquet (outcomes)
+    assert {p.name for p in (dest / "model").iterdir()} == {"q0.50.txt", "calibration.json"}
+
+
+def test_train_step_passes_the_predictor_inputs(resolved, tmp_path, monkeypatch):
+    prep = tmp_path / "prep"
+    assert steps.main(["prepare", "--labels", str(resolved), "--out", str(prep)]) == 0
+    seen = []
+    monkeypatch.setattr(train, "main", lambda cli: seen.append(cli) or 0)
+    assert steps.main(["train", "--labels", str(resolved), "--prepared", str(prep), "--out", str(tmp_path / "m"), "--run-id", "r1",
+                       "--processed-dir", "/gcs/b/processed/p", "--records", "/gcs/b/extractions/x*/*.jsonl"]) == 0
+    cli = seen[0]
+    assert cli[cli.index("--processed-dir") + 1] == "/gcs/b/processed/p" and cli[cli.index("--records") + 1] == "/gcs/b/extractions/x*/*.jsonl"
+    assert cli[cli.index("--features") + 1] == "base"
