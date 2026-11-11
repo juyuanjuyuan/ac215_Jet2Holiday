@@ -5,7 +5,9 @@
 - Raised by: longtimenos (M3-04 owner), in `docs/worklog/longtimenos/1111.md` (M3-04.1); D8 in the roadmap decision register
 - Decided by: the team, relayed by longtimenos on 2026-11-11 ("m3-04 我们觉得比较合理，如果你也觉得这个做法完全没问题，那就这样": the team
   finds the M3-04 approach reasonable). The M3-04 agent session found no conflict with AGENTS.md sections 5 and 6; the limits it found
-  are under Consequences. Every M3-04 decision is the whole team's (team decision 2026-10-29). The PR's reviewer confirms the text.
+  are under Consequences. Every M3-04 decision is the whole team's (team decision 2026-10-29). PR #123 added this ADR;
+  longtimenos merged it on 2026-11-11 without a teammate's review (the owner's decision), so no teammate has confirmed the text
+  on GitHub.
 
 ## Context
 - D8 asks for the outcome predictor's architecture. M3-04.1 also asks for its target, inputs, probability, interval level, minimum
