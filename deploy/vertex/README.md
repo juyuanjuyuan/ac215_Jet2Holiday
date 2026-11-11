@@ -88,14 +88,14 @@ and the quantiles differ by at most 3.05e-5 (floating-point rounding between x86
 copying `wandb/`): do not use it as a model. It is left in place because deleting bucket objects is a person's call.
 
 ## C3.3: multi-GPU or distributed training is not applicable (M3-03.9)
-The outcome predictor is a small tabular model (ADR-0005; D8 open): the development set has 3,989 claims (6,757 scored rows), and a full
+The outcome predictor is a small tabular model (ADR-0005; D8 decided by ADR-0028): the development set has 3,989 claims (6,757 scored rows), and a full
 run of the placeholder, including the seven yearly refits of the 2018-2024 time folds, takes 0.8 s on one laptop core and 3.1 s in the
 Vertex job (`run_record.json` `runtime.seconds`; the job's 31 s include container start). One CPU machine finishes far inside the
-30-minute limit, so GPUs, multiple GPUs or distributed workers would add cost and setup with nothing to speed up. The candidate D8 models
-(quantile linear or gradient-boosted models with conformal intervals) are of the same size class. The M3-04 predictor (19 LightGBM
+30-minute limit, so GPUs, multiple GPUs or distributed workers would add cost and setup with nothing to speed up. The model ADR-0028
+decided and M3-04.3's linear quantile baseline are of the same size class. The M3-04 predictor (19 LightGBM
 quantile models, one thread each, refit for six rolling folds and the final model) takes 20.4 s on a laptop (arm64) and 192.9 s in the
-pipeline's train step on Vertex (`e2-highmem-2`, run `pipe_20261110_195722_011a05a5f686`), also far inside the limit. If M3-04 picks a
-model that needs more than one CPU machine, that needs its own approval (ADR-0026) and this statement must be revised.
+pipeline's train step on Vertex (`e2-highmem-2`, run `pipe_20261110_195722_011a05a5f686`), also far inside the limit. A later model
+that needs more than one CPU machine needs its own approval (ADR-0026) and a revision of this statement.
 
 ## Logs
 The steps' stdout and stderr are in Cloud Logging under log name `workerpool0-0` (resource type `ml_job`), not under the job-id label:

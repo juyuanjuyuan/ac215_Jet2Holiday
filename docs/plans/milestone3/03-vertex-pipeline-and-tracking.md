@@ -11,7 +11,7 @@ depends_on: [M2-01, M2-02, M2-03, M3-01, M3-04]
 course_reqs: [C3.1, C3.2, C3.3, C3.5]
 proposal_refs: ["team proposal MS3: training and an automated pipeline on Vertex AI, tracked in Weights & Biases", "detailed proposal: every run logs config, seed, data version, metrics"]
 created: 2026-10-08
-updated: 2026-11-10
+updated: 2026-11-11
 ---
 
 # M3-03 Outcome training, experiment tracking and Vertex pipeline
@@ -98,3 +98,4 @@ Every outcome training/evaluation run logs a reproducible record; a Vertex custo
 | 2026-11-09 | emilyyyliuu (owner; agent session) | modify | Tasks .1, .2, .4, .5, .7, .8, .9 done (PR #111): custom job and pipeline run on Vertex AI with the placeholder model; Current state rewritten. .3 stays `doing` (existing Compute default service account; least-privilege account for the project owner), .6 optional and not started, so the plan stays `in-progress`. .4 uses a script-generated config instead of `custom_job.yaml`; .5 has no uncertainty metric until M3-04. Assumptions 2 and 3 checked. |
 | 2026-11-09 | emilyyyliuu (owner; agent session) | modify | Teammate review of PR #111: .5 and .9 back to `doing` (they ask for the quantile predictor's numerical loss, uncertainty and run time, not the placeholder's); pipeline steps get the 30-minute limit (`timeout` in each step); `prepare.json` and `run_record.json` count the 597 purged scored rows (were 0). |
 | 2026-11-10 | longtimenos (M3-04 owner; agent session) | modify | .5 and .9 done with the M3-04 predictor: pipeline run `claimledger-predictor-train-20261110145729` (W&B `1nznf3x7`), its CPU run time in the C3.3 statement; Current state updated (`docs/worklog/longtimenos/1110.md`, PR #116). The plan stays `in-progress` (.3 doing, .6 todo). |
+| 2026-11-11 | longtimenos (M3-04 owner; agent session) | follow | D8 decided by the team (ADR-0028): the pipeline trains the decided model (quantile LightGBM, split-conformal intervals per claim kind); M3-03.9's C3.3 statement stands (one CPU machine). Tasks and status unchanged (`docs/worklog/longtimenos/1111.md`). |

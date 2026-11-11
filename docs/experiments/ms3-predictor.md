@@ -1,7 +1,7 @@
 # MS3 outcome predictor v0: development evaluation (M3-04)
 
 2026-11-08, longtimenos, PR #113. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, 2026-11-09 03:48 UTC);
-the API serves it (M3-05: Cloud Run revision `00007-p9p`, PR #115; first served by `00006-wf9`, PR #114). The feature variant and D8 are team decisions (last section). Work log: `docs/worklog/longtimenos/1108.md`; RMSE, reliability, ECE and B4 (M3-04.6): `docs/worklog/longtimenos/1110.md`, PR #120.
+the API serves it (M3-05: Cloud Run revision `00007-p9p`, PR #115; first served by `00006-wf9`, PR #114). The feature variant and D8 are decided by ADR-0028 (section "Decisions"). Work log: `docs/worklog/longtimenos/1108.md`; RMSE, reliability, ECE and B4 (M3-04.6): `docs/worklog/longtimenos/1110.md`, PR #120; the linear baseline and adaptive conformal calibration (M3-04.3, .5) and ADR-0028: `docs/worklog/longtimenos/1111.md`.
 
 Not investment advice. A missed guidance is not an accusation of bad faith.
 
@@ -89,6 +89,69 @@ By claim kind and company group:
 - **B4 does not beat the midpoint** on MAE (4.682 against 4.633). The forecast beats both on MAE and RMSE.
 - **Coverage** is close to 80% pooled, but not in every year: about 0.5 in 2020.
 
+## Variants (M3-04.3, M3-04.5): a linear quantile baseline and adaptive conformal calibration
+2026-11-11, `docs/worklog/longtimenos/1111.md`. These are development-only runs on the same 2,501 claims, folds and metrics; nothing is
+served. The specifications were fixed before any result was seen, except ACI's paper rule (below), and every variant that ran is
+reported.
+- **Linear** (M3-04.3):
+  - one linear quantile regression per level (scikit-learn `QuantileRegressor`, no penalty);
+  - training medians imputed, with a missing flag; one-hot categoricals; everything standardised;
+  - v0's per-kind calibration.
+- **ACI** (M3-04.5): adaptive conformal inference (Gibbs and Candès 2021), the method the detailed proposal names for regime shifts,
+  applied to v0's quantiles.
+  - One effective level per quantile level, carried across 2019-2024.
+  - It moves after each claim's outcome becomes public; only outcomes public before a claim's t0 move that claim's quantiles.
+  - Steps 0.005 (the paper's) and 0.02. Step 0 reproduces v0 exactly; every run checks this.
+
+| Variant | Features | Pinball | MAE | 80% coverage | Width | Brier |
+|---|---|---|---|---|---|---|
+| v0 (reference) | base | 1.856 | 4.377 | 0.801 | 13.3 | 0.1591 |
+| Linear | base | 2.339 | 5.797 | 0.807 | 21.5 | 0.1674 |
+| ACI, step 0.005 | base | 2.408 | 4.508 | 0.839 | 38.8 | 0.1872 |
+| ACI, step 0.02 | base | 3.328 | 5.004 | 0.910 | 66.6 | 0.1959 |
+| v0 (reference) | base+macro | 1.804 | 4.278 | 0.795 | 12.1 | 0.1613 |
+| Linear | base+macro | 3.330 | 8.462 | 0.844 | 36.6 | 0.2910 |
+| ACI, step 0.005 | base+macro | 2.273 | 4.368 | 0.837 | 33.8 | 0.1738 |
+| ACI, step 0.02 | base+macro | 3.517 | 4.527 | 0.902 | 65.1 | 0.1831 |
+
+Baselines: MAE B3 (midpoint) 4.633; Brier B2 (base rate) 0.1626.
+
+80% coverage / width by test year (`base`):
+
+| Variant | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 |
+|---|---|---|---|---|---|---|
+| v0 | 0.80 / 9.5 | 0.49 / 9.2 | 0.83 / 14.3 | 0.92 / 19.2 | 0.87 / 14.4 | 0.84 / 10.1 |
+| Linear | 0.79 / 45.8 | 0.57 / 12.9 | 0.81 / 14.2 | 0.92 / 21.4 | 0.87 / 15.1 | 0.84 / 10.8 |
+| ACI, step 0.005 | 0.80 / 9.1 | 0.50 / 25.4 | 0.99 / 89.5 | 0.97 / 40.8 | 0.85 / 35.1 | 0.84 / 12.3 |
+| ACI, step 0.02 | 0.78 / 8.7 | 0.75 / 42.4 | 1.00 / 91.6 | 0.95 / 65.2 | 1.00 / 121.1 | 0.99 / 61.8 |
+
+**Reading:**
+- **LightGBM stays (ADR-0028).**
+  - With `base`, the linear model is close to v0 from 2021: MAE 4.43 / 4.03 / 3.58 / 2.37 against 4.32 / 3.94 / 3.62 / 2.53.
+  - But it extrapolates on a few claims with extreme feature values. Its largest predicted median surprise is 1,240, and 25 claims
+    carry 94% of its extra absolute error, most of them in 2019, the smallest training set.
+  - With the macro features it is worse in every year: median absolute error 4.73 against v0's 1.97.
+- **ACI does not fix the shift year.**
+  - Claims resolve months after they are issued. In 2020 the outcomes that would move the levels arrived after most of that year's
+    claims were issued, so coverage stays at 0.50 with step 0.005.
+  - Step 0.02 reaches 0.75 in 2020. But the 2020 misses arrive in a burst and push the levels to the calibration block's extreme
+    residuals for the following years: in 2021, coverage is 0.99-1.00 and intervals are about 6 times as wide as v0's (89.5-91.6
+    against 14.3).
+  - Every ACI run has a worse pooled pinball, MAE and Brier than v0, in both feature variants.
+  - v0's per-kind split-conformal calibration stays, and coverage is reported by year as it is.
+- **The ACI rule as first declared** updated each level with its column of the sorted quantiles.
+  - Once the levels crossed, a column belonged to another level, and the levels ran away (step 0.02, 2024: q0.10's effective level
+    1.88, q0.90's -1.60).
+  - The paper's rule, added after that run, updates each level with its own quantile and counts a level outside [0, 1] as the whole
+    line.
+  - Both rules are in the evidence. The declared rule for `base`, steps 0.005 / 0.02: pinball 2.356 / 5.958, coverage 0.826 / 0.904,
+    width 34.0 / 77.0, Brier 0.1882 / 0.2002.
+- **Evidence:** `docs/evidence/ms3/predictor_v0/variants/{base,basemacro}/` (`variants.json`, `run.json`, a `metrics_<variant>.json`
+  per variant).
+  - The recomputed v0 metrics are byte-identical to `metrics_m3_04_6.json`.
+  - A second run at `1eabffc` reproduced every file.
+  - The held-out access log was 0 before and after.
+
 ## Reproduction of the research candidate
 - The research runs (branch `longtimenos/predict-asof-research`, run `run_05_corrected_c1`) were evaluated on 2,332 claims. All of them
   are in this set, with the same verdicts and targets. On them:
@@ -119,14 +182,18 @@ By claim kind and company group:
 - **t0 only**, and numeric revenue claims only (level and year-over-year growth).
 - **The probability is no better than the base rate** on development. On the held-out test, the research t0 candidate (variant
   `base+macro`) was worse than the base rate (Brier 0.120 against 0.099; results file 4.9 on the research branch).
-- **Coverage** depends on the calibration year resembling the next one (2020).
+- **Coverage** depends on the calibration year resembling the next one (2020). Adaptive conformal inference did not fix it
+  (section "Variants").
 - **Live claims:** the track-record features stop at 2024, because held-out outcomes are not used for model work.
 - **Labels:** the label store as published. The research branch's label corrections are not applied; on the 2,332 common claims the
   verdicts and targets agree.
 
-## Decisions for the team
-1. **Variant for the API:** `base` (no new data source) or `base+macro` (needs an ADR for the Philadelphia Fed real-time data, and D23).
-2. **The probability shown next to the base rate** (D8).
+## Decisions
+Decided by ADR-0028 (D8, 2026-11-11; the team, relayed by longtimenos):
+1. **Variant for the API:** `base`. `base+macro` stays a research variant until D23 is decided and an ADR covers the Philadelphia Fed
+   real-time data.
+2. **Probability:** the product shows the development base rate, as contract 1.1.0 does. p(fulfilled) is evaluated but not shown
+   while it does not beat the base rate on development.
 3. **Publication:** done for `base` (M3-04.7). M3-05 built the column contract into PR #112 (ADR-0021 decision 7).
 
 ## Reproduction
@@ -142,6 +209,11 @@ uv run --project src/predict python -m src.predict.predictor --labels ingest_out
     --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --features base \
     --out ingest_outputs/predict_m304/m304_v0_base_20261108_r1
 # the other variant: --features base+macro --macro-dir ingest_outputs/macro_rt --out .../m304_v0_basemacro_20261108_r1
+# variants (M3-04.3, .5), the same inputs; --features base+macro --macro-dir ingest_outputs/macro_rt for the other variant
+uv run --project src/predict python -m src.predict.variants --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
+    --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
+    --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --features base \
+    --out ingest_outputs/predict_m304/variants_base_20261111
 uv run --project src/predict pytest tests/predict -q
 ```
 Evidence of both runs (model card, metrics, run record): `docs/evidence/ms3/predictor_v0/base/` and `.../basemacro/`. The M3-04.6

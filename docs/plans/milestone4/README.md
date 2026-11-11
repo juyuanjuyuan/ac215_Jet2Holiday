@@ -79,4 +79,4 @@ Cut trading and extra variants first, then on-request explanations (cached expla
 | Item | State |
 |---|---|
 | All ten plans | `proposed`, not yet audited (M4-10 added 2026-10-15) |
-| Decisions needed before building | D19 (11-10); D12, D13 (11-17); D10 outcome experiment cap; D5 outcome baseline inference cap; D8 architecture fixed in MS3 |
+| Decisions needed before building | D19 (11-10); D12, D13 (11-17); D10 outcome experiment cap; D5 outcome baseline inference cap; D8 architecture fixed in MS3 (ADR-0028, 2026-11-11) |
