@@ -1,7 +1,7 @@
 # MS3 outcome predictor v0: development evaluation (M3-04)
 
 2026-11-08, longtimenos, PR #113. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, 2026-11-09 03:48 UTC);
-the API serves it (M3-05: Cloud Run revision `00007-p9p`, PR #115; first served by `00006-wf9`, PR #114). The feature variant and D8 are team decisions (last section). Work log: `docs/worklog/longtimenos/1108.md`.
+the API serves it (M3-05: Cloud Run revision `00007-p9p`, PR #115; first served by `00006-wf9`, PR #114). The feature variant and D8 are team decisions (last section). Work log: `docs/worklog/longtimenos/1108.md`; RMSE, reliability, ECE and B4 (M3-04.6): `docs/worklog/longtimenos/1110.md`, PR #120.
 
 Not investment advice. A missed guidance is not an accusation of bad faith.
 
@@ -29,8 +29,9 @@ Not investment advice. A missed guidance is not an accusation of bad faith.
 - **Evaluation:** rolling folds, test years 2019-2024.
   - For test year Y: train on claims resolved before Y-1, calibrate on claims resolved in Y-1, test on claims issued in Y.
   - Baselines on the same claims: B1 always fulfilled; B2 the fold's base rate (the share met among the claims the fold may use); B3 the
-    guidance midpoint.
-  - Company-clustered 95% intervals (1,000 draws, seed 20261104).
+    guidance midpoint; B4 the prior surprise (M2-09: the mean target of the company's earlier claims of the same kind resolved before
+    t0, the midpoint when there are fewer than 2; 6.8% of the claims).
+  - Company-clustered 95% intervals (1,000 draws, seed 20261104). RMSE and ECE (10 equal-width bins of p) have no interval.
 - **Assumption of the intervals:** the calibration year's residuals are exchangeable with the test year's. Coverage holds only when
   the next year resembles the calibration year.
 
@@ -42,6 +43,31 @@ Not investment advice. A missed guidance is not an accusation of bad faith.
 | base+macro | 1.804 | 4.278 | -0.355 [-0.525, -0.209] | 0.795 | 12.1 | 0.1613 | -0.0013 [-0.0115, +0.0082] |
 
 B1 always fulfilled: Brier 0.2023.
+
+RMSE, B4 and the calibration of p (M3-04.6, the same claims):
+
+| Variant | RMSE | MAE - B4 (4.682) | ECE of p |
+|---|---|---|---|
+| base | 8.230 | -0.305 [-0.471, -0.150] | 0.032 |
+| base+macro | 8.175 | -0.404 [-0.564, -0.256] | 0.053 |
+
+Baselines: RMSE B3 8.515, B4 8.336; ECE B1 0.202, B2 0.022. On growth claims B4's RMSE is as low as the model's (9.324 against 9.327
+for `base`).
+
+Reliability of p (10 equal-width bins, bins with claims shown):
+
+| p | base: n | mean p | share met | base+macro: n | mean p | share met |
+|---|---|---|---|---|---|---|
+| 0.2-0.3 | 1 | 0.262 | 1.000 | 0 | | |
+| 0.3-0.4 | 6 | 0.372 | 1.000 | 10 | 0.364 | 0.900 |
+| 0.4-0.5 | 36 | 0.461 | 0.556 | 92 | 0.464 | 0.620 |
+| 0.5-0.6 | 128 | 0.560 | 0.664 | 258 | 0.556 | 0.663 |
+| 0.6-0.7 | 418 | 0.658 | 0.718 | 471 | 0.655 | 0.758 |
+| 0.7-0.8 | 642 | 0.750 | 0.766 | 668 | 0.752 | 0.792 |
+| 0.8-0.9 | 845 | 0.851 | 0.841 | 615 | 0.851 | 0.849 |
+| 0.9-1.0 | 425 | 0.931 | 0.894 | 387 | 0.929 | 0.904 |
+
+B2 puts every claim in 0.8-0.9 (mean p 0.820, 79.8% met).
 
 By claim kind and company group:
 
@@ -57,7 +83,10 @@ By claim kind and company group:
 **Reading:**
 - **The numeric forecast beats the guidance midpoint** in both variants: the pooled intervals exclude zero. The forecast of
   `base+macro` is better in every subset; with `base`, the intervals for growth claims and for the added 300 include zero.
-- **The probability does not beat the base rate** in either variant: every interval includes zero.
+- **The probability does not beat the base rate** in either variant: every interval includes zero. It is also less calibrated
+  (ECE 0.032 and 0.053 against 0.022): below p 0.8 claims are met more often than p says (p 0.56, 66% met), above p 0.9 less
+  often (p 0.93, 89% met).
+- **B4 does not beat the midpoint** on MAE (4.682 against 4.633). The forecast beats both on MAE and RMSE.
 - **Coverage** is close to 80% pooled, but not in every year: about 0.5 in 2020.
 
 ## Reproduction of the research candidate
@@ -94,9 +123,6 @@ By claim kind and company group:
 - **Live claims:** the track-record features stop at 2024, because held-out outcomes are not used for model work.
 - **Labels:** the label store as published. The research branch's label corrections are not applied; on the 2,332 common claims the
   verdicts and targets agree.
-- **Not done here:**
-  - RMSE, reliability and ECE;
-  - the prior-surprise baseline B4.
 
 ## Decisions for the team
 1. **Variant for the API:** `base` (no new data source) or `base+macro` (needs an ADR for the Philadelphia Fed real-time data, and D23).
@@ -118,4 +144,6 @@ uv run --project src/predict python -m src.predict.predictor --labels ingest_out
 # the other variant: --features base+macro --macro-dir ingest_outputs/macro_rt --out .../m304_v0_basemacro_20261108_r1
 uv run --project src/predict pytest tests/predict -q
 ```
-Evidence of both runs (model card, metrics, run record): `docs/evidence/ms3/predictor_v0/base/` and `.../basemacro/`.
+Evidence of both runs (model card, metrics, run record): `docs/evidence/ms3/predictor_v0/base/` and `.../basemacro/`. The M3-04.6
+metrics come from a rerun of both variants at `9a22fbc` (`metrics_m3_04_6.json`, `run_m3_04_6.json` in the same folders); its
+predictions and model files are byte-identical to the v0 runs, and every earlier metric is unchanged.

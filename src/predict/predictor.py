@@ -31,7 +31,7 @@ import pandas as pd
 
 from src.resolve import split
 
-from . import data, dataset, features, models
+from . import baselines, data, dataset, features, models
 
 QCOLS = [f"q{t:.2f}" for t in models.QUANTILES]
 PRED_COLUMNS = ["claim_id", "first_issue_id", "cik", "split", "as_of", "metric_family", "quantity", "unit", "guided_low",
@@ -93,20 +93,57 @@ def cluster_ci(d: pd.DataFrame, col: str, n: int, seed: int) -> list[float]:
     return [round(float(sx.sum() / sw.sum()), 4), *[round(float(x), 4) for x in np.percentile(stats, [2.5, 97.5])]]
 
 
+REL_BINS = 10  # reliability table and ECE: equal-width bins of p over [0, 1]
+
+
+def b4_target(X: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
+    """B4 prior surprise (M2-09, `baselines.prior_surprise`) in the target's units: the mean target of the company's development claims
+    of the same quantity resolved strictly before t0, or 0 (the guidance midpoint) with fewer than `baselines.MIN_HISTORY` of them.
+    Returns the prediction and the fallback flag."""
+    pred, n = pd.Series(0.0, index=X.index), pd.Series(0, index=X.index, dtype=int)
+    for _, g in X.groupby(["cik", "quantity"], sort=False):
+        h = g.sort_values("resolved_at", kind="mergesort")
+        csum = np.concatenate([[0.0], np.cumsum(h.target.to_numpy(float))])
+        k = np.searchsorted(h.resolved_at.to_numpy("datetime64[ns]"), g.t0_date.to_numpy("datetime64[ns]"), side="left")
+        n[g.index] = k
+        pred[g.index] = np.where(k >= baselines.MIN_HISTORY, csum[k] / np.maximum(k, 1), 0.0)
+    return pred, n < baselines.MIN_HISTORY
+
+
+def reliability(p, f, bins: int = REL_BINS) -> tuple[float, list[dict]]:
+    """Expected calibration error and reliability table of probabilities `p` against outcomes `f` (1 fulfilled, 0 not): equal-width
+    bins over [0, 1], the last one including 1; ECE is the n-weighted mean of |mean p - share fulfilled| over the non-empty bins."""
+    p, f = np.asarray(p, float), np.asarray(f, float)
+    k = np.minimum((p * bins).astype(int), bins - 1)
+    ece, rows = 0.0, []
+    for b in range(bins):
+        m = k == b
+        if m.any():
+            mp, sf = float(p[m].mean()), float(f[m].mean())
+            ece += m.sum() / len(p) * abs(mp - sf)
+            rows.append({"bin": [round(b / bins, 2), round((b + 1) / bins, 2)], "n": int(m.sum()), "mean_p": round(mp, 4),
+                         "share_fulfilled": round(sf, 4)})
+    return round(float(ece), 4), rows
+
+
 def metrics(X: pd.DataFrame, P: pd.DataFrame, n_boot: int = 1000) -> dict:
-    """Development metrics of the rolling predictions: quantiles (pinball, MAE of the median against the guidance midpoint B3, 80%
-    coverage and width) and probabilities (Brier against B1 always fulfilled and B2 the fold's base rate)."""
+    """Development metrics of the rolling predictions: quantiles (pinball; MAE and RMSE of the median against B3 the guidance midpoint
+    and B4 the prior surprise; 80% coverage and width) and probabilities (Brier against B1 always fulfilled and B2 the fold's base
+    rate; ECE in REL_BINS bins; the pooled reliability tables). B4 uses every development claim of `X` as history."""
     ok = P.calibration != "insufficient_support"
     P = P[ok]
     x = X.loc[P.index]
+    b4, b4_fallback = (s.loc[P.index].to_numpy() for s in b4_target(X))
     qs, y, f = P[QCOLS].to_numpy(), x.target.to_numpy(), x.fulfilled.to_numpy(float)
     d = pd.DataFrame({"cik": x.cik.to_numpy(), "year": P.fold.to_numpy(), "group": x.company_group.astype(str).to_numpy(),
                       "quantity": x.quantity.to_numpy(), "f": f, "pinball": models.pinball(qs, y),
                       "ae": np.abs(y - qs[:, models.I50]), "ae_b3": np.abs(y),
                       "cov": ((y >= qs[:, models.I10]) & (y <= qs[:, models.I90])).astype(float),
                       "width": qs[:, models.I90] - qs[:, models.I10],
-                      "brier": (P.p_fulfilled.to_numpy() - f) ** 2, "brier_b1": (1 - f) ** 2, "brier_b2": (P.b2_p.to_numpy() - f) ** 2})
-    d["d_ae"], d["d_brier"] = d.ae - d.ae_b3, d.brier - d.brier_b2
+                      "brier": (P.p_fulfilled.to_numpy() - f) ** 2, "brier_b1": (1 - f) ** 2, "brier_b2": (P.b2_p.to_numpy() - f) ** 2,
+                      "ae_b4": np.abs(y - b4), "se": (y - qs[:, models.I50]) ** 2, "se_b3": y ** 2, "se_b4": (y - b4) ** 2,
+                      "b4_fallback": b4_fallback.astype(float), "p": P.p_fulfilled.to_numpy(), "p_b2": P.b2_p.to_numpy()})
+    d["d_ae"], d["d_brier"], d["d_ae_b4"] = d.ae - d.ae_b3, d.brier - d.brier_b2, d.ae - d.ae_b4
     cols = ["pinball", "ae", "ae_b3", "cov", "width", "brier", "brier_b1", "brier_b2"]
 
     def block(s: pd.DataFrame, with_ci: bool) -> dict:
@@ -115,11 +152,19 @@ def metrics(X: pd.DataFrame, P: pd.DataFrame, n_boot: int = 1000) -> dict:
         if with_ci:
             r["mae_minus_b3 [mean, 95% low, high]"] = cluster_ci(s, "d_ae", n_boot, models.SEED)
             r["brier_minus_b2 [mean, 95% low, high]"] = cluster_ci(s, "d_brier", n_boot, models.SEED)
+        # M3-04.6, after the v0 keys (each interval draws from its own seeded generator, so the v0 values do not change)
+        r.update({"ae_b4": round(float(s.ae_b4.mean()), 4), "b4_fallback_share": round(float(s.b4_fallback.mean()), 4),
+                  "rmse": round(float(np.sqrt(s.se.mean())), 4), "rmse_b3": round(float(np.sqrt(s.se_b3.mean())), 4),
+                  "rmse_b4": round(float(np.sqrt(s.se_b4.mean())), 4), "ece": reliability(s.p, s.f)[0],
+                  "ece_b1": reliability(np.ones(len(s)), s.f)[0], "ece_b2": reliability(s.p_b2, s.f)[0]})
+        if with_ci:
+            r["mae_minus_b4 [mean, 95% low, high]"] = cluster_ci(s, "d_ae_b4", n_boot, models.SEED)
         return r
     return {"insufficient_support": int((~ok).sum()), "pooled": block(d, True),
             "by_year": {int(k): block(g, False) for k, g in d.groupby("year")},
             "by_quantity": {k: block(g, True) for k, g in d.groupby("quantity")},
-            "by_company_group": {k: block(g, True) for k, g in d.groupby("group")}}
+            "by_company_group": {k: block(g, True) for k, g in d.groupby("group")},
+            "reliability": {"bins": REL_BINS, "predictor": reliability(d.p, d.f)[1], "b2": reliability(d.p_b2, d.f)[1]}}
 
 
 def claim_predictions(X: pd.DataFrame, P: pd.DataFrame, source: pd.Series, model_version: str) -> pd.DataFrame:
@@ -174,6 +219,7 @@ def git_state() -> dict:
 def model_card(run: dict, M: dict) -> str:
     p, i = M["pooled"], run["inputs"]
     mae, bri = p["mae_minus_b3 [mean, 95% low, high]"], p["brier_minus_b2 [mean, 95% low, high]"]
+    mae4 = p["mae_minus_b4 [mean, 95% low, high]"]
     years = " / ".join(f"{y} {b['cov']:.2f}" for y, b in M["by_year"].items())
     low_y, low_b = min(M["by_year"].items(), key=lambda kv: kv[1]["cov"])
     skill = ("no skill beyond the base rate on development (the interval of the Brier difference includes zero)" if bri[1] <= 0 <= bri[2]
@@ -211,6 +257,10 @@ def model_card(run: dict, M: dict) -> str:
         f"| {p['n']} | {p['pinball']:.3f} | {p['ae']:.3f} | {p['ae_b3']:.3f} | {mae[0]:+.3f} [{mae[1]:+.3f}, {mae[2]:+.3f}] | "
         f"{p['cov']:.3f} | {p['brier']:.4f} | {p['brier_b2']:.4f} | {bri[0]:+.4f} [{bri[1]:+.4f}, {bri[2]:+.4f}] |", "",
         f"80% coverage by test year: {years}. Company-clustered 95% intervals.", "",
+        f"RMSE {p['rmse']:.3f} (B3 {p['rmse_b3']:.3f}, B4 {p['rmse_b4']:.3f}). B4 prior surprise (M2-09; the midpoint for the "
+        f"{p['b4_fallback_share']:.0%} of claims with fewer than {baselines.MIN_HISTORY} earlier resolved claims of the company and kind): "
+        f"MAE {p['ae_b4']:.3f}, MAE - B4 {mae4[0]:+.3f} [{mae4[1]:+.3f}, {mae4[2]:+.3f}]. ECE of p ({REL_BINS} bins) {p['ece']:.3f} "
+        f"(B1 {p['ece_b1']:.3f}, B2 {p['ece_b2']:.3f}).", "",
         "## Limitations",
         f"- The probability shows {skill}. On the held-out test, the research t0 candidate (variant base+macro) was worse than the base "
         "rate (Brier 0.120 against 0.099; branch `longtimenos/predict-asof-research`, results file 4.9).",

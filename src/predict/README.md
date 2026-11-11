@@ -42,7 +42,7 @@ uv run --project src/predict python -m src.predict.predictor \
     --out ingest_outputs/predict_m304/<run_id>       # --features base+macro --macro-dir ingest_outputs/macro_rt for the other variant
 ```
 Writes under `--out`: `model/` (19 LightGBM text files, `prep.json`, `config.json`, `calibration.json`), `predictions.parquet`,
-`rolling.parquet` (the development evaluation's rows with their outcomes; for reports, never served), `metrics.json`, `run.json` (config, seed, label run, processed run, input sha256s, code commit, counts, held-out access log lines before
+`rolling.parquet` (the development evaluation's rows with their outcomes; for reports, never served), `metrics.json` (pinball, MAE and RMSE against B3 and B4, 80% coverage and width, Brier against B1 and B2, ECE, pooled reliability tables), `run.json` (config, seed, label run, processed run, input sha256s, code commit, counts, held-out access log lines before
 and after the run) and `model_card.md`.
 
 Publication (M3-04.7, create-only, only after the team's go-ahead): `uv run --project src/predict python -m src.predict.publish
