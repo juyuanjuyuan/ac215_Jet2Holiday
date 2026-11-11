@@ -34,8 +34,8 @@ A reader who has only the repo can reproduce a training run, deploy the service,
   rollback and second-person runbook transcripts, and the M3-01 and M3-04 evidence folders. There is no `docs/evidence/ms3/README.md` index yet.
 - Costs: `docs/experiments/ms3-costs.md` holds the M3-03 Vertex estimate (not yet the billed amount); extraction and Cloud Run costs are
   in their own entries and runbooks.
-- README: the root `README.md` has a one-line "Train the outcome predictor (Milestone 3)" pointer to `deploy/vertex/README.md`; the
-  deploy runbook is `deploy/cloudrun/README.md`. The MS3 sections of M3-06.2 are not written.
+- README: the MS3 sections of M3-06.2 are written (2026-11-11, `docs/worklog/paranxia919/1111.md`); they point to the runbooks
+  `deploy/vertex/README.md` and `deploy/cloudrun/README.md` rather than copying them. Not yet cold-run by a second person (M3-06.5).
 - No `milestone3` branch, no `ms3-submit` tag, no slides or Q&A bank yet. MS2 (M2-08) set the branch protocol (a snapshot of `main`),
   the evidence folder convention and the Q&A bank format; reuse them.
 
@@ -44,7 +44,7 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
 | M3-06.1 | Ask the TF: rubric, authentication expectation for the public service, whether a documented non-Vertex equivalent is acceptable if quota fails, presentation slot | answers in the Audit log and the roadmap Calendar | none | doing: authentication answered by the TF (recorded 2026-11-07: public access is fine for MS3; ADR-0024, Audit log); rubric, non-Vertex fallback and presentation slot not recorded yet |
-| M3-06.2 | README rewrite of the MS3 sections: "What changed since MS2" (with links); "Reproduce a training run" (W&B setup, image tag, Vertex job command, config, seed, data versions); "Deploy the service" (commands for deploy, redeploy, rollback); "Run the ML pipeline"; "Use the API" (endpoints, a curl per endpoint, the OpenAPI file); "Monitoring"; known gaps | root `README.md` | none | todo |
+| M3-06.2 | README rewrite of the MS3 sections: "What changed since MS2" (with links); "Reproduce a training run" (W&B setup, image tag, Vertex job command, config, seed, data versions); "Deploy the service" (commands for deploy, redeploy, rollback); "Run the ML pipeline"; "Use the API" (endpoints, a curl per endpoint, the OpenAPI file); "Monitoring"; known gaps | root `README.md` | none | done 2026-11-11: root `README.md` rewritten with all seven sections; links, `make` targets, `deploy.sh`/`train.sh` subcommands and the `curl` examples checked against the repo and the live API ([entry](../../worklog/paranxia919/1111.md), PR #126) |
 | M3-06.3 | Evidence pack: W&B run screenshot and link; Vertex job and pipeline screenshots with ids; Cloud Run service screen; `curl` screenshot; Cloud Logging screenshot; cost table; test and coverage output. Each file records the date and commit | `docs/evidence/ms3/README.md` + files | none | todo |
 | M3-06.4 | Branch and tag: snapshot `main` at the freeze as `milestone3`, tag `ms3-submit`; no direct commits, no force-push (same protocol as M2-08.2) | branch + tag | pushes a branch and a tag | todo |
 | M3-06.5 | Cold-run by someone who did not write the code, on a clean machine, following only the README for each of the four recipes; fix the README; paste the transcript | transcript in the evidence folder | repeat job and deploy spend | todo |
