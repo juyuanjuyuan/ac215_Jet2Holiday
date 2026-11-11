@@ -3,15 +3,15 @@ title: MS3 README, evidence, submission and TF presentation
 plan_id: M3-06
 milestone: 3
 stage: docs
-status: proposed
-owner: TBD
+status: in-progress
+owner: paranxia919
 reviewers: []
 internal_due: 2026-11-11
 depends_on: [M3-01, M3-02, M3-03, M3-04, M3-05]
 course_reqs: [C3.8, C3.9, C3.10]
 proposal_refs: ["detailed proposal: demo script for MS3 and MS5"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-11-11
 ---
 
 # M3-06 Delivery and presentation
@@ -26,9 +26,18 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 
 - C3.8 README (reproduce training; deploy; run the ML pipeline; access the API; highlight additions relative to MS2). C3.9 evidence (W&B screenshot; deployed-service screenshot such as `curl`). C3.10 branch `milestone3`, hash on Canvas by 10:00 PM ET on 2026-11-12, 15-minute TF presentation and Q&A, shared accountability.
 
-## Current state (as of 2026-10-08)
+## Current state (as of 2026-11-11)
 
-- Nothing exists for MS3. MS2 (M2-08) establishes the branch protocol (a snapshot of `main`), the evidence folder convention and the Q&A bank format; reuse them.
+- Owner paranxia919 since 2026-11-11 (claimed in `docs/worklog/paranxia919/1111.md`); no M3-06 task is done yet.
+- Evidence already on `main` in `docs/evidence/ms3/` (written by the other plans): W&B run and Vertex custom job and pipeline graph
+  screenshots (`m3-03_*.png`, `m3-04_*.png`), Cloud Run `curl`, `/docs`, revisions and Cloud Logging screenshots, smoke, redeploy,
+  rollback and second-person runbook transcripts, and the M3-01 and M3-04 evidence folders. There is no `docs/evidence/ms3/README.md` index yet.
+- Costs: `docs/experiments/ms3-costs.md` holds the M3-03 Vertex estimate (not yet the billed amount); extraction and Cloud Run costs are
+  in their own entries and runbooks.
+- README: the root `README.md` has a one-line "Train the outcome predictor (Milestone 3)" pointer to `deploy/vertex/README.md`; the
+  deploy runbook is `deploy/cloudrun/README.md`. The MS3 sections of M3-06.2 are not written.
+- No `milestone3` branch, no `ms3-submit` tag, no slides or Q&A bank yet. MS2 (M2-08) set the branch protocol (a snapshot of `main`),
+  the evidence folder convention and the Q&A bank format; reuse them.
 
 ## Tasks
 
@@ -75,4 +84,4 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-11-07 | juyuanjuyuan (M3-05 owner; agent session) | follow | M3-06.1, authentication part only: asked by email by juyuanjuyuan, the TF (Peter) answered "Public access should be fine for MS3." Recorded as ADR-0024 (D11 decided for MS3). Plan status, owner and dates unchanged; the other M3-06.1 questions are still open. |
-| | | | |
+| 2026-11-11 | paranxia919 (agent session) | follow | Owner set to paranxia919 (was TBD), status `in-progress`; Current state replaced with what exists on `main` on 2026-11-11. Tasks, dates and dependencies unchanged. |
