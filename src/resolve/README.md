@@ -110,6 +110,13 @@ purged and live rows by verdict and reason), `per_company.csv` (share of forward
 unscorable by the extractor; share scored) and `coverage.md`. Held-out rows are counted only where extractor fields are used, never in a
 verdict or reason count (AGENTS.md 6.6); a gate stops the run otherwise. Tier is the extractor's `resolvability_tier` until the M3-01.3 ladder.
 
+## D6 count study (M3-01.10): `d6_counts.py`
+`count` de-duplicates the revenue, gross-margin and capex propositions of a label store into claims (in a filing; across filings),
+counts them per family x tier x basis and per company-year, says which gross-margin claims come from companies with gross margin in the
+processed run (capex has no column there), and writes a blind sheet of 80 gross-margin claims (tiers 2-3, before 2025-01-01) without the
+extractor's basis. A person fills `human_basis`; `score` compares it with the extractor's `metric.basis` (agreement, Wilson interval).
+Commands in the module docstring.
+
 ## State (2026-10-17)
 - M2-06 done: rule, CLI, 57 offline tests; run on all 43,236 `ext_doc_v1` records, report `docs/evidence/ms2/resolver_v0_report.md`, rerun byte-identical.
 - No person checked the extraction output (ADR-0010 rejected): extraction errors pass into the verdicts unmeasured.

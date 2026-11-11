@@ -1,0 +1,15 @@
+{
+ "fin_periods_sha256": "8c5afe9277b89cc2ff2f9e65241a513ed0a26628c9a64138a14d3aab8e6e4b74",
+ "label_run_id": "labels_20261106_r1",
+ "labels_sha256": "d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e",
+ "rows": {
+  "capex": 9100,
+  "gross_margin": 2465,
+  "revenue": 15731
+ },
+ "sheet": {
+  "n": 80,
+  "pool": "gross_margin, tiers 2-3, first issue, t0 before 2025-01-01",
+  "seed": 20261110
+ }
+}
