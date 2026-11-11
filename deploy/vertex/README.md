@@ -6,7 +6,7 @@ label store's processed run (`PROCESSED_RUN`, default `proc_20261104_r1`) and th
 `ext_doc_v1`, `ext_doc_v1_d25`, `ext_doc_v1_d25b`). Without those two inputs `train.py` still trains the earlier placeholder
 (`placeholder_logreg_v0`), kept for its tests; the M3-03 evidence images below come from placeholder runs. Budget and rules: ADR-0026 (CPU only, USD 10 for all
 M3-03 jobs and pipeline runs in MS3, 30-minute maximum run time, every push and submission confirmed by the M3-03 owner). Costs:
-`docs/experiments/ms3-costs.md`. Evidence: `docs/evidence/ms3/m3-03_*.png`.
+`docs/experiments/ms3-costs.md`. Evidence: `docs/evidence/ms3/m3-03_*.png` (placeholder runs) and `m3-04_*.png` (the M3-04 predictor's pipeline run).
 
 | | |
 |---|---|
