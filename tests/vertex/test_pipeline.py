@@ -64,6 +64,25 @@ def test_submit_passes_every_override_to_vertex(monkeypatch, capsys):
     assert calls["init"] == {"project": "proj2", "location": "europe-west4"} and calls["sa"] == "sa2@x"
     job = calls["job"]
     assert job["pipeline_root"] == "gs://bkt2/runs/vertex_pipelines"
-    assert job["parameter_values"] == {"run_id": "pipe_x", "labels": "/gcs/bkt2/labels/labels_new/labels.parquet", "seed": "7"}
+    assert job["parameter_values"] == {"run_id": "pipe_x", "labels": "/gcs/bkt2/labels/labels_new/labels.parquet", "seed": "7",
+                                       "processed_dir": "/gcs/bkt2/processed/proc_20261104_r1",
+                                       "records": "/gcs/bkt2/extractions/ext_doc_v1*/shard_*/shard_*.records.jsonl"}
+    assert job["labels"]["model"] == "m3-04-v0"
     spec = json.loads(Path(job["template_path"]).read_text())
     assert spec["root"]["dag"]["tasks"]["export"]["inputs"]["parameters"]["dest"]["runtimeValue"]["constant"].startswith("/gcs/bkt2/models/")
+
+
+def test_train_step_runs_the_m3_04_predictor_on_its_inputs(tmp_path):
+    d = json.loads(pipeline.compile_to("example/predict-train:abc", tmp_path / "p.json").read_text())
+    params = d["root"]["inputDefinitions"]["parameters"]
+    assert params["processed_dir"]["defaultValue"] == "/gcs/claimledger/processed/proc_20261104_r1"
+    assert params["records"]["defaultValue"] == "/gcs/claimledger/extractions/ext_doc_v1*/shard_*/shard_*.records.jsonl"
+    args = d["deploymentSpec"]["executors"]["exec-train"]["container"]["args"]
+    assert "--processed-dir" in args and "--records" in args       # without them the image trains the placeholder model
+
+
+def test_submit_refuses_predictor_inputs_outside_the_bucket():
+    import pytest
+    for extra in (["--processed-dir", "gs://claimledger/processed/proc_x"], ["--records", "/gcs/other/extractions/x.jsonl"]):
+        with pytest.raises(SystemExit):
+            pipeline.main(["submit", "--image", "example/predict-train:abc", "--run-id", "pipe_x", *extra])

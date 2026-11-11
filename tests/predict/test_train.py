@@ -107,3 +107,39 @@ def test_wandb_offline_run_is_written(resolved, tmp_path, monkeypatch):
     out = tmp_path / "run_wandb"
     assert _run(resolved, out) == 0
     assert list((out / "wandb").glob("offline-run-*")), "no offline W&B run directory"
+
+
+def test_predictor_inputs_go_together(resolved, tmp_path):
+    with pytest.raises(SystemExit):
+        train.main(["--labels", str(resolved), "--out", str(tmp_path / "o"), "--processed-dir", str(tmp_path)])
+
+
+def test_predictor_run_record_follows_the_contract(resolved, tmp_path, monkeypatch):
+    # predictor.main itself is tested in test_predictor.py; here only the run record and the hand-over of the inputs
+    from src.predict import models, predictor
+    monkeypatch.setenv("WANDB_MODE", "disabled")
+    seen = []
+
+    def fake(cli):
+        seen.append(cli)
+        out = tmp_path / "run_p"
+        out.mkdir(exist_ok=True)
+        run = {"model_version": "m3-04-v0:r1", "features": {"variant": "base"}, "config": models.CONFIG, "quantiles": [0.1, 0.5, 0.9],
+               "min_calib": 30, "final_model": {"n_train": 10}, "counts": {"development": {"purged_rows": 2}},
+               "inputs": {"labels_sha256": "abc", "processed_sha256": {"dim_company.parquet": "d"}, "extraction_runs": ["ext_doc_v1"],
+                          "records_sha256": {"r.jsonl": "e"}}}
+        (out / "run.json").write_text(json.dumps(run))
+        (out / "metrics.json").write_text(json.dumps({"insufficient_support": 0, "pooled": {
+            "n": 5, "ae": 1.0, "ae_b3": 2.0, "cov": 0.8, "brier": 0.1, "brier_b1": 0.2, "brier_b2": 0.15}}))
+        return 0
+
+    monkeypatch.setattr(predictor, "main", fake)
+    out = tmp_path / "run_p"
+    assert train.main(["--labels", str(resolved), "--out", str(out), "--run-id", "r1", "--seed", "7",
+                       "--processed-dir", "/p", "--records", "a*.jsonl", "b.jsonl"]) == 0
+    assert seen[0][seen[0].index("--run-id") + 1] == "r1" and seen[0][seen[0].index("--records") + 1:][:2] == ["a*.jsonl", "b.jsonl"]
+    record = json.loads((out / "run_record.json").read_text())
+    assert all(k in record for k in CONTRACT)
+    assert record["placeholder"] is False and record["model"] == train.PREDICTOR_NAME
+    assert record["seed"] == models.SEED and record["seed_requested"] == 7          # the predictor's own fixed seed is the one used
+    assert record["data"]["processed_sha256"] and record["data"]["records_sha256"] and record["metrics"][train.PREDICTOR_NAME]["n"] == 5

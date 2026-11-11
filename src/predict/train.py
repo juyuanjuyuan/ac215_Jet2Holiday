@@ -1,12 +1,13 @@
 """Training entry point for the outcome predictor, as run by the M3-03 Vertex job and pipeline (plan M3-03; ADR-0026).
 
-    uv run --project src/predict python -m src.predict.train --labels <labels.parquet> --out <new dir> [--seed N]
+    uv run --project src/predict python -m src.predict.train --labels <labels.parquet> --out <new dir> [--seed N] \\
+        [--processed-dir <processed run dir> --records <record file globs> [--features base]]
 
-PLACEHOLDER MODEL. M3-04 (longtimenos) owns the predictor; its target, architecture (D8) and features are team decisions and are not
-made here. This command trains a plain logistic regression for "the claim is fulfilled" on fields known at t0, so the tracking, the
-Vertex job and the pipeline can be built and checked. It is to call the M3-04 predictor (src/predict/predictor.py, PR #113) instead; that
-predictor needs more inputs (--processed-dir, --records) and writes other outputs, so the command line, the pipeline steps and the image
-change with it (Handoff in docs/worklog/emilyyyliuu/1109.md).
+With --processed-dir and --records it trains the M3-04 v0 predictor (`src.predict.predictor`: quantile LightGBM with conformal
+calibration and its own fixed seed `models.SEED`) into --out, then writes the run record and the W&B run from its outputs; the Vertex job
+and pipeline run this (deploy/vertex/). Without them it trains the PLACEHOLDER MODEL, kept for the M3-03 tests: a plain logistic
+regression for "the claim is fulfilled" on fields known at t0. M3-04 (longtimenos) owns the predictor; its target, architecture (D8) and
+features are team decisions and are not made here.
 
 Data rules (AGENTS.md section 5, ADR-0025):
 - Rows come only from `src.resolve.split.read_split(labels, "development")`; held-out rows are never read.
@@ -15,8 +16,8 @@ Data rules (AGENTS.md section 5, ADR-0025):
 - The company track-record feature counts only that company's claims resolved before the claim's own t0 (asserted).
 
 Outputs, in a directory that must not exist yet (create-only; on Vertex `/gcs/claimledger/models/<run_id>/`):
-  model.json       the fitted model (coefficients, scaler, feature names); no pickle
-  metrics.json     placeholder and M2-09 baselines on the same evaluation claims
+  predictor        model/, predictions.parquet, rolling.parquet, metrics.json, run.json, model_card.md (src/predict/predictor.py)
+  placeholder      model.json (coefficients, scaler, feature names; no pickle) and metrics.json (with the M2-09 baselines)
   run_record.json  the M3-03.1 contract: config, seed, data versions, code commit, metrics, artifact URI
 A W&B run with the same record is written unless WANDB_MODE=disabled (default mode: offline; set WANDB_MODE=online after `wandb login`).
 """
@@ -44,6 +45,7 @@ from src.predict.run import sha256
 from src.resolve.split import HELDOUT_START, read_split
 
 MODEL_NAME = "placeholder_logreg_v0"
+PREDICTOR_NAME = "m3_04_v0_quantile_lgbm"
 DEFAULT_SEED = 20261017
 TRACK_PRIOR = (4.0, 1.0)  # pseudo-counts (fulfilled, not fulfilled) for a company with little history: shrinks its rate towards 0.8
 FEATURES = [
@@ -204,14 +206,52 @@ def log_wandb(record: dict, out: Path) -> str | None:
 
     run = wandb.init(project=os.environ.get("WANDB_PROJECT", "claimledger"), entity=os.environ.get("WANDB_ENTITY") or None,
                      mode=mode, job_type="train", name=record["run_id"], config={**record["config"], **record["data"],
-                     "code_commit": record["code"]["code_commit"], "seed": record["seed"], "placeholder": True},
-                     dir=str(out), tags=["m3-03", MODEL_NAME])
+                     "code_commit": record["code"]["code_commit"], "seed": record["seed"], "placeholder": record["placeholder"]},
+                     dir=str(out), tags=["m3-03", record["model"]])
     flat = {f"{m}/{k}": v for m, d in record["metrics"].items() if isinstance(d, dict) for k, v in d.items() if isinstance(v, (int, float))}
     run.log(flat)
     run.summary["artifact_uri"] = record["artifact_uri"]
     url = getattr(run, "url", None)
     run.finish()
     return url
+
+
+def runtime(started: float) -> dict:
+    return {"seconds": round(time.time() - started, 1), "python": platform.python_version(), "machine": platform.machine(),
+            "host": "vertex" if os.environ.get("CLOUD_ML_JOB_ID") else "local", "vertex_job_id": os.environ.get("CLOUD_ML_JOB_ID")}
+
+
+def train_predictor(args: argparse.Namespace, run_id: str, started: float) -> int:
+    """Train the M3-04 v0 predictor into args.out, then write the M3-03.1 run record and the W&B run from its run.json and metrics.json.
+    The predictor fixes its own seed (models.SEED); --seed is recorded as requested, not used."""
+    from src.predict import models, predictor   # LightGBM is imported only for the predictor
+
+    cli = ["--labels", str(args.labels), "--processed-dir", str(args.processed_dir), "--records", *args.records,
+           "--features", args.features, "--out", str(args.out), "--run-id", run_id]
+    if predictor.main(cli) != 0:
+        return 1
+    run = json.loads((args.out / "run.json").read_text())
+    metrics = json.loads((args.out / "metrics.json").read_text())
+    record = {
+        "run_id": run_id, "placeholder": False, "model": PREDICTOR_NAME, "model_version": run["model_version"],
+        "seed": models.SEED, "seed_requested": args.seed,
+        "config": {"features": run["features"]["variant"], "lightgbm": run["config"], "quantiles": run["quantiles"],
+                   "min_calib": run["min_calib"], "final_model": run["final_model"]},
+        "data": {"labels_path": str(args.labels), "labels_sha256": run["inputs"]["labels_sha256"], **label_manifest(args.labels),
+                 "split": "development and live (read_split)", "counts": run["counts"],
+                 "processed_dir": str(args.processed_dir), "processed_sha256": run["inputs"]["processed_sha256"],
+                 "extraction_runs": run["inputs"]["extraction_runs"], "records_sha256": run["inputs"]["records_sha256"]},
+        "code": git_info(),
+        "metrics": {PREDICTOR_NAME: metrics["pooled"], "insufficient_support": metrics["insufficient_support"]},
+        "artifact_uri": args.artifact_uri or str(args.out.resolve()),
+        "runtime": runtime(started),
+    }
+    record["wandb_url"] = log_wandb(record, args.out)
+    (args.out / "run_record.json").write_text(json.dumps(record, indent=1, default=str) + "\n")
+    m = metrics["pooled"]
+    print(f"train: {run_id} M3-04 predictor on {m['n']} development claims: median MAE {m['ae']:.4f} (B3 {m['ae_b3']:.4f}), "
+          f"80% coverage {m['cov']:.4f}, Brier {m['brier']:.4f} (B1 {m['brier_b1']:.4f}, B2 {m['brier_b2']:.4f}); outputs {args.out}")
+    return 0
 
 
 # ---- main ------------------------------------------------------------------------------------------------------------
@@ -223,7 +263,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=DEFAULT_SEED)
     ap.add_argument("--run-id", default=None, help="default: train_<UTC timestamp>")
     ap.add_argument("--artifact-uri", default=None, help="where the outputs live after the run, e.g. gs://claimledger/models/<run_id>/")
+    ap.add_argument("--processed-dir", default=None, help="the label store's processed run: trains the M3-04 predictor (with --records)")
+    ap.add_argument("--records", nargs="+", default=None, help="extraction record files (globs), for the M3-04 predictor")
+    ap.add_argument("--features", default="base", help="the M3-04 predictor's feature variant (default base)")
     args = ap.parse_args(argv)
+    if (args.processed_dir is None) != (args.records is None):
+        ap.error("--processed-dir and --records go together (they select the M3-04 predictor)")
 
     if args.out.exists() and (not args.out.is_dir() or any(args.out.iterdir())):
         # an existing EMPTY directory is accepted: Vertex AI pipelines create each step's output directory before the step starts
@@ -231,6 +276,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     started = time.time()
     run_id = args.run_id or "train_" + dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if args.processed_dir is not None:
+        return train_predictor(args, run_id, started)
     np.random.seed(args.seed)
 
     claims, counts = load_development(args.labels)
@@ -251,8 +298,7 @@ def main(argv: list[str] | None = None) -> int:
         "code": git_info(),
         "metrics": metrics,
         "artifact_uri": args.artifact_uri or str(args.out.resolve()),
-        "runtime": {"seconds": round(time.time() - started, 1), "python": platform.python_version(), "machine": platform.machine(),
-                    "host": "vertex" if os.environ.get("CLOUD_ML_JOB_ID") else "local", "vertex_job_id": os.environ.get("CLOUD_ML_JOB_ID")},
+        "runtime": runtime(started),
     }
     record["wandb_url"] = log_wandb(record, args.out)
     (args.out / "run_record.json").write_text(json.dumps(record, indent=1, default=str) + "\n")
