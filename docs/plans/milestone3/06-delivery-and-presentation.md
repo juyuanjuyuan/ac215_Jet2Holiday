@@ -28,7 +28,7 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 
 ## Current state (as of 2026-11-11)
 
-- Owner paranxia919 since 2026-11-11 (claimed in `docs/worklog/paranxia919/1111.md`); no M3-06 task is done yet.
+- Owner paranxia919 since 2026-11-11 (claimed in `docs/worklog/paranxia919/1111.md`); M3-06.2 is done, .3 and .6 are in progress.
 - Evidence: `docs/evidence/ms3/README.md` (M3-06.3, 2026-11-11) maps C3.1-C3.9 to the files in `docs/evidence/ms3/`, with the commit
   that added each; the test run for C3.7 is `tests_20261111.txt`. Still missing: a screenshot of the current service answering a request
   (`cloudrun_curl.png` shows the 2026-11-02 sample-era revision).
@@ -36,7 +36,7 @@ A reader who has only the repo can reproduce a training run, deploy the service,
   in their own entries and runbooks.
 - README: the MS3 sections of M3-06.2 are written (2026-11-11, `docs/worklog/paranxia919/1111.md`); they point to the runbooks
   `deploy/vertex/README.md` and `deploy/cloudrun/README.md` rather than copying them. Not yet cold-run by a second person (M3-06.5).
-- No `milestone3` branch, no `ms3-submit` tag, no slides or Q&A bank yet. MS2 (M2-08) set the branch protocol (a snapshot of `main`),
+- Slides: outline `docs/slides/ms3.md` (M3-06.6, two slides per member); the deck is not built. No `milestone3` branch, no `ms3-submit` tag, no Q&A bank yet. MS2 (M2-08) set the branch protocol (a snapshot of `main`),
   the evidence folder convention and the Q&A bank format; reuse them.
 
 ## Tasks
@@ -48,7 +48,7 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 | M3-06.3 | Evidence pack: W&B run screenshot and link; Vertex job and pipeline screenshots with ids; Cloud Run service screen; `curl` screenshot; Cloud Logging screenshot; cost table; test and coverage output. Each file records the date and commit | `docs/evidence/ms3/README.md` + files | none | doing 2026-11-11 ([entry](../../worklog/paranxia919/1111.md), PR #131): index `docs/evidence/ms3/README.md` by requirement, every file with the commit that added it; test run `tests_20261111.txt` (every stage passed: api 219, 97% coverage; predict 98 after `libomp` was installed, PR #132; 15 skipped); `cloudrun_curl_20261111.txt` (text record of the current service). Left: a screenshot of the current service answering a request |
 | M3-06.4 | Branch and tag: snapshot `main` at the freeze as `milestone3`, tag `ms3-submit`; no direct commits, no force-push (same protocol as M2-08.2) | branch + tag | pushes a branch and a tag | todo |
 | M3-06.5 | Cold-run by someone who did not write the code, on a clean machine, following only the README for each of the four recipes; fix the README; paste the transcript | transcript in the evidence folder | repeat job and deploy spend | todo |
-| M3-06.6 | Slides: problem and what changed since MS2 (2); architecture with the cloud pieces (3); training and results with the baselines and the caveats (4); pipeline and deployment demo (3); monitoring and tests (1); what is next and the risks (2). Demo script from the detailed proposal: ledger of one well-known company, a red claim with its source text, an open claim with its interval and probability | `docs/slides/ms3.md` outline + link | none | todo |
+| M3-06.6 | Slides: 15 minutes, two slides per member on their own MS3 work (scope: from the MS2 submission to MS4), in pipeline order: what changed since MS2; the D25 universe change (50 -> 350 companies, ADR-0020); extraction; resolver and label store; predictor and results against the baselines; W&B, Vertex job and pipeline; API on Cloud Run with monitoring, tests and a live demo; gaps and MS4. Demo: the ledger of one well-known company, a missed claim with its source text, an open claim with its interval | `docs/slides/ms3.md` outline + link | none | doing 2026-11-11: outline written (12 slides, 14:45; [entry](../../worklog/paranxia919/1111.md)); the deck itself and the demo's open claim are not done |
 | M3-06.7 | Q&A bank (5 per stage, with the file to open) and teach-back two days before; add cloud topics: IAM, why Cloud Run, cost, what is logged, how a model version reaches the API | `docs/slides/ms3-qa.md` | none | todo |
 | M3-06.8 | Costs and cleanup: final cost table; shut down idle resources that are not needed for MS4; record what stays running and who owns it | `docs/experiments/ms3-costs.md` | deletes / stops cloud resources (confirm with the owner first) | todo |
 | M3-06.9 | Submit the hash by 12:00 ET on 11-12; record it | Audit log | none | todo |
@@ -85,3 +85,4 @@ A reader who has only the repo can reproduce a training run, deploy the service,
 |---|---|---|---|
 | 2026-11-07 | juyuanjuyuan (M3-05 owner; agent session) | follow | M3-06.1, authentication part only: asked by email by juyuanjuyuan, the TF (Peter) answered "Public access should be fine for MS3." Recorded as ADR-0024 (D11 decided for MS3). Plan status, owner and dates unchanged; the other M3-06.1 questions are still open. |
 | 2026-11-11 | paranxia919 (agent session) | follow | Owner set to paranxia919 (was TBD), status `in-progress`; Current state replaced with what exists on `main` on 2026-11-11. Tasks, dates and dependencies unchanged. |
+| 2026-11-11 | paranxia919 (agent session) | modify | M3-06.6: the slide structure is now two slides per member on their own MS3 work, in pipeline order, with a slide on the D25 universe change (no MS3 plan lists it as a task); outline in `docs/slides/ms3.md`. Dates and dependencies unchanged. |
