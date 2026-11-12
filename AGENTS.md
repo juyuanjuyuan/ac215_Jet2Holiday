@@ -122,8 +122,8 @@ the skipped count and why (on a machine without a local processed run, the data-
 - Earnings-call transcripts and podcasts are out (licensing). Publish propositions and source links, not third-party text.
 
 **Scope**
-- GAAP/XBRL-checkable claims only. Revenue growth first; gross margin only where guided on a GAAP basis (capex is the
-  fallback). Non-GAAP and operational claims are logged and **not scored**.
+- GAAP/XBRL-checkable claims only. Revenue growth first; then gross margin (extracted basis `GAAP` or `unclear`) and capex (after a
+  `processed/` column exists), ADR-0029. Non-GAAP and operational claims are logged and **not scored**.
 - Verdicts: `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`.
 
 **Modelling and evaluation**
