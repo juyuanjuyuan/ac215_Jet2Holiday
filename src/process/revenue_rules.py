@@ -1,8 +1,9 @@
 """Revenue-concept selection policy for `xbrl.build_company` (Stage C).
 
-The production behaviour is `BASELINE`: per accession, the first concept of the priority list that the accession reports; every period of
-that accession then uses that concept. The other rules exist so that candidate fixes can be *simulated* (see `qc_revenue_audit`) before the
-owner picks one in "stage 2"; none of them is wired into the pipeline, `stage_xbrl` always uses `BASELINE`.
+`BASELINE`: per accession, the first concept of the priority list that the accession reports; every period of that accession then uses
+that concept. The production rule (`PRODUCTION`, D7 decided in ADR-0030) is `R2_GUARD90`: the baseline, except that when the chosen
+concept is below 90 % of the largest priority concept of the same accession and period, that largest concept is used. The other rules
+exist so that candidate fixes can be *simulated* (see `qc_revenue_audit`).
 
 A rule is data (frozen dataclass), loadable from YAML (`config/revenue_concept_overrides.yaml` is a draft, nothing reads it at run time).
 """
@@ -23,9 +24,12 @@ class RevenueRule:
 
 
 BASELINE = RevenueRule()
-# The rule stage C uses. Stage 2 (owner decision, STATUS open decision 1) changes THIS constant, nothing else; tests/process/test_revenue_rules.py
-# then requires every adjudicated period in tests/process/fixtures/revenue_adjudicated.csv to be selected correctly.
-PRODUCTION = BASELINE
+# Candidate R2 of the 2026-10-08 audit (docs/worklog/juyuan/1008.md): 151/151 adjudicated periods; in proc_20261002_r2 it changes only the
+# 8 CHTR FY2022-25 periods (4 FY + 4 derived Q4).
+R2_GUARD90 = RevenueRule(name="R2_guard90_priority", guard_ratio=0.9)
+# The rule stage C uses (D7, ADR-0030; STATUS open decision 1). tests/process/test_revenue_rules.py requires every adjudicated period in
+# tests/process/fixtures/revenue_adjudicated.csv to be selected correctly by it.
+PRODUCTION = R2_GUARD90
 
 
 def priority_for(rule: RevenueRule, cik: str, default: tuple[str, ...] | list[str]) -> tuple[str, ...]:

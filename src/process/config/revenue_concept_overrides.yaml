@@ -1,4 +1,4 @@
-# DRAFT, NOT READ BY THE PIPELINE. stage C always uses `revenue_rules.PRODUCTION` (currently the baseline).
+# NOT READ BY THE PIPELINE. stage C always uses `revenue_rules.PRODUCTION`, which is R2_guard90_priority since D7 (ADR-0030).
 # Purpose: record the revenue-concept selection rules that were simulated in docs/worklog/juyuan/1008.md#audit-revenue-concept-selection-in-proc_20261002_r2 so that
 # "stage 2" (owner decision, docs/STATUS.md open decision 1) can pick one and wire it in with a one-line change of `revenue_rules.PRODUCTION`.
 # Loaded for comparison only by `revenue_rules.load_candidate_rules()` (tests/process/test_revenue_rules.py checks it matches the simulated rules).
@@ -9,8 +9,8 @@
 #   guard.concepts:     concepts the guard may pick; null = the priority list. Never the broad Revenue/Sales name set (rule R2b): it scored
 #                       141/151 on the adjudicated labels because pro forma and equity-method investee revenue are larger than reported revenue.
 #   company_overrides:  CIK -> priority list replacing `priority` for that company only
-status: draft
-selected: null            # stage 2 sets this to one of the names below
+status: decided           # D7, ADR-0030
+selected: R2_guard90_priority   # wired in as revenue_rules.PRODUCTION (R2_GUARD90)
 candidates:
   R1_revenues_first:
     description: Global reorder, `Revenues` before everything else. 254 periods change in r2 (245 of them by <= 0.1%, rounding-level; 8 CHTR periods by > 4800%).
