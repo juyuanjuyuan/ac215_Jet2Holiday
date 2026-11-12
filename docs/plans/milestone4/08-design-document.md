@@ -4,14 +4,14 @@ plan_id: M4-08
 milestone: 4
 stage: docs
 status: proposed
-owner: TBD
+owner: longtimenos
 reviewers: []
 internal_due: 2026-11-28
 depends_on: [M4-05, M4-06]
 course_reqs: [C4.1]
 proposal_refs: ["docs/architecture.md", "detailed proposal: Technical Approach and Application Mock Design"]
 created: 2026-10-08
-updated: 2026-10-15
+updated: 2026-11-12
 ---
 
 # M4-08 Application design document
@@ -82,3 +82,4 @@ M4-08.2/.3/.4 must document ADR-0005's single learned task: processed sentences 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Standard goal added (ADR-0008, proposed): the design document draws the M4-10 explanation layer as its own component and sequence. Tasks, dependencies and status unchanged. |
+| 2026-11-12 | paranxia919 (agent session) | follow | Owner set to longtimenos by the team's MS4 split of 2026-11-12 (was TBD). |

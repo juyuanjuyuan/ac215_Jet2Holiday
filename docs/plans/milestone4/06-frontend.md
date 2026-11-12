@@ -4,14 +4,14 @@ plan_id: M4-06
 milestone: 4
 stage: web
 status: proposed
-owner: TBD
+owner: emilyyyliuu
 reviewers: []
 internal_due: 2026-11-26
 depends_on: [M4-05]
 course_reqs: [C4.2]
 proposal_refs: ["team proposal MS4: React frontend", "detailed proposal: Application Mock Design, demo script", "ADR-0008 (proposed): explanation of each probability"]
 created: 2026-10-08
-updated: 2026-10-15
+updated: 2026-11-12
 ---
 
 # M4-06 Frontend
@@ -87,3 +87,4 @@ M4-06.3/.4 show the predicted numerical result with metric, target period, unit 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Standard goal added (ADR-0008, proposed): new task M4-06.10, the explanation panel on Claim detail and Live claim. Dependencies and status unchanged. |
+| 2026-11-12 | paranxia919 (agent session) | follow | Owner set to emilyyyliuu by the team's MS4 split of 2026-11-12 (was TBD). |

@@ -4,14 +4,14 @@ plan_id: M4-07
 milestone: 4
 stage: mlops
 status: proposed
-owner: TBD
+owner: juyuanjuyuan
 reviewers: []
 internal_due: 2026-11-27
 depends_on: [M2-01]
 course_reqs: [C4.3, C4.4, C4.5]
 proposal_refs: ["team proposal MS4: CI on GitHub Actions; >= 50% test coverage", "skills/4-service-and-deploy.md 4.3"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-11-12
 ---
 
 # M4-07 CI and automated testing
@@ -84,4 +84,4 @@ M4-07.3 uses versioned cached extraction/ordinary-LLM baseline responses and a t
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-11-12 | paranxia919 (agent session) | follow | Owner set to juyuanjuyuan by the team's MS4 split of 2026-11-12 (was TBD). |
