@@ -22,6 +22,13 @@ RECS = str(REPO / "data/sample/extractions/*.records.jsonl")
     ("We expect adjusted EBITDA margin to expand", "ebitda"),
     ("Free cash flow should exceed operating income", "free_cash_flow"),
     ("Diluted earnings per share of $1.20 to $1.30", "eps"),
+    ("Net income per diluted common share is expected to be in the range of $3.02 to $3.26", "eps"),
+    ("AFFO per share of $2.10 to $2.20", "ffo"),
+    ("Funds from operations per diluted share of $1.95", "ffo"),
+    ("We expect net operating income to increase in 2017", "noi"),
+    ("quarterly dividends of $0.50 per share", "dividend"),
+    ("a share count of 303 million for purposes of calculating fourth quarter diluted earnings per share", "share_count"),
+    ("We expect the property tax rate on our stores to rise", "operational"),
     ("We expect our effective tax rate to be about 15%", "effective_tax_rate"),
     ("Operating income is expected to be between $3.0 billion and $6.5 billion", "operating_income"),
     ("For Reality Labs, we expect operating losses to increase", "operating_income"),
@@ -43,6 +50,10 @@ RECS = str(REPO / "data/sample/extractions/*.records.jsonl")
 ])
 def test_classify_first_match_wins(sentence, cls):
     assert oc.classify(sentence) == cls
+
+
+def test_quality_hints():
+    assert oc.SEGMENT_RX.search("our Chicken segment's operating margin") and not oc.SEGMENT_RX.search("operating margin of 10%")
 
 
 def test_lexicon_has_unique_classes_and_a_stable_hash():

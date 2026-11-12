@@ -9,6 +9,9 @@ Rows come from the label store through `split.read_split(..., "development")` on
 read (AGENTS.md 6.6). The extractor leaves `metric.concept` null, so the class of an `other` row comes from a keyword lexicon over its
 sentence (`LEXICON`, first match wins; its sha256 is in meta.json). The lexicon is a rough sorter, not a classifier: `lexicon_check.csv`
 holds a seeded sample of sentences per class so a person can see what each class catches.
+Two quality hints per class, over its tier 2-3 claims: the share whose sentence names a segment or division (guidance for part of the
+company, which consolidated XBRL facts do not check) and the share that comes from a table row (columns joined by " | ", where
+guidance and historical columns can mix). Both are keyword hints, not checks.
 Claims are de-duplicated as in `d6_counts`: cik + class + target period + comparison + magnitude, counted at the first issue.
 `gaap_checkable` and `xbrl_concepts` say which us-gaap concepts *could* check a class; whether a company reports them is not counted here
 (that needs the raw companyfacts, the `src/process` owner's data).
@@ -33,9 +36,14 @@ from .run import sha256
 LEXICON: list[tuple[str, str, bool, str]] = [
     ("ebitda", r"\bEBITDA\b", False, "none (non-GAAP by definition)"),
     ("free_cash_flow", r"free cash flow", False, "none (non-GAAP by definition)"),
-    ("eps", r"\bEPS\b|earnings per (?:diluted |basic )?share|(?:income|earnings|loss) per (?:diluted )?share|per diluted share", True,
-     "EarningsPerShareDiluted, EarningsPerShareBasic"),
-    ("effective_tax_rate", r"tax rate", True, "EffectiveIncomeTaxRateContinuingOperations"),
+    ("ffo", r"\bA?FFO\b|funds from operations", False, "none (non-GAAP, REIT)"),
+    ("noi", r"net operating income|\bNOI\b", False, "none (non-GAAP, real estate)"),
+    ("dividend", r"dividend", True, "CommonStockDividendsPerShareDeclared"),
+    ("share_count", r"diluted shares|share count|shares outstanding|weighted[- ]average (?:diluted )?shares", True,
+     "WeightedAverageNumberOfDilutedSharesOutstanding"),
+    ("eps", r"\bEPS\b|earnings per (?:diluted |basic )?(?:common )?share|(?:income|earnings|loss) per (?:diluted |basic )?(?:common )?share"
+     r"|per diluted (?:common )?share", True, "EarningsPerShareDiluted, EarningsPerShareBasic"),
+    ("effective_tax_rate", r"(?<!property )(?<!sales )tax rate", True, "EffectiveIncomeTaxRateContinuingOperations"),
     ("stock_compensation", r"(?:stock|share)[- ]based compensation", True, "ShareBasedCompensation"),
     ("income_taxes_paid", r"cash (?:paid for (?:income )?taxes|taxes)", True, "IncomeTaxesPaidNet"),
     ("restructuring", r"restructuring|exit costs|severance|impairment", True, "RestructuringCharges, AssetImpairmentCharges"),
@@ -52,10 +60,7 @@ LEXICON: list[tuple[str, str, bool, str]] = [
     ("depreciation_amortization", r"depreciation|amortization", True, "DepreciationDepletionAndAmortization, AmortizationOfIntangibleAssets"),
     ("interest", r"interest (?:expense|income)|net interest", True, "InterestExpense, InvestmentIncomeInterest, InterestIncomeExpenseNet"),
     ("net_income", r"\bnet (?:income|earnings|loss)\b", True, "NetIncomeLoss"),
-    ("share_count", r"diluted shares|share count|shares outstanding|weighted[- ]average (?:diluted )?shares", True,
-     "WeightedAverageNumberOfDilutedSharesOutstanding"),
     ("operating_cash_flow", r"cash (?:flows?|provided|generated) (?:from|by) operat", True, "NetCashProvidedByUsedInOperatingActivities"),
-    ("dividend", r"dividend", True, "CommonStockDividendsPerShareDeclared"),
     ("operational", r"headcount|employees|\bstores?\b|\busers?\b|subscribers|customers|shipments|backlog|bookings|\bunits\b", False,
      "none (operational, AGENTS.md 5)"),
     ("revenue_like", r"revenue|\bsales\b", False, "segment or product revenue: dimensional facts, not read by processed/"),
@@ -63,6 +68,8 @@ LEXICON: list[tuple[str, str, bool, str]] = [
 UNMATCHED = ("unmatched", "", False, "")
 CLASSES = [c for c, *_ in LEXICON] + [UNMATCHED[0]]
 _RX = [(c, re.compile(p, re.I)) for c, p, *_ in LEXICON]
+SEGMENT_RX = re.compile(r"\bsegments?\b|\bdivision\b", re.I)   # a hint that the guidance is for part of the company, not consolidated
+TABLE_MARK = "|"                                               # sentence comes from a table row (columns joined by " | ")
 LABEL_COLUMNS = ["proposition_id", "cik", "t0_date", "metric_family", "extractor_tier", "label_run_id"]
 CHECK_N, CHECK_SEED = 15, 20261112
 
@@ -138,7 +145,9 @@ def summary(o: pd.DataFrame, total_dev_rows: int) -> pd.DataFrame:
                      "share_of_development_rows": round(len(x) / total_dev_rows, 4) if total_dev_rows else 0.0,
                      "rows_non_gaap": int((x["basis"] == "non_GAAP").sum()),
                      "tier3_claims_not_non_gaap": len(t3), "tier23_claims_not_non_gaap": len(t23),
-                     "tier23_companies": t23["cik"].nunique()})
+                     "tier23_companies": t23["cik"].nunique(),
+                     "tier23_share_segment_hint": round(float(t23["sentence"].str.contains(SEGMENT_RX).mean()), 3) if len(t23) else 0.0,
+                     "tier23_share_table_row": round(float(t23["sentence"].str.contains(TABLE_MARK, regex=False).mean()), 3) if len(t23) else 0.0})
     return pd.DataFrame(rows).sort_values("tier23_claims_not_non_gaap", ascending=False, kind="mergesort").reset_index(drop=True)
 
 
@@ -183,7 +192,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     print(json.dumps(count(a.labels, a.extraction, a.out_dir), indent=1))
     print(pd.read_csv(a.out_dir / "summary.csv")[["class", "gaap_checkable", "rows", "tier3_claims_not_non_gaap",
-                                                   "tier23_claims_not_non_gaap", "tier23_companies"]].to_string(index=False))
+                                                   "tier23_claims_not_non_gaap", "tier23_companies", "tier23_share_segment_hint",
+                                                   "tier23_share_table_row"]].to_string(index=False))
     return 0
 
 
