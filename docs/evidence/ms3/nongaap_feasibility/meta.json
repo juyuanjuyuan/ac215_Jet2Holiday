@@ -1,0 +1,20 @@
+{
+ "first_issue_claims_by_group": {
+  "gaap_non_numeric": 13874,
+  "nongaap_direction": 1525,
+  "nongaap_numeric": 17507,
+  "nongaap_tier0": 494
+ },
+ "label_run_id": "labels_20261106_r1",
+ "labels_sha256": "d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e",
+ "lexicon_sha256": "f61b9ef4d898b4b218c66fa965b321c8f5866e9be5c878a0804805a9f3870687",
+ "match_check": {
+  "n": 40,
+  "seed": 20261112
+ },
+ "nongaap_numeric_with_explicit_target": 17441,
+ "release_found": 17110,
+ "sentences_sha256": "bea2c92dabaef1253a21a528bdd51fa5578af46a7948a80ec46fbc4476899d0a",
+ "split": "development (split.read_split)",
+ "with_candidate": 10623
+}

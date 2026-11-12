@@ -117,6 +117,35 @@ processed run (capex has no column there), and writes a blind sheet of 80 gross-
 extractor's basis. A person fills `human_basis`; `score` compares it with the extractor's `metric.basis` (agreement, Wilson interval).
 Commands in the module docstring.
 
+## Count study of the `other` family: `other_counts.py`
+Read-only. Which metrics inside `other` (67.5 % of the label store's rows) could be checked against GAAP XBRL facts; input for a team
+decision on further metric families (AGENTS.md 6.1); it decides nothing.
+```bash
+uv run --project src/resolve python -m src.resolve.other_counts count \
+    --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
+    --extraction 'ingest_outputs/resolve_cache/ext_doc_v1*/shard_*.records.jsonl' --out-dir docs/evidence/ms3/other_counts
+```
+- Development rows only, through `split.read_split` (no held-out row is loaded, no verdict column is read).
+- Class of an `other` row: the first match of the keyword lexicon `LEXICON` over its sentence (sha256 in `meta.json`); each class names
+  the us-gaap concepts that could check it. Whether companies report those concepts is not counted (needs the raw companyfacts).
+- Outputs: `summary.csv` (per class: rows, tier-3 and tier 2-3 claims not marked non-GAAP, companies), `class_tier_basis.csv`,
+  `families.csv` (development rows per family), `lexicon_check.csv` (15 seeded sentences per class, to check the lexicon by eye),
+  `meta.json`. Claims are de-duplicated as in `d6_counts`.
+
+## Feasibility count for non-GAAP and non-numeric guidance: `nongaap_feasibility.py`
+Exploratory and read-only; AGENTS.md section 5 still keeps non-GAAP claims unscored. Counts development claims that are non-GAAP
+(with a magnitude, or direction only) or non-numeric (tier 0, by event type), and for non-GAAP claims with a magnitude and an explicit
+target, whether the company's 8-K press release for that period has a candidate non-GAAP actual sentence (metric keyword, non-GAAP
+marker, a number, not forward-looking). Needs the processed run's `sentences.parquet`.
+```bash
+uv run --project src/resolve python -m src.resolve.nongaap_feasibility count \
+    --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
+    --extraction 'ingest_outputs/resolve_cache/ext_doc_v1*/shard_*.records.jsonl' \
+    --processed-dir ingest_outputs/resolve_cache/proc_20261104_r1 --out-dir docs/evidence/ms3/nongaap_feasibility
+```
+Outputs: `groups.csv`, `nongaap_numeric_match.csv`, `match_check.csv` (40 seeded claim / candidate pairs to read), `non_numeric_events.csv`,
+`meta.json`. A candidate sentence is not a verified actual.
+
 ## Claim lineage (M3-01.2): `lineage.py`
 `python -m src.resolve.lineage build --labels <label run>/labels.parquet --extraction '<records glob>' --out-dir <dir>` writes
 `lineage.parquet` (one row per proposition: `claim_id`, `duplicate_of`, `lineage_id`, `lineage_seq`, `event`, `prev_proposition_id`,
