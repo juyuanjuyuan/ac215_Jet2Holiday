@@ -75,3 +75,5 @@ additive in a new processed run; earlier processed runs are unchanged.
 
 ## Amendments
 - 2026-11-12 (team decision, relayed by ewu18): quality gate 3 (the blind basis check before gross-margin verdicts are published) is dropped; M3-01.10 is done without it.
+- 2026-11-12 (team decision, relayed by longtimenos): quality gate 1 needs the written spec only; a review by a person is no longer a gate
+  (the gross-margin spec is ADR-0033). No human check is a gate in the data part.

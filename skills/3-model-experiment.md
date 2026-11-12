@@ -42,8 +42,10 @@ GPU time is a **[SIDE EFFECT]**: the planning estimate is 50-70 A100-hours for t
 
 ## 3.6 What to report
 
-- **Extraction:** span precision/recall, schema validity, metric-concept accuracy, by source type (8-K, 10-K/10-Q).
-- **Resolution:** agreement with a stratified human audit, by tier.
+- **Extraction:** the automated checks (schema validity, quote grounding, verifier-call counts), by source type (8-K, 10-K/10-Q); no
+  human-labelled set, so no number is called accuracy (team decision 2026-11-12: no human checks in the data part).
+- **Resolution:** the automated checks (offline rule tests, byte-identical reruns, verdict counts by tier, reason and `verdict_source`);
+  no human audit (same decision).
 - **Calibration:** Brier score with Murphy decomposition, reliability diagram, ECE, by metric family and year.
 - **Validity:** empirical conformal coverage and interval width overall, by family, by year. Use Mondrian conformal by metric family, shift-aware (time-weighted or adaptive) variants, and a novelty flag that answers "insufficient support" instead of a number. Do not assume exchangeability silently.
 - **Selection:** naive fulfillment rate, IPW estimate (state the missing-at-random assumption), and assumption-free bounds, side by side.

@@ -38,5 +38,5 @@ direction, 242 meet the range (at or above the low end) but move against the imp
    tier sits above it.
 2. **Rows, not claims.** Restated guidance counts once per filing; de-duplicate with `claim_id` / `lineage_id`
    (`docs/experiments/ms3-label-coverage.md`, `src/resolve/lineage.py`) before quoting a claim-level rate.
-3. **Second-order pattern.** A visible regex, not a classifier; M3-01.9's tier-2 stratum (human check) measures what it misses.
+3. **Second-order pattern.** A visible regex, not a classifier; what it misses is not measured (the human check of M3-01.9 was cut on 2026-11-12).
 4. **Not a label.** `dir_verdict` is not used by the outcome predictor until the team decides so.

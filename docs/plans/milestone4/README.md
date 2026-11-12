@@ -4,7 +4,7 @@ Index of the MS4 plans. Roadmap: [`../README.md`](../README.md). Course page: ht
 **Sync rule:** a change here and a change in the roadmap or in a plan file go in the same PR (AGENTS.md section 9).
 
 Course goal: a user-facing application that integrates every earlier component, backed by a CI pipeline and an automated test suite, and **deployment-ready** for MS5, which the page defines as: (1) all services run with a single command, (2) the frontend interacts with the backend locally, (3) no manual configuration is needed to start. Full cloud deployment, scaling and deploy-on-merge are out of scope until MS5.
-Project goal for MS4: React frontend with the five screens; CI on GitHub Actions with at least 50% coverage on API/backend; outcome predictor experiments, feature/calibration ablations and candidate freeze; the one-time evaluation on claims issued from 2025; selection-bias correction; trading test (a stretch, decision D12); an LLM + RAG explanation of every probability the app shows (the standard goal added on 2026-10-15, M4-10, [ADR-0008](../../decisions/ADR-0008-explanation-and-recommendation-goals.md) proposed).
+Project goal for MS4: React frontend with the five screens; CI on GitHub Actions with at least 50% coverage on API/backend; outcome predictor experiments, feature/calibration ablations and candidate freeze; the one-time evaluation on claims issued from 2025; selection-bias correction; trading test (project work, D12 go, ADR-0031); an LLM + RAG explanation of every probability the app shows (the standard goal added on 2026-10-15, M4-10, [ADR-0008](../../decisions/ADR-0008-explanation-and-recommendation-goals.md) accepted 2026-11-12; D19 deferred on 2026-11-12, so the template explanation is the MS4 fallback).
 
 M4-05/06 expose and display numerical forecasts with units/periods and separate later XBRL actuals; M4-07 tests this flow using cached LLM responses and a tiny trained predictor; M4-08 diagrams claim/history inputs separately from outcome labels. Extraction is inference-only preprocessing in each detailed plan (ADR-0005). M4-10 explains each served probability with a pretrained LLM over point-in-time retrieval. Code copies the number, so the LLM never changes it. M4-05.9 serves the explanation and M4-06.10 shows it.
 
@@ -46,7 +46,7 @@ No rubric is published for MS4: ask the TF.
 | Date | What must be true |
 |---|---|
 | Fri 11-13 | MS3 retrospective; audit the MS4 plans; assign owners. |
-| Sat 11-14 - Tue 11-17 | CI skeleton (lint + unit tests on every PR) running by Mon 11-16. D19 (explanation stack) decided by Tue 11-10 and the explanation schema (M4-10.1) fixed before the freeze. **API v2 contract frozen Tue 11-17**, explanation fields included. D12 (trading go / no-go) and D13 (prospective set) decided Tue 11-17. Budget for the declared outcome runs and capped baseline API calls. Incremental-ingest window opens after most Q3 10-Qs are filed (M5-04). |
+| Sat 11-14 - Tue 11-17 | CI skeleton (lint + unit tests on every PR) running by Mon 11-16. D19 deferred (2026-11-12): M4-10 waits. **API v2 contract frozen Tue 11-17**; explanation fields only if D19 is decided by then. D12 and D13 decided 2026-11-12 (ADR-0031, ADR-0036). LLM API calls capped at USD 100 in MS4 (ADR-0039); the budget for the declared outcome runs (D10) is still open. Incremental-ingest window opens after most Q3 10-Qs are filed (M5-04). |
 | Wed 11-18 - Sun 11-22 | Outcome predictor experiments on development folds. Frontend scaffold and screens 1-3. Selection-correction paths 1 and 3 on development data. Explanations generated and audited on development claims (M4-10.5/.6). |
 | Mon 11-23 - Wed 11-25 | **Freeze outcome predictors and preprocessing configurations Mon 11-23 noon** (the selection rule and criteria were written in M4-01.1 before the runs). Held-out evaluation executed once on Tue 11-24 / Wed 11-25 (M4-02). Explainer configuration frozen with the predictors on 11-23; explanations for claims issued from 2025 are generated only after M4-02 has run (M4-10.7). |
 | Thu 11-26 - Fri 11-27 | Thanksgiving: plan no critical work. Tests and docs that need no one else. |
@@ -59,7 +59,7 @@ No rubric is published for MS4: ask the TF.
 | Tier | Tasks |
 |---|---|
 | Course minimum | M4-05/06/07/08/09 (app, API, tests, design and readiness) |
-| Project work | M4-01 outcome experiments/freeze; M4-11 dynamic probability; M4-12 non-GAAP verdicts from the company release and M4-13 non-numeric verdicts (ADR-0032); M4-04 trading test (D12 go, ADR-0031); M4-02 held-out outcome evaluation plus preprocessing/resolver audit; M4-03 selection analysis; calibration/ladder screens; M4-10 cached explanations of every served probability, with automated checks and the development audit (standard goal) |
+| Project work | M4-01 outcome experiments/freeze; M4-11 dynamic probability; M4-12 non-GAAP verdicts from the company release and M4-13 non-numeric verdicts (ADR-0032); M4-04 trading test (D12 go, ADR-0031); M4-02 held-out outcome evaluation plus the automated checks of the preprocessing and the resolver; M4-03 selection analysis; calibration/ladder screens; M4-10 cached explanations of every served probability, with automated checks and the development audit (standard goal) |
 | Stretch | additional predeclared outcome variants; mobile polish; M4-10.8 on-request explanations for user-entered claims |
 
 Cut trading and extra variants first, then on-request explanations (cached explanations stay; if the LLM path is late, the template explanation ships for MS4 and LLM + RAG moves to MS5), then expensive selection analysis while retaining descriptive coverage/bounds. No 36/12-run extractor grid or extractor-trained text backbone remains. Held-out is accessed only after freeze, once per frozen candidate through M4-02.
@@ -75,11 +75,11 @@ Cut trading and extra variants first, then on-request explanations (cached expla
 - [ ] (Team extension, if M4-03 ran) Selection-correction results shown side by side: naive, tier gradient, IPW (with its assumption), bounds.
 - [ ] `docs/testing.md` states how to run every test locally and which modules have no tests.
 - [ ] Explanations (M4-10): every served probability has a cached explanation or a visibly labelled template explanation; the number shown is the predictor's; automated check rates and the development human audit are in `docs/experiments/ms4-explanations.md`; no explanation of a 2025+ claim predates the M4-02 access-log entry.
-- [ ] ADRs for D12, D13, D19 and the API contract v2; `docs/STATUS.md` current; known gaps written.
+- [ ] ADRs for D12 (ADR-0031), D13 (ADR-0036) and the API contract v2; D19's state written (deferred 2026-11-12, or its ADR); `docs/STATUS.md` current; known gaps written.
 
 ## Audit status
 
 | Item | State |
 |---|---|
 | All ten plans | `proposed`, not yet audited (M4-10 added 2026-10-15) |
-| Decisions needed before building | D19 (11-10); D12, D13 (11-17); D10 outcome experiment cap; D5 outcome baseline inference cap; D8 architecture fixed in MS3 (ADR-0028, 2026-11-11) |
+| Decisions needed before building | decided 2026-11-12: D12 (ADR-0031), D13 (ADR-0036), D5 USD 100 for LLM API calls in MS4 (ADR-0039); D19 deferred 2026-11-12; D8 fixed in MS3 (ADR-0028, 2026-11-11); open: the D10 outcome experiment cap |

@@ -1,9 +1,10 @@
 # ADR-0027: A common directional predicate across resolvability tiers (revenue)
 
-- Status: proposed
+- Status: accepted 2026-11-12, for resolver reporting and the track record. The t0 predictor does not use `dir_verdict` as a label in
+  MS4 (the predict owner's condition)
 - Date: 2026-11-10
 - Raised by: ewu18, in `docs/worklog/ewu18/1110.md` (entry "M3-01.3"); plan task M3-01.3
-- Decided by: pending (the team; the predict owner, longtimenos, for any use as a label)
+- Decided by: longtimenos (predict owner), 2026-11-12, with the label condition above (`docs/worklog/longtimenos/1112.md`)
 - Related: `docs/requirements/proposal-detailed-2026-09-24.md` (Path 1, the resolvability ladder); ADR-0012 (rule v0); ADR-0023 (label
   store); ADR-0007 (proposed on an unmerged branch; its "tiers" are claim-scope tiers, a different idea)
 

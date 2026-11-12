@@ -104,7 +104,7 @@ Documentation updates use a task branch and a reviewed PR. No direct pushes to m
 
 - **D21 acquisition settled for the selected 22 indicators (2026-10-15):** owner explicitly approved original agencies and bucket upload; snapshot `macro_20261015_r1` verified (ADR-0009, PR #37). FRED remains unused. The other 5 first-tier indicators remain deferred, with no substitution.
 
-- **D23, revised macro predictor policy: TBD, explicitly deferred by the owner.** Preserve revisions because target-achievement prediction values the macro state rather than announcement shocks. **Align by release date, not by the month the data describe.** Later-than-t0 releases cannot be backfilled under the current invariant. No feature join, training or held-out access in this task.
+- **D23 decided 2026-11-12 (team, ADR-0038):** macro features use the latest vintage available at t0, with no later revision backfilled; the Philadelphia Fed Real-Time Data Set for Macroeconomists (9 series, `src/predict/features.py`) is an approved source. Its files are still a local download (`ingest_outputs/macro_rt/`); they go create-only under `raw/` before a published or served model uses them.
 
 Left open by the owner on 2026-10-02; the code follows the literal rules for now. Evidence and proposed fixes for 1-5 are in `docs/worklog/juyuan/1002.md#build-and-publish-processed-run-proc_20261002_r2`.
 
@@ -113,14 +113,14 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
 3. `level_guidance_flag`: numeric range or level guidance without a direction word is `pre_tier` 0 (2,051 sentences). Confirm or add a rule.
 4. D7 checks gate only periods first reported on or after 2016-01-01. Confirm.
 5. YHOO 10-Q of 2017-05-09 is `in_scope=false`. Confirm.
-6. The outcome architecture is decided (D8, ADR-0028, 2026-11-11); inference provider/caps remain open under D5. The MS2 baseline question (D1) was answered by the TF on 2026-10-18 (ADR-0014). See `docs/requirements/README.md` and the roadmap for current implementation choices.
-7. Goals added 2026-10-15 (ADR-0008, proposed, needs a teammate's agreement):
-   - D19, the explanation stack (by 2026-11-10);
-   - D20, the framing of the recommendation stretch against AGENTS.md section 5 and the team proposal's "give no investment advice" (by 2026-11-17);
-   - D21 original-provider acquisition is approved for the selected 22 indicators (ADR-0009); D23 revised-value feature policy is deferred before training;
-   - D22, fine-tuning: base model, compute and CRSP licence (by 2026-11-24).
+6. The outcome architecture is decided (D8, ADR-0028, 2026-11-11); D5 for MS4: USD 100 in total for LLM API calls billed to the team project (ADR-0039, 2026-11-12). The MS2 baseline question (D1) was answered by the TF on 2026-10-18 (ADR-0014). See `docs/requirements/README.md` and the roadmap for current implementation choices.
+7. Goals added 2026-10-15 (ADR-0008, accepted 2026-11-12):
+   - D19, the explanation stack: deferred 2026-11-12 (M4-10 waits; the template explanation is the MS4 fallback);
+   - D20: (a), research statistics only, never shown as advice (ADR-0037, 2026-11-12);
+   - D21 original-provider acquisition is approved for the selected 22 indicators (ADR-0009); D23 decided (ADR-0038, 2026-11-12);
+   - D22, fine-tuning: base model, compute and CRSP licence (by 2026-11-24), open.
 8. ADR-0010 **rejected** 2026-10-17 (team decision): nobody verifies the LLM extraction output and no audit sets are labelled; M2-04 and M2-05 closed `done` with those tasks cut; AGENTS.md section 5 changed in the same PR, which needs a reviewer other than the author. ADR-0004 (schema v0) accepted the same day.
-9. ADR-0011 (proposed 2026-10-15, team decision of 2026-10-15): baselines are required for the outcome predictor only; AGENTS.md section 5 changed in the same PR; needs a reviewer other than the author.
+9. ADR-0011 (accepted 2026-11-12; team decision of 2026-10-15): baselines are required for the outcome predictor only; AGENTS.md section 5 changed in the same PR.
 10. ADR-0013 (accepted 2026-10-18, team decision): pretrained LLMs are evaluated only on claims resolved after the model's documented pretraining cutoff (release date when none is published), with fixed weights and disclosure (knowledge probe rejected 2026-10-18); gpt-oss-120b is the LLM outcome baseline (gpt-oss-20b withdrawn 2026-10-19, ADR-0015). AGENTS.md section 5 and `skills/3` reworded (PR #52, merged 2026-10-18). Still open: serving for the LLM runs (D5).
 11. ADR-0015 (accepted 2026-10-19, team decision): gpt-oss-120b is scored on the held-out test now, before the predictor exists (M2-09.8, Vertex AI in the team project `ac215-508218`, D5 cap $10 agreed by juyuanjuyuan). The predictor work may not use held-out claims or these results (ADR-0015 condition 4).
 12. D25 **decided 2026-10-29 by the team (ADR-0020, PR #78)**: the 300 companies of `data/universe/d25/added.csv` (longtimenos' rule and draw, PR #77) are added to the 50 and are in MS3. Treated as the 50 are: the same issue-date split and purge, the same held-out use, the ADR-0015 baseline scored on them in M4-02 (Vertex spend and held-out use, cap set then). Results in three columns: the 50; the 300 weighted by `inclusion_prob`; the 350 unweighted for reference; the ADR-0015 numbers stay labelled as the 50-company run; training weights are an M3-04 team decision. Extraction `ext_doc_v1_d25`: 75 added companies each for juyuanjuyuan, longtimenos, ewu18 and paranxia919, the 50's not-yet-extracted filings for emilyyyliuu, `runner.workers` 1, no runner change, $40 per added company (ADR-0017 A3 amended). AGENTS.md sections 5 and 6.3 changed. Next: ingest of the 350 and the audit run (juyuanjuyuan), then a `process` run with part 2 (ADR-0019, built in PR #79), CRSP for the 300 done 2026-10-30 (longtimenos, `raw/crsp/`, PR #85); the CIKs of TCB and DCOM corrected by an ADR-0020 amendment (PR #84). Next LLM baseline variant with macro context: M2-09.9, blocked by D23.
@@ -141,6 +141,8 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
    `docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv`. Decided by juyuanjuyuan on 2026-11-04: PR #97's gate changes accepted
    (merged), run now with D7 open. `proc_20261104_r1` published (M3-02.7); `ext_doc_v1_d25b` shard 1 done and uploaded 2026-11-05 (2,860 filings,
    17,610 records, USD 707.39; HIG, PNC and CINF over USD 40, run to the end by the owner's decision). Open: the label store (M3-01.11).
+18. **Decided 2026-11-12 (team, relayed by longtimenos; for MS4 and later):** a withdrawn claim counts as `not_fulfilled` in every rate and binary label, and the label store keeps the verdict `withdrawn` (ADR-0035); D13, a separate prospective set (ADR-0036); D10, the GKE line when M5-01 needs it (ADR-0039); ADR-0003, 0012 and 0027 accepted (0027: `dir_verdict` is not a t0-predictor label in MS4); ADR-0016 rejected; ADR-0023 confirmed by the predict owner; ADR-0028 confirmed by the whole team; no human checks in the data part (M3-02.2 and M4-02.5 cut, M4-02.4 automated checks only); each guidance version keeps its own prediction (M4-01, M4-11).
+
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 
 - `ingest_outputs/raw_cache/` is gitignored and is rebuilt or refreshed with `python -m src.process.fetch_raw` (needs bucket access; about 8 GB for the 50 companies). Since `process-0.2.0` (PR #79) it counts only the objects it still has to download against a read budget of 80 GB, cumulative over `_read_meter.json` (ADR-0020; on 2026-10-29 the old rule, 15 GB counting every listed object, stopped a refresh at 8.30 GB + 7.94 GB listed). The fixed `fetch_raw` has not been run on the bucket yet (unit test only). The six r2 audit tables (`AUDIT_FILES` in `src/process/common.py`) stay tracked as history; `process` no longer reads them.
