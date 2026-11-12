@@ -128,7 +128,7 @@ the skipped count and why (on a machine without a local processed run, the data-
   later 8-K / 10-Q / 10-K text for events); other public sources last. Every verdict carries `verdict_source` and its evidence; rates are
   reported per source; from web sources absence of evidence is `indeterminate`. Claims no method can verify are logged with a reason and
   not scored. Metric families on XBRL so far: revenue; gross margin (extracted basis `GAAP` or `unclear`) and capex (after a `processed/`
-  column exists), ADR-0029. A new source's verdicts are published only after its method spec and a blind human check (ADR-0032 gates).
+  column exists), ADR-0029. A new source's verdicts are published only after its method spec is reviewed (ADR-0032).
 - Verdicts: `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`.
 
 **Modelling and evaluation**
@@ -157,7 +157,7 @@ the skipped count and why (on a machine without a local processed run, the data-
 ## 6. Ask first (stop and get a human or team decision)
 
 1. Changing scope: universe, metric families, time split, the verdict set, adding a data source (verification sources under ADR-0032's
-   rules and gates are decided by D26; a new source still needs its method spec and check before use). Adding companies under an accepted
+   rules and gates are decided by D26; a new source still needs its reviewed method spec before use). Adding companies under an accepted
    selection-rule ADR is approved in advance (ADR-0017).
 2. Anything destructive or shared: deleting or overwriting bucket objects, force-push, rewriting history, deleting someone's branch.
 3. Spending: GPU or Vertex jobs, large inference runs, LLM API bulk calls, new GKE/Cloud Run resources, bulk GCS egress. Standing

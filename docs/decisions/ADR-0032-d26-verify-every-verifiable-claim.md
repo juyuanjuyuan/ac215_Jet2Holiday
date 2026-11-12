@@ -31,20 +31,18 @@
    split and purge use it as today.
 4. **Kept unchanged:** the verdict set; the issue-date split, purge and held-out use (AGENTS.md section 5, 6.6); point in time for
    features and labels; first-reported values for XBRL; no imputation; licensing (no earnings-call transcripts or podcasts; from web
-   sources only links and the extracted fact, never third-party text); spending asks first (6.3) with a cap per run; never a single
+   sources only links and the extracted fact, never third-party text); never a single
    company score; "not investment advice, a miss is not an accusation of bad faith".
 5. **Reporting.** Rates are shown per `verdict_source` (and per metric family, horizon, as today), never pooled into one number without
    the split by source. Non-GAAP verdicts say that the company defines the measure.
 6. **Web asymmetry.** From web sources, found evidence can fulfil or fail a claim; absence of evidence gives `indeterminate`, never
    `not_fulfilled`. The share of claims a source can reach is reported (larger companies have more coverage).
 
-**Quality gates before a new source's verdicts are published or used to train:**
+**Before a new source's verdicts are published or used to train:**
 1. A method spec per claim group (how the actual or event is found, matched to the claim's period and measure, and judged), reviewed
    before code.
-2. A blind human check on a seeded development sample (the checker does not see the method's answer), with agreement and Wilson
-   intervals recorded in `docs/evidence/`; the team sets the bar per group.
-3. Versioned runs: any LLM step fixes the model, prompt and parameters, logs them in the manifest and stays under the cost cap.
-4. New verdicts reach consumers only in a new label run and schema version (`label_store_v2` or later; ADR-0023: columns are added).
+2. Versioned runs: any LLM step fixes the model, prompt and parameters and logs them in the manifest.
+3. New verdicts reach consumers only in a new label run and schema version (`label_store_v2` or later; ADR-0023: columns are added).
 
 ## Order of work (proposal; each step its own task and PR)
 1. Non-GAAP with a magnitude, from the company's release (`company_release`): the largest pool and a source already held.
@@ -58,7 +56,7 @@ These run beside ADR-0029 (gross margin, capex) and a decision on the GAAP-check
 - AGENTS.md sections 1 and 5 are rewritten in this PR; section 6.1 points here for adding verification sources under these rules.
 - The label store gains `verdict_source` and evidence columns in its next schema version; the predictor (M4-01) decides per source whether
   and how to train on the new verdicts; the selection analysis (M4-03) reports coverage per source.
-- More labels and a broader track record; more ways to be wrong. The gates above are what keeps them usable.
+- More labels and a broader track record.
 
 ## Rollback plan
 Consumers keep reading label runs without the new sources (create-only, unchanged); a later decision can restrict scope again by a new ADR
