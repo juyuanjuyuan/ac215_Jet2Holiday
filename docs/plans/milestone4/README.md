@@ -46,7 +46,7 @@ No rubric is published for MS4: ask the TF.
 | Date | What must be true |
 |---|---|
 | Fri 11-13 | MS3 retrospective; audit the MS4 plans; assign owners. |
-| Sat 11-14 - Tue 11-17 | CI skeleton (lint + unit tests on every PR) running by Mon 11-16. D19 deferred (2026-11-12): M4-10 waits. **API v2 contract frozen Tue 11-17**; explanation fields only if D19 is decided by then. D12 and D13 decided 2026-11-12 (ADR-0031, ADR-0036). LLM API calls capped at USD 100 in MS4 (ADR-0039); the budget for the declared outcome runs (D10) is still open. Incremental-ingest window opens after most Q3 10-Qs are filed (M5-04). |
+| Sat 11-14 - Tue 11-17 | CI skeleton (lint + unit tests on every PR) running by Mon 11-16. D19 deferred (2026-11-12): M4-10 waits. **API v2 contract frozen Tue 11-17**; explanation fields only if D19 is decided by then. D12 and D13 decided 2026-11-12 (ADR-0031, ADR-0036). LLM API calls capped at USD 100 in MS4 and cloud experiment jobs at USD 10 (ADR-0039). Incremental-ingest window opens after most Q3 10-Qs are filed (M5-04). |
 | Wed 11-18 - Sun 11-22 | Outcome predictor experiments on development folds. Frontend scaffold and screens 1-3. Selection-correction paths 1 and 3 on development data. Explanations generated and audited on development claims (M4-10.5/.6). |
 | Mon 11-23 - Wed 11-25 | **Freeze outcome predictors and preprocessing configurations Mon 11-23 noon** (the selection rule and criteria were written in M4-01.1 before the runs). Held-out evaluation executed once on Tue 11-24 / Wed 11-25 (M4-02). Explainer configuration frozen with the predictors on 11-23; explanations for claims issued from 2025 are generated only after M4-02 has run (M4-10.7). |
 | Thu 11-26 - Fri 11-27 | Thanksgiving: plan no critical work. Tests and docs that need no one else. |
@@ -82,4 +82,4 @@ Cut trading and extra variants first, then on-request explanations (cached expla
 | Item | State |
 |---|---|
 | All ten plans | `proposed`, not yet audited (M4-10 added 2026-10-15) |
-| Decisions needed before building | decided 2026-11-12: D12 (ADR-0031), D13 (ADR-0036), D5 USD 100 for LLM API calls in MS4 (ADR-0039); D19 deferred 2026-11-12; D8 fixed in MS3 (ADR-0028, 2026-11-11); open: the D10 outcome experiment cap |
+| Decisions needed before building | decided 2026-11-12: D12 (ADR-0031), D13 (ADR-0036), D5 USD 100 for LLM API calls in MS4 and D10 USD 10 for cloud experiment jobs (ADR-0039); D19 deferred 2026-11-12; D8 fixed in MS3 (ADR-0028, 2026-11-11) |

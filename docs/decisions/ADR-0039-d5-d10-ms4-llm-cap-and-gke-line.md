@@ -1,4 +1,4 @@
-# ADR-0039: D5 and D10 for MS4 and MS5: a USD 100 cap on LLM API calls, and a GKE line when it is needed
+# ADR-0039: D5 and D10 for MS4 and MS5: USD 100 for LLM API calls, USD 10 for cloud experiment jobs, a GKE line when needed
 
 - Status: accepted 2026-11-12
 - Date: 2026-11-12
@@ -8,8 +8,9 @@
   (deferred); M4-02.8, ADR-0032, M5-01
 
 ## Context
-- **Rules.** Since PR #145, AGENTS.md no longer asks for approval before spending. The register still had two open lines: D5's cap
-  for outcome inference, and D10's GKE line.
+- **Rules.** Since PR #145, AGENTS.md no longer asks for approval before spending. The register still had three open lines: D5's
+  cap for outcome inference, D10's line for MS4 outcome experiments, and D10's GKE line.
+- **MS3 cloud cost.** The MS3 Vertex line was USD 10 (ADR-0026); about USD 0.31 was spent (`docs/experiments/ms3-costs.md`).
 - **Past cost.** The gpt-oss-120b held-out run (174 claims) and its smoke test cost about USD 0.10 together, at list price, under a
   USD 10 cap (`docs/worklog/ewu18/1019.md`).
 - **MS4 LLM calls on the team project:**
@@ -24,7 +25,10 @@
    - **Logging.** Every run logs its model, tokens and cost in its run record.
    - **Stop.** A run that would take the total past USD 100 stops and asks the team.
    - **Scope.** Extraction is not covered: it runs on the team's Claude school accounts (ADR-0017).
-2. **D10, the GKE line.** It is approved when M5-01 needs the cluster, on these conditions:
+2. **D10, MS4 outcome experiments.** USD 10 in total for cloud training jobs and pipeline runs in MS4, CPU only, at most 30 minutes
+   per job, as in MS3 (ADR-0026). Most experiments run locally at no cost. A job that would take the total past USD 10 stops and asks
+   the team.
+3. **D10, the GKE line.** It is approved when M5-01 needs the cluster, on these conditions:
    - a total cap, set at that time;
    - the smallest configuration that meets the course requirement;
    - shutdown after the showcase;
@@ -34,7 +38,8 @@
 
 ## Consequences
 - **D5:** M4-02.8 and the ADR-0032 runs can start without another budget decision while they stay under USD 100.
-- **D10:** M5-01.1 sets the GKE cap and the teardown date before the cluster is created.
+- **D10, MS4:** M4-01 can run its cloud jobs within USD 10 without another budget decision.
+- **D10, GKE:** M5-01.1 sets the GKE cap and the teardown date before the cluster is created.
 
 ## Rollback plan
 A later ADR can change the amount. This ADR spends nothing.

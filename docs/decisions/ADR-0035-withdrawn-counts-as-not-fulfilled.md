@@ -38,10 +38,11 @@
 4. **The value model is left to M4-01.** The predictor's value model targets the reported value. How it uses these claims is the
    M4-01 owner's choice, reported together with their count.
 
-**Not decided here:**
-- whether a withdrawal that names no metric applies to all of the company's guidance (the ADR-0022 draft, item 1, marked
-  **[team]**);
-- the detection itself (M3-01.5).
+5. **Metric scope.** A withdrawal that names no metric applies to every metric of the company's guidance (the default of the
+   ADR-0022 draft, item 1); one that names a metric applies to that metric only. Which claims it reaches by period and date follows the
+   draft's item 3.
+
+**Not decided here:** the detection itself (M3-01.5).
 
 ## Consequences
 - **Nothing changes yet.** `labels_20261106_r1` has no `withdrawn` verdict, so the rule first applies to the first label run that
