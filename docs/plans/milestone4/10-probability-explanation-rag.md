@@ -77,6 +77,7 @@ Each statement carries a citation. The explanation never changes or restates the
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
+| D19 (the whole stack) | decide now; defer | deferred 2026-11-12 (team): M4-10 waits; if D19 is still deferred at the 2026-11-23 freeze, the template explanation ships for MS4 | the two D19 rows below stay the proposal for when D19 is taken up |
 | D19 generator | hosted pretrained model; open-weights model in our project | a pretrained model with a known release date under its own cap; no fine-tuning | the release date sets which past claims are free of hindsight risk |
 | D19 embeddings and index | hosted embedding API; local sentence-embedding model; in-process index; Vertex AI Vector Search | local embedding model, in-process index per processed run | no new cloud resource; rebuildable in CI |
 | On-request generation | precomputed only; plus capped on-request generation | precomputed; on-request only if MS4 is on schedule | a user-entered claim may show the template only |
@@ -96,3 +97,4 @@ Each statement carries a citation. The explanation never changes or restates the
 |---|---|---|---|
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify (new plan) | Plan created for the standard goal (ADR-0008, proposed). Status `proposed`, owner TBD; D19 open. M4-05 now depends on this plan (explanation fields in the API v2 freeze). |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to paranxia919 by the team's MS4 split of 2026-11-12 (was TBD). |
+| 2026-11-12 | longtimenos (team decisions; agent session) | modify | D19 deferred by the team: a Decisions row says M4-10 waits and the template explanation is the MS4 fallback. Tasks, status, owner, dates and dependencies unchanged. |

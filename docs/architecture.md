@@ -39,7 +39,7 @@ Resolved claims contain later first-reported XBRL realized values and derived ve
 
 | Layer | Question | Source of truth | Validated by |
 |---|---|---|---|
-| 1. Resolution | Was this claim fulfilled? | Later-reported XBRL facts | Agreement with human audit on a stratified sample |
+| 1. Resolution | Was this claim fulfilled? | Later-reported XBRL facts first, then the company's SEC filings and other public sources (ADR-0032) | Automated checks: offline rule tests, byte-identical reruns, verdict counts by tier, reason and source (no human audit, team decision 2026-11-12) |
 | 2. Prediction | For an open claim, what is the outcome distribution? | Labels from layer 1 | Out-of-sample calibration and conformal coverage |
 | 3. Track record | How reliable is this company on metric X over horizon h? | Counting over layer 1 | Bookkeeping, always shown with peer base rates |
 
@@ -86,7 +86,7 @@ Dates and tasks: the roadmap `docs/plans/README.md` and `docs/plans/milestoneN/`
 | Stage / piece | MS2 (2026-10-20) | MS3 (2026-11-12) | MS4 (2026-12-01) | MS5 (2026-12-11) |
 |---|---|---|---|---|
 | ingest, process | containers, data versions, sample slice | processed r3 if D6/D7 change it | - | incremental ingest, new run, append-only test |
-| annotate | guideline + reviewed prompt examples (`examples_v1`); no human verification (ADR-0010 rejected) | preprocessing quality checks | final audit only after freeze | - |
+| annotate | guideline + reviewed prompt examples (`examples_v1`); no human verification (ADR-0010 rejected) | preprocessing quality checks | automated checks of the frozen extraction only (M4-02.4; no human audit) | - |
 | extract | document-level few-shot inference with a verifier call (`ext_doc_v1`, complete), schema v0 (ADR-0004, ADR-0006, ADR-0011); no human verification (ADR-0010 rejected) | versioned batch inference + run record with automated checks | freeze prompt/model/schema configuration | cached inference of new accessions only |
 | resolve | revenue resolver v0 | tiers, lineage, label store, split and purge | - | rescoring |
 | predict | ordinary LLM outcome baseline, no weight fitting by default | trained numerical outcome predictor, conformal | outcome experiments, ablations and held-out evaluation | outcome retrain/gate, prospective evaluation |

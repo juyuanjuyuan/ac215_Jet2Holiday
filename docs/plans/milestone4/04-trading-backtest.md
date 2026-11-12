@@ -26,7 +26,7 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 
 - Project (no course item): team extension and stretch with a go / no-go (D12); it adds a data source, which is ask-first. The proposals disagree: core objective (detailed) vs extension goal (team). D12 was decided "go" by the team on 2026-11-12 (ADR-0031).
 - Detailed proposal rules: entry no earlier than the trading day after the filing's acceptance time; probabilities strictly point-in-time; only claims issued from 2025 count as out-of-sample evidence; every strategy variant tried is reported; costs and factor-adjusted alpha reported; confidence intervals because the number of events is small.
-- AGENTS.md section 6 items 1 and 7: adding a data source (prices, factors) and anything licensing-related are ask-first.
+- AGENTS.md section 6 item 1: adding a data source (prices, factors) is ask-first (the licensing item was removed by PR #145).
 
 ## Current state (as of 2026-10-08)
 
@@ -82,3 +82,4 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 | 2026-10-09 | longtimenos | modify | M4-04.2 started ahead of the D12 go/no-go: data source chosen in ADR-0003 (proposed), factors stored, CRSP pending WRDS. Plan status stays `proposed` (D12 still decides on 2026-11-17); having data does not mean go. |
 | 2026-10-14 | longtimenos | follow | CRSP daily prices, security info and delistings for the 50 companies stored in `raw/crsp/` (layer `raw_crsp`, daily to 2026-06-30, `docs/worklog/longtimenos/1014.md`). Plan status unchanged; D12 still decides. |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to juyuanjuyuan by the team's MS4 split of 2026-11-12 (was TBD). D12 decided go (ADR-0031): Goal, requirement trace and M4-04.1 updated. |
+| 2026-11-12 | longtimenos (team decisions; agent session) | follow | Requirement trace follows AGENTS.md since PR #145: section 6 item 1 only, no licensing item. Tasks, owner, status, dates and dependencies unchanged. |

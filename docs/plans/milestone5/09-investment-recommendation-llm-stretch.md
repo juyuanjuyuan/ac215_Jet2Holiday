@@ -23,19 +23,19 @@ updated: 2026-10-15
 An LLM is fine-tuned to produce an investment recommendation for a claim. It takes three inputs, all available at the claim's `t0`:
 - the frozen predictor's probability and interval for the claim;
 - the company's own stock data up to `t0`;
-- macro data as published by `t0` (22 original-source raw histories now in the bucket; as-of feature construction awaits D23).
+- macro data as published by `t0` (22 original-source raw histories now in the bucket; D23 decided, ADR-0038: the vintage known at t0, with the Philadelphia Fed real-time data set as an approved source).
 
 It outputs a recommendation for the company's stock over a declared horizon relative to the market (for example overweight / neutral / underweight), with a confidence and a short rationale. Training labels come from the company's and the market's returns **after the target period**. The model must beat cheaper baselines on development folds before anyone calls it useful; a null result is a result.
 
-**By 2026-12-09** this plan delivers the decisions (D20-D22), the label and input protocol, the macro data ADR, and, if time allows, baselines on development folds. Fine-tuning and the held-out and prospective evaluation may continue after 2026-12-11. They are not part of any course deliverable.
+**By 2026-12-09** this plan delivers the label and input protocol and, if time allows, baselines on development folds (D20, D21, D22 and the macro data are decided: ADR-0037, ADR-0009, ADR-0040, ADR-0038). There is no fine-tuning for now (D22). The held-out and prospective evaluation may continue after 2026-12-11. They are not part of any course deliverable.
 
-**Until D20 and a separate AGENTS.md change decide otherwise, the output is a research signal reported as statistics. It is not shown to users as advice** (AGENTS.md section 5; section 9 rule 8: AGENTS.md wins over a plan).
+**D20 is decided (a) (ADR-0037): the output is a research signal reported as statistics. It is never shown to users as advice** (AGENTS.md section 5).
 
 ## Requirement trace
 
 - Owner request of 2026-10-15 (ADR-0008): the "ultimate goal", allowed to finish after the project deadline.
-- Team proposal, Extension Goals: "Trading-strategy backtest based on our predictions", "Fine-tune an open-weight ... model on our labels". Team proposal, Interpretation: "give no investment advice". This **conflicts** with the request and is settled by D20.
-- AGENTS.md section 5: not investment advice (conflict, D20); `t0` = acceptance time and point-in-time inputs; split by issue date with purge; held-out once per frozen candidate; pretrained LLMs evaluated only on outcomes after their documented pretraining cutoff (ADR-0013; release date when none is published); report every variant. Section 6 items 1 (new data source: macro), 3 (GPU/Vertex spend), 6 (held-out) and 7 (licensing: CRSP rows in training) are ask-first.
+- Team proposal, Extension Goals: "Trading-strategy backtest based on our predictions", "Fine-tune an open-weight ... model on our labels". Team proposal, Interpretation: "give no investment advice". This **conflicted** with the request and is settled by D20 (a), ADR-0037.
+- AGENTS.md section 5: not investment advice (conflict, D20); `t0` = acceptance time and point-in-time inputs; split by issue date with purge; held-out once per frozen candidate; pretrained LLMs evaluated only on outcomes after their documented pretraining cutoff (ADR-0013; release date when none is published); report every variant. Section 6 items 1 (new data source: macro) and 5 (held-out) are ask-first.
 - `skills/3-model-experiment.md` 3.2, 3.5, 3.6 (trading-test rules: entry no earlier than the trading day after acceptance; every variant; net of costs; factor-adjusted alpha; intervals).
 
 ## Current state (as of 2026-10-15)
@@ -51,12 +51,12 @@ It outputs a recommendation for the company's stock over a declared horizon rela
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M5-09.1 | D20 framing decision. Options: (a) research-only signal (default); (b) labelled app output after an AGENTS.md section 5 change in its own PR; (c) drop. Ask the course staff whether publishing model recommendations raises any issue | ADR + roadmap register row | none | todo |
+| M5-09.1 | D20 framing decision. Options: (a) research-only signal (default); (b) labelled app output after an AGENTS.md section 5 change in its own PR; (c) drop. Ask the course staff whether publishing model recommendations raises any issue | ADR + roadmap register row | none | done: (a), ADR-0037 (team, 2026-11-12); nothing is published as advice, so the course staff need not be asked |
 | M5-09.2 | Acquire the owner-selected 22 original-provider first-tier indicators under ADR-0009/D21. Preserve latest revised histories and available revision evidence, distinguish publication from observation dates; complete historical vintages are a declared gap. Other 5 first-tier indicators deferred. D23 feature policy remains TBD before training | ADR + collector + create-only source snapshot/manifest and derived Treasury 5Y spread; [work log](../../worklog/juyuanjuyuan/1015.md), [PR #37](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/37) | **[SIDE EFFECT]** original-source acquisition and bucket addition explicitly approved by owner | done |
 | M5-09.3 | Label protocol, committed before any label is joined to an input: (1) entry on the first trading day after `t0`; (2) exit h trading days after the release that first reports the target period, with h declared; (3) primary label = company return minus market return over the window (CRSP, with delisting returns), second declared label = factor-adjusted abnormal return; (4) recommendation class from declared thresholds (terciles of development labels); (5) claims without a complete window get no label | `docs/experiments/m5-09-protocol.md` | none | todo |
 | M5-09.4 | Point-in-time input builder. **Inputs:** the frozen predictor's probability and interval (out-of-fold for development claims); stock features from CRSP up to the last close known at `t0`, so "around `t0`" means up to `t0` and never after (pre-`t0` returns over declared windows, volatility, size, volume); macro vintages published by `t0`; claim fields. **Option:** mask company name, ticker and calendar dates to reduce recall of memorized prices. **Leakage tests:** no input timestamp after `t0`; entry strictly after acceptance; purge as in AGENTS.md section 5 | `src/recommend/` (proposed) + `tests/recommend/` | none | todo |
 | M5-09.5 | Baselines on development folds before any fine-tuning: (1) always neutral; (2) a probability-only rule (tercile sort, as in M4-04); (3) logistic regression or gradient boosting on the same inputs; (4) a zero-shot LLM with the same output schema, counting only windows after its release. If no baseline beats always-neutral, record that and decide with D22 whether fine-tuning is still worth its cost | tracked runs + note | API calls under the D5 cap | todo |
-| M5-09.6 | Fine-tune, only after D22: LoRA on an open-weights instruction model in our GCP project. The prompt holds the structured inputs; the target is the class plus a short templated rationale built from the inputs, never from the outcome. Chronological folds. Every run logs config, seed, data versions, code commit and metrics | adapter + tracked runs | **[SIDE EFFECT]** GPU/Vertex spend under D10/D22 | todo |
+| M5-09.6 | Fine-tune, only after D22: LoRA on an open-weights instruction model in our GCP project. The prompt holds the structured inputs; the target is the class plus a short templated rationale built from the inputs, never from the outcome. Chronological folds. Every run logs config, seed, data versions, code commit and metrics | adapter + tracked runs | **[SIDE EFFECT]** GPU/Vertex spend under D10/D22 | not now: D22 decided no fine-tuning for now (ADR-0040) |
 | M5-09.7 | Evaluation. **Selection:** development folds only. **Held-out** (claims issued from 2025): once per frozen candidate through the M4-02.3 harness, with its own access-log entry. **Prospective claims** (D13): as their windows close. **Metrics:** class accuracy and Brier vs always-neutral; rank correlation of the score with the realized label; tercile long-short return net of a stated cost, with intervals; factor-adjusted alpha. Every variant is reported, and windows after the base model's training cutoff are shown separately | `docs/experiments/m5-09-results.md` | none | todo |
 | M5-09.8 | Write-up: what ran and what did not by 2026-12-11, the null-result interpretation, the D20 framing and the disclaimer. The final report (M5-05.9) carries one paragraph | section | none | todo |
 
@@ -64,7 +64,7 @@ It outputs a recommendation for the company's stock over a declared horizon rela
 
 - By 2026-12-09: D20, D21 and D22 are recorded (decided, or deferred with a reason); the protocol file is committed; and either development-fold baseline results exist or a written reason says why they were not run.
 - When finished (possibly after the course): every variant is reported with n and intervals; leakage tests pass offline; no CRSP rows are in git, images, the app or third-party requests; held-out is accessed once per frozen candidate.
-- Nothing is shown in the app as investment advice unless D20 option (b) and the AGENTS.md change are merged.
+- Nothing is shown in the app as investment advice (D20 (a), ADR-0037).
 
 ## Assumptions to verify
 
@@ -80,10 +80,10 @@ It outputs a recommendation for the company's stock over a declared horizon rela
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| D20 framing | research signal; labelled app output after an AGENTS.md change; drop | research signal | the app and the showcase show no recommendation |
+| D20 framing | research signal; labelled app output after an AGENTS.md change; drop | decided 2026-11-12 (team): research signal, ADR-0037 | the app and the showcase show no recommendation |
 | D21 macro source | selected original providers for 22 indicators; other 5 first-tier indicators deferred | approved by owner (ADR-0009), acquisition task M5-09.2 | no FRED use; latest histories do not prove complete historical PIT coverage |
-| D23 revised macro predictors | vintages available at prediction time; first-release comparison; declared dynamic prediction time | **TBD**, owner deferred | preserve revisions now; align by release date; no later releases backfilled to t0 |
-| D22 fine-tuning | LoRA on open weights in our project; hosted fine-tuning API; prompted baseline only | open weights + LoRA, after baselines and a D10 budget line | a hosted API would send CRSP-derived rows to a third party (licence) |
+| D23 revised macro predictors | vintages available at prediction time; first-release comparison; declared dynamic prediction time | decided 2026-11-12 (team): the vintage available at t0; Philadelphia Fed real-time data approved, ADR-0038 | preserve revisions now; align by release date; no later releases backfilled to t0 |
+| D22 fine-tuning | LoRA on open weights in our project; hosted fine-tuning API; prompted baseline only | decided 2026-11-12 (team): no fine-tuning for now, baselines only, ADR-0040 | a hosted API would send CRSP-derived rows to a third party (licence) |
 | Horizon h and class thresholds | declared in M5-09.3 | h = 2 trading days after the resolving release; development terciles | changing them after seeing results is a new variant, reported |
 | Entity and date masking | off; on; both | both, reported side by side | measures how much comes from memorized prices |
 
@@ -103,3 +103,4 @@ It outputs a recommendation for the company's stock over a declared horizon rela
 | 2026-10-15 | juyuanjuyuan (owner request, Codex) | modify | D21 scope/bucket approval now also covers future outcome predictors (M3-04); 27 indicators in docs/macro-data.md. Source clearance pending after concrete FRED ML/archive restriction. D23 defers revised-value feature policy; no later revision becomes available at earlier t0. No data acquired or model run by this documentation update. |
 | 2026-10-15 | juyuanjuyuan (owner approval, Codex) | follow | Owner selected the original-source table and approved acquisition/upload of those 22 indicators. M5-09.2 narrowed accordingly and linked to work-log/PR evidence; other 5 indicators deferred. D23 remains TBD. This does not authorize training, held-out access or M5-09 fine-tuning. |
 | 2026-10-17 | ewu18 (M2-09 owner; team discussion) | modify | Section 5 summary follows ADR-0013 (proposed): LLM eligibility by documented pretraining cutoff. |
+| 2026-11-12 | longtimenos (team decisions; agent session) | modify | D20 decided (a) (ADR-0037): M5-09.1 done; Goal and Acceptance say the output is never shown as advice. D23 decided (ADR-0038). D22 decided (ADR-0040): no fine-tuning for now, M5-09.6 not done. Section 6 item numbers follow AGENTS.md since PR #145. Owner, status, dates and dependencies unchanged. |

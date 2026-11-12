@@ -7,7 +7,7 @@
   finds the M3-04 approach reasonable). The M3-04 agent session found no conflict with AGENTS.md sections 5 and 6; the limits it found
   are under Consequences. Every M3-04 decision is the whole team's (team decision 2026-10-29). PR #123 added this ADR;
   longtimenos merged it on 2026-11-11 without a teammate's review (the owner's decision), so no teammate has confirmed the text
-  on GitHub.
+  on GitHub. The whole team confirmed the text on 2026-11-12, relayed by longtimenos (`docs/worklog/longtimenos/1112.md`).
 
 ## Context
 - D8 asks for the outcome predictor's architecture. M3-04.1 also asks for its target, inputs, probability, interval level, minimum

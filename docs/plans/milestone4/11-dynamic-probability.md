@@ -22,7 +22,9 @@ updated: 2026-11-12
 
 For every open claim, a probability that the guidance is met that is updated as new information becomes public after `t0` (later
 guidance, reaffirmations, reported quarters), using only what was known on each date, brought from research onto `main`, compared with
-the base rate and the t0 predictor on development, entered as a candidate in the M4-01 freeze and served through API v2.
+the base rate and the t0 predictor on development, entered as a candidate in the M4-01 freeze and served through API v2. Each guidance version is its own claim: when a company revises its
+guidance, the earlier and the revised guidance each keep their own prediction, at t0 and dynamic (team requirement, 2026-11-12). For the
+earlier claim the revision is new information, never a replacement of its prediction.
 
 ## Requirement trace
 
@@ -39,6 +41,9 @@ the base rate and the t0 predictor on development, entered as a candidate in the
 - That branch ran one pre-registered evaluation on claims issued from 2025-01-01 (2026-11-06). For this model M4-02 is therefore not the
   first look at the held-out set; see Decisions.
 - The team assigned this plan to longtimenos on 2026-11-12.
+- The t0 predictor already predicts each guidance version separately (check of 2026-11-12 on `m304_v0_base_20261108_r1`): the 192 live
+  claims of the 71 targets with more than one version (a different range, bound or operator for the same company, target period and
+  quantity) each have their own prediction row, and so do the 1,250 development claims of such targets issued 2019-2024.
 
 ## Tasks
 
@@ -54,6 +59,7 @@ the base rate and the t0 predictor on development, entered as a candidate in the
 
 - `uv run --project src/predict pytest tests/predict -q` passes with the new tests; skipped count stated.
 - The development results file shows each horizon with n, the base rate and the t0 predictor on the same claims.
+- For every target with more than one guidance version, each version has its own prediction, at t0 and dynamic, in the output and in API v2.
 
 ## Assumptions to verify
 
@@ -77,3 +83,4 @@ the base rate and the t0 predictor on development, entered as a candidate in the
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-11-12 | paranxia919 (agent session) | follow | Plan created from the team's MS4 split of 2026-11-12; owner longtimenos. |
+| 2026-11-12 | longtimenos (owner; agent session) | modify | Team requirement of 2026-11-12: each guidance version keeps its own prediction (Goal, Current state, Acceptance). Tasks, status, dates and dependencies unchanged. |

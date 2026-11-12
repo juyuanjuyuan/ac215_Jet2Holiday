@@ -20,12 +20,12 @@ updated: 2026-11-12
 
 ## Goal
 
-Evaluate frozen outcome predictors and baselines once on claims issued from 2025-01-01 whose outcomes are available by the declared cut-off. Separately audit the inference-only extraction and XBRL resolver so their errors are not mistaken for outcome model performance.
+Evaluate frozen outcome predictors and baselines once on claims issued from 2025-01-01 whose outcomes are available by the declared cut-off. Separately report the automated checks of the inference-only extraction and of the resolver, so their errors are not mistaken for outcome model performance.
 
 ## Requirement trace
 
 - Final out-of-sample evidence for ADR-0005's single learned task. No held-out labels for prompt selection, training, calibration or hyperparameters.
-- Verdicts, temporal split/purge and separate prospective set D13 remain unchanged.
+- Verdicts, temporal split/purge and the separate prospective set (D13, ADR-0036) remain unchanged.
 
 ## Current state (as of 2026-10-09)
 
@@ -40,8 +40,8 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | M4-02.1 | Protocol before access: predictor/baseline hashes, extraction model/prompt/example/schema hashes, label-store and processed versions, numeric targets/units, metrics and breakdowns, intervals, cut-off, unresolved rules, D13 and any predeclared trading variants | `docs/experiments/ms4-heldout-protocol.md` | none | todo |
 | M4-02.2 | Freeze held-out manifest by issue date and outcome availability. Open/live claims stay out of scored outcomes; outcomes arriving later belong only to the separate prospective set | set manifest | none | todo |
 | M4-02.3 | One evaluation entry point with final_evaluation flag, access log and refusal of an unapproved repeated run for the same candidate. No configuration selection after access | `src/eval/heldout.py` + offline tests | run-record writes only under approved prefix | todo |
-| M4-02.4 | Extraction quality audit of the fixed LLM preprocessing and B0/B1 checks on gold held-out sentences, or annotate about 100 after freeze. These rows never become few-shot examples or trigger retuning; report field accuracy and validity | preprocessing audit table | people-hours | todo |
-| M4-02.5 | Resolver audit against independent human checks, by tier: target/comparison/basis, realized value and verdict | resolution audit | people-hours | todo |
+| M4-02.4 | Automated checks of the fixed LLM preprocessing on the held-out documents: schema validity, quote grounding and verifier-call counts. No human annotation (team decision 2026-11-12: no human checks in the data part), so no number is called accuracy. Nothing here becomes a few-shot example or triggers retuning | preprocessing check table | none | todo |
+| M4-02.5 | Cut 2026-11-12 (team decision: no human checks in the data part). The resolver is reported by its automated checks instead (offline rule tests, byte-identical reruns, verdict counts by tier, reason and `verdict_source`), in M4-02.9 | none | none | cut |
 | M4-02.6 | Predict realized outcomes: point MAE/RMSE, quantile pinball loss; compare trained predictors and eligible ordinary LLM/numeric baselines on the same set. Probability Brier/Murphy, reliability and ECE where emitted; sample sizes/intervals by family/year | outcome tables + figures | none | todo |
 | M4-02.7 | Empirical interval coverage/width and insufficient-support share; report temporal shift and small-n limits | uncertainty table | none | todo |
 | M4-02.8 | Outcome LLM baseline uses structured claims and t0 history only, a frozen prompt/model and optionally earlier development few-shot pairs whose outcomes were known before each evaluated t0. The LLM baseline is gpt-oss-120b (ADR-0013; gpt-oss-20b withdrawn, ADR-0015); it was scored on the held-out test early (M2-09.8, ADR-0015), so this task reuses that result, compares on the common claim set and reruns the frozen setup on the claims the early run did not score, which includes the held-out claims of the 300 added companies (ADR-0020; a held-out use with Vertex spend, cap set in this task); score only claims whose outcome became public after the model's documented pretraining cutoff (release date when none is published), with the ADR-0013 disclosure (no knowledge probe); show full-set numeric results and separate common eligible-set comparisons. No outcome labels in provider requests | release dates, eligible-set manifest, predictions | **[SIDE EFFECT]** uncached API calls require D5 | todo |
@@ -67,13 +67,13 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| D13 | prospective separate; merge into held-out | separate | avoids changing final-test meaning |
+| D13 | prospective separate; merge into held-out | decided 2026-11-12 (team): separate, ADR-0036 | avoids changing final-test meaning |
 | Sparse cells | show counts only; pool declared groups | counts/support first | no unsupported performance claims |
 
 ## Risks and fallbacks
 
 - No eligible post-release LLM outcomes: show n=0 and no LLM score; never waive the contamination rule.
-- Poor extraction/resolution audit: report pipeline limitation alongside model results; any fix requires a new version and approved evaluation protocol.
+- Poor extraction or resolver check results: report the pipeline limitation alongside model results; any fix requires a new version and approved evaluation protocol.
 
 ## Audit log
 
@@ -86,3 +86,4 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state adds the held-out claims of the 300 and the three reporting columns; M4-02.8 scores the frozen gpt-oss-120b setup on the added companies' held-out claims, with a cap set here. |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to paranxia919 by the team's MS4 split of 2026-11-12 (was TBD). |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to juyuanjuyuan (was paranxia919) by the team's MS4 split v8. |
+| 2026-11-12 | longtimenos (team decisions; agent session) | modify | No human checks in the data part (team decision): M4-02.4 automated checks only, M4-02.5 cut, Goal and a risk reworded. D13 decided (ADR-0036). Owner, dates and dependencies unchanged. |

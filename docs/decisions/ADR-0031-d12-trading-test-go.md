@@ -28,3 +28,7 @@ assigning the MS4 plans, that the test is in scope and that juyuanjuyuan owns it
 ## Rollback plan
 
 A later team decision can mark M4-04 `dropped` with a reason in its Audit log and a new ADR superseding this one.
+
+## Amendments
+- 2026-11-12 (team decision, relayed by longtimenos): AGENTS.md section 6 item 7 (licensing) was removed by PR #145, so the price
+  source is ask-first under item 1 (a new data source) only.

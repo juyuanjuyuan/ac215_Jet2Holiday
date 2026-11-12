@@ -31,7 +31,12 @@ Select and freeze a supported outcome predictor using development data only, wit
 
 - 2026-11-12: the dynamic probability (M4-11, longtimenos) enters this plan's experiment matrix as a declared candidate, so the 2026-11-23 freeze covers it.
 - M3-04 will deliver the outcome predictor, chronological development folds and conformal calibration. M2-09 delivers the numeric baselines on development and the frozen ordinary LLM outcome baseline (scored in M4-02); M3-02 delivers inference-only structured claims.
-- D8 supplies the outcome architecture (decided 2026-11-11, ADR-0028: quantile LightGBM with split-conformal intervals per claim kind), D10 the approved experiment budget, and D5 any uncached baseline inference cap.
+- D8 supplies the outcome architecture (decided 2026-11-11, ADR-0028: quantile LightGBM with split-conformal intervals per claim kind), D10 the experiment budget (USD 10 for cloud jobs in MS4, CPU only, 30-minute limit, ADR-0039), and D5 the cap on LLM API calls (USD 100 in total in MS4, ADR-0039).
+- 2026-11-12, team decisions relayed by longtimenos:
+  - each guidance version (a different range, bound or operator for the same company, target period and quantity) is its own claim and keeps its own prediction, made at its own t0; a revision never replaces the earlier version's prediction. The M3-04 v0 predictor already does this (M4-11, Current state);
+  - a withdrawn claim counts as `not_fulfilled` in binary labels and evaluation, with the count reported (ADR-0035);
+  - directional verdicts (`dir_verdict`, ADR-0027) may be used as training data; how, and on which claims, is this plan's design, with every variant reported;
+  - the Philadelphia Fed real-time macro data are an approved source, used with the vintage known at t0 (ADR-0038), so `base+macro` may be a declared candidate.
 
 ## Tasks
 
@@ -80,3 +85,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 | 2026-11-11 | longtimenos (M3-04 owner; agent session) | modify | D8 decided by the team (ADR-0028): current state and the D8 decision row name the decided architecture as the reference for M4-01's comparisons. Tasks, status and dates unchanged (`docs/worklog/longtimenos/1111.md`). |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to ewu18 by the team's MS4 split of 2026-11-12 (was TBD). M4-11 (dynamic probability) enters the experiment matrix as a declared candidate. |
 | 2026-11-12 | ewu18 (agent session) | follow | D26 decided by the team (ADR-0032): claims beyond GAAP/XBRL revenue are verified with sources beyond XBRL, each verdict with `verdict_source`. No task, owner, date or dependency changed here; the work is planned in its own tasks. |
+| 2026-11-12 | longtimenos (team decisions; agent session) | follow | Current state: each guidance version keeps its own prediction; withdrawn counts as `not_fulfilled` (ADR-0035); `dir_verdict` may be used as training data (ADR-0027); macro data approved with the vintage known at t0 (ADR-0038); D5 and D10 caps (ADR-0039). Tasks, owner, dates and dependencies unchanged. |

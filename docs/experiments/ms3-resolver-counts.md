@@ -5,7 +5,8 @@
 - Code: `python -m src.resolve.d6_counts count` (`src/resolve/d6_counts.py`); outputs in `docs/evidence/ms3/d6_counts/`
   (`summary.csv`, `family_tier_basis.csv`, `company_year.csv`, `meta.json`, the blind sheet `gm_basis_sheet.csv`).
 - Entry: `docs/worklog/ewu18/1110.md` "M3-01.10: count study for D6".
-- **Status: counts done; the blind check of the extractor's basis field is not done** (the sheet is blank). Every basis split below is
+- **Status: counts done. The blind check of the extractor's basis field was dropped** (team decision 2026-11-12, ADR-0029 amendment;
+  the sheet stays blank). Every basis split below is
   the extractor's (`metric.basis`, Claude Sonnet under `src/extract/prompts/rules_v1.md`), not a checked one.
 
 ## Definitions
@@ -38,15 +39,13 @@ gross-margin tier-3 claims before 2025 are non-GAAP (312 of 873 claim-basis pair
    values. That is a `processed/` contract change, a new processed run (M3-01.1, `src/process` owner juyuanjuyuan) and a rebuild of
    everything downstream.
 3. **Gross margin's basis is the weak point.** A third of its tier-3 claims are non-GAAP by the extractor, and the 555 depend on that
-   field being right; the blind check (80 claims, `gm_basis_sheet.csv`) measures it. By the extractor, capex claims are non-GAAP far less often (15 %).
+   field being right; the blind check that was to measure it (80 claims, `gm_basis_sheet.csv`) was dropped on 2026-11-12. By the extractor, capex claims are non-GAAP far less often (15 %).
 4. These are claims, not verdicts: how many resolve (fact present for the target period, no concept break) is known only after the
    resolver runs on them.
 
 ## Recommendation for D6 (a proposal; the team decides)
 - **Score gross margin next (M3-01.4)**, tiers 3 and, after M3-01.3, 2, GAAP or unclear basis only, from the gross margin already in
-  `processed/`. Cheap, inside the current data version, and inside the scope rule of AGENTS.md section 5. Before its verdicts are
-  reported, finish the blind basis check; if the extractor's basis agreement is low, score only claims whose sentence says GAAP or
-  shows no qualifier on re-check.
+  `processed/`. Cheap, inside the current data version, and inside the scope rule of AGENTS.md section 5. The team decided D6 this
+  way (ADR-0029) and dropped the blind basis check proposed here (2026-11-12).
 - **Add capex as the third family with M3-01.1**, in the next processed run, because it has the breadth. Owner of `src/process` to
   agree; ADR for the `processed/` contract change.
-- Revisit if the blind check shows the gross-margin count is much lower than 555.

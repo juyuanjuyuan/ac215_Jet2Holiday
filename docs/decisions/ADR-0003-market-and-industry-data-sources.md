@@ -1,9 +1,9 @@
 # ADR-0003: Market and industry data sources (CRSP via WRDS, SEC SIC + Ken French, Fama-French factors)
 
-- Status: proposed
+- Status: accepted 2026-11-12
 - Date: 2026-10-09
 - Raised by: longtimenos, in `docs/worklog/longtimenos/1009.md#market-and-industry-data-into-raw-crsp-daily-prices-via-wrds-sec-sic--ken-french-industry-maps-fama-french-daily-factors`
-- Decided by: longtimenos (Brian Fan), in chat on 2026-10-09; needs a teammate's agreement in the PR before it is `accepted`
+- Decided by: longtimenos (Brian Fan), in chat on 2026-10-09; juyuanjuyuan agreed (relayed by longtimenos on 2026-11-12, `docs/worklog/longtimenos/1112.md`)
 
 ## Context
 Several planned stages need data that is not in `raw/` today:
