@@ -107,6 +107,19 @@ uv run --project src/resolve python -m src.resolve.label_store publish --dir ing
 - `publish`: create-only (`gcloud storage cp --no-clobber`; stops if `labels/<id>/` has objects or cannot be listed), then lists and reads
   back the `labels.parquet` sha256. Register the run in `data_versions.yaml` in the PR that publishes it.
 
+## Label store schema v2 (ADR-0034): `label_store.py build --schema label_store_v2`
+The default stays `label_store_v1` (byte-identical to before). `label_store_v2` resolves with `resolve_v1` (gross margin by
+`rule_gm.py`, everything else by rule v0) and appends `target_value`, `base_value`, `gm_reason`, `verdict_source` (`xbrl`) and the lineage
+columns of `lineage.py` (`claim_id`, `duplicate_of`, `lineage_id`, `lineage_seq`, `event`, `prev_proposition_id`, `days_since_prev`,
+`reaffirms`, `link_status`) after the v1 columns. Publish as for v1 (`publish`, create-only).
+```bash
+uv run --project src/resolve python -m src.resolve.label_store build --schema label_store_v2 --label-run-id labels_YYYYMMDD_rN \
+    --processed-dir ingest_outputs/resolve_cache/proc_20261104_r1 \
+    --extraction ext_doc_v1='ingest_outputs/resolve_cache/ext_doc_v1/shard_*.records.jsonl' \
+    --extraction ext_doc_v1_d25='ingest_outputs/resolve_cache/ext_doc_v1_d25/shard_*.records.jsonl' \
+    --extraction ext_doc_v1_d25b='ingest_outputs/resolve_cache/ext_doc_v1_d25b/shard_*.records.jsonl' --out-dir ingest_outputs/labels
+```
+
 ## Coverage tables (M3-01.8): `coverage.py`
 ```bash
 uv run --project src/resolve python -m src.resolve.coverage --labels <label run>/labels.parquet --manifest <label run>/manifest.json \
