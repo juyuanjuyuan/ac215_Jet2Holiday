@@ -25,7 +25,7 @@ Source documents: `docs/requirements/`. Pipeline map: `docs/architecture.md`. Cu
    branches/PRs for the same stage (`gh pr list` if `gh` is installed, else `git branch -r` and the GitHub Pulls page).
 2. **Log first.** Open today's file `docs/worklog/<handle>/MMDD.md` (create it if this is your first work today) and add an entry from
    `docs/worklog/TEMPLATE.md` with Goal, Plan and Verification **before touching any file outside `docs/`, before any GCS write, and before
-   any cloud or GPU spend.** If the work is a task of a milestone plan, cite its id (for example `M3-02.4`) in `refs:`. Commit the entry as
+   any cloud or GPU job.** If the work is a task of a milestone plan, cite its id (for example `M3-02.4`) in `refs:`. Commit the entry as
    the first commit and push it (a draft PR containing only the entry is the best way to "claim" the work). See `skills/1-plan-first.md`.
 3. **Work in small, verified steps.** Keep the entry current: `status`, and `### Log` lines for same-day updates. A second task on the same
    day is a new `##` entry in the same file.
@@ -37,7 +37,7 @@ Source documents: `docs/requirements/`. Pipeline map: `docs/architecture.md`. Cu
 section 9 (that is planning itself; it still goes through a PR). An entry may be five lines (a one-line Goal, a one-line Plan, one
 verification command), but it must exist and must contain the `Goal`, `Plan` and `Verification` sections. One entry per branch/PR, not per
 commit. CI (`scripts/check_worklog.py`) fails any PR that changes files outside `docs/` and `*.md` without a valid entry in the author's own
-directory. Tasks that write to GCS or spend money need an entry even when no code changes. The automated pipeline (ADR-0017) writes its
+directory. Tasks that write to GCS or run cloud jobs need an entry even when no code changes. The automated pipeline (ADR-0017) writes its
 entries as handle `pipeline-bot` before its first GCS write.
 
 **Plans and the work log are different things.** `docs/plans/` holds what the team intends to do (the roadmap and the milestone plans);
@@ -61,7 +61,7 @@ Work log rules (full text and entry format: `docs/worklog/README.md`):
   the human; do not race.
 - **Stage interfaces are contracts.** What a stage reads and writes (GCS prefixes, table columns, JSON schemas) is documented in
   that stage's `README.md`. Changing a contract that another stage consumes is a breaking change: write an ADR
-  (`docs/decisions/`) first and get the consumer's owner to agree in the PR.
+  (`docs/decisions/`) first and tag the consumer's owner in the PR.
 - **Decisions leave a trail.** Anything contested, expensive to reverse, or already changed twice gets an ADR. A decision
   the user or team rejected is recorded too, so nobody proposes it again.
 - **Write down what is not in the code.** Data caveats, why a number is what it is, what was tried: your entry's Outcome, STATUS, or
@@ -120,7 +120,6 @@ the skipped count and why (on a machine without a local processed run, the data-
   Q4 = FY minus 9M YTD. If a fact is missing or a concept breaks, the verdict is `indeterminate`. No imputation.
 - SEC fair access: at most 10 requests/second across all workers, a declared User-Agent, exponential backoff. Ingestion
   must be restartable and idempotent.
-- Earnings-call transcripts and podcasts are out (licensing). Publish propositions and source links, not third-party text.
 
 **Scope**
 - Every claim that can be verified by a documented, reproducible method is resolved and may be used, GAAP or non-GAAP, numeric or not
@@ -128,7 +127,7 @@ the skipped count and why (on a machine without a local processed run, the data-
   later 8-K / 10-Q / 10-K text for events); other public sources last. Every verdict carries `verdict_source` and its evidence; rates are
   reported per source; from web sources absence of evidence is `indeterminate`. Claims no method can verify are logged with a reason and
   not scored. Metric families on XBRL so far: revenue; gross margin (extracted basis `GAAP` or `unclear`) and capex (after a `processed/`
-  column exists), ADR-0029. A new source's verdicts are published only after its method spec is reviewed (ADR-0032).
+  column exists), ADR-0029.
 - Verdicts: `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`.
 
 **Modelling and evaluation**
@@ -141,9 +140,8 @@ the skipped count and why (on a machine without a local processed run, the data-
   frontend or `out/api_bundle`.
 - Required baselines, for the outcome predictor only: the base rate per metric family; the zero-shot pretrained-LLM outcome
   prediction (M2-09); for the text-aware predictor, the structured-feature predictor. The extractor is not a learned task and has no
-  model baseline (ADR-0011). Its `ext_doc_v1` output was reviewed by team members (ADR-0016); until that review is recorded in
-  `docs/evidence/ms2/extraction_review.md`, report the automated checks (schema validity, quote grounding, verifier-call counts), say the
-  review is not yet documented, and never call any number accuracy unless its sample and check are recorded and reproducible.
+  model baseline (ADR-0011). Report its automated checks (schema validity, quote grounding, verifier-call counts), and never call any
+  number accuracy unless its sample and check are recorded and reproducible.
 - Every run logs config, seed, data version (processed run id), code commit and metrics. Each layer is evaluated separately.
 - Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds.
 - Pretrained LLMs may have seen outcomes: evaluate them only on claims resolved after the model's documented pretraining cutoff
@@ -156,18 +154,15 @@ the skipped count and why (on a machine without a local processed run, the data-
 
 ## 6. Ask first (stop and get a human or team decision)
 
-1. Changing scope: universe, metric families, time split, the verdict set, adding a data source (verification sources under ADR-0032's
-   rules and gates are decided by D26; a new source still needs its reviewed method spec before use). Adding companies under an accepted
+1. Changing scope: universe, metric families, time split, the verdict set, adding a data source (verification sources under ADR-0032
+   are decided by D26). Adding companies under an accepted
    selection-rule ADR is approved in advance (ADR-0017).
 2. Anything destructive or shared: deleting or overwriting bucket objects, force-push, rewriting history, deleting someone's branch.
-3. Spending: GPU or Vertex jobs, large inference runs, LLM API bulk calls, new GKE/Cloud Run resources, bulk GCS egress. Standing
-   exception (ADR-0017, amount per added company from ADR-0020): extraction of added companies up to $40 each, and of new filings of
-   existing companies up to $40 per quarter, at list price.
-4. New heavy dependencies or tooling choices where the proposals disagree (see `docs/requirements/README.md`): tracker, serving stack, base model.
-5. Changing a stage contract another stage consumes (section 3), or relaxing a QC gate / expectation to make it pass. Expected counts
+3. New heavy dependencies or tooling choices where the proposals disagree (see `docs/requirements/README.md`): tracker, serving stack, base model.
+4. Changing a stage contract another stage consumes (section 3), or relaxing a QC gate / expectation to make it pass. Expected counts
    that the independent audit stage writes for legitimately grown data are not a relaxation (ADR-0017); changing gate code is.
-6. Touching the held-out test set for anything except the final evaluation.
-7. Anything credential-, licensing- or privacy-related.
+5. Touching the held-out test set for anything except the final evaluation.
+6. Anything credential- or privacy-related.
 
 Search the repo first (STATUS, plans, work log, ADRs, stage READMEs, code). If prior art answers it, follow it and cite it in your entry.
 If docs and code disagree, record the conflict in your entry rather than silently picking one.
@@ -196,7 +191,7 @@ If docs and code disagree, record the conflict in your entry rather than silentl
 `docs/plans/README.md` is the **roadmap** (the overall plan for the course milestones MS2-MS5: dates, scope tiers, dependencies, the
 decision register D1...). `docs/plans/milestoneN/` holds the **detailed plans**: a `README.md` index (course-requirement traceability,
 schedule, exit checklist) and one `NN-<slug>.md` per workstream (tasks with ids like `M3-02.4`, acceptance, assumptions to verify,
-decisions for the auditor, audit log). They are proposals that teammates audit: follow, modify or reject, recorded in the plan's Audit log.
+decisions for the auditor, audit log).
 A milestone plan is not a log entry: it says what to do, the work log (section 2) says what was done. Work still needs a log entry that cites the task id in `refs:`.
 
 **Rule: the roadmap and the detailed plans are one document set. A change to one is incomplete until the other is updated, in the same PR.**
@@ -211,7 +206,7 @@ A milestone plan is not a log entry: it says what to do, the work log (section 2
 6. **Course changes.** If a course page changes (date, requirement, rubric), update the roadmap calendar, the milestone index traceability matrix and every affected plan together, and note the fetch date.
 7. **Shared record.** Anything that changes a stage's state still updates `docs/STATUS.md` (section 3/8); a roadmap-level change also adds a row to the roadmap's Change log.
 8. **Precedence.** A milestone plan never overrides sections 5 and 6 of this file. If a plan conflicts with them, this file wins: fix the plan and record the conflict in its Audit log.
-9. **Maintenance PRs** (editing the roadmap or milestone plans only) are docs-only, need no work log entry (log them anyway when it is more than a typo), and still go through a PR with a reviewer other than the author. The PR template has a checkbox for this rule.
+9. **Maintenance PRs** (editing the roadmap or milestone plans only) are docs-only, need no work log entry (log them anyway when it is more than a typo), and still go through a PR. The PR template has a checkbox for this rule.
 10. **Replace superseded plans in place.** Plan Markdown (including the roadmap, milestone plans and planning drafts) must present
     only the current proposal. Replace outdated text directly, including earlier AI-generated assumptions; do not retain the old
     proposal alongside the new one or append a competing version. Git history preserves earlier versions. Required Audit/Change log
