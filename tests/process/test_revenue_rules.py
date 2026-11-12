@@ -171,9 +171,6 @@ def misses_for(rule: rr.RevenueRule) -> list[str]:
 
 
 @needs_cache
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="stage 2 has not selected a revenue rule: the baseline picks a ~$1B subtotal for the 4 CHTR 10-Ks FY2022-25. "
-                          "When revenue_rules.PRODUCTION is changed to a rule that fixes them this XPASSes (strict): remove the xfail marker then.")
 def test_production_rule_selects_every_adjudicated_period_correctly():
     misses = misses_for(rr.PRODUCTION)
     assert not misses, "\n".join(misses)
@@ -190,3 +187,16 @@ def test_baseline_misses_exactly_the_four_chtr_10k_periods():
 def test_candidate_rule_selects_every_adjudicated_period_correctly(name):
     rule = rr.load_candidate_rules(YAML_DRAFT, PRIO)[name]
     assert misses_for(rule) == []
+
+
+def test_production_rule_is_the_r2_guard_of_adr_0030_and_matches_the_simulated_candidate():
+    from src.process import qc_revenue_audit as audit
+    sim = audit.candidate_rules()["R2_guard90_priority"]
+    p = rr.PRODUCTION
+    assert p.name == "R2_guard90_priority"
+    assert (p.priority, p.guard_ratio, p.guard_concepts, p.cik_priority) == (sim.priority, sim.guard_ratio, sim.guard_concepts, sim.cik_priority)
+    drafted = rr.load_candidate_rules(YAML_DRAFT, PRIO)
+    import yaml
+    with open(YAML_DRAFT) as f:
+        assert yaml.safe_load(f)["selected"] == p.name
+    assert drafted[p.name].guard_ratio == p.guard_ratio

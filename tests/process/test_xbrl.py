@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.process import xbrl
+from src.process import revenue_rules, xbrl
 
 D = dt.date
 
@@ -73,10 +73,10 @@ def build_items(gp_until=None, cost_concept=None, add_direct_q4=False, suspect=F
 
 @pytest.fixture
 def build(monkeypatch):
-    def _build(**kw):
+    def _build(revenue_rule=None, **kw):
         cf = companyfacts(build_items(**kw))
         monkeypatch.setattr(xbrl, "load_companyfacts", lambda cik: cf)
-        fp, diag = xbrl.build_company("0000000001", 12)
+        fp, diag = xbrl.build_company("0000000001", 12, revenue_rule=revenue_rule)
         fp = xbrl.add_derived_measures(fp)
         fp = xbrl.classify_gm(fp, diag)
         return fp, diag
@@ -188,12 +188,22 @@ def test_as_of_never_returns_a_number_that_was_not_public(build):
 
 
 def test_suspect_revenue_concept_is_flagged_and_kept_out_of_features(build):
-    fp, _ = build(suspect=True)
+    # the safety net under the baseline rule (it stays for any rule: a partial concept the guard cannot replace is still flagged)
+    fp, _ = build(suspect=True, revenue_rule=revenue_rules.BASELINE)
     fp["cik"] = "0000000001"
     r = row(fp, D(2018, 3, 31))
     assert r.revenue_concept_suspect and r.revenue_alt_ratio == pytest.approx(60.0)
     assert D(2018, 3, 31) not in set(xbrl.as_of(fp, "0000000001", D(2018, 6, 1)).period_end)
     assert r.revenue_first_reported == 120  # the value itself still follows the priority rule
+
+
+def test_production_guard_replaces_a_partial_concept_with_the_larger_priority_concept(build):
+    # D7 (ADR-0030): with the production rule the same accession and period take the larger `Revenues` value and are not suspect
+    fp, _ = build(suspect=True)
+    fp["cik"] = "0000000001"
+    r = row(fp, D(2018, 3, 31))
+    assert r.revenue_first_reported == 120 * 60 and not r.revenue_concept_suspect
+    assert D(2018, 3, 31) in set(xbrl.as_of(fp, "0000000001", D(2018, 6, 1)).period_end)
 
 
 def test_same_period_tagged_with_shifted_dates_is_one_period_with_a_restatement(monkeypatch):
