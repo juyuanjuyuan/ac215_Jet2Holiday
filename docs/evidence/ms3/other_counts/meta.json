@@ -1,0 +1,13 @@
+{
+ "development_rows": 180356,
+ "label_run_id": "labels_20261106_r1",
+ "labels_sha256": "d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e",
+ "lexicon_check": {
+  "n_per_class": 15,
+  "seed": 20261112
+ },
+ "lexicon_sha256": "07fc156ca662a098ef1ff4487a5ae87fba21d18ba70432f0c70110c8afae9571",
+ "other_rows": 122102,
+ "record_files": 11,
+ "split": "development (split.read_split)"
+}
