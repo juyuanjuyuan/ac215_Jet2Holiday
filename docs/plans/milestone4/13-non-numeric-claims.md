@@ -28,7 +28,7 @@ evidence, in the same new label run as M4-12.
 ## Requirement trace
 
 - ADR-0032 decisions 1-6, steps 3 and 4: from web sources, found evidence can fulfil or fail a claim; absence of evidence is
-  `indeterminate`, never `not_fulfilled`; only links and the extracted fact are kept from the web, never third-party text; the share of
+  `indeterminate`, never `not_fulfilled`; each web verdict keeps its link, retrieval time and content hash (no licensing rule since PR #145); the share of
   claims a source can reach is reported.
 - AGENTS.md section 5: point in time (`resolved_at` = when the evidence became public), the split, purge and held-out rules.
 
@@ -77,3 +77,4 @@ evidence, in the same new label run as M4-12.
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-11-12 | paranxia919 (agent session) | follow | Plan created from the team's MS4 split v8; owner longtimenos. |
+| 2026-11-12 | longtimenos (owner; agent session) | modify | The web licensing clause is dropped, as AGENTS.md since PR #145 (ADR-0032 amendment); each web verdict keeps its link, retrieval time and content hash. Tasks, status, dates and dependencies unchanged. |

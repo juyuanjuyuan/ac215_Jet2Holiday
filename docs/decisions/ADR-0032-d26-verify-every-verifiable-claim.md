@@ -66,3 +66,5 @@ and a new label run id. Reverting this PR restores the old AGENTS.md lines.
 - 2026-11-12 (team decision, relayed by longtimenos): item 1 under "Before a new source's verdicts are published or used to train" keeps
   the method spec per claim group and drops "reviewed before code"; no human check is a gate in the data part (AGENTS.md sections 5 and 6
   since PR #145).
+- 2026-11-12 (team decision, relayed by longtimenos): item 4 keeps no licensing rule; licensing follows AGENTS.md, which has none since
+  PR #145. Every verdict still carries its evidence (decision 3).

@@ -3,7 +3,7 @@
 - Status: accepted 2026-11-12 (goal structure)
 - Date: 2026-10-15
 - Raised by: juyuanjuyuan (project owner, ADR-0005 owner), request of 2026-10-15; plans `docs/plans/milestone4/10-probability-explanation-rag.md` (M4-10) and `docs/plans/milestone5/09-investment-recommendation-llm-stretch.md` (M5-09)
-- Decided by: juyuanjuyuan for the goal structure (core, standard, ultimate); longtimenos agreed on 2026-11-12 (`docs/worklog/longtimenos/1112.md`). D19-D22 of the roadmap register: D19 deferred (2026-11-12), D20 decided (ADR-0037), D21 decided (ADR-0009), D22 open
+- Decided by: juyuanjuyuan for the goal structure (core, standard, ultimate); longtimenos agreed on 2026-11-12 (`docs/worklog/longtimenos/1112.md`). D19-D22 of the roadmap register: D19 deferred (2026-11-12), D20 decided (ADR-0037), D21 decided (ADR-0009), D22 decided (ADR-0040)
 - Numbering: ADR-0006 and ADR-0007 are taken by open PRs #28 and #31; D18 by PR #31
 
 ## Context

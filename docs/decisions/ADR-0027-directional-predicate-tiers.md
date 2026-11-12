@@ -1,10 +1,10 @@
 # ADR-0027: A common directional predicate across resolvability tiers (revenue)
 
-- Status: accepted 2026-11-12, for resolver reporting and the track record. The t0 predictor does not use `dir_verdict` as a label in
-  MS4 (the predict owner's condition)
+- Status: accepted 2026-11-12, for resolver reporting, the track record and as training data for the outcome predictor (the predict
+  owner agrees)
 - Date: 2026-11-10
 - Raised by: ewu18, in `docs/worklog/ewu18/1110.md` (entry "M3-01.3"); plan task M3-01.3
-- Decided by: longtimenos (predict owner), 2026-11-12, with the label condition above (`docs/worklog/longtimenos/1112.md`)
+- Decided by: longtimenos (predict owner), 2026-11-12, including the use of `dir_verdict` as training data (`docs/worklog/longtimenos/1112.md`)
 - Related: `docs/requirements/proposal-detailed-2026-09-24.md` (Path 1, the resolvability ladder); ADR-0012 (rule v0); ADR-0023 (label
   store); ADR-0007 (proposed on an unmerged branch; its "tiers" are claim-scope tiers, a different idea)
 
@@ -60,3 +60,7 @@ implied direction for level guidance.
 
 ## Rollback plan
 Nothing reads `dir_verdict` yet. Rolling back means not adding it to the label store; rule v0 is unchanged.
+
+## Amendments
+- 2026-11-12 (longtimenos, predict owner): `dir_verdict` may be used as training data for the outcome predictor. This is the separate
+  decision that item 6 leaves open; how it is used is the M4-01 owner's design, with every variant reported.

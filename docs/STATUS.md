@@ -118,7 +118,7 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
    - D19, the explanation stack: deferred 2026-11-12 (M4-10 waits; the template explanation is the MS4 fallback);
    - D20: (a), research statistics only, never shown as advice (ADR-0037, 2026-11-12);
    - D21 original-provider acquisition is approved for the selected 22 indicators (ADR-0009); D23 decided (ADR-0038, 2026-11-12);
-   - D22, fine-tuning: base model, compute and CRSP licence (by 2026-11-24), open.
+   - D22: no fine-tuning for now; M5-09 runs its baselines only (ADR-0040, 2026-11-12).
 8. ADR-0010 **rejected** 2026-10-17 (team decision): nobody verifies the LLM extraction output and no audit sets are labelled; M2-04 and M2-05 closed `done` with those tasks cut; AGENTS.md section 5 changed in the same PR, which needs a reviewer other than the author. ADR-0004 (schema v0) accepted the same day.
 9. ADR-0011 (accepted 2026-11-12; team decision of 2026-10-15): baselines are required for the outcome predictor only; AGENTS.md section 5 changed in the same PR.
 10. ADR-0013 (accepted 2026-10-18, team decision): pretrained LLMs are evaluated only on claims resolved after the model's documented pretraining cutoff (release date when none is published), with fixed weights and disclosure (knowledge probe rejected 2026-10-18); gpt-oss-120b is the LLM outcome baseline (gpt-oss-20b withdrawn 2026-10-19, ADR-0015). AGENTS.md section 5 and `skills/3` reworded (PR #52, merged 2026-10-18). Still open: serving for the LLM runs (D5).
@@ -141,7 +141,7 @@ Left open by the owner on 2026-10-02; the code follows the literal rules for now
    `docs/evidence/d25_run/proc_20261030_r2_held_after_pr97.csv`. Decided by juyuanjuyuan on 2026-11-04: PR #97's gate changes accepted
    (merged), run now with D7 open. `proc_20261104_r1` published (M3-02.7); `ext_doc_v1_d25b` shard 1 done and uploaded 2026-11-05 (2,860 filings,
    17,610 records, USD 707.39; HIG, PNC and CINF over USD 40, run to the end by the owner's decision). Open: the label store (M3-01.11).
-18. **Decided 2026-11-12 (team, relayed by longtimenos; for MS4 and later):** a withdrawn claim counts as `not_fulfilled` in every rate and binary label, and the label store keeps the verdict `withdrawn` (ADR-0035); D13, a separate prospective set (ADR-0036); D10, the GKE line when M5-01 needs it (ADR-0039); ADR-0003, 0012 and 0027 accepted (0027: `dir_verdict` is not a t0-predictor label in MS4); ADR-0016 rejected; ADR-0023 confirmed by the predict owner; ADR-0028 confirmed by the whole team; no human checks in the data part (M3-02.2 and M4-02.5 cut, M4-02.4 automated checks only); each guidance version keeps its own prediction (M4-01, M4-11).
+18. **Decided 2026-11-12 (team, relayed by longtimenos; for MS4 and later):** a withdrawn claim counts as `not_fulfilled` in every rate and binary label, and the label store keeps the verdict `withdrawn` (ADR-0035); D13, a separate prospective set (ADR-0036); D10, the GKE line when M5-01 needs it (ADR-0039); ADR-0003, 0012 and 0027 accepted (0027: `dir_verdict` may also be used as training data); D22, no fine-tuning for now (ADR-0040); ADR-0016 rejected; ADR-0023 confirmed by the predict owner; ADR-0028 confirmed by the whole team; no human checks in the data part (M3-02.2 and M4-02.5 cut, M4-02.4 automated checks only); each guidance version keeps its own prediction (M4-01, M4-11).
 
 ## Reproducibility gaps (a teammate cannot fully reproduce today)
 
