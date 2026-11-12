@@ -12,8 +12,9 @@ Adapted from the `Production-Workflow` framework; see the entry "Add a remote mu
 ## 1. What this project is
 
 Claim Ledger (Harvard AC215): extract forward-looking statements from SEC filings, turn each into a machine-resolvable
-claim, resolve it against later-reported XBRL facts, predict open claims with calibrated uncertainty, and show per-company
-track records against a peer base rate. Three layers with three different sources of truth: **resolution** (XBRL facts),
+claim, resolve it against what was later reported, predict open claims with calibrated uncertainty, and show per-company
+track records against a peer base rate. Three layers with three different sources of truth: **resolution** (XBRL facts first,
+then the company's SEC filings and other public sources, each verdict carrying its source; ADR-0032),
 **prediction** (labels from resolution, judged out of sample), **track record** (counting over resolved claims).
 Source documents: `docs/requirements/`. Pipeline map: `docs/architecture.md`. Current state: `docs/STATUS.md`.
 
@@ -122,8 +123,12 @@ the skipped count and why (on a machine without a local processed run, the data-
 - Earnings-call transcripts and podcasts are out (licensing). Publish propositions and source links, not third-party text.
 
 **Scope**
-- GAAP/XBRL-checkable claims only. Revenue growth first; then gross margin (extracted basis `GAAP` or `unclear`) and capex (after a
-  `processed/` column exists), ADR-0029. Non-GAAP and operational claims are logged and **not scored**.
+- Every claim that can be verified by a documented, reproducible method is resolved and may be used, GAAP or non-GAAP, numeric or not
+  (D26, ADR-0032). Sources in order: XBRL first-reported facts; the company's own SEC filings (its earnings release for non-GAAP actuals,
+  later 8-K / 10-Q / 10-K text for events); other public sources last. Every verdict carries `verdict_source` and its evidence; rates are
+  reported per source; from web sources absence of evidence is `indeterminate`. Claims no method can verify are logged with a reason and
+  not scored. Metric families on XBRL so far: revenue; gross margin (extracted basis `GAAP` or `unclear`) and capex (after a `processed/`
+  column exists), ADR-0029. A new source's verdicts are published only after its method spec is reviewed (ADR-0032).
 - Verdicts: `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`.
 
 **Modelling and evaluation**
@@ -151,7 +156,8 @@ the skipped count and why (on a machine without a local processed run, the data-
 
 ## 6. Ask first (stop and get a human or team decision)
 
-1. Changing scope: universe, metric families, time split, the verdict set, adding a data source. Adding companies under an accepted
+1. Changing scope: universe, metric families, time split, the verdict set, adding a data source (verification sources under ADR-0032's
+   rules and gates are decided by D26; a new source still needs its reviewed method spec before use). Adding companies under an accepted
    selection-rule ADR is approved in advance (ADR-0017).
 2. Anything destructive or shared: deleting or overwriting bucket objects, force-push, rewriting history, deleting someone's branch.
 3. Spending: GPU or Vertex jobs, large inference runs, LLM API bulk calls, new GKE/Cloud Run resources, bulk GCS egress. Standing

@@ -81,3 +81,4 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to emilyyyliuu by the team's MS4 split of 2026-11-12 (was TBD). |
+| 2026-11-12 | ewu18 (agent session) | follow | D26 decided by the team (ADR-0032): claims beyond GAAP/XBRL revenue are verified with sources beyond XBRL, each verdict with `verdict_source`. No task, owner, date or dependency changed here; the work is planned in its own tasks. |
