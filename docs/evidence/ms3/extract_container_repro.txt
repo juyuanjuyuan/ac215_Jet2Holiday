@@ -1,0 +1,38 @@
+LLM extraction in a container: reproduction of ext_doc_v1 on one filing (2026-11-12)
+
+Image:   src/extract/Dockerfile.run (Claude Code CLI 2.1.321 pinned; no credential in the image)
+Config:  src/extract/config/extraction_sample.yaml (ext_doc_v1's model, effort, flags, prompts and examples;
+         input data/extraction/repro_cache/, built by scripts/extract_repro_cache.py; never uploaded)
+Who:     emilyyyliuu, her own Claude credential passed at run time (CLAUDE_CODE_OAUTH_TOKEN, not recorded)
+
+$ docker build --platform linux/amd64 -f src/extract/Dockerfile.run --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t claimledger-extract-run .
+$ docker run --rm --platform linux/amd64 -e CLAUDE_CODE_OAUTH_TOKEN \
+    -v "$PWD/out/extract_repro:/app/ingest_outputs/extractions" \
+    claimledger-extract-run --config src/extract/config/extraction_sample.yaml run --shard 1 --pilot --limit 1
+shard 1: 1 filing(s) to do -> /app/ingest_outputs/extractions/ext_doc_v1_sample-pilot/shard_1
+[1/1] 0001193125-16-438421 AAPL  8-K  ok     chunks=1 records=5 rejected=0 review(kept/fixed/dropped/added)=5/0/0/0 11.2s $0.276656
+
+Output record header (from the per-filing output file):
+  accession: 0001193125-16-438421
+  run_id: ext_doc_v1_sample
+  model: claude-sonnet-5-5
+  code_commit: 691c7451c6110b8f223c19c5a27202b7ebe941f3
+  prompt_sha256: 3c84d75ab5a9579c5a337fc1fda91ce02c61bba4489c6a7e1da0c324e5ed7407
+  verify_prompt_sha256: 6988299285da2f022c5e89c949697d871d8a8a42a806f8573e35b7efd6895a29
+  examples_sha256: 4b8b093199b7bca5d995f80b9863de06a2804915c8b26cc4ad535ccb57b9969a
+  status: ok
+  started_at: 2026-11-12T22:13:26+00:00
+  finished_at: 2026-11-12T22:13:37+00:00
+  cost_usd: 0.276656
+
+ext_doc_v1 (data/sample/extractions/ext_doc_v1.records.jsonl) used prompt_sha256 3c84d75ab5a9..., verify_prompt_sha256 6988299285da...,
+examples_sha256 4b8b093199b7...: the container sent the model the same instructions.
+
+$ docker run --rm --platform linux/amd64 -v "$PWD/out/extract_repro:/app/ingest_outputs/extractions:ro" --entrypoint uv \
+    claimledger-extract-run run --project src/extract --no-sync python -m src.extract.repro_compare
+0001193125-16-438421 AAPL 8-K: 5 records vs 5 in ext_doc_v1, 5 matched; claude-sonnet-5-5, $0.276656: MATCH
+reproduction: every filing matches ext_doc_v1
+
+The 5 propositions (Apple's Q2 FY2016 guidance) match ext_doc_v1 on metric family and basis, target period, comparison, direction and
+magnitude: revenue USD 50-53 billion, gross margin 39-39.5%, operating expenses USD 6.0-6.1 billion, other income and expense
+USD 325 million, tax rate 25.5%. Ids, order and wording are not compared (an LLM run is not byte-identical).
