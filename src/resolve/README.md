@@ -122,6 +122,30 @@ uv run --project src/resolve python -m src.resolve.label_store build --schema la
     --extraction ext_doc_v1_d25b='ingest_outputs/resolve_cache/ext_doc_v1_d25b/shard_*.records.jsonl' --out-dir ingest_outputs/labels
 ```
 
+## Withdrawals (M3-01.5, ADR-0022): `withdrawal_scan.py`, `withdrawal_classify.py`, `withdrawn.py`, schema `label_store_v3`
+Rule `resolve_v2` = `resolve_v1` plus `withdrawn`. Three steps, all on the processed run the labels are built from:
+1. `withdrawal_scan.py`: the phrase list `config/withdrawal_lexicon_v2.yaml` finds candidate sentences (`candidates.csv`, with a stable
+   `candidate_id`; `counts.json`; `summary.md`). Read-only; decides nothing.
+2. `withdrawal_classify.py`: one `claude -p` call per candidate (frozen model and prompt, `config/withdrawal_classify_v1.yaml`,
+   `prompts/withdrawal_classify_v1.md`); writes `answers.jsonl` (resumable: a rerun skips answered candidates, a usage limit stops the run
+   with exit code 3) and `summary.json`. An answer is used only if valid and its quote occurs in the text it was given.
+3. `label_store.py build --schema label_store_v3 --withdrawals answers.jsonl`: `withdrawn.py` turns grounded `yes` answers into events and
+   applies them (ADR-0022 item 3: same CIK, metric in scope, `t0 < withdrawn_at`, outcome not yet public, period in scope). A withdrawn row
+   keeps its realized value, `verdict_without_withdrawal` and `resolved_at_without_withdrawal`; `resolved_at` becomes `withdrawn_at`;
+   `verdict_source` is `sec_filing_text`. Columns added after v2's: `verdict_without_withdrawal`, `resolved_at_without_withdrawal`,
+   `withdrawn_at`, `withdrawal_accession`, `withdrawal_sent_id`, `withdrawal_scope`, `withdrawal_quote`. Downstream a withdrawn claim counts
+   as `not_fulfilled` (ADR-0035).
+```bash
+uv run --project src/resolve python -m src.resolve.withdrawal_scan \
+    --processed-dir ingest_outputs/extract_cache/proc_20261104_r1 --out-dir ingest_outputs/withdrawal_scan/proc_20261104_r1
+uv run --project src/resolve python -m src.resolve.withdrawal_classify \
+    --candidates ingest_outputs/withdrawal_scan/proc_20261104_r1/candidates.csv \
+    --processed-dir ingest_outputs/extract_cache/proc_20261104_r1 --out-dir ingest_outputs/withdrawal_cls/withdrawal_cls_v1
+uv run --project src/resolve python -m src.resolve.label_store build --schema label_store_v3 --label-run-id labels_YYYYMMDD_rN \
+    --withdrawals ingest_outputs/withdrawal_cls/withdrawal_cls_v1/answers.jsonl --processed-dir ingest_outputs/resolve_cache/proc_20261104_r1 \
+    --extraction ...   # the same three --extraction arguments as above
+```
+
 ## Coverage tables (M3-01.8): `coverage.py`
 ```bash
 uv run --project src/resolve python -m src.resolve.coverage --labels <label run>/labels.parquet --manifest <label run>/manifest.json \

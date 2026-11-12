@@ -1,0 +1,14 @@
+# Withdrawal classifier (ADR-0022; plan task M3-01.5). Author: ewu18, 2026-11-12.
+# One `claude -p` call per candidate sentence of src/resolve/withdrawal_scan.py, with the same frozen model, effort and CLI flags as the
+# extraction runs (src/extract/config/extraction.yaml). The classifier records this file's, the prompt's and the output schema's sha256 on
+# every answer; changing any of them is a new run_id.
+run_id: withdrawal_cls_v1
+prompt: src/resolve/prompts/withdrawal_classify_v1.md
+context_sentences: 2              # sentences of the same filing document before and after the candidate
+model:
+  id: claude-sonnet-5-5
+  effort: medium
+runner:
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  timeout_s: 300
+  max_attempts: 3                 # a retry on a CLI error, an answer that is not valid, or a `yes` whose quote is not in the text
