@@ -4,14 +4,14 @@ plan_id: M4-01
 milestone: 4
 stage: predict
 status: proposed
-owner: TBD
+owner: ewu18
 reviewers: []
 internal_due: 2026-11-23
 depends_on: [M3-01, M3-03, M3-04]
 course_reqs: []
 proposal_refs: ["ADR-0005: single numerical outcome task", "M3-04: development folds, predictor and uncertainty calibration"]
 created: 2026-10-08
-updated: 2026-11-11
+updated: 2026-11-12
 ---
 
 # M4-01 Outcome predictor experiments, ablations and candidate freeze
@@ -29,6 +29,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 
 ## Current state (as of 2026-10-09)
 
+- 2026-11-12: the dynamic probability (M4-11, longtimenos) enters this plan's experiment matrix as a declared candidate, so the 2026-11-23 freeze covers it.
 - M3-04 will deliver the outcome predictor, chronological development folds and conformal calibration. M2-09 delivers the numeric baselines on development and the frozen ordinary LLM outcome baseline (scored in M4-02); M3-02 delivers inference-only structured claims.
 - D8 supplies the outcome architecture (decided 2026-11-11, ADR-0028: quantile LightGBM with split-conformal intervals per claim kind), D10 the approved experiment budget, and D5 any uncached baseline inference cap.
 
@@ -77,3 +78,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 | 2026-10-17 | ewu18 (M2-09 owner; team decision) | modify | M4-01.3 compares with the M2-09 numeric baselines; the LLM outcome baseline has no eligible development rows and is scored only in M4-02. |
 | 2026-10-17 | ewu18 (M2-09 owner; team discussion) | modify | M4-01.3 and assumption 3 follow ADR-0013 (proposed): LLM eligibility by documented pretraining cutoff; the LLM baseline stays off development by team decision. |
 | 2026-11-11 | longtimenos (M3-04 owner; agent session) | modify | D8 decided by the team (ADR-0028): current state and the D8 decision row name the decided architecture as the reference for M4-01's comparisons. Tasks, status and dates unchanged (`docs/worklog/longtimenos/1111.md`). |
+| 2026-11-12 | paranxia919 (agent session) | follow | Owner set to ewu18 by the team's MS4 split of 2026-11-12 (was TBD). M4-11 (dynamic probability) enters the experiment matrix as a declared candidate. |

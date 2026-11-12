@@ -4,14 +4,14 @@ plan_id: M4-03
 milestone: 4
 stage: selection
 status: proposed
-owner: TBD
+owner: emilyyyliuu
 reviewers: []
 internal_due: 2026-11-27
 depends_on: [M3-01, M3-02]
 course_reqs: []
 proposal_refs: ["detailed proposal: The resolvable subset is not a random sample (Paths 1-3)", "team proposal MS4: correct for selection bias, inverse probability weighting plus the range that holds"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-11-12
 ---
 
 # M4-03 Selection correction
@@ -80,4 +80,4 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-11-12 | paranxia919 (agent session) | follow | Owner set to emilyyyliuu by the team's MS4 split of 2026-11-12 (was TBD). |

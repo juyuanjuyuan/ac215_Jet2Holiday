@@ -4,14 +4,14 @@ plan_id: M4-02
 milestone: 4
 stage: eval
 status: proposed
-owner: TBD
+owner: paranxia919
 reviewers: []
 internal_due: 2026-11-25
 depends_on: [M4-01, M3-04, M3-01]
 course_reqs: []
 proposal_refs: ["team proposal MS4: test on claims issued since 2025; compare with existing models", "detailed proposal: Evaluation table, leakage-safe splits, baselines"]
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-11-12
 ---
 
 # M4-02 Held-out outcome evaluation with frozen pipeline versions
@@ -84,3 +84,4 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | 2026-10-19 | ewu18 (M2-09 owner; team decision) | modify | M4-02.8 reuses the early held-out score of gpt-oss-120b (ADR-0015, M2-09.8). |
 | 2026-10-19 | ewu18 (M2-09 owner) | modify | M4-02.8: gpt-oss-120b is the only LLM baseline (gpt-oss-20b withdrawn, ADR-0015). |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): current state adds the held-out claims of the 300 and the three reporting columns; M4-02.8 scores the frozen gpt-oss-120b setup on the added companies' held-out claims, with a cap set here. |
+| 2026-11-12 | paranxia919 (agent session) | follow | Owner set to paranxia919 by the team's MS4 split of 2026-11-12 (was TBD). |
