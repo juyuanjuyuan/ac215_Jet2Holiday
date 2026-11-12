@@ -1,0 +1,40 @@
+# Claim Ledger extract stage: the LLM extraction itself (src.extract.run), in a container. Build from the REPO ROOT:
+#   docker build -f src/extract/Dockerfile.run --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t claimledger-extract-run .
+# The credential-free sample replay stays in src/extract/Dockerfile (the `make run` service). This image adds the Claude Code CLI, pinned,
+# and runs the same runner, config, prompts and examples as the team's hosts (docs/extraction/shard_runbook.md).
+# No credential is in the image or the repo: pass your own when the container starts, `-e ANTHROPIC_API_KEY` (an Anthropic API key) or
+# `-e CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`), taken from your shell.
+# Reproduce on the committed sample (no bucket access needed; outputs in the mounted directory):
+#   docker run --rm -e ANTHROPIC_API_KEY -e CLAUDE_CODE_OAUTH_TOKEN -v $PWD/out/extract_repro:/app/ingest_outputs/extractions \
+#     claimledger-extract-run --config src/extract/config/extraction_sample.yaml run --shard 1 --pilot --limit 1
+# Full runs mount the processed-run cache read-only at the config's cache_dir (ingest_outputs/extract_cache/<run>).
+# Every subcommand of src.extract.run works (preflight, run, status, pack, upload); `upload` also needs gcloud, which is not in this
+# image: upload from the host. See src/extract/README.md "Run the extraction in a container".
+FROM node:22-slim
+
+ARG CLAUDE_CODE_VERSION=2.1.321
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION} && npm cache clean --force
+
+ENV UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_INSTALL_DIR=/opt/python PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
+    DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+COPY --from=ghcr.io/astral-sh/uv:0.12.5 /uv /usr/local/bin/uv
+RUN uv python install 3.13
+
+WORKDIR /app
+COPY src/extract/pyproject.toml src/extract/uv.lock src/extract/
+RUN uv sync --project src/extract --frozen --no-dev --python 3.13
+
+COPY src/extract src/extract
+COPY data/annotation data/annotation
+COPY data/extraction data/extraction
+COPY data/sample/extractions data/sample/extractions
+COPY data/sample/SAMPLE.json data/sample/SAMPLE.json
+
+# the CLI runs as an unprivileged user; outputs go to the mounted out_dir
+RUN useradd --create-home extractor && mkdir -p ingest_outputs && chown -R extractor /app/ingest_outputs
+USER extractor
+
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=${GIT_COMMIT}
+ENTRYPOINT ["uv", "run", "--project", "src/extract", "--no-sync", "python", "-m", "src.extract.run"]
+CMD ["--help"]

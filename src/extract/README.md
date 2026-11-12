@@ -5,6 +5,8 @@ Turns a filing's text from `processed/<run_id>/` (a whole 8-K release; a 10-K/10
 State on `main` (2026-10-17; container line 2026-10-18):
 - **Present:** the schema contract and its validator (M2-05.2); the annotation tools (M2-04); the examples tooling and `examples_v1` (M2-04.10); the team shard runner `run.py` with the frozen run `ext_doc_v1` (M2-05.4), complete since 2026-10-16: 5 shards, 4,040 filings, 43,236 records in `gs://claimledger/extractions/ext_doc_v1/` (PR 47).
 - **Container (M2-01.3, 2026-10-18):** `Dockerfile` runs `replay.py`, the first service of `make run`: it checks the committed `data/sample/extractions/` records (sha256 against `EXTRACTIONS.json`, record count, schema v0, unique ids, run id) and writes `out/extract/stage_status.json` and `replay_summary.json`. No LLM call and no credentials: the image has no Claude Code CLI, so `run.py run|preflight` cannot work in it; `ext_doc_v1` itself was made on the team's hosts. Tests: `tests/extract/test_replay.py`.
+- **Extraction container (2026-11-12, `Dockerfile.run`):** runs `src.extract.run` itself with the Claude Code CLI 2.1.321 inside. See
+  "Run the extraction in a container" below.
 - **Not present:** the duplicate merge and the reaffirmation linker (ADR-0006).
 - **Cut (ADR-0011):** the extraction baselines B0 rules / B1 FinBERT-FLS and the zero-shot prompt variant; only the outcome predictor has baselines. B0/B1 code stays unmerged on `longtimenos/extract-m2-05-baseline-models`.
 
@@ -62,6 +64,30 @@ uv run --project src/extract python -m src.extract.examples.review      # review
 - `ground.py` maps quotes back to sentence ids and builds schema-v0 records.
 
 All of these read the same local copies of `processed/` as the annotation tools.
+
+## Run the extraction in a container (`Dockerfile.run`, 2026-11-12)
+
+`Dockerfile.run` is a second image next to the replay image `Dockerfile`, which stays the credential-free `make run` service. Its
+entrypoint is `python -m src.extract.run`, so `preflight`, `run`, `status` and `pack` work as on a host. `upload` needs gcloud, so run it
+from the host.
+
+- **Image contents:** node 22, the Claude Code CLI 2.1.321 (pinned), uv 0.12.5, Python 3.13, this stage, `data/annotation`,
+  `data/extraction` and the sample records. It runs as an unprivileged user.
+- **Credential:** pass your own when the container starts, `-e ANTHROPIC_API_KEY` or `-e CLAUDE_CODE_OAUTH_TOKEN` (from
+  `claude setup-token`). Nothing is stored in the image.
+- **Code commit:** without git in the image, `git_commit()` reads the `GIT_COMMIT` build argument.
+- **Reproduction without bucket access:** `config/extraction_sample.yaml` is `ext_doc_v1`'s extractor (model, effort, flags, prompts,
+  examples) on `data/extraction/repro_cache/`. That folder holds the rows of `proc_20261002_r2` for the 13 filings the examples are cut
+  from, and the 3 target filings of the sample. It is built by `scripts/extract_repro_cache.py`, with a `MANIFEST.json`. The runner
+  rebuilds every example from processed text and checks its sha256, so the 13 filings are needed.
+  - The shard list `data/extraction/shards_repro.json` holds the targets only. Run it with `--pilot`; it is never uploaded
+    (`approved_by` is empty).
+  - `python -m src.extract.repro_compare` compares the output with the `ext_doc_v1` records in `data/sample/extractions/`: the same
+    prompts by sha256, schema v0, and the same propositions. Commands: root README "Reproduce the extraction"; recorded run:
+    `docs/evidence/ms3/extract_container_repro.txt`.
+- **Full batch:** mount the processed-run cache read-only at the config's `cache_dir` and an output folder at `out_dir`, for example
+  `-v $PWD/ingest_outputs/extract_cache:/app/ingest_outputs/extract_cache:ro -v $PWD/ingest_outputs/extractions:/app/ingest_outputs/extractions`,
+  then run `run --shard K --handle <you>`. This is the same command and the same caps as the shard runbook.
 
 ## Team extraction run (M2-05.4, `run.py`)
 

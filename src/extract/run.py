@@ -19,6 +19,7 @@ import argparse
 import concurrent.futures as cf
 import hashlib
 import json
+import os
 import random
 import re
 import shutil
@@ -471,8 +472,13 @@ def out_dir(cfg: dict, k: int, pilot: bool) -> Path:
 
 
 def git_commit() -> str:
-    r = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT)
-    return r.stdout.strip()
+    """The checkout's commit; in the extraction image (no git, no .git) the GIT_COMMIT build argument (src/extract/Dockerfile.run)."""
+    try:
+        r = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=ROOT)
+        commit = r.stdout.strip()
+    except FileNotFoundError:
+        commit = ""
+    return commit or os.environ.get("GIT_COMMIT", "")
 
 
 def make_ctx(cfg: dict, cfg_sha: str, out: Path, runner=None, meta=None, doc_loader=None, system=None, verifier=None, verify_system=None) -> Ctx:

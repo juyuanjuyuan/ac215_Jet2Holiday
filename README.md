@@ -25,7 +25,7 @@ Source: [`docs/design/architecture.pdf`](docs/design/architecture.pdf). The stat
 | Area | Milestone 2 (2026-10-20) | Milestone 3 (2026-11-12) | Where |
 |---|---|---|---|
 | Companies | the 50 largest Nasdaq companies of 2015 | **350**: the 50 plus 300 drawn by a fixed rule (D25, keyed by CIK, delisted companies kept); 339 in the current processed run `proc_20261104_r1`, 11 still held (D7) | [ADR-0020](docs/decisions/ADR-0020-d25-add-300-companies.md), [STATUS](docs/STATUS.md) |
-| Extraction | `ext_doc_v1` over the 50 | the same frozen extractor over the new companies: `ext_doc_v1_d25` (5 shards) and `ext_doc_v1_d25b` (41 companies a later processed run brought back) | [`src/extract/`](src/extract/README.md), [M3-02 plan](docs/plans/milestone3/02-llm-batch-extraction.md) |
+| Extraction | `ext_doc_v1` over the 50 | the same frozen extractor over the new companies: `ext_doc_v1_d25` (5 shards) and `ext_doc_v1_d25b` (41 companies a later processed run brought back); since 2026-11-12 it also runs in a container (`src/extract/Dockerfile.run`) with each operator's own Claude credential | [`src/extract/`](src/extract/README.md), [M3-02 plan](docs/plans/milestone3/02-llm-batch-extraction.md) |
 | Labels | resolver v0 verdicts (`labels/resolve_v0`) | a **label store** `labels_20261106_r1` over all three extraction runs: one shared issue-date split with the purge and a held-out guard, claim lineage, tiers | [`src/resolve/`](src/resolve/README.md), [label coverage](docs/experiments/ms3-label-coverage.md) |
 | Outcome model | baselines only (M2-09) | **predictor v0**: one LightGBM quantile model per level 0.05 ... 0.95 on the surprise against the guidance midpoint, split-conformal (CQR) 80% intervals per claim kind | [ADR-0028](docs/decisions/ADR-0028-outcome-predictor-target-and-architecture.md), [results](docs/experiments/ms3-predictor.md) |
 | Training | local only | **Vertex AI** custom job and a four-step pipeline (leakage gate, train, quality gate, export), tracked in **W&B**, reproduced within 1e-6 | [`deploy/vertex/`](deploy/vertex/README.md) |
@@ -65,6 +65,33 @@ deploy/vertex/train.sh sync <RUN_ID>   # download models/<RUN_ID>/ and upload it
 
 Every run records its config, seed, label store, processed run, code commit and metrics (`run_record.json`, W&B project `claimledger`).
 Budget: USD 10 for all Vertex jobs in MS3, every submission confirmed by the M3-03 owner ([ADR-0026](docs/decisions/ADR-0026-tracker-and-vertex-training-budget-ms3.md)).
+
+## Reproduce the extraction
+
+The LLM extraction runs in `src/extract/Dockerfile.run`. The image contains the Claude Code CLI (2.1.321, pinned), the runner, and the
+frozen prompts and examples. It contains no credential and needs no bucket access. Use your own Claude credential: an Anthropic API key
+or a token from `claude setup-token`. Set it in your shell and never commit it. The config `extraction_sample.yaml` is `ext_doc_v1`'s
+extractor (the same model `claude-sonnet-5-5`, effort, flags, prompts and examples). It runs on three filings of the committed sample,
+whose `ext_doc_v1` records are in `data/sample/extractions/`.
+```bash
+docker build --platform linux/amd64 -f src/extract/Dockerfile.run --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t claimledger-extract-run .
+export ANTHROPIC_API_KEY=...        # or: export CLAUDE_CODE_OAUTH_TOKEN=... (from `claude setup-token`)
+docker run --rm --platform linux/amd64 -e ANTHROPIC_API_KEY -e CLAUDE_CODE_OAUTH_TOKEN \
+  -v "$PWD/out/extract_repro:/app/ingest_outputs/extractions" \
+  claimledger-extract-run --config src/extract/config/extraction_sample.yaml run --shard 1 --pilot --limit 1   # about USD 0.3
+docker run --rm --platform linux/amd64 -v "$PWD/out/extract_repro:/app/ingest_outputs/extractions:ro" --entrypoint uv \
+  claimledger-extract-run run --project src/extract --no-sync python -m src.extract.repro_compare
+```
+`repro_compare` makes three checks:
+- the run used `ext_doc_v1`'s exact prompts (by sha256);
+- every record passes schema v0;
+- the propositions equal `ext_doc_v1`'s on metric, period, comparison, direction and magnitude.
+
+An LLM run is not byte-identical, so ids, order and wording are not compared.
+
+Recorded on 2026-11-12: Apple's 8-K of 2016-01-26 gave 5 records, and all 5 matched `ext_doc_v1`. The run took 11 s and cost USD 0.28
+([evidence](docs/evidence/ms3/extract_container_repro.txt)). Full batches run the same way, with the processed-run cache mounted at the
+config's `cache_dir` ([`src/extract/README.md`](src/extract/README.md)).
 
 ## Run the ML pipeline
 
@@ -168,7 +195,7 @@ uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-r
 Unit tests run offline with no GCS and no gitignored inputs. Data-level tests that need a local run skip when it is absent: a skipped
 test is not a passed test, so report the skipped count.
 
-## Known gaps (as of 2026-11-11)
+## Known gaps (as of 2026-11-12)
 
 - **The probability has no skill beyond the base rate** at t0, on development and on the held-out research evaluation; the API shows the
   base rate as the probability. The forecast and its interval are the model's contribution. Only numeric GAAP revenue claims (level and
@@ -183,8 +210,9 @@ test is not a passed test, so report the skipped count.
 - **Not run:** a cold run of these recipes on a clean machine by someone who did not write them (M3-06.5). Vertex costs are estimates
   until the billed amount appears (`docs/experiments/ms3-costs.md`).
 - **Serving data is baked into the image** (a data change needs a new revision); loading from GCS is planned for MS5.
-- **Extraction does not run in a container:** it ran on the team's hosts through the Claude Code CLI; the `extract` container replays
-  the committed sample.
+- **Extraction batches were run on hosts:** `ext_doc_v1`, `_d25` and `_d25b` were made on the team's hosts through the Claude Code CLI,
+  before the extraction image existed. Since 2026-11-12 the same extraction runs in a container ("Reproduce the extraction"), checked on
+  one filing; it needs each operator's own Claude credential and is not a scheduled or hosted service.
 
 ## Layout
 
