@@ -112,6 +112,8 @@ The default stays `label_store_v1` (byte-identical to before). `label_store_v2` 
 `rule_gm.py`, everything else by rule v0) and appends `target_value`, `base_value`, `gm_reason`, `verdict_source` (`xbrl`) and the lineage
 columns of `lineage.py` (`claim_id`, `duplicate_of`, `lineage_id`, `lineage_seq`, `event`, `prev_proposition_id`, `days_since_prev`,
 `reaffirms`, `link_status`) after the v1 columns. Publish as for v1 (`publish`, create-only).
+First v2 run: `labels_20261112_r1` (2026-11-12, code 2d1367e, same inputs as `labels_20261106_r1`; `data_versions.yaml` layer
+`labels_20261112_r1`, counts in `docs/evidence/ms3/labels_20261112_r1/`). Consumers still read `labels_20261106_r1` until their owners switch.
 ```bash
 uv run --project src/resolve python -m src.resolve.label_store build --schema label_store_v2 --label-run-id labels_YYYYMMDD_rN \
     --processed-dir ingest_outputs/resolve_cache/proc_20261104_r1 \
@@ -172,8 +174,8 @@ Outputs: `groups.csv`, `nongaap_numeric_match.csv`, `match_check.csv` (40 seeded
 `days_since_prev`, `reaffirms`, `link_status`) and `summary.md`. It implements ADR-0006's merge step (rule 2, `duplicate_of`) and
 reaffirmation linker (rule 1). A lineage is cik + metric family (revenue, gross margin, capex only) + basis + explicit target period + comparison; each filing's guidance
 is `initial`, `reiterated`, `raised`, `lowered`, `narrowed`, `widened` or `not_comparable` against the previous filing only (t0 order),
-so the fields are point-in-time. Decrease growth is signed as in `rule.py`. Not in the label store yet: it joins on `proposition_id`
-and goes into `label_store_v2` with resolver v1 (ADR-0023).
+so the fields are point-in-time. Decrease growth is signed as in `rule.py`. It joins on `proposition_id`;
+its columns are in `label_store_v2` (first run `labels_20261112_r1`).
 
 ## Directional predicate across tiers (M3-01.3): `tiers.py`
 Rule `direction_v1` (ADR-0027, proposed): a second verdict `dir_verdict` for revenue claims of tiers 1-3, "did revenue move in the

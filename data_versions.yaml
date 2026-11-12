@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-11-06
+updated: 2026-11-12
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -210,6 +210,16 @@ layers:
     records: 210835
     reads: [processed, extractions]
     note: "Label store schema label_store_v1 (ADR-0023, proposed), rule resolve_v0 with longtimenos' base-period fix, built by python -m src.resolve.label_store (code fae24fb, src clean) from processed proc_20261104_r1 (manifest dc4151341538...) and the records of ext_doc_v1 (shards 1-5, 43,236), ext_doc_v1_d25 (shards 1-5, 149,989) and ext_doc_v1_d25b (shard 1, 17,610); every shard's sha256 is in the manifest. 339 of 350 companies have rows (the 11 still held for D7 do not); 8,323 rows scored (4,832 distinct claims). Splits: development 180,356, purged 657, heldout 29,287, live 535 (held-out verdict counts are not published). Rebuilt byte-identical. Counts: docs/evidence/ms3/labels_20261106_r1/. Supersedes verdicts resolve_v0 as the label input of M3-04 and M3-05.2."
+
+  labels_20261112_r1:
+    id: labels_20261112_r1
+    status: current                    # published 2026-11-12 (M3-01.4, ewu18); no consumer reads it yet: the predictor and the API read layer labels
+    location: gs://claimledger/labels/labels_20261112_r1/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: f1480755eab56953fc226e2e68cc7efd68e0ac484f0efcb9abf13703926586b7
+    records: 210835
+    reads: [processed, extractions]
+    note: "Label store schema label_store_v2 (ADR-0034), rule resolve_v1 (revenue as resolve_v0, plus the gross-margin rule of ADR-0033), built by python -m src.resolve.label_store build --schema label_store_v2 (code 2d1367e, src clean) from the same inputs as labels_20261106_r1 (proc_20261104_r1 and the 15 extraction shards; every sha256 in the manifest). Adds target_value, base_value, gm_reason, verdict_source (xbrl) and the lineage columns of M3-01.2. 210,835 rows, t0 equal to the processed run's for every row; 339 of 350 companies (11 still held for D7). 9,237 rows scored (5,404 distinct claims); scored outside held-out: revenue 7,354 (equal to labels_20261106_r1), gross margin 805 (development 733: 529 fulfilled, 204 not fulfilled; purged 72). Splits: development 180,277, purged 736, heldout 29,244 (verdict counts not published; 1,078 scored), live 578; the shift from v1 (79 development rows to purged, 43 held-out rows to live) is gross-margin rows whose outcome is reported from 2025 or not yet. 8,414 lineages, 55,888 in-filing duplicates. Create-only upload with read-back sha256 2026-11-12. Counts: docs/evidence/ms3/labels_20261112_r1/."
 
   baselines:
     id: m2_09_numeric_v1
