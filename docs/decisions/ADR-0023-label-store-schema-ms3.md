@@ -1,9 +1,11 @@
 # ADR-0023: Label store schema for MS3 (resolver v0 columns plus provenance, split and company weights)
 
-- Status: proposed
+- Status: accepted (2026-11-12) by the M3-01 owner; consumer confirmation requested in the close-out PR (AGENTS.md section 3)
 - Date: 2026-11-05
 - Raised by: ewu18, in `docs/worklog/ewu18/1105.md` (M3-01.7 / M3-01.11)
-- Decided by: pending (needs the predict owner, longtimenos, and the pipeline owner, emilyyyliuu, in the PR)
+- Decided by: ewu18 (M3-01 owner), 2026-11-12 (`docs/worklog/ewu18/1112.md`). The consumers built on `label_store_v1` before this:
+  the predictor (longtimenos, M3-04, `src/predict/dataset.py`) and the API (juyuanjuyuan, M3-05, `src/api/main.py`) cite this ADR and
+  read `labels_20261106_r1`; the pipeline (emilyyyliuu, M3-03) trains on it. Their review of the close-out PR confirms it.
 
 ## Context
 M3-01.7 asks for a label store with a schema frozen by an ADR, published create-only under `gs://claimledger/labels/<run_id>/` (D17,
@@ -71,3 +73,13 @@ in `label_store_v1`. They come with resolver v1 as added columns under a new sch
 ## Rollback plan
 Nothing reads `label_store_v1` yet. Rolling back means not publishing it and pointing consumers back to `labels/resolve_v0/`; published label
 runs are never deleted (bucket owner's call), only superseded by a later run id.
+
+## Acceptance note (2026-11-12)
+- In use: the deployed API reports `reads=labels:labels_20261106_r1@d95536c6b68b` on `/v1/version` (checked 2026-11-12); the M3-04
+  model `m304_v0_base_20261108_r1` was trained on the same label run.
+- Decision 5 still holds for the label store's own files (`manifest.json`, `counts.md`). ADR-0025 (accepted by the M3-05 owner on 2026-11-08, now in AGENTS.md section 5) lets the API
+  show held-out claims and their verdicts, so held-out verdict counts can now be computed from the public API; ADR-0025 records that
+  conflict, and model work still reads held-out rows only through `split.read_split(..., final_evaluation=True)` (AGENTS.md section 5).
+- The fields this ADR left for later now exist as modules, outside the label store: claim identity and lineage (`src/resolve/lineage.py`,
+  M3-01.2) and the directional verdict across tiers (`src/resolve/tiers.py`, M3-01.3, ADR-0027 proposed). They join the label store as
+  `label_store_v2` with resolver v1, under a new label run id; the `label_store_v1` columns stay.
