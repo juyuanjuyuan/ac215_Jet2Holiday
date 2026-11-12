@@ -1,4 +1,4 @@
-"""Label store (plan tasks M3-01.7 and M3-01.11; schema: ADR-0023, proposed).
+"""Label store (plan tasks M3-01.7 and M3-01.11; schema: ADR-0023, accepted 2026-11-12).
 
 `build` resolves the records of every extraction run against ONE processed run and writes one table: the resolver v0 columns unchanged
 (`src/resolve/README.md`), then the label-store columns of ADR-0023. `publish` copies it create-only to gs://claimledger/labels/<id>/ and

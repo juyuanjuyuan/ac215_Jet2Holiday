@@ -78,7 +78,7 @@ pipeline M3-03). By issue date t0 and the date the outcome became public (`resol
 - The boundary equals `src/predict/data.py` `DEV_END` (a test checks it); the predictor can switch to `read_split` without a change in rows.
 
 ## Label store (M3-01.7, M3-01.11): `label_store.py`
-Schema `label_store_v1`, ADR-0023 (proposed). One table over every extraction run against ONE processed run:
+Schema `label_store_v1`, ADR-0023 (accepted 2026-11-12). One table over every extraction run against ONE processed run:
 
 ```bash
 uv run --project src/resolve python -m src.resolve.label_store build --label-run-id labels_YYYYMMDD_rN \
