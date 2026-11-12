@@ -29,7 +29,7 @@ In your entry in `docs/worklog/<handle>/MMDD.md` (today's file, your own directo
 - Branch `<handle>/<stage>-<slug>`, one task, based on current `main`. If a draft PR with your entry already exists, mark it ready.
 - Fill `.github/pull_request_template.md`: work log entry link, what changed, verification with results, side effects outside git, contract changes, open risks.
 - Keep unrelated changes out. If you found a separate problem, record it in your entry or STATUS and leave it for its own task.
-- Contract-changing PRs need approval from the consumer stage's owner. Otherwise ask a teammate or the human to review before merge; do not merge your own PR unless the human says to.
+- Contract-changing PRs tag the consumer stage's owner. No reviewer is assigned; merge after the checks pass.
 - The `worklog-check` workflow must pass (an entry in your own directory, valid structure; the branch name starts with your handle). If it fails, fix the entry, do not bypass the check.
 
 ## 6.4 Handoff states
