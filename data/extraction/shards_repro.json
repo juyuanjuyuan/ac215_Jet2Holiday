@@ -1,0 +1,20 @@
+{
+ "processed_run": "proc_20261002_r2",
+ "seed": null,
+ "n": 1,
+ "filings": 3,
+ "rule": "reproduction targets: the first in-scope filings of data/sample/processed by t0 (scripts/extract_repro_cache.py)",
+ "counts": {
+  "1": {
+   "8-K": 2,
+   "10-Q": 1
+  }
+ },
+ "shards": {
+  "1": [
+   "0001193125-16-438421",
+   "0001193125-16-439878",
+   "0001326801-16-000038"
+  ]
+ }
+}
