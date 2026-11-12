@@ -72,3 +72,6 @@ c. **Capex in `processed/`.** The `src/process` owner adds first-reported capex 
 Before a v2 label run is published: revert this ADR's PR and the M3-01.4 code. After: consumers keep or return to
 `labels_20261106_r1` (unchanged, create-only); a later label run without the new families is a new run id. The capex column is
 additive in a new processed run; earlier processed runs are unchanged.
+
+## Amendments
+- 2026-11-12 (team decision, relayed by ewu18): quality gate 3 (the blind basis check before gross-margin verdicts are published) is dropped; M3-01.10 is done without it.
