@@ -49,9 +49,8 @@ sentence only about a quarter of the time.
 1. **Non-GAAP with a magnitude** is the largest pool (17,507 claims, larger than every GAAP pool) and its answer is in a source we already
    hold. Verifying it needs (a) a better matcher: period-aware (full-year columns and "full year" phrases for FY claims), the metric and a
    number in the same clause, headers and definitions dropped; most likely an LLM reading the target-period release and returning the
-   reported non-GAAP value with its quoted sentence, under a cost cap (AGENTS.md 6.3); (b) a blind human check of the returned values on
-   a sample before any verdict is used; (c) a separate verdict source (`company_release`), reported apart from XBRL verdicts, because the
-   company defines and may redefine the measure.
+   reported non-GAAP value with its quoted sentence; (b) a separate verdict source (`company_release`), reported apart from XBRL verdicts,
+   because the company defines and may redefine the measure.
 2. **Non-GAAP direction only** (1,525) can follow once (1) exists, on the same actuals.
 3. **GAAP non-numeric**: start with the event types that later filings state explicitly (deal closings, spin-offs, regulatory approvals,
    financing), about 1,400 claims; the 71 % without an event type stay logged and unscored.
