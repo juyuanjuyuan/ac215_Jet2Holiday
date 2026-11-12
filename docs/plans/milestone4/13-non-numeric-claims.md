@@ -1,0 +1,79 @@
+---
+title: Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4)
+plan_id: M4-13
+milestone: 4
+stage: resolve
+status: proposed
+owner: longtimenos
+reviewers: []
+internal_due: 2026-11-26
+depends_on: [M3-01, M3-02]
+course_reqs: []
+proposal_refs: ["ADR-0032 (D26): order of work, steps 3 and 4"]
+created: 2026-11-12
+updated: 2026-11-12
+---
+
+# M4-13 Non-numeric claims from later SEC filings and web sources
+
+> Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+
+Claims without a magnitude whose outcome is an observable event (a deal closes, a spin-off happens, an approval or financing is obtained,
+a restructuring or capital-return program is carried out, a product launches) get a verdict: first from the company's later 8-K, 10-Q and
+10-K text (`verdict_source = sec_filing_text`), then from public web sources for the claims those cannot reach (`web`), each with its
+evidence, in the same new label run as M4-12.
+
+## Requirement trace
+
+- ADR-0032 decisions 1-6, steps 3 and 4: from web sources, found evidence can fulfil or fail a claim; absence of evidence is
+  `indeterminate`, never `not_fulfilled`; only links and the extracted fact are kept from the web, never third-party text; the share of
+  claims a source can reach is reported.
+- AGENTS.md section 5: point in time (`resolved_at` = when the evidence became public), the split, purge and held-out rules.
+
+## Current state (as of 2026-11-12)
+
+- Feasibility (`docs/experiments/ms3-nongaap-feasibility.md`): 13,874 development GAAP claims without a magnitude; by an event lexicon
+  investment or capacity 888, restructuring 570, launches 549, financing 537, capital return 520, deal closings 462, regulatory or legal
+  361, ESG 73, spin-offs 70; 9,844 (71 %) match no event type and stay logged and unscored. Not matched to later filings yet.
+- Related: M4-11 links later filings to a claim for its dynamic features; the linkage can be shared.
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M4-13.1 | Method spec per event type: what counts as done or not done, the window after the claim's target date, which later filings are read; start with the types later filings state explicitly (deal closings, spin-offs, approvals, financing) | spec | none | todo |
+| M4-13.2 | Label-store schema v2, agreed with M4-12 (`verdict_source`, evidence, `resolved_at`) | shared with M4-12.2 | none | todo |
+| M4-13.3 | SEC filing text: find the later filings that state the event; an LLM step (model, prompt, parameters fixed and logged) returns done / not done / not stated with the quoted sentence | code + tests + verdicts | **[SIDE EFFECT]** LLM calls (approved by the team, 2026-11-12) | todo |
+| M4-13.4 | Web sources for claims the filings cannot reach: store URL, retrieval time, content hash and the extracted fact only; absence of evidence is `indeterminate` | code + verdicts | **[SIDE EFFECT]** web requests | todo |
+| M4-13.5 | Coverage per source and event type, and a hand-checked sample recorded with its sample and checks | `docs/evidence/` file | none | todo |
+| M4-13.6 | Verdicts into the new label run with M4-12 | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | todo |
+
+## Acceptance
+
+- Offline tests for event matching and the web rule (no evidence never gives `not_fulfilled`); skipped count stated.
+- The label run reports counts per `verdict_source` and event type.
+
+## Assumptions to verify
+
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | Deal closings, spin-offs, approvals and financing are stated in a later 8-K or 10-Q | the hand-checked sample (M4-13.5) |
+| 2 | Web evidence can be dated to when it became public | the stored retrieval metadata of the sample |
+
+## Decisions for the auditor
+
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Web sources (step 4) in MS4 | in MS4; MS5 | MS4, after step 3; moved to MS5 if step 3 is not done by 2026-11-23 | the SEC-filing verdicts ship either way |
+
+## Risks and fallbacks
+
+- The owner also has M4-11 (dynamic probability): if both run late, step 4 moves to MS5 first.
+
+## Audit log
+
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| 2026-11-12 | paranxia919 (agent session) | follow | Plan created from the team's MS4 split v8; owner longtimenos. |

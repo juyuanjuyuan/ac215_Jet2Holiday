@@ -7,7 +7,7 @@ status: proposed
 owner: emilyyyliuu
 reviewers: []
 internal_due: 2026-11-27
-depends_on: [M3-01, M3-02]
+depends_on: [M3-01, M3-02, M4-12, M4-13]
 course_reqs: []
 proposal_refs: ["detailed proposal: The resolvable subset is not a random sample (Paths 1-3)", "team proposal MS4: correct for selection bias, inverse probability weighting plus the range that holds"]
 created: 2026-10-08
@@ -82,3 +82,4 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 |---|---|---|---|
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to emilyyyliuu by the team's MS4 split of 2026-11-12 (was TBD). |
 | 2026-11-12 | ewu18 (agent session) | follow | D26 decided by the team (ADR-0032): claims beyond GAAP/XBRL revenue are verified with sources beyond XBRL, each verdict with `verdict_source`. No task, owner, date or dependency changed here; the work is planned in its own tasks. |
+| 2026-11-12 | paranxia919 (agent session) | follow | Depends on M4-12 and M4-13: coverage is reported per verdict source (ADR-0032). |
