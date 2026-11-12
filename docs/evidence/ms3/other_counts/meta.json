@@ -6,7 +6,7 @@
   "n_per_class": 15,
   "seed": 20261112
  },
- "lexicon_sha256": "07fc156ca662a098ef1ff4487a5ae87fba21d18ba70432f0c70110c8afae9571",
+ "lexicon_sha256": "f61b9ef4d898b4b218c66fa965b321c8f5866e9be5c878a0804805a9f3870687",
  "other_rows": 122102,
  "record_files": 11,
  "split": "development (split.read_split)"

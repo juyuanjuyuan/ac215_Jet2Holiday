@@ -1,24 +1,26 @@
-class,gaap_checkable,xbrl_concepts,rows,share_of_development_rows,rows_non_gaap,tier3_claims_not_non_gaap,tier23_claims_not_non_gaap,tier23_companies
-unmatched,False,,57309,0.3178,9401,17555,22494,325
-revenue_like,False,"segment or product revenue: dimensional facts, not read by processed/",10198,0.0565,1065,3093,4066,259
-eps,True,"EarningsPerShareDiluted, EarningsPerShareBasic",13219,0.0733,7549,3099,3238,160
-effective_tax_rate,True,EffectiveIncomeTaxRateContinuingOperations,5058,0.028,1682,1592,1762,165
-operating_income,True,OperatingIncomeLoss (margin: / revenue),5427,0.0301,2119,1308,1594,123
-net_income,True,NetIncomeLoss,3080,0.0171,827,1323,1407,108
-interest,True,"InterestExpense, InvestmentIncomeInterest, InterestIncomeExpenseNet",2278,0.0126,216,842,1049,124
-depreciation_amortization,True,"DepreciationDepletionAndAmortization, AmortizationOfIntangibleAssets",1739,0.0096,135,829,942,114
-operational,False,"none (operational, AGENTS.md 5)",2067,0.0115,205,526,794,110
-restructuring,True,"RestructuringCharges, AssetImpairmentCharges",1735,0.0096,185,542,655,119
-operating_expenses,True,"OperatingExpenses, CostsAndExpenses",1699,0.0094,570,520,621,92
-sga_expense,True,"SellingGeneralAndAdministrativeExpense, SellingAndMarketingExpense, GeneralAndAdministrativeExpense",2167,0.012,396,383,586,92
-share_repurchase,True,PaymentsForRepurchaseOfCommonStock,1812,0.01,38,363,538,110
-share_count,True,WeightedAverageNumberOfDilutedSharesOutstanding,949,0.0053,107,508,513,58
-dividend,True,CommonStockDividendsPerShareDeclared,2609,0.0145,24,362,498,71
-operating_cash_flow,True,NetCashProvidedByUsedInOperatingActivities,995,0.0055,123,308,355,56
-rnd_expense,True,ResearchAndDevelopmentExpense,1503,0.0083,348,231,328,40
-stock_compensation,True,ShareBasedCompensation,405,0.0022,84,191,216,38
-free_cash_flow,False,none (non-GAAP by definition),2512,0.0139,2155,94,162,58
-cost_of_revenue,True,"CostOfRevenue, CostOfGoodsAndServicesSold",402,0.0022,16,99,158,27
-other_income,True,"NonoperatingIncomeExpense, OtherNonoperatingIncomeExpense",237,0.0013,70,106,126,19
-ebitda,False,none (non-GAAP by definition),4617,0.0256,4286,62,118,47
-income_taxes_paid,True,IncomeTaxesPaidNet,85,0.0005,8,15,28,16
+class,gaap_checkable,xbrl_concepts,rows,share_of_development_rows,rows_non_gaap,tier3_claims_not_non_gaap,tier23_claims_not_non_gaap,tier23_companies,tier23_share_segment_hint,tier23_share_table_row
+unmatched,False,,55897,0.3099,8230,17428,22362,325,0.017,0.304
+revenue_like,False,"segment or product revenue: dimensional facts, not read by processed/",10196,0.0565,1063,3093,4066,259,0.073,0.293
+eps,True,"EarningsPerShareDiluted, EarningsPerShareBasic",13604,0.0754,7573,3236,3372,158,0.0,0.389
+effective_tax_rate,True,EffectiveIncomeTaxRateContinuingOperations,5039,0.0279,1672,1583,1753,164,0.0,0.278
+operating_income,True,OperatingIncomeLoss (margin: / revenue),5360,0.0297,2067,1303,1585,121,0.045,0.392
+net_income,True,NetIncomeLoss,2520,0.014,634,1082,1166,105,0.018,0.62
+interest,True,"InterestExpense, InvestmentIncomeInterest, InterestIncomeExpenseNet",2276,0.0126,216,842,1049,124,0.005,0.278
+depreciation_amortization,True,"DepreciationDepletionAndAmortization, AmortizationOfIntangibleAssets",1737,0.0096,133,829,942,114,0.0,0.465
+operational,False,"none (operational, AGENTS.md 5)",1985,0.011,130,523,791,110,0.018,0.137
+restructuring,True,"RestructuringCharges, AssetImpairmentCharges",1684,0.0093,141,536,649,119,0.006,0.245
+operating_expenses,True,"OperatingExpenses, CostsAndExpenses",1699,0.0094,570,520,621,92,0.002,0.501
+sga_expense,True,"SellingGeneralAndAdministrativeExpense, SellingAndMarketingExpense, GeneralAndAdministrativeExpense",2167,0.012,396,383,586,92,0.002,0.326
+dividend,True,CommonStockDividendsPerShareDeclared,3067,0.017,104,391,557,80,0.0,0.022
+share_count,True,WeightedAverageNumberOfDilutedSharesOutstanding,1130,0.0063,166,549,554,57,0.0,0.397
+share_repurchase,True,PaymentsForRepurchaseOfCommonStock,1469,0.0081,9,316,461,105,0.0,0.002
+operating_cash_flow,True,NetCashProvidedByUsedInOperatingActivities,987,0.0055,123,308,355,56,0.0,0.527
+rnd_expense,True,ResearchAndDevelopmentExpense,1503,0.0083,348,231,328,40,0.0,0.396
+stock_compensation,True,ShareBasedCompensation,405,0.0022,84,191,216,38,0.0,0.259
+free_cash_flow,False,none (non-GAAP by definition),2512,0.0139,2155,94,162,58,0.0,0.068
+cost_of_revenue,True,"CostOfRevenue, CostOfGoodsAndServicesSold",402,0.0022,16,99,158,27,0.0,0.411
+other_income,True,"NonoperatingIncomeExpense, OtherNonoperatingIncomeExpense",236,0.0013,70,105,125,19,0.0,0.392
+ebitda,False,none (non-GAAP by definition),4617,0.0256,4286,62,118,47,0.178,0.017
+noi,False,"none (non-GAAP, real estate)",289,0.0016,208,28,35,4,0.0,0.743
+income_taxes_paid,True,IncomeTaxesPaidNet,85,0.0005,8,15,28,16,0.0,0.036
+ffo,False,"none (non-GAAP, REIT)",1236,0.0069,1207,8,11,5,0.0,0.0
