@@ -18,7 +18,7 @@ Live service: https://claimledger-api-y4o5dixf6a-uc.a.run.app/docs. **Not invest
 | C3.6 | Logging and what is monitored | `cloud_logging_console.png`, `cloud_logging_warning_422.png` (Logs Explorer, the application's request lines and a 422 WARNING with its request id), `cloud_logging_smoke.txt` (the same lines read with `gcloud logging read`); what is monitored and where: [`deploy/cloudrun/README.md`](../../../deploy/cloudrun/README.md), "Monitoring" | `3d35343`, `87168e4` 2026-11-03 juyuanjuyuan |
 | C3.7 | Functional API with documented endpoints, examples and tests | Contract [`docs/api/openapi.yaml`](../../api/openapi.yaml) (1.1.0) and `cloudrun_docs.png` (`/docs`); `smoke_cloudrun.txt` and `cloudrun_curl_20261111.txt` (every endpoint answered); `cloudrun_predictions_m304_v0.txt` (the M3-04 predictions served); **tests:** `tests_20261111.txt`: every stage's offline suite on 2026-11-11, every stage passed (api 219 passed with 97% coverage of `src/api`; predict 98 passed after `libomp` was installed, see the file); 15 data-level tests skipped (need local data) | `87168e4` 2026-11-03, `50b8b2e` 2026-11-08 juyuanjuyuan; 2026-11-11 paranxia919 |
 | C3.8 | README: reproduce training, deploy, run the pipeline, use the API, changes since MS2 | Root [`README.md`](../../../README.md) (M3-06.2) | 2026-11-11 paranxia919 |
-| C3.9 | Screenshot of a W&B-tracked run; screenshot of the deployed service answering a request | `m3-04_wandb_run_vertex.png`; `cloudrun_curl.png` (`POST /v1/predict`). **The curl screenshot is from 2026-11-02, when the service served the 5-company sample** (`model_version` `baseline`); a screenshot of the current service is still to be taken. `cloudrun_curl_20261111.txt` is the text record of the current service (model `m3-04-v0:m304_v0_base_20261108_r1`, 11 smoke requests, 0 failed) | `b779c0b` 2026-11-06 juyuanjuyuan; 2026-11-11 paranxia919 |
+| C3.9 | Screenshot of a W&B-tracked run; screenshot of the deployed service answering a request | `m3-04_wandb_run_vertex.png`; **`cloudrun_curl_20261112.png`**: the current service answering `GET /v1/version` and `POST /v1/predict` for `aa92b2ea71eaa78b0f5d#1` on 2026-11-12, with the M3-04 model's value and 80% interval in `prediction.outcome` (`model_version` `m3-04-v0:m304_v0_base_20261108_r1`). `cloudrun_curl.png` is the earlier screenshot of 2026-11-02, when the service served the 5-company sample (`model_version` `baseline`). `cloudrun_curl_20261111.txt` is the text record of the current service (11 smoke requests, 0 failed) | `b779c0b` 2026-11-06 juyuanjuyuan; 2026-11-11 paranxia919; 2026-11-12 juyuanjuyuan |
 
 ## Supporting files
 
@@ -38,7 +38,7 @@ Results write-ups: [`docs/experiments/ms3-predictor.md`](../../experiments/ms3-p
 
 ## Gaps (as of 2026-11-11)
 
-- C3.9: a screenshot of the current service answering a request (the existing one shows the sample-era revision).
+- C3.9: done 2026-11-12 (`cloudrun_curl_20261112.png`, the current service).
 - No accuracy figure for extraction or verdicts: the extraction review is not yet documented (ADR-0016); the verdict audit (M3-01.9) is not done.
 - The cold run of the README recipes by someone who did not write them (M3-06.5) has not happened.
 - Vertex costs in `ms3-costs.md` are estimates, not billed amounts.
