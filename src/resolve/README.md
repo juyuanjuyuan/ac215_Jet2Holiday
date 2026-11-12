@@ -59,6 +59,13 @@ uv run --project src/resolve python -m src.resolve.run \
 Compose runs it on the sample: `--propositions /data/sample/extractions/ext_doc_v1.records.jsonl --processed-dir /data/sample/processed --processed-run sample-5co-r2`.
 The sample records are rebuilt with `scripts/make_sample_extractions.py`. Without `--propositions` the command only writes a `stage_status.json` with `"implemented": false`.
 
+## Gross-margin rule (M3-01.4, ADR-0033): `rule_gm.py`
+`run.resolve_all(recs, fin, dim, rule_version="resolve_v1")` resolves gross-margin records with `rule_gm.resolve_gm` and every other
+record with rule v0; the default `resolve_v0` is unchanged (the label store `labels_20261106_r1` and its builder use it). In `resolve_v1`
+every row gets `target_value`, `base_value` and `gm_reason` (null for revenue rows); revenue rows are otherwise identical to v0 (tested).
+Quantities `gm_level_pct`, `gm_yoy_bps`, `gm_qoq_bps`, `gp_level_usd`, `gp_yoy_pct`; extra reasons `segment_metric`,
+`unit_not_supported_v1`, `gm_unresolvable`. Not in a label store yet: that needs the next schema version (its own ADR).
+
 ## Split and purge (M3-01.6): `split.py`
 The one shared implementation of AGENTS.md section 5's split; every reader of labels uses it (label store M3-01.7, predictor M3-04, Vertex
 pipeline M3-03). By issue date t0 and the date the outcome became public (`resolved_at`):
