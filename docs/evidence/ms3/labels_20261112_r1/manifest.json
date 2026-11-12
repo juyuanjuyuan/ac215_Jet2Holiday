@@ -1,0 +1,184 @@
+{
+ "code_commit": "2d1367ebce5dacb7bf55ba5cc4e9bd635c1735f4",
+ "code_dirty": false,
+ "columns": {
+  "added": [
+   "label_run_id",
+   "schema_version",
+   "extraction_run",
+   "sent_id",
+   "section",
+   "char_start",
+   "char_end",
+   "metric_family",
+   "metric_basis",
+   "direction",
+   "extractor_tier",
+   "quarters_ahead",
+   "t0_record",
+   "t0_from",
+   "split",
+   "company_group",
+   "inclusion_prob",
+   "claim_key"
+  ],
+  "added_v2": [
+   "target_value",
+   "base_value",
+   "gm_reason",
+   "verdict_source",
+   "claim_id",
+   "duplicate_of",
+   "lineage_id",
+   "lineage_seq",
+   "event",
+   "prev_proposition_id",
+   "days_since_prev",
+   "reaffirms",
+   "link_status"
+  ],
+  "resolver_v0": [
+   "processed_run",
+   "rule_version",
+   "proposition_id",
+   "cik",
+   "accession",
+   "doc_type",
+   "t0_date",
+   "target_label",
+   "comparison_type",
+   "unit",
+   "op",
+   "magnitude_source",
+   "conditionality",
+   "verdict",
+   "reason",
+   "quantity",
+   "guided_low",
+   "guided_high",
+   "tolerance",
+   "realized",
+   "target_revenue",
+   "base_revenue",
+   "within_range",
+   "above_high",
+   "period_type",
+   "period_start",
+   "period_end",
+   "derived",
+   "fact_accession",
+   "base_fact_accession",
+   "resolved_at",
+   "withdrawal_checked"
+  ]
+ },
+ "coverage": {
+  "companies_with_rows": 339,
+  "companies_with_scored_rows": 160,
+  "companies_without_rows": 11,
+  "rows_outside_universe": 0,
+  "universe": 350,
+  "without_rows_other": [],
+  "without_rows_still_held": [
+   "0000822663",
+   "0000835011",
+   "0000840489",
+   "0000850261",
+   "0000882104",
+   "0000920522",
+   "0001056696",
+   "0001164863",
+   "0001316517",
+   "0001337298",
+   "0001528356"
+  ]
+ },
+ "extraction_inputs": {
+  "ext_doc_v1": {
+   "shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+   "shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+   "shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+   "shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+   "shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2"
+  },
+  "ext_doc_v1_d25": {
+   "shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+   "shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+   "shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+   "shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+   "shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f"
+  },
+  "ext_doc_v1_d25b": {
+   "shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+  }
+ },
+ "in_filing_duplicates": 55888,
+ "label_run_id": "labels_20261112_r1",
+ "lineages": 8414,
+ "outputs": {
+  "labels.parquet": "f1480755eab56953fc226e2e68cc7efd68e0ac484f0efcb9abf13703926586b7"
+ },
+ "processed_inputs": {
+  "dim_company.parquet": "91b3bf2e6866569556f1d77d51da516309adc95f8222179c4a414ba765b70474",
+  "filings.parquet": "20d1363f9b416418c63bf1840dab7f5ac07c8a2cef6b4b54d16b9572b9c1030c",
+  "fin_periods.parquet": "8c5afe9277b89cc2ff2f9e65241a513ed0a26628c9a64138a14d3aab8e6e4b74"
+ },
+ "processed_run": "proc_20261104_r1",
+ "rows": 210835,
+ "rows_by_extraction_run": {
+  "ext_doc_v1": 43236,
+  "ext_doc_v1_d25": 149989,
+  "ext_doc_v1_d25b": 17610
+ },
+ "rule_version": "resolve_v1",
+ "schema_version": "label_store_v2",
+ "scored_by_split_and_group": {
+  "development|added_300": 5406,
+  "development|original_50": 2084,
+  "heldout|added_300": 751,
+  "heldout|original_50": 327,
+  "purged|added_300": 537,
+  "purged|original_50": 132
+ },
+ "scored_distinct_claims": 5404,
+ "scored_rows": 9237,
+ "scored_rows_by_family_outside_heldout": {
+  "gross_margin": 805,
+  "revenue": 7354
+ },
+ "scored_rows_heldout_total": 1078,
+ "split_by_verdict": {
+  "development": {
+   "fulfilled": 5849,
+   "indeterminate": 172787,
+   "not_fulfilled": 1641,
+   "total": 180277
+  },
+  "heldout": {
+   "fulfilled": null,
+   "indeterminate": null,
+   "not_fulfilled": null,
+   "total": 29244
+  },
+  "live": {
+   "fulfilled": 0,
+   "indeterminate": 578,
+   "not_fulfilled": 0,
+   "total": 578
+  },
+  "purged": {
+   "fulfilled": 482,
+   "indeterminate": 67,
+   "not_fulfilled": 187,
+   "total": 736
+  }
+ },
+ "t0": {
+  "t0_same": 210835
+ },
+ "verdicts_outside_heldout": {
+  "fulfilled": 6331,
+  "indeterminate": 173432,
+  "not_fulfilled": 1828
+ }
+}
