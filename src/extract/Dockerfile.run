@@ -27,7 +27,6 @@ RUN uv sync --project src/extract --frozen --no-dev --python 3.13
 COPY src/extract src/extract
 COPY data/annotation data/annotation
 COPY data/extraction data/extraction
-COPY data/sample/processed data/sample/processed
 COPY data/sample/extractions data/sample/extractions
 COPY data/sample/SAMPLE.json data/sample/SAMPLE.json
 

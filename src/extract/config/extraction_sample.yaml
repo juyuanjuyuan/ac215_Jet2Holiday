@@ -1,13 +1,15 @@
 # Reproduction config (2026-11-12): the ext_doc_v1 extraction (same model, effort, runner flags, prompts, rules and examples as
-# extraction.yaml) on the committed sample (data/sample/processed: 5 companies, 432 filings, a slice of proc_20261002_r2), so anyone with
+# extraction.yaml) on the first 3 filings of the committed sample (data/sample/processed, a slice of proc_20261002_r2), so anyone with
 # their own Claude credential can run the real LLM extraction in the container (src/extract/Dockerfile.run) without bucket access.
+# Input: data/extraction/repro_cache/, the rows of proc_20261002_r2 for the 3 target filings and for the 13 filings the frozen few-shot
+# examples are cut from (the runner rebuilds each example from processed text and checks its sha256); built by scripts/extract_repro_cache.py.
 # Outputs go to ingest_outputs/extractions/ext_doc_v1_sample[-pilot]/ only; nothing is uploaded (upload.approved_by is empty).
 # Compare a record with the ext_doc_v1 record of the same filing in data/sample/extractions/ (an LLM run is not byte-identical).
 
 run_id: ext_doc_v1_sample              # not uploaded; the extractor.version of every record
 status: frozen                         # same prompts and examples as ext_doc_v1 (frozen 2026-10-15)
 processed_run: proc_20261002_r2
-cache_dir: data/sample/processed       # committed sample of proc_20261002_r2 (data/sample/SAMPLE.json)
+cache_dir: data/extraction/repro_cache # rows of proc_20261002_r2: the 13 example filings + 3 target filings (scripts/extract_repro_cache.py)
 out_dir: ingest_outputs/extractions    # per-filing outputs: <out_dir>/<run_id>[-pilot]/shard_<k>/<accession>.json (gitignored)
 
 model:
@@ -42,7 +44,7 @@ examples:
   ids: [ex_v1_001, ex_v1_003, ex_v1_004, ex_v1_006, ex_v1_008, ex_v1_010, ex_v1_015, ex_v1_018, ex_v1_020, ex_v1_021, ex_v1_022, ex_v1_023, ex_v1_027]
 
 shards:
-  file: data/extraction/shards_sample.json      # one shard with every in-scope sample filing; run it with --pilot (no assignee)
+  file: data/extraction/shards_repro.json       # one shard: the 3 target filings of the committed sample; run it with --pilot
   n: 1
   seed: 20261015
   assignees: {}
