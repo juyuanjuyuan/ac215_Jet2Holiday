@@ -1,0 +1,79 @@
+---
+title: Dynamic probability - update each open claim's probability as new point-in-time information arrives
+plan_id: M4-11
+milestone: 4
+stage: predict
+status: proposed
+owner: longtimenos
+reviewers: []
+internal_due: 2026-11-23
+depends_on: [M3-01, M3-04]
+course_reqs: [C4.2]
+proposal_refs: ["detailed proposal: predict open claims with calibrated uncertainty"]
+created: 2026-11-12
+updated: 2026-11-12
+---
+
+# M4-11 Dynamic probability
+
+> Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+
+For every open claim, a probability that the guidance is met that is updated as new information becomes public after `t0` (later
+guidance, reaffirmations, reported quarters), using only what was known on each date, brought from research onto `main`, compared with
+the base rate and the t0 predictor on development, entered as a candidate in the M4-01 freeze and served through API v2.
+
+## Requirement trace
+
+- C4.2: the app shows the model's output; the dynamic probability is shown next to the t0 interval and the base rate.
+- AGENTS.md section 5: point-in-time features only; development before 2025-01-01, held-out from 2025-01-01, read only through
+  `split.read_split`; every variant reported.
+
+## Current state (as of 2026-11-12)
+
+- Research on `longtimenos/predict-asof-research` (not on `main`): snapshots of each claim at `t0` and 180, 90, 60, 30, 14, 7 and 1 days
+  before the release; LightGBM per horizon type with calibration; features from later guidance, first-reported XBRL progress and
+  same-quarter peers (`docs/evidence/ms3/predict_asof_results.md` on that branch). Its summary: at `t0` no skill beyond the base rate;
+  30 days before the release the dynamic model beats the base rate on full-year claims.
+- That branch ran one pre-registered evaluation on claims issued from 2025-01-01 (2026-11-06). For this model M4-02 is therefore not the
+  first look at the held-out set; see Decisions.
+- The team assigned this plan to longtimenos on 2026-11-12.
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M4-11.1 | Port the snapshot builder and the dynamic model from the research branch onto `main` under `src/predict/`, reading the label store `labels_20261106_r1` (or its successor) through `split.read_split`; tests offline | code + tests | none | todo |
+| M4-11.2 | Point-in-time tests: no feature dated after its snapshot date; later guidance linked only when accepted before the snapshot | tests | none | todo |
+| M4-11.3 | Development evaluation by snapshot horizon (t0, 90, 30, 7 days before the release) against the base rate and the t0 predictor, on the rolling folds of M3-04; every variant reported | results file | none | todo |
+| M4-11.4 | Enter the dynamic model as a declared candidate in the M4-01 experiment matrix before its runs, so the 11-23 freeze covers it | M4-01 matrix row | none | todo |
+| M4-11.5 | Output fields for API v2 (probability, as-of date, what changed since the previous snapshot), agreed with the M4-05 owner before the contract freeze on 2026-11-17 | contract fields | none | todo |
+
+## Acceptance
+
+- `uv run --project src/predict pytest tests/predict -q` passes with the new tests; skipped count stated.
+- The development results file shows each horizon with n, the base rate and the t0 predictor on the same claims.
+
+## Assumptions to verify
+
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | Later guidance can be linked to its first claim with the label store's `claim_key` | count of linked mentions per claim on development |
+| 2 | Snapshot features need no data source outside `processed/`, the label store and the extraction records (no prices) | feature list against AGENTS.md section 5 |
+
+## Decisions for the auditor
+
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Held-out set already used once for this model (research branch, 2026-11-06) | report M4-02 results with that disclosure; exclude the dynamic model from the held-out claims of M4-02 and evaluate it on the prospective set (D13) only | report with the disclosure, as ADR-0015 did for the LLM baseline | a team decision before M4-02 runs (AGENTS.md section 6 item 6) |
+
+## Risks and fallbacks
+
+- Porting takes longer than planned: freeze the t0 predictor alone on 2026-11-23 and serve the dynamic probability in MS5.
+
+## Audit log
+
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| 2026-11-12 | paranxia919 (agent session) | follow | Plan created from the team's MS4 split of 2026-11-12; owner longtimenos. |

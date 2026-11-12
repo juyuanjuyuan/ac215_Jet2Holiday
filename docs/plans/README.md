@@ -79,16 +79,17 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|
-| M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | TBD | 2026-11-23 | M3-01, M3-03, M3-04 | (project) | proposed |
-| M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | TBD | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | proposed |
-| M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | TBD | 2026-11-27 | M3-01, M3-02 | (project) | proposed |
-| M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | TBD | 2026-11-28 | M4-02 | (project) | proposed |
-| M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | `milestone4/05-api-v2-and-contract.md` | api | TBD | 2026-11-24 | M3-05, M3-04, M4-10 | C4.2 | proposed |
-| M4-06 React frontend with the five screens, usable states and its own tests | `milestone4/06-frontend.md` | web | TBD | 2026-11-26 | M4-05 | C4.2 | proposed |
-| M4-07 GitHub Actions CI (build, lint, test, coverage) and the automated test suite with its documentation | `milestone4/07-ci-and-testing.md` | mlops | TBD | 2026-11-27 | M2-01 | C4.3, C4.4, C4.5 | proposed |
-| M4-08 Application design document (the seven parts the course asks for), verified against the code | `milestone4/08-design-document.md` | docs | TBD | 2026-11-28 | M4-05, M4-06 | C4.1 | proposed |
-| M4-09 MS4 deployment-readiness check, README, submission and TF presentation | `milestone4/09-delivery-and-presentation.md` | docs | TBD | 2026-11-30 | M4-05, M4-06, M4-07, M4-08 | C4.6, C4.7 | proposed |
-| M4-10 Explain each predicted probability with a retrieval-augmented LLM, grounded in point-in-time sources and cited | `milestone4/10-probability-explanation-rag.md` | predict | TBD | 2026-11-23 | M3-01, M3-02, M3-04 | C4.2 | proposed |
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04 | (project) | proposed |
+| M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | paranxia919 | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | proposed |
+| M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02 | (project) | proposed |
+| M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | juyuanjuyuan | 2026-11-28 | M4-02 | (project) | proposed |
+| M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | `milestone4/05-api-v2-and-contract.md` | api | ewu18 | 2026-11-24 | M3-05, M3-04, M4-10, M4-11 | C4.2 | proposed |
+| M4-06 React frontend with the five screens, usable states and its own tests | `milestone4/06-frontend.md` | web | emilyyyliuu | 2026-11-26 | M4-05 | C4.2 | proposed |
+| M4-07 GitHub Actions CI (build, lint, test, coverage) and the automated test suite with its documentation | `milestone4/07-ci-and-testing.md` | mlops | juyuanjuyuan | 2026-11-27 | M2-01 | C4.3, C4.4, C4.5 | proposed |
+| M4-08 Application design document (the seven parts the course asks for), verified against the code | `milestone4/08-design-document.md` | docs | longtimenos | 2026-11-28 | M4-05, M4-06 | C4.1 | proposed |
+| M4-09 MS4 deployment-readiness check, README, submission and TF presentation | `milestone4/09-delivery-and-presentation.md` | docs | team | 2026-11-30 | M4-05, M4-06, M4-07, M4-08 | C4.6, C4.7 | proposed |
+| M4-10 Explain each predicted probability with a retrieval-augmented LLM, grounded in point-in-time sources and cited | `milestone4/10-probability-explanation-rag.md` | predict | paranxia919 | 2026-11-23 | M3-01, M3-02, M3-04 | C4.2 | proposed |
+| M4-11 Dynamic probability - update each open claim's probability as new point-in-time information arrives | `milestone4/11-dynamic-probability.md` | predict | longtimenos | 2026-11-23 | M3-01, M3-04 | C4.2 | proposed |
 ### MS5 — showcase 2026-12-10, due 2026-12-11: "deployed, automated, shown"
 
 Goal: GKE deployment with a scaling demo; CI/CD that deploys on merge with >= 70% coverage; retraining and promotion gated by thresholds; incremental ingest and rescoring with Q3-2026 claims; final evaluation; booth with public URL and QR code; 6-minute video, blog, peer review. Ultimate goal (stretch, may continue after the course): M5-09.
@@ -126,7 +127,7 @@ flowchart LR
   M303 --> M401
   M401 --> M402["M4-02 held-out evaluation once"]
   M402 --> M403["M4-03 selection analysis"]
-  M402 --> M404["M4-04 trading test if go"]
+  M402 --> M404["M4-04 trading test (D12 go)"]
   M303 --> M503["M5-03 outcome retrain + gates"]
   M207 --> M305["M3-05 API on Cloud Run"]
   M305 --> M405["M4-05 API v2"] --> M406["M4-06 frontend"]
@@ -137,6 +138,10 @@ flowchart LR
   M304 --> M410["M4-10 LLM + RAG explanation (standard goal)"]
   M301 --> M410
   M410 --> M405
+  M304 --> M411["M4-11 dynamic probability"]
+  M301 --> M411
+  M411 --> M401
+  M411 --> M405
   M402 -.-> M509["M5-09 recommendation LLM (ultimate goal, stretch)"]
 ```
 
@@ -194,7 +199,7 @@ Record every decided item as an ADR in `docs/decisions/` (copy `docs/decisions/T
 | D9 | Share the six `AUDIT_FILES` (privacy of the SEC User-Agent contact) | share after redaction; keep local | owner approved sharing the selected 58-file whitelist as-is in this private repository; future scripts must read the contact from the environment | 2026-10-08 | M2-01 (sample run and CI), M2-03 | ADR-0001 |
 | D10 | Cloud training/deployment budget | CPU outcome Vertex jobs, Cloud Run, later GKE; new compute only if separately approved | approve each line item/cap for the selected architecture. API calls are separately capped under D5 | Vertex 2026-10-27; GKE 2026-11-17 | M3-03, M3-04, M3-05, M4-01, M5-01, M5-03 | ADR-0002 (MS2 cloud part); scope ADR-0005. Cloud Run line item decided 2026-11-06 by juyuanjuyuan (M3-05 owner): USD 10 until the end of the course for the service `claimledger-api` and its Artifact Registry images (min 0 / max 2 instances, expected about USD 0 a month); above it, scale down or stop the service and ask. Vertex line item decided 2026-11-08 (team, ADR-0026): CPU only (`n1-standard-4`/`e2-standard-4`, `us-central1`), USD 10 for all M3-03 jobs and pipeline runs in MS3, 30-minute job limit, each submission confirmed by the M3-03 owner. GKE line still open |
 | D11 | Serving stack and auth | Cloud Run (MS3) then GKE (MS5), vs GKE only; public vs IAM-protected API | Cloud Run then GKE (the course sequence); public read-only API; confirm with the TF | 2026-10-27 | M3-05, M5-01 | decided for MS3 2026-11-07: ADR-0024. The TF (Peter): "Public access should be fine for MS3." The Cloud Run service stays public, unauthenticated and read-only (no change to the live service). Serving stack: Cloud Run in MS3 (deployed), GKE in MS5 (required by the course, C5.1). Public read-only stays the default for MS4 and the MS5 GKE deployment and showcase; it is re-confirmed with the TF at the MS5 audit (2026-11-17) |
-| D12 | Trading-strategy test | core (detailed proposal) vs extension goal (team proposal); needs prices and Fama-French factors = a new data source | go/no-go on 2026-11-17 after M4-02 is frozen; default no-go if M4-01/02 are late | 2026-11-17 | M4-04 | |
+| D12 | Trading-strategy test | core (detailed proposal) vs extension goal (team proposal); needs prices and Fama-French factors = a new data source | go/no-go on 2026-11-17 after M4-02 is frozen; default no-go if M4-01/02 are late | 2026-11-17 | M4-04 | ADR-0031 (team, 2026-11-12): **go**; owner juyuanjuyuan; price source still ask-first (M4-04.2) |
 | D13 | How claims whose outcomes arrive after the M4-02 cut-off (mostly Q3-2026 targets guided in 2026) are reported | added to the held-out test vs a separate "prospective" set next to the 2025+ held-out test | separate prospective set (defined once in M5-04.7); never mixed into the M4-02 held-out score | 2026-11-17 | M4-02, M5-05 | |
 | D14 | Re-ingest of earnings 8-Ks missed by the Item 2.02 rule (`docs/STATUS.md` caveat 2) | backfill the 7+ known misses; accept the gap and document | document the gap in MS2-MS4; decide the backfill before the first incremental ingest | 2026-11-10 | M5-04 | decided 2026-10-25 (team): backfill, and every `edgar-v0.4` run keeps non-2.02 8-Ks whose release title is an earnings release or a guidance update (ADR-0018) |
 | D15 | Where new code lives | `src/selection/`, `src/backtest/`, `src/frontend/`, `deploy/`, `docs/evidence/` | as listed; same shape as `src/process/` | 2026-10-10 | all code plans | |
@@ -325,3 +330,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-11-12 | M3-01: ADR-0023 accepted and M3-01.7 `done` (the course-minimum split and schema are complete); .1, .4, .5, .9 and the basis check of .10 stay open in MS3; plan stays `in-progress`. MS3 index text and STATUS synced; owner, dates and dependencies unchanged | ewu18 (`docs/worklog/ewu18/1112.md`) | PR #134 |
 | 2026-11-12 | D6 decided by the team (ADR-0029): gross margin is the second scored family (M3-01.4, from the current `processed/`), capex the third with the next processed run (M3-01.1, the `src/process` owner adds the column); gross-margin basis `GAAP` or `unclear` scorable; quality gates before any gross-margin verdict is reported. M3-01 plan (.1, .4, Current state, Audit log), MS3 index, STATUS and AGENTS.md section 5 synced; owners, dates and dependencies unchanged | ewu18 (`docs/worklog/ewu18/1112.md`) | this PR |
 | 2026-11-12 | D7 decided by the `src/process` owner (ADR-0030): `revenue_rules.PRODUCTION` is the R2 guard (0.9 over the priority concepts); first used by the next processed run (M3-01.1, with ADR-0029's capex column) after two gates on the owner's machine (cache tests; a local `--compare-with proc_20261104_r1` run listing every changed period and hold). M3-01 plan, MS3 index, STATUS and the process README synced; owners, dates and dependencies unchanged | ewu18 (`docs/worklog/ewu18/1112.md`) | this PR |
+| 2026-11-12 | MS4 owners set by the team (the plan files, the MS4 index and this table): M4-01 ewu18, M4-02 paranxia919, M4-03 emilyyyliuu, M4-04 juyuanjuyuan, M4-05 ewu18, M4-06 emilyyyliuu, M4-07 juyuanjuyuan, M4-08 longtimenos, M4-09 the whole team, M4-10 paranxia919. Added M4-11 (dynamic probability, longtimenos); M4-05 depends on it. D12 decided go (ADR-0031): M4-04 moves from stretch to project work. No reviewers assigned | paranxia919 (team decision, `docs/worklog/paranxia919/1112.md`) | this PR |

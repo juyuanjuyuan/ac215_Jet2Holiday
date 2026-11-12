@@ -4,14 +4,14 @@ plan_id: M4-09
 milestone: 4
 stage: docs
 status: proposed
-owner: TBD
+owner: team
 reviewers: []
 internal_due: 2026-11-30
 depends_on: [M4-05, M4-06, M4-07, M4-08]
 course_reqs: [C4.6, C4.7]
 proposal_refs: []
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-11-12
 ---
 
 # M4-09 Delivery, deployment-readiness and presentation
@@ -29,6 +29,7 @@ A clean clone starts every service with one command and no manual configuration,
 
 ## Current state (as of 2026-10-08)
 
+- Owner since 2026-11-12: the whole team (`owner: team`). Each plan owner writes the README part, evidence and slides of their plan; the cold run, the `milestone4` branch and tag and the Canvas hash are done by whoever is free that day.
 - MS2 creates `docker-compose.yml` with `sample` and `full` profiles; MS3 adds cloud pieces. Anything needing credentials is outside the default profile, which is what "no manual configuration" requires.
 - Protocol for branches and evidence folders comes from M2-08 and M3-06.
 
@@ -75,4 +76,4 @@ A clean clone starts every service with one command and no manual configuration,
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-11-12 | paranxia919 (agent session) | follow | Owner set to team by the team's MS4 split of 2026-11-12 (was TBD). The whole team owns it: each plan owner writes their README part, evidence and slides; the cold run, tag and Canvas hash are done by whoever is free that day. |

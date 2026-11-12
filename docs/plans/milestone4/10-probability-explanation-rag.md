@@ -4,14 +4,14 @@ plan_id: M4-10
 milestone: 4
 stage: predict
 status: proposed
-owner: TBD
+owner: paranxia919
 reviewers: []
 internal_due: 2026-11-23
 depends_on: [M3-01, M3-02, M3-04]
 course_reqs: [C4.2]
 proposal_refs: ["owner request 2026-10-15: LLM + RAG explanation of the generated probability as a standard goal (ADR-0008)", "AGENTS.md section 5: link every verdict to its source text; not investment advice; a miss is not bad faith", "detailed proposal: Application Mock Design (claim detail, live claim)"]
 created: 2026-10-15
-updated: 2026-10-15
+updated: 2026-11-12
 ---
 
 # M4-10 Explain each predicted probability with LLM + RAG (standard goal)
@@ -95,3 +95,4 @@ Each statement carries a citation. The explanation never changes or restates the
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify (new plan) | Plan created for the standard goal (ADR-0008, proposed). Status `proposed`, owner TBD; D19 open. M4-05 now depends on this plan (explanation fields in the API v2 freeze). |
+| 2026-11-12 | paranxia919 (agent session) | follow | Owner set to paranxia919 by the team's MS4 split of 2026-11-12 (was TBD). |
