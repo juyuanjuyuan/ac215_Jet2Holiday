@@ -1,9 +1,9 @@
 # ADR-0033: Gross-margin rule (resolver v1, M3-01.4)
 
-- Status: proposed (the rule spec ADR-0029 gate 1 asks for; reviewed by ewu18 before any code)
+- Status: accepted 2026-11-12 (the rule spec ADR-0029 gate 1 asks for, reviewed before code)
 - Date: 2026-11-12
 - Raised by: ewu18, M3-01.4 (`docs/worklog/ewu18/1112.md` "M3-01.4: gross-margin rule spec (ADR-0033, proposed) before code")
-- Decided by: pending
+- Decided by: ewu18 (M3-01 owner), 2026-11-12: all five review points accepted
 - Related: ADR-0029 (D6: gross margin second, basis `GAAP` or `unclear`), ADR-0012 (rule v0, revenue), ADR-0023 (label store schema),
   ADR-0027 (directional predicate, proposed), ADR-0028 (predictor models revenue `level` and `yoy_pct` only), ADR-0030 (D7 revenue guard)
 
@@ -73,3 +73,8 @@
 
 ## Rollback plan
 Drop the family from the resolver's scope; a later label run without it gets a new run id. Published label runs are unchanged.
+
+## Review notes (2026-11-12)
+- Point 5 checked on the development records (tier 3, basis not non-GAAP, t0 before 2025): of 895 gross-margin rows, `level`+`pct` 710,
+  `yoy`+`bps` 115, `yoy`+`pct` on a gross-profit sentence 31, `level`+`usd` 14, `qoq`+`bps` 3 (873 with a quantity); `unspecified`
+  comparisons 18 and other pairs 4 are not scored; point 5 leaves out 1 row.

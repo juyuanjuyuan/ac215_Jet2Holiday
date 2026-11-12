@@ -78,24 +78,39 @@ def load_records(paths: list[Path]) -> list[dict]:
     return recs
 
 
-def resolve_all(recs: list[dict], fin, dim):
+def resolve_all(recs: list[dict], fin, dim, rule_version: str = "resolve_v0"):
+    """Resolve every record. `resolve_v0` (default): rule v0 for every record, output unchanged. `resolve_v1`: gross-margin records
+    by `rule_gm` (ADR-0033), every other record by rule v0; every row gets `rule_gm.EXTRA_COLUMNS` (null for revenue rows)."""
     import pandas as pd
 
-    from . import rule
+    from . import rule, rule_gm
+    if rule_version not in ("resolve_v0", rule_gm.RULE_VERSION):
+        raise ValueError(f"unknown rule version {rule_version!r}")
     fye = {r.cik: int(r.fye_month) for r in dim.itertuples() if not pd.isna(r.fye_month)}
     last_known = fin.groupby("cik").revenue_first_filed_date.max().to_dict()
     stopped = frozenset(dim.cik[dim.stopped_sec_reporting.fillna(False).astype(bool)]) if "stopped_sec_reporting" in dim.columns else frozenset()
-    rows = [rule.resolve_one(r, fin, fye, last_known, stopped) for r in sorted(recs, key=lambda r: r["proposition_id"])]
+    v1 = rule_version == rule_gm.RULE_VERSION
+
+    def one(r):
+        if v1 and (r.get("metric") or {}).get("family") == rule_gm.FAMILY:
+            return rule_gm.resolve_gm(r, fin, fye, last_known, stopped)
+        out = rule.resolve_one(r, fin, fye, last_known, stopped)
+        if v1:
+            out.update({c: None for c in rule_gm.EXTRA_COLUMNS})
+        return out
+
+    rows = [one(r) for r in sorted(recs, key=lambda r: r["proposition_id"])]
     df = pd.DataFrame(rows)
-    check(df)
+    check(df, rule_version)
     return df
 
 
-def check(df) -> None:
+def check(df, rule_version: str = "resolve_v0") -> None:
     """Run-time gates: verdict set, point in time for every scored row."""
-    from . import rule
+    from . import rule, rule_gm
+    reasons = set(rule.REASONS) | (set(rule_gm.REASONS) if rule_version == rule_gm.RULE_VERSION else set())
     assert set(df.verdict) <= set(rule.VERDICTS), set(df.verdict)
-    assert set(df.reason.dropna()) <= set(rule.REASONS), set(df.reason.dropna()) - set(rule.REASONS)
+    assert set(df.reason.dropna()) <= reasons, set(df.reason.dropna()) - reasons
     scored = df[df.verdict.isin(["fulfilled", "not_fulfilled"])]
     assert scored.reason.isna().all() and df[df.verdict == "indeterminate"].reason.notna().all()
     assert (scored.resolved_at > scored.t0_date).all(), "a verdict uses a value public on or before the claim's t0"
