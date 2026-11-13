@@ -64,3 +64,15 @@ Nothing reads `dir_verdict` yet. Rolling back means not adding it to the label s
 ## Amendments
 - 2026-11-12 (longtimenos, predict owner): `dir_verdict` may be used as training data for the outcome predictor. This is the separate
   decision that item 6 leaves open; how it is used is the M4-01 owner's design, with every variant reported.
+- 2026-11-12 (ewu18, M3-01 owner; `docs/worklog/ewu18/1112.md`, entry "M3-01.3: directional columns"): the directional verdict goes into
+  the label store as schema **`label_store_v4`** (v3 of ADR-0022 plus, in this order, the `tiers.py` columns `dir_rule_version`,
+  `extractor_unscorable`, `dir_verdict`, `dir_reason`, `dir_direction`, `dir_direction_source`, `dir_quantity`, `dir_window`,
+  `dir_realized`, `dir_resolved_at`; then `dir_verdict_without_withdrawal`, `dir_resolved_at_without_withdrawal`, `dir_withdrawn_at`,
+  `dir_withdrawal_accession`, `dir_withdrawal_sent_id`; then `dir_split`), not v2 as the Decision first said.
+  - **Withdrawals apply to `dir_verdict` too**, by ADR-0022 item 3 with the directional verdict, reason and outcome date (ewu18's
+    decision, following ADR-0035's "every binary label"): a tier 1-2 claim, whose main verdict is never scored, can be withdrawn on its
+    directional verdict. A tier-1 claim has no target period, so only a withdrawal that names no period reaches it.
+  - **`dir_split`** is the shared split computed from `dir_resolved_at` and `dir_reason`; a reader that uses `dir_verdict` reads with
+    `split.read_split(..., resolved_col="dir_resolved_at", reason_col="dir_reason")`, so a development claim whose directional outcome
+    was public from 2025-01-01 on is purged. `split` stays the main verdict's.
+  - Item 1's measurement by M3-01.9 does not happen: M3-01.9 was cut (no human checks, 2026-11-12).

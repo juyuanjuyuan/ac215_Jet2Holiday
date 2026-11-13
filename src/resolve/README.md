@@ -147,6 +147,15 @@ uv run --project src/resolve python -m src.resolve.label_store build --schema la
     --extraction ...   # the same three --extraction arguments as above
 ```
 
+## Directional columns (M3-01.3, ADR-0027): schema `label_store_v4`
+`label_store.py build --schema label_store_v4 --withdrawals answers.jsonl` (the same arguments as v3) adds the directional verdict of
+`tiers.py` (rule `direction_v1`) for every row: `dir_rule_version`, `extractor_unscorable`, `dir_verdict`, `dir_reason`, `dir_direction`,
+`dir_direction_source`, `dir_quantity`, `dir_window`, `dir_realized`, `dir_resolved_at`; the withdrawals of ADR-0022 applied to it
+(`dir_verdict_without_withdrawal`, `dir_resolved_at_without_withdrawal`, `dir_withdrawn_at`, `dir_withdrawal_accession`,
+`dir_withdrawal_sent_id`); and `dir_split`, the shared split from the directional outcome date. A reader training on `dir_verdict` uses
+`split.read_split(path, "development", resolved_col="dir_resolved_at", reason_col="dir_reason")`. The manifest's `directional` block counts
+verdicts by tier on development rows only (by `dir_split`).
+
 ## Coverage tables (M3-01.8): `coverage.py`
 ```bash
 uv run --project src/resolve python -m src.resolve.coverage --labels <label run>/labels.parquet --manifest <label run>/manifest.json \

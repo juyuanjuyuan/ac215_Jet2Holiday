@@ -30,6 +30,13 @@ VERDICT_SOURCE = "sec_filing_text"
 ELIGIBLE = ("fulfilled", "not_fulfilled")
 COLUMNS = ["verdict_without_withdrawal", "resolved_at_without_withdrawal", "withdrawn_at", "withdrawal_accession", "withdrawal_sent_id",
            "withdrawal_scope", "withdrawal_quote"]
+# The same rule on the directional verdict of ADR-0027 (`tiers.py`), for schema label_store_v4 (ewu18, M3-01 owner, 2026-11-12):
+DIR_COLUMNS = ["dir_verdict_without_withdrawal", "dir_resolved_at_without_withdrawal", "dir_withdrawn_at", "dir_withdrawal_accession",
+               "dir_withdrawal_sent_id"]
+MAIN = {"verdict": "verdict", "reason": "reason", "resolved_at": "resolved_at", "out": COLUMNS, "source": "verdict_source",
+        "split": "split", "checked": "withdrawal_checked"}
+DIRECTIONAL = {"verdict": "dir_verdict", "reason": "dir_reason", "resolved_at": "dir_resolved_at", "out": DIR_COLUMNS, "source": None,
+               "split": "dir_split", "checked": None}
 EVENT_COLUMNS = ["cik", "withdrawn_at", "accession", "sent_id", "metric_scope", "period_scope", "periods", "quote", "candidate_id"]
 
 
@@ -75,25 +82,27 @@ def reaches(row: dict, ev: dict) -> bool:
     return True
 
 
-def apply(df: pd.DataFrame, ev: pd.DataFrame) -> pd.DataFrame:
-    """A copy of the label rows with the withdrawal columns (`COLUMNS`) and `withdrawn` where an event reaches the claim; `split` is
-    recomputed when the frame has one. `withdrawal_checked` is set True on every row."""
+def apply(df: pd.DataFrame, ev: pd.DataFrame, cols: dict = MAIN) -> pd.DataFrame:
+    """A copy of the label rows with the withdrawal columns (`cols["out"]`) and `withdrawn` where an event reaches the claim. `cols`
+    names the verdict, reason and outcome-date columns the rule reads and writes: `MAIN` (the default) or `DIRECTIONAL`. The split
+    column `cols["split"]` is recomputed when the frame has one; `withdrawal_checked` is set True on every row (`MAIN`)."""
+    v, rs, ra, oc = cols["verdict"], cols["reason"], cols["resolved_at"], cols["out"]
     out = df.copy()
-    out["verdict_without_withdrawal"] = out["verdict"]
-    out["resolved_at_without_withdrawal"] = out["resolved_at"]
-    for c in COLUMNS[2:]:
+    out[oc[0]] = out[v]
+    out[oc[1]] = out[ra]
+    for c in oc[2:]:
         out[c] = None
-    out["withdrawal_checked"] = True
+    if cols["checked"]:
+        out[cols["checked"]] = True
     if ev.empty:
         return out
     t0 = _date(out["t0_date"])
-    resolved = _date(out["resolved_at"])
+    resolved = _date(out[ra])
     by_cik = {c: g.to_dict("records") for c, g in ev.groupby("cik", sort=False)}
     hit = {}
-    cand = out.index[out["cik"].isin(by_cik)]
-    for i in cand:
-        row = {"cik": out.at[i, "cik"], "metric_family": out.at[i, "metric_family"], "verdict": out.at[i, "verdict"],
-               "reason": out.at[i, "reason"], "target_label": out.at[i, "target_label"],
+    for i in out.index[out["cik"].isin(by_cik)]:
+        row = {"cik": out.at[i, "cik"], "metric_family": out.at[i, "metric_family"], "verdict": out.at[i, v],
+               "reason": out.at[i, rs], "target_label": out.at[i, "target_label"],
                "t0": None if pd.isna(t0[i]) else t0[i], "resolved": None if pd.isna(resolved[i]) else resolved[i]}
         for e in by_cik[row["cik"]]:              # events are in date order: the first that reaches the claim is the earliest
             if reaches(row, e):
@@ -102,35 +111,40 @@ def apply(df: pd.DataFrame, ev: pd.DataFrame) -> pd.DataFrame:
     if not hit:
         return out
     idx = list(hit)
-    out.loc[idx, "verdict"] = "withdrawn"
-    out.loc[idx, "reason"] = None
-    out.loc[idx, "withdrawn_at"] = pd.Series([hit[i]["withdrawn_at"] for i in idx], index=idx, dtype=object)
-    out.loc[idx, "resolved_at"] = pd.Series([hit[i]["withdrawn_at"] for i in idx], index=idx, dtype=object)
-    out.loc[idx, "withdrawal_accession"] = [hit[i]["accession"] for i in idx]
-    out.loc[idx, "withdrawal_sent_id"] = [hit[i]["sent_id"] for i in idx]
-    out.loc[idx, "withdrawal_scope"] = [hit[i]["period_scope"] for i in idx]
-    out.loc[idx, "withdrawal_quote"] = [hit[i]["quote"] for i in idx]
-    if "verdict_source" in out:
-        out.loc[idx, "verdict_source"] = VERDICT_SOURCE
-    if "split" in out:
-        out["split"] = splitmod.assign_split(out)["split"]
+    dates = pd.Series([hit[i]["withdrawn_at"] for i in idx], index=idx, dtype=object)
+    out.loc[idx, v] = "withdrawn"
+    out.loc[idx, rs] = None
+    out.loc[idx, oc[2]] = dates
+    out.loc[idx, ra] = dates
+    out.loc[idx, oc[3]] = [hit[i]["accession"] for i in idx]
+    out.loc[idx, oc[4]] = [hit[i]["sent_id"] for i in idx]
+    if cols is MAIN:
+        out.loc[idx, "withdrawal_scope"] = [hit[i]["period_scope"] for i in idx]
+        out.loc[idx, "withdrawal_quote"] = [hit[i]["quote"] for i in idx]
+    if cols["source"] and cols["source"] in out:
+        out.loc[idx, cols["source"]] = VERDICT_SOURCE
+    if cols["split"] in out:
+        out[cols["split"]] = splitmod.assign_split(out, resolved_col=ra, reason_col=rs)["split"]
     return out
 
 
-def check(df: pd.DataFrame) -> None:
-    """Gates on a frame `apply` returned."""
-    w = df[df["verdict"] == "withdrawn"]
-    rest = df[df["verdict"] != "withdrawn"]
-    assert df["withdrawal_checked"].all()
-    assert (rest["verdict"] == rest["verdict_without_withdrawal"]).all(), "a verdict changed to something other than withdrawn"
-    assert rest["withdrawn_at"].isna().all() and rest["withdrawal_accession"].isna().all()
+def check(df: pd.DataFrame, cols: dict = MAIN) -> None:
+    """Gates on a frame `apply` returned with the same `cols`."""
+    v, ra, oc = cols["verdict"], cols["resolved_at"], cols["out"]
+    w = df[df[v] == "withdrawn"]
+    rest = df[df[v] != "withdrawn"]
+    if cols["checked"]:
+        assert df[cols["checked"]].all()
+    assert (rest[v] == rest[oc[0]]).all(), "a verdict changed to something other than withdrawn"
+    assert rest[oc[2]].isna().all() and rest[oc[3]].isna().all()
     if len(w):
-        assert w[["withdrawn_at", "withdrawal_accession", "withdrawal_sent_id", "withdrawal_quote"]].notna().all().all()
-        assert w["reason"].isna().all()
-        before = w["verdict_without_withdrawal"]
+        assert w[oc[2:5]].notna().all().all()
+        assert w[cols["reason"]].isna().all()
+        before = w[oc[0]]
         open_ = (before == "indeterminate")
         assert before.isin(list(ELIGIBLE) + ["indeterminate"]).all()
-        assert (_date(w["t0_date"]) < _date(w["withdrawn_at"])).all(), "a claim withdrawn on or before its own t0"
-        ra = _date(w["resolved_at_without_withdrawal"])
-        assert (open_ | (_date(w["withdrawn_at"]) < ra)).all(), "a claim withdrawn after its outcome was public"
-        assert (_date(w["resolved_at"]) == _date(w["withdrawn_at"])).all()
+        assert (_date(w["t0_date"]) < _date(w[oc[2]])).all(), "a claim withdrawn on or before its own t0"
+        assert (open_ | (_date(w[oc[2]]) < _date(w[oc[1]]))).all(), "a claim withdrawn after its outcome was public"
+        assert (_date(w[ra]) == _date(w[oc[2]])).all()
+        if cols is MAIN:
+            assert w["withdrawal_quote"].notna().all()

@@ -141,3 +141,20 @@ def test_v3_needs_withdrawals_and_only_v3_takes_them(tmp_path):
     with pytest.raises(SystemExit, match="withdrawals"):
         ls.build(PROC, EXT, "labels_20261112_r6", tmp_path, processed_run="sample-5co-r2", schema="label_store_v2",
                  withdrawals=tmp_path / "a.jsonl")
+
+
+def test_directional_columns_withdraw_a_tier2_claim_the_main_verdict_never_scores():
+    """Tier 2: the main verdict is indeterminate by scope, the directional verdict is scored; only the directional one is withdrawn."""
+    df = pd.DataFrame([{"cik": "0000000001", "metric_family": "revenue", "verdict": "indeterminate", "reason": "tier_below_3",
+                        "target_label": "FY2020", "t0_date": "2020-02-01", "resolved_at": None, "withdrawal_checked": False,
+                        "dir_verdict": "not_fulfilled", "dir_reason": None, "dir_resolved_at": dt.date(2021, 2, 1)}])
+    e = pd.DataFrame([dict(ev(withdrawn_at=dt.date(2020, 4, 1)), accession="a1", sent_id="s1", quote="q1", candidate_id="w1")])
+    main = wd.apply(df, e)
+    wd.check(main)
+    assert main["verdict"][0] == "indeterminate" and main["withdrawn_at"].isna().all()
+    d = wd.apply(main, e, wd.DIRECTIONAL)
+    wd.check(d, wd.DIRECTIONAL)
+    assert d["dir_verdict"][0] == "withdrawn" and d["dir_verdict_without_withdrawal"][0] == "not_fulfilled"
+    assert d["dir_resolved_at"][0] == dt.date(2020, 4, 1) and d["dir_resolved_at_without_withdrawal"][0] == dt.date(2021, 2, 1)
+    assert d["dir_withdrawal_accession"][0] == "a1" and d["verdict"][0] == "indeterminate"
+    assert "withdrawal_quote" in d and d["withdrawal_quote"].isna().all()      # main columns untouched by the directional pass
