@@ -231,6 +231,16 @@ layers:
     reads: [processed, extractions]
     note: "Label store schema label_store_v3 (ADR-0022), rule resolve_v2 = resolve_v1 plus withdrawn detection, built by python -m src.resolve.label_store build --schema label_store_v3 (code 73b54a8, src clean) from the inputs of labels_20261112_r1 plus the withdrawal classifier's answers (withdrawal_cls_v1, claude-sonnet-5-5, answers.jsonl sha256 0f62dd48b0cf..., in docs/evidence/ms3/withdrawal_cls_v1/ with the scan's candidates over proc_20261104_r1: 338 candidates, 337 ok, 1 ungrounded; 277 grounded yes in 96 companies, 214 of them in 2020, 215 naming no metric). 214 rows withdrawn outside held-out (revenue 194, gross margin 20; before: 86 fulfilled, 114 not fulfilled, 14 open); every other row's verdict equals labels_20261112_r1's. Splits: development 180,288, purged 725, heldout 29,256 (verdict counts not published), live 566. 9,024 rows scored (5,294 distinct claims). Downstream a withdrawn claim counts as not_fulfilled (ADR-0035). Create-only upload with read-back sha256 2026-11-12. Counts: docs/evidence/ms3/labels_20261112_r2/."
 
+  labels_20261112_r3:
+    id: labels_20261112_r3
+    status: current                    # published 2026-11-12 (M3-01.3, ewu18); no consumer reads it yet: the predictor and the API read layer labels
+    location: gs://claimledger/labels/labels_20261112_r3/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 851c88d64af58e2705d89986c2a79695d33dd82f1ce0c1a1f2662da652442761
+    records: 210835
+    reads: [processed, extractions]
+    note: "Label store schema label_store_v4 (ADR-0027 amendment of 2026-11-12), rule resolve_v2 plus the directional verdict of ADR-0027 (tiers.py, direction_v1, window 4 quarters, flat band 2 points), built by python -m src.resolve.label_store build --schema label_store_v4 (code f9253f1, src clean) from the inputs of labels_20261112_r2, with the same withdrawal_cls_v1 answers (docs/evidence/ms3/withdrawal_cls_v1/answers.jsonl, sha256 0f62dd48b0cf...). Main columns and verdicts equal labels_20261112_r2's. Development directional verdicts without withdrawals equal the tier ladder (docs/experiments/ms3-tier-ladder.md): tier 3 5,614 of 6,213 fulfilled, tier 2 374 of 497, tier 1 134 of 180. Withdrawals on dir_verdict: 168 rows outside held-out, in development tier 3 147, tier 2 16, tier 1 2. dir_split (from dir_resolved_at): development 180,390, purged 623, heldout 29,307, live 515; 455 rows differ from split. Create-only upload with read-back sha256 2026-11-12. Counts: docs/evidence/ms3/labels_20261112_r3/."
+
   baselines:
     id: m2_09_numeric_v1
     status: local-only                 # written to out/predict (sample) or ingest_outputs/predict/ (full run on a teammate's host); not published

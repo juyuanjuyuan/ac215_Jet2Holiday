@@ -154,7 +154,8 @@ uv run --project src/resolve python -m src.resolve.label_store build --schema la
 (`dir_verdict_without_withdrawal`, `dir_resolved_at_without_withdrawal`, `dir_withdrawn_at`, `dir_withdrawal_accession`,
 `dir_withdrawal_sent_id`); and `dir_split`, the shared split from the directional outcome date. A reader training on `dir_verdict` uses
 `split.read_split(path, "development", resolved_col="dir_resolved_at", reason_col="dir_reason")`. The manifest's `directional` block counts
-verdicts by tier on development rows only (by `dir_split`).
+verdicts by tier on development rows only (by `dir_split`). First run: `labels_20261112_r3` (2026-11-12; `data_versions.yaml`,
+`docs/evidence/ms3/labels_20261112_r3/`).
 
 ## Coverage tables (M3-01.8): `coverage.py`
 ```bash
