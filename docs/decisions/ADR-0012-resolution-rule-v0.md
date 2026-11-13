@@ -1,9 +1,9 @@
 # ADR-0012: Resolution rule v0 for revenue guidance
 
-- Status: proposed (needs the team, or the predict owner as the consumer of the labels, to agree in the PR)
+- Status: accepted 2026-11-12 (the predict owner, longtimenos, agrees as the consumer of the labels)
 - Date: 2026-10-16
 - Raised by: paranxia919 (M2-06 owner), work log `docs/worklog/paranxia919/1016.md`, entry "M2-06 resolver v0", for task M2-06.1
-- Decided by: the team (point-guidance tolerance), 2026-10-17, relayed by paranxia919; acceptance of the whole rule in PR 49
+- Decided by: the team (point-guidance tolerance), 2026-10-17, relayed by paranxia919; the whole rule accepted by the predict owner, longtimenos, on 2026-11-12 (`docs/worklog/longtimenos/1112.md`)
 
 ## Context
 M2-06 turns extracted revenue guidance into verdicts (`fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate`). Those verdicts are the labels of the

@@ -61,3 +61,10 @@ These run beside ADR-0029 (gross margin, capex) and a decision on the GAAP-check
 ## Rollback plan
 Consumers keep reading label runs without the new sources (create-only, unchanged); a later decision can restrict scope again by a new ADR
 and a new label run id. Reverting this PR restores the old AGENTS.md lines.
+
+## Amendments
+- 2026-11-12 (team decision, relayed by longtimenos): item 1 under "Before a new source's verdicts are published or used to train" keeps
+  the method spec per claim group and drops "reviewed before code"; no human check is a gate in the data part (AGENTS.md sections 5 and 6
+  since PR #145).
+- 2026-11-12 (team decision, relayed by longtimenos): item 4 keeps no licensing rule; licensing follows AGENTS.md, which has none since
+  PR #145. Every verdict still carries its evidence (decision 3).

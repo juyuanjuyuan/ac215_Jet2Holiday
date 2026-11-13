@@ -59,8 +59,8 @@ gross margin 707.
    shares" goes to share count; some sentences guide a component ("reduce operating expenses by $190 million", "FX lowers net income
    by $20 million"), not the total a consolidated fact checks.
 3. **Table rows are the main quality risk**: 39 % of EPS, 39 % of operating income and 62 % of net income claims come from table rows,
-   where guidance and historical columns sit together and the extracted magnitude can come from the wrong column. A blind check of
-   table-row magnitudes is needed before any of these is scored.
+   where guidance and historical columns sit together and the extracted magnitude can come from the wrong column. Before any of these is
+   scored, this risk needs an automated check (the team dropped human checks on 2026-11-12).
 4. **Not counted here**: whether each company reports the concept (needs the raw companyfacts, the `src/process` owner's data); how
    many claims would resolve (revenue's tier-3 GAAP rows end scored at about 85 %); EPS-specific traps (share-count changes, discontinued
    operations).
@@ -70,7 +70,7 @@ gross margin 707.
 ## Proposal for the team (a suggestion; the team decides, AGENTS.md 6.1)
 - Shortlist the four income-statement lines: **operating income / margin, net income, EPS (GAAP diluted), effective tax rate**.
 - Before deciding: (a) the `src/process` owner counts, from the raw companyfacts, how many of the 339 companies report each concept per
-  period (cheap, local, read-only); (b) a blind check of extracted magnitudes on table-row claims (sample, filled by a person without the
-  extractor's value).
-- Then each chosen line follows the capex path of ADR-0029: a `processed/` column under a contract ADR, a rule spec reviewed before code,
+  period (cheap, local, read-only); (b) an automated check of extracted magnitudes on table-row claims (no human check, team decision
+  2026-11-12).
+- Then each chosen line follows the capex path of ADR-0029: a `processed/` column under a contract ADR, a written rule spec,
   verdicts in a new label run.

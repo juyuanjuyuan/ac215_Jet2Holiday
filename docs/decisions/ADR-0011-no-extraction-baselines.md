@@ -1,9 +1,9 @@
 # ADR-0011: Baselines are required for the outcome predictor only; the extractor has no model baseline
 
-- Status: proposed (team decision of 2026-10-15; confirmed by the reviewers of the PR that adds this file and changes AGENTS.md section 5)
+- Status: accepted 2026-11-12 (team decision of 2026-10-15; confirmed on 2026-11-12 by longtimenos, who is not the author)
 - Date: 2026-10-15
 - Raised by: ewu18, in `docs/worklog/ewu18/1015.md` (entry "Record the team decision that only the predictor has baselines")
-- Decided by: team sync 2026-10-15 (verbal); recorded here; confirmation in the PR
+- Decided by: team sync 2026-10-15 (verbal); recorded here; confirmed by longtimenos on 2026-11-12 (`docs/worklog/longtimenos/1112.md`)
 
 ## Context
 

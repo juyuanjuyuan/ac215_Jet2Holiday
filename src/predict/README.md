@@ -26,8 +26,8 @@ D8 is decided by ADR-0028 (2026-11-11): this target, model, interval and probabi
   levels, points for growth) and the threshold that reproduces each verdict. Live claims: the open claims, one per claim.
 - `features.py`: 7 categorical and 16 numeric features (variant `base`, the default), all public at t0 (checked by
   `dataset.assert_point_in_time`); no price or licensed data. Track-record features use development claims only, so a live claim never
-  uses a held-out outcome. Variant `base+macro` adds 9 Philadelphia Fed real-time macro features: its source is outside the 22
-  indicators of ADR-0009 and the macro feature policy (D23) is open, so using it is a team decision.
+  uses a held-out outcome. Variant `base+macro` adds 9 Philadelphia Fed real-time macro features: its source and vintage rule (the
+  vintage known at t0) are approved by ADR-0038 (D23, 2026-11-12); M4-01 decides whether it is a candidate.
 - `models.py`: one LightGBM quantile regressor per level 0.05 ... 0.95 (config c1, seed 20261104), split-conformal calibration per
   claim kind (at least 30 claims), p(fulfilled) read off the calibrated distribution. Frozen from the local exploration on development
   folds (branch `longtimenos/predict-asof-research`).

@@ -1,6 +1,7 @@
 # ADR-0023: Label store schema for MS3 (resolver v0 columns plus provenance, split and company weights)
 
-- Status: accepted (2026-11-12) by the M3-01 owner; consumer confirmation requested in the close-out PR (AGENTS.md section 3)
+- Status: accepted (2026-11-12) by the M3-01 owner; confirmed on 2026-11-12 by the predict owner (longtimenos), a consumer:
+  every column `src/predict` reads is in the schema
 - Date: 2026-11-05
 - Raised by: ewu18, in `docs/worklog/ewu18/1105.md` (M3-01.7 / M3-01.11)
 - Decided by: ewu18 (M3-01 owner), 2026-11-12 (`docs/worklog/ewu18/1112.md`). The consumers built on `label_store_v1` before this:

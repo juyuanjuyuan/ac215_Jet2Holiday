@@ -160,7 +160,8 @@ verdict or reason count (AGENTS.md 6.6); a gate stops the run otherwise. Tier is
 `count` de-duplicates the revenue, gross-margin and capex propositions of a label store into claims (in a filing; across filings),
 counts them per family x tier x basis and per company-year, says which gross-margin claims come from companies with gross margin in the
 processed run (capex has no column there), and writes a blind sheet of 80 gross-margin claims (tiers 2-3, before 2025-01-01) without the
-extractor's basis. A person fills `human_basis`; `score` compares it with the extractor's `metric.basis` (agreement, Wilson interval).
+extractor's basis. `score` compares a filled `human_basis` with the extractor's `metric.basis` (agreement, Wilson interval). The sheet stays blank: the team
+dropped human checks on 2026-11-12 (ADR-0029 amendment).
 Commands in the module docstring.
 
 ## Count study of the `other` family: `other_counts.py`

@@ -1,9 +1,10 @@
 # ADR-0016: The ext_doc_v1 extraction output was reviewed by people; the review must be recorded
 
-- Status: proposed (needs the team's confirmation in the PR that adds this file, and the reviewers' record listed under Decision)
+- Status: rejected 2026-11-12. The project does not claim a review of the extraction output by people; the extraction is reported by its
+  automated checks (AGENTS.md section 5 since PR #145)
 - Date: 2026-10-22
 - Raised by: ewu18, in `docs/worklog/ewu18/1022.md`
-- Decided by: _pending_ (team confirmation in the PR)
+- Decided by: the team, 2026-11-12 (no human checks in the data part), relayed by longtimenos (`docs/worklog/longtimenos/1112.md`)
 - Supersedes: the "Rejection (2026-10-17)" section of [ADR-0010](ADR-0010-human-verification-of-llm-extraction.md), as far as it states that nobody checks the extraction output
 
 ## Context

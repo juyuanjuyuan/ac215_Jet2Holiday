@@ -26,7 +26,7 @@ The final numbers exist, each with its sample size and interval, computed on dat
 
 - Project (no course item): **team extension** (team proposal MS5: final evaluation with the Q3-2026 claims); it supports the repository grade (technical depth), the video and the blog, which must not contradict each other.
 - AGENTS.md section 5: held-out used once per frozen candidate; LLMs only on claims resolved after their documented pretraining cutoff (ADR-0013; release date when none is published); report the naive rate beside IPW and bounds; a miss is not an accusation of bad faith; not investment advice.
-- Decision D13: prospective claims are reported separately, never merged into the 2025+ held-out score.
+- Decision D13 (decided 2026-11-12, ADR-0036): prospective claims are reported separately, never merged into the 2025+ held-out score.
 
 ## Current state (as of 2026-10-08)
 
@@ -67,7 +67,7 @@ The final numbers exist, each with its sample size and interval, computed on dat
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| D13 | prospective set separate; merged | separate | cleaner statement of what each number means |
+| D13 | prospective set separate; merged | decided 2026-11-12 (team): separate, ADR-0036 | cleaner statement of what each number means |
 | Pooled total | show; hide | show with parts alongside | a pooled number is easy to quote and easy to over-read |
 | Null result prominence | in the abstract; in the body only | in the abstract | the blog and video follow suit |
 
@@ -84,3 +84,4 @@ The final numbers exist, each with its sample size and interval, computed on dat
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Goals added by ADR-0008 (proposed): new task M5-05.9 reports the explanation layer (M4-10) and the state of the ultimate-goal stretch (M5-09). Dependencies and status unchanged. |
 | 2026-10-17 | ewu18 (M2-09 owner; team discussion) | modify | LLM eligibility wording and assumption 4 follow ADR-0013 (proposed). |
 | 2026-10-18 | ewu18 (M2-09 owner; team decision) | modify | Assumption 4: knowledge probe cancelled (ADR-0013 option 4 rejected); the report states that no probe was run. |
+| 2026-11-12 | longtimenos (team decisions; agent session) | follow | D13 decided (ADR-0036): the prospective set stays separate. Tasks, owner, dates and dependencies unchanged. |
