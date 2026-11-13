@@ -111,13 +111,16 @@ def _log_access(path: Path, rows: int, purpose: str, log_path: Path) -> None:
 
 
 def read_split(path: str | Path, which: str, *, final_evaluation: bool = False, purpose: str = "", columns: list[str] | None = None,
-               t0_col: str = "t0_date", log_path: Path | None = None) -> pd.DataFrame:
+               t0_col: str = "t0_date", log_path: Path | None = None, resolved_col: str = "resolved_at",
+               reason_col: str = "reason") -> pd.DataFrame:
     """Rows of one split from a label parquet file.
 
     `development`: the reader keeps only t0 < 2025-01-01, so no held-out row is loaded; purged rows are dropped.
     `live`: the reader keeps only t0 >= 2025-01-01 and reason `not_yet_reported`, so no resolved held-out row is loaded.
     `heldout`: only with `final_evaluation=True` and a non-empty `purpose`; the call is logged.
-    `purged`: the development-period rows that were purged (for counts and reports)."""
+    `purged`: the development-period rows that were purged (for counts and reports).
+    `resolved_col` / `reason_col` name the outcome date and reason the split is computed from: the main verdict's by default, or
+    `dir_resolved_at` / `dir_reason` for a reader that uses the directional verdict of ADR-0027 (label_store_v4)."""
     if which not in SPLITS:
         raise ValueError(f"unknown split {which!r}; one of {SPLITS}")
     path = Path(path)
@@ -131,12 +134,12 @@ def read_split(path: str | Path, which: str, *, final_evaluation: bool = False, 
     if which in ("development", "purged"):
         filters = [(t0_col, "<", start)]
     elif which == "live":
-        filters = [(t0_col, ">=", start), ("reason", "==", OPEN_REASON)]
+        filters = [(t0_col, ">=", start), (reason_col, "==", OPEN_REASON)]
     else:
         filters = [(t0_col, ">=", start)]
-    cols = None if columns is None else sorted(set(columns) | {t0_col, "resolved_at", "reason"})
+    cols = None if columns is None else sorted(set(columns) | {t0_col, resolved_col, reason_col})
     df = pq.read_table(path, columns=cols, filters=filters).to_pandas()
-    df = assign_split(df, t0_col=t0_col)
+    df = assign_split(df, t0_col=t0_col, resolved_col=resolved_col, reason_col=reason_col)
     df = df[df["split"] == which].reset_index(drop=True)
     if which == "heldout":
         _log_access(path, len(df), purpose, log_path or ACCESS_LOG)

@@ -31,14 +31,18 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import lineage, rule, withdrawn
+from . import lineage, rule, tiers, withdrawn
 from . import split as splitmod
 from .run import git_commit, load_fin, load_records, resolve_all, sha256
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_VERSION = "label_store_v1"                   # ADR-0023 (the default)
-SCHEMAS = {"label_store_v1": "resolve_v0", "label_store_v2": "resolve_v1", "label_store_v3": "resolve_v2"}   # schema -> rule version
-# (ADR-0023, ADR-0034, ADR-0022). Rule resolve_v2 is resolve_v1 plus withdrawn detection (withdrawn.py), applied after resolve_all.
+SCHEMAS = {"label_store_v1": "resolve_v0", "label_store_v2": "resolve_v1", "label_store_v3": "resolve_v2",
+           "label_store_v4": "resolve_v2"}   # schema -> rule version (ADR-0023, ADR-0034, ADR-0022, ADR-0027)
+# Rule resolve_v2 is resolve_v1 plus withdrawn detection (withdrawn.py), applied after resolve_all. label_store_v4 adds the directional
+# verdict of ADR-0027 (tiers.py, its own rule version `dir_rule_version`) next to it.
+WITH_WITHDRAWALS = ("label_store_v3", "label_store_v4")
+WITH_V2 = ("label_store_v2", "label_store_v3", "label_store_v4")
 RESOLVER_RULE = {"resolve_v0": "resolve_v0", "resolve_v1": "resolve_v1", "resolve_v2": "resolve_v1"}
 BUCKET = "gs://claimledger/labels"
 RUN_ID_RE = re.compile(r"^labels_\d{8}_r\d+$")
@@ -56,6 +60,8 @@ ADDED_COLUMNS = ["label_run_id", "schema_version", "extraction_run", *RECORD_COL
                  "inclusion_prob", "claim_key"]
 ADDED_COLUMNS_V2 = ["target_value", "base_value", "gm_reason", "verdict_source"] + [c for c in lineage.COLUMNS if c != "proposition_id"]
 ADDED_COLUMNS_V3 = list(withdrawn.COLUMNS)
+DIR_RESOLVER_COLUMNS = [c for c in tiers.OUT_KEYS if c != "dir_tier"]      # the extractor tier is already `extractor_tier`
+ADDED_COLUMNS_V4 = DIR_RESOLVER_COLUMNS + list(withdrawn.DIR_COLUMNS) + ["dir_split"]
 VERDICT_SOURCE_XBRL = "xbrl"                          # every verdict of rule v0 / v1 comes from first-reported XBRL facts (ADR-0032)
 HELDOUT_MASKED = ("heldout",)                         # published counts show these splits' totals only, never their verdicts (AGENTS.md 6.6)
 OUTPUTS = ("labels.parquet", "manifest.json", "counts.md")
@@ -117,8 +123,9 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
     if schema not in SCHEMAS:
         raise SystemExit(f"STOP: unknown schema {schema!r}; one of {sorted(SCHEMAS)}")
     rule_version = SCHEMAS[schema]
-    if (schema == "label_store_v3") != (withdrawals is not None):
-        raise SystemExit("STOP: --withdrawals (answers.jsonl of withdrawal_classify.py) is required by label_store_v3 and only by it")
+    if (schema in WITH_WITHDRAWALS) != (withdrawals is not None):
+        raise SystemExit(f"STOP: --withdrawals (answers.jsonl of withdrawal_classify.py) is required by {' and '.join(WITH_WITHDRAWALS)} "
+                         "and only by them")
     if not RUN_ID_RE.match(label_run_id):
         raise SystemExit(f"STOP: label run id {label_run_id!r} must look like labels_YYYYMMDD_rN")
     out = out_root / label_run_id
@@ -169,19 +176,22 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
     df["company_group"] = df["cik"].map(group).fillna("other")
     df["inclusion_prob"] = df["cik"].map(prob)
     df["claim_key"] = [claim_key(r) for r in df[CLAIM_KEY].to_dict("records")]
-    if schema in ("label_store_v2", "label_store_v3"):
+    if schema in WITH_V2:
         for c in v2_extra:
             df[c] = v2_values[c].to_numpy()
         df["verdict_source"] = VERDICT_SOURCE_XBRL
         lin = lineage.build(lineage.records_frame([str(p) for paths in extractions.values() for p in paths]),
                             df.set_index("proposition_id")["t0_date"])
         df = df.merge(lin[lineage.COLUMNS], on="proposition_id", how="left", validate="one_to_one")
-    wmeta = None
-    if schema == "label_store_v3":
+    wmeta = dmeta = None
+    if schema in WITH_WITHDRAWALS:
         ev = withdrawn.events(withdrawals)
         df = withdrawn.apply(df, ev)                  # also recomputes `split` (a withdrawn claim's outcome date is its withdrawal date)
         withdrawn.check(df)
         wmeta = withdrawal_meta(df, ev, withdrawals)
+    if schema == "label_store_v4":
+        df = add_directional(df, recs, processed_dir, ev)
+        dmeta = directional_meta(df)
     gates(df, resolver_cols, schema)
 
     out.mkdir(parents=True, exist_ok=True)
@@ -189,6 +199,8 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
     manifest = make_manifest(df, label_run_id, processed_run, processed_dir, inputs, t0_counts, resolver_cols, schema)
     if wmeta is not None:
         manifest["withdrawals"] = wmeta
+    if dmeta is not None:
+        manifest["directional"] = dmeta
     manifest["outputs"] = {"labels.parquet": sha256(out / "labels.parquet")}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True, default=str) + "\n")
     (out / "counts.md").write_text(counts_md(df, manifest))
@@ -196,18 +208,22 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
 
 
 def gates(df: pd.DataFrame, resolver_cols: list[str], schema: str = SCHEMA_VERSION) -> None:
-    added = ADDED_COLUMNS + (ADDED_COLUMNS_V2 if schema in ("label_store_v2", "label_store_v3") else []) + (
-        ADDED_COLUMNS_V3 if schema == "label_store_v3" else [])
+    added = ADDED_COLUMNS + (ADDED_COLUMNS_V2 if schema in WITH_V2 else []) + (
+        ADDED_COLUMNS_V3 if schema in WITH_WITHDRAWALS else []) + (ADDED_COLUMNS_V4 if schema == "label_store_v4" else [])
     assert list(df.columns) == resolver_cols + added, "label store columns out of order"
     if schema == "label_store_v2":
         assert df["verdict_source"].eq(VERDICT_SOURCE_XBRL).all()
-    if schema == "label_store_v3":
+    if schema in WITH_WITHDRAWALS:
         w = df["verdict"].eq("withdrawn")
         assert df.loc[~w, "verdict_source"].eq(VERDICT_SOURCE_XBRL).all()
         assert df.loc[w, "verdict_source"].eq(withdrawn.VERDICT_SOURCE).all()
         assert df["withdrawal_checked"].all()
-    if schema in ("label_store_v2", "label_store_v3"):
+    if schema in WITH_V2:
         assert df["claim_id"].notna().all(), "a row without a claim_id (lineage join)"
+    if schema == "label_store_v4":
+        assert df["dir_verdict"].isin(["fulfilled", "not_fulfilled", "withdrawn", "indeterminate"]).all()
+        assert df["dir_split"].isin(splitmod.SPLITS).all()
+        assert (df["dir_rule_version"] == tiers.DIR_RULE_VERSION).all()
     assert df["proposition_id"].is_unique, "a proposition_id repeats"
     assert df["extraction_run"].notna().all() and df["split"].isin(splitmod.SPLITS).all()
     assert df["t0_from"].isin(["processed_run", "record"]).all()
@@ -271,16 +287,50 @@ def make_manifest(df, label_run_id, processed_run, processed_dir, inputs, t0_cou
         "coverage": coverage(df),
         "columns": {"resolver_v0": resolver_cols, "added": ADDED_COLUMNS},
     }
-    if schema in ("label_store_v2", "label_store_v3"):
+    if schema in WITH_V2:
         m["columns"]["added_v2"] = ADDED_COLUMNS_V2
         out = ~df["split"].isin(HELDOUT_MASKED)
         m["scored_rows_by_family_outside_heldout"] = dict(sorted(Counter(scored.loc[out.loc[scored.index], "metric_family"]).items()))
         m["scored_rows_heldout_total"] = int((~out.loc[scored.index]).sum())
         m["lineages"] = int(df["lineage_id"].nunique())
         m["in_filing_duplicates"] = int(df["duplicate_of"].notna().sum())
-    if schema == "label_store_v3":
+    if schema in WITH_WITHDRAWALS:
         m["columns"]["added_v3"] = ADDED_COLUMNS_V3
+    if schema == "label_store_v4":
+        m["columns"]["added_v4"] = ADDED_COLUMNS_V4
     return m
+
+
+def add_directional(df: pd.DataFrame, recs: list[dict], processed_dir: Path, ev: pd.DataFrame) -> pd.DataFrame:
+    """The directional verdict of ADR-0027 for every row (tiers.resolve_direction on the records with the label store's t0), then the
+    withdrawals of ADR-0022 on it, then `dir_split` from the directional outcome date (split.py)."""
+    ctx = tiers.load_ctx(processed_dir)
+    d = pd.DataFrame([tiers.resolve_direction(r, ctx) for r in recs])
+    d["t0_date"] = d["proposition_id"].map(df.set_index("proposition_id")["t0_date"])
+    tiers.check(d)
+    d = d.drop(columns=["dir_tier", "t0_date"])
+    out = df.merge(d, on="proposition_id", how="left", validate="one_to_one")
+    out = withdrawn.apply(out, ev, withdrawn.DIRECTIONAL)
+    withdrawn.check(out, withdrawn.DIRECTIONAL)
+    out["dir_split"] = splitmod.assign_split(out, resolved_col="dir_resolved_at", reason_col="dir_reason")["split"]
+    return out
+
+
+def directional_meta(df: pd.DataFrame) -> dict:
+    """Directional counts for the manifest. Verdict mixes on development rows only (by `dir_split`), as the ladder of ADR-0027 item 6;
+    other splits by row count only."""
+    dev = df[df["dir_split"] == "development"]
+    by = lambda col: {f"tier_{int(t)}|{v}": int(n) for (t, v), n in sorted(Counter(zip(dev["extractor_tier"].fillna(-1), dev[col])).items())
+                      if v != "indeterminate"}
+    return {
+        "dir_rule_version": tiers.DIR_RULE_VERSION, "flat_band_pct": tiers.FLAT_BAND_PCT, "window_quarters": tiers.WINDOW_QUARTERS,
+        "rows_by_dir_split": dict(sorted(Counter(df["dir_split"]).items())),
+        "development_by_tier_and_dir_verdict": by("dir_verdict"),
+        "development_by_tier_and_dir_verdict_without_withdrawal": by("dir_verdict_without_withdrawal"),
+        "dir_scored_rows_outside_heldout": int((df["dir_verdict"].isin(["fulfilled", "not_fulfilled"]) & (df["dir_split"] != "heldout")).sum()),
+        "dir_withdrawn_rows_outside_heldout": int(((df["dir_verdict"] == "withdrawn") & (df["dir_split"] != "heldout")).sum()),
+        "dir_split_differs_from_split": int((df["dir_split"] != df["split"]).sum()),
+    }
 
 
 def withdrawal_meta(df: pd.DataFrame, ev: pd.DataFrame, answers: Path) -> dict:
@@ -384,8 +434,9 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--processed-run", help="data version of --processed-dir when it has no manifest.json (the sample: sample-5co-r2)")
     b.add_argument("--out-dir", type=Path, default=ROOT / "ingest_outputs" / "labels")
     b.add_argument("--schema", default=SCHEMA_VERSION, choices=sorted(SCHEMAS),
-                   help="label_store_v1 (default, ADR-0023), label_store_v2 (ADR-0034) or label_store_v3 (ADR-0022, needs --withdrawals)")
-    b.add_argument("--withdrawals", type=Path, help="answers.jsonl of withdrawal_classify.py (label_store_v3)")
+                   help="label_store_v1 (default, ADR-0023), label_store_v2 (ADR-0034), label_store_v3 (ADR-0022) or label_store_v4 "
+                        "(ADR-0027); v3 and v4 need --withdrawals")
+    b.add_argument("--withdrawals", type=Path, help="answers.jsonl of withdrawal_classify.py (label_store_v3, label_store_v4)")
     p = sub.add_parser("publish")
     p.add_argument("--dir", type=Path, required=True)
     a = ap.parse_args(argv)

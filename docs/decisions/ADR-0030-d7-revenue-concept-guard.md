@@ -52,3 +52,7 @@ flagged and kept out of `as_of`.
 ## Rollback plan
 Set `revenue_rules.PRODUCTION = BASELINE` and restore the strict `xfail`; a processed run built with R2 stays published under its own run
 id and a later run without it gets a new id.
+
+## Amendments
+- 2026-11-12 (ewu18, M3-01 owner): the bundled processed run named here as M3-01.1 is now task M4-14.1 (M3-01 closed). The decision
+  is unchanged.

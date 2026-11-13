@@ -120,3 +120,7 @@ the phrase list's recall are not measured and are stated as limits.
 The rule is code plus a versioned phrase list, a classifier config and a prompt. Earlier label runs stay published; dropping this rule means
 publishing the next label store without it (a new run id). The label store keeps `verdict_without_withdrawal`, so every rate can be
 recomputed without withdrawals. A changed phrase list, prompt or config is a new hash and a new label run.
+
+## Amendments
+- 2026-11-12 (ewu18, M3-01 owner): in schema `label_store_v4` the same rule also withdraws the directional verdict of ADR-0027
+  (`dir_verdict`, with its own `*_without_withdrawal` and `dir_withdrawal_*` columns); see ADR-0027's amendment.

@@ -1,4 +1,4 @@
-"""Tiers on a common directional predicate (plan task M3-01.3; ADR-0027, proposed).
+"""Tiers on a common directional predicate (plan task M3-01.3; ADR-0027, accepted 2026-11-12; in the label store from label_store_v4).
 
 The proposal's resolvability ladder (docs/requirements/proposal-detailed-2026-09-24.md, Path 1): to compare fulfilment across tiers,
 every tier is also scored on the same, weaker test, "did revenue move in the stated direction over the target period". Rule v0
@@ -321,7 +321,7 @@ def summary_md(d: pd.DataFrame, label_run_id: str) -> str:
     t = dev.groupby(["dir_tier", "dir_verdict"]).size().unstack(fill_value=0).reindex(columns=["fulfilled", "not_fulfilled", "indeterminate"],
                                                                                          fill_value=0)
     scored = t["fulfilled"] + t["not_fulfilled"]
-    lines = [f"# Directional predicate over `{label_run_id}` ({DIR_RULE_VERSION}, ADR-0027 proposed)", "",
+    lines = [f"# Directional predicate over `{label_run_id}` ({DIR_RULE_VERSION}, ADR-0027)", "",
              f"Revenue propositions {len(d):,}; development rows {len(dev):,}. Held-out and live rows are not counted here (AGENTS.md 6.6); "
              f"purged rows ({int((d['split'] == 'purged').sum()):,}) are left out. Rows, not de-duplicated claims.", "",
              "## Development rows by tier and directional verdict", "", "| tier | fulfilled | not fulfilled | indeterminate | fulfilled share of scored |",
