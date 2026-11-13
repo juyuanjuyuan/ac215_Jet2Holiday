@@ -1,0 +1,62 @@
+{
+  "candidate_companies": 99,
+  "candidate_filings": 216,
+  "candidates": 312,
+  "candidates_by_class": {
+    "discontinue": 6,
+    "no_longer": 25,
+    "pull": 9,
+    "rescind": 11,
+    "should_not_rely": 2,
+    "suspend": 67,
+    "withdraw": 192
+  },
+  "candidates_by_form": {
+    "10-K": 11,
+    "10-Q": 39,
+    "8-K": 262
+  },
+  "candidates_by_section": {
+    "mdna": 50,
+    "press_release": 108,
+    "press_release_outlook": 153,
+    "safe_harbor": 1
+  },
+  "candidates_by_year": {
+    "2016": 15,
+    "2017": 11,
+    "2018": 9,
+    "2019": 4,
+    "2020": 210,
+    "2021": 14,
+    "2022": 12,
+    "2023": 3,
+    "2024": 8,
+    "2025": 16,
+    "2026": 10
+  },
+  "candidates_distinct_text_per_company": 277,
+  "count_only_by_class": {
+    "not_providing": 745
+  },
+  "count_only_by_year": {
+    "2016": 34,
+    "2017": 44,
+    "2018": 46,
+    "2019": 39,
+    "2020": 93,
+    "2021": 75,
+    "2022": 56,
+    "2023": 75,
+    "2024": 92,
+    "2025": 92,
+    "2026": 99
+  },
+  "lexicon_sha256": "4626a6684f4acea36f1e903e05f37a7388e9369b98e93a2ce03001a58fc8486c",
+  "lexicon_version": "withdrawal_lexicon_v2",
+  "processed_run": "proc_20261030_r2",
+  "sentences_read": 9090345,
+  "sentences_sha256": "a1f05ec6a9218a01a46861b6e501e184ceda596df47da6905f167dddcc9fa335",
+  "stage": "resolve",
+  "task": "M3-01.5 withdrawal candidate scan"
+}

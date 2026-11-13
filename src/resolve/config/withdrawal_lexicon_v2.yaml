@@ -1,0 +1,42 @@
+# Withdrawal phrase list v2 (ADR-0022, proposed; plan task M3-01.5). Author: ewu18, 2026-11-04.
+# v2 = v1 plus `exclude_terms`. v1 on proc_20261030_r2 gave 179 `discontinue` candidates, most of them the accounting term "discontinued
+# operations" (also "discontinued reference rate" for LIBOR and "discontinued merchandise/products"); see docs/worklog/ewu18/1104.md.
+# A CANDIDATE FINDER ONLY. A match is not a withdrawal until a person who did not write this list confirms it (ADR-0022 item 7).
+# Changing anything here is a new version (new file name); the scan records this file's sha256.
+version: withdrawal_lexicon_v2
+
+# A sentence is a candidate when a `candidate_verbs` phrase and an `objects` phrase occur within `max_words_between` words of each other,
+# in either order. Matching is case-insensitive and whole-word.
+max_words_between: 12
+
+# Fixed terms masked out of a sentence before matching (they use a candidate verb in another sense). Masking removes only the term, so a
+# sentence that also says, for example, "we withdrew our guidance" is still a candidate.
+exclude_terms:
+  - 'discontinued operations?'
+  - 'discontinued reference rates?'
+  - 'discontinued (?:merchandise|products?)'
+
+objects:
+  - guidance
+  - outlook
+  - outlooks
+  - forecast
+  - forecasts
+  - projections
+  - financial targets
+  - financial goals
+
+# class -> regular expressions (Python `re`, matched on word boundaries)
+candidate_verbs:
+  withdraw: ['withdr(?:aw|aws|awing|awn|ew|awal)']
+  suspend: ['suspend(?:s|ed|ing)?', 'suspension']
+  rescind: ['rescind(?:s|ed|ing)?', 'rescission']
+  retract: ['retract(?:s|ed|ing|ion)?']
+  discontinue: ['discontinu(?:e|es|ed|ing)']
+  pull: ['pull(?:s|ed|ing)?']
+  no_longer: ['no longer (?:reaffirm\w*|provid\w*|stand\w* by|be relied (?:up)?on|valid|in effect|effective|applicable)']
+  should_not_rely: ['should (?:no longer|not) (?:be relied|rely)']
+
+# Counted but never candidates: declining to guide creates no claim to withdraw (ADR-0022 item 1). Kept to show how often it occurs.
+count_only:
+  not_providing: ["(?:not|n't) (?:be )?provid\\w*", 'will not (?:issue|give)', 'declin\w* to provide', 'do(?:es)? not intend to provide']

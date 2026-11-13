@@ -50,3 +50,7 @@ Option 3, applied as follows (spec and reason codes: `src/resolve/README.md`; co
 
 ## Rollback plan
 The rule is code with a version string. A later rule (`resolve_v1`, M3-01) writes a new output file next to this one; nothing downstream reads `resolved_v0.parquet` yet, so changing v0 now costs a rerun of seconds.
+
+## Amendments
+- 2026-11-12 (ewu18, M3-01.5): `withdrawn` is detected from rule `resolve_v2` on (ADR-0022, first label run `labels_20261112_r2`);
+  rule v0 and its output are unchanged.
