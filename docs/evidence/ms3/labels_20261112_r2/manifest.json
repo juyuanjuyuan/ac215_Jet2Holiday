@@ -1,0 +1,260 @@
+{
+ "code_commit": "73b54a8a7f09ed573ca14bfd08d9d6e0d539ed1e",
+ "code_dirty": false,
+ "columns": {
+  "added": [
+   "label_run_id",
+   "schema_version",
+   "extraction_run",
+   "sent_id",
+   "section",
+   "char_start",
+   "char_end",
+   "metric_family",
+   "metric_basis",
+   "direction",
+   "extractor_tier",
+   "quarters_ahead",
+   "t0_record",
+   "t0_from",
+   "split",
+   "company_group",
+   "inclusion_prob",
+   "claim_key"
+  ],
+  "added_v2": [
+   "target_value",
+   "base_value",
+   "gm_reason",
+   "verdict_source",
+   "claim_id",
+   "duplicate_of",
+   "lineage_id",
+   "lineage_seq",
+   "event",
+   "prev_proposition_id",
+   "days_since_prev",
+   "reaffirms",
+   "link_status"
+  ],
+  "added_v3": [
+   "verdict_without_withdrawal",
+   "resolved_at_without_withdrawal",
+   "withdrawn_at",
+   "withdrawal_accession",
+   "withdrawal_sent_id",
+   "withdrawal_scope",
+   "withdrawal_quote"
+  ],
+  "resolver_v0": [
+   "processed_run",
+   "rule_version",
+   "proposition_id",
+   "cik",
+   "accession",
+   "doc_type",
+   "t0_date",
+   "target_label",
+   "comparison_type",
+   "unit",
+   "op",
+   "magnitude_source",
+   "conditionality",
+   "verdict",
+   "reason",
+   "quantity",
+   "guided_low",
+   "guided_high",
+   "tolerance",
+   "realized",
+   "target_revenue",
+   "base_revenue",
+   "within_range",
+   "above_high",
+   "period_type",
+   "period_start",
+   "period_end",
+   "derived",
+   "fact_accession",
+   "base_fact_accession",
+   "resolved_at",
+   "withdrawal_checked"
+  ]
+ },
+ "coverage": {
+  "companies_with_rows": 339,
+  "companies_with_scored_rows": 159,
+  "companies_without_rows": 11,
+  "rows_outside_universe": 0,
+  "universe": 350,
+  "without_rows_other": [],
+  "without_rows_still_held": [
+   "0000822663",
+   "0000835011",
+   "0000840489",
+   "0000850261",
+   "0000882104",
+   "0000920522",
+   "0001056696",
+   "0001164863",
+   "0001316517",
+   "0001337298",
+   "0001528356"
+  ]
+ },
+ "extraction_inputs": {
+  "ext_doc_v1": {
+   "shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+   "shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+   "shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+   "shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+   "shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2"
+  },
+  "ext_doc_v1_d25": {
+   "shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+   "shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+   "shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+   "shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+   "shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f"
+  },
+  "ext_doc_v1_d25b": {
+   "shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+  }
+ },
+ "in_filing_duplicates": 55888,
+ "label_run_id": "labels_20261112_r2",
+ "lineages": 8414,
+ "outputs": {
+  "labels.parquet": "f4f337747bf60dabf516c8d3cf7bdb02f00ceceb4015d3bfc828afb38dc760ae"
+ },
+ "processed_inputs": {
+  "dim_company.parquet": "91b3bf2e6866569556f1d77d51da516309adc95f8222179c4a414ba765b70474",
+  "filings.parquet": "20d1363f9b416418c63bf1840dab7f5ac07c8a2cef6b4b54d16b9572b9c1030c",
+  "fin_periods.parquet": "8c5afe9277b89cc2ff2f9e65241a513ed0a26628c9a64138a14d3aab8e6e4b74"
+ },
+ "processed_run": "proc_20261104_r1",
+ "rows": 210835,
+ "rows_by_extraction_run": {
+  "ext_doc_v1": 43236,
+  "ext_doc_v1_d25": 149989,
+  "ext_doc_v1_d25b": 17610
+ },
+ "rule_version": "resolve_v2",
+ "schema_version": "label_store_v3",
+ "scored_by_split_and_group": {
+  "development|added_300": 5237,
+  "development|original_50": 2053,
+  "heldout|added_300": 747,
+  "heldout|original_50": 318,
+  "purged|added_300": 537,
+  "purged|original_50": 132
+ },
+ "scored_distinct_claims": 5294,
+ "scored_rows": 9024,
+ "scored_rows_by_family_outside_heldout": {
+  "gross_margin": 786,
+  "revenue": 7173
+ },
+ "scored_rows_heldout_total": 1065,
+ "split_by_verdict": {
+  "development": {
+   "fulfilled": 5763,
+   "indeterminate": 172787,
+   "not_fulfilled": 1527,
+   "total": 180288,
+   "withdrawn": 211
+  },
+  "heldout": {
+   "fulfilled": null,
+   "indeterminate": null,
+   "not_fulfilled": null,
+   "total": 29256,
+   "withdrawn": null
+  },
+  "live": {
+   "fulfilled": 0,
+   "indeterminate": 566,
+   "not_fulfilled": 0,
+   "total": 566,
+   "withdrawn": 0
+  },
+  "purged": {
+   "fulfilled": 482,
+   "indeterminate": 53,
+   "not_fulfilled": 187,
+   "total": 725,
+   "withdrawn": 3
+  }
+ },
+ "t0": {
+  "t0_same": 210835
+ },
+ "verdicts_outside_heldout": {
+  "fulfilled": 6245,
+  "indeterminate": 173406,
+  "not_fulfilled": 1714,
+  "withdrawn": 214
+ },
+ "withdrawals": {
+  "answers": 338,
+  "answers_by_status": {
+   "ok": 337,
+   "ungrounded": 1
+  },
+  "answers_sha256": "0f62dd48b0cfc1dafdc1065d6654a015a5800c0eab7c580bef661b6698e4556e",
+  "classifier": {
+   "config_sha256": [
+    "abe635e99ad1d98791f98485fb607a1f6a18611f9ab6bb4b7eba5c206d8ab7ba"
+   ],
+   "effort": [
+    "medium"
+   ],
+   "model": [
+    "claude-sonnet-5-5"
+   ],
+   "prompt_sha256": [
+    "72c4bec8c0eb897426990d9f6ce927e69bbb76c677f0c342c793160a6eb1eb6f"
+   ],
+   "run_id": [
+    "withdrawal_cls_v1"
+   ],
+   "schema_sha256": [
+    "cf4f3b6d342fdb78421be2c7d9feab59f3b23ba146ae879a0dd8c8ffdfaa8b65"
+   ]
+  },
+  "event_companies": 96,
+  "events": 277,
+  "events_by_period_scope": {
+   "all_open": 57,
+   "periods": 220
+  },
+  "events_by_year": {
+   "2016": 9,
+   "2017": 8,
+   "2018": 3,
+   "2019": 4,
+   "2020": 214,
+   "2021": 5,
+   "2022": 7,
+   "2023": 2,
+   "2024": 9,
+   "2025": 15,
+   "2026": 1
+  },
+  "events_naming_no_metric": 215,
+  "withdrawn_outside_heldout_by_family": {
+   "gross_margin": 20,
+   "revenue": 194
+  },
+  "withdrawn_outside_heldout_by_split": {
+   "development": 211,
+   "purged": 3
+  },
+  "withdrawn_outside_heldout_by_verdict_before": {
+   "fulfilled": 86,
+   "indeterminate": 14,
+   "not_fulfilled": 114
+  },
+  "withdrawn_rows_outside_heldout": 214
+ }
+}
