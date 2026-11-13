@@ -134,7 +134,8 @@ Rule `resolve_v2` = `resolve_v1` plus `withdrawn`. Three steps, all on the proce
    keeps its realized value, `verdict_without_withdrawal` and `resolved_at_without_withdrawal`; `resolved_at` becomes `withdrawn_at`;
    `verdict_source` is `sec_filing_text`. Columns added after v2's: `verdict_without_withdrawal`, `resolved_at_without_withdrawal`,
    `withdrawn_at`, `withdrawal_accession`, `withdrawal_sent_id`, `withdrawal_scope`, `withdrawal_quote`. Downstream a withdrawn claim counts
-   as `not_fulfilled` (ADR-0035).
+   as `not_fulfilled` (ADR-0035). First run: `labels_20261112_r2` (2026-11-12, `data_versions.yaml`; inputs and counts in
+   `docs/evidence/ms3/withdrawal_cls_v1/` and `docs/evidence/ms3/labels_20261112_r2/`).
 ```bash
 uv run --project src/resolve python -m src.resolve.withdrawal_scan \
     --processed-dir ingest_outputs/extract_cache/proc_20261104_r1 --out-dir ingest_outputs/withdrawal_scan/proc_20261104_r1

@@ -221,6 +221,16 @@ layers:
     reads: [processed, extractions]
     note: "Label store schema label_store_v2 (ADR-0034), rule resolve_v1 (revenue as resolve_v0, plus the gross-margin rule of ADR-0033), built by python -m src.resolve.label_store build --schema label_store_v2 (code 2d1367e, src clean) from the same inputs as labels_20261106_r1 (proc_20261104_r1 and the 15 extraction shards; every sha256 in the manifest). Adds target_value, base_value, gm_reason, verdict_source (xbrl) and the lineage columns of M3-01.2. 210,835 rows, t0 equal to the processed run's for every row; 339 of 350 companies (11 still held for D7). 9,237 rows scored (5,404 distinct claims); scored outside held-out: revenue 7,354 (equal to labels_20261106_r1), gross margin 805 (development 733: 529 fulfilled, 204 not fulfilled; purged 72). Splits: development 180,277, purged 736, heldout 29,244 (verdict counts not published; 1,078 scored), live 578; the shift from v1 (79 development rows to purged, 43 held-out rows to live) is gross-margin rows whose outcome is reported from 2025 or not yet. 8,414 lineages, 55,888 in-filing duplicates. Create-only upload with read-back sha256 2026-11-12. Counts: docs/evidence/ms3/labels_20261112_r1/."
 
+  labels_20261112_r2:
+    id: labels_20261112_r2
+    status: current                    # published 2026-11-12 (M3-01.5, ewu18); no consumer reads it yet: the predictor and the API read layer labels
+    location: gs://claimledger/labels/labels_20261112_r2/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: f4f337747bf60dabf516c8d3cf7bdb02f00ceceb4015d3bfc828afb38dc760ae
+    records: 210835
+    reads: [processed, extractions]
+    note: "Label store schema label_store_v3 (ADR-0022), rule resolve_v2 = resolve_v1 plus withdrawn detection, built by python -m src.resolve.label_store build --schema label_store_v3 (code 73b54a8, src clean) from the inputs of labels_20261112_r1 plus the withdrawal classifier's answers (withdrawal_cls_v1, claude-sonnet-5-5, answers.jsonl sha256 0f62dd48b0cf..., in docs/evidence/ms3/withdrawal_cls_v1/ with the scan's candidates over proc_20261104_r1: 338 candidates, 337 ok, 1 ungrounded; 277 grounded yes in 96 companies, 214 of them in 2020, 215 naming no metric). 214 rows withdrawn outside held-out (revenue 194, gross margin 20; before: 86 fulfilled, 114 not fulfilled, 14 open); every other row's verdict equals labels_20261112_r1's. Splits: development 180,288, purged 725, heldout 29,256 (verdict counts not published), live 566. 9,024 rows scored (5,294 distinct claims). Downstream a withdrawn claim counts as not_fulfilled (ADR-0035). Create-only upload with read-back sha256 2026-11-12. Counts: docs/evidence/ms3/labels_20261112_r2/."
+
   baselines:
     id: m2_09_numeric_v1
     status: local-only                 # written to out/predict (sample) or ingest_outputs/predict/ (full run on a teammate's host); not published
