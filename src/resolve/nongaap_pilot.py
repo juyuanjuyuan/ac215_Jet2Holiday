@@ -3,21 +3,24 @@ files and decides nothing about the label store.
 
     uv run --project src/resolve python -m src.resolve.nongaap_pilot select \\
         --records ingest_outputs/extractions/ext_doc_v1_d25/shard_4.records.jsonl \\
-        --processed-dir ingest_outputs/extract_cache/proc_20261030_r2 --out-dir ingest_outputs/nongaap_pilot/v0
-    uv run --project src/resolve python -m src.resolve.nongaap_pilot read  --processed-dir ... --out-dir ingest_outputs/nongaap_pilot/v0
-    uv run --project src/resolve python -m src.resolve.nongaap_pilot score --out-dir ingest_outputs/nongaap_pilot/v0 \\
-        --evidence-dir docs/evidence/m4/nongaap_pilot
+        --processed-dir ingest_outputs/extract_cache/proc_20261030_r2 --out-dir ingest_outputs/nongaap_pilot/v1
+    uv run --project src/resolve python -m src.resolve.nongaap_pilot read  --processed-dir ... --out-dir ingest_outputs/nongaap_pilot/v1
+    uv run --project src/resolve python -m src.resolve.nongaap_pilot score --out-dir ingest_outputs/nongaap_pilot/v1 \\
+        --evidence-dir docs/evidence/m4/nongaap_pilot/v1
+
+`--config` picks the run (default v1, `config/nongaap_actual_v1.yaml`). The v0 run was made with `config/nongaap_actual_v0.yaml` and the
+code of commit d977f20; the v1 options (`sample.method`, `release.choose`, `verdict.computed_for`) default to v0's behaviour when absent.
 
 select  Claims: extraction records with basis `non_GAAP`, resolvability tier 3, forward-looking, unscorable only for the basis or the
-        out-of-scope family (UNSCORABLE_OK), an
-        explicit `FYyyyy` / `FYyyyyQn` target, a quantity the reader handles (`level` usd, `level` pct, `yoy` pct; ops `between`, `=`, `>=`,
-        `<=`), a measure where more is better (MEASURES, from the claim sentence; the order decides) and no segment hint. Restated guidance
-        is one claim: the first issue of each (cik, target, measure, quantity, op, bounds). Development only: claims issued before
-        `split.first_test_issue_date`. Release: the company's 8-K press-release sentences of the processed run for the target's fiscal
-        year and quarter (a full year: the fourth quarter's), the first accepted after the claim. A claim whose release is accepted on or
-        after the first test issue date is purged (AGENTS.md section 5). A seeded sample of `sample.n` claims is drawn from the rest,
-        with or without a release. Writes `funnel.json`, `claims.csv`, `sample.csv`.
-read    One `claude -p` call per sampled claim that has a release (`prompts/nongaap_actual_v0.md`): the reported actual, its period, basis
+        out-of-scope family (UNSCORABLE_OK), an explicit `FYyyyy` / `FYyyyyQn` target, a quantity the reader handles (`level` usd,
+        `level` pct, `yoy` pct; ops `between`, `=`, `>=`, `<=`), a measure where more is better (MEASURES, from the claim sentence; the order
+        decides; an operating expense is not read) and no segment hint. Restated guidance is one claim: the first issue of each (cik,
+        target, measure, quantity, op, bounds). Development only: claims issued before `split.first_test_issue_date`. Release: the
+        company's 8-K press-release sentences of the processed run for the target's fiscal year and quarter (a full year: the fourth
+        quarter's) accepted after the claim; of several, the first (v0) or the longest (v1). A claim whose release is accepted on or after
+        the first test issue date is purged (AGENTS.md section 5). A seeded sample of `sample.n` claims is drawn from the rest, with or
+        without a release. Writes `funnel.json`, `claims.csv`, `sample.csv`.
+read    One `claude -p` call per sampled claim that has a release (the config's prompt): the reported actual, its period, basis
         and an exact quote. An answer is used only if it is schema-valid and, when `found`, its quote occurs in the release text shown
         (whitespace and quote marks normalised); otherwise it is retried, then recorded. Appends to `answers.jsonl`; a rerun skips answered
         claims (a usage-limit stop is resumed by running again).

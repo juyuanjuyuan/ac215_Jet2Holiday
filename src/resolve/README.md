@@ -204,6 +204,16 @@ uv run --project src/resolve python -m src.resolve.nongaap_feasibility count \
 Outputs: `groups.csv`, `nongaap_numeric_match.csv`, `match_check.csv` (40 seeded claim / candidate pairs to read), `non_numeric_events.csv`,
 `meta.json`. A candidate sentence is not a verified actual.
 
+## M4-12 pilot: non-GAAP actuals from the company's earnings release: `nongaap_pilot.py`
+Exploratory; writes only local files and `--evidence-dir`, and changes no label run.
+- `select`: non-GAAP tier-3 claims with an explicit target and a measure where more is better, plus their target-period release from
+  the processed run's 8-K press-release sentences. Development only: claims and releases before 2025-01-01. A seeded sample.
+- `read`: one `claude -p` call per claim (`config/nongaap_actual_v1.yaml`, `prompts/nongaap_actual_v1.md`). The quote must occur in the
+  release text. Resumable; it stops on a usage limit or a signed-out CLI.
+- `score`: resolver v0's predicate.
+
+Results and commands: `docs/experiments/m4-12-nongaap-pilot.md`.
+
 ## Claim lineage (M3-01.2): `lineage.py`
 `python -m src.resolve.lineage build --labels <label run>/labels.parquet --extraction '<records glob>' --out-dir <dir>` writes
 `lineage.parquet` (one row per proposition: `claim_id`, `duplicate_of`, `lineage_id`, `lineage_seq`, `event`, `prev_proposition_id`,

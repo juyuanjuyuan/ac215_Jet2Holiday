@@ -1,0 +1,29 @@
+{
+ "claims": 1410,
+ "claims_after_purge": 1301,
+ "claims_by_measure": {
+  "ebitda": 252,
+  "eps": 366,
+  "ffo": 163,
+  "free_cash_flow": 133,
+  "operating_income": 120,
+  "revenue": 267
+ },
+ "development_records": 31027,
+ "eligible_rows": 2857,
+ "first_test_issue_date": "2025-01-01",
+ "left_out": {
+  "measure_not_read": 1628,
+  "no_explicit_target": 15,
+  "not_non_gaap": 25534,
+  "not_tier3_fls": 747,
+  "quantity_not_read": 227,
+  "segment_hint": 19
+ },
+ "purged_release_after_split": 109,
+ "records_sha256": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+ "release_found": 1383,
+ "sample": 100,
+ "sample_seed": 20261113,
+ "sentences_sha256": "a1f05ec6a9218a01a46861b6e501e184ceda596df47da6905f167dddcc9fa335"
+}

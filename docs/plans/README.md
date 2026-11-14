@@ -90,7 +90,7 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 | M4-09 MS4 deployment-readiness check, README, submission and TF presentation | `milestone4/09-delivery-and-presentation.md` | docs | team | 2026-11-30 | M4-05, M4-06, M4-07, M4-08 | C4.6, C4.7 | proposed |
 | M4-10 Explain each predicted probability with a retrieval-augmented LLM, grounded in point-in-time sources and cited | `milestone4/10-probability-explanation-rag.md` | predict | paranxia919 | 2026-11-23 | M3-01, M3-02, M3-04 | C4.2 | proposed |
 | M4-11 Dynamic probability - update each open claim's probability as new point-in-time information arrives | `milestone4/11-dynamic-probability.md` | predict | longtimenos | 2026-11-23 | M3-01, M3-04 | C4.2 | proposed |
-| M4-12 Non-GAAP claims verified from the company's own earnings release (ADR-0032 steps 1-2) | `milestone4/12-nongaap-company-release.md` | resolve | paranxia919 | 2026-11-23 | M3-01, M3-02 | (project) | proposed |
+| M4-12 Non-GAAP claims verified from the company's own earnings release (ADR-0032 steps 1-2) | `milestone4/12-nongaap-company-release.md` | resolve | paranxia919 | 2026-11-23 | M3-01, M3-02 | (project) | in-progress |
 | M4-13 Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4) | `milestone4/13-non-numeric-claims.md` | resolve | longtimenos | 2026-11-26 | M3-01, M3-02 | (project) | proposed |
 | M4-14 Capex as the third scored family, and the bundled processed run it needs | `milestone4/14-capex-and-processed-run.md` | resolve | ewu18 | 2026-11-20 | M3-01 | (project) | proposed |
 ### MS5 — showcase 2026-12-10, due 2026-12-11: "deployed, automated, shown"

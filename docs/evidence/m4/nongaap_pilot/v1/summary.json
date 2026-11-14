@@ -1,0 +1,92 @@
+{
+ "actual_grounded": 82,
+ "by_measure": {
+  "ebitda": {
+   "fulfilled": 9,
+   "indeterminate": 4,
+   "not_fulfilled": 2
+  },
+  "eps": {
+   "fulfilled": 21,
+   "indeterminate": 4,
+   "not_fulfilled": 5
+  },
+  "ffo": {
+   "fulfilled": 16,
+   "indeterminate": 1
+  },
+  "free_cash_flow": {
+   "fulfilled": 10,
+   "not_fulfilled": 2
+  },
+  "operating_income": {
+   "fulfilled": 3,
+   "indeterminate": 1,
+   "not_fulfilled": 3
+  },
+  "revenue": {
+   "fulfilled": 7,
+   "indeterminate": 8,
+   "not_fulfilled": 4
+  }
+ },
+ "funnel": {
+  "claims": 1397,
+  "claims_after_purge": 1288,
+  "claims_by_measure": {
+   "ebitda": 252,
+   "eps": 366,
+   "ffo": 163,
+   "free_cash_flow": 133,
+   "operating_income": 106,
+   "revenue": 268
+  },
+  "code_commit": "b29d1a81d2fd0c41f6b29d2241b54d04575f110a",
+  "development_records": 31027,
+  "eligible_rows": 2828,
+  "first_test_issue_date": "2025-01-01",
+  "left_out": {
+   "measure_not_read": 1657,
+   "no_explicit_target": 15,
+   "not_non_gaap": 25534,
+   "not_tier3_fls": 747,
+   "quantity_not_read": 227,
+   "segment_hint": 19
+  },
+  "purged_release_after_split": 109,
+  "records_sha256": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+  "release_choose": "longest",
+  "release_found": 1370,
+  "run_id": "nongaap_actual_v1_pilot",
+  "sample": 100,
+  "sample_method": "hash",
+  "sample_seed": 20261113,
+  "sample_with_several_releases": 16,
+  "sentences_sha256": "a1f05ec6a9218a01a46861b6e501e184ceda596df47da6905f167dddcc9fa335"
+ },
+ "indeterminate_reasons": {
+  "actual_not_stated": 10,
+  "computed_not_allowed": 1,
+  "gaap_figure_only": 4,
+  "no_release_for_target_period": 3
+ },
+ "max_claim_t0": "2024-10-11",
+ "max_release_t0": "2024-12-05",
+ "reader": {
+  "config_sha256": "242778feb88656ac48583a7000b7e98adba2b8e8a47882c798048c93808de4c8",
+  "effort": "medium",
+  "model": "claude-sonnet-5-5",
+  "prompt_sha256": "b50e961dcf56542e50b90c18e8dd9d114118c8632230e3cd106bbcd35bbbd6a5",
+  "run_id": "nongaap_actual_v1_pilot",
+  "schema_sha256": "6afeb57bd87986e390021a6869f88ea608af0c4f5c29ed06a42d5507810f0754"
+ },
+ "reader_cost_usd": 7.01,
+ "release_found": 97,
+ "sample": 100,
+ "share_fulfilled_of_decided": 0.805,
+ "verdicts": {
+  "fulfilled": 66,
+  "indeterminate": 18,
+  "not_fulfilled": 16
+ }
+}
