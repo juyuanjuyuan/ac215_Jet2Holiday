@@ -45,10 +45,11 @@ import yaml
 
 from . import rule
 from .other_counts import SEGMENT_RX
+from .run import git_commit
 from .withdrawal_classify import LIMIT_RE, UsageLimit, answer_of, norm
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CONFIG = ROOT / "src/resolve/config/nongaap_actual_v0.yaml"
+DEFAULT_CONFIG = ROOT / "src/resolve/config/nongaap_actual_v1.yaml"
 
 # measure -> pattern on the claim sentence; the first match decides (EPS before revenue: "adjusted EPS on sales growth of ...")
 MEASURES: list[tuple[str, re.Pattern]] = [
@@ -56,9 +57,11 @@ MEASURES: list[tuple[str, re.Pattern]] = [
     ("ebitda", re.compile(r"\bEBITDA\b", re.I)),
     ("free_cash_flow", re.compile(r"free cash flow", re.I)),
     ("ffo", re.compile(r"\bA?FFO\b|funds from operations", re.I)),
-    ("operating_income", re.compile(r"operating (?:income|profit|margin)s?\b|income from operations|earnings from operations", re.I)),
+    ("operating_income", re.compile(r"(?<!other )operating (?:income|profit|margin)s?\b|income from operations|earnings from operations",
+                                    re.I)),
     ("revenue", re.compile(r"revenue|\bsales\b", re.I)),
 ]
+EXPENSE_RX = re.compile(r"\bexpenses?\b", re.I)   # "operating expense ... excluding other operating income": less is better, not read
 QUANTITY = {("level", "usd"): "level", ("level", "pct"): "level_pct", ("yoy", "pct"): "yoy_pct"}
 OPS = ("between", "=", ">=", "<=")
 # the extractor marks a non-GAAP claim unscorable for its basis, or (most non-GAAP measures: EPS, EBITDA, ...) for the metric family that
@@ -92,7 +95,7 @@ def measure_of(rec: dict) -> str | None:
     s = rec.get("raw_span") or ""
     for name, rx in MEASURES:
         if rx.search(s):
-            return name
+            return None if name == "operating_income" and EXPENSE_RX.search(s) else name
     return None
 
 
@@ -157,17 +160,22 @@ def release_sentences(processed_dir: Path, ciks: list[str], sections: list[str])
     return s
 
 
-def match_releases(c: pd.DataFrame, sents: pd.DataFrame) -> pd.DataFrame:
-    """Adds `release_accession` and `release_t0` (empty when none): the first release for the target period accepted after the claim."""
-    rel = sents.groupby(["cik", "fiscal_year", "fiscal_quarter", "accession"], as_index=False)["t0_date"].min()
+def match_releases(c: pd.DataFrame, sents: pd.DataFrame, choose: str = "first") -> pd.DataFrame:
+    """Adds `release_accession`, `release_t0` (empty when none) and `n_releases`: of the releases for the target period accepted after the
+    claim, the first (`choose: first`, v0) or the one with the most text (`longest`, v1; ties by acceptance)."""
+    rel = sents.assign(n=sents["text"].str.len()).groupby(["cik", "fiscal_year", "fiscal_quarter", "accession"], as_index=False).agg(
+        t0_date=("t0_date", "min"), chars=("n", "sum"))
     by = {k: g.sort_values(["t0_date", "accession"]) for k, g in rel.groupby(["cik", "fiscal_year", "fiscal_quarter"])}
-    acc, t0 = [], []
+    acc, t0, n = [], [], []
     for r in c.itertuples():
         g = by.get((r.cik, r.fy, r.fq))
         g = g[g["t0_date"] > r.t0_date] if g is not None else None
-        acc.append("" if g is None or g.empty else g["accession"].iloc[0])
-        t0.append("" if g is None or g.empty else g["t0_date"].iloc[0])
-    return c.assign(release_accession=acc, release_t0=t0)
+        if g is None or g.empty:
+            acc.append(""), t0.append(""), n.append(0)
+            continue
+        pick = g.iloc[0] if choose == "first" else g.sort_values("chars", ascending=False, kind="mergesort").iloc[0]
+        acc.append(pick["accession"]), t0.append(pick["t0_date"]), n.append(len(g))
+    return c.assign(release_accession=acc, release_t0=t0, n_releases=n)
 
 
 def release_text(sents: pd.DataFrame, accession: str, max_chars: int) -> tuple[str, bool]:
@@ -181,8 +189,13 @@ def release_text(sents: pd.DataFrame, accession: str, max_chars: int) -> tuple[s
     return "\n".join(out), False
 
 
-def draw(c: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
+def draw(c: pd.DataFrame, n: int, seed: int, method: str = "choice") -> pd.DataFrame:
+    """`choice` (v0): numpy's seeded choice over the claims sorted by id. `hash` (v1): the n claims with the smallest
+    sha256("<seed>:<proposition_id>"), so a claim's membership does not depend on which other claims are eligible."""
     c = c.sort_values("proposition_id", kind="mergesort").reset_index(drop=True)
+    if method == "hash":
+        h = c["proposition_id"].map(lambda p: hashlib.sha256(f"{seed}:{p}".encode()).hexdigest())
+        return c.loc[h.sort_values(kind="mergesort").index[:n]].sort_values("proposition_id", kind="mergesort").reset_index(drop=True)
     idx = np.sort(np.random.default_rng(seed).choice(len(c), size=min(n, len(c)), replace=False))
     return c.iloc[idx].reset_index(drop=True)
 
@@ -316,7 +329,8 @@ def value_in_quote(value: float, quote: str) -> bool:
     return False
 
 
-def verdict_of(r: pd.Series, ans: dict | None) -> dict:
+def verdict_of(r: pd.Series, ans: dict | None, computed_for: list[str] | None = None) -> dict:
+    """`computed_for`: the quantities whose actual may be computed by the reader from two quoted values (v1: growth only); None: any (v0)."""
     base = {"verdict": "indeterminate", "reason": None, "realized": None, "within_range": None}
     if not r["release_accession"]:
         return {**base, "reason": "no_release_for_target_period"}
@@ -329,6 +343,8 @@ def verdict_of(r: pd.Series, ans: dict | None) -> dict:
         return {**base, "reason": "period_mismatch"}
     if a["basis"] == "GAAP":
         return {**base, "reason": "gaap_figure_only"}
+    if a["computed"] and computed_for is not None and r["quantity"] not in computed_for:
+        return {**base, "reason": "computed_not_allowed"}
     if not a["computed"] and not value_in_quote(a["value"], a["quote"]):
         return {**base, "reason": "value_not_in_quote"}
     realized = float(a["value"])
@@ -347,7 +363,9 @@ def load_answers(path: Path) -> dict[str, dict]:
     return out
 
 
-def score(out_dir: Path, evidence_dir: Path | None = None) -> dict:
+def score(out_dir: Path, evidence_dir: Path | None = None, config: Path = DEFAULT_CONFIG) -> dict:
+    cfg, _ = load_config(config)
+    computed_for = (cfg.get("verdict") or {}).get("computed_for")
     sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False)
     for col in ("low", "high"):
         sample[col] = sample[col].astype(float)
@@ -356,7 +374,7 @@ def score(out_dir: Path, evidence_dir: Path | None = None) -> dict:
     rows = []
     for _, r in sample.iterrows():
         a = answers.get(r["proposition_id"])
-        v = verdict_of(r, a)
+        v = verdict_of(r, a, computed_for)
         ans = (a or {}).get("answer") or {}
         rows.append({**{k: r[k] for k in ("proposition_id", "cik", "t0_date", "target", "measure", "quantity", "op", "low", "high",
                                           "release_accession", "release_t0", "raw_span")},
@@ -396,15 +414,17 @@ def select(records: Path, processed_dir: Path, out_dir: Path, config: Path = DEF
     recs = [json.loads(l) for l in records.read_text().splitlines() if l.strip()]
     c, funnel = select_claims(recs, first_test)
     sents = release_sentences(processed_dir, sorted(c["cik"].unique()), cfg["release"]["sections"])
-    c = match_releases(c, sents)
+    c = match_releases(c, sents, cfg["release"].get("choose", "first"))
     purged = c["release_t0"].ne("") & (c["release_t0"] >= first_test)
     funnel.update(release_found=int(c["release_accession"].ne("").sum()), purged_release_after_split=int(purged.sum()))
     c = c[~purged].reset_index(drop=True)
     funnel["claims_after_purge"] = len(c)
     funnel["claims_by_measure"] = c["measure"].value_counts().to_dict()
-    s = draw(c, cfg["sample"]["n"], cfg["sample"]["seed"])
+    s = draw(c, cfg["sample"]["n"], cfg["sample"]["seed"], cfg["sample"].get("method", "choice"))
     assert (s["t0_date"] < first_test).all() and (s["release_t0"].eq("") | (s["release_t0"] < first_test)).all()
-    funnel.update(sample=len(s), sample_seed=cfg["sample"]["seed"], records_sha256=sha256_file(records),
+    funnel.update(run_id=cfg["run_id"], code_commit=git_commit(), sample=len(s), sample_seed=cfg["sample"]["seed"],
+                  sample_method=cfg["sample"].get("method", "choice"), release_choose=cfg["release"].get("choose", "first"),
+                  sample_with_several_releases=int((s["n_releases"] > 1).sum()), records_sha256=sha256_file(records),
                   sentences_sha256=sha256_file(processed_dir / "sentences.parquet"), first_test_issue_date=first_test)
     out_dir.mkdir(parents=True, exist_ok=True)
     c.to_csv(out_dir / "claims.csv", index=False)
@@ -426,7 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     a3 = sub.add_parser("score")
     a3.add_argument("--out-dir", type=Path, required=True)
     a3.add_argument("--evidence-dir", type=Path)
-    for p in (a1, a2):
+    for p in (a1, a2, a3):
         p.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     a = ap.parse_args(argv)
     if a.cmd == "select":
@@ -438,7 +458,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"usage limit: run `read` again later to resume ({e})", file=sys.stderr)
             return 2
     else:
-        out = score(a.out_dir, a.evidence_dir)
+        out = score(a.out_dir, a.evidence_dir, a.config)
     print(json.dumps(out, indent=1, default=str))
     return 0
 

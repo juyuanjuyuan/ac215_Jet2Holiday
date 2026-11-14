@@ -201,3 +201,38 @@ def test_value_in_quote(value, quote, hit):
 
 def test_auth_errors_stop_the_run():
     assert npl.AUTH_RE.search("this login reached its time limit and cannot be renewed. Run `claude auth login`")
+
+
+# ---------------------------------------------------------------- v1 changes
+
+def test_operating_expense_claims_are_not_read():
+    assert npl.measure_of(rec(span="Operating expense, excluding other operating income, to be up approximately 10%")) is None
+    assert npl.measure_of(rec(span="Adjusted operating income is expected to grow 6% to 8%")) == "operating_income"
+
+
+def test_hash_draw_keeps_a_claims_membership_when_others_leave():
+    c = pd.DataFrame({"proposition_id": [f"p{i}#1" for i in range(50)]})
+    a = npl.draw(c, 10, 7, "hash")
+    gone = sorted(set(c["proposition_id"]) - set(a["proposition_id"]))[:15]          # 15 claims that were not drawn leave
+    b = npl.draw(c[~c["proposition_id"].isin(gone)], 10, 7, "hash")
+    assert list(a["proposition_id"]) == list(b["proposition_id"])
+    assert len(npl.draw(c, 10, 7, "choice")) == 10
+
+
+def test_longest_release_skips_a_short_pre_announcement():
+    c = pd.DataFrame([npl.claim_row(rec())[0]])
+    s = sentences([
+        {"cik": "0000000001", "accession": "pre", "t0_date": "2017-01-10", "fiscal_year": 2016, "text": "preliminary range"},
+        {"cik": "0000000001", "accession": "final", "t0_date": "2017-01-25", "fiscal_year": 2016, "text": "full results " * 20},
+    ])
+    assert npl.match_releases(c, s, "first")["release_accession"].iloc[0] == "pre"
+    m = npl.match_releases(c, s, "longest")
+    assert (m["release_accession"].iloc[0], m["n_releases"].iloc[0]) == ("final", 2)
+
+
+def test_computed_values_only_for_growth_in_v1():
+    a = ok(answer(value=18.1, computed=True, quote="Adjusted EBITDA | $80,009 | $57,124"))
+    assert npl.verdict_of(row(op="between", low=12, high=14, quantity="level_pct"), a, ["yoy_pct"])["reason"] == "computed_not_allowed"
+    assert npl.verdict_of(row(op="between", low=12, high=14, quantity="level_pct"), a, None)["verdict"] == "fulfilled"
+    assert npl.verdict_of(row(op="between", low=6, high=9, quantity="yoy_pct"), ok(answer(value=7.0, computed=True)), ["yoy_pct"])[
+        "verdict"] == "fulfilled"
