@@ -161,7 +161,7 @@ def test_filters_by_metric_and_horizon(client):
 
 
 def test_unknown_ids_give_uniform_404(client):
-    for path in ("/claims/nope", f"/companies/9999999999/claims"):
+    for path in ("/claims/nope", "/companies/9999999999/claims"):
         r = client.get(path)
         assert r.status_code == 404
         body = r.json()

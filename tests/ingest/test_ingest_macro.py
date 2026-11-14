@@ -1,6 +1,5 @@
 """Offline tests: original-source parsing, publication refusal and immutable storage."""
 import io
-import json
 from pathlib import Path
 import zipfile
 

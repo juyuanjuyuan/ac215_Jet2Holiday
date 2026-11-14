@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 
 from src.predict import train
-from tests.predict.conftest import base_rows, row, write
+from tests.predict.conftest import row, write
 
 CONTRACT = ("run_id", "seed", "config", "data", "code", "metrics", "artifact_uri", "placeholder")
 

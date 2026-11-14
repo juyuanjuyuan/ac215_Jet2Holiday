@@ -6,7 +6,6 @@ Out-of-scope filings (in_scope = false, i.e. Altaba after Yahoo's last release) 
 """
 from __future__ import annotations
 
-import datetime as dt
 import hashlib
 import json
 from multiprocessing import Pool

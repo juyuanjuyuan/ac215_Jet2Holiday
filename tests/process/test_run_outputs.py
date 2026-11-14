@@ -7,7 +7,6 @@ import datetime as dt
 import json
 import os
 import random
-from pathlib import Path
 
 import pandas as pd
 import pyarrow.parquet as pq
@@ -135,7 +134,6 @@ def test_sentence_offsets_on_a_random_sample(filings):
 
 def test_as_of_on_real_data_returns_no_future_rows(filings):
     fin = pd.read_parquet(RUN / "fin_periods.parquet")
-    rng = random.Random(11)
     sample = filings[filings.in_scope].sample(250, random_state=3)
     for r in sample.itertuples():
         g = xbrl.as_of(fin, r.cik, r.t0_date)

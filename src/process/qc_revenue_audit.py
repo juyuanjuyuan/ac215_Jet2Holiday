@@ -510,7 +510,7 @@ def simulate_rule(rule: revenue_rules.RevenueRule, run_id: str = "proc_20261002_
     facts are merged into the company's fact frame first."""
     dim = pd.read_parquet(LOCAL_ROOT / run_id / "dim_company.parquet")
     if rule.guard_concepts == ("__ALL__",):
-        frames, diags = [], {}
+        frames = []
         for r in dim.itertuples():
             cands = candidate_facts(xbrl.load_companyfacts(r.cik))
             rr = revenue_rules.RevenueRule(name=rule.name, priority=rule.priority, guard_ratio=rule.guard_ratio,

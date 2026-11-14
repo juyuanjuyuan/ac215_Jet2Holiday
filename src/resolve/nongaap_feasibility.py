@@ -36,7 +36,6 @@ import pandas as pd
 import pyarrow.dataset as ds
 
 from . import other_counts as oc
-from . import split as splitmod
 from .rule import parse_label
 from .run import sha256
 

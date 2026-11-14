@@ -6,7 +6,6 @@ high-confidence judgments of the revenue-concept audit (docs/worklog/juyuan/1008
 filing text for 151 (accession, period) pairs.
 """
 import datetime as dt
-from pathlib import Path
 
 import pandas as pd
 import pytest

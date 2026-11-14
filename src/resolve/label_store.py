@@ -31,7 +31,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import lineage, rule, tiers, withdrawn
+from . import lineage, tiers, withdrawn
 from . import split as splitmod
 from .run import git_commit, load_fin, load_records, resolve_all, sha256
 

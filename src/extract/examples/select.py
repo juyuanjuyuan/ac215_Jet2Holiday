@@ -12,7 +12,6 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import re
 import warnings
 from collections import Counter
 from pathlib import Path
@@ -96,7 +95,6 @@ def select(cache: Path = CACHE, k: int = K) -> dict:
     cols = ["sent_id", "accession", "form", "section", "block_type", "text", "is_safe_harbor"]
     s = pq.read_table(cache / "sentences.parquet", columns=cols).to_pandas()
     s = s[s.accession.isin(meta)]
-    by_acc_text = s.groupby("accession")["text"]
     nongaap = set(s[s.section.eq("press_release_outlook") & s.text.str.contains(r"non-gaap", case=False)].accession)
     millions = set(s[s.section.eq("press_release_outlook") & s.text.str.contains(r"in millions|in billions", case=False)].accession)
     used_acc, per_company, out = set(), Counter(), []
