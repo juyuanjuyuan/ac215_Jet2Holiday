@@ -1,0 +1,22 @@
+# M4-12 pilot: the non-GAAP actual reader (ADR-0032 steps 1-2). Author: paranxia919, 2026-11-13.
+# One `claude -p` call per sampled claim, with the same frozen model, effort and CLI flags as the extraction runs
+# (src/extract/config/extraction.yaml) and the withdrawal classifier. Every answer records this file's, the prompt's and the output schema's
+# sha256; changing any of them is a new run_id.
+run_id: nongaap_actual_v0_pilot
+prompt: src/resolve/prompts/nongaap_actual_v0.md
+sample:
+  n: 100
+  seed: 20261113
+release:
+  sections: [press_release]        # the release's reported results; `press_release_outlook` (new guidance) is not shown
+  max_chars: 80000                 # the extraction runner's chunk size; a longer release is cut at a sentence boundary (recorded)
+split:
+  first_test_issue_date: "2025-01-01"   # claims issued and releases accepted before it only (AGENTS.md section 5: split and purge)
+model:
+  id: claude-sonnet-5-5
+  effort: medium
+runner:
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  timeout_s: 600
+  max_attempts: 3                  # a retry on a CLI error, an answer that is not valid, or a found actual whose quote is not in the text
+  workers: 3

@@ -1,0 +1,28 @@
+# M4-12 pilot: the non-GAAP actual reader (ADR-0032 steps 1-2). Author: paranxia919, 2026-11-13; v1 2026-11-14 (prompt rules 5-8,
+# release choice, stable sampling, computed values for growth only; why: docs/experiments/m4-12-nongaap-pilot.md).
+# One `claude -p` call per sampled claim, with the same frozen model, effort and CLI flags as the extraction runs
+# (src/extract/config/extraction.yaml) and the withdrawal classifier. Every answer records this file's, the prompt's and the output schema's
+# sha256; changing any of them is a new run_id.
+run_id: nongaap_actual_v1_pilot
+prompt: src/resolve/prompts/nongaap_actual_v1.md
+sample:
+  n: 100
+  seed: 20261113
+  method: hash                     # v1: the n claims with the smallest sha256(seed:proposition_id); v0: numpy choice over the sorted list
+release:
+  sections: [press_release]        # the release's reported results; `press_release_outlook` (new guidance) is not shown
+  choose: longest                  # v1: of the releases for the target period accepted after the claim, the one with the most text
+                                   # (a short pre-announcement or a cover page is not the results release); v0: the first
+  max_chars: 80000                 # the extraction runner's chunk size; a longer release is cut at a sentence boundary (recorded)
+verdict:
+  computed_for: [yoy_pct]         # v1: the reader may compute a growth rate from two quoted values, nothing else (v0: any quantity)
+split:
+  first_test_issue_date: "2025-01-01"   # claims issued and releases accepted before it only (AGENTS.md section 5: split and purge)
+model:
+  id: claude-sonnet-5-5
+  effort: medium
+runner:
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  timeout_s: 600
+  max_attempts: 3                  # a retry on a CLI error, an answer that is not valid, or a found actual whose quote is not in the text
+  workers: 3

@@ -1,0 +1,88 @@
+{
+ "actual_grounded": 77,
+ "by_measure": {
+  "ebitda": {
+   "fulfilled": 9,
+   "indeterminate": 2,
+   "not_fulfilled": 4
+  },
+  "eps": {
+   "fulfilled": 9,
+   "indeterminate": 8,
+   "not_fulfilled": 3
+  },
+  "ffo": {
+   "fulfilled": 17,
+   "indeterminate": 2,
+   "not_fulfilled": 3
+  },
+  "free_cash_flow": {
+   "fulfilled": 7,
+   "indeterminate": 1,
+   "not_fulfilled": 5
+  },
+  "operating_income": {
+   "fulfilled": 4,
+   "indeterminate": 3,
+   "not_fulfilled": 3
+  },
+  "revenue": {
+   "fulfilled": 13,
+   "indeterminate": 7
+  }
+ },
+ "funnel": {
+  "claims": 1410,
+  "claims_after_purge": 1301,
+  "claims_by_measure": {
+   "ebitda": 252,
+   "eps": 366,
+   "ffo": 163,
+   "free_cash_flow": 133,
+   "operating_income": 120,
+   "revenue": 267
+  },
+  "development_records": 31027,
+  "eligible_rows": 2857,
+  "first_test_issue_date": "2025-01-01",
+  "left_out": {
+   "measure_not_read": 1628,
+   "no_explicit_target": 15,
+   "not_non_gaap": 25534,
+   "not_tier3_fls": 747,
+   "quantity_not_read": 227,
+   "segment_hint": 19
+  },
+  "purged_release_after_split": 109,
+  "records_sha256": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+  "release_found": 1383,
+  "sample": 100,
+  "sample_seed": 20261113,
+  "sentences_sha256": "a1f05ec6a9218a01a46861b6e501e184ceda596df47da6905f167dddcc9fa335"
+ },
+ "indeterminate_reasons": {
+  "actual_not_stated": 15,
+  "gaap_figure_only": 5,
+  "no_release_for_target_period": 2,
+  "value_not_in_quote": 1
+ },
+ "max_claim_t0": "2024-07-23",
+ "max_release_t0": "2024-10-22",
+ "reader": {
+  "config_sha256": "9d39d1e5936c8329bcfb14942abbd8c4b19f91db49f3603376efd5a0e088bbb8",
+  "effort": "medium",
+  "model": "claude-sonnet-5-5",
+  "prompt_sha256": "601a8831fa1c757656c5cfb477b6f47015cbaac2f790519fa6e74b82de1b55ac",
+  "run_id": "nongaap_actual_v0_pilot",
+  "schema_sha256": "6afeb57bd87986e390021a6869f88ea608af0c4f5c29ed06a42d5507810f0754"
+ },
+ "reader_cost_usd": 7.29,
+ "release_found": 98,
+ "sample": 100,
+ "share_fulfilled_of_decided": 0.766,
+ "verdicts": {
+  "fulfilled": 59,
+  "indeterminate": 23,
+  "not_fulfilled": 18
+ }
+}
