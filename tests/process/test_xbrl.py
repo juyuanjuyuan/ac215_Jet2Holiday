@@ -2,7 +2,6 @@
 first-reported vs latest, gross-margin reason codes, and the point-in-time guarantee of as_of()."""
 import datetime as dt
 
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -165,7 +164,6 @@ def test_non_calendar_period_lengths_are_classified():
 def test_as_of_never_returns_a_number_that_was_not_public(build):
     fp, _ = build()
     fp["cik"] = "0000000001"
-    all_known = {c: fp[c] for c in fp.columns if c.startswith("known_date_")}
     for offset in range(0, 1100, 7):
         t0 = D(2016, 1, 1) + dt.timedelta(days=offset)
         g = xbrl.as_of(fp, "0000000001", t0)

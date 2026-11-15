@@ -139,7 +139,7 @@ def render(d: pd.DataFrame, myt: pd.DataFrame, vr: pd.DataFrame, pc: pd.DataFram
         "1 direction + vague period, 0 otherwise); the M3-01.3 ladder is not built yet. Made by `python -m src.resolve.coverage`.", "",
         "## Forward-looking rows by metric family and tier (all splits; extractor fields only)", "", _md_table(mt, "metric family"), "",
         "## Revenue: forward-looking rows by issue year and tier", "", _md_table(yt, "issue year"), "",
-        f"Full metric x year x tier table: `metric_year_tier.csv`. Scored rows outside held-out by metric family: "
+        "Full metric x year x tier table: `metric_year_tier.csv`. Scored rows outside held-out by metric family: "
         + ", ".join(f"{m} {n:,} rows ({claims.get(m, 0):,} claims)" for m, n in sc.groupby("metric_family").size().items()) + ".", "",
         "## Verdicts by reason (development, purged, live)", "",
         f"Held-out rows: {ho:,} in total; their verdicts and reasons are not counted here (AGENTS.md 6.6).", "",

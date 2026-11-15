@@ -1,0 +1,15 @@
+# Lint configuration for CI (M4-07.1, `.github/workflows/ci.yml`) and for local runs: `uvx ruff@0.17.5 check` from the repo root.
+# One root file because a stage's pyproject.toml does not apply to tests/<stage>/ or scripts/. Rules and their reasons: docs/testing.md
+# (M4-07.8) once it exists; until then the M4-07 plan and docs/worklog/juyuanjuyuan/1114.md.
+target-version = "py312"
+line-length = 120  # not enforced (E501 is not selected); used only by fixes that wrap lines
+
+# Linted: src/, tests/, scripts/, deploy/. Excluded: one-off report scripts and evidence, which are not application code.
+extend-exclude = ["ingest_outputs", "docs", "out", "data"]
+
+[lint]
+# Ruff's default rule set (pycodestyle E4/E7/E9 and pyflakes F), written out so a ruff upgrade cannot change it silently.
+select = ["E4", "E7", "E9", "F"]
+# Style the code base uses on purpose; no correctness value: E701/E702 several statements on one line, E731 lambda assignment,
+# E741 the variable name `l`.
+ignore = ["E701", "E702", "E731", "E741"]

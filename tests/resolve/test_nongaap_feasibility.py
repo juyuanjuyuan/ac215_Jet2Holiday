@@ -1,5 +1,4 @@
 """Feasibility count for non-GAAP and non-numeric guidance (src/resolve/nongaap_feasibility.py). Offline."""
-import json
 import sys
 from pathlib import Path
 

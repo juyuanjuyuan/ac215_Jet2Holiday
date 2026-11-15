@@ -23,7 +23,7 @@ import pyarrow.parquet as pq
 
 from . import auditrun, gcs, xbrl
 from .clean import stripped_content
-from .common import CACHE, EIGHT_K_TYPES, INVENTORY, SEED, RunDir, sha256_bytes
+from .common import CACHE, EIGHT_K_TYPES, SEED, RunDir, sha256_bytes
 from .gates import Gates, by_cik
 from .sgml import CDN_SCRIPT_RE
 

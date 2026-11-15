@@ -20,7 +20,6 @@ import datetime as dt
 import json
 import math
 import re
-from collections import defaultdict
 
 import numpy as np
 import pandas as pd
@@ -341,7 +340,6 @@ def quarantine_sum_check_years(fp: pd.DataFrame, tol: float) -> pd.DataFrame:
 def add_derived_measures(fp: pd.DataFrame) -> pd.DataFrame:
     """revenue_yoy / qoq, gross margin deltas and their known dates, all on first-reported values."""
     fp = fp.copy()
-    n = len(fp)
     cols = ["revenue_yoy", "revenue_qoq", "gm_yoy_delta", "gm_qoq_delta", "revenue_yoy_as_presented"]
     for c in cols:
         fp[c] = np.nan

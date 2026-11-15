@@ -190,7 +190,12 @@ What is monitored and where to look (Logs Explorer query, Cloud Run metrics, sta
 ```bash
 make test     # the pytest suites of ingest, process, resolve, predict, api, extract, audit and scripts, offline
 uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing   # one stage, with coverage
+uvx ruff@0.17.5 check   # lint with the CI rules (ruff.toml)
 ```
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), M4-07) runs on every pull request to `main` and every push to `main`: ruff,
+the tests of every stage in its locked uv environment (`tests/vertex` included), and no-push builds of the API and frontend images. The
+run's summary page shows passed / failed / errors / skipped and line coverage per stage; coverage is reported, not gated yet (M4-07.2).
 
 Unit tests run offline with no GCS and no gitignored inputs. Data-level tests that need a local run skip when it is absent: a skipped
 test is not a passed test, so report the skipped count.
@@ -245,7 +250,7 @@ docker-compose.yml   the sample pipeline as containers; Makefile = run, test, de
 ingest_outputs/      reports, their scripts and the audit inputs src/process reads (selectively tracked, see .gitignore);
                      raw_cache/ and processed_local/ are large, local and rebuilt by code
 data/                small versioned data files only, no code: universe/, sample/, extraction/
-.github/             PR template and the worklog-check workflow
+.github/             PR template, the worklog-check workflow and ci.yml (lint, tests per stage, image builds; M4-07)
 ```
 
 Filings themselves live in GCS (`claimledger` bucket), not in this repo; see `src/ingest/README.md`.

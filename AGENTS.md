@@ -91,7 +91,7 @@ tests/<stage>/              pytest tests for that stage. Unit tests must run off
                             Data-level tests that need a local run (tests/process/test_run_outputs.py) skip when it is absent
 data/                       small versioned data files only (data/universe/)
 scripts/                    repo tooling (scripts/check_worklog.py)
-.github/                    PR template and the worklog-check workflow
+.github/                    PR template, the worklog-check workflow and ci.yml (lint, tests per stage, image builds; M4-07)
 ingest_outputs/             shared selectively: reports, their scripts and the audit inputs src/process reads are tracked
                             (whitelist in .gitignore; keep it small). raw_cache/, processed_local/ and scratch stay local
 ```
