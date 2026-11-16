@@ -1,0 +1,256 @@
+"""M4-13 pilot (src/resolve/non_numeric_pilot.py). Offline: no network, no LLM; the CLI calls and the page fetch are replaced by fakes."""
+import json
+import sys
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+REPO = Path(__file__).resolve().parents[2]
+if str(REPO) not in sys.path:
+    sys.path.insert(0, str(REPO))
+
+from src.resolve import label_store as ls  # noqa: E402
+from src.resolve import non_numeric_pilot as nn  # noqa: E402
+from src.resolve import split as splitmod  # noqa: E402
+
+RUN = "labels_20261116_r9"
+RECS = str(REPO / "data/sample/extractions/*.records.jsonl")
+PROC = REPO / "data/sample/processed"
+
+
+@pytest.fixture(scope="module")
+def cfg():
+    return nn.load_config()[0]
+
+
+@pytest.fixture(scope="module")
+def selected(tmp_path_factory):
+    root = tmp_path_factory.mktemp("nn")
+    ls.build(PROC, {"ext_doc_v1": [REPO / "data/sample/extractions/ext_doc_v1.records.jsonl"]}, RUN, root / "l",
+             processed_run="sample-5co-r2")
+    lab = root / "l" / RUN / "labels.parquet"
+    funnel = nn.select(lab, [RECS], PROC, root / "out")
+    return lab, root / "out", funnel
+
+
+# ---------------------------------------------------------------- select
+
+def test_select_reads_development_only_and_counts_a_funnel(selected):
+    lab, out, funnel = selected
+    st = pd.read_parquet(out / "statements.parquet")
+    dev = set(splitmod.read_split(lab, "development", columns=["proposition_id"])["proposition_id"])
+    assert set(st["proposition_id"]) <= dev
+    assert funnel["development_rows"] >= funnel["tier0_rows"] >= funnel["gaap_or_unclear_rows"] >= funnel["forward_looking_rows"]
+    assert funnel["forward_looking_rows"] >= funnel["statements"] == len(st) > 0
+    assert (pd.to_datetime(st["t0_date"]) < pd.Timestamp("2025-01-01")).all()
+
+
+def test_a_statement_is_the_first_issue_of_a_company_sentence(selected):
+    _, out, _ = selected
+    st = pd.read_parquet(out / "statements.parquet")
+    key = st["cik"] + "|" + st["sentence"].map(nn.norm)
+    assert key.is_unique
+    assert set(st["basis"]) <= set(nn.BASES)
+    assert set(st["stratum"]) <= set(nn.EVENT_TYPES)
+    assert (st["n_rows"] >= 1).all()
+
+
+def test_sample_is_seeded_per_stratum_and_stable(selected, cfg):
+    _, out, funnel = selected
+    st = pd.read_parquet(out / "statements.parquet")
+    a = nn.draw(st, 2, 7)
+    b = nn.draw(st.sample(frac=1, random_state=1), 2, 7)        # input order does not matter
+    assert list(a["proposition_id"]) == list(b["proposition_id"])
+    assert (a.groupby("stratum").size() <= 2).all()
+    sample = pd.read_csv(out / "sample.csv", dtype=str)
+    assert len(sample) == funnel["sample"] <= cfg["sample"]["per_stratum"] * len(nn.EVENT_TYPES)
+    assert {"name_universe", "fye_month"} <= set(sample.columns)
+
+
+# ---------------------------------------------------------------- sec retrieval
+
+def test_window_end():
+    assert nn.window_end("FY2018Q3", date(2018, 7, 25), 1, 730) == date(2019, 12, 31)
+    assert nn.window_end("FY2016", date(2016, 11, 1), 1, 730) == date(2017, 12, 31)
+    assert nn.window_end("", date(2020, 1, 15), 1, 730) == date(2022, 1, 14)
+    assert nn.window_end("FY2015", date(2016, 11, 1), 0, 730) == date(2017, 3, 1)      # never less than 120 days after t0
+
+
+def test_bm25_needs_a_claim_word_and_outcome_words_only_add():
+    docs = [nn.tokens(s) for s in [
+        "We completed the sale of our Utica joint venture interests in August.",       # claim words + outcome word
+        "The Utica joint venture interests remain held for sale.",                     # claim words only
+        "We completed the acquisition of a pipeline business.",                       # outcome word only
+        "Revenue grew on higher volumes.",
+    ]]
+    top = nn.bm25_rank("expects to complete the sale of our joint venture interests in the Utica shale play", docs, 10, 0.5)
+    assert top == [0, 1]
+    assert nn.tokens("Completion completed; complete") == ["complet"] * 3
+
+
+def test_sec_candidates_are_later_in_window_and_in_date_order(cfg):
+    sents = pd.DataFrame({
+        "cik": ["1"] * 5, "accession": ["a0", "a1", "a2", "a3", "a4"], "form": ["8-K", "10-Q", "8-K", "10-K", "10-Q"],
+        "section": ["press_release", "mdna", "press_release", "mdna", "mdna"], "source_doc": ["d"] * 5,
+        "char_start": [0] * 5, "sent_id": ["s0", "s1", "s2", "s3", "s4"],
+        "t0_date": [date(2018, 7, 25), date(2018, 11, 1), date(2018, 10, 20), date(2019, 2, 20), date(2020, 5, 1)],
+        "text": ["the Utica sale is expected to close", "we completed the Utica sale on August 31",
+                 "Utica sale proceeds were used for debt", "the Utica sale closed in the third quarter", "Utica sale tax effects"]})
+    claim = pd.Series({"t0_date": "2018-07-25", "target": "FY2018Q3", "sentence": "we expect to complete the Utica sale"})
+    c = nn.sec_candidates(claim, sents, [nn.tokens(t) for t in sents["text"]], cfg)
+    assert list(c["accession"]) == ["a2", "a1", "a3"]                  # same-day a0 and a4 (after 2019-12-31) left out; by date
+    assert set(c["window_end"]) == {"2019-12-31"}
+
+
+# ---------------------------------------------------------------- the SEC answer
+
+def _cands():
+    return pd.DataFrame({"accession": ["x1", "x2"], "form": ["10-Q", "8-K"], "t0_date": [date(2018, 11, 1), date(2018, 12, 1)],
+                         "sent_id": ["s1", "s2"], "text": ["On August 31, 2018, we completed the sale of our Utica interests.",
+                                                           "Other news."]})
+
+
+def _sec(verdict="done", n=1, quote="we completed the sale of our Utica interests", checkable=True, deadline="2018-09-30"):
+    return {"checkable": checkable, "not_checkable_reason": "none" if checkable else "vague_or_no_observable_outcome",
+            "event_type": "deal_closing", "event": "Sale of the Utica interests closes", "deadline": deadline,
+            "deadline_basis": "stated_period", "verdict": verdict, "evidence_number": n, "quote": quote, "note": ""}
+
+
+def _fake(answers):
+    it = iter(answers)
+
+    def call(_user):
+        a = next(it)
+        return {"is_error": False, "structured_output": a, "total_cost_usd": 0.01, "modelUsage": {"claude-sonnet-5-5": {}}}
+    return call
+
+
+def test_sec_answer_kept_only_when_its_quote_is_in_the_named_sentence():
+    ok = nn.ask_sec(_fake([_sec()]), "u", _cands(), 3, "claude-sonnet-5-5")
+    assert ok["status"] == "ok" and ok["grounded"] and ok["attempts"] == 1
+    bad = nn.ask_sec(_fake([_sec(n=2)] * 3), "u", _cands(), 3, "claude-sonnet-5-5")     # quote not in sentence 2
+    assert bad["status"] == "ungrounded" and bad["attempts"] == 3 and not bad["grounded"]
+    retry = nn.ask_sec(_fake([_sec(n=2), _sec()]), "u", _cands(), 3, "claude-sonnet-5-5")
+    assert retry["status"] == "ok" and retry["attempts"] == 2
+
+
+def test_sec_answer_validity():
+    assert nn.sec_valid(_sec(), 2) is None
+    assert nn.sec_valid(_sec(verdict="not_stated", n=0, quote=""), 2) is None
+    assert "deadline" in nn.sec_valid(_sec(deadline="Q3 2018"), 2)
+    assert nn.sec_valid(_sec(n=5), 2)                                   # names a sentence that was not shown
+    assert nn.sec_valid({**_sec(checkable=False), "deadline": ""}, 2)  # a verdict on a claim marked not checkable
+    assert nn.sec_valid({**_sec(verdict="not_stated", n=0, quote="", checkable=False), "deadline": ""}, 2) is None
+
+
+def test_model_mismatch_is_an_error():
+    def call(_u):
+        return {"is_error": False, "structured_output": _sec(), "modelUsage": {"claude-opus-5-5": {}}}
+    assert nn.ask_sec(call, "u", _cands(), 2, "claude-sonnet-5-5")["status"] == "error"
+
+
+# ---------------------------------------------------------------- web: our own fetch decides
+
+def _web(verdict="done", url="https://example.com/news/1", quote="The company completed the sale of its Utica interests on Aug. 31.",
+         date_="2018-09-04", kind="company"):
+    return {"verdict": verdict, "url": url, "source_kind": kind, "publisher": "Example Corp", "published_date": date_,
+            "quote": quote, "fact": "The sale closed on 2018-08-31.", "queries": ["q"], "note": ""}
+
+
+def test_html_text_drops_scripts_and_tags_and_unescapes():
+    t = nn.html_text("<html><head><style>p{}</style></head><body><script>var a='x';</script><p>The sale&nbsp;closed &amp; "
+                     "settled.</p><p>Next</p></body></html>")
+    assert "var a" not in t and "p{}" not in t
+    assert "The sale\xa0closed & settled." in t and nn.norm("the sale closed & settled.") in nn.norm(t)
+
+
+def test_web_answer_needs_the_quote_on_the_fetched_page(cfg):
+    page = {"fetch_status": "ok", "text": "<p>Sept. 4, 2018 - The company completed the sale of its Utica interests on Aug. 31.</p>",
+            "content_sha256": "h", "final_url": "https://example.com/news/1", "retrieved_at": "2026-11-16T00:00:00Z"}
+    out, got = nn.ask_web(_fake([_web()]), "u", lambda u: dict(page), cfg)
+    assert out["status"] == "ok" and out["grounded"] and got["content_sha256"] == "h"
+    other = {**page, "text": "A different story."}
+    out, _ = nn.ask_web(_fake([_web()] * 3), "u", lambda u: dict(other), cfg)
+    assert out["status"] == "ungrounded" and not out["grounded"]
+    failed = {"fetch_status": "error", "fetch_error": "HTTPError: 403"}
+    out, _ = nn.ask_web(_fake([_web()] * 3), "u", lambda u: dict(failed), cfg)
+    assert out["status"] == "ungrounded"
+
+
+def test_web_not_stated_needs_no_fetch(cfg):
+    def no_fetch(_u):
+        raise AssertionError("must not fetch")
+    out, page = nn.ask_web(_fake([_web(verdict="not_stated", url="", quote="", date_="", kind="none")]), "u", no_fetch, cfg)
+    assert out["status"] == "ok" and page is None
+
+
+def test_date_in_text():
+    assert nn.date_in_text("2018-09-04", "Posted Sep. 4, 2018 by IR")
+    assert nn.date_in_text("2018-09-04", "September 4, 2018")
+    assert not nn.date_in_text("2018-09-04", "September 14, 2018")
+
+
+# ---------------------------------------------------------------- verdicts
+
+def _claim(t0="2018-07-25"):
+    return pd.Series({"proposition_id": "p#1", "cik": "1", "t0_date": t0, "stratum": "deal_closing", "sentence": "s"})
+
+
+def _sec_rec(a, status="ok", grounded=True, date_="2018-11-01"):
+    r = {"status": status, "answer": a, "grounded": grounded}
+    if grounded:
+        r.update({"evidence_accession": "x1", "evidence_date": date_, "evidence_text": "q"})
+    return r
+
+
+def _web_rec(a, grounded=True):
+    return {"status": "ok" if (grounded or a["verdict"] == "not_stated") else "ungrounded", "answer": a, "grounded": grounded,
+            "fetch": {"final_url": a["url"], "retrieved_at": "t", "content_sha256": "h", "date_in_page": True}}
+
+
+def test_final_verdict_sec_first(cfg):
+    v = nn.final_verdict(_claim(), _sec_rec(_sec()), None, cfg)
+    assert (v["verdict"], v["verdict_source"], v["resolved_at"], v["purged"]) == ("fulfilled", "sec_filing_text", "2018-11-01", False)
+    v = nn.final_verdict(_claim(), _sec_rec(_sec(verdict="not_done")), None, cfg)
+    assert v["verdict"] == "not_fulfilled"
+
+
+def test_final_verdict_from_the_web_and_its_rules(cfg):
+    sec_ns = _sec_rec(_sec(verdict="not_stated", n=0, quote=""), grounded=False)
+    v = nn.final_verdict(_claim(), sec_ns, _web_rec(_web()), cfg)
+    assert (v["verdict"], v["verdict_source"], v["source_kind"], v["content_sha256"]) == ("fulfilled", "web", "company", "h")
+    v = nn.final_verdict(_claim(), sec_ns, _web_rec(_web(kind="sec_filing")), cfg)
+    assert v["verdict_source"] == "sec_filing_text"
+    v = nn.final_verdict(_claim(), sec_ns, _web_rec(_web(date_="2018-07-01")), cfg)          # published before t0
+    assert (v["verdict"], v["reason"]) == ("indeterminate", "web_source_not_after_t0")
+    v = nn.final_verdict(_claim(), sec_ns, _web_rec(_web(verdict="not_stated", url="", quote="", date_="", kind="none")), cfg)
+    assert (v["verdict"], v["reason"]) == ("indeterminate", "no_source_states_outcome")      # absence is never not_fulfilled
+    v = nn.final_verdict(_claim(), sec_ns, _web_rec(_web(), grounded=False), cfg)
+    assert (v["verdict"], v["reason"]) == ("indeterminate", "web_ungrounded")
+
+
+def test_final_verdict_open_unscorable_and_purged(cfg):
+    late = _sec_rec(_sec(verdict="not_stated", n=0, quote="", deadline="2032-12-31"), grounded=False)
+    ns = _web_rec(_web(verdict="not_stated", url="", quote="", date_="", kind="none"))
+    assert nn.final_verdict(_claim(), late, ns, cfg)["verdict"] == "open"
+    v = nn.final_verdict(_claim(), _sec_rec({**_sec(verdict="not_stated", n=0, quote="", checkable=False), "deadline": ""},
+                                            grounded=False), None, cfg)
+    assert (v["verdict"], v["not_checkable_reason"]) == ("unscorable", "vague_or_no_observable_outcome")
+    v = nn.final_verdict(_claim("2024-06-01"), _sec_rec(_sec(deadline="2024-12-31"), date_="2025-02-01"), None, cfg)
+    assert v["verdict"] == "fulfilled" and v["purged"] is True
+    assert nn.final_verdict(_claim(), None, None, cfg)["reason"] == "sec_step_error"
+
+
+def test_score_writes_no_page_text(tmp_path, cfg):
+    out = tmp_path / "o"
+    out.mkdir()
+    pd.DataFrame([{**_claim().to_dict(), "proposition_id": "p#1"}]).to_csv(out / "sample.csv", index=False)
+    sec_ns = {"proposition_id": "p#1", **_sec_rec(_sec(verdict="not_stated", n=0, quote=""), grounded=False)}
+    (out / "sec_answers.jsonl").write_text(json.dumps(sec_ns) + "\n")
+    (out / "web_answers.jsonl").write_text(json.dumps({"proposition_id": "p#1", **_web_rec(_web())}) + "\n")
+    s = nn.score(out, tmp_path / "ev")
+    assert s["verdict"] == {"fulfilled": 1}
+    ev = (tmp_path / "ev" / "verdicts.csv").read_text()
+    assert "completed the sale of its Utica interests on Aug. 31" not in ev                # the web quote stays local
