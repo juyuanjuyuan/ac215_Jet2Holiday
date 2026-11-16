@@ -1,0 +1,404 @@
+{
+ "check_version": "label_check_v1",
+ "labels": "/tmp/labels/labels_20261112_r1.parquet",
+ "rows_checked": 181591,
+ "heldout_rows_not_loaded": 29244,
+ "rows_by_split": {
+  "development": 180277,
+  "purged": 736,
+  "live": 578
+ },
+ "plausibility_not_checked": {},
+ "findings": [
+  {
+   "level": "warning",
+   "check": "realized_near_guidance",
+   "message": "realized value far from the guidance midpoint (usd levels outside 0.5x-2.0x; percent quantities more than 25 points; bps more than 1000; usd changes more than 25% of the base period): check the fact, period, unit and extracted number (yoy_pct 64, level 14, yoy_usd 2, qoq_pct 1)",
+   "n": 81,
+   "examples": [
+    {
+     "proposition_id": "015a03381f0956287697#1",
+     "cik": "0001136869",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "fulfilled",
+     "t0_date": "2022-02-07",
+     "resolved_at": "2023-02-24"
+    },
+    {
+     "proposition_id": "028e30469a1a4dc6493a#1",
+     "cik": "0000078239",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-04-01",
+     "resolved_at": "2021-03-31"
+    },
+    {
+     "proposition_id": "02ee1ee11c478ddb5816#1",
+     "cik": "0001018840",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-03-05",
+     "resolved_at": "2020-06-10"
+    },
+    {
+     "proposition_id": "0492bd7aab8b01a10d07#1",
+     "cik": "0000934549",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2019-08-05",
+     "resolved_at": "2020-03-16"
+    },
+    {
+     "proposition_id": "0754daa9eba72aab8784#2",
+     "cik": "0001674862",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2019-07-30",
+     "resolved_at": "2019-11-25"
+    },
+    {
+     "proposition_id": "0b50ce630a67cff4f0fb#1",
+     "cik": "0000078239",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-06-11",
+     "resolved_at": "2021-03-31"
+    },
+    {
+     "proposition_id": "0e67020e5d84c6151b8c#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-11-07",
+     "resolved_at": "2023-02-13"
+    },
+    {
+     "proposition_id": "15c9540e6bb0a6bf1bee#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-11-07",
+     "resolved_at": "2023-02-13"
+    },
+    {
+     "proposition_id": "1a2f787cce5c9b8bae62#1",
+     "cik": "0000061986",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2016-08-08",
+     "resolved_at": "2017-02-28"
+    },
+    {
+     "proposition_id": "1a9a7bfcaf61fe288533#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-08-08",
+     "resolved_at": "2023-02-13"
+    }
+   ]
+  }
+ ],
+ "previous": "/tmp/labels/labels_20261106_r1.parquet",
+ "heldout_rows_not_loaded_previous": 29287,
+ "diff": {
+  "compared_columns": [
+   "split",
+   "verdict",
+   "reason",
+   "realized",
+   "fact_accession",
+   "resolved_at"
+  ],
+  "common_rows": 181548,
+  "added_rows": 43,
+  "removed_rows": 0,
+  "added_examples": [
+   "0880e3dd1fc81ce5ad9d#1",
+   "0880e3dd1fc81ce5ad9d#2",
+   "11ffbfe9225abfcb74e5#1",
+   "1f1f8dc5f9cd30d9837a#1",
+   "213775132ea8e769e4f7#2",
+   "291ddeb0960e4cc17716#1",
+   "3404b424ce1dfeefdc7f#1",
+   "35645ff7a492fb7dd78c#1",
+   "387cad71b2e704809f0f#2",
+   "4bdb5592610f8a57c7fe#2"
+  ],
+  "removed_examples": [],
+  "changes": [
+   {
+    "column": "fact_accession",
+    "old": "(empty)",
+    "new": "value",
+    "n": 805,
+    "examples": [
+     "01e47999867925697770#1",
+     "0248cbec0797d2171033#1",
+     "025b798e3b6286aae243#1",
+     "02f412eb99d321426c67#2",
+     "033b1e7b8a3da6f7b05e#1",
+     "03636bd95a547c37b419#1",
+     "037886d84ea51528873c#1",
+     "038d8401eccfcfcb35d4#1",
+     "0433955859084c697761#1",
+     "047d4d1f8dda1338ae19#1"
+    ]
+   },
+   {
+    "column": "realized",
+    "old": "(empty)",
+    "new": "value",
+    "n": 805,
+    "examples": [
+     "01e47999867925697770#1",
+     "0248cbec0797d2171033#1",
+     "025b798e3b6286aae243#1",
+     "02f412eb99d321426c67#2",
+     "033b1e7b8a3da6f7b05e#1",
+     "03636bd95a547c37b419#1",
+     "037886d84ea51528873c#1",
+     "038d8401eccfcfcb35d4#1",
+     "0433955859084c697761#1",
+     "047d4d1f8dda1338ae19#1"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "(empty)",
+    "n": 805,
+    "examples": [
+     "01e47999867925697770#1",
+     "0248cbec0797d2171033#1",
+     "025b798e3b6286aae243#1",
+     "02f412eb99d321426c67#2",
+     "033b1e7b8a3da6f7b05e#1",
+     "03636bd95a547c37b419#1",
+     "037886d84ea51528873c#1",
+     "038d8401eccfcfcb35d4#1",
+     "0433955859084c697761#1",
+     "047d4d1f8dda1338ae19#1"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "non_gaap_basis",
+    "n": 673,
+    "examples": [
+     "002303ae8486c6dbbfba#1",
+     "002ece56390c7d2865f3#1",
+     "006cf71165d9098cefe0#1",
+     "01be0496fdb9b4d2a333#2",
+     "0248cbec0797d2171033#2",
+     "02f412eb99d321426c67#3",
+     "03225c5cca628dbc441c#1",
+     "03c6b6837769cc80ed41#1",
+     "0417438e1cdbccaf3d7b#1",
+     "04249e54893e29a6436f#1"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "tier_below_3",
+    "n": 536,
+    "examples": [
+     "008cc6a4a3c9648ac132#1",
+     "01a4374cac8b5ea11fcb#1",
+     "02ce1ea59d2c1a9b3584#1",
+     "02d6523f80f2e6a2c939#1",
+     "03187a600014d271a073#1",
+     "037c4176e2aa8e8a65c2#1",
+     "038f88ffa434cd125435#1",
+     "039b843fda03c2065a23#1",
+     "055c85d6910a1ded9873#1",
+     "06d06496e7f4470268a9#1"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "segment_metric",
+    "n": 34,
+    "examples": [
+     "03d0eef36c4990a3f867#1",
+     "0c5a14e6c39cff37acf1#1",
+     "0c86474772dbbe725501#1",
+     "0fd993c1a76e996261cd#1",
+     "11b5870f07a4a25802e9#1",
+     "17f837010e1b444d2e68#1",
+     "1da50937467d644b9908#1",
+     "217c0d0899174ae8644a#1",
+     "2d0d59d55a3ecab7c7c7#1",
+     "384150c6e2345c2060dc#1"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "unscorable_by_extractor",
+    "n": 23,
+    "examples": [
+     "07f75f4b0b3f5b34bfe3#1",
+     "0b91afe109313349c57f#1",
+     "0d92db2f7442adaac62f#1",
+     "15cd7ff773a8efb389f1#1",
+     "1744f12544b0c26e8562#1",
+     "1744f12544b0c26e8562#2",
+     "2173fecd4590895031cf#1",
+     "2a5d31d04fbe8ed8efbe#2",
+     "351ac1c116a8d97750f4#1",
+     "4178bbf207740f313a0a#1"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "target_period_ended_before_t0",
+    "n": 21,
+    "examples": [
+     "0da79eb1f24dcf7a0da6#1",
+     "12e2e653e314dd8566be#2",
+     "1330b69cdad7ff3231f1#1",
+     "195fc98dda5eed641b52#1",
+     "1a0d393920e1f788d033#1",
+     "1bdab7c5e94e17e8bdf3#1",
+     "1f168c6682f4eb5afa22#1",
+     "4a4cefe48c2f2f326a48#1",
+     "5da816a1c8bfb38050df#1",
+     "7ef9c85cfc78759ed214#2"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "not_yet_reported",
+    "n": 7,
+    "examples": [
+     "01be0496fdb9b4d2a333#1",
+     "01d3f64c41a7a9cd5a5b#1",
+     "20759d733536e8bb3ee1#1",
+     "beb236bbd4bdde434aa2#1",
+     "beb236bbd4bdde434aa2#2",
+     "db9d450d9593008a3584#1",
+     "efa66e3f2539e33bef4b#1"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "gm_unresolvable",
+    "n": 2,
+    "examples": [
+     "173684a12d0697f800bb#1",
+     "bdba8e3a230ac0b1370a#1"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "unit_not_supported_v1",
+    "n": 2,
+    "examples": [
+     "7d0b02a02ad3e8a78af8#1",
+     "c7dd18ed8f33142f9e8c#2"
+    ]
+   },
+   {
+    "column": "reason",
+    "old": "out_of_scope_metric",
+    "new": "comparison_not_supported_v0",
+    "n": 1,
+    "examples": [
+     "8a6f97be5076e89216d6#3"
+    ]
+   },
+   {
+    "column": "resolved_at",
+    "old": "(empty)",
+    "new": "value",
+    "n": 805,
+    "examples": [
+     "01e47999867925697770#1",
+     "0248cbec0797d2171033#1",
+     "025b798e3b6286aae243#1",
+     "02f412eb99d321426c67#2",
+     "033b1e7b8a3da6f7b05e#1",
+     "03636bd95a547c37b419#1",
+     "037886d84ea51528873c#1",
+     "038d8401eccfcfcb35d4#1",
+     "0433955859084c697761#1",
+     "047d4d1f8dda1338ae19#1"
+    ]
+   },
+   {
+    "column": "split",
+    "old": "development",
+    "new": "purged",
+    "n": 79,
+    "examples": [
+     "01be0496fdb9b4d2a333#1",
+     "01d3f64c41a7a9cd5a5b#1",
+     "067d26005a5bbc0e050d#1",
+     "094b521a68febcdf743d#1",
+     "0994bcb6cd8c9aaf4084#1",
+     "0994bcb6cd8c9aaf4084#2",
+     "0ccb5493831cd22a8b7c#1",
+     "0ccb5493831cd22a8b7c#2",
+     "0f17f955b01423500ba0#1",
+     "140410d697ee746b9422#1"
+    ]
+   },
+   {
+    "column": "verdict",
+    "old": "indeterminate",
+    "new": "fulfilled",
+    "n": 577,
+    "examples": [
+     "0248cbec0797d2171033#1",
+     "025b798e3b6286aae243#1",
+     "033b1e7b8a3da6f7b05e#1",
+     "03636bd95a547c37b419#1",
+     "037886d84ea51528873c#1",
+     "038d8401eccfcfcb35d4#1",
+     "0433955859084c697761#1",
+     "047d4d1f8dda1338ae19#1",
+     "05757defbb71e14e49bf#1",
+     "07ed1058aa287947b2e6#1"
+    ]
+   },
+   {
+    "column": "verdict",
+    "old": "indeterminate",
+    "new": "not_fulfilled",
+    "n": 228,
+    "examples": [
+     "01e47999867925697770#1",
+     "02f412eb99d321426c67#2",
+     "04cbeb25195add0e608b#1",
+     "04cbeb25195add0e608b#2",
+     "060335846060d4508ce5#1",
+     "0880af066c63fe478401#1",
+     "0b25014a2a8fded891d3#1",
+     "0bdc3b6669bd54b2043f#1",
+     "0eecbbcabcbb2608e114#1",
+     "0f43aa2b8381ae05d746#2"
+    ]
+   }
+  ]
+ },
+ "errors": 0,
+ "warnings": 1
+}
