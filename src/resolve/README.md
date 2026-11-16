@@ -164,7 +164,7 @@ only through `split.read_split` (development, purged, live); held-out rows are c
 
 ```
 uv run --project src/resolve python -m src.resolve.check labels --labels <labels.parquet> [--previous <previous labels.parquet>] \
-    [--out-dir <dir>] [--strict]          # check.md + check.json; exit 1 on an error (with --strict also on a warning)
+    [--out-dir <dir>] [--strict]          # check.md, check.json, flagged.csv; exit 1 on an error (with --strict also on a warning)
 uv run --project src/resolve python -m src.resolve.check snapshot-sample   # rewrite tests/resolve/snapshots/sample_labels.csv
 ```
 
@@ -175,7 +175,7 @@ uv run --project src/resolve python -m src.resolve.check snapshot-sample   # rew
 | error | `outcome_after_t0` | a scored row's outcome date is before its t0 |
 | error | `live_is_open` | a live row carries a verdict |
 | error | `development_before_2025` | a development row was issued or resolved on or after 2025-01-01, or is still open (re-checks `split.py` with its own date rule) |
-| warning | `realized_near_guidance` | a realized value is far from the guidance midpoint (quantity `level`: outside 0.5x-2x; percent quantities: more than 25 points), a sign of a wrong fact, period or unit |
+| warning | `realized_near_guidance` | a realized value is far from the guidance midpoint, in its quantity's unit: usd levels (`level`, `gp_level_usd`) outside 0.5x-2x; percent quantities (`yoy_pct`, `qoq_pct`, `gm_level_pct`, `gp_yoy_pct`) more than 25 points; basis points (`gm_yoy_bps`, `gm_qoq_bps`) more than 1,000 bps; usd changes (`yoy_usd`) more than 25% of the base period's revenue. A sign of a wrong fact, period, unit or extracted number. Other quantities are not judged and are counted in the report. Every flagged row is in `flagged.csv` |
 | warning | `fulfilled_share_shift` | with `--previous`: the fulfilled share of a split x family cell moves by more than 5 points (cells with at least 50 scored rows in both runs) |
 
 With `--previous`, the report also has a row-level diff keyed by `proposition_id`: rows added and removed, and per column (`split`,

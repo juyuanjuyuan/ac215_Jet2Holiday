@@ -32,9 +32,16 @@ VISIBLE_SPLITS = ("development", "purged", "live")      # never "heldout"
 SCORED = ("fulfilled", "not_fulfilled")
 HELDOUT_START = pd.Timestamp(splitmod.HELDOUT_START)
 
-# plausibility of a realized value against the guidance midpoint (a sign of a wrong fact, period or unit, not a verdict error by itself)
-LEVEL_RATIO = (0.5, 2.0)          # quantity `level` (usd): realized / midpoint outside this range
-PCT_POINTS = 25.0                 # percent quantities (yoy_pct, gm_level_pct, ...): |realized - midpoint| above this many points
+# plausibility of a realized value against the guidance midpoint (a sign of a wrong fact, period or unit, not a verdict error by itself),
+# per unit of the resolver's `quantity` (rule.py, rule_gm.py); a quantity in none of these sets is not checked and is counted instead
+RATIO_QUANTITIES = {"level", "gp_level_usd"}                          # usd levels: realized / midpoint
+POINT_QUANTITIES = {"yoy_pct", "qoq_pct", "gm_level_pct", "gp_yoy_pct"}  # percent or percentage points: realized - midpoint
+BPS_QUANTITIES = {"gm_yoy_bps", "gm_qoq_bps"}                          # basis points: realized - midpoint
+USD_CHANGE_QUANTITIES = {"yoy_usd"}                                    # a change in usd: (realized - midpoint) / the base period's value
+LEVEL_RATIO = (0.5, 2.0)          # usd levels: realized / midpoint outside this range
+PCT_POINTS = 25.0                 # percent quantities: |realized - midpoint| above this many points
+BPS_GAP = 1000.0                  # basis-point quantities: |realized - midpoint| above this many bps (10 points)
+USD_CHANGE_SHARE = 0.25           # usd changes: |realized - midpoint| above this share of the base period's value
 # shifts against the previous run, per split and metric family
 SHARE_SHIFT = 0.05                # fulfilled share among scored rows moves by more than 5 points ...
 MIN_SCORED = 50                   # ... in a cell with at least this many scored rows in both runs
@@ -45,6 +52,9 @@ DIFF_COLUMNS = ["split", "verdict", "reason", "realized", "fact_accession", "res
 # the sample snapshot: what decides a label, nothing that changes with the build (run ids, code commit)
 SNAPSHOT_COLUMNS = ["proposition_id", "cik", "metric_family", "quantity", "split", "verdict", "reason", "realized", "fact_accession",
                     "resolved_at", "claim_key", "event", "withdrawn_at", "dir_verdict", "dir_reason", "dir_split"]
+# every row of the plausibility warning, for review against the filing (flagged.csv)
+FLAGGED_COLUMNS = ["proposition_id", "cik", "accession", "split", "metric_family", "quantity", "op", "target_label", "guided_low",
+                   "guided_high", "guidance_mid", "realized", "base_revenue", "base_value", "verdict", "t0_date", "fact_accession"]
 SAMPLE_PROCESSED = ROOT / "data" / "sample" / "processed"
 SAMPLE_EXTRACTION = {"ext_doc_v1": [ROOT / "data" / "sample" / "extractions" / "ext_doc_v1.records.jsonl"]}
 SAMPLE_PROCESSED_RUN = "sample-5co-r2"
@@ -97,20 +107,41 @@ def invariants(df: pd.DataFrame) -> list[dict]:
     return out
 
 
+def _num(s: pd.DataFrame, col: str) -> pd.Series:
+    return pd.to_numeric(s[col], errors="coerce").astype(float) if col in s else pd.Series(float("nan"), index=s.index)
+
+
 def far_from_guidance(df: pd.DataFrame) -> pd.DataFrame:
-    """Scored rows whose realized value is far from the guidance midpoint: a likely wrong fact, period or unit."""
+    """Scored rows whose realized value is far from the guidance midpoint, judged in the unit of their quantity: a likely wrong fact,
+    period, unit or extracted number. Rows of a quantity no rule here knows are not returned (see `unchecked_quantities`)."""
     s = df[df["verdict"].isin(SCORED) & df["realized"].notna()].copy()
-    if s.empty or "guided_low" not in s:
+    if s.empty or "guided_low" not in s or "quantity" not in s:
         return s.iloc[0:0]
-    lo = pd.to_numeric(s["guided_low"], errors="coerce")
-    hi = pd.to_numeric(s["guided_high"], errors="coerce") if "guided_high" in s else lo
-    mid = ((lo.fillna(hi) + hi.fillna(lo)) / 2).astype(float)
-    real = pd.to_numeric(s["realized"], errors="coerce").astype(float)
-    level = s["quantity"].eq("level") if "quantity" in s else pd.Series(False, index=s.index)
+    lo, hi = _num(s, "guided_low"), _num(s, "guided_high")
+    mid = (lo.fillna(hi) + hi.fillna(lo)) / 2
+    real, q = _num(s, "realized"), s["quantity"]
+    gap = (real - mid).abs()
     ratio = real / mid.where(mid != 0)
-    bad_level = level & mid.notna() & ((ratio < LEVEL_RATIO[0]) | (ratio > LEVEL_RATIO[1]) | ratio.isna())
-    bad_pct = ~level & mid.notna() & ((real - mid).abs() > PCT_POINTS)
-    return s[bad_level | bad_pct]
+    base = _num(s, "base_revenue").fillna(_num(s, "base_value")).abs()
+    known = mid.notna()
+    bad = (q.isin(RATIO_QUANTITIES) & known & ((ratio < LEVEL_RATIO[0]) | (ratio > LEVEL_RATIO[1]) | ratio.isna())) \
+        | (q.isin(POINT_QUANTITIES) & known & (gap > PCT_POINTS)) \
+        | (q.isin(BPS_QUANTITIES) & known & (gap > BPS_GAP)) \
+        | (q.isin(USD_CHANGE_QUANTITIES) & known & (base > 0) & (gap / base.where(base > 0) > USD_CHANGE_SHARE))
+    out = s[bad].copy()
+    out["guidance_mid"] = mid[bad]
+    return out
+
+
+def unchecked_quantities(df: pd.DataFrame) -> dict[str, int]:
+    """Scored rows the plausibility check cannot judge: a quantity outside the known units, or no base value for a usd change."""
+    s = df[df["verdict"].isin(SCORED) & df["realized"].notna()]
+    if s.empty or "quantity" not in s:
+        return {}
+    known = RATIO_QUANTITIES | POINT_QUANTITIES | BPS_QUANTITIES | USD_CHANGE_QUANTITIES
+    base = _num(s, "base_revenue").fillna(_num(s, "base_value"))
+    skip = ~s["quantity"].isin(known) | (s["quantity"].isin(USD_CHANGE_QUANTITIES) & ~(base.abs() > 0))
+    return {str(k): int(v) for k, v in s.loc[skip, "quantity"].fillna("(none)").value_counts().items()}
 
 
 def _shares(df: pd.DataFrame) -> pd.DataFrame:
@@ -170,11 +201,14 @@ def check(path: Path, previous: Path | None = None) -> dict:
     findings = invariants(cur)
     far = far_from_guidance(cur)
     if len(far):
+        by_q = ", ".join(f"{k} {v}" for k, v in far["quantity"].value_counts().items())
         findings.append(_finding("warning", "realized_near_guidance",
-                                 f"realized value far from the guidance midpoint (level outside {LEVEL_RATIO[0]}x-{LEVEL_RATIO[1]}x; "
-                                 f"percent quantities more than {PCT_POINTS:g} points): check the fact, period and unit", far))
+                                 f"realized value far from the guidance midpoint (usd levels outside {LEVEL_RATIO[0]}x-{LEVEL_RATIO[1]}x; "
+                                 f"percent quantities more than {PCT_POINTS:g} points; bps more than {BPS_GAP:g}; usd changes more than "
+                                 f"{USD_CHANGE_SHARE:.0%} of the base period): check the fact, period, unit and extracted number ({by_q})", far))
     report = {"check_version": CHECK_VERSION, "labels": str(path), "rows_checked": int(len(cur)), "heldout_rows_not_loaded": int(heldout),
-              "rows_by_split": {k: int(v) for k, v in cur["split"].value_counts().items()}, "findings": findings}
+              "rows_by_split": {k: int(v) for k, v in cur["split"].value_counts().items()},
+              "plausibility_not_checked": unchecked_quantities(cur), "findings": findings, "_flagged": far}
     if previous is not None:
         prev, prev_heldout = load_visible(previous)
         report["previous"] = str(previous)
@@ -191,7 +225,9 @@ def to_markdown(r: dict) -> str:
     if "previous" in r:
         lines.append(f"Previous: `{r['previous']}`")
     lines += ["", f"Rows checked {r['rows_checked']:,} ({', '.join(f'{k} {v:,}' for k, v in sorted(r['rows_by_split'].items()))}); "
-              f"held-out rows not loaded {r['heldout_rows_not_loaded']:,}.", "",
+              f"held-out rows not loaded {r['heldout_rows_not_loaded']:,}."
+              + (f" Scored rows the plausibility check cannot judge: {r['plausibility_not_checked']}." if r["plausibility_not_checked"] else ""),
+              "",
               f"**{r['errors']} error(s), {r['warnings']} warning(s).**", ""]
     for f in r["findings"]:
         lines.append(f"- **{f['level']}** `{f['check']}`: {f['message']}" + (f" ({f['n']} rows)" if f["n"] else ""))
@@ -248,11 +284,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {a.out} ({len(snap)} rows)", file=sys.stderr)
         return 0
     r = check(a.labels, a.previous)
+    flagged = r.pop("_flagged")
     md = to_markdown(r)
     if a.out_dir:
         a.out_dir.mkdir(parents=True, exist_ok=True)
         (a.out_dir / "check.md").write_text(md)
         (a.out_dir / "check.json").write_text(json.dumps(r, indent=1, default=str) + "\n")
+        cols = [c for c in FLAGGED_COLUMNS if c in flagged.columns]
+        flagged[cols].sort_values(["quantity", "proposition_id"]).to_csv(a.out_dir / "flagged.csv", index=False)
     print(md)
     return 1 if r["errors"] or (a.strict and r["warnings"]) else 0
 

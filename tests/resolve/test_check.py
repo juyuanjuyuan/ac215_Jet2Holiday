@@ -161,9 +161,40 @@ def test_indeterminate_rows_need_no_evidence():
     (_rows(quantity="yoy_pct", realized=45.0, guided_low=5.0, guided_high=10.0), True),     # more than 25 points away
     (_rows(quantity="gm_level_pct", realized=38.2, guided_low=37.5, guided_high=38.5), False),
     (_rows(verdict="indeterminate", realized=1e9), False),            # only scored rows are checked
+    # basis points: 1,000 bps (10 points), not 25 (a 2026-11-16 run on labels_20261112_r3 flagged 63 bps rows under the points rule)
+    (_rows(quantity="gm_yoy_bps", realized=-900.0, guided_low=50.0, guided_high=50.0), False),
+    (_rows(quantity="gm_yoy_bps", realized=-1200.0, guided_low=50.0, guided_high=50.0), True),
+    # gross profit in usd: a ratio, like revenue levels
+    (_rows(quantity="gp_level_usd", realized=2.2e8, guided_low=2.35e8, guided_high=2.65e8), False),
+    (_rows(quantity="gp_level_usd", realized=2.2e7, guided_low=2.35e8, guided_high=2.65e8), True),
+    # a usd change: the gap as a share of the base period's revenue
+    (_rows(quantity="yoy_usd", realized=7.1e8, guided_low=-1.5e8, guided_high=-1.5e8, base_revenue=8.2e9), False),
+    (_rows(quantity="yoy_usd", realized=-2.78e9, guided_low=-1.5e8, guided_high=-1.5e8, base_revenue=9.9e9), True),
+    (_rows(quantity="yoy_usd", realized=-2.78e9, guided_low=-1.5e8, guided_high=-1.5e8), False),    # no base: not judged
+    (_rows(quantity="something_new", realized=1e12), False),                                          # unknown unit: not judged
 ])
 def test_far_from_guidance(row, flagged):
     assert len(check.far_from_guidance(frame(row))) == int(flagged)
+
+
+def test_unchecked_quantities_are_counted():
+    rows = frame(_rows(proposition_id="a#1", quantity="something_new"),
+                 _rows(proposition_id="b#1", quantity="yoy_usd", guided_low=1.0, guided_high=1.0),
+                 _rows(proposition_id="c#1"))
+    assert check.unchecked_quantities(rows) == {"something_new": 1, "yoy_usd": 1}
+
+
+def test_flagged_csv_holds_every_flagged_row(sample, tmp_path):
+    df = pd.read_parquet(sample)
+    t0 = pd.to_datetime(df["t0_date"])
+    idx = df.index[df["verdict"].eq("fulfilled") & (t0 < "2025-01-01") & df["quantity"].eq("level")][:12]
+    df.loc[idx, "realized"] = df.loc[idx, "realized"] * 5
+    path = tmp_path / "many.parquet"
+    df.to_parquet(path, index=False)
+    check.main(["labels", "--labels", str(path), "--out-dir", str(tmp_path / "out")])
+    got = pd.read_csv(tmp_path / "out" / "flagged.csv", dtype=str)
+    assert len(got) == 12 and set(got["proposition_id"]) == set(df.loc[idx, "proposition_id"])
+    assert "guidance_mid" in got and "accession" in got
 
 
 def test_share_shift_needs_enough_rows():
