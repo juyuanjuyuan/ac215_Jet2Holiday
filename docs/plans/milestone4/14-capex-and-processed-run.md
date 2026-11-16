@@ -3,7 +3,7 @@ title: Capex as the third scored family, and the bundled processed run it needs
 plan_id: M4-14
 milestone: 4
 stage: resolve
-status: proposed
+status: in-progress
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-20
@@ -11,7 +11,7 @@ depends_on: [M3-01]
 course_reqs: []
 proposal_refs: ["ADR-0029 (D6): gross margin second, capex third with the next processed run", "ADR-0030 (D7): the R2 revenue guard, first used by the next processed run"]
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-11-16
 ---
 
 # M4-14 Capex and the bundled processed run
@@ -46,7 +46,8 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 |---|---|---|---|---|
 | M4-14.1 | (Moved from M3-01.1.) Bundle the pending `processed/` decisions (D7 = the R2 revenue guard of ADR-0030, `level_guidance_flag`, the first-reported capex column of ADR-0029 item c, STATUS decisions 2, 4, 5) into **one** new run after `proc_20261104_r1`, so downstream is built once more on one data version: decide each in an ADR, change `src/process` and its tests, `--compare-with` the previous run for the unchanged tables, publish create-only. Capex makes this run necessary (ADR-0029); its concept list, columns and gates are the `src/process` owner's, in a `processed/` contract ADR | ADRs; a new `processed/` run id | **[SIDE EFFECT]** bucket write under `processed/`; owner of `src/process` approves | todo |
 | M4-14.2 | (Moved from M3-01.4.) Capex rule: a written spec first (concepts, sign convention, tier-3 magnitude test and the directional predicate of ADR-0027, quantities), then `src/resolve` code and offline tests, development only; new `quantity` values so the predictor counts, not models, them (ADR-0028); non-GAAP and operational capex claims are logged with a reason, not scored | rule ADR, resolver update + tests | none | todo |
-| M4-14.3 | New label run from the M4-14.1 processed run with capex verdicts; every other family's verdicts compared with the previous label run on the same claims | `labels/<run_id>/`, `data_versions.yaml` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | todo |
+| M4-14.3 | New label run from the M4-14.1 processed run with capex verdicts; every other family's verdicts compared with the previous label run on the same claims with `python -m src.resolve.check labels --previous` (M4-14.4), its report kept in `docs/evidence/` | `labels/<run_id>/`, `data_versions.yaml` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | todo |
+| M4-14.4 | Automated label checks, no human checking (the verdict audit M3-01.9 was cut on 2026-11-12): a CI snapshot of the repository sample's non-held-out verdicts (`tests/resolve/snapshots/sample_labels.csv`, compared by `tests/resolve/test_check.py`), and `src/resolve/check.py`: invariants and realized-versus-guidance plausibility on one label run's development, purged and live rows, and a row-level diff against the previous run; held-out rows are counted, never loaded | `src/resolve/check.py`, tests, snapshot | none | done ([entry](../../worklog/ewu18/1116.md), PR #157) |
 
 ## Acceptance
 
@@ -78,3 +79,4 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-11-12 | ewu18 (owner; agent session) | follow | Plan created from M3-01's remaining capex work (M3-01.1 and the capex half of M3-01.4) when M3-01 closed; owner ewu18; internal due 2026-11-20, before the M4-01 freeze. |
+| 2026-11-16 | ewu18 (owner; agent session) | modify | Task M4-14.4 added and done (automated label checks: the sample verdict snapshot in CI and `src.resolve.check`); M4-14.3 names the check as its comparison with the previous label run. Plan `in-progress`. |

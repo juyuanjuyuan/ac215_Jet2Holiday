@@ -157,6 +157,37 @@ uv run --project src/resolve python -m src.resolve.label_store build --schema la
 verdicts by tier on development rows only (by `dir_split`). First run: `labels_20261112_r3` (2026-11-12; `data_versions.yaml`,
 `docs/evidence/ms3/labels_20261112_r3/`).
 
+## Label checks (M4-14.4): `check.py` and the sample snapshot
+
+Automated checks on the verdicts a run actually wrote (no human checking; the verdict audit M3-01.9 was cut on 2026-11-12). Rows come
+only through `split.read_split` (development, purged, live); held-out rows are counted from the parquet row count and never loaded.
+
+```
+uv run --project src/resolve python -m src.resolve.check labels --labels <labels.parquet> [--previous <previous labels.parquet>] \
+    [--out-dir <dir>] [--strict]          # check.md + check.json; exit 1 on an error (with --strict also on a warning)
+uv run --project src/resolve python -m src.resolve.check snapshot-sample   # rewrite tests/resolve/snapshots/sample_labels.csv
+```
+
+| Level | Check | Fails when |
+|---|---|---|
+| error | `unique_proposition_id` | a proposition id repeats |
+| error | `scored_has_evidence` | a fulfilled / not_fulfilled row has no realized value, fact accession or outcome date |
+| error | `outcome_after_t0` | a scored row's outcome date is before its t0 |
+| error | `live_is_open` | a live row carries a verdict |
+| error | `development_before_2025` | a development row was issued or resolved on or after 2025-01-01, or is still open (re-checks `split.py` with its own date rule) |
+| warning | `realized_near_guidance` | a realized value is far from the guidance midpoint (quantity `level`: outside 0.5x-2x; percent quantities: more than 25 points), a sign of a wrong fact, period or unit |
+| warning | `fulfilled_share_shift` | with `--previous`: the fulfilled share of a split x family cell moves by more than 5 points (cells with at least 50 scored rows in both runs) |
+
+With `--previous`, the report also has a row-level diff keyed by `proposition_id`: rows added and removed, and per column (`split`,
+`verdict`, `reason`, `realized`, `fact_accession`, `resolved_at`, and `withdrawn_at`, `dir_verdict`, `dir_split` when both runs have
+them) the old -> new transitions with example ids. M4-14.3 uses it to compare a new label run with the previous one.
+
+**Snapshot.** `tests/resolve/test_check.py` rebuilds the label store of the repository sample (`data/sample`, 5 companies, schema
+`label_store_v4`, no withdrawals) and compares its 1,701 development, purged and live rows with `tests/resolve/snapshots/sample_labels.csv`
+(16 columns that decide a label; no run ids or code commit). CI runs it on every PR (`ci.yml`, stage `resolve`), so a code change that
+moves any sample verdict fails until the snapshot is regenerated; regenerate only for an intended change and say why in the PR, whose
+CSV diff then shows every row that moved. The snapshot proves a verdict did not change, not that it is right.
+
 ## Coverage tables (M3-01.8): `coverage.py`
 ```bash
 uv run --project src/resolve python -m src.resolve.coverage --labels <label run>/labels.parquet --manifest <label run>/manifest.json \
