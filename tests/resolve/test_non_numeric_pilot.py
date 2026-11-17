@@ -290,6 +290,9 @@ def test_score_writes_no_page_text(tmp_path, cfg):
     assert s["verdict"] == {"fulfilled": 1}
     ev = (tmp_path / "ev" / "verdicts.csv").read_text()
     assert "completed the sale of its Utica interests on Aug. 31" not in ev                # the web quote stays local
+    hc = pd.read_csv(tmp_path / "ev" / "hand_check.csv", keep_default_na=False)
+    assert list(hc.columns[-2:]) == ["check", "check_note"] and (hc["check"] == "").all() and len(hc) == 1
+    assert "completed the sale of its Utica interests on Aug. 31" not in (tmp_path / "ev" / "hand_check.csv").read_text()
 
 
 # ---------------------------------------------------------------- v1: the model reports what a source states, `decide` gives the verdict

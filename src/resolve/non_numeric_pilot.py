@@ -746,6 +746,9 @@ def sec_result(r: dict, t0: str) -> tuple[str, str]:
 
 
 NOT_OPEN = ("web_ungrounded", "web_invalid", "web_error", "web_source_not_after_t0")
+HAND_CHECK_COLUMNS = ["proposition_id", "stratum", "t0_date", "sentence", "event", "deadline", "deadline_basis", "verdict", "reason",
+                      "rule", "verdict_source", "source_kind", "resolved_at", "evidence_accession", "sec_quote", "evidence_url",
+                      "publisher", "fact"]
 
 
 def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -> dict:
@@ -853,6 +856,8 @@ def score(out_dir: Path, evidence_dir: Path | None = None, config: Path = DEFAUL
         evidence_dir.mkdir(parents=True, exist_ok=True)
         v.to_csv(evidence_dir / "verdicts.csv", index=False)          # SEC quotes are public filings; no web page text is copied
         (evidence_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+        # a sheet for a person to check each verdict against its source: `check` correct / wrong / unsure, `check_note` why (M4-13.5)
+        v[HAND_CHECK_COLUMNS].assign(check="", check_note="").to_csv(evidence_dir / "hand_check.csv", index=False)
         fun = out_dir / "funnel.json"
         if fun.exists():
             (evidence_dir / "funnel.json").write_text(fun.read_text())
