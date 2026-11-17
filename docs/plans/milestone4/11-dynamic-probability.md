@@ -73,6 +73,7 @@ earlier claim the revision is new information, never a replacement of its predic
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Held-out set already used once for this model (research branch, 2026-11-06) | report M4-02 results with that disclosure; exclude the dynamic model from the held-out claims of M4-02 and evaluate it on the prospective set (D13) only | report with the disclosure, as ADR-0015 did for the LLM baseline | a team decision before M4-02 runs (AGENTS.md section 6 item 6) |
+| D27 analysts' consensus as the benchmark (ADR-0041, proposed) | keep the required baselines only; the consensus as a research benchmark | research benchmark; I/B/E/S local only, never served | the development comparison adds a consensus-only model and the dynamic model with consensus features (research only); the headline comparison is fixed by ADR-0041 |
 
 ## Risks and fallbacks
 
@@ -86,3 +87,4 @@ earlier claim the revision is new information, never a replacement of its predic
 | 2026-11-12 | longtimenos (owner; agent session) | modify | Team requirement of 2026-11-12: each guidance version keeps its own prediction (Goal, Current state, Acceptance). Tasks, status, dates and dependencies unchanged. |
 | 2026-11-17 | longtimenos (owner; agent session) | follow | Work started (`docs/worklog/longtimenos/1117.md`, branch `longtimenos/predict-m4-11-dynamic`): status `in-progress`, M4-11.1 `in-progress`. Tasks, dates and dependencies unchanged. |
 | 2026-11-17 | longtimenos (owner; agent session) | follow | M4-11.1-.3 done (`docs/worklog/longtimenos/1117.md`); M4-11.5 fields drafted for the M4-05 owner; M4-11.4 waits for the M4-01 protocol file (`docs/experiments/ms4-predictor-protocol.md`, M4-01.1). |
+| 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |

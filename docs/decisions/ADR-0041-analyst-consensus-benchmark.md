@@ -1,0 +1,76 @@
+# ADR-0041: The outcome predictor aims to beat the analysts' consensus; I/B/E/S for research only
+
+- Status: proposed
+- Date: 2026-11-17
+- Raised by: longtimenos, in `docs/worklog/longtimenos/1117.md` ("Beat the analysts' consensus: ADR (proposed) and a development
+  comparison with I/B/E/S")
+- Decided by: _the team, to confirm_. longtimenos decided on 2026-11-17 that this is the goal and that I/B/E/S may be used for
+  this research.
+- Related: AGENTS.md section 5 (baselines, held-out use); D24; ADR-0003 (licensed data); ADR-0015; ADR-0036 (prospective set, D13);
+  M4-01, M4-02, M4-11, M5-05
+
+## Context
+- **No analyst baseline today.** The outcome predictor's required baselines (AGENTS.md section 5, D24) are the base rate per metric
+  family, the zero-shot LLM and, for a text-aware predictor, the structured-feature predictor. Analysts' forecasts are not among them,
+  and I/B/E/S is not a project source.
+- **The new goal.** longtimenos, 2026-11-17: the project is research, and the goal is to beat the professional analysts' consensus.
+- **Evidence so far** (research branch `longtimenos/predict-asof-research`, results sections 4.9 and 5):
+  - development: company information adds to the consensus only for full-year claims, 180 and 90 days before the release;
+  - one held-out evaluation, 2026-11-06, 30 days before the release, Brier of the dynamic model minus the consensus-only model:
+    - single-quarter claims: +0.020 [+0.007, +0.036], the consensus is better;
+    - current guidance: +0.017 [+0.006, +0.031], the consensus is better;
+    - full-year claims: -0.006 [-0.033, +0.015], tied.
+- **Licence.** I/B/E/S comes from WRDS under Harvard's subscription: authorised users only, never redistributed
+  (`ingest_outputs/ibes_local/LICENSE_NOTE.txt`). The repository and the API are public.
+- **The held-out set is no longer clean for this goal.** It was read for this model family by the research branch (2026-11-04 and
+  2026-11-06), so it cannot fairly test a model built to beat the consensus.
+
+## Options
+1. Keep the current baselines and report no consensus.
+2. **The analysts' consensus as the benchmark, for research only.** The comparison is fixed before it is run and tested on claims
+   not yet seen.
+3. As option 2, plus consensus features in the served model. Not allowed: the API is public and the licence forbids redistribution.
+
+## Decision (proposed)
+**Option 2.**
+1. **Goal.** The outcome predictor (t0 and dynamic) is compared with the analysts' consensus, next to the required baselines, which
+   stay. Beating the consensus is the research goal.
+2. **Data.**
+   - I/B/E/S revenue summary statistics (median estimate, number of analysts, dispersion, revisions), via WRDS under members'
+     academic access.
+   - Stored in `ingest_outputs/ibes_local/` on that member's machine. Never in git, the bucket, the API or the frontend.
+   - Results are reported as aggregates only.
+   - A model that uses consensus features is research only and is never served.
+3. **Point in time.** A snapshot uses the latest consensus with `statpers` on or before its date. A prior period's actual counts only
+   after its announcement date.
+4. **Protocol.**
+   - **Development** (rolling folds 2019-2024, `dataset.folds`): models are built and chosen here, and every variant is reported.
+   - **The consensus-only model** turns the consensus into a probability that the claim is met. It is fitted on the same folds,
+     with the same calibration, as our models.
+   - **Headline comparison,** fixed by this ADR:
+     - the measure is the Brier score of the probability that the claim is met, ours minus the consensus-only model, with a
+       company-clustered 95% interval;
+     - the claims are those with a consensus at the snapshot, 30 days before the company's release for the target period;
+     - "beat" means the interval's upper end is below 0.
+   - **Secondary results** are descriptive:
+     - 90 days before the release;
+     - full-year, single-quarter, and guidance not yet revised;
+     - the error of the predicted value against the consensus median;
+     - claims with no consensus, against the base rate.
+   - **Final test:** the prospective set (D13, ADR-0036). Its manifest is frozen before it is read.
+     - It holds tens of claims, so n is stated next to every number.
+     - It needs a WRDS pull dated after the cut-off. If WRDS lags, the missing coverage is reported.
+   - **The held-out comparison** (M4-02) is reported with the disclosure that this model family's held-out set was read before.
+5. **AGENTS.md.** Section 5 adds the consensus as a benchmark of the outcome predictor once this is accepted.
+
+## Consequences
+- **M4-11 and M4-01:** development experiments add the consensus-only model and the combination. The freeze also compares
+  candidates with the consensus.
+- **M4-02:** reports the consensus comparison, with the disclosure.
+- **M5-05:** the prospective-set comparison is the headline.
+- **Reproduction:** members without WRDS access can run the code but not reproduce the consensus numbers; the data does not travel.
+- **Small final test:** a clear "beat" may not be reachable on the prospective set. The report then says so, and pads nothing.
+
+## Rollback plan
+Mark this ADR rejected or superseded; the required baselines do not change. If the team rejects the use of I/B/E/S, members delete
+their local copies.

@@ -70,6 +70,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 |---|---|---|---|
 | Experiment size | small declared set; larger tuning search | small set supported by n and D10 | experiment count follows sample support and the approved budget |
 | D8 outcome architecture | structured quantile model; separately specified text-aware outcome model | structured model | compare candidate architectures on the same numerical target and declared development folds. Decided for MS3 by ADR-0028 (2026-11-11), the reference for these comparisons |
+| D27 analysts' consensus as the benchmark (ADR-0041, proposed) | keep the required baselines only; the consensus as a research benchmark | research benchmark; I/B/E/S local only, never served | the freeze also compares the candidates with the consensus-only model on the development folds |
 
 ## Risks and fallbacks
 
@@ -86,3 +87,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to ewu18 by the team's MS4 split of 2026-11-12 (was TBD). M4-11 (dynamic probability) enters the experiment matrix as a declared candidate. |
 | 2026-11-12 | ewu18 (agent session) | follow | D26 decided by the team (ADR-0032): claims beyond GAAP/XBRL revenue are verified with sources beyond XBRL, each verdict with `verdict_source`. No task, owner, date or dependency changed here; the work is planned in its own tasks. |
 | 2026-11-12 | longtimenos (team decisions; agent session) | follow | Current state: each guidance version keeps its own prediction; withdrawn counts as `not_fulfilled` (ADR-0035); `dir_verdict` may be used as training data (ADR-0027); macro data approved with the vintage known at t0 (ADR-0038); D5 and D10 caps (ADR-0039). Tasks, owner, dates and dependencies unchanged. |
+| 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |

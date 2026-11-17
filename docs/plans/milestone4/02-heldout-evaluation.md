@@ -69,6 +69,7 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 |---|---|---|---|
 | D13 | prospective separate; merge into held-out | decided 2026-11-12 (team): separate, ADR-0036 | avoids changing final-test meaning |
 | Sparse cells | show counts only; pool declared groups | counts/support first | no unsupported performance claims |
+| D27 analysts' consensus as the benchmark (ADR-0041, proposed) | keep the required baselines only; the consensus as a research benchmark | research benchmark; I/B/E/S local only, never served | the held-out report adds the consensus comparison, disclosing that this model family's held-out set was read before (research branch, 2026-11-06) |
 
 ## Risks and fallbacks
 
@@ -87,3 +88,4 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to paranxia919 by the team's MS4 split of 2026-11-12 (was TBD). |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to juyuanjuyuan (was paranxia919) by the team's MS4 split v8. |
 | 2026-11-12 | longtimenos (team decisions; agent session) | modify | No human checks in the data part (team decision): M4-02.4 automated checks only, M4-02.5 cut, Goal and a risk reworded. D13 decided (ADR-0036). Owner, dates and dependencies unchanged. |
+| 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
