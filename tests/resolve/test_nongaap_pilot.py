@@ -114,6 +114,23 @@ def test_select_end_to_end_purges_releases_in_the_test_period(tmp_path):
     assert dict(zip(s["proposition_id"], s["release_accession"])) == {"a#1": "q4-2016", "c#1": ""}
 
 
+def test_draw_none_keeps_every_claim_sorted_by_id():
+    c = pd.DataFrame({"proposition_id": ["c", "a", "b"]})
+    assert list(npl.draw(c, None, 1, "hash")["proposition_id"]) == ["a", "b", "c"]
+
+
+def test_select_reads_several_record_files(tmp_path):
+    (tmp_path / "r1.jsonl").write_text(json.dumps(rec(pid="a#1", t0="2016-01-28")) + "\n")
+    (tmp_path / "r2.jsonl").write_text(json.dumps(rec(pid="c#1", t0="2017-01-30", label="FY2017")) + "\n")
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    sentences([{"cik": "0000000001", "accession": "q4-2016", "t0_date": "2017-01-25", "fiscal_year": 2016, "text": "x"}]
+              ).to_parquet(proc / "sentences.parquet")
+    funnel = npl.select([tmp_path / "r1.jsonl", tmp_path / "r2.jsonl"], proc, tmp_path / "out")
+    assert funnel["development_records"] == 2 and funnel["claims_after_purge"] == 2
+    assert set(funnel["records_sha256"]) == {str(tmp_path / "r1.jsonl"), str(tmp_path / "r2.jsonl")}
+
+
 # ---------------------------------------------------------------- reader and verdicts
 
 TEXT = "Adjusted earnings per share rose to $3.78 from $3.48.\nNet sales | $4,412.0 | $4,296.3"
