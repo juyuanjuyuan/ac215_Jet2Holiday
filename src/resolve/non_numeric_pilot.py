@@ -313,7 +313,7 @@ def select(labels: Path, patterns: list[str], processed_dir: Path, out_dir: Path
         sample = draw(st, int(cfg["sample"]["per_stratum"]), int(cfg["sample"]["seed"]), int(cfg["sample"].get("skip_per_stratum", 0)))
     sample = sample.merge(companies(processed_dir, sorted(sample["cik"].unique())), on="cik", how="left")
     st.to_parquet(out_dir / "statements.parquet", index=False)
-    sample.to_csv(out_dir / "sample.csv", index=False)
+    sample.to_csv(out_dir / "sample.csv", index=False, lineterminator="\n")     # the same bytes on every OS (shards compare it)
     funnel.update({"sample": len(sample), "sample_by_stratum": {k: int(v) for k, v in sample["stratum"].value_counts().sort_index().items()},
                    "labels": str(labels), "split": "development (split.read_split)", **prov})
     (out_dir / "funnel.json").write_text(json.dumps(funnel, indent=2) + "\n")
@@ -560,6 +560,7 @@ def default_span(cfg: dict) -> str:
 def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None,
             limit: int | None = None, shard: tuple[int, int] | None = None) -> dict:
     cfg, prov = load_config(config)
+    check_sample(cfg, out_dir)
     sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False)
     if shard:
         sample = sample[[shard_of(c, shard[1]) == shard[0] for c in sample["cik"]]]
@@ -753,6 +754,7 @@ def ask_web(call: Callable[[str], dict], user: str, fetcher: Callable[[str], dic
 def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None,
             fetcher: Callable[[str], dict] | None = None, limit: int | None = None, shard: tuple[int, int] | None = None) -> dict:
     cfg, prov = load_config(config)
+    check_sample(cfg, out_dir)
     sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False).set_index("proposition_id", drop=False)
     sec = load_answers(out_dir / "sec_answers.jsonl")
     ans_p, pages = out_dir / "web_answers.jsonl", out_dir / "pages"
@@ -1026,6 +1028,14 @@ def compare(a_dir: Path, b_dir: Path, out_dir: Path) -> dict:
 
 
 CHECK_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}
+
+
+def check_sample(cfg: dict, out_dir: Path) -> None:
+    """A run that names `expected_sample_sha256` (a split run) works only on that exact `select` output."""
+    want = cfg.get("expected_sample_sha256")
+    if want and sha256_file(out_dir / "sample.csv") != want:
+        raise SystemExit("STOP: sample.csv is not this run's (expected_sample_sha256 in the config): run `preflight`, then `select` on the "
+                         "checked inputs")
 
 
 def check_shard(cfg: dict, shard: tuple[int, int] | None, handle: str | None) -> None:

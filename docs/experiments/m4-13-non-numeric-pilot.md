@@ -66,6 +66,7 @@ one company, class and period (up to 332 rows in one key). The feasibility event
 | v2 (dev) | Haiku 5.5 | 76 | 42 | 10 | 19 | 5 | 24 | 36 | 16 | $2.11 |
 | v2 (check) | Haiku 5.5 | 77 | 35 | 17 | 19 | 6 | 23 | 42 | 10 | $1.51 |
 | v2 (fresh) | Haiku 5.5 | 80 | 38 | 21 | 17 | 4 | 20 | 49 | 10 | $1.70 |
+| **v3 (ranks 31-40)** | Sonnet 5.5 | 79 | 41 | 12 | 18 | 8 | 21 | 46 | 7 | $4.30 |
 
 **Pooled estimate** (Sonnet v2, 300 claims, each stratum weighted by its statement count, 95 % intervals): checkable 60 % ± 13, a verdict
 45 % ± 12 (about 16,500 of the 37,036 statements), 40 % from the SEC step and 4 % from the web step. Of the decided claims, 77 % are
@@ -80,6 +81,15 @@ fulfilled (fresh alone 71 %). For comparison only: revenue tier-3 claims are ful
   late against a one-year default (a spin-off done in 13 months), a filing date taken as the event date, a later refinancing taken for
   the claimed one. v2 adds the three exceptions in step 3, `missed` for any final result short of the claim, no verdict from `other`
   pages, and a retry of the EDGAR index fetch. On dev and check, v2 reverses each of those verdicts.
+- **v2 → v3**, after the model comparison. The SEC prompt marks intentions to explore, trends with no number, adjective-only amounts
+  and decisions with nothing left to happen as not checkable (standard closing conditions stay checkable) and converts deadline words
+  to days ("early 2025": 2025-04-30; "on or about March 26": April 2); the web step runs only for the nine event strata (in v2 the web
+  step decided 0 of 30 `other_event` claims). On its own sample (ranks 31-40, read after v3 was fixed): the SEC step's 11 not-done
+  verdicts all hold and about 32 of its 35 done verdicts (a vague claim, a partial store list, a table header); 4-5 of the 7 web-step
+  verdicts are right (a partial project list; a restructuring-charge claim kept as checkable and misread).
+- **Retrieval**, tested offline and left as v2's. Of 19 web answers whose sentence is already in `processed/`, 7 were among the 40
+  shown, 2 ranked 41-80, 5 beyond 80, 5 share no claim word. Adding the context sentences to the query found 4 more but pushed 83 of
+  184 SEC evidence sentences out of the top 40; weighting the context words 0.1-0.3 found 1-2 more for 2-11 lost.
 - **v2 on fresh** (an agent read; indicative, not a recorded check): of the SEC step's verdicts, 11 of 14 not done are clearly right and 3
   uncertain, and the 36 done match the filings, but about 5 of them are vague claims taken as checkable; 13 of the 15 web-step verdicts
   are right.
@@ -152,9 +162,12 @@ v2 runs replayed, so the verifier was the only new spend: 162 calls, $1.39.
   Haiku 5.5 about $530. The web step gives about 9 % of the verdicts for about a third of the cost.
 - **Retrieval and data.** Better retrieval over `processed/` (more than 40 sentences, or a second pass) and keeping the 10-K / 10-Q notes
   and the other 8-K items (an ingest / process change) would move most web-step SEC verdicts to the cheaper, acceptance-dated SEC step.
-- **Reader: Claude Sonnet 5.5 alone** (longtimenos, 2026-11-16: the cascade saves about a third but does not improve accuracy).
-- **Open for the owner and the team:** the web step's scope, and whether to hand-check a sample (M4-13.5; not a gate under the ADR-0032
-  amendment; `hand_check.csv` is ready).
+- **Decided by longtimenos (2026-11-16):** the reader is Claude Sonnet 5.5 alone (the cascade saves about a third but does not improve
+  accuracy); the web step runs for the nine event strata only; the full run is v3 split among the team.
+- **Full run:** `src/resolve/config/non_numeric_v3_full.yaml`, five company shards (6,770-8,466 statements, about 6.5-8 h and $210-260
+  each, $1,160 in all at list price), runbook `docs/resolve/m4_13_shard_runbook.md`; then `merge`, `score`, and the label-store columns
+  with M4-12 (M4-13.2).
+- **Open:** whether to hand-check a sample (M4-13.5; not a gate under the ADR-0032 amendment; `hand_check.csv` is ready).
 
 ## Reproduce
 

@@ -70,6 +70,7 @@ inputs:                            # `preflight` checks these sha256, so every s
     ext_doc_v1_d25/shard_4.records.jsonl: e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be
     ext_doc_v1_d25/shard_5.records.jsonl: 58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f
     ext_doc_v1_d25b/shard_1.records.jsonl: 8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f
+expected_sample_sha256: 038f6d930759d00b31f9a8cdce991af08aac0111cce9cc8f8afa55ce24e5835f   # `select` on the inputs above; sec / web check it
 upload:
-  approved_by: ""                  # the bucket owner's approval (name, date); `upload` refuses while empty (AGENTS.md section 6)
+  approved_by: "longtimenos, 2026-11-16 (approval relayed by longtimenos in the agent session)"   # `upload` refuses while empty
   prefix: gs://claimledger/runs/m4_13/non_numeric_v3_full/   # create-only; answers and manifest only, page text stays local

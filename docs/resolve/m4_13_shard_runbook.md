@@ -38,7 +38,7 @@ claim asked, a third of the event-strata claims). On a subscription the cost cou
 
 ## 0. One-time setup
 ```bash
-git pull                                   # the commit the coordinator names, with this runbook and the v3_full config
+git fetch origin && git checkout longtimenos/resolve-m4-13-non-numeric && git pull   # until it is merged; then main
 uv --version && gcloud --version && claude --version
 mkdir -p ingest_outputs/labels/labels_20261106_r1 ingest_outputs/processed_gcs/proc_20261104_r1 \
   ingest_outputs/extractions_gcs/ext_doc_v1 ingest_outputs/extractions_gcs/ext_doc_v1_d25 ingest_outputs/extractions_gcs/ext_doc_v1_d25b
@@ -75,8 +75,9 @@ and one tiny call that must run on `claude-sonnet-5-5`. It prints `preflight ok`
 ## 2. Select (the same output on every machine)
 ```bash
 $NN select --config $CFG --labels $LAB --extraction "$EXT" --processed-dir $PROC --out-dir $OUT
-shasum -a 256 $OUT/sample.csv              # must equal the value the coordinator posts in the PR
+shasum -a 256 $OUT/sample.csv              # 038f6d930759d00b31f9a8cdce991af08aac0111cce9cc8f8afa55ce24e5835f
 ```
+`sec` and `web` refuse to run unless `sample.csv` has this sha256 (`expected_sample_sha256` in the config).
 It reads development rows only (`split.read_split`); the printed funnel shows `"statements": 37036` and `"sample": 37036`.
 
 ## 3. SEC step, your shard only

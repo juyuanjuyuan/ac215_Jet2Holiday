@@ -1,5 +1,6 @@
 """M4-13 pilot (src/resolve/non_numeric_pilot.py). Offline: no network, no LLM; the CLI calls and the page fetch are replaced by fakes."""
 import json
+import re
 import sys
 from datetime import date
 from email.message import Message
@@ -756,7 +757,7 @@ def test_v3_configs_share_one_method():
     (a, pa), (b, pb), (_v2, p2) = nn.load_config(V3), nn.load_config(V3_FULL), nn.load_config(V2[0])
     assert pa["prompt_sha256"] == pb["prompt_sha256"] and pa["prompt_sha256"]["web"] == p2["prompt_sha256"]["web"]
     assert pa["prompt_sha256"]["sec"] != p2["prompt_sha256"]["sec"] and a["model"]["id"] == "claude-sonnet-5-5"
-    run_only = ("run_id", "sample", "shards", "inputs", "upload")
+    run_only = ("run_id", "sample", "shards", "inputs", "upload", "expected_sample_sha256")
     assert {k: v for k, v in a.items() if k not in run_only} == {k: v for k, v in b.items() if k not in run_only}
     assert b["sample"]["all"] is True and a["web"]["skip_strata"] == ["other_event"] and len(b["shards"]["assignees"]) == 5
     assert b["upload"]["prefix"].startswith("gs://claimledger/runs/") and len(b["inputs"]["extraction"]) == 11
@@ -794,7 +795,7 @@ def test_upload_waits_for_approval_and_a_complete_shard(tmp_path, monkeypatch):
     mine = [p for p, c in (("p#1", "1"), ("p#2", "2")) if nn.shard_of(c, 5) == nn.shard_of("1", 5)]
     (out / "sec_answers.jsonl").write_text("".join(json.dumps({"proposition_id": p, "status": "ok"}) + "\n" for p in mine))
     cfg_path = tmp_path / "full.yaml"
-    text = V3_FULL.read_text()
+    text = re.sub(r'approved_by: "[^"]*"', 'approved_by: ""', V3_FULL.read_text())
     cfg_path.write_text(text)
     shard = (nn.shard_of("1", 5), 5)
     handle = nn.load_config(V3_FULL)[0]["shards"]["assignees"][shard[0]]
@@ -815,3 +816,11 @@ def test_upload_waits_for_approval_and_a_complete_shard(tmp_path, monkeypatch):
     (out / "sec_answers.jsonl").write_text("")
     with pytest.raises(SystemExit, match="no SEC answer"):
         nn.upload(out, shard, handle, cfg_path)
+
+
+def test_a_split_run_works_only_on_its_own_sample(tmp_path):
+    cfg = nn.load_config(V3_FULL)[0]
+    (tmp_path / "sample.csv").write_text("proposition_id,cik\np#1,1\n")
+    with pytest.raises(SystemExit, match="expected_sample_sha256"):
+        nn.check_sample(cfg, tmp_path)
+    nn.check_sample(nn.load_config(V3)[0], tmp_path)                      # a sample run names no expected sample
