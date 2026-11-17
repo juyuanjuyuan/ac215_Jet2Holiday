@@ -9,6 +9,8 @@ sources outside SEC and from news. Exploratory, development claims only: writes 
     SEC_USER_AGENT="ClaimLedger AC215 <contact>" uv run --project src/resolve python -m src.resolve.non_numeric_pilot web --out-dir ...
     uv run --project src/resolve python -m src.resolve.non_numeric_pilot score --out-dir ... --evidence-dir docs/evidence/m4/non_numeric_pilot/v0
     uv run --project src/resolve python -m src.resolve.non_numeric_pilot compare --a <scored run> --b <scored run> --out-dir ...
+    uv run --project src/resolve python -m src.resolve.non_numeric_pilot verify --first <scored run> --out-dir ...
+    uv run --project src/resolve python -m src.resolve.non_numeric_pilot cascade --first ... --verify-dir ... --second ... --out-dir ...
 
 select  Claims: development rows of the label store (`split.read_split` only: no held-out row is loaded, no verdict is read), joined
         with their extraction records: resolvability tier 0, basis GAAP or unclear, forward-looking. A statement is the first issue
@@ -79,6 +81,7 @@ from .withdrawal_classify import LIMIT_RE, UsageLimit, answer_of, norm
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = ROOT / "src/resolve/config/non_numeric_v0.yaml"
+DEFAULT_VERIFY_CONFIG = ROOT / "src/resolve/config/non_numeric_verify_v1.yaml"
 LABEL_COLUMNS = ["proposition_id", "cik", "t0_date", "metric_family", "extractor_tier", "label_run_id"]
 BASES = ("GAAP", "unclear")
 EVENT_TYPES = [n for n, _ in EVENT_LEXICON] + ["other_event"]
@@ -996,6 +999,174 @@ def compare(a_dir: Path, b_dir: Path, out_dir: Path) -> dict:
     return summary
 
 
+# ---------------------------------------------------------------- verify and cascade: a second model checks one answer's evidence
+
+VERIFY_PROBLEMS = ["none", "different_event", "not_an_outcome", "misread", "wrong_date", "other"]
+VERIFY_SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["confirm", "problem", "note"],
+    "properties": {"confirm": {"type": "boolean"}, "problem": {"enum": VERIFY_PROBLEMS}, "note": {"type": "string"}},
+}
+
+
+def load_verify_config(path: Path = DEFAULT_VERIFY_CONFIG) -> tuple[dict, dict]:
+    cfg = yaml.safe_load(Path(path).read_text())
+    cfg["_system"] = {"verify": (ROOT / cfg["prompts"]["verify"]).read_text()}
+    prov = {"run_id": cfg["run_id"], "model": cfg["model"]["id"], "effort": cfg["model"]["effort"],
+            "config_sha256": sha256_file(Path(path)), "prompt_sha256": {"verify": sha256_file(ROOT / cfg["prompts"]["verify"])},
+            "schema_sha256": {"verify": schema_sha256(VERIFY_SCHEMA)}, "code_commit": git_commit()}
+    return cfg, prov
+
+
+def page_window(text: str, quote: str, chars: int) -> str:
+    """The page text around the quote, normalised as the quote check compares them; '' when the quote is not in it."""
+    t, q = norm(text), norm(quote)
+    i = t.find(q) if q else -1
+    return t[max(0, i - chars): i + len(q) + chars] if i >= 0 else ""
+
+
+def evidence_of(v: pd.Series, sec: dict, web: dict | None, run_dir: Path, chars: int) -> tuple[dict, str]:
+    """The evidence behind one decided verdict of a run: the SEC sentence, or the web quote and the kept page text around it."""
+    def dates(a: dict) -> str:
+        return f"{a['event_date_from']} to {a['event_date_to']}" if a.get("event_date_from") else ""
+    if v["reason"] == "sec":
+        a = sec["answer"]
+        return {"kind": "sec", "outcome": a.get("outcome", a.get("verdict", "")), "dates": dates(a), "quote": a["quote"],
+                "form": sec.get("evidence_form", ""), "date": str(sec.get("evidence_date", "")),
+                "accession": sec.get("evidence_accession", ""), "text": sec.get("evidence_text", "")}, ""
+    a, f = web["answer"], web.get("fetch") or {}
+    page = run_dir / "pages" / f"{f.get('content_sha256', '')}.txt"
+    window = page_window(page.read_text(), a["quote"], chars) if f.get("content_sha256") and page.exists() else ""
+    return {"kind": "web", "outcome": a.get("outcome", a.get("verdict", "")), "dates": dates(a), "quote": a["quote"],
+            "publisher": a.get("publisher", ""), "source_kind": a.get("source_kind", ""), "url": f.get("final_url") or a.get("url", ""),
+            "date": v["resolved_at"]}, window
+
+
+def verify_message(c: pd.Series, sec: dict, src: dict, window: str) -> str:
+    a = sec["answer"]
+    lines = [f"Company: {c.get('name_universe') or c.get('name_sec_now') or ''} (CIK {c['cik']}; fiscal year ends in month "
+             f"{c.get('fye_month') or 'unknown'})",
+             f"Claim made in a {c['doc_type']} filing accepted on {c['t0_date']}:",
+             f"\"{c['sentence']}\"",
+             *context_lines(list(sec.get("context") or [])),
+             f"Event the reader set: {a['event']}",
+             f"Deadline: {a['deadline']} ({a['deadline_basis']})",
+             f"The reader's answer: outcome `{src['outcome']}`; date or period of the event: {src['dates'] or 'none given'}."]
+    if src["kind"] == "sec":
+        lines += [f"Evidence: a sentence of the company's {src['form']} accepted on {src['date']} (accession {src['accession']}).",
+                  f"Quoted: \"{src['quote']}\"", f"The whole sentence: \"{src['text']}\""]
+    else:
+        lines += [f"Evidence: a web page by {src['publisher'] or 'unknown'} ({src['source_kind']}), {src['url']}, dated {src['date']}.",
+                  f"Quoted: \"{src['quote']}\"", f"The page text around the quote: \"... {window or '(not available)'} ...\""]
+    return "\n".join(lines)
+
+
+def ask_verify(call: Callable[[str], dict], user: str, attempts: int, model: str) -> dict:
+    last: dict = {"status": "error", "answer": None, "error": None}
+    cost = 0.0
+    for n in range(1, attempts + 1):
+        res = call(user)
+        c, used = _meta(res)
+        cost += c
+        if used and model not in used:
+            last = {"status": "error", "answer": None, "error": f"model mismatch: {used}"}
+            continue
+        a = answer_of(res)
+        if a is None:
+            last = {"status": "error", "answer": None, "error": str(res.get("error", ""))[-300:]}
+            continue
+        if any(k not in a for k in VERIFY_SCHEMA["required"]) or bool(a["confirm"]) != (a["problem"] == "none"):
+            last = {"status": "invalid", "answer": a, "error": "confirm and problem disagree, or a field is missing"}
+            continue
+        return {"status": "ok", "answer": a, "error": None, "attempts": n, "cost_usd": round(cost, 4)}
+    return {**last, "attempts": attempts, "cost_usd": round(cost, 4)}
+
+
+def run_verify(first_dir: Path, out_dir: Path, config: Path = DEFAULT_VERIFY_CONFIG, call: Callable[[str], dict] | None = None,
+               limit: int | None = None) -> dict:
+    """One verifier call per decided verdict of a scored run (its `verdicts.csv`), on that verdict's evidence only."""
+    cfg, prov = load_verify_config(config)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sample = pd.read_csv(first_dir / "sample.csv", dtype=str, keep_default_na=False).set_index("proposition_id", drop=False)
+    verdicts = pd.read_csv(first_dir / "verdicts.csv", dtype=str, keep_default_na=False)
+    sec = load_answers(first_dir / "sec_answers.jsonl")
+    web = load_answers(first_dir / "web_answers.jsonl")
+    ans_p = out_dir / "verify_answers.jsonl"
+    done = set(load_answers(ans_p))
+    todo = [r for _, r in verdicts.iterrows() if r["verdict"] in ("fulfilled", "not_fulfilled") and r["proposition_id"] not in done]
+    if limit is not None:
+        todo = todo[:limit]
+    call = call or claude_cli_runner(cfg, "verify", VERIFY_SCHEMA)
+    chars = int(cfg["verify"]["page_window_chars"])
+
+    def one(v: pd.Series) -> dict:
+        pid = v["proposition_id"]
+        src, window = evidence_of(v, sec[pid], web.get(pid), first_dir, chars)
+        out = ask_verify(call, verify_message(sample.loc[pid], sec[pid], src, window), int(cfg["runner"]["max_attempts"]),
+                         cfg["model"]["id"])
+        return {"proposition_id": pid, "first_verdict": v["verdict"], "first_reason": v["reason"], "evidence_kind": src["kind"],
+                "page_window_found": bool(window) if src["kind"] == "web" else None, **out, **prov}
+
+    n_new = 0
+    with ThreadPoolExecutor(max_workers=int(cfg["runner"]["workers"])) as pool, open(ans_p, "a") as f:
+        for fut in as_completed([pool.submit(one, v) for v in todo]):
+            f.write(json.dumps(fut.result(), ensure_ascii=False, default=str) + "\n")
+            f.flush()
+            n_new += 1
+    return {"verified_now": n_new, "verified_before": len(done), **prov}
+
+
+def _cost_by_claim(run_dir: Path) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for f in ("sec_answers.jsonl", "web_answers.jsonl"):
+        for pid, r in load_answers(run_dir / f).items():
+            out[pid] = out.get(pid, 0.0) + float(r.get("cost_usd") or 0)
+    return out
+
+
+def cascade(first_dir: Path, verify_dir: Path, second_dir: Path, out_dir: Path, evidence_dir: Path | None = None) -> dict:
+    """A cheap first reader, a verifier of its decided verdicts and a second reader for the rest, on one sample. A verdict the
+    verifier confirms stays; a rejected verdict, a failed verification and an `indeterminate` claim take the second reader's answer;
+    `unscorable` and `open` stay with the first reader. The second reader's cost counts only for the claims routed to it."""
+    f = pd.read_csv(first_dir / "verdicts.csv", dtype=str, keep_default_na=False).set_index("proposition_id", drop=False)
+    s = pd.read_csv(second_dir / "verdicts.csv", dtype=str, keep_default_na=False).set_index("proposition_id", drop=False)
+    ver = load_answers(verify_dir / "verify_answers.jsonl")
+    rows = []
+    for pid, fr in f.iterrows():
+        v = ver.get(pid) or {}
+        ok = v.get("status") == "ok"
+        if fr["verdict"] in ("fulfilled", "not_fulfilled"):
+            route = "first_confirmed" if ok and v["answer"]["confirm"] else ("second_after_reject" if ok else "second_verify_failed")
+        else:
+            route = "second_after_indeterminate" if fr["verdict"] == "indeterminate" else "first"
+        src = fr if route.startswith("first") else s.loc[pid]
+        rows.append({**src.to_dict(), "route": route, "first_verdict": fr["verdict"], "second_verdict": s.loc[pid, "verdict"],
+                     "verify_problem": v["answer"]["problem"] if ok else ""})
+    out = pd.DataFrame(rows)
+    c1, c2 = _cost_by_claim(first_dir), _cost_by_claim(second_dir)
+    routed = set(out.loc[out["route"].str.startswith("second"), "proposition_id"])
+    cost = {"first": round(sum(c1.values()), 2), "verify": round(sum(float(r.get("cost_usd") or 0) for r in ver.values()), 2),
+            "second_routed": round(sum(c2.get(p, 0.0) for p in routed), 2)}
+    cost["total"] = round(sum(cost.values()), 2)
+    sf, ss = (json.loads((d / "summary.json").read_text()) for d in (first_dir, second_dir))
+    summary = {"run_id": f"cascade({sf.get('run_id')} -> verify -> {ss.get('run_id')})",
+               "model": f"{sf.get('model')} + verify + {ss.get('model')}", "claims": len(out),
+               "verdict": {k: int(n) for k, n in out["verdict"].value_counts().sort_index().items()},
+               "route": {k: int(n) for k, n in out["route"].value_counts().sort_index().items()},
+               "verify_problem": {k: int(n) for k, n in out.loc[out["verify_problem"] != "", "verify_problem"].value_counts().items()},
+               "cost_usd": cost, "second_alone_cost_usd": round(sum(c2.values()), 2), "weighted_by_stratum_size": stratum_weighted(
+                   out.assign(checkable=out["checkable"].map(lambda x: x == "True")), first_dir)}
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out.to_csv(out_dir / "verdicts.csv", index=False)
+    (out_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    if evidence_dir:
+        evidence_dir.mkdir(parents=True, exist_ok=True)
+        out.to_csv(evidence_dir / "verdicts.csv", index=False)
+        (evidence_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    return summary
+
+
 # ---------------------------------------------------------------- CLI
 
 def main(argv: list[str] | None = None) -> int:
@@ -1020,6 +1191,17 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("--a", type=Path, required=True)
     k.add_argument("--b", type=Path, required=True)
     k.add_argument("--out-dir", type=Path, required=True)
+    vf = sub.add_parser("verify", help="a verifier reads the evidence of each decided verdict of a scored run")
+    vf.add_argument("--first", type=Path, required=True)
+    vf.add_argument("--out-dir", type=Path, required=True)
+    vf.add_argument("--config", type=Path, default=DEFAULT_VERIFY_CONFIG)
+    vf.add_argument("--limit", type=int)
+    cs = sub.add_parser("cascade", help="first reader, verifier, second reader for the rest")
+    cs.add_argument("--first", type=Path, required=True)
+    cs.add_argument("--verify-dir", type=Path, required=True)
+    cs.add_argument("--second", type=Path, required=True)
+    cs.add_argument("--out-dir", type=Path, required=True)
+    cs.add_argument("--evidence-dir", type=Path)
     c = sub.add_parser("score")
     c.add_argument("--out-dir", type=Path, required=True)
     c.add_argument("--evidence-dir", type=Path)
@@ -1035,6 +1217,10 @@ def main(argv: list[str] | None = None) -> int:
             res = run_web(a.out_dir, a.config, limit=a.limit)
         elif a.cmd == "compare":
             res = compare(a.a, a.b, a.out_dir)
+        elif a.cmd == "verify":
+            res = run_verify(a.first, a.out_dir, a.config, limit=a.limit)
+        elif a.cmd == "cascade":
+            res = cascade(a.first, a.verify_dir, a.second, a.out_dir, a.evidence_dir)
         else:
             res = score(a.out_dir, a.evidence_dir, a.config)
     except UsageLimit as e:

@@ -596,3 +596,79 @@ def test_compare_two_runs_on_the_same_sample(tmp_path):
     s = nn.compare(tmp_path / "a", tmp_path / "b", tmp_path / "out")
     assert (s["claims"], s["same_verdict"], s["decided_by_both"], s["decided_by_both_same"]) == (3, 2, 1, 1)
     assert s["verdict_pairs"]["not_fulfilled|indeterminate"] == 1 and (tmp_path / "out" / "compare.csv").exists()
+
+
+# ---------------------------------------------------------------- verify and cascade
+
+def test_page_window_is_the_text_around_the_quote():
+    text = "Intro. " * 50 + "On May 2, 2022, the transaction closed." + " Outro." * 50
+    w = nn.page_window(text, "the transaction  closed", 30)
+    assert "the transaction closed" in w and len(w) < 120
+    assert nn.page_window(text, "never said", 30) == ""
+
+
+def _verify_run(root):
+    d = root / "first"
+    (d / "pages").mkdir(parents=True)
+    base = {"cik": "1", "doc_type": "8-K", "t0_date": "2018-07-25", "name_universe": "Example Corp", "name_sec_now": "", "fye_month": "12"}
+    pd.DataFrame([{**base, "proposition_id": p, "sentence": f"claim {p}"} for p in ("p#1", "p#2", "p#3")]).to_csv(d / "sample.csv",
+                                                                                                                index=False)
+    cols = {"stratum": "s", "checkable": "True", "resolved_at": "2018-09-04", "rule": "", "verdict_source": "", "source_kind": "",
+            "evidence_accession": "", "evidence_url": "", "sentence": "x"}
+    pd.DataFrame([{**cols, "proposition_id": "p#1", "verdict": "fulfilled", "reason": "sec"},
+                  {**cols, "proposition_id": "p#2", "verdict": "not_fulfilled", "reason": "web"},
+                  {**cols, "proposition_id": "p#3", "verdict": "indeterminate", "reason": "no_source_states_outcome"}]
+                 ).to_csv(d / "verdicts.csv", index=False)
+    sec = {"status": "ok", "grounded": True, "evidence_form": "10-Q", "evidence_date": "2018-11-01", "evidence_accession": "x1",
+           "evidence_text": "On August 31, 2018, we completed the sale of our Utica interests.", "context": ["We agreed to sell Utica."]}
+    (d / "sec_answers.jsonl").write_text("".join(json.dumps({"proposition_id": p, **sec, "answer": _claim_v2()}) + "\n"
+                                                 for p in ("p#1", "p#2", "p#3")))
+    (d / "pages" / "h.txt").write_text("Header. " * 40 + "The company terminated the agreement on Oct. 1." + " Footer." * 40)
+    web = {"proposition_id": "p#2", "status": "ok", "grounded": True,
+           "answer": _wv1(outcome="cancelled", f="", t="", quote="terminated the agreement on Oct. 1"),
+           "fetch": {"final_url": "https://example.com/n", "content_sha256": "h"}}
+    (d / "web_answers.jsonl").write_text(json.dumps(web) + "\n")
+    return d
+
+
+def test_run_verify_reads_only_the_evidence_of_decided_verdicts(tmp_path):
+    d, seen = _verify_run(tmp_path), []
+
+    def call(user):
+        seen.append(user)
+        return {"is_error": False, "structured_output": {"confirm": True, "problem": "none", "note": ""}, "total_cost_usd": 0.01,
+                "modelUsage": {"claude-sonnet-5-5": {}}}
+    res = nn.run_verify(d, tmp_path / "v", call=call)
+    assert res["verified_now"] == 2 and len(seen) == 2                                   # the indeterminate claim is not verified
+    sec_msg = next(m for m in seen if "claim p#1" in m)
+    web_msg = next(m for m in seen if "claim p#2" in m)
+    assert "The whole sentence: \"On August 31, 2018, we completed the sale" in sec_msg and "We agreed to sell Utica." in sec_msg
+    assert "terminated the agreement on oct. 1" in web_msg and "header." in web_msg            # the kept page text around the quote
+    bad = nn.ask_verify(lambda u: {"is_error": False, "structured_output": {"confirm": True, "problem": "misread", "note": ""},
+                                   "modelUsage": {"claude-sonnet-5-5": {}}}, "u", 2, "claude-sonnet-5-5")
+    assert bad["status"] == "invalid"
+
+
+def test_cascade_routes_and_counts_the_second_reader_only_where_used(tmp_path):
+    def run(name, verdicts, cost):
+        d = tmp_path / name
+        d.mkdir()
+        pd.DataFrame([{"proposition_id": p, "verdict": v, "checkable": str(v != "unscorable"), "reason": "", "stratum": "s"}
+                      for p, v in verdicts.items()]).to_csv(d / "verdicts.csv", index=False)
+        (d / "sec_answers.jsonl").write_text("".join(json.dumps({"proposition_id": p, "status": "ok", "cost_usd": cost}) + "\n"
+                                                     for p in verdicts))
+        (d / "summary.json").write_text(json.dumps({"run_id": name, "model": name}))
+        return d
+    first = run("first", {"p1": "fulfilled", "p2": "not_fulfilled", "p3": "indeterminate", "p4": "unscorable"}, 0.01)
+    second = run("second", {"p1": "fulfilled", "p2": "fulfilled", "p3": "not_fulfilled", "p4": "fulfilled"}, 0.10)
+    v = tmp_path / "v"
+    v.mkdir()
+    (v / "verify_answers.jsonl").write_text(
+        json.dumps({"proposition_id": "p1", "status": "ok", "answer": {"confirm": True, "problem": "none"}, "cost_usd": 0.005}) + "\n"
+        + json.dumps({"proposition_id": "p2", "status": "ok", "answer": {"confirm": False, "problem": "misread"}, "cost_usd": 0.005}) + "\n")
+    s = nn.cascade(first, v, second, tmp_path / "c")
+    out = pd.read_csv(tmp_path / "c" / "verdicts.csv").set_index("proposition_id")
+    assert out["route"].to_dict() == {"p1": "first_confirmed", "p2": "second_after_reject", "p3": "second_after_indeterminate",
+                                      "p4": "first"}
+    assert out["verdict"].to_dict() == {"p1": "fulfilled", "p2": "fulfilled", "p3": "not_fulfilled", "p4": "unscorable"}
+    assert s["cost_usd"] == {"first": 0.04, "verify": 0.01, "second_routed": 0.2, "total": 0.25} and s["second_alone_cost_usd"] == 0.4
