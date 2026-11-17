@@ -824,3 +824,23 @@ def test_a_split_run_works_only_on_its_own_sample(tmp_path):
     with pytest.raises(SystemExit, match="expected_sample_sha256"):
         nn.check_sample(cfg, tmp_path)
     nn.check_sample(nn.load_config(V3)[0], tmp_path)                      # a sample run names no expected sample
+
+
+def test_a_usage_limit_cancels_the_queued_calls(selected, tmp_path):
+    _, out, _ = selected
+    d = tmp_path / "o"
+    d.mkdir()
+    (d / "sample.csv").write_bytes((out / "sample.csv").read_bytes())
+    n_claims = len(pd.read_csv(d / "sample.csv"))
+    calls = []
+
+    def call(_user):
+        calls.append(1)
+        if len(calls) >= 2:
+            raise nn.UsageLimit("usage limit reached")
+        return {"is_error": False, "structured_output": _sec(verdict="not_stated", n=0, quote=""), "total_cost_usd": 0.0,
+                "modelUsage": {"claude-sonnet-5-5": {}}}
+    with pytest.raises(nn.UsageLimit):
+        nn.run_sec(PROC, d, call=call)
+    assert n_claims >= 10 and len(calls) <= 6                  # 3 workers: the calls already running, not every queued claim
+    assert len(nn.load_answers(d / "sec_answers.jsonl")) <= 1    # what was written stays readable for the rerun

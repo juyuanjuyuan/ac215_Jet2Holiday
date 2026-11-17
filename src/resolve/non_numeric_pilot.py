@@ -536,6 +536,22 @@ def ask_sec(call: Callable[[str], dict], user: str, cands: pd.DataFrame, attempt
     return {**last, "attempts": attempts, "cost_usd": round(cost, 4)}
 
 
+def write_as_done(futs: list, f) -> int:
+    """Write each answer as its call finishes. When a call raises (a usage limit, a signed-out CLI) or the run is interrupted, the calls
+    still queued are cancelled before the error propagates, so the pool waits only for the calls already running."""
+    n = 0
+    try:
+        for fut in as_completed(futs):
+            f.write(json.dumps(fut.result(), ensure_ascii=False, default=str) + "\n")
+            f.flush()
+            n += 1
+    except BaseException:
+        for x in futs:
+            x.cancel()
+        raise
+    return n
+
+
 def load_answers(path: Path) -> dict[str, dict]:
     """proposition_id -> the last usable answer line (an `error` line is asked again on the next run)."""
     out: dict[str, dict] = {}
@@ -589,13 +605,8 @@ def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, c
         return {"proposition_id": c["proposition_id"], "n_candidates": len(cands), "context": ctx,
                 "window_end": cands["window_end"].iloc[0] if len(cands) else "", **out, **ev, **prov}
 
-    n_new = 0
     with ThreadPoolExecutor(max_workers=int(cfg["runner"]["workers"])) as pool, open(ans_p, "a") as f:
-        futs = [pool.submit(one, *job) for job in jobs]
-        for fut in as_completed(futs):
-            f.write(json.dumps(fut.result(), ensure_ascii=False, default=str) + "\n")
-            f.flush()
-            n_new += 1
+        n_new = write_as_done([pool.submit(one, *job) for job in jobs], f)
     return {"answered_now": n_new, "answered_before": len(done), "shard": f"{shard[0]}/{shard[1]}" if shard else "all", **prov}
 
 
@@ -790,13 +801,8 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
             rec["fetch"] = page
         return rec
 
-    n_new = 0
     with ThreadPoolExecutor(max_workers=int(cfg["runner"]["web_workers"])) as pool, open(ans_p, "a") as f:
-        futs = [pool.submit(one, pid) for pid in todo]
-        for fut in as_completed(futs):
-            f.write(json.dumps(fut.result(), ensure_ascii=False, default=str) + "\n")
-            f.flush()
-            n_new += 1
+        n_new = write_as_done([pool.submit(one, pid) for pid in todo], f)
     return {"asked_now": n_new, "asked_before": len(done), **prov}
 
 
@@ -1262,12 +1268,8 @@ def run_verify(first_dir: Path, out_dir: Path, config: Path = DEFAULT_VERIFY_CON
         return {"proposition_id": pid, "first_verdict": v["verdict"], "first_reason": v["reason"], "evidence_kind": src["kind"],
                 "page_window_found": bool(window) if src["kind"] == "web" else None, **out, **prov}
 
-    n_new = 0
     with ThreadPoolExecutor(max_workers=int(cfg["runner"]["workers"])) as pool, open(ans_p, "a") as f:
-        for fut in as_completed([pool.submit(one, v) for v in todo]):
-            f.write(json.dumps(fut.result(), ensure_ascii=False, default=str) + "\n")
-            f.flush()
-            n_new += 1
+        n_new = write_as_done([pool.submit(one, v) for v in todo], f)
     return {"verified_now": n_new, "verified_before": len(done), **prov}
 
 
