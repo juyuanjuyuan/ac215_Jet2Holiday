@@ -31,6 +31,7 @@ web:
                                            # sec.gov pages use $SEC_USER_AGENT instead (never written to the repo or an output)
   min_quote_chars: 20
   skip_open: true                  # a deadline after as_of with nothing in SEC text is `open`: no web call
+  source_kinds_used: [company, sec_filing, regulator, exchange, news]   # an `other` page (app store, blog, aggregator) gives no verdict
 split:
   first_test_issue_date: "2025-01-01"   # an outcome public from this date makes a development claim purged (AGENTS.md section 5)
 as_of: "2026-11-16"                # a deadline after this date with nothing stated is `open`, not `indeterminate`

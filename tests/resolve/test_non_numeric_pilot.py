@@ -442,6 +442,8 @@ def test_edgar_filing_and_its_acceptance_date():
     assert nn.edgar_accepted(url, fetcher) == "2024-10-17"
     assert asked == ["https://www.sec.gov/Archives/edgar/data/92230/000009223024000071/0000092230-24-000071-index.htm"]
     assert nn.edgar_accepted("https://example.com/a", fetcher) == "" and len(asked) == 1
+    tries = iter([{"fetch_status": "error"}, {"fetch_status": "ok", "text": "Accepted 2024-10-17 06:55:12"}])
+    assert nn.edgar_accepted(url, lambda u: next(tries), pause_s=0) == "2024-10-17"      # retried once
 
 
 def test_v1_web_date_is_checked_by_the_code(cfg1):
@@ -560,3 +562,11 @@ def test_default_deadline_wording_follows_the_config(cfg):
     c = pd.Series({"cik": "1", "doc_type": "8-K", "t0_date": "2018-07-25", "accession": "a", "sentence": "s", "target": ""})
     assert "(two years after the claim)" in nn.sec_message(c, _cands(), "2020-07-24", [], "two years")
     assert "(one year after the claim)" in nn.sec_message(c, _cands(), "2019-07-25")
+
+
+def test_v2_uses_no_verdict_from_an_other_page():
+    cfg2 = nn.load_config(V2[0])[0]
+    sec = _sec_rec({**_v1(outcome="none", n=0, quote=""), "event_is_specific": True}, grounded=False)
+    v = nn.final_verdict(_claim(), sec, _web_rec_v1(_wv1(kind="other")), cfg2)
+    assert (v["verdict"], v["reason"]) == ("indeterminate", "web_source_kind_not_used")
+    assert nn.final_verdict(_claim(), sec, _web_rec_v1(_wv1(kind="news")), cfg2)["verdict"] == "fulfilled"

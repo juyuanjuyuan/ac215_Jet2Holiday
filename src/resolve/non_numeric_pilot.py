@@ -36,7 +36,8 @@ v1      (`answer_format: outcome`) The model no longer gives a verdict: it repor
         `short` (a final result below the claim, after the deadline), `cancelled` and `delayed` are not done; `pending` is not done
         after the deadline; `revised` and `none` are not stated; anything dated before the claim is not stated. A web answer's date
         must be checked by the code: a sec.gov filing is dated by its EDGAR acceptance (its filing index page), any other page by the
-        stated publication date occurring on the fetched page; an unverified date is not used (`web_date_not_verified`). The SEC step also sees
+        stated publication date occurring on the fetched page; an unverified date is not used (`web_date_not_verified`).
+        v2 also uses a web answer only from the source kinds in `web.source_kinds_used` (official sources and news, not `other`). The SEC step also sees
         the sentences just before the claim in its own filing (`sec.context_sentences`); the web step skips claims whose deadline is
         after `as_of` (`web.skip_open`). `sample.skip_per_stratum` draws a fresh sample after an earlier one with the same seed.
 score   Final verdict per claim, SEC first, then web. `fulfilled` or `not_fulfilled` needs a grounded quote from a source dated after t0.
@@ -632,14 +633,21 @@ def edgar_filing(url: str) -> tuple[str, str] | None:
     return (str(int(m.group(1))), f"{m.group(2)}-{m.group(3)}-{m.group(4)}") if m else None
 
 
-def edgar_accepted(url: str, fetcher: Callable[[str], dict]) -> str:
-    """The acceptance date of the EDGAR filing a sec.gov URL belongs to, from its filing index page; '' when unknown."""
+def edgar_accepted(url: str, fetcher: Callable[[str], dict], attempts: int = 3, pause_s: float = 1.0) -> str:
+    """The acceptance date of the EDGAR filing a sec.gov URL belongs to, from its filing index page; '' when unknown. A failed fetch is
+    retried with exponential backoff (SEC fair access)."""
     f = edgar_filing(url)
     if not f:
         return ""
-    page = fetcher(f"https://www.sec.gov/Archives/edgar/data/{f[0]}/{f[1].replace('-', '')}/{f[1]}-index.htm")
-    m = ACCEPTED_RE.search(page.get("text", "")) if page.get("fetch_status") == "ok" else None
-    return m.group(1) if m else ""
+    idx = f"https://www.sec.gov/Archives/edgar/data/{f[0]}/{f[1].replace('-', '')}/{f[1]}-index.htm"
+    for n in range(attempts):
+        page = fetcher(idx)
+        m = ACCEPTED_RE.search(page.get("text", "")) if page.get("fetch_status") == "ok" else None
+        if m:
+            return m.group(1)
+        if n + 1 < attempts:
+            time.sleep(pause_s * 2 ** n)
+    return ""
 
 
 def date_in_text(d: str, text: str) -> bool:
@@ -815,7 +823,8 @@ def sec_result(r: dict, t0: str) -> tuple[str, str]:
     return "not_stated", "sec_ungrounded" if r.get("status") == "ungrounded" else "sec_nothing_stated"
 
 
-NOT_OPEN = ("web_ungrounded", "web_invalid", "web_error", "web_source_not_after_t0", "web_date_not_verified")
+NOT_OPEN = ("web_ungrounded", "web_invalid", "web_error", "web_source_not_after_t0", "web_date_not_verified",
+            "web_source_kind_not_used")
 
 
 def web_date(web: dict, cfg: dict) -> tuple[str, str]:
@@ -856,7 +865,7 @@ def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -
     wv, wrule, wdate, wcheck = None, "", "", ""
     if web and web.get("status") == "ok" and web.get("grounded"):
         wdate, wcheck = web_date(web, cfg)
-        if wcheck != "unverified" and wdate > t0:
+        if wcheck != "unverified" and wdate > t0 and w["source_kind"] in cfg["web"].get("source_kinds_used", SOURCE_KINDS):
             wv, wrule = decide(w, wdate, a["deadline"], t0, a)
     if sv in ("done", "not_done"):
         out.update({"verdict": "fulfilled" if sv == "done" else "not_fulfilled", "verdict_source": "sec_filing_text",
@@ -879,6 +888,8 @@ def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -
             why = "no_source_states_outcome"
         elif web.get("status") == "ok" and wcheck == "unverified":
             why = "web_date_not_verified"
+        elif web.get("status") == "ok" and w["source_kind"] not in cfg["web"].get("source_kinds_used", SOURCE_KINDS):
+            why = "web_source_kind_not_used"
         elif web.get("status") == "ok" and wv is None:
             why = "web_source_not_after_t0"
         elif web.get("status") == "ok":
