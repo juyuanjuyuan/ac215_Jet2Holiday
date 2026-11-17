@@ -9,6 +9,8 @@ sources outside SEC and from news. Exploratory, development claims only: writes 
     SEC_USER_AGENT="ClaimLedger AC215 <contact>" uv run --project src/resolve python -m src.resolve.non_numeric_pilot web --out-dir ...
     uv run --project src/resolve python -m src.resolve.non_numeric_pilot score --out-dir ... --evidence-dir docs/evidence/m4/non_numeric_pilot/v0
     uv run --project src/resolve python -m src.resolve.non_numeric_pilot compare --a <scored run> --b <scored run> --out-dir ...
+    uv run --project src/resolve python -m src.resolve.non_numeric_pilot sec|web ... --shard i/K     # a full run split by company
+    uv run --project src/resolve python -m src.resolve.non_numeric_pilot merge --from <shard dirs> --out-dir ...
     uv run --project src/resolve python -m src.resolve.non_numeric_pilot verify --first <scored run> --out-dir ...
     uv run --project src/resolve python -m src.resolve.non_numeric_pilot cascade --first ... --verify-dir ... --second ... --out-dir ...
 
@@ -256,6 +258,21 @@ def statements(labels: Path, recs: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return st[keep].reset_index(drop=True), funnel
 
 
+def shard_of(cik: str, n_shards: int) -> int:
+    """A company's shard: all of a company's claims go to one shard, the same on every machine."""
+    return int(hashlib.sha256(str(cik).encode()).hexdigest(), 16) % n_shards
+
+
+def parse_shard(text: str | None) -> tuple[int, int] | None:
+    """'i/K' (shard i of K, from 0) -> (i, K)."""
+    if not text:
+        return None
+    i, k = (int(x) for x in text.split("/"))
+    if not 0 <= i < k:
+        raise SystemExit(f"STOP: shard {text} is not i/K with 0 <= i < K")
+    return i, k
+
+
 def hash_rank(seed: int, pid: str) -> str:
     return hashlib.sha256(f"{seed}:{pid}".encode()).hexdigest()
 
@@ -290,7 +307,10 @@ def select(labels: Path, patterns: list[str], processed_dir: Path, out_dir: Path
     cfg, prov = load_config(config)
     out_dir.mkdir(parents=True, exist_ok=True)
     st, funnel = statements(labels, load_records(patterns))
-    sample = draw(st, int(cfg["sample"]["per_stratum"]), int(cfg["sample"]["seed"]), int(cfg["sample"].get("skip_per_stratum", 0)))
+    if cfg["sample"].get("all"):          # a full run: every statement
+        sample = st.copy()
+    else:
+        sample = draw(st, int(cfg["sample"]["per_stratum"]), int(cfg["sample"]["seed"]), int(cfg["sample"].get("skip_per_stratum", 0)))
     sample = sample.merge(companies(processed_dir, sorted(sample["cik"].unique())), on="cik", how="left")
     st.to_parquet(out_dir / "statements.parquet", index=False)
     sample.to_csv(out_dir / "sample.csv", index=False)
@@ -538,9 +558,11 @@ def default_span(cfg: dict) -> str:
 
 
 def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None,
-            limit: int | None = None) -> dict:
+            limit: int | None = None, shard: tuple[int, int] | None = None) -> dict:
     cfg, prov = load_config(config)
     sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False)
+    if shard:
+        sample = sample[[shard_of(c, shard[1]) == shard[0] for c in sample["cik"]]]
     ans_p = out_dir / "sec_answers.jsonl"
     done = set(load_answers(ans_p))
     todo = sample[~sample["proposition_id"].isin(done)]
@@ -573,7 +595,7 @@ def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, c
             f.write(json.dumps(fut.result(), ensure_ascii=False, default=str) + "\n")
             f.flush()
             n_new += 1
-    return {"answered_now": n_new, "answered_before": len(done), **prov}
+    return {"answered_now": n_new, "answered_before": len(done), "shard": f"{shard[0]}/{shard[1]}" if shard else "all", **prov}
 
 
 # ---------------------------------------------------------------- web: search, then our own fetch and quote check
@@ -729,7 +751,7 @@ def ask_web(call: Callable[[str], dict], user: str, fetcher: Callable[[str], dic
 
 
 def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None,
-            fetcher: Callable[[str], dict] | None = None, limit: int | None = None) -> dict:
+            fetcher: Callable[[str], dict] | None = None, limit: int | None = None, shard: tuple[int, int] | None = None) -> dict:
     cfg, prov = load_config(config)
     sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False).set_index("proposition_id", drop=False)
     sec = load_answers(out_dir / "sec_answers.jsonl")
@@ -738,10 +760,12 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
     done = set(load_answers(ans_p))
     # checkable claims the SEC step did not settle: nothing stated, an outcome not shown to be by the deadline, or a quote never matched;
     # with `web.skip_open`, not those whose deadline is after as_of (they are `open` unless SEC text settles them)
-    skip_open = bool(cfg["web"].get("skip_open", False))
+    # with `web.skip_strata`, not claims of those strata (v3: other_event stops at the SEC step); with a shard, only its companies
+    skip_open, skip_strata = bool(cfg["web"].get("skip_open", False)), set(cfg["web"].get("skip_strata") or [])
     todo = [pid for pid, r in sec.items() if r.get("answer") and r["answer"]["checkable"] and pid not in done and pid in sample.index
             and r["status"] in ("ok", "ungrounded") and sec_result(r, sample.loc[pid, "t0_date"])[0] == "not_stated"
-            and not (skip_open and r["answer"]["deadline"] > cfg["as_of"])]
+            and not (skip_open and r["answer"]["deadline"] > cfg["as_of"]) and sample.loc[pid, "stratum"] not in skip_strata
+            and (shard is None or shard_of(sample.loc[pid, "cik"], shard[1]) == shard[0])]
     if limit is not None:
         todo = todo[:limit]
     call = call or claude_cli_runner(cfg, "web", cfg["_schemas"]["web"])
@@ -886,7 +910,9 @@ def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -
                     "content_sha256": f.get("content_sha256", ""), "date_in_page": f.get("date_in_page", ""), "fact": w["fact"],
                     "reason": "web"})
     else:
-        if web is None:
+        if web is None and c["stratum"] in set(cfg["web"].get("skip_strata") or []):
+            why = "web_not_run_stratum"
+        elif web is None:
             why = "sec_ungrounded_web_not_run" if sec["status"] == "ungrounded" else "web_not_run"
         elif web.get("status") == "ok" and not stated(w):
             why = "no_source_states_outcome"
@@ -997,6 +1023,33 @@ def compare(a_dir: Path, b_dir: Path, out_dir: Path) -> dict:
     m.assign(same=m["verdict_a"] == m["verdict_b"]).to_csv(out_dir / "compare.csv", index=False)
     (out_dir / "compare_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     return summary
+
+
+def merge(shard_dirs: list[Path], out_dir: Path) -> dict:
+    """The answer files of several shards of one run (each made by `sec` / `web --shard i/K` on the same `select` output) in one
+    directory for `score`. Stops if the shards' samples differ or a claim is answered in two shards."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    first = shard_dirs[0]
+    for name in ("sample.csv", "funnel.json"):
+        ref = (first / name).read_bytes()
+        if any((d / name).read_bytes() != ref for d in shard_dirs[1:]):
+            raise SystemExit(f"STOP: {name} differs between shards; every shard must use the same select output")
+        (out_dir / name).write_bytes(ref)
+    if (first / "statements.parquet").exists():
+        (out_dir / "statements.parquet").write_bytes((first / "statements.parquet").read_bytes())
+    counts = {}
+    for f in ("sec_answers.jsonl", "web_answers.jsonl"):
+        seen: dict[str, Path] = {}
+        lines = []
+        for d in shard_dirs:
+            for pid, r in load_answers(d / f).items():
+                if pid in seen:
+                    raise SystemExit(f"STOP: {pid} is answered in {seen[pid]} and {d} ({f})")
+                seen[pid] = d
+                lines.append(json.dumps(r, ensure_ascii=False, default=str))
+        (out_dir / f).write_text("".join(x + "\n" for x in lines))
+        counts[f] = len(lines)
+    return {"shards": [str(d) for d in shard_dirs], **counts}
 
 
 # ---------------------------------------------------------------- verify and cascade: a second model checks one answer's evidence
@@ -1183,10 +1236,15 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--out-dir", type=Path, required=True)
     q.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     q.add_argument("--limit", type=int, help="ask at most N pending claims")
+    q.add_argument("--shard", help="i/K: only the companies of shard i of K (from 0)")
     w = sub.add_parser("web")
     w.add_argument("--out-dir", type=Path, required=True)
     w.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     w.add_argument("--limit", type=int, help="ask at most N pending claims")
+    w.add_argument("--shard", help="i/K: only the companies of shard i of K (from 0)")
+    mg = sub.add_parser("merge", help="the answer files of several shards in one directory, for score")
+    mg.add_argument("--from", dest="shard_dirs", type=Path, nargs="+", required=True)
+    mg.add_argument("--out-dir", type=Path, required=True)
     k = sub.add_parser("compare", help="claim-by-claim comparison of two scored runs on the same sample")
     k.add_argument("--a", type=Path, required=True)
     k.add_argument("--b", type=Path, required=True)
@@ -1212,9 +1270,11 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "select":
             res = select(a.labels, a.extraction, a.processed_dir, a.out_dir, a.config)
         elif a.cmd == "sec":
-            res = run_sec(a.processed_dir, a.out_dir, a.config, limit=a.limit)
+            res = run_sec(a.processed_dir, a.out_dir, a.config, limit=a.limit, shard=parse_shard(a.shard))
         elif a.cmd == "web":
-            res = run_web(a.out_dir, a.config, limit=a.limit)
+            res = run_web(a.out_dir, a.config, limit=a.limit, shard=parse_shard(a.shard))
+        elif a.cmd == "merge":
+            res = merge(a.shard_dirs, a.out_dir)
         elif a.cmd == "compare":
             res = compare(a.a, a.b, a.out_dir)
         elif a.cmd == "verify":

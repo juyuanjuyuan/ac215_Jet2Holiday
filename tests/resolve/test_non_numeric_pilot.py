@@ -672,3 +672,86 @@ def test_cascade_routes_and_counts_the_second_reader_only_where_used(tmp_path):
                                       "p4": "first"}
     assert out["verdict"].to_dict() == {"p1": "fulfilled", "p2": "fulfilled", "p3": "not_fulfilled", "p4": "unscorable"}
     assert s["cost_usd"] == {"first": 0.04, "verify": 0.01, "second_routed": 0.2, "total": 0.25} and s["second_alone_cost_usd"] == 0.4
+
+
+# ---------------------------------------------------------------- v3: full sample, shards, web strata, merge
+
+V3 = nn.ROOT / "src/resolve/config/non_numeric_v3.yaml"
+V3_FULL = nn.ROOT / "src/resolve/config/non_numeric_v3_full.yaml"
+
+
+def test_shards_split_companies_the_same_way_everywhere():
+    ciks = [str(i) for i in range(200)]
+    parts = [{c for c in ciks if nn.shard_of(c, 5) == i} for i in range(5)]
+    assert set().union(*parts) == set(ciks) and sum(len(p) for p in parts) == 200 and all(parts)
+    assert nn.shard_of("320193", 5) == nn.shard_of("320193", 5)
+    assert nn.parse_shard("2/5") == (2, 5) and nn.parse_shard(None) is None
+    with pytest.raises(SystemExit):
+        nn.parse_shard("5/5")
+
+
+def test_run_sec_shards_answer_each_claim_once(selected, tmp_path):
+    _, out, _ = selected
+    answered = []
+    for i in range(2):
+        d = tmp_path / f"s{i}"
+        d.mkdir()
+        (d / "sample.csv").write_bytes((out / "sample.csv").read_bytes())
+        nn.run_sec(PROC, d, call=_fake([_sec(verdict="not_stated", n=0, quote="")] * 100), shard=(i, 2))
+        answered.append(set(nn.load_answers(d / "sec_answers.jsonl")))
+    every = set(pd.read_csv(out / "sample.csv", dtype=str)["proposition_id"])
+    assert answered[0] | answered[1] == every and not answered[0] & answered[1]
+
+
+def test_select_full_run_takes_every_statement(selected, tmp_path):
+    lab, _, funnel = selected
+    f = nn.select(lab, [RECS], PROC, tmp_path / "full", V3_FULL)
+    assert f["sample"] == f["statements"] == funnel["statements"]
+
+
+def test_v3_web_skips_other_event_and_says_so(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    base = {"cik": "1", "doc_type": "8-K", "t0_date": "2018-07-25", "sentence": "s", "name_universe": "Example Corp",
+            "name_sec_now": "", "ticker_2015": "EX", "former_names": ""}
+    pd.DataFrame([{**base, "proposition_id": "p#1", "stratum": "deal_closing"},
+                  {**base, "proposition_id": "p#2", "stratum": "other_event"}]).to_csv(out / "sample.csv", index=False)
+    none = {**_claim_v2(), "outcome": "none", "evidence_number": 0, "quote": ""}
+    (out / "sec_answers.jsonl").write_text("".join(json.dumps({"proposition_id": p, **_sec_rec(none, grounded=False)}) + "\n"
+                                                   for p in ("p#1", "p#2")))
+    asked = []
+
+    def call(user):
+        asked.append(user)
+        return {"is_error": False, "structured_output": _wv1(outcome="none", f="", t="", url="", quote="", date_="", kind="none"),
+                "total_cost_usd": 0.01, "modelUsage": {"claude-sonnet-5-5": {}}}
+    nn.run_web(out, V3, call=call, fetcher=lambda u: {"fetch_status": "error"})
+    assert list(nn.load_answers(out / "web_answers.jsonl")) == ["p#1"]
+    cfg3 = nn.load_config(V3)[0]
+    v = nn.final_verdict(pd.Series({"proposition_id": "p#2", "cik": "1", "t0_date": "2018-07-25", "stratum": "other_event",
+                                    "sentence": "s"}), _sec_rec(none, grounded=False), None, cfg3)
+    assert (v["verdict"], v["reason"]) == ("indeterminate", "web_not_run_stratum")
+
+
+def test_merge_joins_shards_and_refuses_a_claim_answered_twice(tmp_path):
+    dirs = []
+    for i, pids in enumerate((["p#1"], ["p#2"])):
+        d = tmp_path / f"s{i}"
+        d.mkdir()
+        (d / "sample.csv").write_text("proposition_id\np#1\np#2\n")
+        (d / "funnel.json").write_text("{}")
+        (d / "sec_answers.jsonl").write_text("".join(json.dumps({"proposition_id": p, "status": "ok"}) + "\n" for p in pids))
+        dirs.append(d)
+    res = nn.merge(dirs, tmp_path / "m")
+    assert res["sec_answers.jsonl"] == 2 and res["web_answers.jsonl"] == 0
+    (dirs[1] / "sec_answers.jsonl").write_text(json.dumps({"proposition_id": "p#1", "status": "ok"}) + "\n")
+    with pytest.raises(SystemExit):
+        nn.merge(dirs, tmp_path / "m2")
+
+
+def test_v3_configs_share_one_method():
+    (a, pa), (b, pb), (_v2, p2) = nn.load_config(V3), nn.load_config(V3_FULL), nn.load_config(V2[0])
+    assert pa["prompt_sha256"] == pb["prompt_sha256"] and pa["prompt_sha256"]["web"] == p2["prompt_sha256"]["web"]
+    assert pa["prompt_sha256"]["sec"] != p2["prompt_sha256"]["sec"] and a["model"]["id"] == "claude-sonnet-5-5"
+    assert {k: v for k, v in a.items() if k not in ("run_id", "sample")} == {k: v for k, v in b.items() if k not in ("run_id", "sample")}
+    assert b["sample"]["all"] is True and a["web"]["skip_strata"] == ["other_event"]
