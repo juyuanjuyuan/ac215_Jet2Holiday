@@ -104,6 +104,31 @@ Same configs except `model.id` (`non_numeric_v2_haiku*.yaml`), same 300 claims (
   vague claims Sonnet scores as fulfilled are unscorable in Haiku.
 - **Reading.** Sonnet is the safer reader. Haiku is not a drop-in replacement; it could serve as a cheap screen for checkability.
 
+## Cascade test: Haiku first, a Sonnet verifier, Sonnet for the rest
+
+Haiku answers every claim. A Sonnet verifier (`verify`, `non_numeric_verify_v1.yaml`) reads only the evidence of each Haiku verdict: the
+claim, its context, and the quoted sentence or the kept page text around the quote. A rejected verdict and an `indeterminate` claim take
+Sonnet's full v2 answer; `unscorable` stays (`cascade`, evidence in `cascade*/` and `compare_sonnet_cascade/`). Sonnet's answers are the
+v2 runs replayed, so the verifier was the only new spend: 162 calls, $1.39.
+
+| Haiku's decided verdict, against Sonnet's | verifier confirms | verifier rejects |
+|---|---|---|
+| same verdict (139) | 126 | 13 |
+| opposite verdict (11) | 5 | 6 |
+| Sonnet decides nothing (13) | 6 | 7 |
+
+- **What it catches** (agent read; indicative). Of the 10 opposite verdicts where Sonnet is right, it rejects 6 (amounts read on another
+  measure, a later step taken for the claimed event) and misses 4 (a reversed negative claim, another deal or facility, a deadline the
+  first reader set). Of the 13 same-verdict rejections, 3-4 are claims both readers got wrong (a partial divestiture, one of two games
+  launched); the rest are stricter than the decision rules (for the verifier a stated delay is not an outcome).
+- **As run**, Haiku's web step included: $13.58 for the 300 claims against $13.60 for Sonnet alone, 170 decided against 175. No saving:
+  the claims passed to Sonnet are the ones that need the web step, which Haiku had already paid for.
+- **Replayed with Haiku's SEC step only** (its SEC verdicts verified, every other checkable claim to Sonnet's full answer): 166 decided,
+  279 of 300 verdicts equal to Sonnet's, weighted coverage 41 % against 45 %. Full development run, estimated: $850 with the web step on
+  every claim sent on, $660 with it on the event strata only, against $1,350 and $1,160 for Sonnet alone. Accuracy about the same: the
+  cascade drops Sonnet's lenient verdicts on vague claims (Haiku marks them unscorable) and keeps the Haiku errors the verifier misses
+  (about 4 in 300).
+
 ## Known problems
 
 1. **Vague claims taken as checkable** ("we intend to expand our footprint", "expect to continue to incur pre-opening costs"): easy to
@@ -127,8 +152,8 @@ Same configs except `model.id` (`non_numeric_v2_haiku*.yaml`), same 300 claims (
   Haiku 5.5 about $530. The web step gives about 9 % of the verdicts for about a third of the cost.
 - **Retrieval and data.** Better retrieval over `processed/` (more than 40 sentences, or a second pass) and keeping the 10-K / 10-Q notes
   and the other 8-K items (an ingest / process change) would move most web-step SEC verdicts to the cheaper, acceptance-dated SEC step.
-- **Open for the owner and the team:** the reader (Sonnet; Haiku only as a screen), the web step's scope, and whether to hand-check a
-  sample (M4-13.5; not a gate under the ADR-0032 amendment; `hand_check.csv` is ready).
+- **Open for the owner and the team:** the reader (Sonnet alone, or Haiku's SEC step with the verifier and Sonnet for the rest), the
+  web step's scope, and whether to hand-check a sample (M4-13.5; not a gate under the ADR-0032 amendment; `hand_check.csv` is ready).
 
 ## Reproduce
 
