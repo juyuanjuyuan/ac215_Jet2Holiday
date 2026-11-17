@@ -793,8 +793,10 @@ def decide(a: dict, evidence_date: str, deadline: str, t0: str, claim: dict | No
                 return "not_stated", "late_occurrence_of_a_recurring_kind"
             return "not_done", "dated_after_deadline"
         return "not_stated", "not_shown_by_deadline"
-    if o in ("short", "missed"):           # a final result that does not meet the claim: final only once the deadline has passed
-        return ("not_done", o) if evidence_date > deadline else ("not_stated", f"{o}_before_deadline")
+    if o in ("short", "missed"):           # a final result that does not meet the claim: final once the deadline has passed, or
+        if evidence_date > deadline or no_deadline:     # (v2) when the claim states no period for it to be an interim result of
+            return "not_done", o
+        return "not_stated", f"{o}_before_deadline"
     if o == "cancelled":
         return "not_done", o
     if o == "delayed":

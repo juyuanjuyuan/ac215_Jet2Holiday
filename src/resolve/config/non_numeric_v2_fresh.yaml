@@ -4,7 +4,7 @@
 # 100 and on the check sample: a claim with no stated date or period is never `not done` for being late (only when cancelled or
 # missed), and its deadline is two years after t0, the SEC search window; a late occurrence of a recurring kind of event
 # (`event_is_specific` false) does not make the claim late; an event date equal to the evidence's own date counts as no date;
-# `short` becomes `missed` (any final result that does not meet the claim). Every answer records this file's, the prompts' and
+# `short` becomes `missed` (any final result that does not meet the claim; with no stated period, final when reported). Every answer records this file's, the prompts' and
 # the output schemas' sha256 and the code commit; changing any of them is a new run_id.
 run_id: non_numeric_v2_fresh
 answer_format: outcome_v2        # v2 schemas: outcome + event dates + event_is_specific; `decide` gives the verdict

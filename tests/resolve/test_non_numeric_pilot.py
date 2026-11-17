@@ -530,6 +530,7 @@ def test_v1_schemas_are_the_ones_the_v1_run_recorded():
     (dict(outcome="cancelled"), "2018-11-09", dict(basis="default_window"), ("not_done", "cancelled")),
     (dict(outcome="missed", f="2018-07-01", t="2018-09-30"), "2018-11-09", dict(basis="default_window"), ("not_done", "missed")),
     (dict(outcome="missed"), "2018-09-01", dict(), ("not_stated", "missed_before_deadline")),
+    (dict(outcome="missed"), "2018-09-01", dict(basis="default_window"), ("not_done", "missed")),
     (dict(outcome="happened", f="2018-11-09", t="2018-11-09"), "2018-11-09", dict(), ("not_stated", "not_shown_by_deadline")),
     (dict(outcome="happened", f="2018-09-01", t="2018-09-01"), "2018-09-01", dict(), ("done", "reported_by_deadline")),
 ])

@@ -14,7 +14,7 @@ a facility is built, a stated target is reached (a capacity, a count, a savings 
   margins, expenses, interest expense, tax rate, cash, debt, cash flow, or the effect of currency, acquisitions or divestitures on any of
   these. Other methods resolve these from XBRL facts. A dividend declared or a buyback carried out is an event, not a financial figure;
 - `vague_or_no_observable_outcome`: an aim, belief or expectation with no event a statement could confirm ("well positioned for growth",
-  "we expect continued momentum", "will enhance the customer experience");
+  "we expect continued momentum", "will enhance the customer experience", "will feature groundbreaking innovations");
 - `ongoing_policy`: a general policy with no single event or date ("we intend to continue to return cash to shareholders");
 - `already_happened`: not about the future (it reports something already done);
 - `conditional`: it depends on an event outside the company's control that may not occur ("if the merger is approved, we will ...");
