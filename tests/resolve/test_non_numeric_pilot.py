@@ -753,5 +753,62 @@ def test_v3_configs_share_one_method():
     (a, pa), (b, pb), (_v2, p2) = nn.load_config(V3), nn.load_config(V3_FULL), nn.load_config(V2[0])
     assert pa["prompt_sha256"] == pb["prompt_sha256"] and pa["prompt_sha256"]["web"] == p2["prompt_sha256"]["web"]
     assert pa["prompt_sha256"]["sec"] != p2["prompt_sha256"]["sec"] and a["model"]["id"] == "claude-sonnet-5-5"
-    assert {k: v for k, v in a.items() if k not in ("run_id", "sample")} == {k: v for k, v in b.items() if k not in ("run_id", "sample")}
-    assert b["sample"]["all"] is True and a["web"]["skip_strata"] == ["other_event"]
+    run_only = ("run_id", "sample", "shards", "inputs", "upload")
+    assert {k: v for k, v in a.items() if k not in run_only} == {k: v for k, v in b.items() if k not in run_only}
+    assert b["sample"]["all"] is True and a["web"]["skip_strata"] == ["other_event"] and len(b["shards"]["assignees"]) == 5
+    assert b["upload"]["prefix"].startswith("gs://claimledger/runs/") and len(b["inputs"]["extraction"]) == 11
+
+
+def test_a_split_run_checks_shard_and_handle():
+    cfg = nn.load_config(V3_FULL)[0]
+    nn.check_shard(cfg, (0, 5), "longtimenos")
+    for shard, handle in ((None, "longtimenos"), ((0, 4), "longtimenos"), ((1, 5), "longtimenos")):
+        with pytest.raises(SystemExit):
+            nn.check_shard(cfg, shard, handle)
+    nn.check_shard(nn.load_config(V3)[0], None, None)                       # a sample run is not split
+
+
+def test_preflight_lists_every_problem(tmp_path, monkeypatch):
+    monkeypatch.setattr(nn.Path, "home", lambda: tmp_path)
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude" / "CLAUDE.md").write_text("personal")
+    monkeypatch.delenv("SEC_USER_AGENT", raising=False)
+    (tmp_path / "labels.parquet").write_text("not the right file")
+    ok_call = lambda u: {"is_error": False, "structured_output": {"ok": True}, "modelUsage": {"claude-sonnet-5-5": {}}}  # noqa: E731
+    r = nn.preflight(V3_FULL, tmp_path / "labels.parquet", [str(tmp_path / "none*.jsonl")], tmp_path / "proc", call=ok_call)
+    text = " ".join(r["problems"])
+    assert not r["ok"] and "CLAUDE.md" in text and "sha256 differs" in text and "SEC_USER_AGENT" in text
+    assert "missing input" in text and "0 extraction files" in text and "test call" not in text
+    wrong = nn.preflight(V3_FULL, tmp_path / "labels.parquet", [], tmp_path / "proc",
+                         call=lambda u: {"is_error": False, "modelUsage": {"claude-haiku-5-5": {}}})
+    assert any("test call" in x for x in wrong["problems"])
+
+
+def test_upload_waits_for_approval_and_a_complete_shard(tmp_path, monkeypatch):
+    out = tmp_path / "o"
+    out.mkdir()
+    pd.DataFrame({"proposition_id": ["p#1", "p#2"], "cik": ["1", "2"]}).to_csv(out / "sample.csv", index=False)
+    mine = [p for p, c in (("p#1", "1"), ("p#2", "2")) if nn.shard_of(c, 5) == nn.shard_of("1", 5)]
+    (out / "sec_answers.jsonl").write_text("".join(json.dumps({"proposition_id": p, "status": "ok"}) + "\n" for p in mine))
+    cfg_path = tmp_path / "full.yaml"
+    text = V3_FULL.read_text()
+    cfg_path.write_text(text)
+    shard = (nn.shard_of("1", 5), 5)
+    handle = nn.load_config(V3_FULL)[0]["shards"]["assignees"][shard[0]]
+    with pytest.raises(SystemExit, match="approved_by"):
+        nn.upload(out, shard, handle, cfg_path)
+    cfg_path.write_text(text.replace('approved_by: ""', 'approved_by: "bucket owner, 2026-11-17"'))
+    calls, real_run = [], nn.subprocess.run
+
+    def fake_run(cmd, **kw):                                  # only gcloud is faked; git (the code commit) runs for real
+        if cmd[0] != "gcloud":
+            return real_run(cmd, **kw)
+        calls.append(cmd)
+        return type("R", (), {"returncode": 0, "stderr": "", "stdout": ""})()
+    monkeypatch.setattr(nn.subprocess, "run", fake_run)
+    res = nn.upload(out, shard, handle, cfg_path)
+    assert calls and calls[0][:4] == ["gcloud", "storage", "cp", "--no-clobber"] and calls[0][-1].endswith(f"/shard_{shard[0]}/")
+    assert res["sec_pending"] == 0 and "pages" not in " ".join(calls[0])
+    (out / "sec_answers.jsonl").write_text("")
+    with pytest.raises(SystemExit, match="no SEC answer"):
+        nn.upload(out, shard, handle, cfg_path)

@@ -50,3 +50,26 @@ runner:
   max_attempts: 3                  # a retry on a CLI error, an answer that is not valid, or a done / not-done quote not found
   workers: 3
   web_workers: 2
+shards:                            # split by company (shard_of: sha256 of the CIK mod 5); `sec` / `web` need --shard i/5 --handle
+  assignees: [longtimenos, juyuanjuyuan, ewu18, paranxia919, emilyyyliuu]   # shard 0..4, as the extraction shards; change in a PR
+inputs:                            # `preflight` checks these sha256, so every shard runs `select` on the same data
+  labels:
+    labels.parquet: d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e   # gs://claimledger/labels/labels_20261106_r1/
+  processed:                       # gs://claimledger/processed/proc_20261104_r1/
+    sentences.parquet: bea2c92dabaef1253a21a528bdd51fa5578af46a7948a80ec46fbc4476899d0a
+    dim_company.parquet: 91b3bf2e6866569556f1d77d51da516309adc95f8222179c4a414ba765b70474
+  extraction:                      # gs://claimledger/extractions/<run>/shard_<k>/shard_<k>.records.jsonl
+    ext_doc_v1/shard_1.records.jsonl: f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c
+    ext_doc_v1/shard_2.records.jsonl: 6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85
+    ext_doc_v1/shard_3.records.jsonl: dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec
+    ext_doc_v1/shard_4.records.jsonl: dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669
+    ext_doc_v1/shard_5.records.jsonl: be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2
+    ext_doc_v1_d25/shard_1.records.jsonl: 99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7
+    ext_doc_v1_d25/shard_2.records.jsonl: 18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee
+    ext_doc_v1_d25/shard_3.records.jsonl: fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615
+    ext_doc_v1_d25/shard_4.records.jsonl: e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be
+    ext_doc_v1_d25/shard_5.records.jsonl: 58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f
+    ext_doc_v1_d25b/shard_1.records.jsonl: 8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f
+upload:
+  approved_by: ""                  # the bucket owner's approval (name, date); `upload` refuses while empty (AGENTS.md section 6)
+  prefix: gs://claimledger/runs/m4_13/non_numeric_v3_full/   # create-only; answers and manifest only, page text stays local

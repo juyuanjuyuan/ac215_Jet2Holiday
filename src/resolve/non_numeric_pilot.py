@@ -1025,6 +1025,94 @@ def compare(a_dir: Path, b_dir: Path, out_dir: Path) -> dict:
     return summary
 
 
+CHECK_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["ok"], "properties": {"ok": {"type": "boolean"}}}
+
+
+def check_shard(cfg: dict, shard: tuple[int, int] | None, handle: str | None) -> None:
+    """A config with `shards` is a split run: every call names its shard, and only the assigned person runs it."""
+    names = (cfg.get("shards") or {}).get("assignees")
+    if not names:
+        return
+    if shard is None:
+        raise SystemExit(f"STOP: {cfg['run_id']} is split into {len(names)} shards: pass --shard i/{len(names)} and --handle")
+    if shard[1] != len(names):
+        raise SystemExit(f"STOP: the config has {len(names)} shards, not {shard[1]}")
+    if handle != names[shard[0]]:
+        raise SystemExit(f"STOP: shard {shard[0]} is assigned to {names[shard[0]]} (shards.assignees); pass --handle {names[shard[0]]}"
+                         " only if that is you")
+
+
+def preflight(config: Path, labels: Path, patterns: list[str], processed_dir: Path, call: Callable[[str], dict] | None = None) -> dict:
+    """Before a shard runs: the claude CLI, no personal CLAUDE.md, the inputs and their sha256, SEC_USER_AGENT, one test call."""
+    cfg, prov = load_config(config)
+    problems = []
+    try:
+        version = subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
+    except (OSError, subprocess.SubprocessError) as e:
+        version = ""
+        problems.append(f"claude CLI: {e}")
+    personal = Path.home() / ".claude" / "CLAUDE.md"
+    if personal.exists():
+        problems.append(f"{personal} exists: rename it while the run lasts, or it is added to every call")
+    want = cfg.get("inputs") or {}
+    files = {"labels": [Path(labels)], "processed": [Path(processed_dir) / n for n in ("sentences.parquet", "dim_company.parquet")],
+             "extraction": sorted({Path(x) for pat in patterns for x in glob.glob(pat)})}
+    for kind, paths in files.items():
+        for f in paths:
+            key = f"{f.parent.name}/{f.name}" if kind == "extraction" else f.name
+            if not f.exists():
+                problems.append(f"missing input {f}")
+            elif (want.get(kind) or {}).get(key) and sha256_file(f) != want[kind][key]:
+                problems.append(f"{f}: sha256 differs from inputs.{kind} in the config")
+    if want.get("extraction") and len(files["extraction"]) != len(want["extraction"]):
+        problems.append(f"{len(files['extraction'])} extraction files match, the config lists {len(want['extraction'])}")
+    if not os.environ.get("SEC_USER_AGENT", "").strip():
+        problems.append("SEC_USER_AGENT is not set (the web step fetches sec.gov pages with it)")
+    if call is None:
+        check_cfg = {**cfg, "_system": {**cfg["_system"], "check": "Return ok true."},
+                     "runner": {**cfg["runner"], "check_flags": cfg["runner"]["sec_flags"], "check_timeout_s": 180}}
+        call = claude_cli_runner(check_cfg, "check", CHECK_SCHEMA)
+    res = call("Return the JSON object.")
+    used = _meta(res)[1]
+    if res.get("is_error") or cfg["model"]["id"] not in used:
+        problems.append(f"the test call did not run on {cfg['model']['id']}: {used or str(res.get('error', ''))[-200:]}")
+    return {"ok": not problems, "problems": problems, "claude_version": version, **prov}
+
+
+def shard_manifest(out_dir: Path, shard: tuple[int, int], prov: dict) -> dict:
+    sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False)
+    mine = set(sample.loc[[shard_of(c, shard[1]) == shard[0] for c in sample["cik"]], "proposition_id"])
+    sec, web = load_answers(out_dir / "sec_answers.jsonl"), load_answers(out_dir / "web_answers.jsonl")
+    files = [f for f in ("sec_answers.jsonl", "web_answers.jsonl") if (out_dir / f).exists()]
+    return {"shard": f"{shard[0]}/{shard[1]}", "claims_in_shard": len(mine), "sec_answered": len(mine & set(sec)),
+            "sec_pending": len(mine - set(sec)), "outside_shard": len((set(sec) | set(web)) - mine),
+            "sec_status": dict(Counter(r["status"] for r in sec.values())), "web_status": dict(Counter(r["status"] for r in web.values())),
+            "cost_usd": {"sec": round(sum(float(r.get("cost_usd") or 0) for r in sec.values()), 2),
+                         "web": round(sum(float(r.get("cost_usd") or 0) for r in web.values()), 2)},
+            "sample_sha256": sha256_file(out_dir / "sample.csv"), "files_sha256": {f: sha256_file(out_dir / f) for f in files}, **prov}
+
+
+def upload(out_dir: Path, shard: tuple[int, int], handle: str, config: Path) -> dict:
+    """Create-only copy of one shard's answer files and manifest to `upload.prefix`/shard_<i>/ (page text stays local). Refuses
+    until `upload.approved_by` names the bucket owner's approval, or while a claim of the shard has no SEC answer."""
+    cfg, prov = load_config(config)
+    check_shard(cfg, shard, handle)
+    up = cfg.get("upload") or {}
+    if not str(up.get("approved_by") or "").strip():
+        raise SystemExit("STOP: upload.approved_by is empty: no upload before the bucket owner's approval (AGENTS.md section 6)")
+    m = shard_manifest(out_dir, shard, prov)
+    if m["sec_pending"] or m["outside_shard"]:
+        raise SystemExit(f"STOP: {m['sec_pending']} claims of the shard have no SEC answer, {m['outside_shard']} answers are outside it")
+    name = f"shard_{shard[0]}.manifest.json"
+    (out_dir / name).write_text(json.dumps({**m, "uploaded_by": handle}, indent=2) + "\n")
+    files = [str(out_dir / f) for f in (*m["files_sha256"], name)]
+    dest = str(up["prefix"]).rstrip("/") + f"/shard_{shard[0]}/"
+    r = subprocess.run(["gcloud", "storage", "cp", "--no-clobber", *files, dest], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"STOP: gcloud storage cp failed (no retry, no workaround): {(r.stderr or '')[-500:]}")
+    return {"uploaded": [Path(f).name for f in files], "to": dest, **m}
+
+
 def merge(shard_dirs: list[Path], out_dir: Path) -> dict:
     """The answer files of several shards of one run (each made by `sec` / `web --shard i/K` on the same `select` output) in one
     directory for `score`. Stops if the shards' samples differ or a claim is answered in two shards."""
@@ -1237,11 +1325,23 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     q.add_argument("--limit", type=int, help="ask at most N pending claims")
     q.add_argument("--shard", help="i/K: only the companies of shard i of K (from 0)")
+    q.add_argument("--handle", help="your GitHub handle (a split run checks it against shards.assignees)")
     w = sub.add_parser("web")
     w.add_argument("--out-dir", type=Path, required=True)
     w.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     w.add_argument("--limit", type=int, help="ask at most N pending claims")
     w.add_argument("--shard", help="i/K: only the companies of shard i of K (from 0)")
+    w.add_argument("--handle", help="your GitHub handle (a split run checks it against shards.assignees)")
+    pf = sub.add_parser("preflight", help="checks before a shard runs")
+    pf.add_argument("--config", type=Path, required=True)
+    pf.add_argument("--labels", type=Path, required=True)
+    pf.add_argument("--extraction", nargs="+", required=True)
+    pf.add_argument("--processed-dir", type=Path, required=True)
+    up = sub.add_parser("upload", help="create-only copy of one shard's answers to the bucket (after approval)")
+    up.add_argument("--config", type=Path, required=True)
+    up.add_argument("--out-dir", type=Path, required=True)
+    up.add_argument("--shard", required=True)
+    up.add_argument("--handle", required=True)
     mg = sub.add_parser("merge", help="the answer files of several shards in one directory, for score")
     mg.add_argument("--from", dest="shard_dirs", type=Path, nargs="+", required=True)
     mg.add_argument("--out-dir", type=Path, required=True)
@@ -1270,11 +1370,20 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "select":
             res = select(a.labels, a.extraction, a.processed_dir, a.out_dir, a.config)
         elif a.cmd == "sec":
+            check_shard(load_config(a.config)[0], parse_shard(a.shard), a.handle)
             res = run_sec(a.processed_dir, a.out_dir, a.config, limit=a.limit, shard=parse_shard(a.shard))
         elif a.cmd == "web":
+            check_shard(load_config(a.config)[0], parse_shard(a.shard), a.handle)
             res = run_web(a.out_dir, a.config, limit=a.limit, shard=parse_shard(a.shard))
         elif a.cmd == "merge":
             res = merge(a.shard_dirs, a.out_dir)
+        elif a.cmd == "preflight":
+            res = preflight(a.config, a.labels, a.extraction, a.processed_dir)
+            print(json.dumps(res, indent=2, default=str))
+            print("preflight ok" if res["ok"] else "preflight FAILED")
+            return 0 if res["ok"] else 1
+        elif a.cmd == "upload":
+            res = upload(a.out_dir, parse_shard(a.shard), a.handle, a.config)
         elif a.cmd == "compare":
             res = compare(a.a, a.b, a.out_dir)
         elif a.cmd == "verify":
