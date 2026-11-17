@@ -84,6 +84,63 @@ manifest and prints the plan.
 - ADR-0021 decision 7: these become added fields of `prediction` in `POST /v1/predict`. The existing `p_fulfilled` and its Wilson
   interval (the base rate) stay as they are: the product shows the base rate while p does not beat it (ADR-0028).
 
+## Dynamic probability (M4-11, `dynamic.py`; in progress)
+Plan: `docs/plans/milestone4/11-dynamic-probability.md`. Results: `docs/experiments/m4-11-dynamic-probability.md`. Ported from the research
+branch `longtimenos/predict-asof-research` (`asof.py`, `asof_versions.py`); the t0 predictor above is unchanged.
+
+**What it gives.** For a claim and a date tau after its t0: P(fulfilled), from information public by the end of tau.
+
+**Claims.** The t0 predictor's claims (`dataset.development_claims` / `live_claims`, through `split.read_split`), revenue only.
+
+**Snapshots.**
+- Development: from t0 to the day before the company's earnings release for the target period, weekly, plus 180, 90, 60, 30, 14, 7
+  and 1 days before it. The release is the earnings 8-K in `filings.parquet`; when there is none, the XBRL report.
+- Live: weekly from t0 to `--as-of`. The default is the processed run's last acceptance date.
+
+**Features,** each known by tau (`build` stops otherwise):
+- time since t0 and to the target period's end;
+- later mentions of the same company, target, quantity and metric in the label store (reaffirmed or updated), counted from their
+  acceptance date;
+- the company's first-reported quarterly revenue, counted from its XBRL filing date (`fin_periods`);
+- single-quarter claims only: other companies' revenue shocks for the same calendar quarter, and the t0 features (`--features`).
+
+**Not used:**
+- peers' guidance outcomes: for an open claim they are held-out verdicts (AGENTS.md section 5);
+- prices, FRED and analysts' consensus: CRSP and I/B/E/S are licensed.
+
+**Model.**
+- Full-year claims: LightGBM fitted on full-year claims, monotone in the guidance and nowcast gaps, with beta calibration.
+- Single-quarter claims: LightGBM fitted on all claims, with Platt calibration.
+- Each claim's snapshots weigh 1 in total. Seeds 1-3, probabilities averaged. Research LightGBM set B: 7 leaves, at least 200
+  samples per leaf, 600 trees, learning rate 0.03.
+
+**Evaluation and final model.**
+- Development evaluation: the rolling folds of `dataset.folds` (test years 2019-2024), at each evaluation point. Compared on the same
+  snapshots with the fold's base rate (pooled and by kind) and with the t0 predictor's out-of-fold probability (`predictor.rolling`).
+- The final model is fitted on claims resolved before 2024 and calibrated on those resolved in 2024.
+
+```bash
+uv run --project src/predict python -m src.predict.dynamic \
+    --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
+    --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
+    --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' \
+    --out ingest_outputs/predict_m411/<run_id>        # variants: --features base+macro --macro-dir ..., --no-peer
+```
+
+**Writes under `--out`:**
+
+| File | Contents |
+|---|---|
+| `rolling_dynamic.parquet` | development evaluation rows, with outcomes; for reports, never served |
+| `metrics.json` | per evaluation point, for all claims, full-year, single-quarter, and full-year claims not yet revised: Brier against the base rates and the t0 predictor (company-clustered intervals), AUC, ECE |
+| `predictions_dynamic.parquet` | one row per live claim mention: `claim_id`, `first_issue_id`, `cik`, `kind`, `status`, `as_of`, `p_fulfilled`, `previous_as_of`, `previous_p_fulfilled`, `changes` (JSON), `history` (JSON), `model_version` (`m4-11-dynamic:<run_id>`), `label_run_id` |
+| `model/` | LightGBM text files per kind and seed, and `config.json` (features, category levels, calibration coefficients) |
+| `run.json` | config, input sha256s, code commit, counts, held-out access log lines before and after |
+
+`changes` lists what became public since the previous snapshot: `guidance_reaffirmed` and `guidance_updated` (source = the mention's
+claim id), and `quarter_reported` (source = the accession). These columns back the API v2 `dynamic` fields proposed for M4-05
+(M4-11.5; not agreed yet).
+
 ## Inputs and outputs (contract)
 | | What | Where |
 |---|---|---|
