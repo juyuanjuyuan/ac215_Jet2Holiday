@@ -139,7 +139,24 @@ WEB_SCHEMA_V1 = {
     "required": [*OUTCOME_PROPS, *[k for k in WEB_SCHEMA["required"] if k != "verdict"]],
     "properties": {**OUTCOME_PROPS, **{k: v for k, v in WEB_SCHEMA["properties"].items() if k != "verdict"}},
 }
-SCHEMAS = {"verdict": {"sec": SEC_SCHEMA, "web": WEB_SCHEMA}, "outcome": {"sec": SEC_SCHEMA_V1, "web": WEB_SCHEMA_V1}}
+# v2 (`answer_format: outcome_v2`): `short` becomes `missed` (any final result that does not meet the claim), and the SEC step says
+# whether the claim's event is one specific event or any occurrence of a recurring kind (`event_is_specific`)
+OUTCOMES_V2 = ["happened", "missed", "cancelled", "delayed", "pending", "revised", "none"]
+OUTCOME_PROPS_V2 = {**OUTCOME_PROPS, "outcome": {"enum": OUTCOMES_V2}}
+SEC_SCHEMA_V2 = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": [*TEST_PROPS, "event_is_specific", *OUTCOME_PROPS_V2, "evidence_number", "quote", "note"],
+    "properties": {**TEST_PROPS, "not_checkable_reason": {"enum": NOT_CHECKABLE_V1}, "event_is_specific": {"type": "boolean"},
+                   **OUTCOME_PROPS_V2,
+                   "evidence_number": {"type": "integer"},
+                   "quote": {"type": "string"},
+                   "note": {"type": "string"}},
+}
+WEB_SCHEMA_V2 = {**WEB_SCHEMA_V1, "properties": {**WEB_SCHEMA_V1["properties"], **OUTCOME_PROPS_V2}}
+SCHEMAS = {"verdict": {"sec": SEC_SCHEMA, "web": WEB_SCHEMA}, "outcome": {"sec": SEC_SCHEMA_V1, "web": WEB_SCHEMA_V1},
+           "outcome_v2": {"sec": SEC_SCHEMA_V2, "web": WEB_SCHEMA_V2}}
+OUTCOME_FORMATS = ("outcome", "outcome_v2")
 SENT_COLUMNS = ["cik", "accession", "form", "section", "source_doc", "char_start", "sent_id", "t0_date", "text"]
 COMPANY_COLUMNS = ["cik", "name_universe", "name_sec_now", "ticker_2015", "fye_month", "former_names"]
 
@@ -403,14 +420,14 @@ def context_lines(context: list[str]) -> list[str]:
     return ["Context, the sentences just before the claim in the same filing:", *[f"  {t}" for t in context]] if context else []
 
 
-def sec_message(c: pd.Series, cands: pd.DataFrame, default_deadline: str, context: list[str] = ()) -> str:
+def sec_message(c: pd.Series, cands: pd.DataFrame, default_deadline: str, context: list[str] = (), span: str = "one year") -> str:
     lines = [f"Company: {c.get('name_universe') or c.get('name_sec_now') or ''} (CIK {c['cik']}; ticker in 2015: "
              f"{c.get('ticker_2015') or 'unknown'}; fiscal year ends in month {c.get('fye_month') or 'unknown'})",
              f"Claim made in a {c['doc_type']} filing accepted on {c['t0_date']} (accession {c['accession']}):",
              f"\"{c['sentence']}\"",
              *context_lines(list(context)),
              f"Target period given by the extractor: {c['target'] or 'none'}",
-             f"If the claim states no date or period, its deadline is {default_deadline} (one year after the claim).",
+             f"If the claim states no date or period, its deadline is {default_deadline} ({span} after the claim).",
              "",
              "Sentences from the company's later SEC filings (accepted after the claim), numbered:"]
     if len(cands):
@@ -510,6 +527,11 @@ def default_deadline(t0: str, cfg: dict) -> str:
     return (date.fromisoformat(t0) + timedelta(days=int(cfg["deadline"]["default_window_days"]))).isoformat()
 
 
+def default_span(cfg: dict) -> str:
+    d = int(cfg["deadline"]["default_window_days"])
+    return {365: "one year", 730: "two years"}.get(d, f"{d} days")
+
+
 def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None,
             limit: int | None = None) -> dict:
     cfg, prov = load_config(config)
@@ -529,7 +551,7 @@ def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, c
             jobs.append((c, sec_candidates(c, sents, toks, cfg), claim_context(c, sents, n_ctx)))
 
     def one(c: pd.Series, cands: pd.DataFrame, ctx: list[str]) -> dict:
-        user = sec_message(c, cands, default_deadline(c["t0_date"], cfg), ctx)
+        user = sec_message(c, cands, default_deadline(c["t0_date"], cfg), ctx, default_span(cfg))
         out = ask_sec(call, user, cands, int(cfg["runner"]["max_attempts"]), cfg["model"]["id"], cfg["_schemas"]["sec"]["required"])
         ev = {}
         if out["grounded"]:
@@ -711,7 +733,7 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
     if limit is not None:
         todo = todo[:limit]
     call = call or claude_cli_runner(cfg, "web", cfg["_schemas"]["web"])
-    v1 = cfg.get("answer_format") == "outcome"
+    v1 = cfg.get("answer_format") in OUTCOME_FORMATS
     fetcher = fetcher or (lambda u: fetch(u, cfg))
 
     def one(pid: str) -> dict:
@@ -742,12 +764,21 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
 
 # ---------------------------------------------------------------- score
 
-def decide(a: dict, evidence_date: str, deadline: str, t0: str) -> tuple[str, str]:
+def decide(a: dict, evidence_date: str, deadline: str, t0: str, claim: dict | None = None) -> tuple[str, str]:
     """done / not_done / not_stated from what a grounded source states, and the rule that gave it. `evidence_date`: the filing's
-    acceptance date or the page's publication date. A v0 answer carries the model's own verdict."""
+    acceptance date or the page's publication date. `claim`: the SEC answer (its deadline basis and, from v2, whether the event is
+    specific). A v0 answer carries the model's own verdict.
+    v2 only: an event date equal to the evidence's own date is treated as no date; a claim with no stated date or period
+    (`default_window`) is not done only when cancelled or missed, never late; a late occurrence of a non-specific event (one of a
+    recurring kind) does not show that the claimed one was late."""
     if "outcome" not in a:
         return a["verdict"], "model_verdict"
     o, f, t = a["outcome"], a.get("event_date_from") or "", a.get("event_date_to") or ""
+    v2 = claim is not None and "event_is_specific" in claim
+    if v2 and f and f == t == evidence_date:
+        f = t = ""
+    no_deadline = v2 and claim.get("deadline_basis") == "default_window"
+    generic = v2 and not claim.get("event_is_specific", True)
     if t and t < t0:
         return "not_stated", "dated_before_claim"
     if o == "happened":
@@ -756,21 +787,29 @@ def decide(a: dict, evidence_date: str, deadline: str, t0: str) -> tuple[str, st
         if t and t <= deadline:
             return "done", "dated_by_deadline"
         if f and f > deadline:
+            if no_deadline:
+                return "not_stated", "after_default_window"
+            if generic:
+                return "not_stated", "late_occurrence_of_a_recurring_kind"
             return "not_done", "dated_after_deadline"
         return "not_stated", "not_shown_by_deadline"
-    if o == "short":                       # a final result below the claim: final only once the deadline has passed
-        return ("not_done", "short") if evidence_date > deadline else ("not_stated", "short_before_deadline")
-    if o in ("cancelled", "delayed"):
+    if o in ("short", "missed"):           # a final result that does not meet the claim: final only once the deadline has passed
+        return ("not_done", o) if evidence_date > deadline else ("not_stated", f"{o}_before_deadline")
+    if o == "cancelled":
         return "not_done", o
+    if o == "delayed":
+        return ("not_stated", "no_stated_deadline") if no_deadline else ("not_done", o)
     if o == "pending":
-        return ("not_done", "pending_after_deadline") if evidence_date > deadline else ("not_stated", "pending_by_deadline")
+        if evidence_date <= deadline:
+            return "not_stated", "pending_by_deadline"
+        return ("not_stated", "no_stated_deadline") if no_deadline else ("not_done", "pending_after_deadline")
     return "not_stated", o
 
 
 def sec_result(r: dict, t0: str) -> tuple[str, str]:
     """The SEC step's done / not_done for a checkable claim (from a grounded answer only), else not_stated, and the rule."""
     if r.get("status") == "ok" and r.get("grounded") and str(r.get("evidence_date", "")) > t0:
-        return decide(r["answer"], str(r["evidence_date"]), r["answer"]["deadline"], t0)
+        return decide(r["answer"], str(r["evidence_date"]), r["answer"]["deadline"], t0, r["answer"])
     return "not_stated", "sec_ungrounded" if r.get("status") == "ungrounded" else "sec_nothing_stated"
 
 
@@ -781,7 +820,7 @@ def web_date(web: dict, cfg: dict) -> tuple[str, str]:
     """The web evidence's date and how it was checked. v1: the EDGAR acceptance date for a sec.gov filing, else the stated
     publication date when it occurs on the fetched page (text or HTML), else `unverified` and not used. v0: the stated date."""
     w, f = web["answer"], web.get("fetch") or {}
-    if cfg.get("answer_format") != "outcome":
+    if cfg.get("answer_format") not in OUTCOME_FORMATS:
         return w["published_date"], "stated"
     if f.get("edgar_accepted"):
         return f["edgar_accepted"], "edgar_acceptance"
@@ -816,7 +855,7 @@ def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -
     if web and web.get("status") == "ok" and web.get("grounded"):
         wdate, wcheck = web_date(web, cfg)
         if wcheck != "unverified" and wdate > t0:
-            wv, wrule = decide(w, wdate, a["deadline"], t0)
+            wv, wrule = decide(w, wdate, a["deadline"], t0, a)
     if sv in ("done", "not_done"):
         out.update({"verdict": "fulfilled" if sv == "done" else "not_fulfilled", "verdict_source": "sec_filing_text",
                     "source_kind": "sec_filing", "evidence_accession": sec["evidence_accession"], "rule": srule,

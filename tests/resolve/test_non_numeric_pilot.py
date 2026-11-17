@@ -503,3 +503,59 @@ def test_run_web_v1_records_the_edgar_acceptance_date(tmp_path):
     nn.run_web(out, V1, call=call, fetcher=fetcher)
     w = nn.load_answers(out / "web_answers.jsonl")["p#1"]
     assert w["grounded"] and w["fetch"]["edgar_accepted"] == "2018-09-04"
+
+
+# ---------------------------------------------------------------- v2: no lateness without a stated date; recurring kinds; filing dates
+
+V2 = [nn.ROOT / f"src/resolve/config/{n}.yaml" for n in ("non_numeric_v2", "non_numeric_v2_check", "non_numeric_v2_fresh")]
+
+
+def _claim_v2(basis="stated_period", specific=True):
+    return {**_v1(), "deadline_basis": basis, "event_is_specific": specific}
+
+
+def test_v1_schemas_are_the_ones_the_v1_run_recorded():
+    assert nn.schema_sha256(nn.SEC_SCHEMA_V1).startswith("9441b8c3") and nn.schema_sha256(nn.WEB_SCHEMA_V1).startswith("3b281262")
+
+
+@pytest.mark.parametrize("a, evidence, claim, want", [
+    (dict(outcome="happened", f="2018-10-01", t="2018-10-31"), "2018-11-09", dict(), ("not_done", "dated_after_deadline")),
+    (dict(outcome="happened", f="2018-10-01", t="2018-10-31"), "2018-11-09", dict(specific=False),
+     ("not_stated", "late_occurrence_of_a_recurring_kind")),
+    (dict(outcome="happened", f="2018-10-01", t="2018-10-31"), "2018-11-09", dict(basis="default_window"),
+     ("not_stated", "after_default_window")),
+    (dict(outcome="delayed"), "2018-09-01", dict(), ("not_done", "delayed")),
+    (dict(outcome="delayed"), "2018-09-01", dict(basis="default_window"), ("not_stated", "no_stated_deadline")),
+    (dict(outcome="pending"), "2018-11-09", dict(basis="default_window"), ("not_stated", "no_stated_deadline")),
+    (dict(outcome="cancelled"), "2018-11-09", dict(basis="default_window"), ("not_done", "cancelled")),
+    (dict(outcome="missed", f="2018-07-01", t="2018-09-30"), "2018-11-09", dict(basis="default_window"), ("not_done", "missed")),
+    (dict(outcome="missed"), "2018-09-01", dict(), ("not_stated", "missed_before_deadline")),
+    (dict(outcome="happened", f="2018-11-09", t="2018-11-09"), "2018-11-09", dict(), ("not_stated", "not_shown_by_deadline")),
+    (dict(outcome="happened", f="2018-09-01", t="2018-09-01"), "2018-09-01", dict(), ("done", "reported_by_deadline")),
+])
+def test_decide_v2(a, evidence, claim, want):
+    assert nn.decide(_v1(**a), evidence, "2018-09-30", "2018-07-25", _claim_v2(**claim)) == want
+
+
+def test_v1_answers_keep_v1_rules():
+    late = _v1(outcome="happened", f="2018-10-01", t="2018-10-31")
+    assert nn.decide(late, "2018-11-09", "2018-09-30", "2018-07-25", {**_v1(), "deadline_basis": "default_window"}) == \
+        ("not_done", "dated_after_deadline")
+
+
+def test_v2_configs_differ_only_in_run_id_and_sample():
+    cfgs = [nn.load_config(p) for p in V2]
+    assert all(c["_schemas"]["sec"] is nn.SEC_SCHEMA_V2 and c["deadline"]["default_window_days"] == 730 for c, _ in cfgs)
+    assert [c["sample"]["skip_per_stratum"] for c, _ in cfgs] == [0, 10, 20]
+    assert len({c["run_id"] for c, _ in cfgs}) == 3 and len({json.dumps(p["prompt_sha256"]) for _, p in cfgs}) == 1
+
+    def strip(c):
+        return {k: v for k, v in c.items() if k not in ("run_id", "sample")}
+    assert strip(cfgs[0][0]) == strip(cfgs[1][0]) == strip(cfgs[2][0])
+
+
+def test_default_deadline_wording_follows_the_config(cfg):
+    assert nn.default_span(cfg) == "one year" and nn.default_span(nn.load_config(V2[0])[0]) == "two years"
+    c = pd.Series({"cik": "1", "doc_type": "8-K", "t0_date": "2018-07-25", "accession": "a", "sentence": "s", "target": ""})
+    assert "(two years after the claim)" in nn.sec_message(c, _cands(), "2020-07-24", [], "two years")
+    assert "(one year after the claim)" in nn.sec_message(c, _cands(), "2019-07-25")
