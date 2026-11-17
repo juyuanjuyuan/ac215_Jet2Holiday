@@ -29,6 +29,14 @@ web     For checkable claims the SEC step left `not stated`: one `claude -p` cal
         web_answers.jsonl. Pages on sec.gov are fetched with $SEC_USER_AGENT (SEC fair access, ADR-0017 B2), others with the generic
         `web.user_agent`; with $SEC_USER_AGENT unset a sec.gov page is not fetched and its quote counts as not found. The User-Agent
         is never written to an output file. `--limit N` on sec or web asks at most N pending claims (a smoke test; a rerun resumes).
+v1      (`answer_format: outcome`) The model no longer gives a verdict: it reports what its source states about the event (`outcome`:
+        happened, short, cancelled, delayed, pending, revised or none), the date or period the source gives for it, and the quote.
+        `decide` turns that into done / not done / not stated with the filing's acceptance date or the page's publication date and
+        the deadline: `happened` is done when reported or dated by the deadline, not done when dated after it, else not stated;
+        `short` (a final result below the claim, after the deadline), `cancelled` and `delayed` are not done; `pending` is not done
+        after the deadline; `revised` and `none` are not stated; anything dated before the claim is not stated. The SEC step also sees
+        the sentences just before the claim in its own filing (`sec.context_sentences`); the web step skips claims whose deadline is
+        after `as_of` (`web.skip_open`). `sample.skip_per_stratum` draws a fresh sample after an earlier one with the same seed.
 score   Final verdict per claim, SEC first, then web. `fulfilled` or `not_fulfilled` needs a grounded quote from a source dated after t0.
         Nothing stated by any source gives `indeterminate`: ADR-0032 decision 6 requires this for the web, and this pilot applies it to
         SEC text too. A deadline after `as_of` with nothing stated gives `open`. Writes verdicts.csv and summary.json, and copies both to
@@ -109,6 +117,27 @@ WEB_SCHEMA = {
                    "queries": {"type": "array", "items": {"type": "string"}},
                    "note": {"type": "string"}},
 }
+# v1 (`answer_format: outcome`): the model reports what a source states (the outcome and its date); `decide` gives the verdict
+NOT_CHECKABLE_V1 = ["none", "financial_metric", "vague_or_no_observable_outcome", "ongoing_policy", "already_happened", "conditional",
+                    "other"]
+OUTCOMES = ["happened", "short", "cancelled", "delayed", "pending", "revised", "none"]
+OUTCOME_PROPS = {"outcome": {"enum": OUTCOMES}, "event_date_from": {"type": "string"}, "event_date_to": {"type": "string"}}
+SEC_SCHEMA_V1 = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": [*TEST_PROPS, *OUTCOME_PROPS, "evidence_number", "quote", "note"],
+    "properties": {**TEST_PROPS, "not_checkable_reason": {"enum": NOT_CHECKABLE_V1}, **OUTCOME_PROPS,
+                   "evidence_number": {"type": "integer"},
+                   "quote": {"type": "string"},
+                   "note": {"type": "string"}},
+}
+WEB_SCHEMA_V1 = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": [*OUTCOME_PROPS, *[k for k in WEB_SCHEMA["required"] if k != "verdict"]],
+    "properties": {**OUTCOME_PROPS, **{k: v for k, v in WEB_SCHEMA["properties"].items() if k != "verdict"}},
+}
+SCHEMAS = {"verdict": {"sec": SEC_SCHEMA, "web": WEB_SCHEMA}, "outcome": {"sec": SEC_SCHEMA_V1, "web": WEB_SCHEMA_V1}}
 SENT_COLUMNS = ["cik", "accession", "form", "section", "source_doc", "char_start", "sent_id", "t0_date", "text"]
 COMPANY_COLUMNS = ["cik", "name_universe", "name_sec_now", "ticker_2015", "fye_month", "former_names"]
 
@@ -143,10 +172,11 @@ def schema_sha256(schema: dict) -> str:
 def load_config(path: Path = DEFAULT_CONFIG) -> tuple[dict, dict]:
     cfg = yaml.safe_load(Path(path).read_text())
     cfg["_system"] = {k: (ROOT / v).read_text() for k, v in cfg["prompts"].items()}
+    cfg["_schemas"] = SCHEMAS[cfg.get("answer_format", "verdict")]
     prov = {"run_id": cfg["run_id"], "model": cfg["model"]["id"], "effort": cfg["model"]["effort"],
             "config_sha256": sha256_file(Path(path)),
             "prompt_sha256": {k: sha256_file(ROOT / v) for k, v in cfg["prompts"].items()},
-            "schema_sha256": {"sec": schema_sha256(SEC_SCHEMA), "web": schema_sha256(WEB_SCHEMA)},
+            "schema_sha256": {k: schema_sha256(v) for k, v in cfg["_schemas"].items()},
             "code_commit": git_commit()}
     return cfg, prov
 
@@ -206,11 +236,12 @@ def hash_rank(seed: int, pid: str) -> str:
     return hashlib.sha256(f"{seed}:{pid}".encode()).hexdigest()
 
 
-def draw(st: pd.DataFrame, per_stratum: int, seed: int) -> pd.DataFrame:
-    """Per stratum, the statements with the smallest sha256(seed:proposition_id): stable when other statements are added."""
-    h = st.assign(_h=[hash_rank(seed, p) for p in st["proposition_id"]])
-    out = h.sort_values(["stratum", "_h"], kind="mergesort").groupby("stratum", sort=True).head(per_stratum)
-    return out.drop(columns="_h").reset_index(drop=True)
+def draw(st: pd.DataFrame, per_stratum: int, seed: int, skip: int = 0) -> pd.DataFrame:
+    """Per stratum, the statements ranked skip+1 .. skip+per_stratum by sha256(seed:proposition_id): stable when other statements
+    are added; `skip` draws a fresh sample after an earlier one with the same seed."""
+    h = st.assign(_h=[hash_rank(seed, p) for p in st["proposition_id"]]).sort_values(["stratum", "_h"], kind="mergesort")
+    r = h.groupby("stratum", sort=True).cumcount()
+    return h[(r >= skip) & (r < skip + per_stratum)].drop(columns="_h").reset_index(drop=True)
 
 
 def companies(processed_dir: Path, ciks: list[str]) -> pd.DataFrame:
@@ -235,7 +266,7 @@ def select(labels: Path, patterns: list[str], processed_dir: Path, out_dir: Path
     cfg, prov = load_config(config)
     out_dir.mkdir(parents=True, exist_ok=True)
     st, funnel = statements(labels, load_records(patterns))
-    sample = draw(st, int(cfg["sample"]["per_stratum"]), int(cfg["sample"]["seed"]))
+    sample = draw(st, int(cfg["sample"]["per_stratum"]), int(cfg["sample"]["seed"]), int(cfg["sample"].get("skip_per_stratum", 0)))
     sample = sample.merge(companies(processed_dir, sorted(sample["cik"].unique())), on="cik", how="left")
     st.to_parquet(out_dir / "statements.parquet", index=False)
     sample.to_csv(out_dir / "sample.csv", index=False)
@@ -308,6 +339,18 @@ def company_sentences(processed_dir: Path, cik: str, sections: list[str]) -> pd.
     return s.sort_values(["t0_date", "accession", "source_doc", "char_start", "sent_id"], kind="mergesort").reset_index(drop=True)
 
 
+def claim_context(c: pd.Series, sents: pd.DataFrame, n: int) -> list[str]:
+    """Up to n sentences just before the claim in its own filing (same document, by position); empty when the claim is not found."""
+    own = sents[sents["accession"] == c["accession"]] if n > 0 else sents.iloc[0:0]
+    key = norm(c["sentence"])
+    hit = next((i for i, t in zip(own.index, own["text"]) if key and (key in norm(t) or (len(norm(t)) > 40 and norm(t) in key))), None)
+    if hit is None:
+        return []
+    doc = own[own["source_doc"] == own.at[hit, "source_doc"]].sort_values(["char_start", "sent_id"], kind="mergesort")
+    pos = list(doc.index).index(hit)
+    return [str(t) for t in doc["text"].iloc[max(0, pos - n):pos]]
+
+
 def sec_candidates(claim: pd.Series, sents: pd.DataFrame, toks: list[list[str]], cfg: dict) -> pd.DataFrame:
     """The company's sentences accepted after the claim's t0 and by the window end, the top k by BM25, in date order."""
     t0 = date.fromisoformat(claim["t0_date"])
@@ -354,11 +397,16 @@ def _meta(res: dict) -> tuple[float, list[str]]:
     return float(res.get("total_cost_usd") or 0), sorted((res.get("modelUsage") or {}).keys())
 
 
-def sec_message(c: pd.Series, cands: pd.DataFrame, default_deadline: str) -> str:
+def context_lines(context: list[str]) -> list[str]:
+    return ["Context, the sentences just before the claim in the same filing:", *[f"  {t}" for t in context]] if context else []
+
+
+def sec_message(c: pd.Series, cands: pd.DataFrame, default_deadline: str, context: list[str] = ()) -> str:
     lines = [f"Company: {c.get('name_universe') or c.get('name_sec_now') or ''} (CIK {c['cik']}; ticker in 2015: "
              f"{c.get('ticker_2015') or 'unknown'}; fiscal year ends in month {c.get('fye_month') or 'unknown'})",
              f"Claim made in a {c['doc_type']} filing accepted on {c['t0_date']} (accession {c['accession']}):",
              f"\"{c['sentence']}\"",
+             *context_lines(list(context)),
              f"Target period given by the extractor: {c['target'] or 'none'}",
              f"If the claim states no date or period, its deadline is {default_deadline} (one year after the claim).",
              "",
@@ -371,27 +419,54 @@ def sec_message(c: pd.Series, cands: pd.DataFrame, default_deadline: str) -> str
     return "\n".join(lines)
 
 
-def sec_valid(a: dict, n_cands: int) -> str | None:
-    missing = [k for k in SEC_SCHEMA["required"] if k not in a]
+def stated(a: dict) -> bool:
+    """Whether the answer says its source states something: v1 an outcome other than none, v0 a done / not done verdict."""
+    return a["outcome"] != "none" if "outcome" in a else a["verdict"] != "not_stated"
+
+
+def _iso(d: str) -> bool:
+    try:
+        return bool(DATE_RE.match(d)) and date.fromisoformat(d) is not None
+    except ValueError:
+        return False
+
+
+def dates_valid(a: dict) -> str | None:
+    if "outcome" not in a:
+        return None
+    f, t = a["event_date_from"], a["event_date_to"]
+    if bool(f) != bool(t):
+        return "event dates: both or neither"
+    if f and not (_iso(f) and _iso(t) and f <= t):
+        return "event dates are not two YYYY-MM-DD dates in order"
+    return None
+
+
+def sec_valid(a: dict, n_cands: int, required: list[str] = tuple(SEC_SCHEMA["required"])) -> str | None:
+    missing = [k for k in required if k not in a]
     if missing:
         return f"missing {missing}"
     if a["checkable"] and not DATE_RE.match(a["deadline"] or ""):
         return "checkable without a YYYY-MM-DD deadline"
-    if a["verdict"] != "not_stated":
+    why = dates_valid(a)
+    if why:
+        return why
+    if stated(a):
         if not a["checkable"]:
-            return "verdict on a claim marked not checkable"
+            return "an outcome on a claim marked not checkable"
         if not (1 <= int(a["evidence_number"]) <= n_cands) or not a["quote"].strip():
-            return "done / not done without a shown sentence and a quote"
+            return "an outcome without a shown sentence and a quote"
     return None
 
 
 def sec_ground(a: dict, cands: pd.DataFrame) -> bool:
-    if a["verdict"] == "not_stated":
+    if not stated(a):
         return False
     return norm(a["quote"]) in norm(cands.iloc[int(a["evidence_number"]) - 1]["text"])
 
 
-def ask_sec(call: Callable[[str], dict], user: str, cands: pd.DataFrame, attempts: int, model: str) -> dict:
+def ask_sec(call: Callable[[str], dict], user: str, cands: pd.DataFrame, attempts: int, model: str,
+            required: list[str] = tuple(SEC_SCHEMA["required"])) -> dict:
     """{'status': 'ok' | 'ungrounded' | 'invalid' | 'error', 'answer', 'grounded', 'attempts', 'cost_usd', 'error'}."""
     last: dict = {"status": "error", "answer": None, "grounded": False, "error": None}
     cost = 0.0
@@ -406,12 +481,12 @@ def ask_sec(call: Callable[[str], dict], user: str, cands: pd.DataFrame, attempt
         if a is None:
             last = {"status": "error", "answer": None, "grounded": False, "error": str(res.get("error", ""))[-300:]}
             continue
-        why = sec_valid(a, len(cands))
+        why = sec_valid(a, len(cands), required)
         if why:
             last = {"status": "invalid", "answer": a, "grounded": False, "error": why}
             continue
         g = sec_ground(a, cands)
-        last = {"status": "ok" if (g or a["verdict"] == "not_stated") else "ungrounded", "answer": a, "grounded": g, "error": None}
+        last = {"status": "ok" if (g or not stated(a)) else "ungrounded", "answer": a, "grounded": g, "error": None}
         if last["status"] == "ok":
             return {**last, "attempts": n, "cost_usd": round(cost, 4)}
     return {**last, "attempts": attempts, "cost_usd": round(cost, 4)}
@@ -442,29 +517,29 @@ def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, c
     todo = sample[~sample["proposition_id"].isin(done)]
     if limit is not None:
         todo = todo.head(limit)
-    call = call or claude_cli_runner(cfg, "sec", SEC_SCHEMA)
+    call = call or claude_cli_runner(cfg, "sec", cfg["_schemas"]["sec"])
+    n_ctx = int(cfg["sec"].get("context_sentences", 0))
     jobs = []
     for cik, g in todo.groupby("cik", sort=True):
         sents = company_sentences(processed_dir, cik, cfg["sec"]["sections"])
         toks = [tokens(t) for t in sents["text"]]
         for _, c in g.iterrows():
-            cands = sec_candidates(c, sents, toks, cfg)
-            jobs.append((c, cands))
+            jobs.append((c, sec_candidates(c, sents, toks, cfg), claim_context(c, sents, n_ctx)))
 
-    def one(c: pd.Series, cands: pd.DataFrame) -> dict:
-        user = sec_message(c, cands, default_deadline(c["t0_date"], cfg))
-        out = ask_sec(call, user, cands, int(cfg["runner"]["max_attempts"]), cfg["model"]["id"])
+    def one(c: pd.Series, cands: pd.DataFrame, ctx: list[str]) -> dict:
+        user = sec_message(c, cands, default_deadline(c["t0_date"], cfg), ctx)
+        out = ask_sec(call, user, cands, int(cfg["runner"]["max_attempts"]), cfg["model"]["id"], cfg["_schemas"]["sec"]["required"])
         ev = {}
         if out["grounded"]:
             s = cands.iloc[int(out["answer"]["evidence_number"]) - 1]
             ev = {"evidence_accession": s["accession"], "evidence_form": s["form"], "evidence_date": str(s["t0_date"]),
                   "evidence_sent_id": s["sent_id"], "evidence_text": s["text"]}
-        return {"proposition_id": c["proposition_id"], "n_candidates": len(cands),
+        return {"proposition_id": c["proposition_id"], "n_candidates": len(cands), "context": ctx,
                 "window_end": cands["window_end"].iloc[0] if len(cands) else "", **out, **ev, **prov}
 
     n_new = 0
     with ThreadPoolExecutor(max_workers=int(cfg["runner"]["workers"])) as pool, open(ans_p, "a") as f:
-        futs = [pool.submit(one, c, cands) for c, cands in jobs]
+        futs = [pool.submit(one, *job) for job in jobs]
         for fut in as_completed(futs):
             f.write(json.dumps(fut.result(), ensure_ascii=False, default=str) + "\n")
             f.flush()
@@ -534,23 +609,27 @@ def date_in_text(d: str, text: str) -> bool:
     return any(norm(f) in t for f in forms)
 
 
-def web_message(c: pd.Series, a: dict) -> str:
+def web_message(c: pd.Series, a: dict, context: list[str] = ()) -> str:
     return "\n".join([
         f"Company: {c.get('name_universe') or c.get('name_sec_now') or ''} (CIK {c['cik']}; ticker in 2015: "
         f"{c.get('ticker_2015') or 'unknown'}; current SEC name: {c.get('name_sec_now') or 'unknown'}; former names: "
         f"{c.get('former_names') or 'none'})",
         f"Claim made in a {c['doc_type']} filing accepted on {c['t0_date']}:",
         f"\"{c['sentence']}\"",
+        *context_lines(list(context)),
         f"Event to check: {a['event']}",
         f"Deadline: {a['deadline']} ({a['deadline_basis']})",
         "The company's later earnings releases and 10-Q / 10-K MD&A that we hold do not state the outcome."])
 
 
-def web_valid(a: dict) -> str | None:
-    missing = [k for k in WEB_SCHEMA["required"] if k not in a]
+def web_valid(a: dict, required: list[str] = tuple(WEB_SCHEMA["required"])) -> str | None:
+    missing = [k for k in required if k not in a]
     if missing:
         return f"missing {missing}"
-    if a["verdict"] != "not_stated":
+    why = dates_valid(a)
+    if why:
+        return why
+    if stated(a):
         if not re.match(r"^https?://", a["url"]) or not a["quote"].strip():
             return "done / not done without a URL and a quote"
         if not DATE_RE.match(a["published_date"] or ""):
@@ -574,11 +653,11 @@ def ask_web(call: Callable[[str], dict], user: str, fetcher: Callable[[str], dic
         if a is None:
             last = {"status": "error", "answer": None, "grounded": False, "error": str(res.get("error", ""))[-300:]}
             continue
-        why = web_valid(a)
+        why = web_valid(a, cfg["_schemas"]["web"]["required"])
         if why:
             last = {"status": "invalid", "answer": a, "grounded": False, "error": why}
             continue
-        if a["verdict"] == "not_stated":
+        if not stated(a):
             return {"status": "ok", "answer": a, "grounded": False, "error": None, "attempts": n, "cost_usd": round(cost, 4)}, None
         page = fetcher(a["url"])
         q = norm(a["quote"])
@@ -598,17 +677,20 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
     ans_p, pages = out_dir / "web_answers.jsonl", out_dir / "pages"
     pages.mkdir(parents=True, exist_ok=True)
     done = set(load_answers(ans_p))
-    # checkable claims the SEC step could not settle: nothing stated, or a done / not-done answer whose quote never matched
+    # checkable claims the SEC step did not settle: nothing stated, an outcome not shown to be by the deadline, or a quote never matched;
+    # with `web.skip_open`, not those whose deadline is after as_of (they are `open` unless SEC text settles them)
+    skip_open = bool(cfg["web"].get("skip_open", False))
     todo = [pid for pid, r in sec.items() if r.get("answer") and r["answer"]["checkable"] and pid not in done and pid in sample.index
-            and ((r["status"] == "ok" and r["answer"]["verdict"] == "not_stated") or r["status"] == "ungrounded")]
+            and r["status"] in ("ok", "ungrounded") and sec_result(r, sample.loc[pid, "t0_date"])[0] == "not_stated"
+            and not (skip_open and r["answer"]["deadline"] > cfg["as_of"])]
     if limit is not None:
         todo = todo[:limit]
-    call = call or claude_cli_runner(cfg, "web", WEB_SCHEMA)
+    call = call or claude_cli_runner(cfg, "web", cfg["_schemas"]["web"])
     fetcher = fetcher or (lambda u: fetch(u, cfg))
 
     def one(pid: str) -> dict:
         c = sample.loc[pid]
-        out, page = ask_web(call, web_message(c, sec[pid]["answer"]), fetcher, cfg)
+        out, page = ask_web(call, web_message(c, sec[pid]["answer"], sec[pid].get("context") or []), fetcher, cfg)
         rec = {"proposition_id": pid, **out, **prov}
         if page is not None:
             text = page.pop("text", None)
@@ -631,50 +713,111 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
 
 # ---------------------------------------------------------------- score
 
+def decide(a: dict, evidence_date: str, deadline: str, t0: str) -> tuple[str, str]:
+    """done / not_done / not_stated from what a grounded source states, and the rule that gave it. `evidence_date`: the filing's
+    acceptance date or the page's publication date. A v0 answer carries the model's own verdict."""
+    if "outcome" not in a:
+        return a["verdict"], "model_verdict"
+    o, f, t = a["outcome"], a.get("event_date_from") or "", a.get("event_date_to") or ""
+    if t and t < t0:
+        return "not_stated", "dated_before_claim"
+    if o == "happened":
+        if evidence_date <= deadline:
+            return "done", "reported_by_deadline"
+        if t and t <= deadline:
+            return "done", "dated_by_deadline"
+        if f and f > deadline:
+            return "not_done", "dated_after_deadline"
+        return "not_stated", "not_shown_by_deadline"
+    if o == "short":                       # a final result below the claim: final only once the deadline has passed
+        return ("not_done", "short") if evidence_date > deadline else ("not_stated", "short_before_deadline")
+    if o in ("cancelled", "delayed"):
+        return "not_done", o
+    if o == "pending":
+        return ("not_done", "pending_after_deadline") if evidence_date > deadline else ("not_stated", "pending_by_deadline")
+    return "not_stated", o
+
+
+def sec_result(r: dict, t0: str) -> tuple[str, str]:
+    """The SEC step's done / not_done for a checkable claim (from a grounded answer only), else not_stated, and the rule."""
+    if r.get("status") == "ok" and r.get("grounded") and str(r.get("evidence_date", "")) > t0:
+        return decide(r["answer"], str(r["evidence_date"]), r["answer"]["deadline"], t0)
+    return "not_stated", "sec_ungrounded" if r.get("status") == "ungrounded" else "sec_nothing_stated"
+
+
+NOT_OPEN = ("web_ungrounded", "web_invalid", "web_error", "web_source_not_after_t0")
+
+
 def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -> dict:
     """One claim's verdict, source and evidence from its SEC and web answers."""
     first_test = cfg["split"]["first_test_issue_date"]
     out = {"proposition_id": c["proposition_id"], "cik": c["cik"], "t0_date": c["t0_date"], "stratum": c["stratum"],
            "sentence": c["sentence"], "checkable": "", "not_checkable_reason": "", "event_type": "", "event": "", "deadline": "",
-           "deadline_basis": "", "verdict": "indeterminate", "verdict_source": "", "source_kind": "", "evidence_accession": "",
-           "evidence_url": "", "publisher": "", "resolved_at": "", "retrieved_at": "", "content_sha256": "", "date_in_page": "",
-           "fact": "", "sec_quote": "", "purged": False, "reason": ""}
+           "deadline_basis": "", "verdict": "indeterminate", "verdict_source": "", "source_kind": "", "outcome": "", "rule": "",
+           "evidence_accession": "", "evidence_url": "", "publisher": "", "resolved_at": "", "retrieved_at": "", "content_sha256": "",
+           "date_in_page": "", "fact": "", "sec_quote": "", "purged": False, "reason": ""}
     if not sec or sec.get("status") not in ("ok", "ungrounded", "invalid") or not sec.get("answer"):
         return {**out, "reason": "sec_step_error"}
     a = sec["answer"]
     out.update({"checkable": bool(a["checkable"]), "event_type": a["event_type"], "event": a["event"],
-                "deadline": a["deadline"], "deadline_basis": a["deadline_basis"]})
+                "deadline": a["deadline"], "deadline_basis": a["deadline_basis"], "outcome": a.get("outcome", "")})
     if sec["status"] == "invalid":
         return {**out, "reason": "sec_answer_invalid"}
     if not a["checkable"]:
         return {**out, "verdict": "unscorable", "not_checkable_reason": a["not_checkable_reason"], "reason": "not_checkable"}
     t0 = c["t0_date"]
-    if sec["status"] == "ok" and sec.get("grounded") and sec.get("evidence_date", "") > t0:
-        out.update({"verdict": "fulfilled" if a["verdict"] == "done" else "not_fulfilled", "verdict_source": "sec_filing_text",
-                    "source_kind": "sec_filing", "evidence_accession": sec["evidence_accession"],
+    sv, srule = sec_result(sec, t0)
+    w = (web or {}).get("answer") or {}
+    wv, wrule = None, ""
+    if web and web.get("status") == "ok" and web.get("grounded") and w.get("published_date", "") > t0:
+        wv, wrule = decide(w, w["published_date"], a["deadline"], t0)
+    if sv in ("done", "not_done"):
+        out.update({"verdict": "fulfilled" if sv == "done" else "not_fulfilled", "verdict_source": "sec_filing_text",
+                    "source_kind": "sec_filing", "evidence_accession": sec["evidence_accession"], "rule": srule,
                     "resolved_at": sec["evidence_date"], "sec_quote": sec.get("evidence_text", ""), "reason": "sec"})
-    elif web and web.get("status") == "ok" and web.get("grounded") and web["answer"]["published_date"] > t0:
-        w, f = web["answer"], web.get("fetch") or {}
-        out.update({"verdict": "fulfilled" if w["verdict"] == "done" else "not_fulfilled",
+    elif wv in ("done", "not_done"):
+        f = web.get("fetch") or {}
+        out.update({"verdict": "fulfilled" if wv == "done" else "not_fulfilled",
                     "verdict_source": "sec_filing_text" if w["source_kind"] == "sec_filing" else "web",
-                    "source_kind": w["source_kind"], "evidence_url": f.get("final_url") or w["url"], "publisher": w["publisher"],
+                    "source_kind": w["source_kind"], "outcome": w.get("outcome", ""), "rule": wrule,
+                    "evidence_url": f.get("final_url") or w["url"], "publisher": w["publisher"],
                     "resolved_at": w["published_date"], "retrieved_at": f.get("retrieved_at", ""),
                     "content_sha256": f.get("content_sha256", ""), "date_in_page": f.get("date_in_page", ""), "fact": w["fact"],
                     "reason": "web"})
     else:
         if web is None:
             why = "sec_ungrounded_web_not_run" if sec["status"] == "ungrounded" else "web_not_run"
-        elif web.get("status") == "ok" and web["answer"]["verdict"] == "not_stated":
+        elif web.get("status") == "ok" and not stated(w):
             why = "no_source_states_outcome"
-        elif web.get("status") == "ok":
+        elif web.get("status") == "ok" and wv is None:
             why = "web_source_not_after_t0"
+        elif web.get("status") == "ok":
+            why = f"web_{wrule}"
         else:
             why = f"web_{web.get('status')}"
-        if why == "no_source_states_outcome" and a["deadline"] > cfg["as_of"]:
+        out["rule"] = wrule or srule
+        if a["deadline"] > cfg["as_of"] and why not in NOT_OPEN:
             return {**out, "verdict": "open", "reason": "deadline_after_as_of"}
         return {**out, "reason": why}
     out["purged"] = out["resolved_at"] >= first_test     # the outcome is public only from the held-out period: purged (AGENTS.md 5)
     return out
+
+
+def stratum_weighted(v: pd.DataFrame, out_dir: Path) -> dict:
+    """Shares over all development statements: the sample has the same number per stratum, so each stratum is weighted by its count."""
+    p = out_dir / "statements.parquet"
+    if not p.exists() or v.empty:
+        return {}
+    n = pd.read_parquet(p, columns=["stratum"])["stratum"].value_counts()
+    w = n[n.index.isin(set(v["stratum"]))] / n[n.index.isin(set(v["stratum"]))].sum()
+
+    def share(mask: pd.Series) -> float:
+        return round(float(sum(w[s] * mask[v["stratum"] == s].mean() for s in w.index)), 3)
+    return {"checkable": share(v["checkable"].map(lambda x: x is True)),
+            "scored": share(v["verdict"].isin(["fulfilled", "not_fulfilled"])),
+            "scored_by_sec_step": share(v["reason"] == "sec"), "scored_by_web_step": share(v["reason"] == "web"),
+            "open": share(v["verdict"] == "open"), "indeterminate": share(v["verdict"] == "indeterminate"),
+            "unscorable": share(v["verdict"] == "unscorable")}
 
 
 def score(out_dir: Path, evidence_dir: Path | None = None, config: Path = DEFAULT_CONFIG) -> dict:
@@ -693,6 +836,10 @@ def score(out_dir: Path, evidence_dir: Path | None = None, config: Path = DEFAUL
         "not_checkable_reason": {k: int(n) for k, n in v.loc[v["verdict"] == "unscorable", "not_checkable_reason"].value_counts().items()},
         "scored_by_source_kind": {f"{a}|{b}": int(n) for (a, b), n in scored.groupby(["source_kind", "verdict"]).size().items()},
         "scored_purged": int(scored["purged"].sum()),
+        "scored_by_deadline_basis": {f"{a}|{b}": int(n) for (a, b), n in scored.groupby(["deadline_basis", "verdict"]).size().items()},
+        "outcome": {k: int(n) for k, n in v.loc[v["outcome"] != "", "outcome"].value_counts().sort_index().items()},
+        "rule": {k: int(n) for k, n in v.loc[v["rule"] != "", "rule"].value_counts().sort_index().items()},
+        "weighted_by_stratum_size": stratum_weighted(v, out_dir),
         "by_stratum": {s: {k: int(n) for k, n in g["verdict"].value_counts().items()} for s, g in v.groupby("stratum")},
         "by_event_type": {s: {k: int(n) for k, n in g["verdict"].value_counts().items()} for s, g in v[v["event_type"] != ""].groupby("event_type")},
         "sec_status": dict(Counter(r["status"] for r in sec.values())),

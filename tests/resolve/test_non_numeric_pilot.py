@@ -290,3 +290,131 @@ def test_score_writes_no_page_text(tmp_path, cfg):
     assert s["verdict"] == {"fulfilled": 1}
     ev = (tmp_path / "ev" / "verdicts.csv").read_text()
     assert "completed the sale of its Utica interests on Aug. 31" not in ev                # the web quote stays local
+
+
+# ---------------------------------------------------------------- v1: the model reports what a source states, `decide` gives the verdict
+
+V1 = nn.ROOT / "src/resolve/config/non_numeric_v1.yaml"
+V1_CHECK = nn.ROOT / "src/resolve/config/non_numeric_v1_check.yaml"
+
+
+def _v1(outcome="happened", n=1, quote="we completed the sale of our Utica interests", f="", t="", checkable=True,
+        deadline="2018-09-30"):
+    a = {k: v for k, v in _sec(n=n, quote=quote, checkable=checkable, deadline=deadline).items() if k != "verdict"}
+    return {**a, "outcome": outcome, "event_date_from": f, "event_date_to": t}
+
+
+def _wv1(outcome="happened", f="2018-08-31", t="2018-08-31", **kw):
+    return {**{k: v for k, v in _web(**kw).items() if k != "verdict"}, "outcome": outcome, "event_date_from": f, "event_date_to": t}
+
+
+def _web_rec_v1(a, grounded=True):
+    return {"status": "ok" if (grounded or a["outcome"] == "none") else "ungrounded", "answer": a, "grounded": grounded,
+            "fetch": {"final_url": a["url"], "retrieved_at": "t", "content_sha256": "h", "date_in_page": True}}
+
+
+def test_v0_schemas_are_the_ones_the_v0_run_recorded():
+    assert nn.schema_sha256(nn.SEC_SCHEMA).startswith("92f841e5") and nn.schema_sha256(nn.WEB_SCHEMA).startswith("a67b4c31")
+
+
+@pytest.mark.parametrize("a, evidence, want", [
+    (dict(outcome="happened"), "2018-09-01", ("done", "reported_by_deadline")),
+    (dict(outcome="happened"), "2018-11-09", ("not_stated", "not_shown_by_deadline")),
+    (dict(outcome="happened", f="2018-07-01", t="2018-09-30"), "2018-11-09", ("done", "dated_by_deadline")),
+    (dict(outcome="happened", f="2018-10-01", t="2018-10-31"), "2018-11-09", ("not_done", "dated_after_deadline")),
+    (dict(outcome="happened", f="2018-09-01", t="2018-10-31"), "2018-11-09", ("not_stated", "not_shown_by_deadline")),
+    (dict(outcome="happened", f="2018-06-01", t="2018-06-30"), "2018-11-09", ("not_stated", "dated_before_claim")),
+    (dict(outcome="short", f="2018-07-01", t="2018-09-30"), "2018-11-09", ("not_done", "short")),
+    (dict(outcome="short"), "2018-09-01", ("not_stated", "short_before_deadline")),
+    (dict(outcome="cancelled"), "2018-09-01", ("not_done", "cancelled")),
+    (dict(outcome="delayed"), "2018-09-01", ("not_done", "delayed")),
+    (dict(outcome="pending"), "2018-11-09", ("not_done", "pending_after_deadline")),
+    (dict(outcome="pending"), "2018-09-01", ("not_stated", "pending_by_deadline")),
+    (dict(outcome="revised"), "2018-09-01", ("not_stated", "revised")),
+    (dict(outcome="none", n=0, quote=""), "2018-09-01", ("not_stated", "none")),
+])
+def test_decide(a, evidence, want):
+    assert nn.decide(_v1(**a), evidence, "2018-09-30", "2018-07-25") == want
+
+
+def test_decide_keeps_a_v0_verdict():
+    assert nn.decide(_sec(verdict="not_done"), "2018-11-09", "2018-09-30", "2018-07-25") == ("not_done", "model_verdict")
+
+
+def test_claim_context_is_the_sentences_before_the_claim_in_its_filing():
+    texts = ["Intro.", "We agreed to sell the Widget unit to Acme Corp.", "The price is $10 million in cash.",
+             "The transaction is expected to close in the third quarter of 2018.", "Other news."]
+    sents = pd.DataFrame({"accession": ["a1"] * 5 + ["a2"], "source_doc": ["d1"] * 5 + ["d2"], "char_start": [0, 10, 60, 100, 170, 0],
+                          "sent_id": list("abcdef"), "text": texts + ["The transaction closed."]})
+    c = pd.Series({"accession": "a1", "sentence": "The transaction is expected to close in the third quarter"})
+    assert nn.claim_context(c, sents, 2) == texts[1:3]
+    assert nn.claim_context(c, sents, 0) == []
+    assert nn.claim_context(pd.Series({"accession": "a1", "sentence": "Not in the filing at all."}), sents, 2) == []
+
+
+def test_v1_answer_validity():
+    req = nn.SEC_SCHEMA_V1["required"]
+    assert nn.sec_valid(_v1(), 2, req) is None
+    assert nn.sec_valid(_v1(outcome="none", n=0, quote=""), 2, req) is None
+    assert nn.sec_valid(_v1(f="2018-08-31"), 2, req)                          # one date without the other
+    assert nn.sec_valid(_v1(f="2018-09-30", t="2018-07-01"), 2, req)          # out of order
+    assert nn.sec_valid(_v1(f="2018-02-30", t="2018-02-30"), 2, req)          # not a date
+    assert nn.sec_valid({**_v1(checkable=False), "deadline": ""}, 2, req)     # an outcome on a claim marked not checkable
+    assert nn.sec_valid(_sec(), 2, req)                                        # a v0 answer is missing the v1 fields
+
+
+def test_final_verdict_v1_sec_not_shown_by_deadline_goes_to_the_web(cfg):
+    sec = _sec_rec(_v1(), date_="2018-11-09")                    # reported done, no date, in a filing after the deadline
+    v = nn.final_verdict(_claim(), sec, _web_rec_v1(_wv1(date_="2018-09-04")), cfg)
+    assert (v["verdict"], v["reason"], v["rule"], v["outcome"]) == ("fulfilled", "web", "reported_by_deadline", "happened")
+    late = _wv1(f="2018-10-02", t="2018-10-02", date_="2018-10-03")
+    v = nn.final_verdict(_claim(), sec, _web_rec_v1(late), cfg)
+    assert (v["verdict"], v["rule"]) == ("not_fulfilled", "dated_after_deadline")
+    none = _wv1(outcome="none", f="", t="", url="", quote="", date_="", kind="none")
+    v = nn.final_verdict(_claim(), sec, _web_rec_v1(none), cfg)
+    assert (v["verdict"], v["reason"], v["rule"]) == ("indeterminate", "no_source_states_outcome", "not_shown_by_deadline")
+    pending = _sec_rec(_v1(outcome="pending", deadline="2032-12-31"), date_="2026-02-01")
+    v = nn.final_verdict(_claim(), pending, None, cfg)
+    assert (v["verdict"], v["rule"]) == ("open", "pending_by_deadline")
+
+
+def test_run_web_v1_asks_only_unsettled_claims_due_by_as_of(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    base = {"cik": "1", "doc_type": "8-K", "t0_date": "2018-07-25", "stratum": "deal_closing", "sentence": "s",
+            "name_universe": "Example Corp", "name_sec_now": "", "ticker_2015": "EX", "former_names": ""}
+    pd.DataFrame([{**base, "proposition_id": p} for p in ("p#1", "p#2", "p#3")]).to_csv(out / "sample.csv", index=False)
+    recs = [{"proposition_id": "p#1", **_sec_rec(_v1(), date_="2018-09-01")},                                       # settled
+            {"proposition_id": "p#2", "context": ["We agreed to sell Utica."],
+             **_sec_rec(_v1(outcome="none", n=0, quote=""), grounded=False)},                                     # nothing stated
+            {"proposition_id": "p#3", **_sec_rec(_v1(outcome="none", n=0, quote="", deadline="2032-12-31"), grounded=False)}]
+    (out / "sec_answers.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs))
+    asked = []
+
+    def call(user):
+        asked.append(user)
+        a = _wv1(outcome="none", f="", t="", url="", quote="", date_="", kind="none")
+        return {"is_error": False, "structured_output": a, "total_cost_usd": 0.01, "modelUsage": {"claude-sonnet-5-5": {}}}
+    res = nn.run_web(out, V1, call=call, fetcher=lambda u: {"fetch_status": "error"})
+    assert res["asked_now"] == 1 and list(nn.load_answers(out / "web_answers.jsonl")) == ["p#2"]
+    assert "We agreed to sell Utica." in asked[0]
+
+
+def test_draw_skip_gives_the_next_statements_per_stratum():
+    st = pd.DataFrame({"proposition_id": [f"p{i}#1" for i in range(12)], "stratum": ["a"] * 6 + ["b"] * 6})
+    first, nxt, both = nn.draw(st, 2, 7), nn.draw(st, 2, 7, skip=2), nn.draw(st, 4, 7)
+    assert not set(first["proposition_id"]) & set(nxt["proposition_id"])
+    assert set(first["proposition_id"]) | set(nxt["proposition_id"]) == set(both["proposition_id"])
+    assert nxt.groupby("stratum").size().to_dict() == {"a": 2, "b": 2}
+
+
+def test_v1_configs_differ_only_in_run_id_and_sample():
+    a, pa = nn.load_config(V1)
+    b, pb = nn.load_config(V1_CHECK)
+    assert a["_schemas"]["sec"] is nn.SEC_SCHEMA_V1 and a["_schemas"]["web"] is nn.WEB_SCHEMA_V1
+    assert pa["prompt_sha256"] == pb["prompt_sha256"] and pa["schema_sha256"] == pb["schema_sha256"]
+
+    def strip(c):
+        return {k: v for k, v in c.items() if k not in ("run_id", "sample")}
+    assert strip(a) == strip(b) and a["sample"]["seed"] == b["sample"]["seed"]
+    assert (a["sample"]["skip_per_stratum"], b["sample"]["skip_per_stratum"]) == (0, 10)
