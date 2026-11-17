@@ -20,7 +20,8 @@ web:
   max_budget_usd: 1.0              # `claude -p --max-budget-usd` per web call
   fetch_timeout_s: 30
   fetch_max_bytes: 5000000
-  user_agent: "claimledger-research/0.1"   # our own fetch of the URL the answer gives; a generic client name, no contact address
+  user_agent: "claimledger-research/0.1"   # our own fetch of the URL the answer gives; a generic client name, no contact address.
+                                           # sec.gov pages use $SEC_USER_AGENT instead (never written to the repo or an output)
   min_quote_chars: 20
 split:
   first_test_issue_date: "2025-01-01"   # an outcome public from this date makes a development claim purged (AGENTS.md section 5)

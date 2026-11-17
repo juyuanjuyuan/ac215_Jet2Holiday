@@ -2,6 +2,7 @@
 import json
 import sys
 from datetime import date
+from email.message import Message
 from pathlib import Path
 
 import pandas as pd
@@ -190,6 +191,41 @@ def test_date_in_text():
     assert nn.date_in_text("2018-09-04", "Posted Sep. 4, 2018 by IR")
     assert nn.date_in_text("2018-09-04", "September 4, 2018")
     assert not nn.date_in_text("2018-09-04", "September 14, 2018")
+
+
+def test_fetch_sends_the_sec_user_agent_only_to_sec_gov(monkeypatch, cfg):
+    seen = []
+
+    class _Resp:
+        def __init__(self, url):
+            self.url, self.headers = url, Message()
+            self.headers["Content-Type"] = "text/html; charset=utf-8"
+
+        def read(self, _n):
+            return b"<p>Completed.</p>"
+
+        def geturl(self):
+            return self.url
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+    def fake_urlopen(req, timeout):
+        seen.append((req.full_url, req.get_header("User-agent")))
+        return _Resp(req.full_url)
+
+    monkeypatch.setattr(nn.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.delenv("SEC_USER_AGENT", raising=False)
+    sec_url, other = "https://www.sec.gov/Archives/edgar/data/1/x.htm", "https://notsec.gov.example.com/a"
+    assert nn.fetch(sec_url, cfg)["fetch_status"] == "sec_no_user_agent" and seen == []
+    assert nn.fetch(other, cfg)["fetch_status"] == "ok"
+    monkeypatch.setenv("SEC_USER_AGENT", "ClaimLedger AC215 contact@example.org")
+    got = nn.fetch(sec_url, cfg)
+    assert got["fetch_status"] == "ok" and "contact@example.org" not in json.dumps(got)
+    assert seen == [(other, cfg["web"]["user_agent"]), (sec_url, "ClaimLedger AC215 contact@example.org")]
 
 
 # ---------------------------------------------------------------- verdicts

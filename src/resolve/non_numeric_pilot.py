@@ -5,8 +5,8 @@ sources outside SEC and from news. Exploratory, development claims only: writes 
         --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \\
         --extraction 'ingest_outputs/extractions_gcs/ext_doc_v1*/shard_*.records.jsonl' \\
         --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 --out-dir ingest_outputs/non_numeric_pilot/v0
-    uv run --project src/resolve python -m src.resolve.non_numeric_pilot sec --processed-dir ... --out-dir ...
-    uv run --project src/resolve python -m src.resolve.non_numeric_pilot web --out-dir ...
+    uv run --project src/resolve python -m src.resolve.non_numeric_pilot sec --processed-dir ... --out-dir ... [--limit N]
+    SEC_USER_AGENT="ClaimLedger AC215 <contact>" uv run --project src/resolve python -m src.resolve.non_numeric_pilot web --out-dir ...
     uv run --project src/resolve python -m src.resolve.non_numeric_pilot score --out-dir ... --evidence-dir docs/evidence/ms4/m4_13_pilot/v0
 
 select  Claims: development rows of the label store (`split.read_split` only: no held-out row is loaded, no verdict is read), joined
@@ -26,7 +26,9 @@ web     For checkable claims the SEC step left `not stated`: one `claude -p` cal
         cap per call). It looks at official sources first (the company's own releases and pages, regulators' records), then news, and
         gives a URL, the source kind, the publication date and an exact quote. Our code then fetches the URL itself, keeps the page text
         locally (never in the repository) and records its sha256. It accepts the answer only if the quote occurs in that text. Appends
-        web_answers.jsonl.
+        web_answers.jsonl. Pages on sec.gov are fetched with $SEC_USER_AGENT (SEC fair access, ADR-0017 B2), others with the generic
+        `web.user_agent`; with $SEC_USER_AGENT unset a sec.gov page is not fetched and its quote counts as not found. The User-Agent
+        is never written to an output file. `--limit N` on sec or web asks at most N pending claims (a smoke test; a rerun resumes).
 score   Final verdict per claim, SEC first, then web. `fulfilled` or `not_fulfilled` needs a grounded quote from a source dated after t0.
         Nothing stated by any source gives `indeterminate`: ADR-0032 decision 6 requires this for the web, and this pilot applies it to
         SEC text too. A deadline after `as_of` with nothing stated gives `open`. Writes verdicts.csv and summary.json, and copies both to
@@ -40,11 +42,13 @@ import hashlib
 import html
 import json
 import math
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.parse
 import urllib.request
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -429,12 +433,15 @@ def default_deadline(t0: str, cfg: dict) -> str:
     return (date.fromisoformat(t0) + timedelta(days=int(cfg["deadline"]["default_window_days"]))).isoformat()
 
 
-def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None) -> dict:
+def run_sec(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None,
+            limit: int | None = None) -> dict:
     cfg, prov = load_config(config)
     sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False)
     ans_p = out_dir / "sec_answers.jsonl"
     done = set(load_answers(ans_p))
     todo = sample[~sample["proposition_id"].isin(done)]
+    if limit is not None:
+        todo = todo.head(limit)
     call = call or claude_cli_runner(cfg, "sec", SEC_SCHEMA)
     jobs = []
     for cik, g in todo.groupby("cik", sort=True):
@@ -481,12 +488,21 @@ def html_text(s: str) -> str:
     return re.sub(r"[ \t\r\f\v]+", " ", s)
 
 
+SEC_HOST_RE = re.compile(r"(^|\.)sec\.gov$", re.I)
+
+
 def fetch(url: str, cfg: dict) -> dict:
-    """GET the page ourselves: its text (kept locally), sha256 of the bytes, retrieval time. No cookies, no JavaScript."""
+    """GET the page ourselves: its text (kept locally), sha256 of the bytes, retrieval time. No cookies, no JavaScript.
+    sec.gov gets $SEC_USER_AGENT (a contact, SEC fair access) and is skipped without it; the User-Agent is never returned."""
     got = {"retrieved_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
     if not re.match(r"^https?://", url or ""):
         return {**got, "fetch_status": "no_url"}
-    req = urllib.request.Request(url, headers={"User-Agent": cfg["web"]["user_agent"],
+    ua = cfg["web"]["user_agent"]
+    if SEC_HOST_RE.search(urllib.parse.urlsplit(url).hostname or ""):
+        ua = os.environ.get("SEC_USER_AGENT", "").strip()
+        if not ua:
+            return {**got, "fetch_status": "sec_no_user_agent"}
+    req = urllib.request.Request(url, headers={"User-Agent": ua,
                                                "Accept": "text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5"})
     try:
         with urllib.request.urlopen(req, timeout=float(cfg["web"]["fetch_timeout_s"])) as r:
@@ -575,7 +591,7 @@ def ask_web(call: Callable[[str], dict], user: str, fetcher: Callable[[str], dic
 
 
 def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None,
-            fetcher: Callable[[str], dict] | None = None) -> dict:
+            fetcher: Callable[[str], dict] | None = None, limit: int | None = None) -> dict:
     cfg, prov = load_config(config)
     sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False).set_index("proposition_id", drop=False)
     sec = load_answers(out_dir / "sec_answers.jsonl")
@@ -585,6 +601,8 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
     # checkable claims the SEC step could not settle: nothing stated, or a done / not-done answer whose quote never matched
     todo = [pid for pid, r in sec.items() if r.get("answer") and r["answer"]["checkable"] and pid not in done and pid in sample.index
             and ((r["status"] == "ok" and r["answer"]["verdict"] == "not_stated") or r["status"] == "ungrounded")]
+    if limit is not None:
+        todo = todo[:limit]
     call = call or claude_cli_runner(cfg, "web", WEB_SCHEMA)
     fetcher = fetcher or (lambda u: fetch(u, cfg))
 
@@ -709,9 +727,11 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--processed-dir", type=Path, required=True)
     q.add_argument("--out-dir", type=Path, required=True)
     q.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    q.add_argument("--limit", type=int, help="ask at most N pending claims")
     w = sub.add_parser("web")
     w.add_argument("--out-dir", type=Path, required=True)
     w.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    w.add_argument("--limit", type=int, help="ask at most N pending claims")
     c = sub.add_parser("score")
     c.add_argument("--out-dir", type=Path, required=True)
     c.add_argument("--evidence-dir", type=Path)
@@ -722,9 +742,9 @@ def main(argv: list[str] | None = None) -> int:
         if a.cmd == "select":
             res = select(a.labels, a.extraction, a.processed_dir, a.out_dir, a.config)
         elif a.cmd == "sec":
-            res = run_sec(a.processed_dir, a.out_dir, a.config)
+            res = run_sec(a.processed_dir, a.out_dir, a.config, limit=a.limit)
         elif a.cmd == "web":
-            res = run_web(a.out_dir, a.config)
+            res = run_web(a.out_dir, a.config, limit=a.limit)
         else:
             res = score(a.out_dir, a.evidence_dir, a.config)
     except UsageLimit as e:
