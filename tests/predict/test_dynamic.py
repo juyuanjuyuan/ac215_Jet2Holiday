@@ -192,3 +192,28 @@ def test_the_live_table_has_the_latest_snapshot_the_previous_one_and_the_history
     assert (r.as_of, r.previous_as_of, r.p_fulfilled, r.kind) == ("2019-05-02", "2019-02-08", 0.8, "full_year")
     assert [e["source_id"] for e in json.loads(r.changes)] == ["m1"]
     assert [h["as_of"] for h in json.loads(r.history)] == ["2019-02-01", "2019-02-08", "2019-05-02"]
+
+
+def test_a_live_claim_whose_release_is_public_stops_the_day_before_it():
+    X = claims().assign(resolved_at=pd.NaT)
+    dim = pd.DataFrame({"cik": [A], "fye_month": [12]})
+    cal = dynamic.calendar(X, dim, {(A, 2019, 3): T("2019-10-24"), (A, 2019, 4): T("2019-12-15")}, live=True)
+    assert cal.loc[1, ["release", "release_basis"]].tolist() == [T("2019-10-24"), "release"]
+    assert pd.isna(cal.loc[0, "release"])                          # an 8-K dated before the period ends is not its release
+    assert dynamic.live_end(T("2019-11-30"), cal.loc[1, "release"]) == T("2019-10-23")
+    assert dynamic.live_end(T("2019-11-30"), cal.loc[0, "release"]) == T("2019-11-30")
+    S = dynamic.snapshots(X, cal, as_of=T("2019-11-30"))
+    assert S[S.i == 1].tau.max() == T("2019-10-23") and S[S.i == 0].tau.max() == T("2019-11-30")
+
+
+def test_the_live_table_says_when_the_release_is_already_public():
+    X = claims()
+    D = pd.DataFrame({"i": [0, 1], "tau": [T("2019-05-02"), T("2019-10-23")], "target_is_fy": [True, False]})
+
+    class Const:
+        def predict(self, d):
+            return np.full(len(d), 0.5)
+    L = dynamic.live_table(D, X, dynamic.mention_table(mentions()), dynamic.quarters(fin()), {"fy": Const(), "q": Const()}, "v",
+                           released=pd.Series({0: pd.NaT, 1: T("2019-10-24")}))
+    r = L.set_index("first_issue_id").released_on
+    assert pd.isna(r["c0"]) and r["c1"] == "2019-10-24"           # missing is a null in the table (None or NaN by pandas version)

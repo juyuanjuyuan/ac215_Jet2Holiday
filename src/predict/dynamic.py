@@ -107,20 +107,27 @@ def target_period(label: str, fye_m) -> tuple:
     return fy, fq, pd.Timestamp(start), pd.Timestamp(end)
 
 
-def calendar(X: pd.DataFrame, dim: pd.DataFrame, rel: dict | None) -> pd.DataFrame:
-    """Per claim: target fiscal year and quarter, period start and end, and (development claims, `rel` given) the release date that
-    ends its snapshots with its basis: the earnings 8-K when it falls after the period end and before the XBRL report, else the
-    XBRL report (`resolved_at`)."""
+def calendar(X: pd.DataFrame, dim: pd.DataFrame, rel: dict | None, live: bool = False) -> pd.DataFrame:
+    """Per claim: target fiscal year and quarter, period start and end, and (`rel` given) the release date that ends its snapshots,
+    with its basis.
+    - Development: the earnings 8-K when it falls after the period end and before the XBRL report, else the XBRL report
+      (`resolved_at`).
+    - Live (`live=True`): the earnings 8-K after the period end when the processed run already has one (the outcome is public but
+      not yet in XBRL), else none."""
     fye = dict(zip(dim.cik, dim.fye_month))
     rows = []
     for i, r in X.iterrows():
         fy, fq, ps, pe = target_period(r.target_label, fye.get(r.cik))
         row = {"i": i, "fy": fy, "fq": fq, "period_start": ps, "period_end": pe}
         if rel is not None:
-            R, basis = (rel.get((r.cik, int(fy), int(fq))) if fy == fy else None), "release"
-            if R is None or R >= _day(r.resolved_at) or (pd.notna(pe) and R <= pe):
-                R, basis = _day(r.resolved_at), "xbrl"
-            row.update(release=R, release_basis=basis)
+            R = rel.get((r.cik, int(fy), int(fq))) if fy == fy else None
+            valid = R is not None and (pd.isna(pe) or R > pe)
+            if live:
+                row.update(release=R if valid else pd.NaT, release_basis="release" if valid else None)
+            elif not valid or R >= _day(r.resolved_at):
+                row.update(release=_day(r.resolved_at), release_basis="xbrl")
+            else:
+                row.update(release=R, release_basis="release")
         rows.append(row)
     return pd.DataFrame(rows).set_index("i")
 
@@ -144,6 +151,11 @@ def live_dates(t0: pd.Timestamp, as_of: pd.Timestamp, step: int = STEP_DAYS) -> 
     return sorted(set(pd.date_range(t0, as_of, freq=f"{step}D")) | {as_of})
 
 
+def live_end(as_of: pd.Timestamp, release) -> pd.Timestamp:
+    """A live claim's last snapshot: `as_of`, or the day before its earnings release when that is earlier (as for development)."""
+    return min(_day(as_of), _day(release) - pd.Timedelta(days=1)) if pd.notna(release) else _day(as_of)
+
+
 def snapshots(X: pd.DataFrame, cal: pd.DataFrame, as_of: pd.Timestamp | None = None) -> pd.DataFrame:
     """The snapshot table (i, tau, days_to_release, is_t0, point): development claims when `as_of` is None, else live claims."""
     rows = []
@@ -151,7 +163,8 @@ def snapshots(X: pd.DataFrame, cal: pd.DataFrame, as_of: pd.Timestamp | None = N
         if as_of is None:
             rows += [(i, tau, d) for tau, d in snapshot_dates(r.t0_date, cal.at[i, "release"])]
         else:
-            rows += [(i, tau, np.nan) for tau in live_dates(r.t0_date, as_of)]
+            end = live_end(as_of, cal.at[i, "release"] if "release" in cal.columns else pd.NaT)
+            rows += [(i, tau, np.nan) for tau in live_dates(r.t0_date, end)]
     S = pd.DataFrame(rows, columns=["i", "tau", "days_to_release"])
     S["is_t0"] = S.tau.to_numpy() == X.loc[S.i, "t0_date"].dt.normalize().to_numpy()
     point = pd.Series(None, index=S.index, dtype=object)
@@ -512,9 +525,11 @@ def metrics(T: pd.DataFrame, n_boot: int = 1000, seed: int = models.SEED) -> dic
 
 
 # ---- live predictions -----------------------------------------------------------------------------------------------------------
-def live_table(Dl: pd.DataFrame, Xl: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, models_: dict, model_version: str) -> pd.DataFrame:
+def live_table(Dl: pd.DataFrame, Xl: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, models_: dict, model_version: str,
+               released: pd.Series | None = None) -> pd.DataFrame:
     """One row per live claim (first issue): P(fulfilled) at its latest snapshot, the previous snapshot, what changed in between,
-    and the weekly history since t0."""
+    and the weekly history since t0. `released_on`: the earnings release of the target period when it is already public (the claim
+    stays open until its XBRL report); its snapshots stop the day before."""
     Dl = Dl.assign(p=predict_pair(models_, Dl)) if len(Dl) else Dl.assign(p=[])
     rows = []
     for i, g in Dl.sort_values("tau").groupby("i"):
@@ -527,6 +542,7 @@ def live_table(Dl: pd.DataFrame, Xl: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFr
                      "previous_p_fulfilled": float(prev.p) if prev is not None else None,
                      "changes": json.dumps(events(Xl, M, Q, i, start, last.tau)),
                      "history": json.dumps([{"as_of": t.date().isoformat(), "p_fulfilled": round(float(p), 6)} for t, p in zip(g.tau, g.p)]),
+                     "released_on": (released[i].date().isoformat() if released is not None and pd.notna(released.get(i)) else None),
                      "model_version": model_version, "label_run_id": r.label_run_id})
     return pd.DataFrame(rows)
 
@@ -594,9 +610,9 @@ def main(argv=None) -> int:
 
     final = dataset.folds(Xd, years=(2025,))[2025]                   # train: resolved before 2024; calibrate: resolved in 2024
     fm = fit_pair(Dd, Xd, final["train"], final["calib"], qn)
-    cal_l = calendar(Xl, dim, None)
+    cal_l = calendar(Xl, dim, release_dates(filings), live=True)
     Dl = build(Xl, lrows, cal_l, Q, sic2, qn, as_of=as_of)
-    L = live_table(Dl, Xl, mention_table(lrows), Q, fm, model_version)
+    L = live_table(Dl, Xl, mention_table(lrows), Q, fm, model_version, released=cal_l.release)
     if len(L):
         L = L.merge(dataset.mentions(lrows, Xl), on="first_issue_id", how="left")
     L.to_parquet(out / "predictions_dynamic.parquet")
@@ -613,6 +629,7 @@ def main(argv=None) -> int:
                       "metric_family": METRIC_FAMILY, "bootstrap": a.bootstrap},
            "label_run_ids": label_runs, "processed_dir": str(P), "input_sha256": inputs, **predictor.git_state(),
            "counts": {**counts, "live_snapshots": int(len(Dl)), "live_claims_predicted": int(len(L.first_issue_id.unique()) if len(L) else 0),
+                      "live_claims_released": int(cal_l.release.notna().sum()),
                       "rolling_rows": int(len(T))},
            "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()},
            "seconds": round(time.time() - t_start, 1)}
