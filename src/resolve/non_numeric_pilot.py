@@ -7,7 +7,8 @@ sources outside SEC and from news. Exploratory, development claims only: writes 
         --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 --out-dir ingest_outputs/non_numeric_pilot/v0
     uv run --project src/resolve python -m src.resolve.non_numeric_pilot sec --processed-dir ... --out-dir ... [--limit N]
     SEC_USER_AGENT="ClaimLedger AC215 <contact>" uv run --project src/resolve python -m src.resolve.non_numeric_pilot web --out-dir ...
-    uv run --project src/resolve python -m src.resolve.non_numeric_pilot score --out-dir ... --evidence-dir docs/evidence/ms4/m4_13_pilot/v0
+    uv run --project src/resolve python -m src.resolve.non_numeric_pilot score --out-dir ... --evidence-dir docs/evidence/m4/non_numeric_pilot/v0
+    uv run --project src/resolve python -m src.resolve.non_numeric_pilot compare --a <scored run> --b <scored run> --out-dir ...
 
 select  Claims: development rows of the label store (`split.read_split` only: no held-out row is loaded, no verdict is read), joined
         with their extraction records: resolvability tier 0, basis GAAP or unclear, forward-looking. A statement is the first issue
@@ -962,6 +963,39 @@ def score(out_dir: Path, evidence_dir: Path | None = None, config: Path = DEFAUL
     return summary
 
 
+# ---------------------------------------------------------------- compare two runs on the same sample
+
+COMPARE_KEEP = ["verdict", "reason", "rule", "checkable", "not_checkable_reason", "verdict_source", "source_kind", "resolved_at",
+                "evidence_accession", "evidence_url"]
+
+
+def compare(a_dir: Path, b_dir: Path, out_dir: Path) -> dict:
+    """Claim-by-claim comparison of two scored runs on the same sample (for example two models): agreement, a confusion table of
+    verdicts, and one row per claim. Reads each run's verdicts.csv and summary.json; writes compare.csv and compare_summary.json."""
+    va, vb = (pd.read_csv(d / "verdicts.csv", dtype=str, keep_default_na=False) for d in (a_dir, b_dir))
+    if set(va["proposition_id"]) != set(vb["proposition_id"]):
+        raise SystemExit("STOP: the two runs are not on the same sample")
+    m = va[["proposition_id", "stratum", "sentence", *COMPARE_KEEP]].merge(
+        vb[["proposition_id", *COMPARE_KEEP]], on="proposition_id", suffixes=("_a", "_b"), validate="one_to_one")
+    decided = {"fulfilled", "not_fulfilled"}
+    both = m[m["verdict_a"].isin(decided) & m["verdict_b"].isin(decided)]
+    sa, sb = (json.loads((d / "summary.json").read_text()) for d in (a_dir, b_dir))
+    summary = {
+        "a": {"run_id": sa.get("run_id"), "model": sa.get("model"), "cost_usd": sa.get("cost_usd")},
+        "b": {"run_id": sb.get("run_id"), "model": sb.get("model"), "cost_usd": sb.get("cost_usd")},
+        "claims": len(m),
+        "same_verdict": int((m["verdict_a"] == m["verdict_b"]).sum()),
+        "same_checkable": int((m["checkable_a"] == m["checkable_b"]).sum()),
+        "decided_by_a": int(m["verdict_a"].isin(decided).sum()), "decided_by_b": int(m["verdict_b"].isin(decided).sum()),
+        "decided_by_both": len(both), "decided_by_both_same": int((both["verdict_a"] == both["verdict_b"]).sum()),
+        "verdict_pairs": {f"{x}|{y}": int(n) for (x, y), n in m.groupby(["verdict_a", "verdict_b"]).size().items()},
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    m.assign(same=m["verdict_a"] == m["verdict_b"]).to_csv(out_dir / "compare.csv", index=False)
+    (out_dir / "compare_summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    return summary
+
+
 # ---------------------------------------------------------------- CLI
 
 def main(argv: list[str] | None = None) -> int:
@@ -982,6 +1016,10 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--out-dir", type=Path, required=True)
     w.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     w.add_argument("--limit", type=int, help="ask at most N pending claims")
+    k = sub.add_parser("compare", help="claim-by-claim comparison of two scored runs on the same sample")
+    k.add_argument("--a", type=Path, required=True)
+    k.add_argument("--b", type=Path, required=True)
+    k.add_argument("--out-dir", type=Path, required=True)
     c = sub.add_parser("score")
     c.add_argument("--out-dir", type=Path, required=True)
     c.add_argument("--evidence-dir", type=Path)
@@ -995,6 +1033,8 @@ def main(argv: list[str] | None = None) -> int:
             res = run_sec(a.processed_dir, a.out_dir, a.config, limit=a.limit)
         elif a.cmd == "web":
             res = run_web(a.out_dir, a.config, limit=a.limit)
+        elif a.cmd == "compare":
+            res = compare(a.a, a.b, a.out_dir)
         else:
             res = score(a.out_dir, a.evidence_dir, a.config)
     except UsageLimit as e:

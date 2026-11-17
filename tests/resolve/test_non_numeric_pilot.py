@@ -582,3 +582,17 @@ def test_haiku_comparison_configs_differ_from_v2_only_in_run_id_and_model():
         def strip(c):
             return {k: v for k, v in c.items() if k not in ("run_id", "model")}
         assert strip(s) == strip(h) and s["model"]["effort"] == h["model"]["effort"]
+
+
+def test_compare_two_runs_on_the_same_sample(tmp_path):
+    rows = [("p#1", "fulfilled", "fulfilled"), ("p#2", "not_fulfilled", "indeterminate"), ("p#3", "unscorable", "unscorable")]
+    for side, i in (("a", 1), ("b", 2)):
+        d = tmp_path / side
+        d.mkdir()
+        pd.DataFrame([{"proposition_id": r[0], "stratum": "s", "sentence": "x", "verdict": r[i], "reason": "", "rule": "",
+                       "checkable": "True", "not_checkable_reason": "", "verdict_source": "", "source_kind": "", "resolved_at": "",
+                       "evidence_accession": "", "evidence_url": ""} for r in rows]).to_csv(d / "verdicts.csv", index=False)
+        (d / "summary.json").write_text(json.dumps({"run_id": side, "model": side, "cost_usd": {"sec": 1.0}}))
+    s = nn.compare(tmp_path / "a", tmp_path / "b", tmp_path / "out")
+    assert (s["claims"], s["same_verdict"], s["decided_by_both"], s["decided_by_both_same"]) == (3, 2, 1, 1)
+    assert s["verdict_pairs"]["not_fulfilled|indeterminate"] == 1 and (tmp_path / "out" / "compare.csv").exists()
