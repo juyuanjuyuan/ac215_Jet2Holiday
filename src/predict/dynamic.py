@@ -622,7 +622,7 @@ def main(argv=None) -> int:
     label_runs = sorted(set(Xd.label_run_id.dropna()) | set(Xl.label_run_id.dropna()))
     inputs = {"labels": predictor.sha256(a.labels), **{f: predictor.sha256(P / f) for f in
               ("filings.parquet", "fin_periods.parquet", "dim_company.parquet", "filing_context.parquet", "sentences.parquet")},
-              "records": {Path(p).name: predictor.sha256(p) for p in recs_paths}}
+              "records": {p: predictor.sha256(p) for p in recs_paths}}
     run = {"run_id": run_id, "model_version": model_version, "stage": "M4-11 dynamic probability", "as_of": as_of.date().isoformat(),
            "config": {"features": a.features, "peer": not a.no_peer, "fy_nums": FY_NUMS, "q_nums": qn, "cats": CATS, "lgbm": LGBM,
                       "monotone": MONO, "seeds": list(SEEDS), "eval_days": list(EVAL_DAYS), "step_days": STEP_DAYS,
