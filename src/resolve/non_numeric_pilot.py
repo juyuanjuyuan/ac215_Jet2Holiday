@@ -34,7 +34,9 @@ v1      (`answer_format: outcome`) The model no longer gives a verdict: it repor
         `decide` turns that into done / not done / not stated with the filing's acceptance date or the page's publication date and
         the deadline: `happened` is done when reported or dated by the deadline, not done when dated after it, else not stated;
         `short` (a final result below the claim, after the deadline), `cancelled` and `delayed` are not done; `pending` is not done
-        after the deadline; `revised` and `none` are not stated; anything dated before the claim is not stated. The SEC step also sees
+        after the deadline; `revised` and `none` are not stated; anything dated before the claim is not stated. A web answer's date
+        must be checked by the code: a sec.gov filing is dated by its EDGAR acceptance (its filing index page), any other page by the
+        stated publication date occurring on the fetched page; an unverified date is not used (`web_date_not_verified`). The SEC step also sees
         the sentences just before the claim in its own filing (`sec.context_sentences`); the web step skips claims whose deadline is
         after `as_of` (`web.skip_open`). `sample.skip_per_stratum` draws a fresh sample after an earlier one with the same seed.
 score   Final verdict per claim, SEC first, then web. `fulfilled` or `not_fulfilled` needs a grounded quote from a source dated after t0.
@@ -564,6 +566,9 @@ def html_text(s: str) -> str:
 
 
 SEC_HOST_RE = re.compile(r"(^|\.)sec\.gov$", re.I)
+EDGAR_ACC_RE = re.compile(r"/Archives/edgar/data/(\d+)/(\d{10})(\d{2})(\d{6})(?:/|$)", re.I)
+ACCEPTED_RE = re.compile(r"\bAccepted\s+(\d{4}-\d{2}-\d{2})\b")
+ISO_DATE_RE = re.compile(r"(?<!\d)((?:19|20)\d{2}-\d{2}-\d{2})(?!\d)")
 
 
 def fetch(url: str, cfg: dict) -> dict:
@@ -592,8 +597,27 @@ def fetch(url: str, cfg: dict) -> dict:
     if "pdf" in ctype.lower():
         return {**out, "fetch_status": "pdf_not_read"}
     body = raw.decode(charset, errors="replace")
-    text = html_text(body) if ("html" in ctype.lower() or body.lstrip()[:1] == "<") else body
-    return {**out, "fetch_status": "ok", "text": text}
+    is_html = "html" in ctype.lower() or body.lstrip()[:1] == "<"
+    # ISO dates anywhere in the HTML (meta tags included), only to check a stated publication date; not kept in the answer file
+    return {**out, "fetch_status": "ok", "text": html_text(body) if is_html else body,
+            "html_dates": sorted(set(ISO_DATE_RE.findall(body)))[:500] if is_html else []}
+
+
+def edgar_filing(url: str) -> tuple[str, str] | None:
+    """(cik, accession) of a sec.gov EDGAR archive URL, else None."""
+    u = urllib.parse.urlsplit(url or "")
+    m = EDGAR_ACC_RE.search(u.path) if SEC_HOST_RE.search(u.hostname or "") else None
+    return (str(int(m.group(1))), f"{m.group(2)}-{m.group(3)}-{m.group(4)}") if m else None
+
+
+def edgar_accepted(url: str, fetcher: Callable[[str], dict]) -> str:
+    """The acceptance date of the EDGAR filing a sec.gov URL belongs to, from its filing index page; '' when unknown."""
+    f = edgar_filing(url)
+    if not f:
+        return ""
+    page = fetcher(f"https://www.sec.gov/Archives/edgar/data/{f[0]}/{f[1].replace('-', '')}/{f[1]}-index.htm")
+    m = ACCEPTED_RE.search(page.get("text", "")) if page.get("fetch_status") == "ok" else None
+    return m.group(1) if m else ""
 
 
 def date_in_text(d: str, text: str) -> bool:
@@ -604,7 +628,8 @@ def date_in_text(d: str, text: str) -> bool:
         return False
     m = MONTHS[x.month - 1]
     forms = [x.isoformat(), f"{m} {x.day}, {x.year}", f"{m[:3]} {x.day}, {x.year}", f"{m[:3]}. {x.day}, {x.year}",
-             f"{x.day} {m} {x.year}", f"{x.month:02d}/{x.day:02d}/{x.year}", f"{x.month}/{x.day}/{x.year}"]
+             f"{m} {x.day:02d}, {x.year}", f"{m[:3]} {x.day:02d}, {x.year}", f"{x.day} {m} {x.year}", f"{x.day:02d} {m[:3]} {x.year}",
+             f"{x.month:02d}/{x.day:02d}/{x.year}", f"{x.month}/{x.day}/{x.year}"]
     t = norm(text)
     return any(norm(f) in t for f in forms)
 
@@ -686,6 +711,7 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
     if limit is not None:
         todo = todo[:limit]
     call = call or claude_cli_runner(cfg, "web", cfg["_schemas"]["web"])
+    v1 = cfg.get("answer_format") == "outcome"
     fetcher = fetcher or (lambda u: fetch(u, cfg))
 
     def one(pid: str) -> dict:
@@ -693,11 +719,14 @@ def run_web(out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], 
         out, page = ask_web(call, web_message(c, sec[pid]["answer"], sec[pid].get("context") or []), fetcher, cfg)
         rec = {"proposition_id": pid, **out, **prov}
         if page is not None:
-            text = page.pop("text", None)
+            text, html_dates = page.pop("text", None), page.pop("html_dates", [])
             if text is not None and page.get("content_sha256"):
                 (pages / f"{page['content_sha256']}.txt").write_text(text)
             if out["answer"] and text is not None:
-                page["date_in_page"] = date_in_text(out["answer"]["published_date"], text)
+                pub = out["answer"]["published_date"]
+                page["date_in_page"] = date_in_text(pub, text) or pub in html_dates
+            if v1 and out["grounded"]:          # a sec.gov filing is dated by its EDGAR acceptance, not by the model
+                page["edgar_accepted"] = edgar_accepted(page.get("final_url") or out["answer"]["url"], fetcher)
             rec["fetch"] = page
         return rec
 
@@ -745,7 +774,18 @@ def sec_result(r: dict, t0: str) -> tuple[str, str]:
     return "not_stated", "sec_ungrounded" if r.get("status") == "ungrounded" else "sec_nothing_stated"
 
 
-NOT_OPEN = ("web_ungrounded", "web_invalid", "web_error", "web_source_not_after_t0")
+NOT_OPEN = ("web_ungrounded", "web_invalid", "web_error", "web_source_not_after_t0", "web_date_not_verified")
+
+
+def web_date(web: dict, cfg: dict) -> tuple[str, str]:
+    """The web evidence's date and how it was checked. v1: the EDGAR acceptance date for a sec.gov filing, else the stated
+    publication date when it occurs on the fetched page (text or HTML), else `unverified` and not used. v0: the stated date."""
+    w, f = web["answer"], web.get("fetch") or {}
+    if cfg.get("answer_format") != "outcome":
+        return w["published_date"], "stated"
+    if f.get("edgar_accepted"):
+        return f["edgar_accepted"], "edgar_acceptance"
+    return w["published_date"], "date_in_page" if f.get("date_in_page") else "unverified"
 HAND_CHECK_COLUMNS = ["proposition_id", "stratum", "t0_date", "sentence", "event", "deadline", "deadline_basis", "verdict", "reason",
                       "rule", "verdict_source", "source_kind", "resolved_at", "evidence_accession", "sec_quote", "evidence_url",
                       "publisher", "fact"]
@@ -757,7 +797,8 @@ def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -
     out = {"proposition_id": c["proposition_id"], "cik": c["cik"], "t0_date": c["t0_date"], "stratum": c["stratum"],
            "sentence": c["sentence"], "checkable": "", "not_checkable_reason": "", "event_type": "", "event": "", "deadline": "",
            "deadline_basis": "", "verdict": "indeterminate", "verdict_source": "", "source_kind": "", "outcome": "", "rule": "",
-           "evidence_accession": "", "evidence_url": "", "publisher": "", "resolved_at": "", "retrieved_at": "", "content_sha256": "",
+           "evidence_accession": "", "evidence_url": "", "publisher": "", "resolved_at": "", "date_check": "", "retrieved_at": "",
+           "content_sha256": "",
            "date_in_page": "", "fact": "", "sec_quote": "", "purged": False, "reason": ""}
     if not sec or sec.get("status") not in ("ok", "ungrounded", "invalid") or not sec.get("answer"):
         return {**out, "reason": "sec_step_error"}
@@ -771,20 +812,23 @@ def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -
     t0 = c["t0_date"]
     sv, srule = sec_result(sec, t0)
     w = (web or {}).get("answer") or {}
-    wv, wrule = None, ""
-    if web and web.get("status") == "ok" and web.get("grounded") and w.get("published_date", "") > t0:
-        wv, wrule = decide(w, w["published_date"], a["deadline"], t0)
+    wv, wrule, wdate, wcheck = None, "", "", ""
+    if web and web.get("status") == "ok" and web.get("grounded"):
+        wdate, wcheck = web_date(web, cfg)
+        if wcheck != "unverified" and wdate > t0:
+            wv, wrule = decide(w, wdate, a["deadline"], t0)
     if sv in ("done", "not_done"):
         out.update({"verdict": "fulfilled" if sv == "done" else "not_fulfilled", "verdict_source": "sec_filing_text",
                     "source_kind": "sec_filing", "evidence_accession": sec["evidence_accession"], "rule": srule,
-                    "resolved_at": sec["evidence_date"], "sec_quote": sec.get("evidence_text", ""), "reason": "sec"})
+                    "resolved_at": sec["evidence_date"], "date_check": "acceptance_t0", "sec_quote": sec.get("evidence_text", ""),
+                    "reason": "sec"})
     elif wv in ("done", "not_done"):
         f = web.get("fetch") or {}
         out.update({"verdict": "fulfilled" if wv == "done" else "not_fulfilled",
                     "verdict_source": "sec_filing_text" if w["source_kind"] == "sec_filing" else "web",
                     "source_kind": w["source_kind"], "outcome": w.get("outcome", ""), "rule": wrule,
                     "evidence_url": f.get("final_url") or w["url"], "publisher": w["publisher"],
-                    "resolved_at": w["published_date"], "retrieved_at": f.get("retrieved_at", ""),
+                    "resolved_at": wdate, "date_check": wcheck, "retrieved_at": f.get("retrieved_at", ""),
                     "content_sha256": f.get("content_sha256", ""), "date_in_page": f.get("date_in_page", ""), "fact": w["fact"],
                     "reason": "web"})
     else:
@@ -792,6 +836,8 @@ def final_verdict(c: pd.Series, sec: dict | None, web: dict | None, cfg: dict) -
             why = "sec_ungrounded_web_not_run" if sec["status"] == "ungrounded" else "web_not_run"
         elif web.get("status") == "ok" and not stated(w):
             why = "no_source_states_outcome"
+        elif web.get("status") == "ok" and wcheck == "unverified":
+            why = "web_date_not_verified"
         elif web.get("status") == "ok" and wv is None:
             why = "web_source_not_after_t0"
         elif web.get("status") == "ok":

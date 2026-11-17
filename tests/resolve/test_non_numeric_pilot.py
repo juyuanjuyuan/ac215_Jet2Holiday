@@ -366,7 +366,13 @@ def test_v1_answer_validity():
     assert nn.sec_valid(_sec(), 2, req)                                        # a v0 answer is missing the v1 fields
 
 
-def test_final_verdict_v1_sec_not_shown_by_deadline_goes_to_the_web(cfg):
+@pytest.fixture(scope="module")
+def cfg1():
+    return nn.load_config(V1)[0]
+
+
+def test_final_verdict_v1_sec_not_shown_by_deadline_goes_to_the_web(cfg1):
+    cfg = cfg1
     sec = _sec_rec(_v1(), date_="2018-11-09")                    # reported done, no date, in a filing after the deadline
     v = nn.final_verdict(_claim(), sec, _web_rec_v1(_wv1(date_="2018-09-04")), cfg)
     assert (v["verdict"], v["reason"], v["rule"], v["outcome"]) == ("fulfilled", "web", "reported_by_deadline", "happened")
@@ -421,3 +427,79 @@ def test_v1_configs_differ_only_in_run_id_and_sample():
         return {k: v for k, v in c.items() if k not in ("run_id", "sample")}
     assert strip(a) == strip(b) and a["sample"]["seed"] == b["sample"]["seed"]
     assert (a["sample"]["skip_per_stratum"], b["sample"]["skip_per_stratum"]) == (0, 10)
+
+
+def test_edgar_filing_and_its_acceptance_date():
+    url = "https://www.sec.gov/Archives/edgar/data/92230/000009223024000071/ex991-pr3q24.htm"
+    assert nn.edgar_filing(url) == ("92230", "0000092230-24-000071")
+    assert nn.edgar_filing("https://example.com/Archives/edgar/data/92230/000009223024000071/x.htm") is None
+    assert nn.edgar_filing("https://www.sec.gov/litigation/litreleases/2019/lr24000.htm") is None
+    asked = []
+
+    def fetcher(u):
+        asked.append(u)
+        return {"fetch_status": "ok", "text": "Filing Date\n2024-10-17\nAccepted\n2024-10-17 06:55:12\nDocuments\n1"}
+    assert nn.edgar_accepted(url, fetcher) == "2024-10-17"
+    assert asked == ["https://www.sec.gov/Archives/edgar/data/92230/000009223024000071/0000092230-24-000071-index.htm"]
+    assert nn.edgar_accepted("https://example.com/a", fetcher) == "" and len(asked) == 1
+
+
+def test_v1_web_date_is_checked_by_the_code(cfg1):
+    sec = _sec_rec(_v1(outcome="none", n=0, quote=""), grounded=False)
+    stated_late = _wv1(f="", t="", date_="2018-10-05", url="https://www.sec.gov/Archives/edgar/data/1/000000000118000001/x.htm",
+                       kind="sec_filing")
+    edgar = {**_web_rec_v1(stated_late), "fetch": {"final_url": stated_late["url"], "edgar_accepted": "2018-09-20",
+                                                   "date_in_page": False, "content_sha256": "h", "retrieved_at": "t"}}
+    v = nn.final_verdict(_claim(), sec, edgar, cfg1)       # dated by its EDGAR acceptance, before the deadline
+    assert (v["verdict"], v["resolved_at"], v["date_check"], v["rule"]) == ("fulfilled", "2018-09-20", "edgar_acceptance",
+                                                                              "reported_by_deadline")
+    unverified = {**_web_rec_v1(_wv1(f="", t="")), "fetch": {"final_url": "u", "date_in_page": False}}
+    v = nn.final_verdict(_claim(), sec, unverified, cfg1)
+    assert (v["verdict"], v["reason"]) == ("indeterminate", "web_date_not_verified")
+
+
+def test_date_in_text_zero_padded_day():
+    assert nn.date_in_text("2024-12-02", "Posted Dec 02, 2024") and nn.date_in_text("2024-12-02", "02 Dec 2024")
+
+
+def test_fetch_lists_iso_dates_in_the_html(monkeypatch, cfg):
+    class _Resp:
+        headers = Message()
+        headers["Content-Type"] = "text/html; charset=utf-8"
+
+        def read(self, _n):
+            return b'<meta property="article:published_time" content="2024-12-02T10:00:00Z"><p>Completed in 2024.</p>'
+
+        def geturl(self):
+            return "https://example.com/a"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+    monkeypatch.setattr(nn.urllib.request, "urlopen", lambda req, timeout: _Resp())
+    got = nn.fetch("https://example.com/a", cfg)
+    assert got["html_dates"] == ["2024-12-02"] and "2024-12-02" not in got["text"]
+
+
+def test_run_web_v1_records_the_edgar_acceptance_date(tmp_path):
+    out = tmp_path / "o"
+    out.mkdir()
+    pd.DataFrame([{"proposition_id": "p#1", "cik": "1", "doc_type": "8-K", "t0_date": "2018-07-25", "stratum": "deal_closing",
+                   "sentence": "s", "name_universe": "Example Corp", "name_sec_now": "", "ticker_2015": "EX",
+                   "former_names": ""}]).to_csv(out / "sample.csv", index=False)
+    rec = {"proposition_id": "p#1", **_sec_rec(_v1(outcome="none", n=0, quote=""), grounded=False)}
+    (out / "sec_answers.jsonl").write_text(json.dumps(rec) + "\n")
+    doc = "https://www.sec.gov/Archives/edgar/data/1/000000000118000001/x.htm"
+    a = _wv1(f="2018-08-31", t="2018-08-31", date_="2018-09-04", url=doc, kind="sec_filing")
+
+    def call(_u):
+        return {"is_error": False, "structured_output": a, "total_cost_usd": 0.01, "modelUsage": {"claude-sonnet-5-5": {}}}
+
+    def fetcher(u):
+        text = "Accepted 2018-09-04 16:01:02" if u.endswith("-index.htm") else "The company completed the sale of its Utica interests on Aug. 31."
+        return {"fetch_status": "ok", "text": text, "content_sha256": "h", "final_url": u, "retrieved_at": "t"}
+    nn.run_web(out, V1, call=call, fetcher=fetcher)
+    w = nn.load_answers(out / "web_answers.jsonl")["p#1"]
+    assert w["grounded"] and w["fetch"]["edgar_accepted"] == "2018-09-04"
