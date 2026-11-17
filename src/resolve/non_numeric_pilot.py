@@ -1118,14 +1118,13 @@ def merge(shard_dirs: list[Path], out_dir: Path) -> dict:
     directory for `score`. Stops if the shards' samples differ or a claim is answered in two shards."""
     out_dir.mkdir(parents=True, exist_ok=True)
     first = shard_dirs[0]
-    for name in ("sample.csv", "funnel.json"):
-        ref = (first / name).read_bytes()
-        if any((d / name).read_bytes() != ref for d in shard_dirs[1:]):
-            raise SystemExit(f"STOP: {name} differs between shards; every shard must use the same select output")
-        (out_dir / name).write_bytes(ref)
-    if (first / "statements.parquet").exists():
-        (out_dir / "statements.parquet").write_bytes((first / "statements.parquet").read_bytes())
-    counts = {}
+    ref = (first / "sample.csv").read_bytes()
+    if any((d / "sample.csv").read_bytes() != ref for d in shard_dirs[1:]):
+        raise SystemExit("STOP: sample.csv differs between shards; every shard must use the same select output")
+    for name in ("sample.csv", "funnel.json", "statements.parquet"):
+        if (first / name).exists():
+            (out_dir / name).write_bytes((first / name).read_bytes())
+    counts, methods = {}, set()
     for f in ("sec_answers.jsonl", "web_answers.jsonl"):
         seen: dict[str, Path] = {}
         lines = []
@@ -1134,9 +1133,13 @@ def merge(shard_dirs: list[Path], out_dir: Path) -> dict:
                 if pid in seen:
                     raise SystemExit(f"STOP: {pid} is answered in {seen[pid]} and {d} ({f})")
                 seen[pid] = d
+                methods.add(json.dumps([r.get("config_sha256"), r.get("prompt_sha256"), r.get("schema_sha256"), r.get("model")],
+                                       sort_keys=True))
                 lines.append(json.dumps(r, ensure_ascii=False, default=str))
         (out_dir / f).write_text("".join(x + "\n" for x in lines))
         counts[f] = len(lines)
+    if len(methods) > 1:
+        raise SystemExit(f"STOP: the shards' answers were made under {len(methods)} different configs, prompts, schemas or models")
     return {"shards": [str(d) for d in shard_dirs], **counts}
 
 

@@ -745,8 +745,11 @@ def test_merge_joins_shards_and_refuses_a_claim_answered_twice(tmp_path):
     res = nn.merge(dirs, tmp_path / "m")
     assert res["sec_answers.jsonl"] == 2 and res["web_answers.jsonl"] == 0
     (dirs[1] / "sec_answers.jsonl").write_text(json.dumps({"proposition_id": "p#1", "status": "ok"}) + "\n")
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit, match="answered in"):
         nn.merge(dirs, tmp_path / "m2")
+    (dirs[1] / "sec_answers.jsonl").write_text(json.dumps({"proposition_id": "p#2", "status": "ok", "config_sha256": "other"}) + "\n")
+    with pytest.raises(SystemExit, match="different configs"):
+        nn.merge(dirs, tmp_path / "m3")
 
 
 def test_v3_configs_share_one_method():
