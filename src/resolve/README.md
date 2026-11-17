@@ -245,6 +245,20 @@ Exploratory; writes only local files and `--evidence-dir`, and changes no label 
 
 Results and commands: `docs/experiments/m4-12-nongaap-pilot.md`.
 
+## M4-13 pilot: non-numeric claims from later SEC filings, then the web: `non_numeric_pilot.py`
+Exploratory; development claims only (`split.read_split`); writes only local files and `--evidence-dir`, and changes no label run.
+- `select`: tier-0 forward-looking claims, basis GAAP or unclear, one statement per company and normalised sentence (37,036 on
+  `labels_20261106_r1`); a seeded sample per event-lexicon stratum (`sample.skip_per_stratum` draws disjoint samples).
+- `sec`: one `claude -p` call per claim, no tools, over the claim, its context sentences and the top 40 later `processed/` sentences
+  (BM25). The model reports what a sentence states (outcome, its date, an exact quote that must occur in that sentence).
+- `web`: for claims still without a verdict, one call with WebSearch and WebFetch only; our code fetches the page, keeps its text
+  locally with its sha256, and checks the quote and the date (EDGAR acceptance for sec.gov filings; sec.gov requests use
+  `$SEC_USER_AGENT`).
+- `score`: `decide` turns outcomes and dates into verdicts (absence of evidence is `indeterminate`); `compare`: two runs claim by claim.
+  Config v2: `config/non_numeric_v2*.yaml`, prompts `prompts/non_numeric_{sec,web}_v2.md`.
+
+Results and commands: `docs/experiments/m4-13-non-numeric-pilot.md`.
+
 ## Claim lineage (M3-01.2): `lineage.py`
 `python -m src.resolve.lineage build --labels <label run>/labels.parquet --extraction '<records glob>' --out-dir <dir>` writes
 `lineage.parquet` (one row per proposition: `claim_id`, `duplicate_of`, `lineage_id`, `lineage_seq`, `event`, `prev_proposition_id`,
