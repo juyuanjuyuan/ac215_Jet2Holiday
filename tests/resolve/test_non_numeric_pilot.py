@@ -570,3 +570,15 @@ def test_v2_uses_no_verdict_from_an_other_page():
     v = nn.final_verdict(_claim(), sec, _web_rec_v1(_wv1(kind="other")), cfg2)
     assert (v["verdict"], v["reason"]) == ("indeterminate", "web_source_kind_not_used")
     assert nn.final_verdict(_claim(), sec, _web_rec_v1(_wv1(kind="news")), cfg2)["verdict"] == "fulfilled"
+
+
+def test_haiku_comparison_configs_differ_from_v2_only_in_run_id_and_model():
+    for n in ("", "_check", "_fresh"):
+        (s, ps), (h, ph) = (nn.load_config(nn.ROOT / f"src/resolve/config/{f}.yaml")
+                            for f in (f"non_numeric_v2{n}", f"non_numeric_v2_haiku{n}"))
+        assert (s["model"]["id"], h["model"]["id"]) == ("claude-sonnet-5-5", "claude-haiku-5-5")
+        assert ps["prompt_sha256"] == ph["prompt_sha256"] and ps["schema_sha256"] == ph["schema_sha256"]
+
+        def strip(c):
+            return {k: v for k, v in c.items() if k not in ("run_id", "model")}
+        assert strip(s) == strip(h) and s["model"]["effort"] == h["model"]["effort"]
