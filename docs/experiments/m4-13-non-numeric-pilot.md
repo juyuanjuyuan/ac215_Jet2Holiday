@@ -152,8 +152,9 @@ v2 runs replayed, so the verifier was the only new spend: 162 calls, $1.39.
   Haiku 5.5 about $530. The web step gives about 9 % of the verdicts for about a third of the cost.
 - **Retrieval and data.** Better retrieval over `processed/` (more than 40 sentences, or a second pass) and keeping the 10-K / 10-Q notes
   and the other 8-K items (an ingest / process change) would move most web-step SEC verdicts to the cheaper, acceptance-dated SEC step.
-- **Open for the owner and the team:** the reader (Sonnet alone, or Haiku's SEC step with the verifier and Sonnet for the rest), the
-  web step's scope, and whether to hand-check a sample (M4-13.5; not a gate under the ADR-0032 amendment; `hand_check.csv` is ready).
+- **Reader: Claude Sonnet 5.5 alone** (longtimenos, 2026-11-16: the cascade saves about a third but does not improve accuracy).
+- **Open for the owner and the team:** the web step's scope, and whether to hand-check a sample (M4-13.5; not a gate under the ADR-0032
+  amendment; `hand_check.csv` is ready).
 
 ## Reproduce
 
