@@ -49,11 +49,11 @@ earlier claim the revision is new information, never a replacement of its predic
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-11.1 | Port the snapshot builder and the dynamic model from the research branch onto `main` under `src/predict/`, reading the label store `labels_20261106_r1` (or its successor) through `split.read_split`; tests offline | code + tests | none | in-progress |
-| M4-11.2 | Point-in-time tests: no feature dated after its snapshot date; later guidance linked only when accepted before the snapshot | tests | none | todo |
-| M4-11.3 | Development evaluation by snapshot horizon (t0, 90, 30, 7 days before the release) against the base rate and the t0 predictor, on the rolling folds of M3-04; every variant reported | results file | none | todo |
+| M4-11.1 | Port the snapshot builder and the dynamic model from the research branch onto `main` under `src/predict/`, reading the label store `labels_20261106_r1` (or its successor) through `split.read_split`; tests offline | code + tests | none | done 2026-11-17 (`docs/worklog/longtimenos/1117.md`; `src/predict/dynamic.py`) |
+| M4-11.2 | Point-in-time tests: no feature dated after its snapshot date; later guidance linked only when accepted before the snapshot | tests | none | done 2026-11-17 (`tests/predict/test_dynamic.py`) |
+| M4-11.3 | Development evaluation by snapshot horizon (t0, 90, 30, 7 days before the release) against the base rate and the t0 predictor, on the rolling folds of M3-04; every variant reported | results file | none | done 2026-11-17 (`docs/experiments/m4-11-dynamic-probability.md`) |
 | M4-11.4 | Enter the dynamic model as a declared candidate in the M4-01 experiment matrix before its runs, so the 11-23 freeze covers it | M4-01 matrix row | none | todo |
-| M4-11.5 | Output fields for API v2 (probability, as-of date, what changed since the previous snapshot), agreed with the M4-05 owner before the contract freeze on 2026-11-17 | contract fields | none | todo |
+| M4-11.5 | Output fields for API v2 (probability, as-of date, what changed since the previous snapshot), agreed with the M4-05 owner before the contract freeze on 2026-11-17 | contract fields | none | in-progress (fields drafted 2026-11-17 for the M4-05 owner; not agreed yet) |
 
 ## Acceptance
 
@@ -85,3 +85,4 @@ earlier claim the revision is new information, never a replacement of its predic
 | 2026-11-12 | paranxia919 (agent session) | follow | Plan created from the team's MS4 split of 2026-11-12; owner longtimenos. |
 | 2026-11-12 | longtimenos (owner; agent session) | modify | Team requirement of 2026-11-12: each guidance version keeps its own prediction (Goal, Current state, Acceptance). Tasks, status, dates and dependencies unchanged. |
 | 2026-11-17 | longtimenos (owner; agent session) | follow | Work started (`docs/worklog/longtimenos/1117.md`, branch `longtimenos/predict-m4-11-dynamic`): status `in-progress`, M4-11.1 `in-progress`. Tasks, dates and dependencies unchanged. |
+| 2026-11-17 | longtimenos (owner; agent session) | follow | M4-11.1-.3 done (`docs/worklog/longtimenos/1117.md`); M4-11.5 fields drafted for the M4-05 owner; M4-11.4 waits for the M4-01 protocol file (`docs/experiments/ms4-predictor-protocol.md`, M4-01.1). |
