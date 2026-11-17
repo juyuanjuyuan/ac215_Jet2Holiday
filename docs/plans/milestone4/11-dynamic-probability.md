@@ -3,7 +3,7 @@ title: Dynamic probability - update each open claim's probability as new point-i
 plan_id: M4-11
 milestone: 4
 stage: predict
-status: proposed
+status: in-progress
 owner: longtimenos
 reviewers: []
 internal_due: 2026-11-23
@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-04]
 course_reqs: [C4.2]
 proposal_refs: ["detailed proposal: predict open claims with calibrated uncertainty"]
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-11-17
 ---
 
 # M4-11 Dynamic probability
@@ -49,7 +49,7 @@ earlier claim the revision is new information, never a replacement of its predic
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-11.1 | Port the snapshot builder and the dynamic model from the research branch onto `main` under `src/predict/`, reading the label store `labels_20261106_r1` (or its successor) through `split.read_split`; tests offline | code + tests | none | todo |
+| M4-11.1 | Port the snapshot builder and the dynamic model from the research branch onto `main` under `src/predict/`, reading the label store `labels_20261106_r1` (or its successor) through `split.read_split`; tests offline | code + tests | none | in-progress |
 | M4-11.2 | Point-in-time tests: no feature dated after its snapshot date; later guidance linked only when accepted before the snapshot | tests | none | todo |
 | M4-11.3 | Development evaluation by snapshot horizon (t0, 90, 30, 7 days before the release) against the base rate and the t0 predictor, on the rolling folds of M3-04; every variant reported | results file | none | todo |
 | M4-11.4 | Enter the dynamic model as a declared candidate in the M4-01 experiment matrix before its runs, so the 11-23 freeze covers it | M4-01 matrix row | none | todo |
@@ -84,3 +84,4 @@ earlier claim the revision is new information, never a replacement of its predic
 |---|---|---|---|
 | 2026-11-12 | paranxia919 (agent session) | follow | Plan created from the team's MS4 split of 2026-11-12; owner longtimenos. |
 | 2026-11-12 | longtimenos (owner; agent session) | modify | Team requirement of 2026-11-12: each guidance version keeps its own prediction (Goal, Current state, Acceptance). Tasks, status, dates and dependencies unchanged. |
+| 2026-11-17 | longtimenos (owner; agent session) | follow | Work started (`docs/worklog/longtimenos/1117.md`, branch `longtimenos/predict-m4-11-dynamic`): status `in-progress`, M4-11.1 `in-progress`. Tasks, dates and dependencies unchanged. |
