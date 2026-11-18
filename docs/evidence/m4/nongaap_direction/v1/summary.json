@@ -1,0 +1,109 @@
+{
+ "actual_grounded": 158,
+ "by_measure": {
+  "ebitda": {
+   "fulfilled": 28,
+   "indeterminate": 6,
+   "not_fulfilled": 12
+  },
+  "eps": {
+   "fulfilled": 25,
+   "indeterminate": 4,
+   "not_fulfilled": 15
+  },
+  "ffo": {
+   "fulfilled": 2
+  },
+  "free_cash_flow": {
+   "fulfilled": 13,
+   "indeterminate": 1,
+   "not_fulfilled": 3
+  },
+  "operating_income": {
+   "fulfilled": 5,
+   "indeterminate": 14,
+   "not_fulfilled": 3
+  },
+  "revenue": {
+   "fulfilled": 36,
+   "indeterminate": 61,
+   "not_fulfilled": 16
+  }
+ },
+ "funnel": {
+  "claims": 263,
+  "claims_after_purge": 244,
+  "claims_by_measure": {
+   "ebitda": 46,
+   "eps": 44,
+   "ffo": 2,
+   "free_cash_flow": 17,
+   "operating_income": 22,
+   "revenue": 113
+  },
+  "claims_kind": "direction",
+  "code_commit": "59d361dd4bf1ab1663ef609d4b53f8308aa0c915",
+  "development_records": 181013,
+  "eligible_rows": 488,
+  "first_test_issue_date": "2025-01-01",
+  "left_out": {
+   "comparison_not_directional": 191,
+   "comparison_not_read": 144,
+   "margin_not_read": 81,
+   "measure_not_read": 428,
+   "no_direction": 381,
+   "no_explicit_target": 499,
+   "not_non_gaap": 144757,
+   "not_tier2_fls": 33848,
+   "second_order_claim": 12,
+   "segment_hint": 184
+  },
+  "purged_release_after_split": 19,
+  "records_sha256": {
+   "ingest_outputs/resolve_cache/ext_doc_v1/shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+   "ingest_outputs/resolve_cache/ext_doc_v1/shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+   "ingest_outputs/resolve_cache/ext_doc_v1/shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+   "ingest_outputs/resolve_cache/ext_doc_v1/shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+   "ingest_outputs/resolve_cache/ext_doc_v1/shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2",
+   "ingest_outputs/resolve_cache/ext_doc_v1_d25/shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+   "ingest_outputs/resolve_cache/ext_doc_v1_d25/shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+   "ingest_outputs/resolve_cache/ext_doc_v1_d25/shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+   "ingest_outputs/resolve_cache/ext_doc_v1_d25/shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+   "ingest_outputs/resolve_cache/ext_doc_v1_d25/shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f",
+   "ingest_outputs/resolve_cache/ext_doc_v1_d25b/shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+  },
+  "release_choose": "longest",
+  "release_found": 256,
+  "run_id": "nongaap_direction_v1",
+  "sample": 244,
+  "sample_method": "hash",
+  "sample_seed": 20261113,
+  "sample_with_several_releases": 56,
+  "sentences_sha256": "bea2c92dabaef1253a21a528bdd51fa5578af46a7948a80ec46fbc4476899d0a"
+ },
+ "indeterminate_reasons": {
+  "actual_not_stated": 23,
+  "gaap_figure_only": 50,
+  "no_release_for_target_period": 7,
+  "value_not_in_quote": 6
+ },
+ "max_claim_t0": "2024-10-11",
+ "max_release_t0": "2024-11-06",
+ "reader": {
+  "config_sha256": "cd8a909897fa96892df83b39a3550afb03cda5b00352408115221d6540b71145",
+  "effort": "medium",
+  "model": "claude-sonnet-5-5",
+  "prompt_sha256": "b50e961dcf56542e50b90c18e8dd9d114118c8632230e3cd106bbcd35bbbd6a5",
+  "run_id": "nongaap_direction_v1",
+  "schema_sha256": "6afeb57bd87986e390021a6869f88ea608af0c4f5c29ed06a42d5507810f0754"
+ },
+ "reader_cost_usd": 22.42,
+ "release_found": 237,
+ "sample": 244,
+ "share_fulfilled_of_decided": 0.69,
+ "verdicts": {
+  "fulfilled": 109,
+  "indeterminate": 86,
+  "not_fulfilled": 49
+ }
+}

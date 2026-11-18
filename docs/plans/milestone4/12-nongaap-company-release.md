@@ -43,6 +43,10 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
   not fulfilled, 1,479 indeterminate (80.9 % fulfilled of decided; revenue 730 indeterminate, 442 of them because the release reports only
   GAAP revenue). Rerun agreement with the pilot: 93 of 100 same verdict. Local outputs and `docs/evidence/m4/nongaap_full/v1/`; nothing
   published; no label run.
+- **Step 2, direction only (2026-11-18, paranxia919, `docs/experiments/m4-12-nongaap-direction.md`):** tier-2 claims with an explicit
+  target, a stated direction and a year-over-year comparison, read for the reported change and judged with ADR-0027's predicate: 244
+  claims (90 companies), 109 fulfilled, 49 not fulfilled, 86 indeterminate (69.0 % of decided; "flat" 30.6 %). Margin claims (a change in
+  points), tier 1 (no target period) and `qoq` claims are left out. Nothing published.
 - `verdict_source` is in the label store since ADR-0034 (`xbrl` only); the evidence and `resolved_at` columns for `company_release` are not.
 
 ## Tasks
@@ -52,7 +56,7 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 | M4-12.1 | Method spec: how the target-period release is found (FY claims read the full-year figure, not the Q4 one), how the measure is matched (name variants, per-share vs margin vs amount), when the definition changed between guidance and release (reconciliation items) and the claim is `indeterminate`; the predicate is resolver v0's (ADR-0012) | spec in `src/resolve/README.md` or an ADR amendment | none | doing: the pilot's rules are the draft (reported results only, table columns from headers, impact claims and splits have no actual, the longest release for the period, computed values for growth only; `docs/experiments/m4-12-nongaap-pilot.md`); the spec text is not written |
 | M4-12.2 | Label-store schema v2 with M4-13: `verdict_source`, evidence (accession, sentence id or quote), `resolved_at`; ADR-0023 amended | ADR + schema | none | doing: `verdict_source` added by ADR-0034 (`xbrl` only); evidence and `resolved_at` for `company_release` still to add |
 | M4-12.3 | Actual extractor: an LLM reads the release and returns the reported value, unit, period and the quoted sentence; model, prompt and parameters fixed and logged in the run manifest; the quote must appear in the release text | code + tests | **[SIDE EFFECT]** LLM calls over the releases (approved by the team, 2026-11-12) | done: `src/resolve/nongaap_pilot.py` (`config/nongaap_actual_v1_full.yaml`, `prompts/nongaap_actual_v1.md`), 45 offline tests; run over all 7,916 development claims with a release, every answer with config, prompt and schema sha256 ([1118](../../worklog/paranxia919/1118.md)); the run manifest of the label run is M4-12.6 |
-| M4-12.4 | Verdicts for claims with a magnitude (step 1), then direction-only claims on the same actuals (step 2); counts by measure, source coverage and reasons for `indeterminate` | verdict table + counts | none | doing: step 1 done over all shards (5,321 fulfilled, 1,253 not fulfilled, 1,479 indeterminate of 8,053; counts by measure and reasons in `docs/experiments/m4-12-nongaap-full.md`); step 2 (direction-only) not started |
+| M4-12.4 | Verdicts for claims with a magnitude (step 1), then direction-only claims on the same actuals (step 2); counts by measure, source coverage and reasons for `indeterminate` | verdict table + counts | none | done: step 1 (5,321 fulfilled, 1,253 not fulfilled, 1,479 indeterminate of 8,053; `docs/experiments/m4-12-nongaap-full.md`, [1118](../../worklog/paranxia919/1118.md), PR #167); step 2 (109 fulfilled, 49 not fulfilled, 86 indeterminate of 244 direction-only claims; `docs/experiments/m4-12-nongaap-direction.md`, [1118](../../worklog/paranxia919/1118.md)) |
 | M4-12.5 | Hand-checked sample of extracted actuals and verdicts, recorded with its sample and checks so the number is reproducible (AGENTS.md section 5) | `docs/evidence/` file | none | todo |
 | M4-12.6 | New label run with the `company_release` verdicts, created with M4-13's | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | todo |
 
@@ -86,3 +90,4 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 | 2026-11-12 | paranxia919 (agent session) | follow | Plan created from the team's MS4 split v8; owner paranxia919. |
 | 2026-11-14 | paranxia919 (owner; agent session) | modify | Status `in-progress` after the pilot (PR #155): Current state replaced; M4-12.1 to .4 `doing` with what the pilot delivered. Dates and dependencies unchanged. |
 | 2026-11-18 | paranxia919 (owner; agent session) | modify | Full run of step 1: Current state replaced; M4-12.3 `done`, M4-12.4 step 1 done. Status, dates and dependencies unchanged. |
+| 2026-11-18 | paranxia919 (owner; agent session) | modify | Step 2 (direction-only) run: Current state extended; M4-12.4 `done`. Status, dates and dependencies unchanged. |
