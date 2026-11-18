@@ -171,6 +171,30 @@ B2p minus `tpfnt_dyn` (the same without the guidance block): t0 -0.0064 [-0.0127
 - **Full-year claims gain the most;** the gain is smaller but clear for single-quarter claims and for full-year guidance not yet
   revised.
 
+**Against the analysts' consensus (descriptive, ADR-0041 benchmarks).** These rows use claims with a consensus at the point. B0
+is ADR-0041's consensus-only LightGBM; B1 is TabPFN on time and consensus features. This is not a test: B2 and B2p were chosen
+after the hill-climb had read 2023-2024. The test is the prospective set (ADR-0041, addendum of 2026-11-18).
+Aggregates: `docs/evidence/m4/dynamic/b2select_20261118/vs_consensus.json`.
+
+| Point | Folds | n claims | B2 - B0 | B2 - B1 | B2p - B0 | B2p - B1 |
+|---|---|---|---|---|---|---|
+| t0 | 2019-2024 | 2,441 | -0.0231 [-0.0320, -0.0149] | -0.0100 [-0.0149, -0.0055] | -0.0222 [-0.0312, -0.0130] | -0.0091 [-0.0140, -0.0041] |
+| t0 | 2023-2024 | 644 | -0.0169 [-0.0286, -0.0065] | -0.0070 [-0.0157, +0.0018] | -0.0167 [-0.0293, -0.0057] | -0.0068 [-0.0172, +0.0031] |
+| 90 | 2019-2024 | 1,987 | -0.0165 [-0.0243, -0.0088] | -0.0088 [-0.0156, -0.0024] | -0.0134 [-0.0222, -0.0045] | -0.0056 [-0.0139, +0.0033] |
+| 90 | 2023-2024 | 519 | -0.0186 [-0.0291, -0.0091] | -0.0096 [-0.0199, -0.0004] | -0.0230 [-0.0392, -0.0079] | -0.0140 [-0.0328, +0.0025] |
+| 30 | 2019-2024 | 2,457 | -0.0111 [-0.0165, -0.0057] | -0.0042 [-0.0092, +0.0004] | +0.0021 [-0.0056, +0.0099] | +0.0091 [+0.0011, +0.0176] |
+| 30 | 2023-2024 | 645 | -0.0107 [-0.0208, +0.0006] | -0.0016 [-0.0078, +0.0051] | -0.0039 [-0.0168, +0.0092] | +0.0053 [-0.0087, +0.0208] |
+| 7 | 2019-2024 | 2,460 | -0.0102 [-0.0159, -0.0039] | -0.0016 [-0.0063, +0.0030] | +0.0018 [-0.0062, +0.0095] | +0.0103 [+0.0021, +0.0181] |
+| 7 | 2023-2024 | 647 | -0.0138 [-0.0245, -0.0035] | -0.0025 [-0.0091, +0.0036] | -0.0080 [-0.0222, +0.0054] | +0.0033 [-0.0134, +0.0188] |
+
+- **B2, with analyst data,** is better than B0 at every point on 2019-2024. It is better than B1 at t0 and 90 days, and tied
+  with B1 at 30 and 7 days.
+- **B2p, without analyst or price data,** is better than both consensus-only models at t0 on 2019-2024, and better than B0 at
+  90 days. Near the release the consensus is as good or better: against B1 at 30 days, +0.0091 [+0.0011, +0.0176].
+- **On 2023-2024 alone,** 10 of the 16 intervals include zero. The ones that stay below zero:
+  - B2 against B0 at t0, 90 and 7 days, and against B1 at 90 days;
+  - B2p against B0 at t0 and 90 days.
+
 **Limits:**
 - **Choices on the same data:** several candidates come from the hill-climb of 2026-11-17, which made its choices on 2019-2022 and
   read 2023-2024 once. This choice pools all six development years, so its numbers are optimistic for B2. The held-out set was
