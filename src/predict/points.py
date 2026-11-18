@@ -12,6 +12,8 @@ Models (hill-climb of 2026-11-17, `docs/experiments/analyst-benchmark.md`):
   tpfnt_dyn_px  FY_NUMS | Q features without NT_DROP, plus the price block   P1: no analyst data
   tpfnt_both    FY_NUMS | Q features without NT_DROP, plus the consensus     P2: our features and the consensus
   tpfnt_dyn     FY_NUMS | Q features without NT_DROP                        optional: P1 without prices
+M4-11.4 candidates (`M411`): FY_NUMS | Q features without NT_DROP plus every subset of the blocks guidance `xg` (`xguide.py`, SEC
+filings only), prices `px` (CRSP) and consensus `cons` (I/B/E/S), in that column order; `tpfnt_dyn_px` and `tpfnt_both` are two of them.
 B0, ADR-0041's consensus-only model (LightGBM snapshot model, `consensus.fit_models`), is refitted on the same folds.
 
 TabPFN: the public v2 weights (`Prior-Labs/TabPFN-v2-clf`, Prior Labs License 1.1: attribution is required if the weights are ever
@@ -31,14 +33,20 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import consensus, dataset, dynamic, features, predictor, price
+from . import consensus, dataset, dynamic, features, predictor, price, xguide
 from .models import _text
 
 POINTS = ("t0", "90", "30", "7")
 NT_DROP = ["track_n", "n_quarters_history"]     # counts that grow with calendar time: later test years fall outside the context
 MODELS = ("tpf_cons", "tpfnt_dyn_px", "tpfnt_both")
-ALL_MODELS = MODELS + ("tpfnt_dyn",)
-NO_ANALYST = ("tpfnt_dyn_px", "tpfnt_dyn")
+BLOCKS = ("xg", "px", "cons")                   # guidance (SEC filings), prices (CRSP, licensed), consensus (I/B/E/S, licensed)
+LICENSED = ("px", "cons")
+M411 = {"tpfnt_dyn": (), "tpfnt_dyn_xg": ("xg",), "tpfnt_dyn_px": ("px",), "tpfnt_both": ("cons",),
+        "tpfnt_dyn_xg_px": ("xg", "px"), "tpfnt_dyn_xg_cons": ("xg", "cons"), "tpfnt_dyn_px_cons": ("px", "cons"),
+        "tpfnt_dyn_xg_px_cons": ("xg", "px", "cons")}
+ALL_MODELS = tuple(dict.fromkeys(MODELS + tuple(M411)))
+NO_ANALYST = tuple(m for m, b in M411.items() if "cons" not in b)
+PUBLIC = tuple(m for m, b in M411.items() if not set(b) & set(LICENSED))
 REFS = ("consensus", "tpf_cons")                # B0, B1
 HEADLINE = {"P1": "tpfnt_dyn_px", "P2": "tpfnt_both"}
 GROUPS = ("all", "full_year", "single_quarter", "not_revised")
@@ -51,7 +59,11 @@ def specs(qn: list[str]) -> dict[str, tuple[list[str], list[str]]]:
     """(full-year features, single-quarter features) of each model. Stops if a no-analyst model holds a consensus feature."""
     fy, q = list(dynamic.FY_NUMS), [c for c in qn if c not in NT_DROP]
     T, C, P = list(dynamic.TIME), list(consensus.CONS), list(price.PX)
-    out = {"tpf_cons": (T + C, T + C), "tpfnt_dyn_px": (fy + P, q + P), "tpfnt_both": (fy + C, q + C), "tpfnt_dyn": (fy, q)}
+    cols = {"xg": list(xguide.XG), "px": P, "cons": C}
+    out = {"tpf_cons": (T + C, T + C)}
+    for m, b in M411.items():
+        extra = [c for k in BLOCKS if k in b for c in cols[k]]
+        out[m] = (fy + extra, q + extra)
     for m in NO_ANALYST:
         if set(C) & set(out[m][0] + out[m][1]):
             raise AssertionError(f"{m} must not use analyst data")
@@ -202,6 +214,8 @@ def main(argv=None) -> int:
     ap.add_argument("--years", nargs="+", type=int, default=list(dataset.FOLD_YEARS))
     ap.add_argument("--models", nargs="+", choices=ALL_MODELS, default=list(MODELS))
     ap.add_argument("--threads", type=int, default=4, help="torch threads")
+    ap.add_argument("--seed", type=int, default=SEED, help="TabPFN random_state")
+    ap.add_argument("--xguide-verify", type=int, default=200, help="snapshots recomputed from data truncated at tau")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (rows built from licensed data stay local)")
     ap.add_argument("--bootstrap", type=int, default=1000)
     a = ap.parse_args(argv)
@@ -230,10 +244,14 @@ def main(argv=None) -> int:
     R = price.load_returns(a.crsp_dir)
     F = price.price_block(D, Xd, R)
     D = pd.concat([D, C.drop(columns="c_known"), F.drop(columns="px_known")], axis=1)
+    use_xg = any("xg" in M411.get(m, ()) for m in a.models)
+    if use_xg:
+        G = xguide.block(D, Xd, cal, drows, Q, dim, n_verify=a.xguide_verify)
+        D = pd.concat([D, G.drop(columns="xguide_known")], axis=1)
     print(f"snapshots {len(D)}, with a consensus {D.c_rel.notna().mean():.3f}, with prices {D.px_car_t0.notna().mean():.3f} "
           f"({time.time() - t_start:.0f} s)", flush=True)
 
-    T = run(D, Xd, qn, years=a.years, models=a.models, log=lambda m: print(m, flush=True))
+    T = run(D, Xd, qn, years=a.years, models=a.models, seed=a.seed, log=lambda m: print(m, flush=True))
     T.to_parquet(out / "points_predictions.parquet")           # rows built from licensed data: local only, never committed
     M = metrics(T, a.bootstrap)
     (out / "metrics.json").write_text(json.dumps(M, indent=2))
@@ -241,7 +259,8 @@ def main(argv=None) -> int:
     import importlib.metadata as md
     run_info = {"stage": "ADR-0041 per-point TabPFN against the consensus (research, development only)",
                 "config": {"models": {m: dict(zip(("fy", "q"), specs(qn)[m])) for m in a.models}, "b0": dict(zip(("fy", "q"),
-                           consensus.model_features("consensus", qn))), "points": list(POINTS), "years": a.years, "seed": SEED,
+                           consensus.model_features("consensus", qn))), "points": list(POINTS), "years": a.years, "seed": a.seed,
+                           "xguide_verify": a.xguide_verify if use_xg else None,
                            "lgbm_seeds": list(dynamic.SEEDS), "bootstrap": a.bootstrap,
                            "tabpfn": {"version": md.version("tabpfn"), "torch": md.version("torch"), "weights": "v2",
                                       "threads": a.threads, "env": {k: os.environ.get(k) for k in TABPFN_ENV}}},
