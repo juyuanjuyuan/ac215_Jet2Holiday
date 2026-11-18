@@ -176,8 +176,8 @@ B2p minus `tpfnt_dyn` (the same without the guidance block): t0 -0.0064 [-0.0127
   read 2023-2024 once. This choice pools all six development years, so its numbers are optimistic for B2. The held-out set was
   not read: the access log has 0 lines in every run.
 - **Serving B2:** it needs current consensus and prices for open claims. CRSP here ends 2026-06-30, and the I/B/E/S development
-  pull ends 2024-12-19. Until a WRDS refresh, and until the team confirms the reading of the WRDS terms (ADR-0041), B2p is the model
-  that can be served.
+  pull ends 2024-12-19. Until a WRDS refresh, and until the team confirms the reading of the WRDS terms (ADR-0041), B2p is the
+  candidate whose inputs exist for open claims. Live predictions for either are not built yet.
 - **Horizons:** B2 gives p at the four horizons only. Between them the app shows the latest horizon's p.
 - **TabPFN weights:** the licence (Prior Labs License 1.1) requires attribution if they are shipped.
 
