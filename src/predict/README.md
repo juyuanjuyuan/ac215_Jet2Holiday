@@ -216,7 +216,8 @@ local only. `check` refits with a development year's context and compares with t
 uv run --project src/predict --group research --frozen python -m src.predict.freeze check --model B2 \
     --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
     --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --years 2024 \
-    --runs ingest_outputs/predict_local/m411b2_xg_s0_y2024 --threads 3 --out ingest_outputs/predict_local/<check_id>
+    --runs ingest_outputs/predict_local/m411b2_stable_s20261104_y2024 --threads 3 --out ingest_outputs/predict_local/<check_id>
+# --runs: a `points` run of that year; one made before 2026-11-18 (no `stable` in its run.json) needs --keep-constant-columns
 # the bundle for the freeze: `fit --model B2` (or B2p) with the label run of protocol D-1 and --out ingest_outputs/predict_local/<bundle_id>
 ```
 
