@@ -151,6 +151,25 @@ def fake(*answers):
     return call
 
 
+def test_read_stops_at_the_first_usage_limit_without_calling_for_the_queued_claims(tmp_path):
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    sentences([{"cik": "0000000001", "accession": "q4-2016", "t0_date": "2017-01-25", "fiscal_year": 2016, "text": "x"}]
+              ).to_parquet(proc / "sentences.parquet")
+    recs = [rec(pid=f"p#{i}", low=3.0 + i / 100, high=4.0) for i in range(30)]
+    (tmp_path / "r.jsonl").write_text("\n".join(json.dumps(r) for r in recs) + "\n")
+    assert npl.select(tmp_path / "r.jsonl", proc, tmp_path / "out")["sample"] == 30
+    calls = []
+
+    def limited(user):
+        calls.append(user)
+        raise npl.UsageLimit("429 usage_limit_reached")
+    with pytest.raises(npl.UsageLimit):
+        npl.read(proc, tmp_path / "out", call=limited)
+    assert len(calls) <= 6                                                 # the workers' in-flight calls, not all 30
+    assert (tmp_path / "out" / "answers.jsonl").read_text() == ""
+
+
 def test_read_one_accepts_a_grounded_quote_first_time():
     out = npl.read_one(fake(answer()), "u", TEXT, 3, "claude-sonnet-5-5")
     assert (out["status"], out["grounded"], out["attempts"]) == ("ok", True, 1)

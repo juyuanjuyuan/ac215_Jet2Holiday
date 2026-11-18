@@ -324,10 +324,15 @@ def read(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call
     n_new = 0
     with ThreadPoolExecutor(max_workers=cfg["runner"].get("workers", 1)) as pool, open(ans_p, "a") as f:
         futs = [pool.submit(one, r) for _, r in todo.iterrows()]
-        for fut in as_completed(futs):
-            f.write(json.dumps(fut.result(), ensure_ascii=False) + "\n")
-            f.flush()
-            n_new += 1
+        try:
+            for fut in as_completed(futs):
+                f.write(json.dumps(fut.result(), ensure_ascii=False) + "\n")
+                f.flush()
+                n_new += 1
+        except UsageLimit:
+            # stop at the first limit: queued claims are cancelled instead of each making a CLI call that is refused
+            pool.shutdown(wait=True, cancel_futures=True)
+            raise
     return {"answered_now": n_new, "answered_before": len(done), **prov}
 
 
