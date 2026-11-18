@@ -79,7 +79,7 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|
-| M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04 | (project) | proposed |
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04 | (project) | in-progress |
 | M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | proposed |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02, M4-12, M4-13 | (project) | proposed |
 | M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | juyuanjuyuan | 2026-11-28 | M4-02 | (project) | proposed |
