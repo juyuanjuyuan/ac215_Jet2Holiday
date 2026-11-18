@@ -204,10 +204,11 @@ def metrics(T: pd.DataFrame, n_boot: int = 1000, seed: int = predictor.models.SE
     return out
 
 
-def development_tables(labels: str, processed_dir: str, records: list[str], ibes_dir: str, crsp_dir: str | None = price.CRSP_DIR,
+def development_tables(labels: str, processed_dir: str, records: list[str], ibes_dir: str | None, crsp_dir: str | None = price.CRSP_DIR,
                        xg: bool = False, xguide_verify: int = 200) -> dict:
-    """Development revenue claims (`X`) and their snapshots (`D`, `dynamic.build`) with the consensus block, the price block (unless
-    `crsp_dir` is None) and the guidance block (`xg`). Stops if a consensus or guidance value is dated after its snapshot."""
+    """Development revenue claims (`X`) and their snapshots (`D`, `dynamic.build`) with the consensus block (unless `ibes_dir` is
+    None), the price block (unless `crsp_dir` is None) and the guidance block (`xg`). Stops if a consensus or guidance value is dated
+    after its snapshot."""
     recs_paths = sorted(p for g in records for p in glob.glob(g))
     P = Path(processed_dir)
     dev, _, drecs, drows = dataset.development_claims(labels, recs_paths)
@@ -220,11 +221,13 @@ def development_tables(labels: str, processed_dir: str, records: list[str], ibes
     qn = dynamic.q_nums("base")
     cal = dynamic.calendar(Xd, dim, dynamic.release_dates(filings))
     D = dynamic.build(Xd, drows, cal, Q, dict(zip(dim.cik, dim.sic2)), qn)
-    summ, links = consensus.load_ibes(ibes_dir)
-    C = consensus.consensus_block(D, Xd, cal, summ, links)
-    if (C.c_known.notna() & (C.c_known > D.tau)).any():
-        raise AssertionError("a consensus dated after its snapshot")
-    parts, R = [D, C.drop(columns="c_known")], None
+    parts, R, summ = [D], None, None
+    if ibes_dir is not None:
+        summ, links = consensus.load_ibes(ibes_dir)
+        C = consensus.consensus_block(D, Xd, cal, summ, links)
+        if (C.c_known.notna() & (C.c_known > D.tau)).any():
+            raise AssertionError("a consensus dated after its snapshot")
+        parts.append(C.drop(columns="c_known"))
     if crsp_dir is not None:
         R = price.load_returns(crsp_dir)
         parts.append(price.price_block(D, Xd, R).drop(columns="px_known"))

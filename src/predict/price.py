@@ -5,7 +5,8 @@ only aggregates are committed. Prices lead earnings (Beaver, Lambert and Morse 1
 since the guidance was issued is information about meeting it that does not come from analysts.
 
 Point in time: every window ends at the close of the last trading day strictly before the snapshot date tau (`px_known` < tau), and
-every t0 window starts at the close of the last trading day strictly before the issue date. Returns are CRSP daily total returns
+every t0 window starts at the close of the last trading day strictly before the issue date. A snapshot dated more than `COVER_DAYS`
+after the files' last trading day gets NaN, not the last close (the local CRSP pull ends 2026-06-30). Returns are CRSP daily total returns
 (`dlyret`) of the company's primary PERMNO within its reviewed link intervals (ADR-0003). Market: equal-weighted mean over the
 universe companies with a return that day. Industry: equal-weighted mean over the other universe companies with the same 2-digit SIC
 that day (CRSP `siccd` of that day; NaN with fewer than 3).
@@ -30,6 +31,7 @@ CRSP_DIR = "ingest_outputs/crsp_local/raw/crsp"
 PX = ["px_car_t0", "px_iar_t0", "px_mkt_t0", "px_ind_t0", "px_car_20", "px_car_pre60", "px_car_period", "px_vol_60"]
 MAX_GAP = 5          # trading days a company may lack a return at a window end before the window is NaN
 MIN_PEERS = 3
+COVER_DAYS = 5       # calendar days after CRSP's last trading day that a snapshot may fall and still count as covered (weekend + holiday)
 
 
 def load_links(crsp_dir: str | Path) -> pd.DataFrame:
@@ -146,6 +148,12 @@ def price_block(S: pd.DataFrame, X: pd.DataFrame, R: pd.DataFrame) -> pd.DataFra
             vol[j] = x.std(ddof=1) * np.sqrt(252)
     F["px_vol_60"] = vol
     F["px_known"] = pd.to_datetime(np.where(b >= 0, dates[np.clip(b, 0, None)], np.datetime64("NaT", "ns")))
+    # A snapshot after the files' last trading day (+ COVER_DAYS) would reuse an old close: its windows are not covered, so NaN.
+    limit = dates[-1] + np.timedelta64(COVER_DAYS, "D")
+    late_tau, late_t0 = F.index[tau > limit], F.index[t0 > limit]
+    F.loc[late_tau, [c for c in PX if c != "px_car_pre60"]] = np.nan
+    F.loc[late_t0, "px_car_pre60"] = np.nan               # its window ends before t0
+    F.loc[late_tau, "px_known"] = pd.NaT
     if not (F.px_known.isna() | (F.px_known.to_numpy() < tau)).all():
         raise AssertionError("a price window ends on or after its snapshot date")
     return F

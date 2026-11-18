@@ -1,4 +1,6 @@
 """Offline tests of the price block (src/predict/price.py) on a synthetic CRSP-shaped folder: no licensed data, no network."""
+import sys
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -85,3 +87,19 @@ def test_unlinked_securities_are_ignored(tmp_path):
     F, _, _ = block(tmp_path)
     G, _, _ = block(tmp_path, "extra", extra_permno=True)
     pd.testing.assert_frame_equal(F, G)
+
+
+def test_a_snapshot_after_the_files_end_gets_nan_not_the_last_close(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys.modules[__name__], "DATES", pd.bdate_range("2020-01-02", periods=120))   # long enough for px_car_pre60
+    R = price.load_returns(write_crsp(tmp_path / "crsp"))
+    end = DATES[-1]
+    X = pd.DataFrame({"cik": ["0000000001"] * 2, "t0_date": pd.to_datetime([DATES[80], end + pd.Timedelta(days=20)]),
+                      "target_is_fy": [False, False]})
+    S = pd.DataFrame({"i": [0, 0, 1], "tau": [end + pd.Timedelta(days=price.COVER_DAYS), end + pd.Timedelta(days=price.COVER_DAYS + 1),
+                                              end + pd.Timedelta(days=40)],
+                      "days_to_period_end": [20.0, 20.0, 20.0]})
+    F = price.price_block(S, X, R)
+    assert F.loc[0, "px_known"] == end and F.loc[0, ["px_car_t0", "px_mkt_t0", "px_vol_60"]].notna().all()   # covered: last close
+    assert F.loc[1, [c for c in price.PX if c != "px_car_pre60"]].isna().all() and pd.isna(F.loc[1, "px_known"])
+    assert np.isfinite(F.loc[1, "px_car_pre60"]) and F.loc[1, "px_car_pre60"] == F.loc[0, "px_car_pre60"]   # known at t0, covered
+    assert F.loc[2, price.PX].isna().all()                                  # issued after the files end
