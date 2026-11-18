@@ -205,6 +205,50 @@ uv run --project src/predict --frozen python -m src.predict.b2select \
 ```
 Writes `metrics.json` and `run.json` (input sha256s, commit, held-out access log lines); it reads no licensed file itself.
 
+## Frozen B2 and B2p (`freeze.py`)
+`Frozen` fits B2 (`tpfnt_dyn_xg_px_cons`) or B2p (`tpfnt_dyn_xg`) once from development claims and predicts any snapshot whose
+evaluation point is known. Context: the development folds' rule applied to the claim's issue year, with development labels only
+(issue year 2025: claims resolved before 2024-01-01; 2026 and later: every development claim). `fit --out` saves `bundle.json` and
+`context.parquet`; `Frozen.load` refits TabPFN on the saved context. B2's context holds features computed from I/B/E/S and CRSP:
+local only. `check` refits with a development year's context and compares with that year's `points.run` predictions.
+
+```bash
+uv run --project src/predict --group research --frozen python -m src.predict.freeze check --model B2 \
+    --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
+    --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --years 2024 \
+    --runs ingest_outputs/predict_local/m411b2_xg_s0_y2024 --threads 3 --out ingest_outputs/predict_local/<check_id>
+# the bundle for the freeze: `fit --model B2` (or B2p) with the label run of protocol D-1 and --out ingest_outputs/predict_local/<bundle_id>
+```
+
+Price features (`price.py`) are NaN for a snapshot more than `COVER_DAYS` (5) days after the CRSP files' last trading day (local pull:
+2026-06-30), instead of reusing the last close. Development snapshots are unaffected.
+
+### M4-11.5: served fields of the dynamic probability (proposed to the M4-05 owner; not agreed yet)
+With protocol D-4 the probability shown at every horizon is B2's (B2p's if licensed features cannot be shown). Proposed `dynamic`
+object of a live claim in API v2, from one table row per live claim mention:
+
+| field | meaning |
+|---|---|
+| `p_fulfilled` | B2's (or B2p's) probability that the guidance is met |
+| `horizon` | the evaluation point whose model gave it: `t0`, `90`, `30` or `7` (days before the expected release) |
+| `as_of` | the snapshot date: only information public by its end is used |
+| `expected_release` | the date the horizon counts from (below) |
+| `model` | `B2` or `B2p`; `model_version` `m4-11-b2:<bundle id>` |
+| `previous_as_of`, `previous_horizon`, `previous_p_fulfilled` | the snapshot before |
+| `changes` | what became public since then, from SEC filings: `guidance_reaffirmed`, `guidance_updated` (source: the mention's claim id), `quarter_reported` (source: the accession). Price and consensus moves change p too, but no licensed value is shown (ADR-0041) |
+| `history` | every earlier snapshot: `as_of`, `horizon`, `p_fulfilled` |
+| `label_run_id` | the label store the claim comes from |
+
+- The base rate with its interval and n stays next to it (AGENTS.md section 5); the display flag of the 11-17 draft is dropped (D-4).
+- Per-horizon development results (n, Brier against the base rate with its interval, ECE) go to the calibration screen and the
+  model card, not to each claim.
+- **Serving rule (proposed):** snapshots weekly from t0 and on the serving date. The expected release is the period end plus the
+  company's median lag from period end to earnings release over its last four releases of the same kind, known by the snapshot. The
+  model is the one of the last evaluation point reached (t0 until 90 days before the expected release, then 90, 30, 7). Only the four
+  points themselves are evaluated on development; snapshots between them are not yet.
+- Not built yet: the live table for B2 (snapshots and blocks of live claims, then `Frozen.predict`). Its consensus features would
+  come from the I/B/E/S pull of 2026-11-06, read only after the freeze.
+
 ## Inputs and outputs (contract)
 | | What | Where |
 |---|---|---|
