@@ -1,0 +1,34 @@
+{
+  "stage": "M4-11 checks A and B: pooled report",
+  "runs": {
+    "ingest_outputs/predict_local/between_20261118_a": [
+      2019,
+      2020
+    ],
+    "ingest_outputs/predict_local/between_20261118_b": [
+      2021,
+      2022
+    ],
+    "ingest_outputs/predict_local/between_20261118_c": [
+      2023,
+      2024
+    ]
+  },
+  "bootstrap": 1000,
+  "rule": "R2",
+  "t0_choice": {
+    "tpfnt_dyn_xg_px_cons": "none",
+    "tpfnt_dyn_xg": "none"
+  },
+  "code_commit": "0d00dfb71f43603c4ac34f1869b879740ff58227",
+  "uncommitted_changes_in_src": false,
+  "git_at_end": {
+    "code_commit": "0d00dfb71f43603c4ac34f1869b879740ff58227",
+    "uncommitted_changes_in_src": false
+  },
+  "seconds": 0.3,
+  "heldout_access_log_lines": {
+    "before": 0,
+    "after": 0
+  }
+}

@@ -223,6 +223,20 @@ uv run --project src/predict --group research --frozen python -m src.predict.fre
 Price features (`price.py`) are NaN for a snapshot more than `COVER_DAYS` (5) days after the CRSP files' last trading day (local pull:
 2026-06-30), instead of reusing the last close. Development snapshots are unaffected.
 
+`between.py` (development only) ran the two checks before the freeze: which point model serves a snapshot between the evaluation
+points (A) and calibration at t0 (B). `run` per fold group, then `report` over the runs:
+
+```bash
+uv run --project src/predict --group research --frozen python -m src.predict.between run \
+    --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
+    --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' --years 2019 2020 --threads 3 --out ingest_outputs/predict_local/<run_a>
+uv run --project src/predict --frozen python -m src.predict.between report --runs <run_a> <run_b> <run_c> --out ingest_outputs/predict_local/<report>
+```
+
+`TabPFNKind(stable=True)` (default since 2026-11-18) settles the columns without variation in the context before TabPFN, so a
+probability does not depend on the other rows of the predict call; `--keep-constant-columns` (points, between, freeze) reproduces
+earlier runs.
+
 ### M4-11.5: served fields of the dynamic probability (proposed to the M4-05 owner; not agreed yet)
 With protocol D-4 the probability shown at every horizon is B2's (B2p's if licensed features cannot be shown). Proposed `dynamic`
 object of a live claim in API v2, from one table row per live claim mention:
@@ -242,10 +256,10 @@ object of a live claim in API v2, from one table row per live claim mention:
 - The base rate with its interval and n stays next to it (AGENTS.md section 5); the display flag of the 11-17 draft is dropped (D-4).
 - Per-horizon development results (n, Brier against the base rate with its interval, ECE) go to the calibration screen and the
   model card, not to each claim.
-- **Serving rule (proposed):** snapshots weekly from t0 and on the serving date. The expected release is the period end plus the
-  company's median lag from period end to earnings release over its last four releases of the same kind, known by the snapshot. The
-  model is the one of the last evaluation point reached (t0 until 90 days before the expected release, then 90, 30, 7). Only the four
-  points themselves are evaluated on development; snapshots between them are not yet.
+- **Serving rule:** snapshots weekly from t0 and on the serving date. The model is the one of the next evaluation point (check A of
+  2026-11-18, rule R2): the t0 model on the issue date, then the 90-day model until 90 days before the expected release, the 30-day
+  model until 30 days, then the 7-day model. The expected release is the period end plus the company's median lag over its last four
+  releases of the same kind known by the snapshot (development: median error 3 days). Results: `docs/experiments/m4-11-dynamic-probability.md`.
 - Not built yet: the live table for B2 (snapshots and blocks of live claims, then `Frozen.predict`). Its consensus features would
   come from the I/B/E/S pull of 2026-11-06, read only after the freeze.
 

@@ -214,6 +214,52 @@ Aggregates: `docs/evidence/m4/dynamic/b2select_20261118/vs_consensus.json`.
 - **Horizons:** B2 gives p at the four horizons only. Between them the app shows the latest horizon's p.
 - **TabPFN weights:** the licence (Prior Labs License 1.1) requires attribution if they are shipped.
 
+## Before the freeze: serving between the points, t0 calibration (2026-11-18)
+Rules fixed in `docs/worklog/longtimenos/1118.md` before any result. Development only; B2 and B2p (seed 0), rolling folds 2019-2024,
+point models as `points.fit_predict` (`src/predict/between.py`). Evidence: `docs/evidence/m4/dynamic/between_20261118/`. These runs
+used TabPFN's default inference, which depends slightly on the other rows of a predict call (see the next section).
+
+**A. Which point model serves a snapshot between the evaluation points.** R1 "last point reached" (180 days -> the t0 model,
+60 -> 90, 14 -> 30, 1 -> 7) against R2 "next point" (180 -> 90, 60 -> 30, 14 -> 7, 1 -> 7). Rule: the lower mean Brier over 180,
+60 and 14 days for B2. B2: R1 0.1140, R2 0.1051, so **R2**. B2 by snapshot (B0 = the fold's base rate):
+
+| Days before the release | Claims | Brier B0 | R1 | R2 | R1 minus R2 | ECE R1 | ECE R2 | ECE B0 |
+|---|---|---|---|---|---|---|---|---|
+| 180 | 928 | 0.2483 | 0.1876 | 0.1534 | +0.0342 [+0.0162, +0.0518] | 0.140 | 0.111 | 0.155 |
+| 60 | 2,475 | 0.1624 | 0.0795 | 0.0884 | -0.0088 [-0.0166, -0.0008] | 0.026 | 0.063 | 0.022 |
+| 14 | 2,501 | 0.1626 | 0.0750 | 0.0736 | +0.0014 [-0.0015, +0.0046] | 0.031 | 0.018 | 0.022 |
+| 1 | 2,501 | 0.1626 | 0.0728 | 0.0728 | same model | 0.028 | 0.028 | 0.022 |
+
+B2p: R1 0.1254, R2 0.1080 (R1 minus R2: 180 days +0.0609, 60 days -0.0128, 14 days +0.0040). At 60 days R1 is better for both
+models. Every between snapshot is far below B0.
+
+The serving rule needs the release date, which a live claim does not have yet: the expected release (period end plus the company's
+median lag over its last four releases of the same kind known at t0) misses the actual one by a median of 3 days, by 7 days or
+fewer for 80% of the 3,322 development claims with such a history.
+
+**B. Calibration at t0.** Per kind, fitted on the fold's calibration-year claims. Rule: the lowest t0 ECE among the candidates whose
+t0 Brier is not above none's. Both calibrators make t0 worse, so **none** (2,501 claims; B0: Brier 0.1626, ECE 0.022):
+
+| Model | Calibrator | Brier | minus B0 | ECE | minus none |
+|---|---|---|---|---|---|
+| B2 | none | 0.1391 | -0.0235 [-0.0306, -0.0162] | 0.045 | |
+| B2 | Platt | 0.1482 | -0.0144 [-0.0206, -0.0083] | 0.043 | +0.0091 [+0.0041, +0.0148] |
+| B2 | isotonic | 0.1486 | -0.0140 [-0.0217, -0.0059] | 0.047 | +0.0095 [+0.0037, +0.0156] |
+| B2p | none | 0.1402 | -0.0224 [-0.0294, -0.0155] | 0.056 | |
+| B2p | Platt | 0.1486 | -0.0140 [-0.0198, -0.0082] | 0.039 | +0.0084 [+0.0033, +0.0138] |
+| B2p | isotonic | 0.1519 | -0.0107 [-0.0179, -0.0029] | 0.065 | +0.0117 [+0.0056, +0.0184] |
+
+A calibrator fitted on the year before the test year does not carry over, as the hill-climb found for Platt.
+
+**TabPFN's default inference depends on the other rows of a predict call.** `freeze.py` did not reproduce the M4-11.4 predictions on
+fold 2024 (B2: largest difference 0.026; B2p: 0.011), although `points.run` reproduces them exactly and both fit identical training
+matrices. TabPFN fits its constant-feature mask and feature-group scaling over the training rows and every row of the predict call
+(`tabpfn/architectures/tabpfn_v2.py`); `points.run` predicts the calibration-year and test rows together, `freeze.py` the test rows
+only. Only features cross, no label, and the calibration claims precede the test claims. Since 2026-11-18 `TabPFNKind(stable=True)`
+settles the columns without variation in the context from the context alone (dropped, or the missing indicator when the column is
+one value or missing), so a probability no longer depends on the rows predicted with it. The M4-11.4 numbers above were computed
+before; `--keep-constant-columns` reproduces them.
+
 ## Live predictions (default run)
 - `as_of` is 2026-10-29, the processed run's last acceptance date.
 - 276 open claims (222 full-year, 54 single-quarter), in 531 mentions.
