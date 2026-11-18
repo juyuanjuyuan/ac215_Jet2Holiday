@@ -206,5 +206,7 @@ Finer cells (dispersion, analysts, size, revised guidance, consensus age) on the
   - It is installed with the dependency group `research` of `src/predict` (approved by longtimenos, 2026-11-17); CI and the
     images do not install it.
   - The weights' licence (Prior Labs License 1.1) requires attribution if they are ever shipped.
-- **Research only:** B1, P2 and the price block use licensed data and are never served (ADR-0041, ADR-0003).
-- **Final test:** the prospective set (D13).
+- **Licensed data:** B1, P2 and the price block use licensed data. Since 2026-11-18 ADR-0041 (proposed) lets a model with licensed
+  features be served, showing only its probability; which dynamic model is served is chosen in M4-11.4.
+- **Final test:** the prospective set (D13). Its headline is measured against B1, with B0 also reported (ADR-0041, addendum of
+  2026-11-18).

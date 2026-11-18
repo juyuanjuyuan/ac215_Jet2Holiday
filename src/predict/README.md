@@ -142,10 +142,10 @@ uv run --project src/predict python -m src.predict.dynamic \
 claim id), and `quarter_reported` (source = the accession). These columns back the API v2 `dynamic` fields proposed for M4-05
 (M4-11.5; not agreed yet).
 
-## Analyst benchmark (research only; ADR-0041 proposed): `consensus.py`, `price.py`, `points.py`
+## Analyst benchmark (ADR-0041, proposed): `consensus.py`, `price.py`, `points.py`
 These modules compare our models with the analysts' consensus on development data. I/B/E/S and CRSP are licensed: they are read
-from `ingest_outputs/` on the member's machine. Rows built from them stay local, nothing here is served, and only aggregates are
-committed. Results: `docs/experiments/analyst-benchmark.md`.
+from `ingest_outputs/` on the member's machine. Rows built from them stay local, and only aggregates are committed. Nothing here is
+served yet; ADR-0041 (addendum of 2026-11-18) allows serving a model's probability, chosen in M4-11.4. Results: `docs/experiments/analyst-benchmark.md`.
 
 - **`consensus.py`:** the consensus features of each snapshot (the latest I/B/E/S statistics on or before it; development pull
   only). B0 is ADR-0041's consensus-only model (LightGBM snapshot model on time and consensus features); it is compared with the

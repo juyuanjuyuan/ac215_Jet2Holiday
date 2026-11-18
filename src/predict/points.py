@@ -1,4 +1,4 @@
-"""Research only (ADR-0041): TabPFN v2 fitted per evaluation point, against the analysts' consensus, on development data.
+"""ADR-0041 (proposed): TabPFN v2 fitted per evaluation point, against the analysts' consensus, on development data.
 
 For an evaluation point P (t0, 90, 30, 7 days before the release) and a fold year Y (`dataset.folds`: train = claims resolved before
 1 January Y-1, calibration = resolved during Y-1, test = issued in Y), one row per claim: its snapshot P days before its own release

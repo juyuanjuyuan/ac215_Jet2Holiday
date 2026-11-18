@@ -70,7 +70,7 @@ Select and freeze a supported outcome predictor using development data only, wit
 |---|---|---|---|
 | Experiment size | small declared set; larger tuning search | small set supported by n and D10 | experiment count follows sample support and the approved budget |
 | D8 outcome architecture | structured quantile model; separately specified text-aware outcome model | structured model | compare candidate architectures on the same numerical target and declared development folds. Decided for MS3 by ADR-0028 (2026-11-11), the reference for these comparisons |
-| D27 analysts' consensus as the benchmark (ADR-0041, proposed) | keep the required baselines only; the consensus as a research benchmark | research benchmark; I/B/E/S local only, never served | the freeze also compares the candidates with the consensus-only model on the development folds |
+| D27 analysts' consensus as the benchmark (ADR-0041, proposed) | keep the required baselines only; the consensus as a research benchmark | benchmark; I/B/E/S and CRSP features may feed the served model, which shows only its probability | the freeze also compares the candidates with the consensus-only model on the development folds; B2 may use consensus and price features (M4-11.4) |
 
 ## Risks and fallbacks
 
@@ -89,3 +89,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 | 2026-11-12 | longtimenos (team decisions; agent session) | follow | Current state: each guidance version keeps its own prediction; withdrawn counts as `not_fulfilled` (ADR-0035); `dir_verdict` may be used as training data (ADR-0027); macro data approved with the vintage known at t0 (ADR-0038); D5 and D10 caps (ADR-0039). Tasks, owner, dates and dependencies unchanged. |
 | 2026-11-17 | ewu18 (agent session) | follow | M4-01.1 done: `docs/experiments/ms4-predictor-protocol.md` written before any run (group A candidates A0-A7, group B with the M4-11 dynamic model as declared row B2, selection rule and gates, held-out disclosure; runs wait for D-1 to D-4); plan status `in-progress`. Tasks, owner, dates and dependencies unchanged. |
 | 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
+| 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |

@@ -57,7 +57,7 @@ FY_NUMS = TIME + GUIDE + OWN
 LGBM = {"num_leaves": 7, "learning_rate": 0.03, "n_estimators": 600, "min_child_samples": 200, "min_child_weight": 2.0,
         "subsample": 0.8, "subsample_freq": 1, "colsample_bytree": 0.8, "reg_lambda": 1.0}
 MONO = {"g_latest_mid_rel": 1, "g_min_mid_rel": 1, "o_gap": 1, "o_nowcast_rel": 1, "o_req_growth": -1,
-        "c_rel": 1}  # c_rel: the consensus models of `consensus.py` (research only, ADR-0041); absent from the dynamic model
+        "c_rel": 1}  # c_rel: the consensus models of `consensus.py` (ADR-0041); absent from the dynamic model
 
 
 def q_nums(variant: str = "base", peer: bool = True) -> list[str]:
