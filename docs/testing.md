@@ -82,10 +82,10 @@ Current numbers (CI run [44342295687](https://github.com/juyuanjuyuan/ac215_Jet2
 | Stage | Line coverage | Modules |
 |---|---:|---|
 | api | 96.7% (722/747) | `bundle.py` 94%, `main.py` 98%, `rows.py` 100% |
-| eval | 94.8% (271/286) | `heldout.py` 95% (added in PR #170; local run with the CI command) |
+| eval | 95.2% (278/292) | `heldout.py` 95% (added in PR #170, CI run [44345278198](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/44345278198)) |
 | predict | 85.9% (1508/1755) | `baselines.py` 98%, `data.py` 98%, `dataset.py` 93%, `features.py` 100%, `llm.py` 82%, `metrics.py` 100%, `models.py` 98%, `predictor.py` 60%, `publish.py` 82%, `run.py` 96%, `steps.py` 96%, `train.py` 95%, `variants.py` 50% |
 | resolve | 85.4% (2264/2650) | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 89%, `lineage.py` 80%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 72%, `other_counts.py` 87%, `rule.py` 98%, `rule_gm.py` 88%, `run.py` 97%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
-| **gated set together** | **87.6% (4765/5438)** | |
+| **gated set together** | **87.7% (4772/5444)** | |
 
 Reported only (same run): audit 88.3%, extract 71.1%, ingest 63.4%, process 55.5%, vertex 93.9%, scripts 51.5%.
 
