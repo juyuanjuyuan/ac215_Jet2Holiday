@@ -89,6 +89,98 @@ evaluation point is in `metrics.json`: t0 and 180, 90, 60, 30, 14, 7 and 1 days.
   against 0.181 for full-year claims not yet revised. The numbers here come from the label store as published, without the
   research corrections.
 
+## M4-11.4: the model declared as B2 (2026-11-18)
+B2 is the M4-11 row of the M4-01 protocol's group B (`docs/experiments/ms4-predictor-protocol.md`). Code: `src/predict/b2select.py`;
+aggregates in `docs/evidence/m4/dynamic/b2select_20261118/`; work log `docs/worklog/longtimenos/1118.md`.
+
+**Rule**, fixed in the work log before any all-claims result was read:
+- every development claim at t0 and at 90, 30 and 7 days before the release, rolling folds 2019-2024 (the claims of the table
+  above);
+- the lowest mean of the four per-point Brier scores wins;
+- B2 is the best candidate with any data (longtimenos, 11-18; ADR-0041 addendum of 2026-11-18);
+- B2p is the best candidate without licensed data, the fallback in ADR-0041's rollback plan.
+
+**Candidates**, ten, all reported:
+- `lgbm_dyn`: the LightGBM model above;
+- TabPFN v2 fitted per point (`points.py`, seed 0) on the dynamic features plus each subset of three blocks:
+  - guidance `xg` (`xguide.py`, SEC filings only);
+  - prices `px` (CRSP, licensed);
+  - consensus `cons` (I/B/E/S, licensed);
+- `stack_x`: the hill-climb's logit stack (`stacks.py`).
+
+| Candidate | Blocks added to the dynamic features | Licensed data | Mean Brier, 4 points | Brier t0 | Brier 90 | Brier 30 | Brier 7 |
+|---|---|---|---|---|---|---|---|
+| `tpfnt_dyn_xg_px_cons` | xg, px, cons | yes | 0.0922 | 0.1390 | 0.0835 | 0.0741 | 0.0723 |
+| `tpfnt_dyn_xg_cons` | xg, cons | yes | 0.0925 | 0.1398 | 0.0826 | 0.0759 | 0.0717 |
+| `tpfnt_both` | cons | yes | 0.0939 | 0.1448 | 0.0830 | 0.0757 | 0.0721 |
+| `tpfnt_dyn_px_cons` | px, cons | yes | 0.0945 | 0.1445 | 0.0843 | 0.0760 | 0.0733 |
+| `tpfnt_dyn_xg_px` | xg, px | yes | 0.0975 | 0.1392 | 0.0860 | 0.0821 | 0.0829 |
+| `stack_x` | logit stack of LightGBM (dynamic + xg) and the consensus model | yes | 0.0985 | 0.1509 | 0.0868 | 0.0785 | 0.0777 |
+| `tpfnt_dyn_xg` | xg | no | 0.0990 | 0.1402 | 0.0862 | 0.0864 | 0.0832 |
+| `tpfnt_dyn_px` | px | yes | 0.1011 | 0.1472 | 0.0883 | 0.0847 | 0.0843 |
+| `tpfnt_dyn` | none | no | 0.1023 | 0.1466 | 0.0914 | 0.0855 | 0.0856 |
+| `lgbm_dyn` | none (LightGBM, the model above) | no | 0.1098 | 0.1561 | 0.0972 | 0.0927 | 0.0930 |
+| B0, the fold's base rate | | | 0.1656 | 0.1626 | 0.1745 | 0.1627 | 0.1626 |
+
+n claims: 2,501 at t0, 2,014 at 90 days, 2,499 at 30 days, 2,501 at 7 days.
+
+**B2 = `tpfnt_dyn_xg_px_cons`.** Against B0, with company-clustered 95% intervals (1,000 resamples):
+
+| Point | Brier | B0 | difference to B0 | difference to the base rate by kind | ECE | ECE B0 | shown (protocol, item 7) |
+|---|---|---|---|---|---|---|---|
+| t0 | 0.1390 | 0.1626 | -0.0236 [-0.0307, -0.0163] | -0.0187 [-0.0246, -0.0129] | 0.045 | 0.022 | no |
+| 90 | 0.0835 | 0.1745 | -0.0910 [-0.1077, -0.0759] | -0.0851 [-0.1000, -0.0711] | 0.035 | 0.041 | yes |
+| 30 | 0.0741 | 0.1627 | -0.0886 [-0.1047, -0.0748] | -0.0837 [-0.0983, -0.0707] | 0.025 | 0.022 | yes |
+| 7 | 0.0723 | 0.1626 | -0.0903 [-0.1062, -0.0763] | -0.0854 [-0.0996, -0.0728] | 0.023 | 0.022 | yes |
+
+The runner-up, `tpfnt_dyn_xg_cons`, is within noise at every point (B2 minus it: t0 -0.0008 [-0.0021, +0.0005], 90 +0.0009
+[-0.0008, +0.0025], 30 -0.0018 [-0.0041, +0.0006], 7 +0.0006 [-0.0007, +0.0021]).
+
+**B2p = `tpfnt_dyn_xg`:**
+
+| Point | Brier | B0 | difference to B0 | difference to the base rate by kind | ECE | ECE B0 | shown (protocol, item 7) |
+|---|---|---|---|---|---|---|---|
+| t0 | 0.1402 | 0.1626 | -0.0224 [-0.0294, -0.0155] | -0.0175 [-0.0231, -0.0120] | 0.056 | 0.022 | no |
+| 90 | 0.0862 | 0.1745 | -0.0883 [-0.1046, -0.0730] | -0.0824 [-0.0963, -0.0686] | 0.029 | 0.041 | yes |
+| 30 | 0.0864 | 0.1627 | -0.0763 [-0.0912, -0.0635] | -0.0715 [-0.0848, -0.0601] | 0.031 | 0.022 | yes |
+| 7 | 0.0832 | 0.1626 | -0.0794 [-0.0948, -0.0666] | -0.0745 [-0.0880, -0.0628] | 0.024 | 0.022 | yes |
+
+B2p minus `tpfnt_dyn` (the same without the guidance block): t0 -0.0064 [-0.0127, -0.0006], 90 -0.0052 [-0.0117, +0.0011], 30
++0.0009 [-0.0045, +0.0058], 7 -0.0023 [-0.0077, +0.0019].
+
+**By claim kind** (descriptive, after the rule; difference to B0):
+
+| Claims | Point | n | B0 | B2 | B2p | `lgbm_dyn` |
+|---|---|---|---|---|---|---|
+| Full-year | t0 | 1,297 | 0.2052 | -0.0375 [-0.0500, -0.0249] | -0.0358 [-0.0476, -0.0248] | -0.0059 [-0.0162, +0.0038] |
+| Full-year | 30 | 1,297 | 0.2052 | -0.1534 [-0.1798, -0.1290] | -0.1373 [-0.1640, -0.1122] | -0.1250 [-0.1487, -0.1020] |
+| Full-year, not yet revised | 30 | 538 | 0.1854 | -0.1102 [-0.1388, -0.0850] | -0.0763 [-0.1054, -0.0498] | -0.0605 [-0.0812, -0.0385] |
+| Single-quarter | t0 | 1,204 | 0.1168 | -0.0086 [-0.0137, -0.0026] | -0.0079 [-0.0139, -0.0014] | -0.0071 [-0.0131, -0.0010] |
+| Single-quarter | 30 | 1,202 | 0.1169 | -0.0186 [-0.0250, -0.0115] | -0.0106 [-0.0162, -0.0049] | -0.0106 [-0.0171, -0.0039] |
+| Single-quarter | 7 | 1,204 | 0.1168 | -0.0231 [-0.0303, -0.0158] | -0.0120 [-0.0176, -0.0063] | -0.0103 [-0.0165, -0.0039] |
+
+**Reading:**
+- **TabPFN per point beats the LightGBM model at every point.** B2's mean Brier is 0.0922, against 0.1098 for `lgbm_dyn`.
+- **What each block adds** (point estimates in the table):
+  - the consensus helps most near the release, 30 and 7 days before;
+  - guidance helps most at t0 and 90 days;
+  - prices add little once guidance and the consensus are in.
+- **At t0, every TabPFN candidate beats B0, with an interval below zero.** B2: -0.0236 [-0.0307, -0.0163]. The LightGBM model
+  does not: -0.0065 [-0.0134, +0.0001]. Still, no candidate passes the protocol's display rule at t0, because every ECE there
+  (0.033 to 0.056) is above B0's 0.022 + 0.01. The app therefore keeps the base rate at t0.
+- **Full-year claims gain the most;** the gain is smaller but clear for single-quarter claims and for full-year guidance not yet
+  revised.
+
+**Limits:**
+- **Choices on the same data:** several candidates come from the hill-climb of 2026-11-17, which made its choices on 2019-2022 and
+  read 2023-2024 once. This choice pools all six development years, so its numbers are optimistic for B2. The held-out set was
+  not read: the access log has 0 lines in every run.
+- **Serving B2:** it needs current consensus and prices for open claims. CRSP here ends 2026-06-30, and the I/B/E/S development
+  pull ends 2024-12-19. Until a WRDS refresh, and until the team confirms the reading of the WRDS terms (ADR-0041), B2p is the model
+  that can be served.
+- **Horizons:** B2 gives p at the four horizons only. Between them the app shows the latest horizon's p.
+- **TabPFN weights:** the licence (Prior Labs License 1.1) requires attribution if they are shipped.
+
 ## Live predictions (default run)
 - `as_of` is 2026-10-29, the processed run's last acceptance date.
 - 276 open claims (222 full-year, 54 single-quarter), in 531 mentions.
@@ -103,5 +195,4 @@ evaluation point is in `metrics.json`: t0 and 180, 90, 60, 30, 14, 7 and 1 days.
   rows have no period dates.
 - **Not used:**
   - peers' guidance outcomes: for an open claim they are held-out verdicts;
-  - prices, FRED and analysts' consensus: CRSP and I/B/E/S are licensed, and none of them is in the research's deployable
-    configuration.
+  - prices, FRED and analysts' consensus, in the LightGBM model above. B2 (section M4-11.4) uses prices and the consensus.

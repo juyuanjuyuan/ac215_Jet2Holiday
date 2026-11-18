@@ -83,10 +83,30 @@ A2 to A5 are reported whatever the outcome; they show what each part contributes
 |---|---|---|---|
 | B0 | the development base rate (B2 of M2-09) | all | reference |
 | B1 | p(fulfilled) of the group A candidate frozen by section 6 | t0 | reference |
-| B2 | the M4-11 dynamic model (snapshot builder and model from `longtimenos/predict-asof-research`, ported in M4-11.1) | t0, 90, 30 and 7 days before the release | candidate |
+| B2 | the M4-11 dynamic model as specified on 2026-11-18 (below): TabPFN v2 per horizon, `src/predict/points.py` model `tpfnt_dyn_xg_px_cons` | t0, 90, 30 and 7 days before the release | candidate |
+| B2p | the same without licensed data, model `tpfnt_dyn_xg`; served instead of B2 if licensed features cannot be shown (ADR-0041) | t0, 90, 30 and 7 days before the release | candidate |
 
 The M4-11 owner writes B2's specification into this table (features, model, calibration, seeds) in a change-log entry **before** any
 M4-11.3 run. Each snapshot is scored on the claims still open at that date, with the same folds.
+
+**B2 and B2p, specified by longtimenos on 2026-11-18 (M4-11.4):**
+- **Model:** TabPFN v2 (public weights `Prior-Labs/TabPFN-v2-clf`, `tabpfn` 10.2.0, CPU), fitted per horizon and fold
+  (`points.fit_predict`):
+  - full-year claims: the fold's full-year training claims as context, with the full-year features;
+  - single-quarter claims: all its training claims as context, with the single-quarter features.
+- **Features**, each known by the snapshot date:
+  - the dynamic features: `dynamic.FY_NUMS` for full-year claims; for single-quarter claims, `dynamic.q_nums("base")` without
+    `track_n` and `n_quarters_history`;
+  - the guidance block (`xguide.py`, 29 columns, SEC filings only);
+  - B2 only: the price block (`price.py`, 8 columns, CRSP) and the consensus block (`consensus.py`, 7 columns, I/B/E/S development
+    pull).
+- **Calibration:** none; raw TabPFN probabilities.
+- **Seeds:** TabPFN `random_state` 20261104; the seed check reruns it with 20261105 and 20261106.
+- **How they were chosen:** on development, by the rule in `docs/worklog/longtimenos/1118.md`, among ten candidates. Every
+  candidate is reported in `docs/experiments/m4-11-dynamic-probability.md`, section "M4-11.4". M4-11.3's evaluation of the LightGBM
+  model ran on 2026-11-17, before this protocol existed.
+- **Run:** `python -m src.predict.points --models tpfnt_dyn_xg_px_cons tpfnt_dyn_xg --seed 20261104`, with the `research`
+  dependency group of `src/predict`.
 
 ### Baselines on the same claims
 
@@ -152,6 +172,9 @@ As M3-04 (`src/predict/predictor.py`), on the rolling test claims:
   the t0 variant `base+macro` (A1; Brier 0.120 against the base rate's 0.099, `docs/experiments/ms3-predictor.md`, Limitations) and the
   dynamic model (B2; 2026-11-06, plan M4-11). Those numbers play no part in this protocol or its selection rule. Whether A1 and B2 stay
   eligible for the freeze is decision D-3; M4-02 reports the disclosure either way.
+- **B2 as specified on 2026-11-18** (TabPFN per horizon) has not itself been scored on held-out claims. The model scored on 2026-11-06
+  was the research branch's LightGBM dynamic model. The held-out set was read for this model family on 2026-11-04 and 2026-11-06
+  (ADR-0041).
 
 ## 10. Decisions the team confirms before the first run
 
@@ -178,3 +201,4 @@ Recorded so they are not proposed again without new evidence:
 | Date | Who | Change | Reason |
 |---|---|---|---|
 | 2026-11-17 | ewu18 (agent session) | First version, before any run | M4-01.1 |
+| 2026-11-18 | longtimenos (agent session) | Group B: B2 specified and B2p added; section 9: the held-out status of the specified B2 | M4-11.4; longtimenos' decision of 2026-11-18: the best model, any data (ADR-0041 addendum) |
