@@ -84,7 +84,22 @@ def test_unseen_category_level_becomes_nan():
     row = tr.iloc[[0]].assign(quantity="a level never seen")
     Z = m._design(row)
     assert np.isnan(Z[0, 1]) and not np.isnan(m._design(tr.iloc[[0]])[0, 1])
-    assert m.clf.cat_idx == [1, 2, 3, 4]
+    assert m.clf.cat_idx == [1, 2]                                    # doc_type and conditionality are one level here: dropped
+    assert points.TabPFNKind(["c_rel"], factory=Stub, stable=False).fit(tr).clf.cat_idx == [1, 2, 3, 4]
+
+
+def test_columns_without_variation_in_the_context_are_settled_from_the_context_alone():
+    D, X = synthetic()
+    tr = D[(D.point == "30") & (D.year < 2018)].copy()
+    tr["flat"], tr["gappy"], tr["empty"] = 2.0, np.where(np.arange(len(tr)) % 3 == 0, np.nan, 5.0), np.nan
+    m = points.TabPFNKind(["c_rel", "flat", "gappy", "empty"], factory=Stub).fit(tr)
+    assert m.nums == ["c_rel", "gappy"] and m.indicators == ["gappy"] and set(m.dropped) == {"flat", "empty", "doc_type", "conditionality"}
+    new = tr.iloc[:4].assign(flat=7.0, gappy=[9.0, np.nan, 5.0, 1.0], empty=3.0, doc_type="10-Q")
+    Z = m._design(new)
+    assert Z.shape == (4, 4) and Z[:, 1].tolist() == [0.0, 1.0, 0.0, 0.0]            # the indicator: missing or not
+    assert np.array_equal(m._design(new.iloc[[1]]), Z[[1]])                           # a row's design ignores the other rows
+    old = points.TabPFNKind(["c_rel", "flat", "gappy", "empty"], factory=Stub, stable=False).fit(tr)
+    assert old.nums == ["c_rel", "flat", "gappy", "empty"] and not old.indicators and not old.dropped
 
 
 def test_run_and_headline_with_a_stub():

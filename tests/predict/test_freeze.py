@@ -70,9 +70,13 @@ def test_save_and_load_give_the_same_predictions(tmp_path):
     g = freeze.Frozen.load(tmp_path / "b2", factory=Stub)
     S = D.head(80).assign(year=2025)
     assert np.array_equal(f.predict(S), g.predict(S)) and g.counts() == f.counts() == meta["context_rows"]
+    assert meta["stable"] is True and g.stable is True                       # the bundle keeps how columns were settled
     for k, m in f.models.items():
         assert np.array_equal(m.clf.Z, g.models[k].clf.Z, equal_nan=True)     # same design matrices after the round trip
     assert not set(points.LICENSED) & set(freeze.Frozen("B2p", QN).nums[0])  # B2p holds no price or consensus column
+    legacy = {k: v for k, v in meta.items() if k != "stable"}                 # bundles saved before 2026-11-18 PM: stable=False
+    (tmp_path / "b2" / "bundle.json").write_text(json.dumps(legacy))
+    assert freeze.Frozen.load(tmp_path / "b2", factory=Stub).stable is False
     meta["features"]["fy"] = meta["features"]["fy"][:-1]
     (tmp_path / "b2" / "bundle.json").write_text(json.dumps(meta))
     with pytest.raises(AssertionError, match="feature lists"):

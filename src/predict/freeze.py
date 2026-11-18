@@ -40,8 +40,10 @@ KEEP = ["proposition_id", "i", "cik", "year", "tau", "point", "target_is_fy", "f
 class Frozen:
     """B2 or B2p with its contexts. `factory(cat_idx, seed)` returns the classifier (tests pass a stub)."""
 
-    def __init__(self, model: str, qn: list[str], years=YEARS, pts=points.POINTS, seed: int = points.SEED, factory=None):
+    def __init__(self, model: str, qn: list[str], years=YEARS, pts=points.POINTS, seed: int = points.SEED, factory=None,
+                 stable: bool | None = None):
         model = SERVED.get(model, model)
+        self.stable = points.STABLE if stable is None else stable
         if model not in points.M411:
             raise ValueError(f"{model} is not an M4-11.4 candidate")
         self.model, self.qn, self.years, self.points = model, list(qn), tuple(sorted(int(y) for y in years)), tuple(pts)
@@ -74,7 +76,8 @@ class Frozen:
         for (y, pt), c in self.context.groupby(["context_year", "point"], sort=True):
             for kind, cols in (("fy", self.nums[0]), ("q", self.nums[1])):
                 ck = c[c.target_is_fy.astype(bool)] if kind == "fy" else c
-                self.models[(int(y), str(pt), kind)] = points.TabPFNKind(cols, seed=self.seed, factory=self.factory).fit(ck)
+                self.models[(int(y), str(pt), kind)] = points.TabPFNKind(cols, seed=self.seed, factory=self.factory,
+                                                                         stable=self.stable).fit(ck)
         return self
 
     def context_year(self, issue_year) -> np.ndarray:
@@ -104,6 +107,7 @@ class Frozen:
         out.mkdir(parents=True, exist_ok=True)
         self.context.to_parquet(out / "context.parquet", index=False)
         meta = {"model": self.model, "qn": self.qn, "years": list(self.years), "points": list(self.points), "seed": self.seed,
+                "stable": self.stable,
                 "features": {"fy": self.nums[0], "q": self.nums[1]}, "cats": list(dynamic.CATS), "context_rows": self.counts(),
                 "context_sha256": predictor.sha256(out / "context.parquet"), **(info or {})}
         (out / "bundle.json").write_text(json.dumps(meta, indent=2, default=str))
@@ -115,7 +119,7 @@ class Frozen:
         meta = json.loads((p / "bundle.json").read_text())
         if predictor.sha256(p / "context.parquet") != meta["context_sha256"]:
             raise AssertionError("context.parquet changed after the bundle was saved")
-        f = cls(meta["model"], meta["qn"], meta["years"], meta["points"], meta["seed"], factory)
+        f = cls(meta["model"], meta["qn"], meta["years"], meta["points"], meta["seed"], factory, stable=meta.get("stable", False))
         if [f.nums[0], f.nums[1]] != [meta["features"]["fy"], meta["features"]["q"]] or list(dynamic.CATS) != meta["cats"]:
             raise AssertionError("the bundle's feature lists differ from this code's")
         f.context = pd.read_parquet(p / "context.parquet")
@@ -158,6 +162,7 @@ def main(argv=None) -> int:
     ap.add_argument("--years", nargs="+", type=int, default=None, help="fit: context years (default 2025 2026); check: development years")
     ap.add_argument("--runs", nargs="*", default=[], help="check: points runs holding points_predictions.parquet")
     ap.add_argument("--threads", type=int, default=4, help="torch threads")
+    ap.add_argument("--keep-constant-columns", action="store_true", help="TabPFN as before 2026-11-18 (TabPFNKind stable=False)")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (contexts built from licensed data stay local)")
     a = ap.parse_args(argv)
     t_start, out = time.time(), Path(a.out)
@@ -165,6 +170,7 @@ def main(argv=None) -> int:
     log_before, git0 = predictor.heldout_log_lines(), predictor.git_state()
     for k, v in points.TABPFN_ENV.items():                        # before TabPFN is imported, so run.json records what it ran with
         os.environ.setdefault(k, v)
+    points.STABLE = not a.keep_constant_columns
     import torch
     torch.set_num_threads(a.threads)
     model = SERVED.get(a.model, a.model)
@@ -173,7 +179,7 @@ def main(argv=None) -> int:
                                    a.crsp_dir if "px" in blocks else None, xg="xg" in blocks)
     D, X, qn = tb["D"], tb["X"], tb["qn"]
     import importlib.metadata as md
-    info = {"stage": f"M4-11 frozen dynamic probability ({a.command}, development only)", "model": model,
+    info = {"stage": f"M4-11 frozen dynamic probability ({a.command}, development only)", "model": model, "stable": points.STABLE,
             "tabpfn": {"version": md.version("tabpfn"), "torch": md.version("torch"), "weights": "v2", "threads": a.threads,
                        "env": {k: os.environ.get(k) for k in points.TABPFN_ENV}},
             "inputs_sha256": {"labels": predictor.sha256(a.labels), "records": {p: predictor.sha256(p) for p in tb["records"]},

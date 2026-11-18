@@ -193,6 +193,7 @@ def main(argv=None) -> int:
     ap.add_argument("--threads", type=int, default=2, help="torch threads")
     ap.add_argument("--runs", nargs="*", default=[], help="report: the run directories to pool")
     ap.add_argument("--bootstrap", type=int, default=1000)
+    ap.add_argument("--keep-constant-columns", action="store_true", help="TabPFN as before 2026-11-18 (TabPFNKind stable=False)")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (rows built from licensed data stay local)")
     a = ap.parse_args(argv)
     t_start, out = time.time(), Path(a.out)
@@ -204,6 +205,7 @@ def main(argv=None) -> int:
             os.environ.setdefault(k, v)
         import torch
         torch.set_num_threads(a.threads)
+        points.STABLE = not a.keep_constant_columns
         tb = points.development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir, a.crsp_dir, xg=True)
         D, X, qn, P = tb["D"], tb["X"], tb["qn"], tb["P"]
         filings = pd.read_parquet(P / "filings.parquet", columns=["cik", "source_type", "fiscal_year", "fiscal_quarter", "period_basis", "t0_date"])
@@ -212,6 +214,7 @@ def main(argv=None) -> int:
         pd.concat([p[0] for p in parts], ignore_index=True).to_parquet(out / "between_predictions.parquet")   # local only
         pd.concat([p[1] for p in parts], ignore_index=True).to_parquet(out / "t0_predictions.parquet")        # local only
         info = {"stage": "M4-11 checks A and B (development only)", "years": a.years, "models": list(MODELS), "seed": points.SEED,
+                "stable": points.STABLE,
                 "threads": a.threads, "release_estimate_error": release_error(X, cal),
                 "inputs_sha256": {"labels": predictor.sha256(a.labels), "ibes_summary": predictor.sha256(Path(a.ibes_dir) / "ibes_sal_summary.parquet"),
                                   "records": {p: predictor.sha256(p) for p in tb["records"]}}}

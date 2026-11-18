@@ -51,7 +51,8 @@ REFS = ("consensus", "tpf_cons")                # B0, B1
 HEADLINE = {"P1": "tpfnt_dyn_px", "P2": "tpfnt_both"}
 GROUPS = ("all", "full_year", "single_quarter", "not_revised")
 SEED = 0
-TABPFN_ENV = {"TABPFN_MODEL_VERSION": "v2", "TABPFN_NO_BROWSER": "1", "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
+STABLE = True                                   # TabPFNKind settles context-constant columns (2026-11-18); False reproduces earlier runs
+TABPFN_ENV ={"TABPFN_MODEL_VERSION": "v2", "TABPFN_NO_BROWSER": "1", "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
               "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1", "HF_HUB_DISABLE_TELEMETRY": "1"}
 
 
@@ -82,17 +83,44 @@ def tabpfn_classifier(cat_idx: list[int], seed: int):
 
 class TabPFNKind:
     """Numeric features as float (NaN kept), then the categoricals ordinal-coded with the training levels (unseen level -> NaN) and
-    declared categorical. `factory(cat_idx, seed)` returns the classifier (tests pass a stub)."""
+    declared categorical. `factory(cat_idx, seed)` returns the classifier (tests pass a stub).
 
-    def __init__(self, nums: list[str], cats: list[str] = dynamic.CATS, seed: int = SEED, factory=None):
-        self.nums, self.cats, self.seed, self.factory = list(nums), list(cats), seed, factory or tabpfn_classifier
+    `stable` (default `STABLE`, since 2026-11-18): TabPFN's default inference fits its constant-feature mask and feature-group
+    scaling over the context and every row of the predict call, so a column without variation in the context could make a row's
+    probability depend on the other rows predicted with it. Such columns are settled from the context alone: a column that is all
+    missing or one value throughout is dropped, one that is a single value or missing becomes its missing indicator (0/1), and a
+    categorical with one level is dropped. `stable=False` reproduces the runs before that date."""
+
+    def __init__(self, nums: list[str], cats: list[str] = dynamic.CATS, seed: int = SEED, factory=None, stable: bool | None = None):
+        self.nums0, self.cats0, self.seed, self.factory = list(nums), list(cats), seed, factory or tabpfn_classifier
+        self.stable = STABLE if stable is None else stable
+        self.nums, self.cats, self.indicators, self.dropped = list(nums), list(cats), [], []
 
     def _design(self, d: pd.DataFrame) -> np.ndarray:
-        cols = [d[self.nums].astype(float).to_numpy()]
+        X = d[self.nums].astype(float)
+        if self.indicators:
+            X = X.assign(**{c: X[c].isna().astype(float) for c in self.indicators})
+        cols = [X.to_numpy()]
         cols += [_text(d[c]).map(self.levels[c]).astype(float).to_numpy()[:, None] for c in self.cats]
         return np.column_stack(cols)
 
+    def _settle(self, train: pd.DataFrame) -> None:
+        self.nums, self.cats, self.indicators, self.dropped = list(self.nums0), list(self.cats0), [], []
+        if not self.stable:
+            return
+        for c in self.nums0:
+            v = train[c].astype(float)
+            k = v.nunique(dropna=True)
+            if k == 0 or (k == 1 and not v.isna().any()):
+                self.dropped.append(c)
+            elif k == 1:
+                self.indicators.append(c)
+        self.dropped += [c for c in self.cats0 if _text(train[c]).nunique() <= 1]
+        self.nums = [c for c in self.nums0 if c not in self.dropped]
+        self.cats = [c for c in self.cats0 if c not in self.dropped]
+
     def fit(self, train: pd.DataFrame) -> "TabPFNKind":
+        self._settle(train)
         self.levels = {c: {v: k for k, v in enumerate(sorted(_text(train[c]).unique()))} for c in self.cats}
         self.clf = self.factory(list(range(len(self.nums), len(self.nums) + len(self.cats))), self.seed)
         self.clf.fit(self._design(train), train.fulfilled.astype(int).to_numpy())
@@ -250,12 +278,15 @@ def main(argv=None) -> int:
     ap.add_argument("--threads", type=int, default=4, help="torch threads")
     ap.add_argument("--seed", type=int, default=SEED, help="TabPFN random_state")
     ap.add_argument("--xguide-verify", type=int, default=200, help="snapshots recomputed from data truncated at tau")
+    ap.add_argument("--keep-constant-columns", action="store_true", help="TabPFN as before 2026-11-18 (TabPFNKind stable=False)")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (rows built from licensed data stay local)")
     ap.add_argument("--bootstrap", type=int, default=1000)
     a = ap.parse_args(argv)
     t_start, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     log_before, git0 = predictor.heldout_log_lines(), predictor.git_state()
+    global STABLE
+    STABLE = not a.keep_constant_columns
     import torch
     torch.set_num_threads(a.threads)
     use_xg = any("xg" in M411.get(m, ()) for m in a.models)
@@ -272,7 +303,7 @@ def main(argv=None) -> int:
     import importlib.metadata as md
     run_info = {"stage": "ADR-0041 per-point TabPFN against the consensus (research, development only)",
                 "config": {"models": {m: dict(zip(("fy", "q"), specs(qn)[m])) for m in a.models}, "b0": dict(zip(("fy", "q"),
-                           consensus.model_features("consensus", qn))), "points": list(POINTS), "years": a.years, "seed": a.seed,
+                           consensus.model_features("consensus", qn))), "points": list(POINTS), "years": a.years, "seed": a.seed, "stable": STABLE,
                            "xguide_verify": a.xguide_verify if use_xg else None,
                            "lgbm_seeds": list(dynamic.SEEDS), "bootstrap": a.bootstrap,
                            "tabpfn": {"version": md.version("tabpfn"), "torch": md.version("torch"), "weights": "v2",
