@@ -8,6 +8,12 @@ files and decides nothing about the label store.
     uv run --project src/resolve python -m src.resolve.nongaap_pilot score --out-dir ingest_outputs/nongaap_pilot/v1 \\
         --evidence-dir docs/evidence/m4/nongaap_pilot/v1
 
+The full run (every claim of all 11 shards; `sample.n: null`):
+
+    uv run --project src/resolve python -m src.resolve.nongaap_pilot select --config src/resolve/config/nongaap_actual_v1_full.yaml \\
+        --records ingest_outputs/resolve_cache/ext_doc_v1*/shard_*.records.jsonl \\
+        --processed-dir ingest_outputs/resolve_cache/proc_20261104_r1 --out-dir ingest_outputs/nongaap_full/v1
+
 `--config` picks the run (default v1, `config/nongaap_actual_v1.yaml`). The v0 run was made with `config/nongaap_actual_v0.yaml` and the
 code of commit d977f20; the v1 options (`sample.method`, `release.choose`, `verdict.computed_for`) default to v0's behaviour when absent.
 
@@ -192,10 +198,13 @@ def release_text(sents: pd.DataFrame, accession: str, max_chars: int) -> tuple[s
     return "\n".join(out), False
 
 
-def draw(c: pd.DataFrame, n: int, seed: int, method: str = "choice") -> pd.DataFrame:
+def draw(c: pd.DataFrame, n: int | None, seed: int, method: str = "choice") -> pd.DataFrame:
     """`choice` (v0): numpy's seeded choice over the claims sorted by id. `hash` (v1): the n claims with the smallest
-    sha256("<seed>:<proposition_id>"), so a claim's membership does not depend on which other claims are eligible."""
+    sha256("<seed>:<proposition_id>"), so a claim's membership does not depend on which other claims are eligible. `n` None (the full
+    run): every claim, sorted by id."""
     c = c.sort_values("proposition_id", kind="mergesort").reset_index(drop=True)
+    if n is None:
+        return c
     if method == "hash":
         h = c["proposition_id"].map(lambda p: hashlib.sha256(f"{seed}:{p}".encode()).hexdigest())
         return c.loc[h.sort_values(kind="mergesort").index[:n]].sort_values("proposition_id", kind="mergesort").reset_index(drop=True)
@@ -303,20 +312,27 @@ def read(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call
     done = set(load_answers(ans_p)) if ans_p.exists() else set()   # a claim whose last answer is a CLI error is asked again
     todo = todo[~todo["proposition_id"].isin(done)]
     sents = release_sentences(processed_dir, sorted(todo["cik"].unique()), cfg["release"]["sections"]) if len(todo) else None
+    # one release's sentences per accession, so a claim does not scan the whole table (the full run reads thousands of claims)
+    by_acc = {a: g for a, g in sents.groupby("accession", sort=False)} if sents is not None else {}
     call = call or claude_cli_runner(cfg)
 
     def one(r: pd.Series) -> dict:
-        text, cut = release_text(sents, r["release_accession"], cfg["release"]["max_chars"])
+        text, cut = release_text(by_acc[r["release_accession"]], r["release_accession"], cfg["release"]["max_chars"])
         out = read_one(call, user_message(r, text, cut), text, cfg["runner"]["max_attempts"], cfg["model"]["id"])
         return {"proposition_id": r["proposition_id"], "release_accession": r["release_accession"], "release_cut": cut, **out, **prov}
 
     n_new = 0
     with ThreadPoolExecutor(max_workers=cfg["runner"].get("workers", 1)) as pool, open(ans_p, "a") as f:
         futs = [pool.submit(one, r) for _, r in todo.iterrows()]
-        for fut in as_completed(futs):
-            f.write(json.dumps(fut.result(), ensure_ascii=False) + "\n")
-            f.flush()
-            n_new += 1
+        try:
+            for fut in as_completed(futs):
+                f.write(json.dumps(fut.result(), ensure_ascii=False) + "\n")
+                f.flush()
+                n_new += 1
+        except UsageLimit:
+            # stop at the first limit: queued claims are cancelled instead of each making a CLI call that is refused
+            pool.shutdown(wait=True, cancel_futures=True)
+            raise
     return {"answered_now": n_new, "answered_before": len(done), **prov}
 
 
@@ -411,10 +427,12 @@ def score(out_dir: Path, evidence_dir: Path | None = None, config: Path = DEFAUL
 
 # ---------------------------------------------------------------- main
 
-def select(records: Path, processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG) -> dict:
+def select(records: Path | list[Path], processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG) -> dict:
+    """`records`: one record file (the pilot) or several (the full run: every shard of every extraction run)."""
     cfg, _ = load_config(config)
     first_test = cfg["split"]["first_test_issue_date"]
-    recs = [json.loads(l) for l in records.read_text().splitlines() if l.strip()]
+    files = [records] if isinstance(records, Path) else list(records)
+    recs = [json.loads(l) for p in files for l in p.read_text().splitlines() if l.strip()]
     c, funnel = select_claims(recs, first_test)
     sents = release_sentences(processed_dir, sorted(c["cik"].unique()), cfg["release"]["sections"])
     c = match_releases(c, sents, cfg["release"].get("choose", "first"))
@@ -427,7 +445,8 @@ def select(records: Path, processed_dir: Path, out_dir: Path, config: Path = DEF
     assert (s["t0_date"] < first_test).all() and (s["release_t0"].eq("") | (s["release_t0"] < first_test)).all()
     funnel.update(run_id=cfg["run_id"], code_commit=git_commit(), sample=len(s), sample_seed=cfg["sample"]["seed"],
                   sample_method=cfg["sample"].get("method", "choice"), release_choose=cfg["release"].get("choose", "first"),
-                  sample_with_several_releases=int((s["n_releases"] > 1).sum()), records_sha256=sha256_file(records),
+                  sample_with_several_releases=int((s["n_releases"] > 1).sum()),
+                  records_sha256=sha256_file(files[0]) if len(files) == 1 else {str(p): sha256_file(p) for p in files},
                   sentences_sha256=sha256_file(processed_dir / "sentences.parquet"), first_test_issue_date=first_test)
     out_dir.mkdir(parents=True, exist_ok=True)
     c.to_csv(out_dir / "claims.csv", index=False)
@@ -440,7 +459,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     a1 = sub.add_parser("select")
-    a1.add_argument("--records", type=Path, required=True)
+    a1.add_argument("--records", type=Path, nargs="+", required=True)
     a1.add_argument("--processed-dir", type=Path, required=True)
     a1.add_argument("--out-dir", type=Path, required=True)
     a2 = sub.add_parser("read")

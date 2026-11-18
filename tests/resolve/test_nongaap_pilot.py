@@ -114,6 +114,23 @@ def test_select_end_to_end_purges_releases_in_the_test_period(tmp_path):
     assert dict(zip(s["proposition_id"], s["release_accession"])) == {"a#1": "q4-2016", "c#1": ""}
 
 
+def test_draw_none_keeps_every_claim_sorted_by_id():
+    c = pd.DataFrame({"proposition_id": ["c", "a", "b"]})
+    assert list(npl.draw(c, None, 1, "hash")["proposition_id"]) == ["a", "b", "c"]
+
+
+def test_select_reads_several_record_files(tmp_path):
+    (tmp_path / "r1.jsonl").write_text(json.dumps(rec(pid="a#1", t0="2016-01-28")) + "\n")
+    (tmp_path / "r2.jsonl").write_text(json.dumps(rec(pid="c#1", t0="2017-01-30", label="FY2017")) + "\n")
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    sentences([{"cik": "0000000001", "accession": "q4-2016", "t0_date": "2017-01-25", "fiscal_year": 2016, "text": "x"}]
+              ).to_parquet(proc / "sentences.parquet")
+    funnel = npl.select([tmp_path / "r1.jsonl", tmp_path / "r2.jsonl"], proc, tmp_path / "out")
+    assert funnel["development_records"] == 2 and funnel["claims_after_purge"] == 2
+    assert set(funnel["records_sha256"]) == {str(tmp_path / "r1.jsonl"), str(tmp_path / "r2.jsonl")}
+
+
 # ---------------------------------------------------------------- reader and verdicts
 
 TEXT = "Adjusted earnings per share rose to $3.78 from $3.48.\nNet sales | $4,412.0 | $4,296.3"
@@ -132,6 +149,25 @@ def fake(*answers):
         a = next(it)
         return {"structured_output": a, "modelUsage": {"claude-sonnet-5-5": {}}, "total_cost_usd": 0.01}
     return call
+
+
+def test_read_stops_at_the_first_usage_limit_without_calling_for_the_queued_claims(tmp_path):
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    sentences([{"cik": "0000000001", "accession": "q4-2016", "t0_date": "2017-01-25", "fiscal_year": 2016, "text": "x"}]
+              ).to_parquet(proc / "sentences.parquet")
+    recs = [rec(pid=f"p#{i}", low=3.0 + i / 100, high=4.0) for i in range(30)]
+    (tmp_path / "r.jsonl").write_text("\n".join(json.dumps(r) for r in recs) + "\n")
+    assert npl.select(tmp_path / "r.jsonl", proc, tmp_path / "out")["sample"] == 30
+    calls = []
+
+    def limited(user):
+        calls.append(user)
+        raise npl.UsageLimit("429 usage_limit_reached")
+    with pytest.raises(npl.UsageLimit):
+        npl.read(proc, tmp_path / "out", call=limited)
+    assert len(calls) <= 6                                                 # the workers' in-flight calls, not all 30
+    assert (tmp_path / "out" / "answers.jsonl").read_text() == ""
 
 
 def test_read_one_accepts_a_grounded_quote_first_time():

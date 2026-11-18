@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02]
 course_reqs: []
 proposal_refs: ["ADR-0032 (D26): order of work, steps 1 and 2"]
 created: 2026-11-12
-updated: 2026-11-14
+updated: 2026-11-18
 ---
 
 # M4-12 Non-GAAP claims verified from the company's earnings release
@@ -31,15 +31,18 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 - AGENTS.md section 5: point in time (`resolved_at` = acceptance time of the release), the issue-date split and purge, held-out use,
   no imputation; every verdict links to its source text.
 
-## Current state (as of 2026-11-14)
+## Current state (as of 2026-11-18)
 
 - Feasibility (`docs/experiments/ms3-nongaap-feasibility.md`, ewu18): 17,507 development non-GAAP claims with a magnitude and 1,525 with a
   direction only; the release for the target period is in `processed/` for 98 %; a keyword match finds the right sentence for about a
   quarter.
-- **Pilot (2026-11-13/14, paranxia919, `docs/experiments/m4-12-nongaap-pilot.md`, PR #155):** `src/resolve/nongaap_pilot.py` on shard 4
-  of `ext_doc_v1_d25` (60 companies, development only). An LLM reader (`claude-sonnet-5-5`, quote must occur in the release) and resolver
-  v0's predicate. Reader v1 on 100 sampled claims: actual found 82, fulfilled 66, not fulfilled 16, indeterminate 18. v0's failure kinds
-  (outlook read as actual, stock splits, impact claims, computed margins) became v1's prompt rules. Nothing published; no label run.
+- **Pilot (2026-11-13/14, PR #155, `docs/experiments/m4-12-nongaap-pilot.md`):** reader `src/resolve/nongaap_pilot.py`
+  (`claude-sonnet-5-5`, quote must occur in the release) on 100 sampled shard-4 claims; v0's failure kinds became v1's prompt rules.
+- **Full run, step 1 (2026-11-16/18, paranxia919, `docs/experiments/m4-12-nongaap-full.md`):** v1 over all 11 extraction shards on
+  `proc_20261104_r1`, development only: 8,053 claims (214 companies), release found for 7,916, all answered; 5,321 fulfilled, 1,253
+  not fulfilled, 1,479 indeterminate (80.9 % fulfilled of decided; revenue 730 indeterminate, 442 of them because the release reports only
+  GAAP revenue). Rerun agreement with the pilot: 93 of 100 same verdict. Local outputs and `docs/evidence/m4/nongaap_full/v1/`; nothing
+  published; no label run.
 - `verdict_source` is in the label store since ADR-0034 (`xbrl` only); the evidence and `resolved_at` columns for `company_release` are not.
 
 ## Tasks
@@ -48,8 +51,8 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 |---|---|---|---|---|
 | M4-12.1 | Method spec: how the target-period release is found (FY claims read the full-year figure, not the Q4 one), how the measure is matched (name variants, per-share vs margin vs amount), when the definition changed between guidance and release (reconciliation items) and the claim is `indeterminate`; the predicate is resolver v0's (ADR-0012) | spec in `src/resolve/README.md` or an ADR amendment | none | doing: the pilot's rules are the draft (reported results only, table columns from headers, impact claims and splits have no actual, the longest release for the period, computed values for growth only; `docs/experiments/m4-12-nongaap-pilot.md`); the spec text is not written |
 | M4-12.2 | Label-store schema v2 with M4-13: `verdict_source`, evidence (accession, sentence id or quote), `resolved_at`; ADR-0023 amended | ADR + schema | none | doing: `verdict_source` added by ADR-0034 (`xbrl` only); evidence and `resolved_at` for `company_release` still to add |
-| M4-12.3 | Actual extractor: an LLM reads the release and returns the reported value, unit, period and the quoted sentence; model, prompt and parameters fixed and logged in the run manifest; the quote must appear in the release text | code + tests | **[SIDE EFFECT]** LLM calls over the releases (approved by the team, 2026-11-12) | doing: pilot reader `src/resolve/nongaap_pilot.py` with `config/nongaap_actual_v1.yaml` and `prompts/nongaap_actual_v1.md`, 42 offline tests; run on 2 x 100 development claims of shard 4 (PR #155); not run over all shards |
-| M4-12.4 | Verdicts for claims with a magnitude (step 1), then direction-only claims on the same actuals (step 2); counts by measure, source coverage and reasons for `indeterminate` | verdict table + counts | none | doing: step 1 on the pilot samples only (v1: 66 fulfilled, 16 not fulfilled, 18 indeterminate of 100); counts by measure and reasons in the pilot write-up |
+| M4-12.3 | Actual extractor: an LLM reads the release and returns the reported value, unit, period and the quoted sentence; model, prompt and parameters fixed and logged in the run manifest; the quote must appear in the release text | code + tests | **[SIDE EFFECT]** LLM calls over the releases (approved by the team, 2026-11-12) | done: `src/resolve/nongaap_pilot.py` (`config/nongaap_actual_v1_full.yaml`, `prompts/nongaap_actual_v1.md`), 45 offline tests; run over all 7,916 development claims with a release, every answer with config, prompt and schema sha256 ([1118](../../worklog/paranxia919/1118.md)); the run manifest of the label run is M4-12.6 |
+| M4-12.4 | Verdicts for claims with a magnitude (step 1), then direction-only claims on the same actuals (step 2); counts by measure, source coverage and reasons for `indeterminate` | verdict table + counts | none | doing: step 1 done over all shards (5,321 fulfilled, 1,253 not fulfilled, 1,479 indeterminate of 8,053; counts by measure and reasons in `docs/experiments/m4-12-nongaap-full.md`); step 2 (direction-only) not started |
 | M4-12.5 | Hand-checked sample of extracted actuals and verdicts, recorded with its sample and checks so the number is reproducible (AGENTS.md section 5) | `docs/evidence/` file | none | todo |
 | M4-12.6 | New label run with the `company_release` verdicts, created with M4-13's | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | todo |
 
@@ -82,3 +85,4 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 |---|---|---|---|
 | 2026-11-12 | paranxia919 (agent session) | follow | Plan created from the team's MS4 split v8; owner paranxia919. |
 | 2026-11-14 | paranxia919 (owner; agent session) | modify | Status `in-progress` after the pilot (PR #155): Current state replaced; M4-12.1 to .4 `doing` with what the pilot delivered. Dates and dependencies unchanged. |
+| 2026-11-18 | paranxia919 (owner; agent session) | modify | Full run of step 1: Current state replaced; M4-12.3 `done`, M4-12.4 step 1 done. Status, dates and dependencies unchanged. |
