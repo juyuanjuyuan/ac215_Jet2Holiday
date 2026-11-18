@@ -139,6 +139,7 @@ def test_unknown_split():
 # their own PR; any other reader needs an accepted ADR (AGENTS.md 6.6) and must name it next to its read.
 HELDOUT_READERS = {
     "src/api/bundle.py": "ADR-0025",   # the public API shows held-out claims and verdicts; predictions for them stay withheld
+    "src/eval/heldout.py": "M4-02",    # the final evaluation's one entry point, guarded by a frozen protocol (docs/experiments/ms4-heldout-protocol.md)
 }
 
 

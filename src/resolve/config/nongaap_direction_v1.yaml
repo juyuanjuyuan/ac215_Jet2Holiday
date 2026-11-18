@@ -1,0 +1,28 @@
+# M4-12 step 2: the v1 reader over every eligible development non-GAAP claim with a direction and no magnitude (tier 2) of all 11
+# extraction shards (ext_doc_v1 1-5, ext_doc_v1_d25 1-5, ext_doc_v1_d25b 1) against proc_20261104_r1. Author: paranxia919, 2026-11-18
+# (docs/worklog/paranxia919/1118.md). Same prompt, release choice, split, model, effort and CLI flags as nongaap_actual_v1_full.yaml; the
+# claims (`claims: direction`), the run_id and the verdict rule differ (ADR-0027's directional predicate on the reported yoy change).
+# Every answer records this file's, the prompt's and the output schema's sha256.
+run_id: nongaap_direction_v1
+claims: direction                  # step 2; absent or `magnitude`: step 1 (tier 3, resolver v0's predicate)
+prompt: src/resolve/prompts/nongaap_actual_v1.md
+sample:
+  n: null                          # every claim (sorted by id)
+  seed: 20261113
+  method: hash
+release:
+  sections: [press_release]
+  choose: longest
+  max_chars: 80000
+verdict:
+  computed_for: [yoy_pct]          # the reader may compute the yoy change from the two years' quoted values
+split:
+  first_test_issue_date: "2025-01-01"
+model:
+  id: claude-sonnet-5-5
+  effort: medium
+runner:
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  timeout_s: 600
+  max_attempts: 3
+  workers: 4

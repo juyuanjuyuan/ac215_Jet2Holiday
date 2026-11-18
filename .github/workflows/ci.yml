@@ -1,13 +1,15 @@
 name: ci
 
-# M4-07.1 / .4 / .5 / .6 (docs/plans/milestone4/07-ci-and-testing.md). On every pull request to main and every push to main:
+# M4-07.1 / .2 / .4 / .5 / .6 (docs/plans/milestone4/07-ci-and-testing.md, docs/testing.md). On every pull request to main and every push to main:
 #   lint    ruff over src/, tests/, scripts/, deploy/ (rules: ruff.toml)
 #   eslint  the frontend, once src/frontend/package.json exists (the React scaffold is M4-06; it must provide `npm run lint`)
-#   test    the pytest suite of each stage in its own locked uv environment, with JUnit and coverage XML kept as artifacts
+#   test    the pytest suite of each stage in its own locked uv environment, with JUnit and coverage XML kept as artifacts; the stages
+#           of the "API and backend" set (rows with a `gate`) fail below that line coverage (--cov-fail-under, M4-07.2)
 #   build   the two deployable images (API, frontend) from a clean checkout; nothing is pushed
 #   report  one table of passed / failed / errors / skipped and line coverage per stage in the job summary (scripts/ci_report.py)
-# Coverage is reported, not gated: the gated set and the 50% gate are M4-07.2. No job reads the bucket or uses a secret; tests that need
-# a local processed run skip here and are counted as skipped. worklog-check.yml stays a separate workflow.
+# Every stage's coverage is reported; only the gated set (api, eval, resolve, predict; src/selection joins with gate 50 when its
+# directory exists) is enforced. Never lower a gate to merge (skills/4-service-and-deploy.md 4.3). No job reads the bucket or uses a secret;
+# tests that need a local processed run skip here and are counted as skipped. worklog-check.yml stays a separate workflow.
 # Run the same thing locally from the repo root: the `run:` lines below, with the env values substituted.
 
 on:
@@ -77,21 +79,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Keep in step with --expect in the report job. `project` empty = repo tooling run without a stage environment.
+        # Keep in step with --expect and --gated in the report job. `project` empty = repo tooling run without a stage environment.
+        # `gate` = minimum line coverage in percent (the "API and backend" set of docs/testing.md); no gate = reported only.
         include:
-          - { stage: api, project: src/api, cov: src/api }
+          - { stage: api, project: src/api, cov: src/api, gate: 50 }
           - { stage: audit, project: src/audit, cov: src/audit }
+          - { stage: eval, project: src/eval, cov: src/eval, gate: 50 }
           - { stage: extract, project: src/extract, cov: src/extract }
           - { stage: ingest, project: src/ingest, cov: src/ingest }
-          - { stage: predict, project: src/predict, cov: src/predict }
+          - { stage: predict, project: src/predict, cov: src/predict, gate: 50 }
           - { stage: process, project: src/process, cov: src/process }
-          - { stage: resolve, project: src/resolve, cov: src/resolve }
+          - { stage: resolve, project: src/resolve, cov: src/resolve, gate: 50 }
           - { stage: vertex, project: deploy/vertex/pipeline, cov: deploy/vertex/pipeline }
           - { stage: scripts, project: "", cov: scripts }
     env:
       STAGE: ${{ matrix.stage }}
       PROJECT: ${{ matrix.project }}
       COV: ${{ matrix.cov }}
+      GATE: ${{ matrix.gate }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -113,9 +118,11 @@ jobs:
           else
             run=(uv run --no-project --with pytest --with pyyaml --with "pytest-cov==$PYTEST_COV_VERSION")
           fi
+          gate=()
+          if [ -n "$GATE" ]; then gate=(--cov-fail-under="$GATE"); fi
           "${run[@]}" python -m pytest "tests/$STAGE" -q -rs \
             --junitxml="reports/junit-$STAGE.xml" \
-            --cov="$COV" --cov-report=term --cov-report="xml:reports/coverage-$STAGE.xml"
+            --cov="$COV" --cov-report=term --cov-report="xml:reports/coverage-$STAGE.xml" "${gate[@]}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -157,4 +164,5 @@ jobs:
       - name: Summary table
         run: |
           python3 scripts/ci_report.py reports \
-            --expect api,audit,extract,ingest,predict,process,resolve,vertex,scripts >> "$GITHUB_STEP_SUMMARY"
+            --expect api,audit,eval,extract,ingest,predict,process,resolve,vertex,scripts \
+            --gated api,eval,predict,resolve --gate 50 >> "$GITHUB_STEP_SUMMARY"
