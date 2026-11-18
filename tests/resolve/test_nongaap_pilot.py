@@ -304,6 +304,7 @@ def test_direction_row_takes_a_tier2_non_gaap_yoy_claim():
     ({"span": "We expect the growth rate of adjusted EBITDA to decelerate in 2016"}, "second_order_claim"),
     ({"span": "We expect our Americas segment adjusted EBITDA to grow in 2016"}, "segment_hint"),
     ({"span": "We expect adjusted operating expenses to grow in 2016"}, "measure_not_read"),
+    ({"span": "Adjusted EBITDA margins are expected to be approximately flat year over year"}, "margin_not_read"),
 ])
 def test_direction_row_leaves_out_with_a_reason(kw, reason):
     assert npl.direction_row(drec(**kw)) == (None, reason)

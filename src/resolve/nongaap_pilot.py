@@ -36,7 +36,8 @@ score   Verdicts with resolver v0's signed bounds and predicate (ADR-0012; point
 
 Step 2 (`claims: direction` in the config, `config/nongaap_direction_v1.yaml`): non-GAAP claims that state a direction and no magnitude
 (tier 2), with an explicit target, a stated `increase` / `decrease` / `flat`, comparison `yoy` (base the prior year or unstated), a
-measure the reader handles, no segment hint and not second-order (`tiers.SECOND_ORDER`, ADR-0027); the extractor may mark them
+measure the reader handles, no segment hint, not second-order (`tiers.SECOND_ORDER`, ADR-0027) and not about a margin (a change in
+points, which the v1 prompt does not ask for); the extractor may mark them
 unscorable for the basis, the family or the missing magnitude. Tier 1 (no target period) and `qoq` claims are left out. The reader is
 asked for the `yoy_pct` actual (computing it from two quoted values is allowed); `score` applies ADR-0027's directional predicate
 (`tiers.predicate`: increase > 0, decrease < 0, flat within 2 points). Restated guidance is one claim: the first issue of each (cik,
@@ -88,6 +89,9 @@ UNSCORABLE_OK = (None, "non_gaap_basis", "out_of_scope_metric")
 # step 2: a tier-2 claim lacks a magnitude by definition (ADR-0027 item 1)
 UNSCORABLE_OK_DIRECTION = UNSCORABLE_OK + ("no_direction_or_magnitude",)
 DIRECTIONS = ("increase", "decrease", "flat")
+# a margin's direction is a change in percentage points, not the measure's growth; the v1 prompt has no such quantity, so step 2 leaves
+# margin claims out ("EBITDA margin flat": the reader returned EBITDA's growth; 41 of the first run's 285 claims)
+MARGIN_RX = re.compile(r"\bmargins?\b", re.I)
 OUTPUT_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -179,6 +183,8 @@ def direction_row(rec: dict) -> tuple[dict | None, str]:
         return None, "segment_hint"
     if tiers.SECOND_ORDER.search(span):
         return None, "second_order_claim"
+    if MARGIN_RX.search(span):
+        return None, "margin_not_read"
     return {"proposition_id": rec["proposition_id"], "cik": rec["cik"], "t0_date": rec["source"]["t0_date"],
             "accession": rec["source"]["accession"], "doc_type": rec["source"]["doc_type"], "target": rule.label_of(t),
             "fy": t.fiscal_year, "fq": t.fiscal_quarter if t.period_type == "Q" else 4, "period_type": t.period_type,
