@@ -1,0 +1,26 @@
+# M4-12 full run: the v1 reader over every eligible development claim of all 11 extraction shards (ext_doc_v1 1-5, ext_doc_v1_d25 1-5,
+# ext_doc_v1_d25b 1) against proc_20261104_r1. Author: paranxia919, 2026-11-16 (docs/worklog/paranxia919/1116.md).
+# Same prompt, release choice, verdict rule, split, model, effort and CLI flags as nongaap_actual_v1.yaml; only the sample (all claims),
+# the run_id and the worker count differ. Every answer records this file's, the prompt's and the output schema's sha256.
+run_id: nongaap_actual_v1_full
+prompt: src/resolve/prompts/nongaap_actual_v1.md
+sample:
+  n: null                          # every claim (sorted by id); the pilot drew 100
+  seed: 20261113
+  method: hash
+release:
+  sections: [press_release]
+  choose: longest
+  max_chars: 80000
+verdict:
+  computed_for: [yoy_pct]
+split:
+  first_test_issue_date: "2025-01-01"
+model:
+  id: claude-sonnet-5-5
+  effort: medium
+runner:
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  timeout_s: 600
+  max_attempts: 3
+  workers: 4                       # the pilot used 3; a usage-limit stop is resumed by running `read` again
