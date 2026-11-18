@@ -78,7 +78,8 @@
   (`docs/experiments/analyst-benchmark.md`, section "Hill-climb on development").
 - **The headline above is unchanged.** The development write-up reports every result against both consensus-only models.
 - **For the team:** should the prospective-set comparison (M5-05) use the stronger consensus-only model as its benchmark? It runs
-  TabPFN, a new dependency (AGENTS.md section 6.3).
+  TabPFN, which longtimenos approved on 2026-11-17 as a research dependency of `src/predict` (group `research`, AGENTS.md
+  section 6.3; `src/predict/points.py`).
 
 ## Rollback plan
 Mark this ADR rejected or superseded; the required baselines do not change. If the team rejects the use of I/B/E/S, members delete

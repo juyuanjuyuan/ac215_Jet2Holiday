@@ -16,5 +16,6 @@ folder: every file holds aggregates (Brier scores, differences, intervals, count
 | `run.json` | Commit, data, protocol, seeds, environments and the sha256 of every file here |
 
 To rerun: build the cache with `code/bench/cache_build.py` (it needs the local I/B/E/S and CRSP pulls, so only members with WRDS
-access can rerun it), then the scripts in the order of the notebook; each script's docstring gives its command. TabPFN runs in
-its own environment (`code/experiments/tabpfn/env.sh`): it is not a dependency of `src/predict`.
+access can rerun it), then the scripts in the order of the notebook; each script's docstring gives its command. TabPFN ran in
+its own environment (`code/experiments/tabpfn/env.sh`). The price block and the per-point models are since ported to
+`src/predict/` (`price.py`, `points.py`; TabPFN in the dependency group `research`).

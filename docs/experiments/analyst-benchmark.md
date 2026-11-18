@@ -73,7 +73,9 @@ Decision: ADR-0041 (proposed). Code: `src/predict/consensus.py` at `c4dad62`; me
 ## Hill-climb on development (2026-11-17, research)
 Goal (longtimenos, 11-17), in order: (1) a model **without analyst data** that beats the consensus; (2) a model **with analyst data**
 that beats the consensus alone; (3) the scenarios where our model wins. Evidence, code as run, lab notebook and literature reviews:
-`docs/evidence/m4/analyst/hillclimb_20261117/`.
+`docs/evidence/m4/analyst/hillclimb_20261117/`. The price block and the per-point models are ported to `src/predict/`
+(`price.py`, `points.py`). The ported code reproduces the hill-climb's predictions (largest difference 3e-6) and the four headline
+differences (`docs/evidence/m4/analyst/points_20261117_r1/`).
 
 ### Protocol
 - **Data:** development only (the 3,926 claims and 119,129 snapshots above; held-out access log 0 lines before and after).
@@ -201,7 +203,8 @@ Finer cells (dispersion, analysts, size, revised guidance, consensus age) on the
   differences are claims; the other cells are descriptive.
 - **TabPFN:**
   - v2 weights, random_state 0 only (seed noise about 0.001-0.002, T1-5).
-  - It runs in its own environment, not as a project dependency.
+  - It is installed with the dependency group `research` of `src/predict` (approved by longtimenos, 2026-11-17); CI and the
+    images do not install it.
   - The weights' licence (Prior Labs License 1.1) requires attribution if they are ever shipped.
 - **Research only:** B1, P2 and the price block use licensed data and are never served (ADR-0041, ADR-0003).
 - **Final test:** the prospective set (D13).
