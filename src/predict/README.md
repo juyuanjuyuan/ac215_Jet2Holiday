@@ -106,7 +106,8 @@ branch `longtimenos/predict-asof-research` (`asof.py`, `asof_versions.py`); the 
 
 **Not used:**
 - peers' guidance outcomes: for an open claim they are held-out verdicts (AGENTS.md section 5);
-- prices, FRED and analysts' consensus: CRSP and I/B/E/S are licensed.
+- prices, FRED and analysts' consensus: CRSP and I/B/E/S are licensed. Research comparisons that use them are under "Analyst
+  benchmark" below.
 
 **Model.**
 - Full-year claims: LightGBM fitted on full-year claims, monotone in the guidance and nowcast gaps, with beta calibration.
@@ -140,6 +141,42 @@ uv run --project src/predict python -m src.predict.dynamic \
 `changes` lists what became public since the previous snapshot: `guidance_reaffirmed` and `guidance_updated` (source = the mention's
 claim id), and `quarter_reported` (source = the accession). These columns back the API v2 `dynamic` fields proposed for M4-05
 (M4-11.5; not agreed yet).
+
+## Analyst benchmark (research only; ADR-0041 proposed): `consensus.py`, `price.py`, `points.py`
+These modules compare our models with the analysts' consensus on development data. I/B/E/S and CRSP are licensed: they are read
+from `ingest_outputs/` on the member's machine. Rows built from them stay local, nothing here is served, and only aggregates are
+committed. Results: `docs/experiments/analyst-benchmark.md`.
+
+- **`consensus.py`:** the consensus features of each snapshot (the latest I/B/E/S statistics on or before it; development pull
+  only). B0 is ADR-0041's consensus-only model (LightGBM snapshot model on time and consensus features); it is compared with the
+  dynamic model and with the two combined.
+- **`price.py`:** CRSP market-price features of each snapshot (ADR-0003 source). They cover the company's market- and
+  industry-adjusted returns since t0, over the last 20 days, before t0 and since the target period began, plus the market and
+  industry returns and 60-day volatility. Every window ends at the last close before the snapshot date (`price_block` stops
+  otherwise).
+- **`points.py`:** TabPFN v2 fitted per evaluation point (t0, 90, 30, 7 days), one row per claim at the point, on the folds of
+  `dataset.folds`. Models:
+  - B1 `tpf_cons`: time and consensus features;
+  - P1 `tpfnt_dyn_px`: our features plus prices, no analyst data (asserted);
+  - P2 `tpfnt_both`: our features plus the consensus;
+  - optional `tpfnt_dyn`: P1 without prices.
+
+  B0 is refitted on the same folds. `metrics.json` holds every model against B0 and B1 by group and point, and the headline
+  (30 days, P1 and P2 against B0 and B1).
+- **TabPFN** is in the dependency group `research`. Install it with `uv sync --project src/predict --group research`; CI and the
+  images do not install it. It uses the public v2 weights (`Prior-Labs/TabPFN-v2-clf`) on CPU, downloaded once into
+  `TABPFN_MODEL_CACHE_DIR`, with no account or token. Their licence (Prior Labs License 1.1) requires attribution if the weights are
+  ever shipped.
+
+```bash
+uv run --project src/predict --group research python -m src.predict.points \
+    --labels ingest_outputs/labels/labels_20261106_r1/labels.parquet \
+    --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \
+    --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' \
+    --years 2019 2020 2021 2022 --out ingest_outputs/predict_local/<run_id>     # --ibes-dir, --crsp-dir: local licensed data
+```
+Writes `points_predictions.parquet` (local only), `metrics.json` and `run.json` (config, input sha256s, TabPFN version, commit,
+held-out access log lines before and after).
 
 ## Inputs and outputs (contract)
 | | What | Where |
