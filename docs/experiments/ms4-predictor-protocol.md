@@ -93,14 +93,20 @@ M4-11.3 run. Each snapshot is scored on the claims still open at that date, with
 - **Model:** TabPFN v2 (public weights `Prior-Labs/TabPFN-v2-clf`, `tabpfn` 10.2.0, CPU), fitted per horizon and fold
   (`points.fit_predict`):
   - full-year claims: the fold's full-year training claims as context, with the full-year features;
-  - single-quarter claims: all its training claims as context, with the single-quarter features.
+  - single-quarter claims: all its training claims as context, with the single-quarter features;
+  - columns without variation in a context are settled from the context alone before TabPFN (`TabPFNKind(stable=True)`, added
+    2026-11-18): dropped, or the missing indicator when the column is one value or missing. Without it TabPFN's default inference made
+    a probability depend on the other rows of the predict call (`docs/experiments/m4-11-dynamic-probability.md`).
 - **Features**, each known by the snapshot date:
   - the dynamic features: `dynamic.FY_NUMS` for full-year claims; for single-quarter claims, `dynamic.q_nums("base")` without
     `track_n` and `n_quarters_history`;
   - the guidance block (`xguide.py`, 29 columns, SEC filings only);
   - B2 only: the price block (`price.py`, 8 columns, CRSP) and the consensus block (`consensus.py`, 7 columns, I/B/E/S development
     pull).
-- **Calibration:** none; raw TabPFN probabilities.
+- **Calibration:** none; raw TabPFN probabilities. Check B of 2026-11-18: Platt or isotonic fitted on the calibration year made t0
+  worse for both models.
+- **Between the evaluation points** (what the app shows weekly): the next point's model, the t0 model on the issue date only (check A
+  of 2026-11-18, rule fixed beforehand).
 - **Seeds:** TabPFN `random_state` 20261104; the seed check reruns it with 20261105 and 20261106.
 - **How they were chosen:** on development, by the rule in `docs/worklog/longtimenos/1118.md`, among ten candidates. Every
   candidate is reported in `docs/experiments/m4-11-dynamic-probability.md`, section "M4-11.4". M4-11.3's evaluation of the LightGBM
@@ -206,3 +212,4 @@ Recorded so they are not proposed again without new evidence:
 | 2026-11-17 | ewu18 (agent session) | First version, before any run | M4-01.1 |
 | 2026-11-18 | longtimenos (agent session) | Group B: B2 specified and B2p added; section 9: the held-out status of the specified B2 | M4-11.4; longtimenos' decision of 2026-11-18: the best model, any data (ADR-0041 addendum) |
 | 2026-11-18 | longtimenos (agent session) | Section 6 item 7: the dynamic probability is shown at every horizon (D-4); section 10: longtimenos' proposals for D-3 and D-4 | longtimenos' decisions of 2026-11-18, before any M4-01 run; the team confirms them in section 10 |
+| 2026-11-18 | longtimenos (agent session) | Group B: columns settled before TabPFN (`stable`); calibration stays none; between the points the next point's model | development checks A and B (rules fixed beforehand) and the batch dependence found by `freeze.py`, before any M4-01 run |
