@@ -70,7 +70,7 @@
     }
   },
   "files_sha256": {
-    "README.md": "b9d2d6ccc49e3b535923336c4ea78ca7354a72fc6e05c6a1b34abcf017ae0a4f",
+    "README.md": "eee57926e8edb83e8fbfe973dfb173c2fbd38f7eb601c9a49b0c2a3b158b44e9",
     "code/bench/SUBAGENT_BRIEF.md": "49e391662279c2f1c2c03b186ff1d20ef400a5622f4771e1004894cccd29f23d",
     "code/bench/cache_build.py": "6c0e51af90ac6208780cc0421e25a40d29222d9cb7f9a250f4332622b2b5790a",
     "code/bench/eval.py": "0ac2aa9ac518c159afd06d4b47fda59666a3ffd1a33562e6f21acc7ddcd26298",
