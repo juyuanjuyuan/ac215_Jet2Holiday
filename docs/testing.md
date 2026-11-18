@@ -1,0 +1,207 @@
+# Testing
+
+How Claim Ledger is tested, how to run every test locally, what CI enforces, and what is not tested. Plan: M4-07
+([`plans/milestone4/07-ci-and-testing.md`](plans/milestone4/07-ci-and-testing.md)); CI: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+Numbers in this file are as of 2026-11-18 (PR #169, on top of `main` at eca34f7); the CI run summary of any later commit is the current
+source.
+
+## 1. What runs where
+
+| Workflow | Trigger | Jobs |
+|---|---|---|
+| `ci` (`ci.yml`) | every pull request to `main`, every push to `main`, manual | `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 9; `build image (api\|frontend)`; `report` |
+| `worklog-check` (`worklog-check.yml`) | every pull request | `scripts/check_worklog.py` on the PR's work log entries, then `pytest tests/scripts` |
+
+- One `test` job per stage, each in that stage's own locked uv environment: `api`, `audit`, `extract`, `ingest`, `predict`, `process`, `resolve`,
+  `vertex` (`tests/vertex` in `deploy/vertex/pipeline`) and `scripts` (repo tooling, no stage environment).
+- The `report` job writes one table to the run's summary page: passed / failed / errors / skipped and line coverage per stage, the skip
+  reasons, and the coverage gate of section 4. The JUnit and coverage XML of every stage are kept as run artifacts (`reports-<stage>`).
+- No job reads the bucket, calls a paid API or uses a secret (`grep -rn "GOOGLE_APPLICATION_CREDENTIALS\|secrets\." .github/workflows`
+  finds nothing). Images are built, never pushed. There is no deployment from CI before MS5.
+
+## 2. Strategy
+
+A test pyramid: many fast offline unit tests, fewer integration tests on committed fixtures, one system test of the primary user flow.
+
+| Layer | What it means here | What exists today |
+|---|---|---|
+| **Unit** | Pure logic on inline or `tmp_path` fixtures: rules, parsers, feature builders, metrics, schema checks. Most tests. | Every stage. Examples: resolver predicates and period mapping (`tests/resolve/test_rule.py`), XBRL periods and Q4 = FY - 9M (`tests/process/test_xbrl.py`), point-in-time feature builders (`tests/predict/test_features.py`), SGML and t0 parsing (`tests/process/test_sgml.py`, `test_t0.py`). |
+| **Integration** | Several modules together on a committed sample or a synthetic store: a CLI end to end, the API over a bundle, a pipeline chain. | API over a synthetic label store through FastAPI's `TestClient` and the OpenAPI contract test (`tests/api/`); label store build and publish on `data/sample/` with a fake `gcloud` (`tests/resolve/test_label_store*.py`); predictor chain prepare -> train -> evaluate -> export (`tests/predict/test_steps.py`); audit end to end on a synthetic raw state (`tests/audit/test_run.py`); extraction replay of the committed sample (`tests/extract/test_replay.py`); Vertex pipeline compiles to the expected DAG (`tests/vertex/`). |
+| **System** | The compose stack started in CI: wait for `/health`, run the primary user flow in a browser against the frontend, plus a direct API smoke test. | **None yet.** Planned in M4-07.3 (Playwright) once the M4-06 React frontend exists. |
+| **Data-level** | Checks on a real local run (a finished `processed/` run, the raw cache). Not part of the pyramid and not coverage evidence. | `tests/process/test_run_outputs.py`, the raw-cache checks in `tests/process/test_revenue_rules.py`, two seed / manifest checks. They skip when the local data is absent, which is always the case in CI. |
+
+Rules every test follows (AGENTS.md section 4, `skills/5-verify.md`):
+- **Offline.** No GCS, no network, no LLM, no gitignored input. Outside services are replaced by fakes: an in-memory bucket or fake `gcloud`
+  for publishing, fake SEC / WRDS clients in `tests/ingest` and `tests/audit`, a fake model runner for the extractor and the withdrawal
+  classifier, synthetic XBRL periods for the LLM baseline.
+- **A skipped test is not a passed test.** A test that needs local data skips with a reason; the reason is printed (`-rs`) and counted in the
+  CI summary. Report the skipped count with every result.
+- **The held-out set is never read by a test.** Fixtures that contain held-out rows put sentinel values in them (for example a realized value of
+  `1e12`) and assert they are never used (`tests/predict/test_data.py`, `test_predictor.py`, `test_train.py`); `src.resolve.split.read_split`
+  refuses held-out rows without `final_evaluation=True`.
+- **Point in time.** Feature and label code is tested for leakage: nothing known after `t0` enters a feature (`tests/predict/test_features.py`,
+  `test_baselines.py`, `test_train.py`), and resolution uses first-reported values (`tests/process/test_xbrl.py`, `tests/resolve/test_rule.py`).
+
+## 3. Tools
+
+| Tool | Version | Used for |
+|---|---|---|
+| Python | 3.13 (as in the images) | every stage |
+| uv | 0.12.5 | one locked environment per stage (`src/<stage>/uv.lock`); `--frozen` in CI |
+| pytest | from each stage's lockfile | all Python tests |
+| pytest-cov / coverage.py | 7.1.0 / 7.17.1 | line coverage; overlaid with `--with` so no stage lockfile changes |
+| FastAPI `TestClient` (httpx) | from `src/api/uv.lock` | API unit and integration tests |
+| ruff | 0.17.5 | Python lint; rules in the root `ruff.toml` (pyflakes `F` plus pycodestyle `E4`, `E7`, `E9`, minus four style rules). It covers what Flake8 would check with those rules; Flake8 itself is not used. |
+| Docker | runner default | builds the API and frontend images (no push) |
+| ESLint, Vitest | planned (M4-06) | the React frontend's lint and unit tests; the `eslint` CI job runs once `src/frontend/package.json` exists |
+| Playwright | planned (M4-07.3) | the system test of the primary flow |
+
+**Lint rules** (`ruff.toml`): ruff's default set written out, `E4`, `E7`, `E9` (imports, statements, syntax) and `F` (pyflakes: unused
+imports and variables, undefined names, f-strings without placeholders), so a ruff upgrade cannot change it silently. Ignored, because the
+code base uses them on purpose and they have no correctness value: `E701`/`E702` (several statements on one line), `E731` (lambda
+assignment), `E741` (the variable name `l`). Linted: `src/`, `tests/`, `scripts/`, `deploy/`. Excluded: `ingest_outputs/`, `docs/`, `out/`,
+`data/` (one-off report scripts and evidence, not application code). Line length is not checked.
+
+## 4. Coverage gate
+
+**Gated set ("API and backend code", the course's 50% requirement):** `src/api`, `src/resolve`, `src/predict`, and `src/selection` (M4-03) and
+`src/eval` (M4-02) as soon as their directories exist. These are the code that serves results and computes every verdict, prediction and
+reported number. Measured but not gated: `src/ingest`, `src/process`, `src/extract` (inference-only preprocessing; its checks cover schema,
+cache and parser behaviour), `src/audit`, `deploy/vertex/pipeline`, `scripts/`. MS5 decides whether they join (M5-02).
+
+**Rule:** each gated stage's own tests (`tests/<stage>`) must reach **50% line coverage of `src/<stage>`**. pytest-cov enforces it with
+`--cov-fail-under=50` in that stage's test job, so a stage under the gate fails CI. The total is rounded to a whole percent before the comparison
+(coverage.py's rule), so 49.5% passes and 49.4% fails. The target rises toward 70% for MS5. A gate is never lowered to merge
+(`skills/4-service-and-deploy.md` 4.3); a module that cannot be tested is listed in section 7 with the reason.
+
+**Adding a gated stage:** add its row to the `test` matrix in `ci.yml` with `gate: 50`, and add the stage to `--expect` and `--gated` in the
+`report` job.
+
+Current numbers (CI run [44342295687](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/44342295687), PR #169; the same commands run locally give the same numbers):
+
+| Stage | Line coverage | Modules |
+|---|---:|---|
+| api | 96.7% (722/747) | `bundle.py` 94%, `main.py` 98%, `rows.py` 100% |
+| predict | 85.9% (1508/1755) | `baselines.py` 98%, `data.py` 98%, `dataset.py` 93%, `features.py` 100%, `llm.py` 82%, `metrics.py` 100%, `models.py` 98%, `predictor.py` 60%, `publish.py` 82%, `run.py` 96%, `steps.py` 96%, `train.py` 95%, `variants.py` 50% |
+| resolve | 85.4% (2264/2650) | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 89%, `lineage.py` 80%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 72%, `other_counts.py` 87%, `rule.py` 98%, `rule_gm.py` 88%, `run.py` 97%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
+| **gated set together** | **87.2% (4494/5152)** | |
+
+Reported only (same run): audit 88.3%, extract 71.1%, ingest 63.4%, process 55.5%, vertex 93.9%, scripts 51.5%.
+
+## 5. Run the tests locally
+
+Prerequisites: `uv` 0.12.5 (it installs Python 3.13 when needed) and Docker for the image builds. Run everything from the repository root.
+
+Everything at once (each stage in its environment, no coverage):
+
+```bash
+make test
+```
+
+One stage exactly as CI runs it (replace `api` by `audit`, `extract`, `ingest`, `predict`, `process` or `resolve`; drop `--cov-fail-under` for a
+stage outside the gated set):
+
+```bash
+uv run --project src/api --frozen --with pytest-cov==7.1.0 python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing --cov-fail-under=50
+```
+
+The Vertex pipeline definition and the repo tooling:
+
+```bash
+uv run --project deploy/vertex/pipeline --frozen --with pytest-cov==7.1.0 python -m pytest tests/vertex -q -rs --cov=deploy/vertex/pipeline
+```
+
+```bash
+uv run --no-project --with pytest --with pyyaml --with pytest-cov==7.1.0 python -m pytest tests/scripts -q -rs --cov=scripts
+```
+
+Lint with the CI rules:
+
+```bash
+uvx ruff@0.17.5 check
+```
+
+The work log check CI runs on a pull request:
+
+```bash
+python3 scripts/check_worklog.py --base origin/main
+```
+
+The two images (no push):
+
+```bash
+docker build -f src/api/Dockerfile -t claimledger-api:local .
+```
+
+```bash
+docker build -f src/frontend/Dockerfile -t claimledger-frontend:local .
+```
+
+The CI summary table from local reports (write `--junitxml=reports/junit-<stage>.xml --cov-report=xml:reports/coverage-<stage>.xml` in the
+pytest commands above first):
+
+```bash
+python3 scripts/ci_report.py reports --expect api,predict,resolve --gated api,predict,resolve --gate 50
+```
+
+Two cautions:
+- Coverage data goes to `.coverage` in the current directory. Do not run two stages with `--cov` in parallel from the same directory (their
+  data mixes and the percentages are wrong); run them one after another, or give each its own `COVERAGE_FILE=.coverage.<stage>`.
+- Data-level tests run on your machine when you have the local data (a finished processed run in `ingest_outputs/processed_local/`, the raw
+  cache), so your passed and skipped counts can differ from CI's. That is expected; CI's counts are the ones that hold on a clean checkout.
+
+## 6. Reproduce a CI failure
+
+1. Open the failed job on the PR's Checks tab. The `report` job's summary names the stage; the job log has the pytest or ruff output.
+   The `reports-<stage>` artifact holds that stage's JUnit and coverage XML.
+2. Run that job's command from section 5 on the same commit. `--frozen` uses exactly the lockfile CI used; if `uv` says the lockfile is out of
+   date, the PR changed `pyproject.toml` without `uv lock`.
+3. If it passes locally but fails in CI, the test probably reads a file that exists only on your machine. Reproduce on a clean checkout, which
+   has no gitignored inputs, as on a runner:
+
+   ```bash
+   git clone --quiet . "$(mktemp -d)/claimledger" && cd "$_" && make test
+   ```
+
+4. A coverage-gate failure prints `FAIL Required test coverage of 50% not reached`. Add tests for the modules the `--cov-report=term-missing`
+   output shows; do not lower the gate.
+5. `worklog-check` failures are about the work log entry (`docs/worklog/README.md`): run `scripts/check_worklog.py` as above. It also runs
+   `tests/scripts`, which checks every committed work log file, so a `refs:` path that does not exist on `main` fails it.
+
+## 7. Fixtures policy
+
+- Prefer inline fixtures or files written to `tmp_path` inside the test. Shared builders go in that stage's `tests/<stage>/conftest.py`.
+- Larger committed inputs, each small and documented:
+  - `data/sample/`: five companies' processed tables and extraction records (`SAMPLE.json` says what they cover and what they do not); the
+    API sample stack, the resolver and the label-store tests read it.
+  - `tests/process/fixtures/`, `tests/extract/fixtures/`: hand-made documents and adjudicated regression cases.
+  - `tests/resolve/snapshots/sample_labels.csv`: the expected verdicts on the sample; regenerate only on purpose and say why in the work log.
+- No real secrets, no `.env`, no bucket paths that a test would write to. Publishing code is tested against a fake bucket.
+- Held-out rows in a fixture carry sentinel values and the test asserts they are never read (section 2).
+- A test that needs local data must skip with a reason that says what is missing and how to produce it.
+
+## 8. What is not tested
+
+Honest list as of 2026-11-18; M5-02 works from it.
+
+- **Frontend:** no tests. The frontend is still the MS2 static page served by nginx; ESLint, Vitest and a component test arrive with the M4-06
+  React app.
+- **System test:** none. Nothing in CI starts the compose stack, waits for health or drives the user flow in a browser (M4-07.3). The images
+  are built in CI but never run there; the cold run is M4-09.
+- **Skipped in CI (15):** 8 process data-level checks (no finished processed run), 5 revenue-selection checks (no raw cache), 1 extract check
+  (no `proc_20261002_r2` seed file), 1 scripts check (no `proc_20261104_r1/manifest.json`). They run only on a machine with that local data.
+- **Live services:** no test calls GCS, SEC, WRDS, the Claude CLI, Vertex AI or a deployed Cloud Run service; fakes stand in for them.
+  `scripts/smoke_cloudrun.py` runs only against a real deployment and is not exercised in CI.
+- **Gated set, under 75% per module:** `src/predict/variants.py` 50% and `predictor.py` 60% (their CLI `main` functions, which run the whole
+  research pipeline on real label stores; the functions they call are tested), `src/resolve/tiers.py` 70% and `nongaap_pilot.py` 72%.
+- **Outside the gated set, under 50% per module:**
+  - `src/process`: the stage drivers and I/O (`run.py`, `stage_text.py`, `stage_qc.py`, `sections.py`, `seed.py`, `coverage.py`,
+    `fetch_raw.py` 0%; `stage_xbrl.py`, `stage_clean.py`, `filings.py`, `gcs.py`, `manifest.py`, `upload.py`, `qc_checks.py`,
+    `qc_revenue_audit.py` 13-47%). Their logic is tested in the rule modules; the drivers are checked by the data-level tests on a real run.
+  - `src/extract`: the few-shot example tools (`examples/check.py`, `review.py`, `select.py`, `show.py`) and `trial/doc_text.py`, 0%; one-off
+    tools of M2-04 and the trial.
+  - `src/ingest/rebuild_manifest.py`, 33%.
+  - `scripts/`: `d25_check_2015_filers.py`, `extract_repro_cache.py`, `smoke_cloudrun.py` 0%, `d25_shards.py` 30%, `d25_draw.py` 40%.
+    `make_sample.py` and `make_sample_extractions.py` show 0% in the scripts job but are tested in `tests/process` and `tests/resolve`, whose
+    coverage counts only their own stage.
+- **Vertex AI pipeline:** compiled and its DAG checked; never executed in CI.

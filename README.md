@@ -195,7 +195,8 @@ uvx ruff@0.17.5 check   # lint with the CI rules (ruff.toml)
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), M4-07) runs on every pull request to `main` and every push to `main`: ruff,
 the tests of every stage in its locked uv environment (`tests/vertex` included), and no-push builds of the API and frontend images. The
-run's summary page shows passed / failed / errors / skipped and line coverage per stage; coverage is reported, not gated yet (M4-07.2).
+run's summary page shows passed / failed / errors / skipped and line coverage per stage. The API and backend set (`src/api`, `src/resolve`,
+`src/predict`) fails CI under 50% line coverage. Strategy, every local command and what is not tested: [`docs/testing.md`](docs/testing.md).
 
 Unit tests run offline with no GCS and no gitignored inputs. Data-level tests that need a local run skip when it is absent: a skipped
 test is not a passed test, so report the skipped count.
