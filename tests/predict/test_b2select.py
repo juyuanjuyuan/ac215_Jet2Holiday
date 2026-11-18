@@ -67,4 +67,13 @@ def test_seed_check(tmp_path):
         dirs.append(str(d))
     S = b2select.seed_check(T, "tpfnt_both", dirs, n_boot=50)
     assert set(S["seeds"]) == {"20261104", "20261105"} and S["stable"]
+    half = tmp_path / "seed20261106"                  # one seed split over two runs is pooled
+    for k, part in enumerate((M.i < 60, M.i >= 60)):
+        d = tmp_path / f"seed20261106_{k}"
+        d.mkdir()
+        M.loc[part, ["i", "point"]].assign(p_tpfnt_both=np.clip(0.75 + 0.6 * (yy[part] - 0.75), 0.01, 0.99)).to_parquet(d / "points_predictions.parquet")
+        (d / "run.json").write_text(json.dumps({"config": {"seed": 20261106}}))
+    S3 = b2select.seed_check(T, "tpfnt_both", [str(tmp_path / "seed20261106_0"), str(tmp_path / "seed20261106_1")], n_boot=50)
+    assert set(S3["seeds"]) == {"20261106"} and not half.exists()
+    assert S3["seeds"]["20261106"]["mean4"] == pytest.approx(S["seeds"]["20261104"]["mean4"])
     assert all(v >= 0 for v in S["brier_spread"].values())

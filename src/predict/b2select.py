@@ -125,16 +125,23 @@ def by_group(T: pd.DataFrame, models: list[str], n_boot: int = 1000, seed: int =
 
 
 def seed_check(T: pd.DataFrame, model: str, seed_dirs: list[str], n_boot: int = 1000, seed: int = predictor.models.SEED) -> dict:
-    """The difference to B0 at each point for `model` rerun with each seed (`points_predictions.parquet` in each dir); `stable` is
-    true when every point whose difference is significant under some seed has the same sign under all seeds."""
-    res = {}
-    for d in seed_dirs:
+    """The difference to B0 at each point for `model` rerun with each seed (`points_predictions.parquet` in each dir; runs of the
+    same seed are pooled); `stable` is true when every point whose difference is significant under some seed has the same sign
+    under all seeds."""
+    by_seed: dict = {}
+    for d in seed_dirs:                            # a seed's fold years may be split over several runs
         P = pd.read_parquet(Path(d) / "points_predictions.parquet")
         P["point"] = P.point.astype(str)
         run = json.loads((Path(d) / "run.json").read_text())
-        S = T[KEY + ["cik", "fulfilled", "b0"]].merge(P[KEY + [f"p_{model}"]], on=KEY, how="inner")
+        by_seed.setdefault(str(run["config"]["seed"]), []).append(P[KEY + [f"p_{model}"]])
+    res = {}
+    for sd, parts in by_seed.items():
+        P = pd.concat(parts, ignore_index=True)
+        if P.duplicated(KEY).any():
+            raise AssertionError(f"seed {sd}: the same rows come from two runs")
+        S = T[KEY + ["cik", "fulfilled", "b0"]].merge(P, on=KEY, how="inner")
         if len(S) != len(T):
-            raise AssertionError(f"{d}: rows differ")
+            raise AssertionError(f"seed {sd}: rows differ")
         r = {}
         for pt in points.POINTS:
             s = S[S.point == pt]
@@ -142,7 +149,7 @@ def seed_check(T: pd.DataFrame, model: str, seed_dirs: list[str], n_boot: int = 
             br = (s[f"p_{model}"].to_numpy() - y) ** 2
             r[pt] = {"brier": float(br.mean()), "d_vs_b0": dynamic.cluster_ci(br - (s.b0.to_numpy() - y) ** 2, s.cik.to_numpy(), n_boot, seed)}
         r["mean4"] = float(np.mean([r[pt]["brier"] for pt in points.POINTS]))
-        res[str(run["config"]["seed"])] = r
+        res[sd] = r
     stable = True
     for pt in points.POINTS:
         ds = [v[pt]["d_vs_b0"] for v in res.values()]
