@@ -1,0 +1,148 @@
+{
+  "run": "hillclimb_20261117",
+  "date": "2026-11-17",
+  "kind": "research, development only (ADR-0041 proposed)",
+  "repo_commit": "a1a59131d96348939673cf845eb688d202f6fd5b",
+  "src_uncommitted_changes": false,
+  "research_code": "code/: frozen copy of the scripts as run; only absolute paths were replaced by <RUNS> (scratch root) and <REPO>",
+  "data": {
+    "claims": 3926,
+    "snapshots": 119129,
+    "snapshots_with_consensus": 117194,
+    "split": "development claims (issued before 2025-01-01); held-out never read",
+    "heldout_access_log_lines_before_after": [
+      0,
+      0
+    ],
+    "ibes": "local development pull, statpers <= 2024-12-19 (licensed; no value in this folder)",
+    "crsp": "local CIZ daily files of 2026-10-14 (ADR-0003, licensed), rows to 2026-06-30; no value in this folder"
+  },
+  "protocol": {
+    "selection_folds": [
+      2019,
+      2020,
+      2021,
+      2022
+    ],
+    "confirmation_folds": [
+      2023,
+      2024
+    ],
+    "first_declaration": "lab_notebook.md, 17:20",
+    "final_declaration": "lab_notebook.md, 19:11",
+    "confirmation_read": "lab_notebook.md, 19:29",
+    "primary": "30 days before the release, claims with a consensus; Brier difference; company-clustered 95% CI; beat = upper end < 0",
+    "benchmarks": {
+      "B0": "consensus (ADR-0041 consensus-only model)",
+      "B1": "tpf_cons (TabPFN v2 per point, time + consensus features)"
+    },
+    "candidates": {
+      "P1": "tpfnt_dyn_px",
+      "P2": "tpfnt_both"
+    }
+  },
+  "seeds": {
+    "lightgbm": [
+      1,
+      2,
+      3
+    ],
+    "tabpfn_random_state": 0,
+    "bootstrap": {
+      "n": 1000,
+      "seed": 20261104
+    }
+  },
+  "environments": {
+    "predict": {
+      "python": "3.14.7",
+      "lightgbm": "4.7.0",
+      "scikit-learn": "1.9.1",
+      "pandas": "3.0.6"
+    },
+    "tabpfn (separate venv, not a project dependency)": {
+      "python": "3.12.14",
+      "tabpfn": "10.2.0",
+      "torch": "2.15.0",
+      "lightgbm": "4.7.0",
+      "scikit-learn": "1.9.1",
+      "weights": "Prior-Labs/TabPFN-v2-clf (public, not gated; Prior Labs License 1.1 = Apache 2.0 + attribution if shipped)"
+    }
+  },
+  "files_sha256": {
+    "README.md": "b9d2d6ccc49e3b535923336c4ea78ca7354a72fc6e05c6a1b34abcf017ae0a4f",
+    "code/bench/SUBAGENT_BRIEF.md": "49e391662279c2f1c2c03b186ff1d20ef400a5622f4771e1004894cccd29f23d",
+    "code/bench/cache_build.py": "6c0e51af90ac6208780cc0421e25a40d29222d9cb7f9a250f4332622b2b5790a",
+    "code/bench/eval.py": "0ac2aa9ac518c159afd06d4b47fda59666a3ffd1a33562e6f21acc7ddcd26298",
+    "code/bench/harness.py": "aa698943df5b091ac1ddcf59f62f2d95eaf989a5efbb683484e2f6db7b2309b3",
+    "code/bench/placebo.py": "bfd729f5b5419a6fcd6564bfcb58789a3b8def04d476fc0ff459acd618732ac1",
+    "code/bench/run_px.sh": "b8fa852d229318db3b667047a62d5901986f9d4ebb00cb7edf8f1b4de6b34296",
+    "code/bench/train.py": "740731a62d2fb36404b69ec771ec9f4c1c65ee8527488d1cd3375c5cc1a2a666",
+    "code/bench/train_mono.py": "fe6d43e5c4ebacfa4f8382dc0f12a5dab13009e85e8affe39e75cdb5433e20f7",
+    "code/experiments/fcast/CHANGES.md": "fde117463c7e947e5816fb725cad3a718b8f7604030653ac498e20d48ddbc49f",
+    "code/experiments/fcast/build_features.py": "1edc28f1c6f6b95d1663b6682e1216a683de63b590baa36c6265e34abd917db0",
+    "code/experiments/fcast/diag_engines.py": "21119cfe342b3576c743a4af9e5667739c465890a593b5b65816dd98bbe68675",
+    "code/experiments/fcast/fcast_lib.py": "5c381c2229658b3889f9e3b2d9e5a493f2265e21cfabba7540fcba1dd05f3032",
+    "code/experiments/fcast/pit_test.py": "31300ad2a1d1257a3aa90c0be143a4355ff100104b77a8cd5fa8e2e505543570",
+    "code/experiments/fcast/report.py": "68bbbd007ef22b4c02cb6c24cbc0a3717adf4a634d858522957343bd111df96b",
+    "code/experiments/fcast/standalone.py": "065440d22ef7f3d60326f33f71235b32ce74e994e33f3a6aca50b60d099e2d61",
+    "code/experiments/fwdxbrl/CHANGES.md": "da5a2452af51f276c2e5463e1401497d62064e8cff9da1dc281d8e958d4af14f",
+    "code/experiments/fwdxbrl/diagnostics.py": "e8fb66ef8aa3ff76d3a90348fd12322ceb8d2e485195ebedbf0f43bd9f33f2ed",
+    "code/experiments/fwdxbrl/extract_facts.py": "5b97361e51db1c41b4845093c011250abe7559ddd13128e410ba98500bf1b74b",
+    "code/experiments/fwdxbrl/features.py": "363bbb376030a88bf967bccede417f8a541294c7b2bed9e50c8c17a6c9513599",
+    "code/experiments/fwdxbrl/subset_eval.py": "562f0bc94eda8a48d7f17f019ed8f59701e04ec0c8bce203682b7429cade8db1",
+    "code/experiments/fwdxbrl/summary.py": "ece4bdc4057d1aa0a3f037e507cab0a85613454d226f57464a1d7655ea7d486e",
+    "code/experiments/p2/build_cons_extra.py": "494f573236d32a4c6f93ced34cbfead9d255aaa58f776edd97b0df752b662a1b",
+    "code/experiments/p2/eval_final.py": "46750867302cc50eb1d04d177d2a1f9c72a54994bb965e2f5bb5b4e21f59fc7c",
+    "code/experiments/p2/run_residual.py": "6bd82d0248b8f638f0e789694d1cdc5e89e4d94f492ed3c6e2021984f4383067",
+    "code/experiments/p2/run_stack.py": "d3b0039a47790ec84fc400743bc95744c65b53af5670eaa51b439b8376b03308",
+    "code/experiments/p2/run_stack2.py": "f5b865541f6974e4f3fcd34a90dd0e71e329d18d8d0a3b2d140e8346cd7fbc29",
+    "code/experiments/p2/stack_points.py": "9cda7a4f81b927237b982b47e6a2876f0f0534d08849ed84078072882717dc7e",
+    "code/experiments/p2/tpf_points.py": "3dfc5ff0d821013c934fbf314867eb1b7e3c6e5790758343e715833b1f2b33b4",
+    "code/experiments/p3/scenarios.py": "3efd428959f100cd4abe5a075ca6b9701ebc89f39f7dd0f71d9e53e17a72aba1",
+    "code/experiments/p3/scenarios2.py": "eb8b4ac5cd0a1d5eb9cc3934946680b4802bcd04d63d11ec7a4ab97b63b03701",
+    "code/experiments/peerout/build_features.py": "b6bc3885a920a4b3c5a7458136cd0a208e197d83462c97208a07c248ea10673d",
+    "code/experiments/price/build_features.py": "77f08d5dd1eb63b7851eab4acbae6719f030be9a703169df6b04883932df60bc",
+    "code/experiments/sandbag/build_features.py": "915ccdc86f836d23aa81015aa5745a56f86a620cdfefdb7bb83e8a724d256ffa",
+    "code/experiments/sandbag/build_shrunk.py": "c9b9434b952d216339a13cecf9bbfb691e01033375bc63dacb5420c7b86bff17",
+    "code/experiments/tabpfn/CHANGES.md": "818cdb495f24fa881d56910d06fe4f3c947d3cfb1ee3f3b54bfa98cfaec90c1e",
+    "code/experiments/tabpfn/check_env.py": "dfc473f1bff5f4cc2029da7f9076051f2fdf8b4a8ca503d4ac10ed3c4ad0049a",
+    "code/experiments/tabpfn/common.py": "45906b246bbf1d7f95015dc60b5c0b7018c62524f2cade087462a79f0750b945",
+    "code/experiments/tabpfn/diag/diag_q.py": "fa5baee910a7d47133647cf6c023a6d4ec1831865e79445c80dadccbd75457f7",
+    "code/experiments/tabpfn/env.sh": "3a87ed4c6304d85f8b076c9d9c71865bd94b22e829bcc76ddccac71154838ff1",
+    "code/experiments/tabpfn/eval.py": "5d09d7019cc33e7d0c795ad727adf3983e9b92b8df4e6eabefc9afb254380c9f",
+    "code/experiments/tabpfn/summarize.py": "82bd6d53d9d05a86386c8214b4d19c7940403fdbf83ed8b6cf1cae5da3d52ee4",
+    "code/experiments/tabpfn/train.py": "a589d46a808fecd994badcebbc51fd942e32454f11f4800d8a8915dcf65bafcf",
+    "code/experiments/textevt/CHANGES.md": "610de81bbd391106ab605c60bbabdae8808d9ff6b1e8e6d3dcf3bb36a639508f",
+    "code/experiments/textevt/build_events.py": "342703d199a70201b110d2d58b926679d4638e8d5fcbb08a1268fe8a1f289cd4",
+    "code/experiments/textevt/build_features.py": "f28ef19aae7780c6e031ebfea33efb69371491797c92d986b5fe4c55ae648b8a",
+    "code/experiments/textevt/build_text.py": "f241aee72fa0101d93044cf6689791406a83abc5e1e2480bd3ff1feeb3077320",
+    "code/experiments/textevt/eval_variant.py": "059ea8284d6986c7e782a0ad3a1084857713f3aae2914a82446dfc1b132a9c6b",
+    "code/experiments/textevt/peek_zip.py": "829d17ba6c890f194bdb4e9b427e87e34859e4c07123ed601a3aa5be3b6ed00f",
+    "code/experiments/textevt/run_variants.sh": "11824992bd06d06a7b092c86d2ab5aba172daee84b377afdef74975b09a7d63b",
+    "code/experiments/xguide/CHANGES.md": "e8b6f9608854e866bfda2f3522c02f56e6d1dea3cdb22d5e6e34ffc008a5dd9c",
+    "code/experiments/xguide/build_features.py": "bb9c5c8f89ceba40a3d40e061ea77de81a18be641946e597aad4cc1d9f93d14c",
+    "code/experiments/xguide/eval_variant.py": "d02aaff955243efda97fa32a70b7fde679d46bf4d430696ddd89428ee4c9168f",
+    "code/experiments/xguide/increments.py": "e1f2545407776e2f8033355aab2ad50f39c047800806e631323884763e102b09",
+    "code/experiments/xguide/make_variants.py": "519db5d05620e8a9d53f0c78b8c9b410cd59a06df638828ace471eed5865974b",
+    "code/experiments/xguide/run_variants.sh": "f2526d200e48bd1091967ba4866f0a73319bf96639d9f6d060e43982231e41c3",
+    "code/experiments/xguide/train_mono.py": "a6451d3596efd6005af8c6254496071e32a412f812983852ed862f4fecd99bb1",
+    "code/report/tables.py": "83c1561b44d7bf3fc510b3ac7ca02740b55432454001fad2523dd3bda6e79761",
+    "code/report/variants.py": "7b4e1879f0dc99e087e6dc7cbf9bd219b0c659eea72a18bb2a769b48066c0e71",
+    "lab_notebook.md": "88d6cc2c9084dd5f00f50af785de0e770c6dc1c79ebafec14c21991f0dbbbd62",
+    "lgbm_metrics_confirmation.json": "d607de5ff3d0c26fa7ddfce9b49ba9a9e39433810954cf7acf9f853f8a31acd8",
+    "lgbm_metrics_selection.json": "8a84e920ae57f881147f794b511933e3019f2fb789c8d8d2708f7556a70fe1a0",
+    "literature/1A.md": "1064353fdeb119ee33e29f30aa7d9268bffb2d4f60497f613c0ba5220ed808b5",
+    "literature/1B.md": "30be3f8f9a17644852a7ec322f15d5bc8e317c6d6f5fd2367a02d84e181e9417",
+    "literature/2A.md": "1cb05431fd8e728d0fc5a1c05e4d755a157fdb0b2dac21674bd014ac4647288d",
+    "literature/2B.md": "c7fe3fa44e7cff1affbe68fe065825ef9b1b602cb78c6400642b64ed617c7335",
+    "metrics_confirmation.json": "f7ec6258c021dd46ea3d8598e75adb29aba4cd26cfd57e9d184cb826e735282b",
+    "metrics_selection.json": "b521d76a04c23b3115cc2c870cb023e15c056c0d60d573f5e1e2c2a73b2338f6",
+    "scenarios/selection_lgbm_vs_B0.csv": "a0ec37e1d5c46781818e45db2ea80d653b71d8839bea8f84ce0af0c347e2569c",
+    "scenarios/selection_tabpfn_vs_B0.csv": "d1b931096b0d178baf1faaa9e6e8147aea9fd23ca81da118d5d851ee0e505b7f",
+    "scenarios/selection_tabpfn_vs_B1.csv": "9f6d89264fbeac523ced99aad2a588d98ce88531d6c494e8dd091b08204525fd",
+    "tabpfn_t15_metrics_selection.json": "77bd8952a42d4e2e5c02cf18a600a32bb9bc4c0d5190073500334fd36e9cbbba",
+    "task.md": "02b2b1233e2ea6709e3172a0d9eee589bfe4745dfc86bdd7b947ace9b410941f",
+    "variants_selection.csv": "b43195126e90cc2609017a0d5a0770dab55c3aef824a84cf3f240427e88be7cd"
+  }
+}

@@ -71,6 +71,15 @@
 - **Reproduction:** members without WRDS access can run the code but not reproduce the consensus numbers; the data does not travel.
 - **Small final test:** a clear "beat" may not be reachable on the prospective set. The report then says so, and pads nothing.
 
+## Addendum, 2026-11-17: development hill-climb (for the team)
+- **The consensus-only model defined above is a weak benchmark.** TabPFN v2, fitted per evaluation point on the same time and
+  consensus features, is better 30 days before the release: Brier 0.0770 against 0.0832 on the selection folds 2019-2022, and
+  0.0807 against 0.0899 on the confirmation folds 2023-2024. The gain is mostly calibration
+  (`docs/experiments/analyst-benchmark.md`, section "Hill-climb on development").
+- **The headline above is unchanged.** The development write-up reports every result against both consensus-only models.
+- **For the team:** should the prospective-set comparison (M5-05) use the stronger consensus-only model as its benchmark? It runs
+  TabPFN, a new dependency (AGENTS.md section 6.3).
+
 ## Rollback plan
 Mark this ADR rejected or superseded; the required baselines do not change. If the team rejects the use of I/B/E/S, members delete
 their local copies.
