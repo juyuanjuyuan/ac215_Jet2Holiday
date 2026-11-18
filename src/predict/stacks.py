@@ -10,12 +10,15 @@ total. The calibration claims are out of sample for the members' trees, which ar
 """
 from __future__ import annotations
 
+import argparse
+import json
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from . import consensus, dataset, dynamic, xguide
+from . import consensus, dataset, dynamic, points, predictor, xguide
 
 
 def members(qn: list[str]) -> dict[str, tuple[list[str], list[str]]]:
@@ -49,7 +52,7 @@ def run(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], years=dataset.FOLD_YEAR
         for name, (fyn, qcols) in sp.items():
             m = {"fy": dynamic.KindModel("fy", fyn).fit(tr, ca), "q": dynamic.KindModel("q", qcols).fit(tr, ca)}
             Pc[name], Pt[name] = dynamic.predict_pair(m, cae), dynamic.predict_pair(m, te)
-        T = te[["i", "tau", "point", "proposition_id", "cik", "year", "target_is_fy", "fulfilled", "c_rel"]].copy()
+        T = te[["i", "tau", "point", "proposition_id", "cik", "year", "target_is_fy", "fulfilled", "g_n_update", "c_rel"]].copy()
         for name in sp:
             T[f"p_{name}"] = Pt[name]
         w = 1.0 / cae.groupby("i").i.transform("size").to_numpy()
@@ -62,3 +65,38 @@ def run(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], years=dataset.FOLD_YEAR
         parts.append(T)
         log(f"fold {y}: {len(te)} evaluation snapshots, {len(cae)} stack-fit rows, {time.time() - t:.0f} s")
     return pd.concat(parts, ignore_index=True)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="src.predict.stacks")
+    ap.add_argument("--labels", required=True)
+    ap.add_argument("--processed-dir", required=True)
+    ap.add_argument("--records", nargs="+", required=True)
+    ap.add_argument("--ibes-dir", default="ingest_outputs/ibes_local", help="local I/B/E/S (licensed; never committed)")
+    ap.add_argument("--years", nargs="+", type=int, default=list(dataset.FOLD_YEARS))
+    ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (rows built from licensed data stay local)")
+    ap.add_argument("--bootstrap", type=int, default=1000)
+    a = ap.parse_args(argv)
+    t, out = time.time(), Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    log_before, git0 = predictor.heldout_log_lines(), predictor.git_state()
+    tb = points.development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir, crsp_dir=None, xg=True)
+    T = run(tb["D"], tb["X"], tb["qn"], years=a.years, log=lambda m: print(m, flush=True))
+    T.to_parquet(out / "stack_predictions.parquet")            # rows built from licensed data: local only, never committed
+    (out / "metrics.json").write_text(json.dumps(points.metrics(T, a.bootstrap), indent=2))
+    info = {"stage": "ADR-0041 logit stack stack_x (research, development only)", "members": members(tb["qn"]),
+            "years": a.years, "lgbm_seeds": list(dynamic.SEEDS), "bootstrap": a.bootstrap,
+            "inputs_sha256": {"labels": predictor.sha256(a.labels), "ibes_summary": predictor.sha256(Path(a.ibes_dir) / consensus.DEV_FILE),
+                              "records": {p: predictor.sha256(p) for p in tb["records"]}},
+            **git0, "git_at_end": predictor.git_state(), "rows": int(len(T)),
+            "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()},
+            "seconds": round(time.time() - t, 1)}
+    if info["heldout_access_log_lines"]["after"] != log_before:
+        raise AssertionError("the held-out access log changed during the run")
+    (out / "run.json").write_text(json.dumps(info, indent=2, default=str))
+    print(f"done in {info['seconds']} s -> {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

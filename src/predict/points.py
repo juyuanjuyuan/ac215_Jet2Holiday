@@ -204,6 +204,37 @@ def metrics(T: pd.DataFrame, n_boot: int = 1000, seed: int = predictor.models.SE
     return out
 
 
+def development_tables(labels: str, processed_dir: str, records: list[str], ibes_dir: str, crsp_dir: str | None = price.CRSP_DIR,
+                       xg: bool = False, xguide_verify: int = 200) -> dict:
+    """Development revenue claims (`X`) and their snapshots (`D`, `dynamic.build`) with the consensus block, the price block (unless
+    `crsp_dir` is None) and the guidance block (`xg`). Stops if a consensus or guidance value is dated after its snapshot."""
+    recs_paths = sorted(p for g in records for p in glob.glob(g))
+    P = Path(processed_dir)
+    dev, _, drecs, drows = dataset.development_claims(labels, recs_paths)
+    dev = dev[dev.metric_family == dynamic.METRIC_FAMILY]
+    Xd = features.build(dev.reset_index(drop=True), drecs, str(P), None)
+    dataset.assert_point_in_time(Xd, predictor.known_cols(Xd))
+    filings = pd.read_parquet(P / "filings.parquet", columns=["cik", "source_type", "fiscal_year", "fiscal_quarter", "period_basis", "t0_date"])
+    dim = pd.read_parquet(P / "dim_company.parquet")
+    Q = dynamic.quarters(pd.read_parquet(P / "fin_periods.parquet"))
+    qn = dynamic.q_nums("base")
+    cal = dynamic.calendar(Xd, dim, dynamic.release_dates(filings))
+    D = dynamic.build(Xd, drows, cal, Q, dict(zip(dim.cik, dim.sic2)), qn)
+    summ, links = consensus.load_ibes(ibes_dir)
+    C = consensus.consensus_block(D, Xd, cal, summ, links)
+    if (C.c_known.notna() & (C.c_known > D.tau)).any():
+        raise AssertionError("a consensus dated after its snapshot")
+    parts, R = [D, C.drop(columns="c_known")], None
+    if crsp_dir is not None:
+        R = price.load_returns(crsp_dir)
+        parts.append(price.price_block(D, Xd, R).drop(columns="px_known"))
+    D = pd.concat(parts, axis=1)
+    if xg:
+        G = xguide.block(D, Xd, cal, drows, Q, dim, n_verify=xguide_verify)
+        D = pd.concat([D, G.drop(columns="xguide_known")], axis=1)
+    return {"X": Xd, "D": D, "qn": qn, "summ": summ, "R": R, "records": recs_paths, "P": P}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="src.predict.points")
     ap.add_argument("--labels", required=True)
@@ -221,33 +252,12 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     t_start, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
-    log_before = predictor.heldout_log_lines()
+    log_before, git0 = predictor.heldout_log_lines(), predictor.git_state()
     import torch
     torch.set_num_threads(a.threads)
-    recs_paths = sorted(p for g in a.records for p in glob.glob(g))
-    P = Path(a.processed_dir)
-
-    dev, _, drecs, drows = dataset.development_claims(a.labels, recs_paths)
-    dev = dev[dev.metric_family == dynamic.METRIC_FAMILY]
-    Xd = features.build(dev.reset_index(drop=True), drecs, str(P), None)
-    dataset.assert_point_in_time(Xd, predictor.known_cols(Xd))
-    filings = pd.read_parquet(P / "filings.parquet", columns=["cik", "source_type", "fiscal_year", "fiscal_quarter", "period_basis", "t0_date"])
-    dim = pd.read_parquet(P / "dim_company.parquet")
-    Q = dynamic.quarters(pd.read_parquet(P / "fin_periods.parquet"))
-    qn = dynamic.q_nums("base")
-    cal = dynamic.calendar(Xd, dim, dynamic.release_dates(filings))
-    D = dynamic.build(Xd, drows, cal, Q, dict(zip(dim.cik, dim.sic2)), qn)
-    summ, links = consensus.load_ibes(a.ibes_dir)
-    C = consensus.consensus_block(D, Xd, cal, summ, links)
-    if (C.c_known.notna() & (C.c_known > D.tau)).any():
-        raise AssertionError("a consensus dated after its snapshot")
-    R = price.load_returns(a.crsp_dir)
-    F = price.price_block(D, Xd, R)
-    D = pd.concat([D, C.drop(columns="c_known"), F.drop(columns="px_known")], axis=1)
     use_xg = any("xg" in M411.get(m, ()) for m in a.models)
-    if use_xg:
-        G = xguide.block(D, Xd, cal, drows, Q, dim, n_verify=a.xguide_verify)
-        D = pd.concat([D, G.drop(columns="xguide_known")], axis=1)
+    tb = development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir, a.crsp_dir, xg=use_xg, xguide_verify=a.xguide_verify)
+    D, Xd, qn, summ, R, recs_paths, P = (tb[k] for k in ("D", "X", "qn", "summ", "R", "records", "P"))
     print(f"snapshots {len(D)}, with a consensus {D.c_rel.notna().mean():.3f}, with prices {D.px_car_t0.notna().mean():.3f} "
           f"({time.time() - t_start:.0f} s)", flush=True)
 
@@ -268,7 +278,8 @@ def main(argv=None) -> int:
                                   **{f: predictor.sha256(P / f) for f in ("filings.parquet", "fin_periods.parquet", "dim_company.parquet")},
                                   "crsp_links": {str(p): predictor.sha256(p) for p in sorted(Path(a.crsp_dir).glob("_links/*/crsp_links*.csv"))},
                                   "records": {p: predictor.sha256(p) for p in recs_paths}},
-                "crsp_last_date": str(R.date.max().date()), "ibes_statpers_max": str(summ.statpers.max().date()), **predictor.git_state(),
+                "crsp_last_date": str(R.date.max().date()), "ibes_statpers_max": str(summ.statpers.max().date()), **git0,
+                "git_at_end": predictor.git_state(),
                 "counts": {"claims": int(Xd.shape[0]), "snapshots": int(len(D)), "rows": int(len(T))},
                 "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()},
                 "seconds": round(time.time() - t_start, 1)}
