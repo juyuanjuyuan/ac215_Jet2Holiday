@@ -82,7 +82,8 @@ manifest and prints the plan.
 - Never in the table: held-out claims (issued from 2025-01-01 with an outcome; the API answers `withheld`), purged claims, development
   claims issued before 2019, and claims that are not numeric revenue claims (the API keeps `insufficient_support`).
 - ADR-0021 decision 7: these become added fields of `prediction` in `POST /v1/predict`. The existing `p_fulfilled` and its Wilson
-  interval (the base rate) stay as they are: the product shows the base rate while p does not beat it (ADR-0028).
+  interval (the base rate) stay as they are: the product shows the base rate while p does not beat it (ADR-0028), until
+  the dynamic probability is served at every horizon (protocol D-4, ADR-0041, proposed).
 
 ## Dynamic probability (M4-11, `dynamic.py`; in progress)
 Plan: `docs/plans/milestone4/11-dynamic-probability.md`. Results: `docs/experiments/m4-11-dynamic-probability.md`. Ported from the research
@@ -193,7 +194,7 @@ was read (`docs/worklog/longtimenos/1118.md`). Results: `docs/experiments/m4-11-
   reproduces the hill-climb's predictions exactly. `python -m src.predict.stacks` writes its predictions (local) and aggregates.
 - **`b2select.py`:** the choice. It reads the candidates' local prediction tables (`points` runs, the M4-11 run, the stack) and
   computes per point Brier, the difference to B0 (the fold's base rate) and to the base rate by kind with company-clustered 95%
-  intervals, ECE and the protocol's display check (section 6, item 7). It names B2 (lowest mean Brier over t0, 90, 30 and 7 days)
+  intervals, ECE and the check of the display rule written on 11-17 (D-4 now shows every horizon). It names B2 (lowest mean Brier over t0, 90, 30 and 7 days)
   and B2p (the same without licensed data), and with `--seed-runs` checks that B2 keeps its signs under other seeds.
 
 ```bash

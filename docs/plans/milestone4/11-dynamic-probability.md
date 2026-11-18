@@ -72,7 +72,8 @@ earlier claim the revision is new information, never a replacement of its predic
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| Held-out set already used once for this model (research branch, 2026-11-06) | report M4-02 results with that disclosure; exclude the dynamic model from the held-out claims of M4-02 and evaluate it on the prospective set (D13) only | report with the disclosure, as ADR-0015 did for the LLM baseline | a team decision before M4-02 runs (AGENTS.md section 6 item 6) |
+| Held-out set already used once for this model (research branch, 2026-11-06) | report M4-02 results with that disclosure; exclude the dynamic model from the held-out claims of M4-02 and evaluate it on the prospective set (D13) only | report with the disclosure, as ADR-0015 did for the LLM baseline; longtimenos (2026-11-18, protocol D-3): eligible | a team decision before M4-02 runs (AGENTS.md section 6 item 6) |
+| Showing the dynamic probability (protocol section 6 item 7, D-4) | every horizon; only at horizons where B2 beats the base rate in Brier and ECE | every horizon, next to the base rate (longtimenos, 2026-11-18; the team confirms) | B2 is shown at t0, where its ECE is 0.045 against the base rate's 0.022; its Brier is lower at all four points |
 | D27 analysts' consensus as the benchmark (ADR-0041, proposed) | keep the required baselines only; the consensus as a research benchmark | benchmark; I/B/E/S and CRSP features may feed the served model, which shows only its probability | the development comparison adds a consensus-only model and the dynamic model with consensus features; B2 is chosen on development among models with and without consensus and price features (M4-11.4); the headline comparison is fixed by ADR-0041 |
 
 ## Risks and fallbacks
@@ -90,3 +91,4 @@ earlier claim the revision is new information, never a replacement of its predic
 | 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (owner; agent session) | follow | M4-11.4 done: B2 and B2p declared in the M4-01 protocol, TabPFN per horizon chosen on development by a rule fixed beforehand (PR #166). Plan status unchanged: M4-11.5 is open. |
+| 2026-11-18 | longtimenos (owner; agent session) | modify | Decisions for the auditor: protocol D-3 (eligible) and D-4 (shown at every horizon) as longtimenos proposes them; the team confirms. Tasks, dates and owner unchanged. |

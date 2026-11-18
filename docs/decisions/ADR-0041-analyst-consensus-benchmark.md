@@ -97,6 +97,16 @@
 - **Licensed data may be served.** longtimenos: this is a non-commercial course project, so all data may be used, including in the
   model the app shows. The proposal therefore moved from option 2 to option 3; the title, Options, Decision item 2, Consequences and
   Rollback plan changed with it. Raw licensed values still never leave the member's machine.
+- **The dynamic probability is shown at every horizon** (D-4 of the M4-01 protocol). longtimenos: the app shows the model's result
+  everywhere, not the base rate. The frozen B2 (or B2p) is shown at t0 and at 90, 30 and 7 days before the release, next to the base
+  rate with its interval and n; its Brier and ECE against the base rate are reported at each horizon. On development B2 beats the base
+  rate in Brier at all four points; at t0 its ECE is 0.045 against the base rate's 0.022. The served probability is then B2's at every
+  horizon, and group A gives the value and its interval. If the team confirms, this replaces ADR-0028's rule (the product shows the base
+  rate while p does not beat it) for the served probability.
+- **A1 and B2 stay eligible for the freeze** (D-3 of the M4-01 protocol).
+- **I/B/E/S and CRSP are used as pulled.** The frozen model needs no new download: the development I/B/E/S pull for fitting, the
+  held-out pull of 2026-11-06 only inside the final evaluation (M4-02), and CRSP to 2026-06-30. A snapshot after CRSP's last trading
+  day has no price features (NaN) instead of reusing the last close.
 
 ## Rollback plan
 Mark this ADR rejected or superseded; the required baselines do not change. If the team rejects the use of I/B/E/S, members delete

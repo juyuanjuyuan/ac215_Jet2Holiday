@@ -126,7 +126,7 @@ n claims: 2,501 at t0, 2,014 at 90 days, 2,499 at 30 days, 2,501 at 7 days.
 
 **B2 = `tpfnt_dyn_xg_px_cons`.** Against B0, with company-clustered 95% intervals (1,000 resamples):
 
-| Point | Brier | B0 | difference to B0 | difference to the base rate by kind | ECE | ECE B0 | shown (protocol, item 7) |
+| Point | Brier | B0 | difference to B0 | difference to the base rate by kind | ECE | ECE B0 | meets the 11-17 display rule |
 |---|---|---|---|---|---|---|---|
 | t0 | 0.1390 | 0.1626 | -0.0236 [-0.0307, -0.0163] | -0.0187 [-0.0246, -0.0129] | 0.045 | 0.022 | no |
 | 90 | 0.0835 | 0.1745 | -0.0910 [-0.1077, -0.0759] | -0.0851 [-0.1000, -0.0711] | 0.035 | 0.041 | yes |
@@ -138,7 +138,7 @@ The runner-up, `tpfnt_dyn_xg_cons`, is within noise at every point (B2 minus it:
 
 **B2p = `tpfnt_dyn_xg`:**
 
-| Point | Brier | B0 | difference to B0 | difference to the base rate by kind | ECE | ECE B0 | shown (protocol, item 7) |
+| Point | Brier | B0 | difference to B0 | difference to the base rate by kind | ECE | ECE B0 | meets the 11-17 display rule |
 |---|---|---|---|---|---|---|---|
 | t0 | 0.1402 | 0.1626 | -0.0224 [-0.0294, -0.0155] | -0.0175 [-0.0231, -0.0120] | 0.056 | 0.022 | no |
 | 90 | 0.0862 | 0.1745 | -0.0883 [-0.1046, -0.0730] | -0.0824 [-0.0963, -0.0686] | 0.029 | 0.041 | yes |
@@ -174,8 +174,9 @@ Every difference to B0 keeps its sign under all three seeds, and every interval 
   - guidance helps most at t0 and 90 days;
   - prices add little once guidance and the consensus are in.
 - **At t0, every TabPFN candidate beats B0, with an interval below zero.** B2: -0.0236 [-0.0307, -0.0163]. The LightGBM model
-  does not: -0.0065 [-0.0134, +0.0001]. Still, no candidate passes the protocol's display rule at t0, because every ECE there
-  (0.033 to 0.056) is above B0's 0.022 + 0.01. The app therefore keeps the base rate at t0.
+  does not: -0.0065 [-0.0134, +0.0001]. Every ECE at t0 (0.033 to 0.056) is above B0's 0.022 + 0.01, so no candidate met the
+  display rule written on 11-17. longtimenos replaced that rule on 11-18 (protocol D-4, the team confirms): the model is shown at every
+  horizon, t0 included, next to the base rate.
 - **Full-year claims gain the most;** the gain is smaller but clear for single-quarter claims and for full-year guidance not yet
   revised.
 

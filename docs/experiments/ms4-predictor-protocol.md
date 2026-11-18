@@ -140,8 +140,11 @@ As M3-04 (`src/predict/predictor.py`), on the rolling test claims:
    entirely below zero; otherwise it shows the base rate with its interval and n.
 
 ### Group B
-7. B2 is shown at a snapshot horizon only if, at that horizon, its Brier minus B0 has a 95% interval entirely below zero and its ECE is
-   not above B0's by more than 0.01. Horizons that fail keep the base rate. Proposed; the M4-11 owner confirms (decision D-4).
+7. **Showing the dynamic probability (D-4).** The frozen B2 (or B2p, when it is the served model) is shown at every horizon, t0
+   included, next to B0 with its interval and n. At each horizon its Brier minus B0 (95% interval) and its ECE next to B0's are
+   reported with it (section 7). The served probability is then group B's at every horizon, and group A gives the value and its
+   interval, so item 6 does not decide what is shown (ADR-0041). Proposed by the M4-11 owner on 2026-11-18; the team confirms
+   (section 10).
 
 ## 7. What is reported (`docs/experiments/ms4-predictor.md`, M4-01.4)
 
@@ -182,8 +185,8 @@ As M3-04 (`src/predict/predictor.py`), on the rolling test claims:
 |---|---|---|---|---|
 | D-1 | Label run | `labels_20261112_r3`; wait for the M4-14.3 run (with capex) | `labels_20261112_r3` | capex is not modelled, so M4-14.3 changes no revenue verdict; a later run means rerunning everything before the freeze |
 | D-2 | Withdrawn claims in the value model | leave out of fitting and value metrics; include with the reported value | leave out | the binary label is `not_fulfilled` either way (ADR-0035) |
-| D-3 | A1 and B2, already seen on held-out | eligible with disclosure; reported on development only, not eligible | eligible with disclosure (as plan M4-11 proposes for B2) | AGENTS.md section 5: the held-out set is not used for selection; the selection rule here uses development only |
-| D-4 | Group B display rule (section 6, item 7) | as written; another rule from the M4-11 owner | as written | fixes when the dynamic probability is shown |
+| D-3 | A1 and B2, already seen on held-out | eligible with disclosure; reported on development only, not eligible | eligible with disclosure (longtimenos, 2026-11-18: eligible) | AGENTS.md section 5: the held-out set is not used for selection; the selection rule here uses development only; section 9 states the disclosure either way |
+| D-4 | Group B display rule (section 6, item 7) | shown at every horizon; shown only at horizons where B2 beats B0 in Brier and ECE (the rule of 2026-11-17) | shown at every horizon (longtimenos, the M4-11 owner, 2026-11-18) | B2 beats B0 in Brier at all four points on development; at t0 its ECE is 0.045 against B0's 0.022 (`docs/experiments/m4-11-dynamic-probability.md`) |
 
 ## 11. Not in the matrix, and why
 
@@ -202,3 +205,4 @@ Recorded so they are not proposed again without new evidence:
 |---|---|---|---|
 | 2026-11-17 | ewu18 (agent session) | First version, before any run | M4-01.1 |
 | 2026-11-18 | longtimenos (agent session) | Group B: B2 specified and B2p added; section 9: the held-out status of the specified B2 | M4-11.4; longtimenos' decision of 2026-11-18: the best model, any data (ADR-0041 addendum) |
+| 2026-11-18 | longtimenos (agent session) | Section 6 item 7: the dynamic probability is shown at every horizon (D-4); section 10: longtimenos' proposals for D-3 and D-4 | longtimenos' decisions of 2026-11-18, before any M4-01 run; the team confirms them in section 10 |
