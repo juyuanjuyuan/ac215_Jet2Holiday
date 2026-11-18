@@ -148,6 +148,14 @@ The runner-up, `tpfnt_dyn_xg_cons`, is within noise at every point (B2 minus it:
 B2p minus `tpfnt_dyn` (the same without the guidance block): t0 -0.0064 [-0.0127, -0.0006], 90 -0.0052 [-0.0117, +0.0011], 30
 +0.0009 [-0.0045, +0.0058], 7 -0.0023 [-0.0077, +0.0019].
 
+**Seed check** (protocol section 3): B2 and B2p were rerun with TabPFN seeds 20261104, 20261105 and 20261106 on the same claims.
+Every difference to B0 keeps its sign under all three seeds, and every interval stays below zero.
+
+| Model | Mean Brier, seeds 20261104 / 05 / 06 (seed 0) | Largest spread of a point's Brier across the three seeds |
+|---|---|---|
+| B2 `tpfnt_dyn_xg_px_cons` | 0.0921 / 0.0920 / 0.0921 (0.0922) | 0.0007 (t0) |
+| B2p `tpfnt_dyn_xg` | 0.0984 / 0.0984 / 0.0986 (0.0990) | 0.0013 (t0) |
+
 **By claim kind** (descriptive, after the rule; difference to B0):
 
 | Claims | Point | n | B0 | B2 | B2p | `lgbm_dyn` |
