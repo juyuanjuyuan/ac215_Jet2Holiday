@@ -178,6 +178,32 @@ uv run --project src/predict --group research python -m src.predict.points \
 Writes `points_predictions.parquet` (local only), `metrics.json` and `run.json` (config, input sha256s, TabPFN version, commit,
 held-out access log lines before and after).
 
+## M4-11.4: choosing B2 (`xguide.py`, `stacks.py`, `b2select.py`)
+B2 is the dynamic model of the M4-01 protocol's group B. It is chosen on development by a rule fixed before any all-claims result
+was read (`docs/worklog/longtimenos/1118.md`). Results: `docs/experiments/m4-11-dynamic-probability.md`, section "M4-11.4".
+
+- **`xguide.py`:** the cross-target guidance block (29 `xg_*` columns). It covers the company's guidance across all its targets
+  (implied target from other targets' guidance, revisions of any target, timing and narrowing of the claim's own target), from its
+  SEC filings only. Each value uses only mention days and XBRL quarters known by the snapshot; `block` stops otherwise and can
+  recompute snapshots from data truncated at tau (`n_verify`). Ported from the hill-climb; equal to its features on all 119,129
+  development snapshots.
+- **`points.py` candidates (`M411`):** TabPFN per point on the dynamic features plus each subset of the guidance (`xg`), price
+  (`px`, CRSP) and consensus (`cons`, I/B/E/S) blocks, with `--seed`.
+- **`stacks.py`:** the hill-climb's logit stack `stack_x` (LightGBM dynamic + guidance, and the consensus model), ported; it
+  reproduces the hill-climb's predictions exactly. `python -m src.predict.stacks` writes its predictions (local) and aggregates.
+- **`b2select.py`:** the choice. It reads the candidates' local prediction tables (`points` runs, the M4-11 run, the stack) and
+  computes per point Brier, the difference to B0 (the fold's base rate) and to the base rate by kind with company-clustered 95%
+  intervals, ECE and the protocol's display check (section 6, item 7). It names B2 (lowest mean Brier over t0, 90, 30 and 7 days)
+  and B2p (the same without licensed data), and with `--seed-runs` checks that B2 keeps its signs under other seeds.
+
+```bash
+uv run --project src/predict --frozen python -m src.predict.b2select \
+    --points-runs ingest_outputs/predict_local/<points runs, seed 0> \
+    --m411-run ingest_outputs/predict_m411/m411_dyn_base_20261117_r3 --stack-pred <stack predictions> \
+    --seed-runs <model>=<points run with another seed> ... --out ingest_outputs/predict_local/<run_id>
+```
+Writes `metrics.json` and `run.json` (input sha256s, commit, held-out access log lines); it reads no licensed file itself.
+
 ## Inputs and outputs (contract)
 | | What | Where |
 |---|---|---|
