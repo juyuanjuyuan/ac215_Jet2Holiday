@@ -33,6 +33,7 @@ import pandas as pd
 from . import consensus, dataset, dynamic, points, predictor, price
 
 SERVED = {"B2": "tpfnt_dyn_xg_px_cons", "B2p": "tpfnt_dyn_xg"}
+SEED = 20261104               # TabPFN random_state of B2 and B2p in the M4-01 protocol (group B specification)
 YEARS = (2025, 2026)          # issue years with their own context; later issue years use the last one
 KEEP = ["proposition_id", "i", "cik", "year", "tau", "point", "target_is_fy", "fulfilled"]
 
@@ -40,7 +41,7 @@ KEEP = ["proposition_id", "i", "cik", "year", "tau", "point", "target_is_fy", "f
 class Frozen:
     """B2 or B2p with its contexts. `factory(cat_idx, seed)` returns the classifier (tests pass a stub)."""
 
-    def __init__(self, model: str, qn: list[str], years=YEARS, pts=points.POINTS, seed: int = points.SEED, factory=None,
+    def __init__(self, model: str, qn: list[str], years=YEARS, pts=points.POINTS, seed: int = SEED, factory=None,
                  stable: bool | None = None):
         model = SERVED.get(model, model)
         self.stable = points.STABLE if stable is None else stable
@@ -126,10 +127,16 @@ class Frozen:
         return f._fit_models()
 
 
-def check(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], model: str, years, runs: list[str], factory=None, log=print) -> dict:
+def check(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], model: str, years, runs: list[str], factory=None, log=print,
+          seed: int | None = None) -> dict:
     """For each development year: the frozen model with that year's context predicts the year's snapshots, compared with the
-    `points.run` predictions in `runs` (directories holding `points_predictions.parquet`)."""
+    `points.run` predictions in `runs` (directories holding `points_predictions.parquet`), with the runs' seed (their run.json)."""
     model = SERVED.get(model, model)
+    if seed is None:
+        seeds = {json.loads((Path(r) / "run.json").read_text())["config"]["seed"] for r in runs if (Path(r) / "run.json").exists()}
+        if len(seeds) != 1:
+            raise ValueError(f"the runs' seeds are {sorted(seeds)}: pass one seed")
+        seed = seeds.pop()
     col = f"p_{model}"
     R = pd.concat([pd.read_parquet(Path(r) / "points_predictions.parquet") for r in runs], ignore_index=True)
     if col not in R:
@@ -139,12 +146,12 @@ def check(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], model: str, years, ru
     for y in years:
         t = time.time()
         te = D[D.i.isin(X.index[X.year == y]) & D.point.isin(points.POINTS)]
-        p = Frozen(model, qn, years=(y,), factory=factory).fit(D, X).predict(te)
+        p = Frozen(model, qn, years=(y,), seed=seed, factory=factory).fit(D, X).predict(te)
         ref = R[R.fold == y].set_index(["i", "point"])[col].rename("run")
         mine = pd.Series(p, index=pd.MultiIndex.from_arrays([te.i.to_numpy(), te.point.to_numpy()], names=["i", "point"]), name="frozen")
         J = pd.concat([ref, mine], axis=1)
         d = (J.run - J.frozen).abs()
-        out[int(y)] = {"rows": int(len(J)), "unmatched": int(J.isna().any(axis=1).sum()), "max_abs_diff": float(d.max()),
+        out[int(y)] = {"seed": seed, "rows": int(len(J)), "unmatched": int(J.isna().any(axis=1).sum()), "max_abs_diff": float(d.max()),
                        "rows_with_diff_over_1e-9": int((d > 1e-9).sum())}
         log(f"check {y}: {out[int(y)]} ({time.time() - t:.0f} s)")
     return out
@@ -162,6 +169,7 @@ def main(argv=None) -> int:
     ap.add_argument("--years", nargs="+", type=int, default=None, help="fit: context years (default 2025 2026); check: development years")
     ap.add_argument("--runs", nargs="*", default=[], help="check: points runs holding points_predictions.parquet")
     ap.add_argument("--threads", type=int, default=4, help="torch threads")
+    ap.add_argument("--seed", type=int, default=None, help="fit: TabPFN random_state (default SEED, the protocol's); check: the runs' seed")
     ap.add_argument("--keep-constant-columns", action="store_true", help="TabPFN as before 2026-11-18 (TabPFNKind stable=False)")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (contexts built from licensed data stay local)")
     a = ap.parse_args(argv)
@@ -191,14 +199,14 @@ def main(argv=None) -> int:
             "ibes_statpers_max": str(tb["summ"].statpers.max().date()) if tb["summ"] is not None else None,
             "counts": {"claims": int(len(X)), "snapshots": int(len(D))}, **git0}
     if a.command == "fit":
-        f = Frozen(model, qn, years=a.years or YEARS).fit(D, X)
+        f = Frozen(model, qn, years=a.years or YEARS, seed=SEED if a.seed is None else a.seed).fit(D, X)
         info["context_rows"] = f.counts()
         result = {"bundle": str(out)}
         save_info = info
     else:
         if not a.years or not a.runs:
             ap.error("check needs --years and --runs")
-        result = {"check": check(D, X, qn, model, a.years, a.runs, log=lambda m: print(m, flush=True)),
+        result = {"check": check(D, X, qn, model, a.years, a.runs, log=lambda m: print(m, flush=True), seed=a.seed),
                   "runs": {r: predictor.sha256(Path(r) / "points_predictions.parquet") for r in a.runs}}
         (out / "check.json").write_text(json.dumps(result, indent=2))
     info.update({"git_at_end": predictor.git_state(), "seconds": round(time.time() - t_start, 1),

@@ -105,5 +105,7 @@ def test_check_compares_with_saved_runs(tmp_path):
     run = points.run(D, X, QN, years=(2023,), models=("tpfnt_dyn_xg",), factory=Stub, b0=False, log=lambda m: None)
     (tmp_path / "r").mkdir()
     run.to_parquet(tmp_path / "r" / "points_predictions.parquet")
+    (tmp_path / "r" / "run.json").write_text(json.dumps({"config": {"seed": 0}}))
     out = freeze.check(D, X, QN, "B2p", (2023,), [str(tmp_path / "r")], factory=Stub, log=lambda m: None)
     assert out[2023]["max_abs_diff"] == 0.0 and out[2023]["unmatched"] == 0 and out[2023]["rows"] == len(run)
+    assert out[2023]["seed"] == 0 and freeze.Frozen("B2", QN).seed == freeze.SEED == 20261104
