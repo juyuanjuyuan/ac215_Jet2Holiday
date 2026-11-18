@@ -1,6 +1,6 @@
 # Lint configuration for CI (M4-07.1, `.github/workflows/ci.yml`) and for local runs: `uvx ruff@0.17.5 check` from the repo root.
 # One root file because a stage's pyproject.toml does not apply to tests/<stage>/ or scripts/. Rules and their reasons: docs/testing.md
-# (M4-07.8) once it exists; until then the M4-07 plan and docs/worklog/juyuanjuyuan/1114.md.
+# section 3 (M4-07.8).
 target-version = "py312"
 line-length = 120  # not enforced (E501 is not selected); used only by fixes that wrap lines
 
