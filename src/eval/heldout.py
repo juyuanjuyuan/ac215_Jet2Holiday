@@ -85,8 +85,11 @@ def missing_fields(P: dict) -> list[str]:
             miss.append(f"candidates.{cid}.kind")
         elif c["kind"] != "manifest" and not c.get("artifacts"):
             miss.append(f"candidates.{cid}.artifacts")
-    if not _get(P, "code.paths"):
-        miss.append("code.paths")
+        else:
+            miss += [f"candidates.{cid}.artifacts.{rel}" for rel, h in (c.get("artifacts") or {}).items() if not h]
+    for f in ("code.paths", "ledger", "doc"):
+        if not _get(P, f):
+            miss.append(f)
     return miss
 
 
@@ -105,7 +108,10 @@ def repo_root(path: str | Path) -> Path:
 
 def git_state(repo: Path, protocol_path: Path, P: dict) -> dict:
     """The committed state the run is evaluated at; raises Refused if the protocol or the code is not as frozen."""
-    proto = protocol_path.resolve().relative_to(repo)
+    try:
+        proto = protocol_path.resolve().relative_to(repo)
+    except ValueError as e:
+        raise Refused(f"{protocol_path} is not inside {repo}") from e
     doc = Path(P.get("doc") or "")
     if not (repo / doc).is_file():
         raise Refused(f"protocol document {doc} does not exist")
@@ -331,8 +337,9 @@ def run(protocol_path: str | Path, candidate: str, labels: str | Path, out: str 
     if out.exists() and any(out.iterdir()):
         raise Refused(f"{out} is not empty: a run record is never overwritten")
     ledger = ledger or ledger_for(P["ledger"], repo)
+    approved = (P.get("reruns") or {}).get(candidate) or []
     done = attempts(ledger.names(pid, candidate))
-    allowed = 1 + len(P.get("reruns", {}).get(candidate) or [])
+    allowed = 1 + len(approved)
     if len(done) >= allowed:
         raise Refused(f"candidate {candidate} already has attempt(s) {done} in {ledger.location(pid, candidate)}; the protocol approves "
                       f"{allowed} attempt(s). A rerun needs an entry in `reruns`, committed before it")
@@ -340,7 +347,7 @@ def run(protocol_path: str | Path, candidate: str, labels: str | Path, out: str 
     log_path = Path(access_log) if access_log else split.ACCESS_LOG
     before = _lines(log_path)
     record = {"protocol_id": pid, "candidate": candidate, "kind": cand["kind"], "attempt": n, "attempts_allowed": allowed,
-              "reruns_approved": P.get("reruns", {}).get(candidate) or [], "started_at": _now(),
+              "reruns_approved": approved, "started_at": _now(),
               "protocol_sha256": sha256(protocol_path), "doc_sha256": sha256(repo / P["doc"]), **state,
               "labels": {"label_run_id": P["labels"]["label_run_id"], "path": str(labels), "sha256": label_sha},
               "artifacts": arts, "outcome_cutoff": str(P["outcome_cutoff"]), "access_log": str(log_path),

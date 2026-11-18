@@ -104,6 +104,25 @@ def test_missing_freeze_fields_are_refused(repo, tmp_path):
     _nothing_read(tmp_path)
 
 
+def test_empty_artifact_hashes_ledger_and_reruns(repo, tmp_path):
+    P = repo.protocol(ledger=None, reruns=None)                       # `reruns:` left empty in YAML is None, not {}
+    assert "candidates.c1.artifacts.model.txt" in H.missing_fields(P) and "ledger" in H.missing_fields(P)
+    repo.write(P)
+    _refused(lambda: _run(repo, tmp_path), "lacks: candidates.c1.artifacts.model.txt, ledger")
+    P = repo.protocol(reruns=None)
+    P["candidates"] = {"m": {"kind": "manifest"}}
+    repo.write(P)
+    assert _run(repo, tmp_path, candidate="m")["attempts_allowed"] == 1
+
+
+def test_a_protocol_outside_the_repository_is_refused(frozen, tmp_path):
+    outside = tmp_path / "elsewhere"
+    outside.mkdir()
+    H._git(outside, "init", "-q")
+    with pytest.raises(H.Refused, match="is not inside"):
+        H.git_state(frozen.root, outside / "p.yaml", frozen.protocol())
+
+
 def test_an_uncommitted_protocol_change_is_refused(frozen, tmp_path):
     P = frozen.protocol()
     P["candidates"]["c1"]["artifacts"] = {"model.txt": _sha(tmp_path / "cand" / "model.txt")}
