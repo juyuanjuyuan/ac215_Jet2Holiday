@@ -15,7 +15,7 @@ def tables(tmp_path, n=120, seed=0):
     for pt in points.POINTS:
         for i in range(n):
             rows.append({"i": i, "point": pt, "cik": f"{i % 15:010d}", "fold": 2019 + i % 6, "target_is_fy": i % 2 == 0,
-                         "fulfilled": bool(y[i]), "b2_p": 0.75, "b2_kind_p": 0.7 + 0.1 * (i % 2)})
+                         "g_n_update": int(i % 3 == 0), "fulfilled": bool(y[i]), "b2_p": 0.75, "b2_kind_p": 0.7 + 0.1 * (i % 2)})
     M = pd.DataFrame(rows)
     yy = M.fulfilled.astype(float).to_numpy()
     noise = rng.normal(0, 1, len(M))
@@ -40,6 +40,9 @@ def test_rule_picks_the_lowest_mean_brier_and_the_best_public_model(tmp_path):
     assert M["ranking"] == sorted(M["mean4"], key=M["mean4"].get)
     r = M["points"]["30"]["models"]["tpfnt_both"]
     assert r["display"] == (r["d_vs_b0"][2] < 0 and r["ece"] <= M["points"]["30"]["ece_b0"] + b2select.DISPLAY_ECE_MARGIN)
+    G = b2select.by_group(T, ["tpfnt_both"], n_boot=20)
+    assert G["full_year"]["30"]["n_claims"] == T[(T.point == "30") & T.target_is_fy].i.nunique()
+    assert G["not_revised"]["30"]["n_claims"] == T[(T.point == "30") & (T.g_n_update == 0)].i.nunique()
 
 
 def test_sources_must_agree(tmp_path):

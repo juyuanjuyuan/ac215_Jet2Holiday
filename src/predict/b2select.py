@@ -36,7 +36,7 @@ def load(points_dirs: list[str], m411_dir: str, stack_file: str | None) -> pd.Da
     kind (`base_kind`). Stops if the sources disagree on the rows, outcomes or base rates."""
     M = pd.read_parquet(Path(m411_dir) / "rolling_dynamic.parquet")
     M = M[M.point.astype(str).isin(points.POINTS)]
-    T = M[["i", "point", "cik", "fold", "target_is_fy", "fulfilled", "p_dynamic", "b2_p", "b2_kind_p"]].rename(
+    T = M[["i", "point", "cik", "fold", "target_is_fy", "g_n_update", "fulfilled", "p_dynamic", "b2_p", "b2_kind_p"]].rename(
         columns={"p_dynamic": "p_lgbm_dyn", "b2_p": "b0", "b2_kind_p": "base_kind"})
     T["point"] = T.point.astype(str)
     preds: dict = {}
@@ -105,6 +105,25 @@ def evaluate(T: pd.DataFrame, n_boot: int = 1000, seed: int = predictor.models.S
     return out
 
 
+def by_group(T: pd.DataFrame, models: list[str], n_boot: int = 1000, seed: int = predictor.models.SEED) -> dict:
+    """Descriptive, after the rule: Brier and the difference to B0 by claim kind and for guidance not yet revised, per point."""
+    from .consensus import _group
+    out: dict = {}
+    for g in ("full_year", "single_quarter", "not_revised", "full_year_not_revised"):
+        G = _group(T, g)
+        out[g] = {}
+        for pt in points.POINTS:
+            s = G[G.point == pt]
+            if len(s) < 30:
+                continue
+            y = s.fulfilled.astype(int).to_numpy()
+            b0 = (s.b0.to_numpy() - y) ** 2
+            out[g][pt] = {"n_claims": int(s.i.nunique()), "brier_b0": float(b0.mean()), **{m: {
+                "brier": float(((s[f"p_{m}"].to_numpy() - y) ** 2).mean()),
+                "d_vs_b0": dynamic.cluster_ci((s[f"p_{m}"].to_numpy() - y) ** 2 - b0, s.cik.to_numpy(), n_boot, seed)} for m in models}}
+    return out
+
+
 def seed_check(T: pd.DataFrame, model: str, seed_dirs: list[str], n_boot: int = 1000, seed: int = predictor.models.SEED) -> dict:
     """The difference to B0 at each point for `model` rerun with each seed (`points_predictions.parquet` in each dir); `stable` is
     true when every point whose difference is significant under some seed has the same sign under all seeds."""
@@ -151,6 +170,7 @@ def main(argv=None) -> int:
     for m, d in (x.split("=", 1) for x in a.seed_runs):
         seeds.setdefault(m, []).append(d)
     M["seed_check"] = {m: seed_check(T, m, ds, a.bootstrap) for m, ds in seeds.items()}
+    M["by_group"] = by_group(T, list(dict.fromkeys([M["B2"], M["B2p"], "lgbm_dyn"])), a.bootstrap)
     (out / "metrics.json").write_text(json.dumps(M, indent=2))
     files = [Path(d) / "points_predictions.parquet" for d in a.points_runs] + [Path(a.m411_run) / "rolling_dynamic.parquet"]
     files += [Path(a.stack_pred)] if a.stack_pred else []
