@@ -3,7 +3,7 @@ title: Held-out outcome evaluation with frozen pipeline versions
 plan_id: M4-02
 milestone: 4
 stage: eval
-status: proposed
+status: in-progress
 owner: juyuanjuyuan
 reviewers: []
 internal_due: 2026-11-25
@@ -11,7 +11,7 @@ depends_on: [M4-01, M3-04, M3-01]
 course_reqs: []
 proposal_refs: ["team proposal MS4: test on claims issued since 2025; compare with existing models", "detailed proposal: Evaluation table, leakage-safe splits, baselines"]
 created: 2026-10-08
-updated: 2026-11-12
+updated: 2026-11-18
 ---
 
 # M4-02 Held-out outcome evaluation with frozen pipeline versions
@@ -27,9 +27,10 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 - Final out-of-sample evidence for ADR-0005's single learned task. No held-out labels for prompt selection, training, calibration or hyperparameters.
 - Verdicts, temporal split/purge and the separate prospective set (D13, ADR-0036) remain unchanged.
 
-## Current state (as of 2026-10-09)
+## Current state (as of 2026-11-18)
 
-- No final evaluation run. M4-01 will freeze predictor artifacts and extraction/LLM baseline configurations; M3-01 provides labels and split.
+- No final evaluation run, no MS4 held-out read. M4-01 freezes the predictor artifacts and extraction/LLM baseline configurations on 2026-11-23; M3-01 provides labels and split.
+- Protocol draft (M4-02.1) and the guarded entry point `src/eval/heldout.py` (M4-02.3) exist (PR #170); the entry point refuses every run while the protocol is `draft`. Its scorers for the frozen predictor and the baselines wait for the frozen artifacts' format.
 - Sample size is expected to be small; eligibility and support must be counted, not assumed.
 - D25 decided (ADR-0020, 2026-10-29): the held-out test also holds the claims of the 300 added companies (same split and purge). Results are reported in three columns: the 50; the 300 weighted by `inclusion_prob`; the 350 unweighted for reference. The ADR-0015 numbers stay labelled as the 50-company run.
 
@@ -37,9 +38,9 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-02.1 | Protocol before access: predictor/baseline hashes, extraction model/prompt/example/schema hashes, label-store and processed versions, numeric targets/units, metrics and breakdowns, intervals, cut-off, unresolved rules, D13 and any predeclared trading variants | `docs/experiments/ms4-heldout-protocol.md` | none | todo |
-| M4-02.2 | Freeze held-out manifest by issue date and outcome availability. Open/live claims stay out of scored outcomes; outcomes arriving later belong only to the separate prospective set | set manifest | none | todo |
-| M4-02.3 | One evaluation entry point with final_evaluation flag, access log and refusal of an unapproved repeated run for the same candidate. No configuration selection after access | `src/eval/heldout.py` + offline tests | run-record writes only under approved prefix | todo |
+| M4-02.1 | Protocol before access: predictor/baseline hashes, extraction model/prompt/example/schema hashes, label-store and processed versions, numeric targets/units, metrics and breakdowns, intervals, cut-off, unresolved rules, D13 and any predeclared trading variants | `docs/experiments/ms4-heldout-protocol.md` | none | in-progress 2026-11-18: draft `docs/experiments/ms4-heldout-protocol.md` and `src/eval/config/ms4_heldout.yaml` (`status: draft`); the freeze fields (code commit, label sha256, cut-off, candidates) are filled on 2026-11-23 and merged before access ([`docs/worklog/juyuanjuyuan/1118.md`](../../worklog/juyuanjuyuan/1118.md), PR #170) |
+| M4-02.2 | Freeze held-out manifest by issue date and outcome availability. Open/live claims stay out of scored outcomes; outcomes arriving later belong only to the separate prospective set | set manifest | none | todo (its scorer `manifest` is built, PR #170: identity, dates and group only, no verdict; it is a held-out read, so it runs after the freeze) |
+| M4-02.3 | One evaluation entry point with final_evaluation flag, access log and refusal of an unapproved repeated run for the same candidate. No configuration selection after access | `src/eval/heldout.py` + offline tests | run-record writes only under approved prefix | in-progress 2026-11-18: `src/eval/heldout.py` with every guard (frozen and committed protocol, code unchanged since the frozen commit, sha256 of labels and artifacts, create-only ledger reservation, one attempt per candidate unless `reruns` approves more, exactly one logged read), 22 offline tests ([`docs/worklog/juyuanjuyuan/1118.md`](../../worklog/juyuanjuyuan/1118.md), PR #170); the scorers of the frozen artifacts come with M4-02.6/.8 |
 | M4-02.4 | Automated checks of the fixed LLM preprocessing on the held-out documents: schema validity, quote grounding and verifier-call counts. No human annotation (team decision 2026-11-12: no human checks in the data part), so no number is called accuracy. Nothing here becomes a few-shot example or triggers retuning | preprocessing check table | none | todo |
 | M4-02.5 | Cut 2026-11-12 (team decision: no human checks in the data part). The resolver is reported by its automated checks instead (offline rule tests, byte-identical reruns, verdict counts by tier, reason and `verdict_source`), in M4-02.9 | none | none | cut |
 | M4-02.6 | Predict realized outcomes: point MAE/RMSE, quantile pinball loss; compare trained predictors and eligible ordinary LLM/numeric baselines on the same set. Probability Brier/Murphy, reliability and ECE where emitted; sample sizes/intervals by family/year | outcome tables + figures | none | todo |
@@ -90,3 +91,4 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | 2026-11-12 | longtimenos (team decisions; agent session) | modify | No human checks in the data part (team decision): M4-02.4 automated checks only, M4-02.5 cut, Goal and a risk reworded. D13 decided (ADR-0036). Owner, dates and dependencies unchanged. |
 | 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |
+| 2026-11-18 | juyuanjuyuan (owner; agent session) | modify | Status `in-progress`: M4-02.1 drafted (protocol `proposed`, freeze fields empty) and M4-02.3 built without scorers (PR #170); M4-02.2's scorer built. Current state updated. Owner, dates and dependencies unchanged. |

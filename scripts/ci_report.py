@@ -1,10 +1,12 @@
-"""CI summary (M4-07.4, M4-07.6): one Markdown table with the tests and the line coverage of every stage, built from the XML files the
-`test` jobs of `.github/workflows/ci.yml` write: `reports/junit-<stage>.xml` (pytest `--junitxml`) and `reports/coverage-<stage>.xml`
-(pytest-cov, Cobertura format). Skipped tests are counted and their reasons listed, never hidden. Coverage is reported here, not gated:
-the gated set and the 50% gate are M4-07.2. A stage in `--expect` with no JUnit file is shown as missing, so a job that died before
-pytest ran cannot disappear from the table. Standard library only (the `worklog-check` job runs its tests with pytest and pyyaml only).
+"""CI summary (M4-07.2, M4-07.4, M4-07.6): one Markdown table with the tests and the line coverage of every stage, built from the XML files
+the `test` jobs of `.github/workflows/ci.yml` write: `reports/junit-<stage>.xml` (pytest `--junitxml`) and `reports/coverage-<stage>.xml`
+(pytest-cov, Cobertura format). Skipped tests are counted and their reasons listed, never hidden. A stage in `--expect` with no JUnit file is
+shown as missing, so a job that died before pytest ran cannot disappear from the table.
+With `--gated` and `--gate`, a second table shows the coverage gate of the "API and backend" set (docs/testing.md): each gated stage against
+the gate, judged as pytest-cov's `--cov-fail-under` judges it (the job is what enforces it; this table only shows it), and the set's combined
+line coverage. Standard library only (the `worklog-check` job runs its tests with pytest and pyyaml only).
 
-Run (repo root): python3 scripts/ci_report.py reports --expect api,audit,extract >> "$GITHUB_STEP_SUMMARY"
+Run (repo root): python3 scripts/ci_report.py reports --expect api,audit,extract --gated api --gate 50 >> "$GITHUB_STEP_SUMMARY"
 """
 from __future__ import annotations
 
@@ -79,9 +81,41 @@ def _pct(covered: int | None, valid: int | None) -> str:
     return f"{100 * covered / valid:.1f}% ({covered}/{valid})"
 
 
-def render(results: list[StageResult]) -> str:
+def gate_passes(covered: int, valid: int, gate: float) -> bool:
+    """pytest-cov's `--cov-fail-under` rule (coverage.py `should_fail_under`, precision 0): the total rounded to a whole percent must
+    reach the gate, and a gate of 100 needs exactly 100%."""
+    total = 100.0 * covered / valid if valid else 100.0
+    if gate >= 100:
+        return total >= 100
+    return round(total) >= gate
+
+
+def render_gate(results: list[StageResult], gated: list[str], gate: float) -> list[str]:
+    by_stage = {r.stage: r for r in results}
+    lines = ["", f"### Coverage gate: API and backend set, line coverage >= {gate:g}%", "",
+             "Enforced by `--cov-fail-under` in each gated stage's test job (`docs/testing.md`). Other stages are reported only.", "",
+             "| Stage | Line coverage | Result |", "|---|---:|---|"]
+    cov = val = 0
+    complete = True
+    for stage in gated:
+        r = by_stage.get(stage)
+        if r is None or r.lines_valid is None:
+            complete = False
+            lines.append(f"| {stage} | no report | **no coverage report** |")
+            continue
+        ok = gate_passes(r.lines_covered, r.lines_valid, gate)
+        lines.append(f"| {stage} | {_pct(r.lines_covered, r.lines_valid)} | {'pass' if ok else '**below the gate**'} |")
+        cov, val = cov + r.lines_covered, val + r.lines_valid
+    note = "" if complete else " (stages without a report left out)"
+    lines.append(f"| **gated set together**{note} | {_pct(cov, val) if val else 'no report'} | |")
+    return lines
+
+
+def render(results: list[StageResult], gated: list[str] | None = None, gate: float | None = None) -> str:
+    intro = ("Coverage of every stage is reported; the gate below applies to the gated set only." if gated and gate is not None
+             else "Coverage is reported, not gated.")
     lines = ["## Tests and coverage per stage", "",
-             "Coverage is reported, not gated (the gate is M4-07.2). Skipped tests did not run: they are not evidence.", "",
+             f"{intro} Skipped tests did not run: they are not evidence.", "",
              "| Stage | Passed | Failed | Errors | Skipped | Line coverage |", "|---|---:|---:|---:|---:|---:|"]
     tot = StageResult("total", has_junit=True)
     for r in results:
@@ -104,6 +138,8 @@ def render(results: list[StageResult]) -> str:
                   "| Stage | Count | Reason |", "|---|---:|---|"]
         lines += [f"| {stage} | {n} | {why.replace('|', '/')} |" for stage, n, why in reasons]
         lines += ["", "</details>"]
+    if gated and gate is not None:
+        lines += render_gate(results, gated, gate)
     return "\n".join(lines) + "\n"
 
 
@@ -111,9 +147,14 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("report_dir", type=Path, help="directory with junit-<stage>.xml and coverage-<stage>.xml")
     ap.add_argument("--expect", default="", help="comma-separated stages that must have a report (shown as missing otherwise)")
+    ap.add_argument("--gated", default="", help="comma-separated stages of the coverage gate (the API and backend set)")
+    ap.add_argument("--gate", type=float, default=None, help="minimum line coverage in percent for the gated stages")
     args = ap.parse_args(argv)
     expect = [s.strip() for s in args.expect.split(",") if s.strip()]
-    sys.stdout.write(render(collect(args.report_dir, expect)))
+    gated = [s.strip() for s in args.gated.split(",") if s.strip()]
+    if gated and args.gate is None:
+        ap.error("--gated needs --gate")
+    sys.stdout.write(render(collect(args.report_dir, list(dict.fromkeys([*expect, *gated]))), gated, args.gate))
     return 0
 
 
