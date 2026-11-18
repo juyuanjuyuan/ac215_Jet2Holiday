@@ -30,7 +30,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import dataset, dynamic, points, predictor, price
+from . import consensus, dataset, dynamic, points, predictor, price
 
 SERVED = {"B2": "tpfnt_dyn_xg_px_cons", "B2p": "tpfnt_dyn_xg"}
 YEARS = (2025, 2026)          # issue years with their own context; later issue years use the last one
@@ -163,6 +163,8 @@ def main(argv=None) -> int:
     t_start, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     log_before, git0 = predictor.heldout_log_lines(), predictor.git_state()
+    for k, v in points.TABPFN_ENV.items():                        # before TabPFN is imported, so run.json records what it ran with
+        os.environ.setdefault(k, v)
     import torch
     torch.set_num_threads(a.threads)
     model = SERVED.get(a.model, a.model)
@@ -175,7 +177,10 @@ def main(argv=None) -> int:
             "tabpfn": {"version": md.version("tabpfn"), "torch": md.version("torch"), "weights": "v2", "threads": a.threads,
                        "env": {k: os.environ.get(k) for k in points.TABPFN_ENV}},
             "inputs_sha256": {"labels": predictor.sha256(a.labels), "records": {p: predictor.sha256(p) for p in tb["records"]},
-                              **{f: predictor.sha256(tb["P"] / f) for f in ("filings.parquet", "fin_periods.parquet", "dim_company.parquet")}},
+                              **{f: predictor.sha256(tb["P"] / f) for f in ("filings.parquet", "fin_periods.parquet", "dim_company.parquet")},
+                              "ibes_summary": predictor.sha256(Path(a.ibes_dir) / consensus.DEV_FILE) if "cons" in blocks else None,
+                              "crsp_links": ({str(p): predictor.sha256(p) for p in sorted(Path(a.crsp_dir).glob("_links/*/crsp_links*.csv"))}
+                                             if "px" in blocks else None)},
             "crsp_last_date": str(tb["R"].date.max().date()) if tb["R"] is not None else None,
             "ibes_statpers_max": str(tb["summ"].statpers.max().date()) if tb["summ"] is not None else None,
             "counts": {"claims": int(len(X)), "snapshots": int(len(D))}, **git0}
