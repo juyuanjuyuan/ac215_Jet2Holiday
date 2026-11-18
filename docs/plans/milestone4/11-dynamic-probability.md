@@ -52,7 +52,7 @@ earlier claim the revision is new information, never a replacement of its predic
 | M4-11.1 | Port the snapshot builder and the dynamic model from the research branch onto `main` under `src/predict/`, reading the label store `labels_20261106_r1` (or its successor) through `split.read_split`; tests offline | code + tests | none | done 2026-11-17 (`docs/worklog/longtimenos/1117.md`; `src/predict/dynamic.py`) |
 | M4-11.2 | Point-in-time tests: no feature dated after its snapshot date; later guidance linked only when accepted before the snapshot | tests | none | done 2026-11-17 (`tests/predict/test_dynamic.py`) |
 | M4-11.3 | Development evaluation by snapshot horizon (t0, 90, 30, 7 days before the release) against the base rate and the t0 predictor, on the rolling folds of M3-04; every variant reported | results file | none | done 2026-11-17 (`docs/experiments/m4-11-dynamic-probability.md`) |
-| M4-11.4 | Enter the dynamic model as a declared candidate in the M4-01 experiment matrix before its runs, so the 11-23 freeze covers it | M4-01 matrix row | none | todo |
+| M4-11.4 | Enter the dynamic model as a declared candidate in the M4-01 experiment matrix before its runs, so the 11-23 freeze covers it | M4-01 matrix row | none | done 2026-11-18 (B2 `tpfnt_dyn_xg_px_cons` and B2p `tpfnt_dyn_xg` in the protocol's group B; `docs/worklog/longtimenos/1118.md`, PR #166) |
 | M4-11.5 | Output fields for API v2 (probability, as-of date, what changed since the previous snapshot), agreed with the M4-05 owner before the contract freeze on 2026-11-17 | contract fields | none | in-progress (fields drafted 2026-11-17 for the M4-05 owner; not agreed yet) |
 
 ## Acceptance
@@ -89,3 +89,4 @@ earlier claim the revision is new information, never a replacement of its predic
 | 2026-11-17 | longtimenos (owner; agent session) | follow | M4-11.1-.3 done (`docs/worklog/longtimenos/1117.md`); M4-11.5 fields drafted for the M4-05 owner; M4-11.4 waits for the M4-01 protocol file (`docs/experiments/ms4-predictor-protocol.md`, M4-01.1). |
 | 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |
+| 2026-11-18 | longtimenos (owner; agent session) | follow | M4-11.4 done: B2 and B2p declared in the M4-01 protocol, TabPFN per horizon chosen on development by a rule fixed beforehand (PR #166). Plan status unchanged: M4-11.5 is open. |
