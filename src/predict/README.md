@@ -220,8 +220,8 @@ uv run --project src/predict --group research --frozen python -m src.predict.fre
 # the bundle for the freeze: `fit --model B2` (or B2p) with the label run of protocol D-1 and --out ingest_outputs/predict_local/<bundle_id>
 ```
 
-Price features (`price.py`) are NaN for a snapshot more than `COVER_DAYS` (5) days after the CRSP files' last trading day (local pull:
-2026-06-30), instead of reusing the last close. Development snapshots are unaffected.
+Price features (`price.py`) are NaN for a snapshot more than `COVER_DAYS` (5) days after the CRSP files' last trading day (`raw/crsp/`:
+2026-09-30 since the refresh of 2026-11-18), instead of reusing the last close. Development snapshots are unaffected.
 
 `between.py` (development only) ran the two checks before the freeze: which point model serves a snapshot between the evaluation
 points (A) and calibration at t0 (B). `run` per fold group, then `report` over the runs:

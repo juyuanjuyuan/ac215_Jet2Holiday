@@ -61,16 +61,16 @@ layers:
     note: ADR-0003. Run reports runs/run_report_market_2026-10-09T155422Z_bd104d.json and ..._155434Z_4f10eb.json. Not read by any processed run yet.
 
   raw_crsp:
-    id: market-v0.2/2026-10-30
+    id: market-v0.2/2026-11-18
     status: current
-    location: gs://claimledger/raw/crsp/{cik10}/2026-10-14/ (the 50) and {cik10}/2026-10-30/ (the 300 of ADR-0020); daily, secinfo, delist per company; raw/crsp/_links/2026-10-14/crsp_links.csv, raw/crsp/_links/2026-10-30/crsp_links_d25.csv
+    location: gs://claimledger/raw/crsp/{cik10}/2026-10-14/ (the 50) and {cik10}/2026-10-30/ (the 300 of ADR-0020), and {cik10}/2026-11-18/ for every file that changed in the 2026-09-30 vintage; daily, secinfo, delist per company; raw/crsp/_links/2026-10-14/crsp_links.csv, raw/crsp/_links/2026-10-30/crsp_links_d25.csv (unchanged on 2026-11-18)
     hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/crsp/)
-    hash: f3cf2533a15320bbf1ce4cc3ba2e2517f4ce4056be53c9c452de062382657562
-    objects: 1052
-    bytes: 285796283
+    hash: e23b79229dacf17db257db15707b76017b55a074afd7a68dd42a9b553f51bf48
+    objects: 1489
+    bytes: 511707725
     fetcher: market-v0.2
-    generation_range: [1792001141838240, 1793333052610717]
-    note: 2026-10-30 (ADR-0020 item 7) the 300 added companies, 901 objects created (300 x 3 + the links file), links src/ingest/config/crsp_links_d25.csv (reviewed; HTZ has two PERMNOs across its 2016 spin-off, use the link dates), run report run_report_market_2026-10-30T040412Z_af4ce5.json (local), docs/worklog/longtimenos/1030.md; the 50's 151 objects unchanged. Before it market-v0.2/2026-10-14, hash e1b171a1ce06f070d72aff962cb1be949e5747dfc388e46299e55cfce34a5ef9, 151 objects, 49,239,399 bytes. ADR-0003. WRDS schema crsp_q_stock (quarterly vintage), CRSP daily max date 2026-06-30; links src/ingest/config/crsp_links.csv (53 reviewed yes, 2 no). Run report runs/run_report_market_2026-10-14T180635Z_69bc86.json. Fetched by longtimenos, write approved by longtimenos on behalf of the team (docs/worklog/longtimenos/1014.md). Licensed data, never in git, images or the app. Not read by any processed run yet.
+    generation_range: [1792001141838240, 1795030518560733]
+    note: 2026-11-18 refresh (docs/worklog/longtimenos/1118.md) from `crsp_q_stock`, now ending 2026-09-30 (`crsp_m_stock` not subscribed); 437 objects created (83 for the 50, 354 for the 300), the rest unchanged and not stored again; run reports run_report_market_2026-11-18T193138Z_e6d566.json and _2026-11-18T193518Z_5159c1.json (local); returns, prices and dates to 2026-06-30 equal the earlier snapshots, 311 market-cap values revised. 2026-10-30 (ADR-0020 item 7) the 300 added companies, 901 objects created (300 x 3 + the links file), links src/ingest/config/crsp_links_d25.csv (reviewed; HTZ has two PERMNOs across its 2016 spin-off, use the link dates), run report run_report_market_2026-10-30T040412Z_af4ce5.json (local), docs/worklog/longtimenos/1030.md; the 50's 151 objects unchanged. Before it market-v0.2/2026-10-14, hash e1b171a1ce06f070d72aff962cb1be949e5747dfc388e46299e55cfce34a5ef9, 151 objects, 49,239,399 bytes. ADR-0003. WRDS schema crsp_q_stock (quarterly vintage), CRSP daily max date 2026-06-30; links src/ingest/config/crsp_links.csv (53 reviewed yes, 2 no). Run report runs/run_report_market_2026-10-14T180635Z_69bc86.json. Fetched by longtimenos, write approved by longtimenos on behalf of the team (docs/worklog/longtimenos/1014.md). Licensed data, never in git, images or the app. Not read by any processed run yet.
 
   raw_macro:
     id: macro-v0.1/macro_20261015_r1

@@ -6,7 +6,7 @@ since the guidance was issued is information about meeting it that does not come
 
 Point in time: every window ends at the close of the last trading day strictly before the snapshot date tau (`px_known` < tau), and
 every t0 window starts at the close of the last trading day strictly before the issue date. A snapshot dated more than `COVER_DAYS`
-after the files' last trading day gets NaN, not the last close (the local CRSP pull ends 2026-06-30). Returns are CRSP daily total returns
+after the files' last trading day gets NaN, not the last close (`raw/crsp/` ends 2026-09-30 since 2026-11-18). Returns are CRSP daily total returns
 (`dlyret`) of the company's primary PERMNO within its reviewed link intervals (ADR-0003). Market: equal-weighted mean over the
 universe companies with a return that day. Industry: equal-weighted mean over the other universe companies with the same 2-digit SIC
 that day (CRSP `siccd` of that day; NaN with fewer than 3).

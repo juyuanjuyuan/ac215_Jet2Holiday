@@ -208,7 +208,8 @@ Aggregates: `docs/evidence/m4/dynamic/b2select_20261118/vs_consensus.json`.
 - **Choices on the same data:** several candidates come from the hill-climb of 2026-11-17, which made its choices on 2019-2022 and
   read 2023-2024 once. This choice pools all six development years, so its numbers are optimistic for B2. The held-out set was
   not read: the access log has 0 lines in every run.
-- **Serving B2:** it needs current consensus and prices for open claims. CRSP here ends 2026-06-30, and the I/B/E/S development
+- **Serving B2:** it needs current consensus and prices for open claims. CRSP here ends 2026-06-30 (`raw/crsp/` reaches 2026-09-30 since
+  2026-11-18), and the I/B/E/S development
   pull ends 2024-12-19. Until a WRDS refresh, and until the team confirms the reading of the WRDS terms (ADR-0041), B2p is the
   candidate whose inputs exist for open claims. Live predictions for either are not built yet.
 - **Horizons:** B2 gives p at the four horizons only. Between them the app shows the latest horizon's p.
