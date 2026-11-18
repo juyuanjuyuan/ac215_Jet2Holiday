@@ -272,3 +272,102 @@ def test_computed_values_only_for_growth_in_v1():
     assert npl.verdict_of(row(op="between", low=12, high=14, quantity="level_pct"), a, None)["verdict"] == "fulfilled"
     assert npl.verdict_of(row(op="between", low=6, high=9, quantity="yoy_pct"), ok(answer(value=7.0, computed=True)), ["yoy_pct"])[
         "verdict"] == "fulfilled"
+
+
+# ---------------------------------------------------------------- step 2: direction-only claims
+
+DIR_CFG = npl.ROOT / "src/resolve/config/nongaap_direction_v1.yaml"
+
+
+def drec(pid="d#1", t0="2016-01-28", span="We expect adjusted EBITDA to grow in fiscal 2016", label="FY2016", ctype="yoy",
+         direction="increase", tier=2, reason="out_of_scope_metric", base=None):
+    return rec(pid=pid, t0=t0, span=span, label=label, ctype=ctype, unit=None, op=None, low=None, high=None, tier=tier, reason=reason,
+               direction=direction, base=base)
+
+
+def test_direction_row_takes_a_tier2_non_gaap_yoy_claim():
+    row, why = npl.direction_row(drec(reason="no_direction_or_magnitude"))
+    assert why == "ok"
+    assert (row["measure"], row["quantity"], row["op"], row["direction"], row["low"], row["target"]) == \
+        ("ebitda", "yoy_pct", "direction", "increase", None, "FY2016")
+
+
+@pytest.mark.parametrize("kw,reason", [
+    ({"tier": 3}, "not_tier2_fls"),
+    ({"tier": 1, "label": None}, "not_tier2_fls"),
+    ({"label": None}, "no_explicit_target"),
+    ({"direction": "none"}, "no_direction"),
+    ({"ctype": "qoq"}, "comparison_not_read"),
+    ({"ctype": "level"}, "comparison_not_directional"),
+    ({"base": "FY2014"}, "comparison_not_read"),
+    ({"reason": "no_target_period"}, "unscorable_by_extractor"),
+    ({"span": "We expect the growth rate of adjusted EBITDA to decelerate in 2016"}, "second_order_claim"),
+    ({"span": "We expect our Americas segment adjusted EBITDA to grow in 2016"}, "segment_hint"),
+    ({"span": "We expect adjusted operating expenses to grow in 2016"}, "measure_not_read"),
+])
+def test_direction_row_leaves_out_with_a_reason(kw, reason):
+    assert npl.direction_row(drec(**kw)) == (None, reason)
+
+
+def test_step2_select_keeps_the_first_issue_per_direction_and_purges(tmp_path):
+    recs = [drec(pid="a#1", t0="2016-01-28"), drec(pid="a#2", t0="2016-04-28"),                 # restated: one claim
+            drec(pid="b#1", t0="2016-04-28", direction="flat"),                                  # another direction: its own claim
+            drec(pid="c#1", t0="2024-02-01", label="FY2024"),                                    # release from 2025: purged
+            rec(pid="m#1")]                                                                      # tier 3: step 1's, not step 2's
+    (tmp_path / "r.jsonl").write_text("\n".join(json.dumps(r) for r in recs) + "\n")
+    proc = tmp_path / "proc"
+    proc.mkdir()
+    sentences([{"cik": "0000000001", "accession": "q4-2016", "t0_date": "2017-01-25", "fiscal_year": 2016, "text": "x"},
+               {"cik": "0000000001", "accession": "q4-2024", "t0_date": "2025-01-30", "fiscal_year": 2024, "text": "x"}]
+              ).to_parquet(proc / "sentences.parquet")
+    funnel = npl.select(tmp_path / "r.jsonl", proc, tmp_path / "out", DIR_CFG)
+    assert funnel["claims_kind"] == "direction" and funnel["left_out"] == {"not_tier2_fls": 1}
+    assert (funnel["claims"], funnel["purged_release_after_split"], funnel["claims_after_purge"]) == (3, 1, 2)
+    s = npl.read_sample(tmp_path / "out")
+    assert list(s["proposition_id"]) == ["a#1", "b#1"] and s["low"].isna().all() and set(s["op"]) == {"direction"}
+
+
+@pytest.mark.parametrize("direction,value,verdict", [
+    ("increase", 5.0, "fulfilled"), ("increase", -1.0, "not_fulfilled"), ("increase", 0.0, "not_fulfilled"),
+    ("decrease", -3.0, "fulfilled"), ("decrease", 2.0, "not_fulfilled"),
+    ("flat", 1.5, "fulfilled"), ("flat", -2.0, "fulfilled"), ("flat", 2.5, "not_fulfilled"),
+])
+def test_direction_verdicts_use_the_directional_predicate(direction, value, verdict):
+    r = pd.Series({"op": "direction", "direction": direction, "low": float("nan"), "high": float("nan"), "quantity": "yoy_pct",
+                   "target": "FY2016", "release_accession": "q4"})
+    a = answer(value=value, quote=f"Adjusted EBITDA changed {value}% from the prior year.")
+    v = npl.verdict_of(r, ok(a), ["yoy_pct"])
+    assert (v["verdict"], v["reason"], v["realized"]) == (verdict, None, value)
+
+
+def test_direction_verdicts_keep_the_indeterminate_reasons():
+    r = pd.Series({"op": "direction", "direction": "increase", "low": float("nan"), "high": float("nan"), "quantity": "yoy_pct",
+                   "target": "FY2016", "release_accession": "q4"})
+    assert npl.verdict_of(r, ok(answer(basis="GAAP")), ["yoy_pct"])["reason"] == "gaap_figure_only"
+    computed = answer(value=8.6, computed=True, quote="Adjusted EBITDA was $1,086 million, compared with $1,000 million.")
+    assert npl.verdict_of(r, ok(computed), ["yoy_pct"])["verdict"] == "fulfilled"   # growth may be computed from two quoted values
+
+
+def test_user_message_states_the_direction_and_leaves_step1_unchanged():
+    base = {"t0_date": "2016-01-28", "doc_type": "8-K", "raw_span": "s", "measure": "ebitda", "target": "FY2016", "period_type": "FY",
+            "release_accession": "q4", "release_t0": "2017-01-25"}
+    d = npl.user_message(pd.Series({**base, "quantity": "yoy_pct", "op": "direction", "direction": "flat", "low": float("nan"),
+                                    "high": float("nan")}), "t", False)
+    assert "Guidance: direction flat, no magnitude stated (report the yoy_pct actual)." in d
+    m = npl.user_message(pd.Series({**base, "quantity": "level", "op": "between", "low": 3.65, "high": 3.72}), "t", False)
+    assert "Guidance: between 3.65 to 3.72." in m
+
+
+def test_step2_score_names_the_direction(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    pd.DataFrame([{"proposition_id": "a#1", "cik": "1", "t0_date": "2016-01-28", "target": "FY2016", "measure": "ebitda",
+                   "quantity": "yoy_pct", "op": "direction", "low": "", "high": "", "direction": "increase",
+                   "release_accession": "q4", "release_t0": "2017-01-25", "raw_span": "s"}]).to_csv(out / "sample.csv", index=False)
+    (out / "funnel.json").write_text("{}")
+    a = {"proposition_id": "a#1", "status": "ok", "answer": answer(value=4.0, quote="Adjusted EBITDA rose 4.0%."), "run_id": "r",
+         "model": "m", "effort": "e", "config_sha256": "c", "prompt_sha256": "p", "schema_sha256": "s", "cost_usd": 0}
+    (out / "answers.jsonl").write_text(json.dumps(a) + "\n")
+    s = npl.score(out, config=DIR_CFG)
+    v = pd.read_csv(out / "verdicts.csv")
+    assert s["verdicts"] == {"fulfilled": 1} and v.loc[0, "direction"] == "increase"

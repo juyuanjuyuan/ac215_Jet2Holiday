@@ -33,6 +33,14 @@ read    One `claude -p` call per sampled claim that has a release (the config's 
 score   Verdicts with resolver v0's signed bounds and predicate (ADR-0012; point tolerance 1 % of an amount, 0.5 point of a rate).
         `indeterminate` with a reason when there is no release, no grounded actual, another period or a GAAP figure. Writes
         `verdicts.csv` and `summary.json` (and copies both to --evidence-dir).
+
+Step 2 (`claims: direction` in the config, `config/nongaap_direction_v1.yaml`): non-GAAP claims that state a direction and no magnitude
+(tier 2), with an explicit target, a stated `increase` / `decrease` / `flat`, comparison `yoy` (base the prior year or unstated), a
+measure the reader handles, no segment hint and not second-order (`tiers.SECOND_ORDER`, ADR-0027); the extractor may mark them
+unscorable for the basis, the family or the missing magnitude. Tier 1 (no target period) and `qoq` claims are left out. The reader is
+asked for the `yoy_pct` actual (computing it from two quoted values is allowed); `score` applies ADR-0027's directional predicate
+(`tiers.predicate`: increase > 0, decrease < 0, flat within 2 points). Restated guidance is one claim: the first issue of each (cik,
+target, measure, direction). The rows carry `op = direction` and empty bounds.
 """
 from __future__ import annotations
 
@@ -53,6 +61,7 @@ import pyarrow.dataset as ds
 import yaml
 
 from . import rule
+from . import tiers
 from .other_counts import SEGMENT_RX
 from .run import git_commit
 from .withdrawal_classify import LIMIT_RE, UsageLimit, answer_of, norm
@@ -76,6 +85,9 @@ OPS = ("between", "=", ">=", "<=")
 # the extractor marks a non-GAAP claim unscorable for its basis, or (most non-GAAP measures: EPS, EBITDA, ...) for the metric family that
 # resolver v0 does not score; both are what this reader is for. Any other reason (no period, no magnitude, ...) leaves the claim out.
 UNSCORABLE_OK = (None, "non_gaap_basis", "out_of_scope_metric")
+# step 2: a tier-2 claim lacks a magnitude by definition (ADR-0027 item 1)
+UNSCORABLE_OK_DIRECTION = UNSCORABLE_OK + ("no_direction_or_magnitude",)
+DIRECTIONS = ("increase", "decrease", "flat")
 OUTPUT_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -141,13 +153,48 @@ def claim_row(rec: dict) -> tuple[dict | None, str]:
             "raw_span": rec.get("raw_span")}, "ok"
 
 
-def select_claims(records: list[dict], first_test: str) -> tuple[pd.DataFrame, dict]:
+def direction_row(rec: dict) -> tuple[dict | None, str]:
+    """Step 2: (row, 'ok') for a direction-only claim the reader reads, else (None, the first reason it is left out)."""
+    m, cmp_ = rec.get("metric") or {}, rec.get("comparison") or {}
+    if m.get("basis") != "non_GAAP":
+        return None, "not_non_gaap"
+    if rec.get("resolvability_tier") != 2 or not rec.get("is_forward_looking"):
+        return None, "not_tier2_fls"
+    if rec.get("unscorable_reason") not in UNSCORABLE_OK_DIRECTION:
+        return None, "unscorable_by_extractor"
+    status, t = rule.parse_label((rec.get("target_period") or {}).get("label"))
+    if status != "ok":
+        return None, "no_explicit_target"
+    if rec.get("direction") not in DIRECTIONS:
+        return None, "no_direction"
+    if cmp_.get("type") != "yoy":
+        return None, "comparison_not_read" if cmp_.get("type") in ("qoq", "sequential") else "comparison_not_directional"
+    if cmp_.get("base_period") not in (None, rule.label_of(rule.prior_year(t))):
+        return None, "comparison_not_read"
+    meas = measure_of(rec)
+    if meas is None:
+        return None, "measure_not_read"
+    span = rec.get("raw_span") or ""
+    if SEGMENT_RX.search(span):
+        return None, "segment_hint"
+    if tiers.SECOND_ORDER.search(span):
+        return None, "second_order_claim"
+    return {"proposition_id": rec["proposition_id"], "cik": rec["cik"], "t0_date": rec["source"]["t0_date"],
+            "accession": rec["source"]["accession"], "doc_type": rec["source"]["doc_type"], "target": rule.label_of(t),
+            "fy": t.fiscal_year, "fq": t.fiscal_quarter if t.period_type == "Q" else 4, "period_type": t.period_type,
+            "measure": meas, "quantity": "yoy_pct", "op": "direction", "low": None, "high": None, "direction": rec["direction"],
+            "raw_span": span}, "ok"
+
+
+def select_claims(records: list[dict], first_test: str, kind: str = "magnitude") -> tuple[pd.DataFrame, dict]:
+    """`kind`: `magnitude` (step 1, tier 3) or `direction` (step 2, tier 2)."""
+    row_of = {"magnitude": claim_row, "direction": direction_row}[kind]
     reasons: dict[str, int] = {}
     rows = []
     for rec in records:
         if rec["source"]["t0_date"] >= first_test:   # held-out or later: not read further
             continue
-        row, why = claim_row(rec)
+        row, why = row_of(rec)
         reasons[why] = reasons.get(why, 0) + 1
         if row:
             rows.append(row)
@@ -156,7 +203,7 @@ def select_claims(records: list[dict], first_test: str) -> tuple[pd.DataFrame, d
               "eligible_rows": len(c)}
     if c.empty:
         return c, {**funnel, "claims": 0}
-    key = ["cik", "target", "measure", "quantity", "op", "low", "high"]
+    key = ["cik", "target", "measure", "quantity", "op", "low", "high"] if kind == "magnitude" else ["cik", "target", "measure", "direction"]
     c = c.sort_values(["t0_date", "proposition_id"], kind="mergesort").drop_duplicates(key, keep="first").reset_index(drop=True)
     funnel["claims"] = len(c)
     return c, funnel
@@ -233,10 +280,13 @@ def sha256_file(p: Path) -> str:
 
 
 def user_message(r: pd.Series, text: str, cut: bool) -> str:
-    bounds = f"{r['low']}" if r["op"] != "between" else f"{r['low']} to {r['high']}"
+    if r["op"] == "direction":
+        guidance = f"direction {r['direction']}, no magnitude stated (report the yoy_pct actual)"
+    else:
+        guidance = f"{r['op']} " + (f"{r['low']}" if r["op"] != "between" else f"{r['low']} to {r['high']}")
     return (f"Claim (issued {r['t0_date']} in a {r['doc_type']}): \"{r['raw_span']}\"\n"
             f"Measure: {r['measure']}. Target period: {r['target']} ({'full fiscal year' if r['period_type'] == 'FY' else 'fiscal quarter'}). "
-            f"Quantity: {r['quantity']} (comparison and unit as in the rules). Guidance: {r['op']} {bounds}.\n"
+            f"Quantity: {r['quantity']} (comparison and unit as in the rules). Guidance: {guidance}.\n"
             f"Earnings release {r['release_accession']}, accepted {r['release_t0']}"
             f"{' (cut at the length limit)' if cut else ''}:\n<<<\n{text}\n>>>\n")
 
@@ -302,11 +352,17 @@ def read_one(call: Callable[[str], dict], user: str, text: str, attempts: int, m
     return {**last, "attempts": attempts, "model_used": None, "cost_usd": round(cost, 4)}
 
 
-def read(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None) -> dict:
-    cfg, prov = load_config(config)
+def read_sample(out_dir: Path) -> pd.DataFrame:
+    """`sample.csv` with float bounds (empty for direction claims -> NaN)."""
     sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False)
     for col in ("low", "high"):
-        sample[col] = sample[col].astype(float)
+        sample[col] = sample[col].replace("", np.nan).astype(float)
+    return sample
+
+
+def read(processed_dir: Path, out_dir: Path, config: Path = DEFAULT_CONFIG, call: Callable[[str], dict] | None = None) -> dict:
+    cfg, prov = load_config(config)
+    sample = read_sample(out_dir)
     todo = sample[sample["release_accession"] != ""]
     ans_p = out_dir / "answers.jsonl"
     done = set(load_answers(ans_p)) if ans_p.exists() else set()   # a claim whose last answer is a CLI error is asked again
@@ -367,6 +423,8 @@ def verdict_of(r: pd.Series, ans: dict | None, computed_for: list[str] | None = 
     if not a["computed"] and not value_in_quote(a["value"], a["quote"]):
         return {**base, "reason": "value_not_in_quote"}
     realized = float(a["value"])
+    if r["op"] == "direction":   # step 2: ADR-0027's directional predicate on the reported yoy change
+        return {"verdict": tiers.predicate(r["direction"], realized), "reason": None, "realized": realized, "within_range": None}
     tol = rule.point_tolerance(r["op"], r["quantity"], float(r["low"]))
     p = rule.predicate(r["op"], float(r["low"]), float(r["high"]), realized, tol)
     return {"verdict": p["verdict"], "reason": None, "realized": realized, "within_range": p["within_range"]}
@@ -385,18 +443,18 @@ def load_answers(path: Path) -> dict[str, dict]:
 def score(out_dir: Path, evidence_dir: Path | None = None, config: Path = DEFAULT_CONFIG) -> dict:
     cfg, _ = load_config(config)
     computed_for = (cfg.get("verdict") or {}).get("computed_for")
-    sample = pd.read_csv(out_dir / "sample.csv", dtype=str, keep_default_na=False)
-    for col in ("low", "high"):
-        sample[col] = sample[col].astype(float)
+    sample = read_sample(out_dir)
     ans_p = out_dir / "answers.jsonl"
     answers = load_answers(ans_p) if ans_p.exists() else {}
+    # step 1's table is unchanged; step 2's also names the stated direction
+    cols = ("proposition_id", "cik", "t0_date", "target", "measure", "quantity", "op", "low", "high",
+            *(("direction",) if cfg.get("claims") == "direction" else ()), "release_accession", "release_t0", "raw_span")
     rows = []
     for _, r in sample.iterrows():
         a = answers.get(r["proposition_id"])
         v = verdict_of(r, a, computed_for)
         ans = (a or {}).get("answer") or {}
-        rows.append({**{k: r[k] for k in ("proposition_id", "cik", "t0_date", "target", "measure", "quantity", "op", "low", "high",
-                                          "release_accession", "release_t0", "raw_span")},
+        rows.append({**{k: r[k] for k in cols},
                      **v, "actual_period": ans.get("period"), "actual_basis": ans.get("basis"), "computed": ans.get("computed"),
                      "quote": ans.get("quote"), "note": ans.get("note")})
     v = pd.DataFrame(rows)
@@ -433,7 +491,8 @@ def select(records: Path | list[Path], processed_dir: Path, out_dir: Path, confi
     first_test = cfg["split"]["first_test_issue_date"]
     files = [records] if isinstance(records, Path) else list(records)
     recs = [json.loads(l) for p in files for l in p.read_text().splitlines() if l.strip()]
-    c, funnel = select_claims(recs, first_test)
+    kind = cfg.get("claims", "magnitude")
+    c, funnel = select_claims(recs, first_test, kind)
     sents = release_sentences(processed_dir, sorted(c["cik"].unique()), cfg["release"]["sections"])
     c = match_releases(c, sents, cfg["release"].get("choose", "first"))
     purged = c["release_t0"].ne("") & (c["release_t0"] >= first_test)
@@ -443,7 +502,7 @@ def select(records: Path | list[Path], processed_dir: Path, out_dir: Path, confi
     funnel["claims_by_measure"] = c["measure"].value_counts().to_dict()
     s = draw(c, cfg["sample"]["n"], cfg["sample"]["seed"], cfg["sample"].get("method", "choice"))
     assert (s["t0_date"] < first_test).all() and (s["release_t0"].eq("") | (s["release_t0"] < first_test)).all()
-    funnel.update(run_id=cfg["run_id"], code_commit=git_commit(), sample=len(s), sample_seed=cfg["sample"]["seed"],
+    funnel.update(run_id=cfg["run_id"], claims_kind=kind, code_commit=git_commit(), sample=len(s), sample_seed=cfg["sample"]["seed"],
                   sample_method=cfg["sample"].get("method", "choice"), release_choose=cfg["release"].get("choose", "first"),
                   sample_with_several_releases=int((s["n_releases"] > 1).sum()),
                   records_sha256=sha256_file(files[0]) if len(files) == 1 else {str(p): sha256_file(p) for p in files},
