@@ -149,9 +149,13 @@ list before it runs and never replaces one. Only claims issued from 2025-01-01 a
   side; V4 Test 2 alpha on FF5 plus momentum.
 - **Delistings:** a delisting return is used when a company delists inside a holding window; events whose window has no price data are
   counted by reason, never dropped silently.
-- **Data source:** decided in M4-04.2 (ADR-0003 proposed; more price data requested 2026-11-18). The CRSP daily files in `raw/crsp/` end
-  2026-06-30, so events after the source's last date are counted as uncovered. Third-party prices are never committed or published;
-  only derived statistics are.
+- **Data source (M4-04.2, ADR-0003 proposed):** CRSP daily returns, security info and delistings via WRDS in `raw/crsp/` (layer
+  `market-v0.2/2026-10-30`, all 350 companies, daily data to 2026-06-30; confirmed on 2026-11-18 as the delivered price data) and the
+  Ken French daily FF3, FF5 and momentum factors in `raw/kenfrench/factors-daily/2026-10-09/` (to 2026-08-31). An event whose window
+  runs past the last date of a source it needs is counted as uncovered, so resolving releases after 2026-06-30 have no prices with
+  these snapshots. A newer snapshot stored before M4-04.4 builds the event table is used, and the run records the layer versions; a
+  snapshot stored after the first trading run gives a second run reported next to the first, never a replacement. Third-party prices
+  are never committed or published; only derived statistics are.
 - **Reading the result:** with on the order of 100-190 events only a large effect is detectable; the write-up opens with the interval and
   n, and a null result is a finding (`docs/experiments/ms4-trading.md`, M4-04.8).
 
@@ -177,11 +181,12 @@ lists those still empty.
 | `candidates` | M4-01.6 (frozen group A candidate, A0, B2), each with its kind and artifact sha256 |
 | `status: frozen`, `frozen_at` | the freeze commit |
 
-Open before the freeze: M4-01 decisions D-1 to D-4; ADR-0041 (analyst benchmark); the price source (M4-04.2); the scorers of
-M4-02.6/.8 for the frozen artifacts' format.
+Open before the freeze: M4-01 decisions D-1 to D-4; ADR-0041 (analyst benchmark); the price-data ADR (M4-04.2; prices after
+2026-06-30 need a newer CRSP snapshot); the scorers of M4-02.6/.8 for the frozen artifacts' format.
 
 ## 13. Change log
 
 | Date | Who | Change | Reason |
 |---|---|---|---|
 | 2026-11-18 | juyuanjuyuan (agent session) | First version (draft), before any MS4 held-out read | M4-02.1, M4-04.3 |
+| 2026-11-18 | juyuanjuyuan (agent session) | Section 10 data source: the stored CRSP and factor snapshots with their end dates, and the rule for a newer snapshot | The owner confirmed the CRSP upload of 2026-10-30 is the delivered price data; no request is pending |
