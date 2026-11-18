@@ -2,8 +2,8 @@
 
 How Claim Ledger is tested, how to run every test locally, what CI enforces, and what is not tested. Plan: M4-07
 ([`plans/milestone4/07-ci-and-testing.md`](plans/milestone4/07-ci-and-testing.md)); CI: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
-Numbers in this file are as of 2026-11-18 (branch `juyuanjuyuan/mlops-m4-07-coverage-gate`, on top of `main` at eca34f7); the CI run summary of
-any later commit is the current source.
+Numbers in this file are as of 2026-11-18 (PR #169, on top of `main` at eca34f7); the CI run summary of any later commit is the current
+source.
 
 ## 1. What runs where
 
@@ -77,7 +77,7 @@ cache and parser behaviour), `src/audit`, `deploy/vertex/pipeline`, `scripts/`. 
 **Adding a gated stage:** add its row to the `test` matrix in `ci.yml` with `gate: 50`, and add the stage to `--expect` and `--gated` in the
 `report` job.
 
-Current numbers (local runs with the CI commands, identical to CI run 44334816369 on `main` except for the predict tests added in this change):
+Current numbers (CI run [44342295687](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/44342295687), PR #169; the same commands run locally give the same numbers):
 
 | Stage | Line coverage | Modules |
 |---|---:|---|
@@ -86,7 +86,7 @@ Current numbers (local runs with the CI commands, identical to CI run 4433481636
 | resolve | 85.4% (2264/2650) | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 89%, `lineage.py` 80%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 72%, `other_counts.py` 87%, `rule.py` 98%, `rule_gm.py` 88%, `run.py` 97%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
 | **gated set together** | **87.2% (4494/5152)** | |
 
-Reported only: audit 88.3%, extract 71.1%, ingest 63.4%, process 55.5%, vertex 93.9%, scripts 50.3% (CI run 44334816369).
+Reported only (same run): audit 88.3%, extract 71.1%, ingest 63.4%, process 55.5%, vertex 93.9%, scripts 51.5%.
 
 ## 5. Run the tests locally
 
