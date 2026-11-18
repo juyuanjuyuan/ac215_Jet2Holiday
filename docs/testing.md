@@ -9,10 +9,10 @@ source.
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci` (`ci.yml`) | every pull request to `main`, every push to `main`, manual | `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 9; `build image (api\|frontend)`; `report` |
+| `ci` (`ci.yml`) | every pull request to `main`, every push to `main`, manual | `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `report` |
 | `worklog-check` (`worklog-check.yml`) | every pull request | `scripts/check_worklog.py` on the PR's work log entries, then `pytest tests/scripts` |
 
-- One `test` job per stage, each in that stage's own locked uv environment: `api`, `audit`, `extract`, `ingest`, `predict`, `process`, `resolve`,
+- One `test` job per stage, each in that stage's own locked uv environment: `api`, `audit`, `eval`, `extract`, `ingest`, `predict`, `process`, `resolve`,
   `vertex` (`tests/vertex` in `deploy/vertex/pipeline`) and `scripts` (repo tooling, no stage environment).
 - The `report` job writes one table to the run's summary page: passed / failed / errors / skipped and line coverage per stage, the skip
   reasons, and the coverage gate of section 4. The JUnit and coverage XML of every stage are kept as run artifacts (`reports-<stage>`).
@@ -26,7 +26,7 @@ A test pyramid: many fast offline unit tests, fewer integration tests on committ
 | Layer | What it means here | What exists today |
 |---|---|---|
 | **Unit** | Pure logic on inline or `tmp_path` fixtures: rules, parsers, feature builders, metrics, schema checks. Most tests. | Every stage. Examples: resolver predicates and period mapping (`tests/resolve/test_rule.py`), XBRL periods and Q4 = FY - 9M (`tests/process/test_xbrl.py`), point-in-time feature builders (`tests/predict/test_features.py`), SGML and t0 parsing (`tests/process/test_sgml.py`, `test_t0.py`). |
-| **Integration** | Several modules together on a committed sample or a synthetic store: a CLI end to end, the API over a bundle, a pipeline chain. | API over a synthetic label store through FastAPI's `TestClient` and the OpenAPI contract test (`tests/api/`); label store build and publish on `data/sample/` with a fake `gcloud` (`tests/resolve/test_label_store*.py`); predictor chain prepare -> train -> evaluate -> export (`tests/predict/test_steps.py`); audit end to end on a synthetic raw state (`tests/audit/test_run.py`); extraction replay of the committed sample (`tests/extract/test_replay.py`); Vertex pipeline compiles to the expected DAG (`tests/vertex/`). |
+| **Integration** | Several modules together on a committed sample or a synthetic store: a CLI end to end, the API over a bundle, a pipeline chain. | API over a synthetic label store through FastAPI's `TestClient` and the OpenAPI contract test (`tests/api/`); label store build and publish on `data/sample/` with a fake `gcloud` (`tests/resolve/test_label_store*.py`); predictor chain prepare -> train -> evaluate -> export (`tests/predict/test_steps.py`); audit end to end on a synthetic raw state (`tests/audit/test_run.py`); the held-out entry point's guards in a temporary git repository with a synthetic label store and a fake `gcloud` (`tests/eval/`); extraction replay of the committed sample (`tests/extract/test_replay.py`); Vertex pipeline compiles to the expected DAG (`tests/vertex/`). |
 | **System** | The compose stack started in CI: wait for `/health`, run the primary user flow in a browser against the frontend, plus a direct API smoke test. | **None yet.** Planned in M4-07.3 (Playwright) once the M4-06 React frontend exists. |
 | **Data-level** | Checks on a real local run (a finished `processed/` run, the raw cache). Not part of the pyramid and not coverage evidence. | `tests/process/test_run_outputs.py`, the raw-cache checks in `tests/process/test_revenue_rules.py`, two seed / manifest checks. They skip when the local data is absent, which is always the case in CI. |
 
@@ -64,8 +64,8 @@ assignment), `E741` (the variable name `l`). Linted: `src/`, `tests/`, `scripts/
 
 ## 4. Coverage gate
 
-**Gated set ("API and backend code", the course's 50% requirement):** `src/api`, `src/resolve`, `src/predict`, and `src/selection` (M4-03) and
-`src/eval` (M4-02) as soon as their directories exist. These are the code that serves results and computes every verdict, prediction and
+**Gated set ("API and backend code", the course's 50% requirement):** `src/api`, `src/resolve`, `src/predict`, `src/eval` (M4-02), and
+`src/selection` (M4-03) as soon as its directory exists. These are the code that serves results and computes every verdict, prediction and
 reported number. Measured but not gated: `src/ingest`, `src/process`, `src/extract` (inference-only preprocessing; its checks cover schema,
 cache and parser behaviour), `src/audit`, `deploy/vertex/pipeline`, `scripts/`. MS5 decides whether they join (M5-02).
 
@@ -82,9 +82,10 @@ Current numbers (CI run [44342295687](https://github.com/juyuanjuyuan/ac215_Jet2
 | Stage | Line coverage | Modules |
 |---|---:|---|
 | api | 96.7% (722/747) | `bundle.py` 94%, `main.py` 98%, `rows.py` 100% |
+| eval | 95.2% (278/292) | `heldout.py` 95% (added in PR #170, CI run [44345278198](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/44345278198)) |
 | predict | 85.9% (1508/1755) | `baselines.py` 98%, `data.py` 98%, `dataset.py` 93%, `features.py` 100%, `llm.py` 82%, `metrics.py` 100%, `models.py` 98%, `predictor.py` 60%, `publish.py` 82%, `run.py` 96%, `steps.py` 96%, `train.py` 95%, `variants.py` 50% |
 | resolve | 85.4% (2264/2650) | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 89%, `lineage.py` 80%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 72%, `other_counts.py` 87%, `rule.py` 98%, `rule_gm.py` 88%, `run.py` 97%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
-| **gated set together** | **87.2% (4494/5152)** | |
+| **gated set together** | **87.7% (4772/5444)** | |
 
 Reported only (same run): audit 88.3%, extract 71.1%, ingest 63.4%, process 55.5%, vertex 93.9%, scripts 51.5%.
 
@@ -98,8 +99,8 @@ Everything at once (each stage in its environment, no coverage):
 make test
 ```
 
-One stage exactly as CI runs it (replace `api` by `audit`, `extract`, `ingest`, `predict`, `process` or `resolve`; drop `--cov-fail-under` for a
-stage outside the gated set):
+One stage exactly as CI runs it (replace `api` by `audit`, `eval`, `extract`, `ingest`, `predict`, `process` or `resolve`; drop `--cov-fail-under`
+for a stage outside the gated set):
 
 ```bash
 uv run --project src/api --frozen --with pytest-cov==7.1.0 python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing --cov-fail-under=50
@@ -141,7 +142,7 @@ The CI summary table from local reports (write `--junitxml=reports/junit-<stage>
 pytest commands above first):
 
 ```bash
-python3 scripts/ci_report.py reports --expect api,predict,resolve --gated api,predict,resolve --gate 50
+python3 scripts/ci_report.py reports --expect api,eval,predict,resolve --gated api,eval,predict,resolve --gate 50
 ```
 
 Two cautions:

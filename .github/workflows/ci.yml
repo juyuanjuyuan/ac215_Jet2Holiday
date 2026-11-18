@@ -7,8 +7,8 @@ name: ci
 #           of the "API and backend" set (rows with a `gate`) fail below that line coverage (--cov-fail-under, M4-07.2)
 #   build   the two deployable images (API, frontend) from a clean checkout; nothing is pushed
 #   report  one table of passed / failed / errors / skipped and line coverage per stage in the job summary (scripts/ci_report.py)
-# Every stage's coverage is reported; only the gated set (api, resolve, predict; src/selection and src/eval join with gate 50 when their
-# directories exist) is enforced. Never lower a gate to merge (skills/4-service-and-deploy.md 4.3). No job reads the bucket or uses a secret;
+# Every stage's coverage is reported; only the gated set (api, eval, resolve, predict; src/selection joins with gate 50 when its
+# directory exists) is enforced. Never lower a gate to merge (skills/4-service-and-deploy.md 4.3). No job reads the bucket or uses a secret;
 # tests that need a local processed run skip here and are counted as skipped. worklog-check.yml stays a separate workflow.
 # Run the same thing locally from the repo root: the `run:` lines below, with the env values substituted.
 
@@ -84,6 +84,7 @@ jobs:
         include:
           - { stage: api, project: src/api, cov: src/api, gate: 50 }
           - { stage: audit, project: src/audit, cov: src/audit }
+          - { stage: eval, project: src/eval, cov: src/eval, gate: 50 }
           - { stage: extract, project: src/extract, cov: src/extract }
           - { stage: ingest, project: src/ingest, cov: src/ingest }
           - { stage: predict, project: src/predict, cov: src/predict, gate: 50 }
@@ -163,5 +164,5 @@ jobs:
       - name: Summary table
         run: |
           python3 scripts/ci_report.py reports \
-            --expect api,audit,extract,ingest,predict,process,resolve,vertex,scripts \
-            --gated api,predict,resolve --gate 50 >> "$GITHUB_STEP_SUMMARY"
+            --expect api,audit,eval,extract,ingest,predict,process,resolve,vertex,scripts \
+            --gated api,eval,predict,resolve --gate 50 >> "$GITHUB_STEP_SUMMARY"

@@ -3,7 +3,7 @@ title: Trading-strategy test - does the predicted probability add information be
 plan_id: M4-04
 milestone: 4
 stage: eval
-status: proposed
+status: in-progress
 owner: juyuanjuyuan
 reviewers: []
 internal_due: 2026-11-28
@@ -11,7 +11,7 @@ depends_on: [M4-02]
 course_reqs: []
 proposal_refs: ["detailed proposal: Trading-strategy test (Test 1 reaction at resolution, Test 2 long-short portfolio) - core, MS4", "team proposal: Objective 6 and also an Extension Goal"]
 created: 2026-10-08
-updated: 2026-11-12
+updated: 2026-11-18
 ---
 
 # M4-04 Trading-strategy test (decision D12: go, ADR-0031)
@@ -39,8 +39,8 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
 | M4-04.1 | Go / no-go note on 2026-11-17: go only if M4-01 outcome experiments and candidate freeze are on schedule, M4-02's protocol is committed, a price source with acceptable terms is identified, and an owner has 4 working days. Default if any is missing: no-go, and the roadmap row is marked `dropped` with the reason | decision in the roadmap register + ADR | none | done 2026-11-12: the team decided go (ADR-0031) |
-| M4-04.2 | Data source decision (ask first): factors from the free Ken French data library; daily returns from a source whose terms allow our use, or a licensed source the university provides. The result must not republish third-party price data; publish derived statistics only. Record source, license, access date, version | `docs/decisions/ADR-NNNN-price-data.md` | download of third-party data (state size and source before downloading) | in progress 2026-10-09: [ADR-0003](../../decisions/ADR-0003-market-and-industry-data-sources.md) (proposed: CRSP via WRDS, Ken French factors); daily FF3/FF5/momentum factors in `raw/kenfrench/factors-daily/2026-10-09/` (433,764 bytes with the industry maps); CRSP fetch written, waits for a WRDS account ([`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md)) |
-| M4-04.3 | Pre-register the variants before the held-out probabilities are joined to returns, inside the M4-02.1 protocol: the event window, controls Z, the sort rule (terciles), holding rule, cost model; any later variant is added to the list, not substituted | section in `docs/experiments/ms4-heldout-protocol.md` | none | todo |
+| M4-04.2 | Data source decision (ask first): factors from the free Ken French data library; daily returns from a source whose terms allow our use, or a licensed source the university provides. The result must not republish third-party price data; publish derived statistics only. Record source, license, access date, version | `docs/decisions/ADR-NNNN-price-data.md` | download of third-party data (state size and source before downloading) | in progress 2026-10-09: [ADR-0003](../../decisions/ADR-0003-market-and-industry-data-sources.md) (proposed: CRSP via WRDS, Ken French factors); daily FF3/FF5/momentum factors in `raw/kenfrench/factors-daily/2026-10-09/` (433,764 bytes with the industry maps); CRSP daily, security-info and delisting files for all 350 companies are in `raw/crsp/` since 2026-10-30 (longtimenos; `docs/STATUS.md` market row) ([`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md)); 2026-11-18: the CRSP daily files in `raw/crsp/` end 2026-06-30, so later held-out events have no prices; a teammate is requesting more price data (the owner's note, `docs/worklog/juyuanjuyuan/1118.md`) |
+| M4-04.3 | Pre-register the variants before the held-out probabilities are joined to returns, inside the M4-02.1 protocol: the event window, controls Z, the sort rule (terciles), holding rule, cost model; any later variant is added to the list, not substituted | section in `docs/experiments/ms4-heldout-protocol.md` | none | in-progress 2026-11-18: drafted as section 10 of `docs/experiments/ms4-heldout-protocol.md` (events, day 0, Test 1 and 2 specifications, variants V1-V4, delistings); frozen with the protocol before any held-out probability is joined to returns ([`docs/worklog/juyuanjuyuan/1118.md`](../../worklog/juyuanjuyuan/1118.md), PR #170) |
 | M4-04.4 | Event table: for each held-out claim with a resolving release, the acceptance time, the first tradable day after it, the three-day window, the model probability computed with information up to the claim's `t0` only; exchange calendar handled explicitly | `events.parquet` (derived, no third-party prices stored in git) | none | todo |
 | M4-04.5 | Test 1: regress the three-day abnormal return on the probability with controls (guidance direction and size, firm characteristics); company-clustered errors | table | none | todo |
 | M4-04.6 | Test 2: tercile long-short portfolio at each guidance release held until the resolving release; factor-adjusted alpha, turnover, returns net of transaction costs under a stated cost model; confidence intervals | table + figure | none | todo |
@@ -83,3 +83,4 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 | 2026-10-14 | longtimenos | follow | CRSP daily prices, security info and delistings for the 50 companies stored in `raw/crsp/` (layer `raw_crsp`, daily to 2026-06-30, `docs/worklog/longtimenos/1014.md`). Plan status unchanged; D12 still decides. |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to juyuanjuyuan by the team's MS4 split of 2026-11-12 (was TBD). D12 decided go (ADR-0031): Goal, requirement trace and M4-04.1 updated. |
 | 2026-11-12 | longtimenos (team decisions; agent session) | follow | Requirement trace follows AGENTS.md since PR #145: section 6 item 1 only, no licensing item. Tasks, owner, status, dates and dependencies unchanged. |
+| 2026-11-18 | juyuanjuyuan (owner; agent session) | modify | Status `in-progress`: M4-04.3 drafted inside the M4-02 protocol (PR #170); M4-04.2 notes the CRSP end date and the pending data request. Owner, dates and dependencies unchanged. |
