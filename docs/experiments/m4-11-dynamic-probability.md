@@ -261,6 +261,21 @@ settles the columns without variation in the context from the context alone (dro
 one value or missing), so a probability no longer depends on the rows predicted with it. The M4-11.4 numbers above were computed
 before; `--keep-constant-columns` reproduces them.
 
+**Reruns with `stable=True`** (GCP VM, `docs/evidence/m4/dynamic/stable_20261118/`):
+- Batch check, fold 2024, both models at t0 and 30 days, both kinds: test rows alone vs with the calibration rows differ by at most
+  6e-8.
+- B2 and B2p on the folds (seed 0): mean Brier of the four points 0.0922 and 0.0990, as in M4-11.4; per point Brier within 0.0003
+  and ECE within 0.004 (B2 at t0: 0.1393, minus B0 -0.0233 [-0.0304, -0.0163], ECE 0.046).
+- Checks A and B again: the same choices. A: B2 R1 0.1147, R2 0.1051 (R1 minus R2 at 60 days -0.0086 [-0.0163, -0.0007]). B: Platt
+  minus none +0.0093 [+0.0042, +0.0149] for B2.
+- `freeze.py check` on fold 2024 against the rerun: all 654 rows, largest difference 6e-8 (B2) and 1e-6 (B2p).
+- With the protocol's seed 20261104 (M4-11.4's inputs, so not the M4-01 run): mean Brier B2 0.0921, B2p 0.0985, as before `stable`
+  (0.0921, 0.0984). Every difference to B0 has the same sign as at seed 0, with its interval below zero; a point's Brier moves at
+  most 0.0006 (B2) and 0.0025 (B2p at 30 days) between the two seeds. B2 at t0: 0.1392, minus B0 -0.0235 [-0.0307, -0.0161], ECE
+  0.044. `freeze.py check` against these runs: 654 rows, largest difference 5e-7 (B2) and 7e-7 (B2p).
+- `stable` moves single probabilities, not the scores: against the runs before it, median change 0.0007, 95th percentile 0.02,
+  largest 0.15 (B2, seed 0).
+
 ## Live predictions (default run)
 - `as_of` is 2026-10-29, the processed run's last acceptance date.
 - 276 open claims (222 full-year, 54 single-quarter), in 531 mentions.
