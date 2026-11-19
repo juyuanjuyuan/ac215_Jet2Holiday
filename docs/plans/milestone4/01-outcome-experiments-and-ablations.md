@@ -7,11 +7,11 @@ status: in-progress
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-23
-depends_on: [M3-01, M3-03, M3-04]
+depends_on: [M3-01, M3-03, M3-04, M4-14]
 course_reqs: []
 proposal_refs: ["ADR-0005: single numerical outcome task", "M3-04: development folds, predictor and uncertainty calibration"]
 created: 2026-10-08
-updated: 2026-11-17
+updated: 2026-11-18
 ---
 
 # M4-01 Outcome predictor experiments, ablations and candidate freeze
@@ -91,3 +91,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 | 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (agent session) | follow | Protocol section 10: longtimenos' proposals for D-3 (A1 and B2 eligible) and D-4 (the dynamic probability shown at every horizon; section 6 item 7 rewritten); the team confirms before the first run. Tasks, dates and owner unchanged. |
+| 2026-11-18 | longtimenos (agent session) | modify | Protocol D-1 decided by longtimenos (the team confirms): the label run is M4-14.3's, so `depends_on` adds M4-14 (index and roadmap rows too). Tasks, dates and owner unchanged. |

@@ -79,7 +79,7 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|
-| M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04 | (project) | in-progress |
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04, M4-14 | (project) | in-progress |
 | M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | in-progress |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02, M4-12, M4-13 | (project) | proposed |
 | M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | juyuanjuyuan | 2026-11-28 | M4-02 | (project) | in-progress |
@@ -148,6 +148,7 @@ flowchart LR
   M301 --> M412["M4-12 non-GAAP verdicts (company release)"]
   M301 --> M413["M4-13 non-numeric verdicts (SEC text, web)"]
   M301 --> M414["M4-14 capex verdicts + bundled processed run"]
+  M414 --> M401
   M412 --> M403
   M413 --> M403
   M412 --> M405
@@ -350,3 +351,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-11-12 | M3-01 `done` (owner's decision): its remaining capex work, M3-01.1 (the bundled processed run with the capex column, D7's first use) and the capex half of M3-01.4, moves to a new MS4 plan M4-14 (owner ewu18, internal due 2026-11-20, depends on M3-01); D6 and D7 rows' "Blocks" point to M4-14; MS3 and MS4 indexes, graph and STATUS synced | ewu18 (`docs/worklog/ewu18/1112.md`) | this PR |
 | 2026-11-17 | D27 added, proposed (ADR-0041): the outcome predictor aims to beat the analysts' consensus; I/B/E/S for research only, never served; the headline comparison is fixed in the ADR and the final test is the prospective set. Decisions tables of M4-01, M4-02, M4-11 and M5-05 updated. | longtimenos | _TBD_ |
 | 2026-11-18 | D27 revised, still proposed (ADR-0041): I/B/E/S and CRSP features may feed the served model, which shows only its probability; the prospective-set headline is against the stronger consensus-only model B1, with B0 also reported. Decisions tables of M4-01, M4-02, M4-11 and M5-05 updated. | longtimenos | _TBD_ |
+| 2026-11-18 | M4-01 now depends on M4-14: protocol decision D-1 (longtimenos; the team confirms) makes the M4-14.3 run M4-01's label run. Dates unchanged (M4-14 internal due 2026-11-20, freeze 2026-11-23). |
