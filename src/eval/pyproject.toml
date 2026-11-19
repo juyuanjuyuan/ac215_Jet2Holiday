@@ -1,0 +1,19 @@
+[project]
+name = "eval"
+version = "0.1.0"
+description = "Claim Ledger eval stage: the one held-out evaluation entry point (M4-02), guarded by a frozen protocol and a create-only ledger"
+requires-python = ">=3.12"
+# The predict stage's libraries at the versions locked in src/predict/uv.lock, so a frozen predictor artifact (LightGBM, scikit-learn)
+# loads and predicts with the library it was built with. Change them only together with src/predict and before the freeze.
+dependencies = [
+    "lightgbm==4.7.0",
+    "numpy==2.5.4",
+    "pandas==3.0.6",
+    "pyarrow==26.0.0",
+    "python-calamine==0.9.1",
+    "pyyaml==6.0.3",
+    "scikit-learn==1.9.1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
