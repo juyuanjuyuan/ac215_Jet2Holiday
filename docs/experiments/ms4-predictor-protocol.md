@@ -25,11 +25,15 @@ Two outputs are selected separately, each with its own rule:
 
 ## 2. Data
 
-- **Label run:** `labels_20261112_r3` (schema `label_store_v4`, sha256 `851c88d64af5...`), the newest published run, unless the team
-  picks otherwise (decision D-1). Its inputs: processed run `proc_20261104_r1`; extraction runs `ext_doc_v1`, `ext_doc_v1_d25`,
-  `ext_doc_v1_d25b`. Every run records the sha256 of each input file.
-  - Against `labels_20261106_r1`, the M3-04 run: the revenue verdicts are the same except the claims that `resolve_v2` marks `withdrawn`
-    (ADR-0022; 194 revenue rows outside held-out), and gross-margin rows are added (they are not modelled, below).
+- **Label run:** the M4-14.3 run, built from the M4-14.1 processed run with capex verdicts (decision D-1, longtimenos, 2026-11-18; the
+  team confirms). It is not published yet, and no M4-01 run starts before it is. Every run records the sha256 of each input file.
+  - The newest published run is `labels_20261112_r3` (schema `label_store_v4`, sha256 `851c88d64af5...`; processed run
+    `proc_20261104_r1`; extraction runs `ext_doc_v1`, `ext_doc_v1_d25`, `ext_doc_v1_d25b`). Against `labels_20261106_r1`, the M3-04 run,
+    its revenue verdicts are the same except the claims that `resolve_v2` marks `withdrawn` (ADR-0022; 194 revenue rows outside
+    held-out), and gross-margin rows are added (they are not modelled, below).
+  - Capex is not modelled, but the M4-14.1 processed run also applies the R2 revenue guard of ADR-0030 (expected to change the CHTR
+    periods; some of the 11 held companies may return) and other pending `processed/` decisions, so a few revenue verdicts and features
+    can change. M4-14.3 compares every family's verdicts with the previous run (`src.resolve.check labels --previous`).
 - **Splits:** rows are read only through `src.resolve.split.read_split`, for `development` (evaluation and training) and `live` (the
   prediction table). The held-out split is never read in M4-01 (section 9).
 - **Claims modelled:** numeric revenue claims of the quantities `level` and `yoy_pct` (`data.NUMERIC_QUANTITIES`), one per claim (its
@@ -189,7 +193,7 @@ As M3-04 (`src/predict/predictor.py`), on the rolling test claims:
 
 | Id | Decision | Options | Proposed default | Consequence |
 |---|---|---|---|---|
-| D-1 | Label run | `labels_20261112_r3`; wait for the M4-14.3 run (with capex) | `labels_20261112_r3` | capex is not modelled, so M4-14.3 changes no revenue verdict; a later run means rerunning everything before the freeze |
+| D-1 | Label run | `labels_20261112_r3`; wait for the M4-14.3 run (with capex) | `labels_20261112_r3` (longtimenos, 2026-11-18: wait for the M4-14.3 run) | capex is not modelled, but the M4-14.1 processed run also applies the R2 revenue guard (ADR-0030), so a few revenue verdicts can change (M4-14.3 compares them); a later run means rerunning everything before the freeze; the M4-01 runs start once M4-14.3 is published (M4-14 internal due 2026-11-20, freeze 2026-11-23) |
 | D-2 | Withdrawn claims in the value model | leave out of fitting and value metrics; include with the reported value | leave out | the binary label is `not_fulfilled` either way (ADR-0035) |
 | D-3 | A1 and B2, already seen on held-out | eligible with disclosure; reported on development only, not eligible | eligible with disclosure (longtimenos, 2026-11-18: eligible) | AGENTS.md section 5: the held-out set is not used for selection; the selection rule here uses development only; section 9 states the disclosure either way |
 | D-4 | Group B display rule (section 6, item 7) | shown at every horizon; shown only at horizons where B2 beats B0 in Brier and ECE (the rule of 2026-11-17) | shown at every horizon (longtimenos, the M4-11 owner, 2026-11-18) | B2 beats B0 in Brier at all four points on development; at t0 its ECE is 0.045 against B0's 0.022 (`docs/experiments/m4-11-dynamic-probability.md`) |
@@ -213,3 +217,4 @@ Recorded so they are not proposed again without new evidence:
 | 2026-11-18 | longtimenos (agent session) | Group B: B2 specified and B2p added; section 9: the held-out status of the specified B2 | M4-11.4; longtimenos' decision of 2026-11-18: the best model, any data (ADR-0041 addendum) |
 | 2026-11-18 | longtimenos (agent session) | Section 6 item 7: the dynamic probability is shown at every horizon (D-4); section 10: longtimenos' proposals for D-3 and D-4 | longtimenos' decisions of 2026-11-18, before any M4-01 run; the team confirms them in section 10 |
 | 2026-11-18 | longtimenos (agent session) | Group B: columns settled before TabPFN (`stable`); calibration stays none; between the points the next point's model | development checks A and B (rules fixed beforehand) and the batch dependence found by `freeze.py`, before any M4-01 run |
+| 2026-11-18 | longtimenos (agent session) | Sections 2 and 10: D-1 is the M4-14.3 label run; its consequence corrected (the M4-14.1 run also applies the R2 revenue guard, so revenue verdicts can change) | longtimenos' decision of 2026-11-18, before any M4-01 run; the team confirms it |
