@@ -3,7 +3,7 @@ title: API v2 - the data every screen needs, a frozen contract and contract test
 plan_id: M4-05
 milestone: 4
 stage: api
-status: proposed
+status: in-progress
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-24
@@ -11,7 +11,7 @@ depends_on: [M3-05, M3-04, M4-10, M4-11, M4-12, M4-13]
 course_reqs: [C4.2]
 proposal_refs: ["detailed proposal: five screens", "skills/4-service-and-deploy.md 4.1", "ADR-0008 (proposed): explanation of each probability"]
 created: 2026-10-08
-updated: 2026-11-12
+updated: 2026-11-19
 ---
 
 # M4-05 API v2 and contract
@@ -94,3 +94,4 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Standard goal added (ADR-0008, proposed). New task M4-05.9 serves the M4-10 explanation; `depends_on` gains M4-10 so the explanation schema is fixed before the 11-17 freeze. Claim detail and Live claim rows list the explanation. Status unchanged. |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to ewu18 by the team's MS4 split of 2026-11-12 (was TBD). Depends on M4-11 (dynamic probability fields in the contract). |
 | 2026-11-12 | paranxia919 (agent session) | follow | Depends on M4-12 and M4-13: the contract serves `verdict_source` and evidence for the new sources (ADR-0032). |
+| 2026-11-19 | ewu18 (owner; agent session) | follow | Plan `in-progress`: M4-05.1 started with a draft contract 1.2.0 for review (`docs/api/openapi_1.2_draft.yaml`, `docs/api/contract-1.2-draft.md`, PR #176). The 11-17 freeze date of M4-05.2 has passed; the freeze follows the owners' answers on PR #176. Tasks, owner, dates and dependencies unchanged. |

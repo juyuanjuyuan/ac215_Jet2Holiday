@@ -83,7 +83,7 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 | M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | in-progress |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02, M4-12, M4-13 | (project) | proposed |
 | M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | juyuanjuyuan | 2026-11-28 | M4-02 | (project) | in-progress |
-| M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | `milestone4/05-api-v2-and-contract.md` | api | ewu18 | 2026-11-24 | M3-05, M3-04, M4-10, M4-11, M4-12, M4-13 | C4.2 | proposed |
+| M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | `milestone4/05-api-v2-and-contract.md` | api | ewu18 | 2026-11-24 | M3-05, M3-04, M4-10, M4-11, M4-12, M4-13 | C4.2 | in-progress |
 | M4-06 React frontend with the five screens, usable states and its own tests | `milestone4/06-frontend.md` | web | emilyyyliuu | 2026-11-26 | M4-05 | C4.2 | proposed |
 | M4-07 GitHub Actions CI (build, lint, test, coverage) and the automated test suite with its documentation | `milestone4/07-ci-and-testing.md` | mlops | juyuanjuyuan | 2026-11-27 | M2-01 | C4.3, C4.4, C4.5 | in-progress |
 | M4-08 Application design document (the seven parts the course asks for), verified against the code | `milestone4/08-design-document.md` | docs | ewu18 | 2026-11-28 | M4-05, M4-06 | C4.1 | proposed |
