@@ -262,7 +262,8 @@ object of a live claim in API v2, from one table row per live claim mention:
   model until 30 days, then the 7-day model. The expected release is the period end plus the company's median lag over its last four
   releases of the same kind known by the snapshot (development: median error 3 days). Results: `docs/experiments/m4-11-dynamic-probability.md`.
 - Not built yet: the live table for B2 (snapshots and blocks of live claims, then `Frozen.predict`). Its consensus features would
-  come from the I/B/E/S pull of 2026-11-06, read only after the freeze.
+  come from the I/B/E/S pull of 2026-11-06, read only after the freeze. A new pull on 2026-11-20 was byte-identical: WRDS's I/B/E/S
+  summary ends at the 2026-08-20 statistics date.
 
 ## Inputs and outputs (contract)
 | | What | Where |

@@ -209,9 +209,13 @@ Aggregates: `docs/evidence/m4/dynamic/b2select_20261118/vs_consensus.json`.
   read 2023-2024 once. This choice pools all six development years, so its numbers are optimistic for B2. The held-out set was
   not read: the access log has 0 lines in every run.
 - **Serving B2:** it needs current consensus and prices for open claims. CRSP here ends 2026-06-30 (`raw/crsp/` reaches 2026-09-30 since
-  2026-11-18), and the I/B/E/S development
-  pull ends 2024-12-19. Until a WRDS refresh, and until the team confirms the reading of the WRDS terms (ADR-0041), B2p is the
-  candidate whose inputs exist for open claims. Live predictions for either are not built yet.
+  2026-11-18), and the I/B/E/S development pull ends 2024-12-19.
+  - The statistics from 2025 on end 2026-08-20, the latest on WRDS. They were pulled on 2026-11-06, and again on 2026-11-20 with
+    the same result.
+  - So for an open claim in November 2026, B2's consensus is about three months old and its price features are missing.
+  - Until newer data arrives and the team confirms the reading of the WRDS terms (ADR-0041), B2p is the candidate whose inputs are
+    current for open claims.
+  - Live predictions for either are not built yet.
 - **Horizons:** B2 gives p at the four horizons only. Between them the app shows the latest horizon's p.
 - **TabPFN weights:** the licence (Prior Labs License 1.1) requires attribution if they are shipped.
 
