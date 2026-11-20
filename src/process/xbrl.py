@@ -54,12 +54,21 @@ def classify_duration(start: dt.date, end: dt.date) -> str | None:
     return None
 
 
+_CF_LAST: dict[str, dict] = {}  # the last company read: stage C reads it twice in a row (revenue rows, then capex.attach)
+
+
 def load_companyfacts(cik: str) -> dict:
+    """The newest cached companyfacts snapshot of `cik` (read-only; the last one read is kept, so stage C parses each file once)."""
+    if cik in _CF_LAST:
+        return _CF_LAST[cik]
     d = CACHE / "raw" / "edgar-xbrl" / "companyfacts" / cik
     files = sorted(d.glob("*.json"))
     if not files:
         raise FileNotFoundError(f"no companyfacts for {cik}")
-    return json.loads(files[-1].read_text())
+    data = json.loads(files[-1].read_text())
+    _CF_LAST.clear()
+    _CF_LAST[cik] = data
+    return data
 
 
 def facts_frame(cf: dict) -> pd.DataFrame:
@@ -418,13 +427,18 @@ FIELD_GROUPS = {
     "known_date_gm": ["gp_first_reported", "gross_margin", "gm_source", "gm_concept", "gm_first_accn", "gm_first_filed_date"],
     "known_date_gm_yoy": ["gm_yoy_delta"],
     "known_date_gm_qoq": ["gm_qoq_delta"],
+    # ADR-0044 (capex); absent in runs built before it, then skipped
+    "known_date_capex": ["capex_first_reported", "capex_concept", "capex_first_accn", "capex_first_filed_date", "capex_source"],
+    "known_date_capex_yoy": ["capex_yoy"],
 }
+CAPEX_SUSPECT_BLANKED = FIELD_GROUPS["known_date_capex"] + FIELD_GROUPS["known_date_capex_yoy"] + ["known_date_capex", "known_date_capex_yoy"]
 
 
 def as_of(fin: pd.DataFrame, cik: str, t0_date: dt.date, period_types: tuple = ("Q",)) -> pd.DataFrame:
     """Rows of `fin` for `cik` that were public on t0_date (known date <= t0_date), as a copy.
 
-    Rows whose revenue concept is suspect (the priority rule chose a partial concept) are never returned.
+    Rows whose revenue concept is suspect (the priority rule chose a partial concept) are never returned. The capex fields of a
+    row whose capex concept is suspect (ADR-0044) are blanked; the row itself stays, since rows are keyed by revenue.
     A row is returned only if its revenue was first reported on or before t0_date. Every derived field is blanked
     when its own known date is later than t0_date. Columns that use later information (`revenue_latest`,
     `restated_flag`, ...) are removed. The result can therefore never contain a number a reader on t0_date could not
@@ -435,10 +449,17 @@ def as_of(fin: pd.DataFrame, cik: str, t0_date: dt.date, period_types: tuple = (
     g = g.loc[known].copy()  # (a boolean ndarray: an empty python list would select zero columns)
     g = g.drop(columns=[c for c in FUTURE_COLS if c in g.columns])
     for kd, cols in FIELD_GROUPS.items():
+        if kd not in g.columns:  # a run built before the group existed (capex: ADR-0044)
+            continue
         late = np.array([(d is None or pd.isna(d) or d > t0_date) for d in g[kd]], dtype=bool) if len(g) else np.array([], dtype=bool)
         for c in cols:
             if c in g.columns and late.any():
                 g.loc[late, c] = np.nan if g[c].dtype.kind in "fi" else None
         if late.any():
             g.loc[late, kd] = None
+    if "capex_concept_suspect" in g.columns and len(g):
+        sus = g.capex_concept_suspect.astype(bool).to_numpy()
+        for c in CAPEX_SUSPECT_BLANKED:
+            if c in g.columns and sus.any():
+                g.loc[sus, c] = np.nan if g[c].dtype.kind in "fi" else None
     return g.sort_values("period_end").reset_index(drop=True)
