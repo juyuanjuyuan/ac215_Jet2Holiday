@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-20T15:45:01+00:00",
+  "generated_at": "2026-11-20T19:41:00+00:00",
   "universe": 350,
   "with_companyfacts": 350,
   "missing_companyfacts": [],
@@ -10,8 +10,8 @@
     "companies_with_any": 26,
     "total": 35
   },
-  "ytd_only_companies": 302,
-  "single_quarter_companies": 29,
+  "ytd_only_companies": 301,
+  "single_quarter_companies": 30,
   "companies_with_negative_candidate_values": 40,
   "priority": [
     "PaymentsToAcquirePropertyPlantAndEquipment",
@@ -23,34 +23,7 @@
   "fy_pick_counts": {
     "PaymentsForCapitalImprovements": 81,
     "PaymentsToAcquireOtherPropertyPlantAndEquipment": 75,
-    "PaymentsToAcquireProductiveAssets": 442,
-    "PaymentsToAcquirePropertyPlantAndEquipment": 2890
-  },
-  "fetch": {
-    "listed": 400,
-    "newest_per_cik": 350,
-    "bytes_read": 1079908492,
-    "meter_before": {
-      "by_kind": {
-        "listing": {
-          "bytes": 271392,
-          "objects": 0
-        }
-      },
-      "total_bytes": 271392
-    },
-    "meter_after": {
-      "by_kind": {
-        "listing": {
-          "bytes": 271392,
-          "objects": 0
-        },
-        "raw": {
-          "bytes": 1079908492,
-          "objects": 350
-        }
-      },
-      "total_bytes": 1080179884
-    }
+    "PaymentsToAcquireProductiveAssets": 402,
+    "PaymentsToAcquirePropertyPlantAndEquipment": 2883
   }
 }
