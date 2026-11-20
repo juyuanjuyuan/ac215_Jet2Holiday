@@ -1,0 +1,82 @@
+---
+title: Outcome predictor for every scored metric family (gross margin, capex, non-GAAP, non-numeric, directional)
+plan_id: M4-15
+milestone: 4
+stage: predict
+status: in-progress
+owner: longtimenos
+reviewers: []
+internal_due: 2026-11-27
+depends_on: [M4-11, M4-12, M4-13, M4-14]
+course_reqs: []
+proposal_refs: ["detailed proposal: predict open claims with calibrated uncertainty", "ADR-0032 (D26): every verifiable claim may be used"]
+created: 2026-11-20
+updated: 2026-11-20
+---
+
+# M4-15 Outcome predictor for every scored metric family
+
+> Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9).
+
+## Goal
+P(fulfilled) at t0 for the claims of every scored family, not only revenue. Each family is evaluated on development against its own base
+rate, and per-family models are compared with one pooled model (ADR-0043, proposed). This work is outside the 2026-11-23 freeze, which
+covers revenue only.
+
+## Requirement trace
+- **ADR-0043 (proposed):** target, data, features, models, the pooled-or-per-family rule, evaluation and display.
+- **AGENTS.md section 5:** point in time, the split and purge rules, the base rate per metric family as the required baseline, every
+  variant reported, and the held-out set not read.
+
+## Current state (as of 2026-11-20)
+Decided development claims (unique `claim_id`):
+- revenue with a magnitude: 6,565;
+- revenue directional: 6,789;
+- gross margin: 714;
+- non-GAAP: 6,574 with a magnitude and 158 direction-only (M4-12 evidence);
+- non-numeric: 16,472, of which 15,597 are not purged (M4-13 evidence);
+- capex: 0 (M4-14.3).
+
+Every M4-12 and M4-13 verdict matches a label-store row by `proposition_id`.
+
+## Tasks
+
+| Id | Task | Output | Side effect | Status |
+|---|---|---|---|---|
+| M4-15.1 | ADR-0043: scope, target, features, models, the pooled-or-per-family rule, evaluation, display | ADR (proposed; the team confirms) | none | in-progress |
+| M4-15.2 | Multi-family development table: label-store rows with their verdicts (label store for revenue, directional and gross margin; M4-12 and M4-13 evidence until the v5 label run), one row per claim, the purge rule, counts per family | code + tests | none | todo |
+| M4-15.3 | Features known at t0 (claim fields, company, track record over earlier resolved claims), with point-in-time tests | code + tests | none | todo |
+| M4-15.4 | Per-family and pooled models on the rolling folds 2019-2024. The comparison rule is written in the work log before any result | runs, aggregates in `docs/evidence/m4/multi_family/` | **[SIDE EFFECT]** GCP VM for large runs (licensed data only by `scp`) | todo |
+| M4-15.5 | Results: per family against its base rate (Brier, Murphy decomposition, ECE, intervals), pooled against per family, every variant | `docs/experiments/m4-15-multi-family.md` | none | todo |
+| M4-15.6 | Capex, once the M4-14.3 label run is published | runs + results | none | todo |
+| M4-15.7 | Rerun on the label run of M4-12.6 and M4-13.6 (schema v5); bundles for serving; the fields for M4-05 | runs + README | none | todo |
+
+## Acceptance
+- Offline tests for the table, the features (no feature dated after t0) and the models; skipped count stated.
+- For each family: Brier against its base rate with a company-clustered interval, and its n.
+- Pooled against per family, decided by the rule of ADR-0043. Every variant is reported.
+
+## Assumptions to verify
+
+| # | Assumption | How to check |
+|---|---|---|
+| 1 | Claim fields and track record predict fulfilment beyond the base rate in the families other than revenue | M4-15.5 |
+| 2 | The evidence tables give the same verdicts as the v5 label run | M4-15.7 compares them claim by claim |
+
+## Decisions for the auditor
+
+| Decision | Options | Default | Consequence |
+|---|---|---|---|
+| Held-out evaluation of these models | a separate freeze and one-time evaluation; development only in MS4 | development only in MS4; the team decides on a later freeze | the held-out set is not read (AGENTS.md section 5) |
+| LLM zero-shot baseline for these families | run (D5 calls); skip | skip unless the team approves the calls | the base rate per family remains the required baseline |
+
+## Risks and fallbacks
+- **Label run timing:** the v5 label run (M4-12.6, M4-13.6) may come late. Development results then come from the evidence tables and
+  are labelled so.
+- **Capex:** it depends on M4-14.3, which has not started (2026-11-20).
+
+## Audit log
+
+| Date | Auditor | Verdict (follow / modify / reject) | What changed |
+|---|---|---|---|
+| 2026-11-20 | longtimenos (owner; agent session) | follow | Plan created (`docs/worklog/longtimenos/1120.md`): longtimenos asked for prediction models for non-GAAP, non-numeric, capex and gross margin outside the freeze. ADR-0043 is proposed. |

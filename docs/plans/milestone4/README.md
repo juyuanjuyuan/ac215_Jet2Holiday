@@ -41,6 +41,7 @@ No rubric is published for MS4: ask the TF.
 | M4-12 Non-GAAP claims verified from the company's own earnings release (ADR-0032 steps 1-2) | [`12-nongaap-company-release.md`](12-nongaap-company-release.md) | resolve | paranxia919 | 2026-11-23 | M3-01, M3-02 | in-progress |
 | M4-13 Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4) | [`13-non-numeric-claims.md`](13-non-numeric-claims.md) | resolve | longtimenos | 2026-11-26 | M3-01, M3-02 | proposed |
 | M4-14 Capex as the third scored family, and the bundled processed run it needs | [`14-capex-and-processed-run.md`](14-capex-and-processed-run.md) | resolve | ewu18 | 2026-11-20 | M3-01 | in-progress |
+| M4-15 Outcome predictor for every scored metric family (gross margin, capex, non-GAAP, non-numeric, directional) | [`15-multi-family-predictor.md`](15-multi-family-predictor.md) | predict | longtimenos | 2026-11-27 | M4-11, M4-12, M4-13, M4-14 | in-progress |
 
 ## Proposed schedule (19 days after the MS3 deadline; US Thanksgiving is Thu 2026-11-26)
 
@@ -60,7 +61,7 @@ No rubric is published for MS4: ask the TF.
 | Tier | Tasks |
 |---|---|
 | Course minimum | M4-05/06/07/08/09 (app, API, tests, design and readiness) |
-| Project work | M4-01 outcome experiments/freeze; M4-11 dynamic probability; M4-12 non-GAAP verdicts from the company release and M4-13 non-numeric verdicts (ADR-0032); M4-14 capex verdicts and the bundled processed run (ADR-0029, ADR-0030); M4-04 trading test (D12 go, ADR-0031); M4-02 held-out outcome evaluation plus the automated checks of the preprocessing and the resolver; M4-03 selection analysis; calibration/ladder screens; M4-10 cached explanations of every served probability, with automated checks and the development audit (standard goal) |
+| Project work | M4-01 outcome experiments/freeze; M4-11 dynamic probability; M4-12 non-GAAP verdicts from the company release and M4-13 non-numeric verdicts (ADR-0032); M4-14 capex verdicts and the bundled processed run (ADR-0029, ADR-0030); M4-15 the predictor for every scored family, outside the freeze (ADR-0043, proposed); M4-04 trading test (D12 go, ADR-0031); M4-02 held-out outcome evaluation plus the automated checks of the preprocessing and the resolver; M4-03 selection analysis; calibration/ladder screens; M4-10 cached explanations of every served probability, with automated checks and the development audit (standard goal) |
 | Stretch | additional predeclared outcome variants; mobile polish; M4-10.8 on-request explanations for user-entered claims |
 
 Cut trading and extra variants first, then on-request explanations (cached explanations stay; if the LLM path is late, the template explanation ships for MS4 and LLM + RAG moves to MS5), then expensive selection analysis while retaining descriptive coverage/bounds. No 36/12-run extractor grid or extractor-trained text backbone remains. Held-out is accessed only after freeze, once per frozen candidate through M4-02.
