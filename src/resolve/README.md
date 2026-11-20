@@ -169,8 +169,47 @@ release (`source_verdicts.py`; method spec "Non-GAAP verdicts from the company's
   `evidence_period`, `evidence_computed`, `dir_verdict_source`, `dir_verdict_xbrl`, `dir_reason_xbrl`, `dir_resolved_at_xbrl`;
 - the manifest's `sources` block (and `counts.md`) counts development rows by source and verdict and gives each run's provenance.
 A local dry build on `proc_20261104_r1` (no withdrawals, 2026-11-19): 15,866 main rows from 8,053 claims (10,398 fulfilled, 2,732 not
-fulfilled, 2,736 indeterminate) and 446 directional rows from 244 claims; `check.py labels`: 0 errors. M4-13's `sec_filing_text` and
-`web` verdicts use the same columns. No v5 run is published yet (M4-12.6).
+fulfilled, 2,736 indeterminate) and 446 directional rows from 244 claims; `check.py labels`: 0 errors. No v5 run is published yet (M4-12.6).
+
+**M4-13's verdicts (M4-13.2, ADR-0042 item 8): `--non-numeric docs/evidence/m4/non_numeric_pilot/v3_full`**, optional, v5 only. It
+reads a scored `non_numeric_pilot.py` run (`verdicts.csv` or `verdicts.csv.gz`, and `summary.json`, which gives the run id) with
+`source_verdicts.load_non_numeric` and applies it with `apply_non_numeric`:
+- Only decided statements (`fulfilled`, `not_fulfilled`). `indeterminate`, `open` and `unscorable` statements leave the row as XBRL had
+  it; their reasons stay in the evidence table, and the manifest counts them.
+- Rows: the statement's row, and every other mention with the same key that passes the same filter, issued before 2025-01-01 and before
+  the verdict's `resolved_at`. The key is (cik, normalised sentence) and the filter is extractor tier 0, basis GAAP or unclear,
+  forward-looking; both are `non_numeric_pilot`'s own (`norm`, `TIER`, `BASES`). Only over an XBRL `indeterminate`; never a held-out row.
+- Columns: `verdict`; `reason` = M4-13's `rule`; `realized` NaN; `resolved_at` = the filing's acceptance date or the web page's verified
+  date; `verdict_source` = `sec_filing_text` (the SEC step, or a filing the web step found) or `web`; `source_run`; the XBRL values in
+  `verdict_xbrl`, `reason_xbrl`, `resolved_at_xbrl`; `evidence_accession` (the SEC step's filing; for a web-step sec.gov EDGAR URL, the
+  accession in it, else null); `evidence_url` (the web page; null for the SEC step); `evidence_quote` (the SEC step's quoted sentence,
+  or the web step's stated fact); `evidence_period` and `evidence_computed` null.
+- Order: the release verdicts, then M4-13, then the withdrawals; then `split` again, so evidence dated from 2025 makes a row `purged`.
+- STOP: a decided statement that is not a row of the label store; a decided XBRL verdict that would be replaced; a row that would get
+  both a `company_release` and an M4-13 verdict; malformed verdicts or ids (also a table that does not match its `summary.json`).
+- Gates: `source_verdicts.check` accepts `sec_filing_text` and `web` on the rows of the M4-13 run (by `source_run`), with the same rules
+  as for the release: no held-out row, XBRL `indeterminate` underneath, t0 before `resolved_at`. In `check.py`'s `scored_has_evidence`,
+  the quote stands in for the realized value of these rows, and a web page without an accession passes with its URL.
+- Evidence (decided by longtimenos, 2026-11-19): a web verdict's retrieval time and content hash stay in the committed evidence file
+  (`verdicts.csv.gz`, columns `retrieved_at` and `content_sha256`, matched by `source_run` + `proposition_id`). No new column, so the
+  schema stays v5 and no new ADR is needed.
+- The manifest's `sources` entry for the run gives its provenance, file sha256, statements by verdict, decided statements, rows, other
+  mentions, and rows by verdict, by `verdict_source` and by split; `counts.md` has the same line.
+
+A local dry build on `proc_20261104_r1` (2026-11-20, the 2026-11-19 inputs plus `--non-numeric`, no withdrawals, not published):
+- The 16,472 decided statements set 20,228 rows (3,756 other mentions): 14,479 fulfilled and 5,749 not fulfilled. All of them were XBRL
+  `indeterminate` on extractor tier 0.
+- By source: 19,295 `sec_filing_text` (18,592 from the SEC step and 703 filings the web step found, 698 of them with an accession taken
+  from a sec.gov URL) and 933 `web`.
+- 1,186 rows move from development to purged (their evidence is from 2025 or later). Development rows: `sec_filing_text` 13,057
+  fulfilled and 5,150 not fulfilled; `web` 687 fulfilled and 148 not fulfilled.
+- Every other visible row equals the build without `--non-numeric`, and the held-out total is unchanged (29,244). Without the flag, the
+  build is byte-identical to the code before this input.
+- `check.py labels`: 0 errors and 1 warning (the 81 XBRL plausibility rows of 2026-11-19).
+- The same build with the tracked withdrawal answers (`docs/evidence/ms3/withdrawal_cls_v1/answers.jsonl`, the input of
+  `labels_20261112_r3`): ADR-0022's rule withdraws 80 of these rows (34 companies; 42 were fulfilled and 38 not fulfilled; metric family
+  `none` 72, `other` 8). 78 are reached by withdrawals that name no metric (`all`, ADR-0035), 2 by one that names `other`.
+  `check.py labels`: 0 errors.
 
 ## Label checks (M4-14.4): `check.py` and the sample snapshot
 
@@ -186,7 +225,7 @@ uv run --project src/resolve python -m src.resolve.check snapshot-sample   # rew
 | Level | Check | Fails when |
 |---|---|---|
 | error | `unique_proposition_id` | a proposition id repeats |
-| error | `scored_has_evidence` | a fulfilled / not_fulfilled row has no realized value, source document (`fact_accession`; `evidence_accession` when the verdict is not from XBRL, v5) or outcome date |
+| error | `scored_has_evidence` | a fulfilled / not_fulfilled row has no realized value (for M4-13's `sec_filing_text` and `web` verdicts, which state an event, the quote `evidence_quote` instead), source document (`fact_accession`; `evidence_accession` when the verdict is not from XBRL, v5; `evidence_url` for a web page without an accession) or outcome date |
 | error | `outcome_after_t0` | a scored row's outcome date is before its t0 |
 | error | `live_is_open` | a live row carries a verdict |
 | error | `development_before_2025` | a development row was issued or resolved on or after 2025-01-01, or is still open (re-checks `split.py` with its own date rule) |
