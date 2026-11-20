@@ -212,7 +212,10 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
         df["split"] = splitmod.assign_split(df)["split"]          # a company_release verdict has its own outcome date
     if schema in WITH_WITHDRAWALS:
         ev = withdrawn.events(withdrawals)
-        df = withdrawn.apply(df, ev)                  # also recomputes `split` (a withdrawn claim's outcome date is its withdrawal date)
+        nn_rows = None                                # M4-13 rows: a withdrawal that names no metric does not reach them (ADR-0035 item 5)
+        if schema == "label_store_v5" and nn is not None:
+            nn_rows = df["source_run"].eq(nn[1]["run_id"]) & df["verdict_source"].isin(source_verdicts.NON_NUMERIC_SOURCES)
+        df = withdrawn.apply(df, ev, non_numeric=nn_rows)   # also recomputes `split` (a withdrawn claim's outcome date is its withdrawal date)
         withdrawn.check(df)
         wmeta = withdrawal_meta(df, ev, withdrawals)
     if schema in WITH_DIR:

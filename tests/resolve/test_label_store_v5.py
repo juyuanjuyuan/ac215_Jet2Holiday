@@ -314,9 +314,14 @@ def nn_built(tmp_path_factory):
                     str(empty), "--company-release", str(runs[0]), "--company-release", str(runs[1]), "--non-numeric", str(nn)]) == 0
     ls.build(PROC, EXT, "labels_20261120_r1", root / "c", withdrawals=wd, non_numeric=nn, **kw)
     ls.build(PROC, EXT, "labels_20261120_r1", root / "d", withdrawals=empty, non_numeric=none, **kw)
-    out = {k: root / k / "labels_20261120_r1" for k in "abcd"}
+    named = answer("2018-05-15")                                # the same withdrawal, naming the statements' metric family
+    named["answer"] = {**named["answer"], "metric_scope": [nn_records()[0]["metric"]["family"]]}
+    wd_named = root / "withdrawals_named.jsonl"
+    wd_named.write_text(json.dumps(named) + "\n")
+    ls.build(PROC, EXT, "labels_20261120_r1", root / "e", withdrawals=wd_named, non_numeric=nn, **kw)
+    out = {k: root / k / "labels_20261120_r1" for k in "abcde"}
     read = lambda k: pd.read_parquet(out[k] / "labels.parquet").set_index("proposition_id", drop=False)
-    return {"v5": read("a"), "nn": read("b"), "wd": read("c"), "dirs": out, "EXT": EXT, "runs": runs, "nn_dir": nn, "root": root,
+    return {"v5": read("a"), "nn": read("b"), "wd": read("c"), "wd_named": read("e"), "dirs": out, "EXT": EXT, "runs": runs, "nn_dir": nn, "root": root,
             "manifest": json.loads((out["b"] / "manifest.json").read_text()), "counts": (out["b"] / "counts.md").read_text()}
 
 
@@ -381,8 +386,17 @@ def test_a_run_that_decides_nothing_changes_no_byte(nn_built):
                                                                                                "unscorable": 1})
 
 
-def test_withdrawals_apply_after_the_non_numeric_verdicts(nn_built):
-    w = nn_built["wd"]
+def test_a_withdrawal_that_names_no_metric_leaves_the_non_numeric_verdicts(nn_built):
+    w = nn_built["wd"]                                         # "we are withdrawing our guidance" on 2018-05-15 (metric scope `all`)
+    for pid in ("nn_s1#1", "nn_s2#1"):                         # ADR-0035 item 5 amendment: it withdraws financial guidance only
+        r = w.loc[pid]
+        assert (r["verdict"], r["verdict_source"], r["verdict_without_withdrawal"]) == ("fulfilled", "sec_filing_text", "fulfilled")
+        assert (r["source_run"], str(r["resolved_at"])) == (NN_RUN, "2018-07-26") and pd.isna(r["withdrawn_at"])
+    assert w.loc["nn_w1#1", "verdict"] == "not_fulfilled"
+
+
+def test_a_withdrawal_that_names_the_family_applies_after_the_non_numeric_verdicts(nn_built):
+    w = nn_built["wd_named"]
     for pid in ("nn_s1#1", "nn_s2#1"):                         # withdrawn on 2018-05-15: after both mentions, before the evidence
         r = w.loc[pid]
         assert (r["verdict"], r["verdict_source"], r["verdict_without_withdrawal"]) == ("withdrawn", "sec_filing_text", "fulfilled")
