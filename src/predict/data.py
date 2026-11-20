@@ -16,6 +16,10 @@ import pyarrow.parquet as pq
 DEV_END = dt.date(2025, 1, 1)          # first held-out issue date (AGENTS.md section 5)
 EVAL_YEARS = tuple(range(2018, 2025))  # evaluation years; 2016-2017 are history only
 SCORED = ("fulfilled", "not_fulfilled")
+WITHDRAWN = "withdrawn"
+# How the predictor treats a withdrawn claim (`dataset.development_claims`, `predictor --withdrawn`): "drop" leaves it out (the M3-04
+# behaviour and the default); "not_fulfilled" keeps it with binary label 0 (ADR-0035 item 2) and no value target (M4-01 decision D-2).
+WITHDRAWN_HANDLING = ("drop", "not_fulfilled")
 CLAIM_KEY = ["cik", "target_label", "quantity", "op", "guided_low", "guided_high"]  # same key as src/resolve summary
 COLUMNS = [
     "processed_run", "rule_version", "proposition_id", "cik", "accession", "doc_type", "t0_date", "target_label",
@@ -35,15 +39,16 @@ def read_development(path: str | Path) -> pd.DataFrame:
     return df
 
 
-def build_claims(rows: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """One row per claim (first issue), with exclusion counts. `rows` must come from read_development."""
+def build_claims(rows: pd.DataFrame, scored_verdicts: tuple[str, ...] = SCORED) -> tuple[pd.DataFrame, dict]:
+    """One row per claim (first issue), with exclusion counts. `rows` must come from read_development. `scored_verdicts` are the verdicts
+    kept (default fulfilled and not_fulfilled); with `withdrawn` added, a withdrawn claim is kept with `fulfilled` 0 (ADR-0035)."""
     end = pd.Timestamp(DEV_END)
     if len(rows) and not (rows["t0_date"] < end).all():
         raise AssertionError("build_claims received a held-out row")
     counts: dict = {"rows_read": int(len(rows))}
     indet = rows[rows["verdict"] == "indeterminate"]
     counts["indeterminate_by_reason"] = dict(sorted(Counter(indet["reason"]).items()))
-    scored = rows[rows["verdict"].isin(SCORED)].copy()
+    scored = rows[rows["verdict"].isin(scored_verdicts)].copy()
     counts["scored_rows"] = int(len(scored))
     purged = scored["resolved_at"] >= end
     counts["purged_rows"] = int(purged.sum())
