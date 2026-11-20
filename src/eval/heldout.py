@@ -17,9 +17,15 @@ exactly one line, sorts the rows into `scored`, `indeterminate`, `after_cutoff` 
 calls the candidate's scorer and writes the run record to `--out` and, create-only, as `attempt_<n>.result.json` to the ledger.
 The command takes no option that changes what is computed: everything comes from the frozen protocol (no selection after access).
 
-Scorers are registered in SCORERS by `kind`. `manifest` (M4-02.2) writes the held-out rows' identity, dates and group, never a verdict
-or a realized value. The scorers of the frozen predictor and the baselines (M4-02.6, M4-02.8) are added for the frozen artifacts'
-format after the M4-01 freeze.
+Scorers are registered by `kind` (`all_scorers()`). `manifest` (M4-02.2) writes the held-out rows' identity, dates and group, never a
+verdict or a realized value. `quantile_model` (`src/eval/candidates.py`, M4-02.6/.7/.8) scores a frozen t0 value model with the
+baselines B1-B4 and the early LLM score on the same claims. A scorer's `preflight` runs after the hash checks and before the
+reservation, so an input that is missing or differs from the training run's is refused without spending the attempt.
+
+    uv run --project src/eval python -m src.eval.heldout preflight --protocol src/eval/config/ms4_heldout.yaml --candidate <id> \\
+        --candidate-dir <dir> --labels <labels.parquet>
+rehearses those pre-run checks without the frozen-status and git checks (usable before the freeze), reads no held-out row, writes
+nothing, and prints the sha256 of the labels and of every file in the candidate directory, to fill the protocol at the freeze.
 """
 from __future__ import annotations
 
@@ -281,12 +287,17 @@ class Context:
     candidate: dict
     candidate_dir: Path | None
     labels: Path
+    repo: Path | None = None
+    prepared: object = None         # what the scorer's preflight returned as "state" (no held-out row in it)
 
 
 @dataclass(frozen=True)
 class Scorer:
     columns: list[str] | None       # label columns needed besides KEY_COLUMNS (None = all); read_split adds t0, resolved_at and reason
     score: Callable[[pd.DataFrame, Context], dict]   # -> {"metrics": {...}, "tables": {name: DataFrame}}
+    # Runs after the hash checks and BEFORE the ledger reservation, so a missing input or an unusable artifact is refused without
+    # spending the attempt. It must read no held-out row. -> {"record": {... written to the run record}, "state": <passed to score>}
+    preflight: Callable[[Context], dict] | None = None
 
 
 MANIFEST_COLUMNS = ["proposition_id", "cik", "accession", "metric_family", "quantity", "target_label", "company_group", "inclusion_prob",
@@ -303,6 +314,12 @@ SCORERS: dict[str, Scorer] = {
 }
 
 
+def all_scorers() -> dict[str, Scorer]:
+    """SCORERS plus the candidate scorers of `src/eval/candidates.py` (M4-02.6/.7/.8), imported here to avoid an import cycle."""
+    from . import candidates
+    return {**SCORERS, **candidates.SCORERS}
+
+
 # ---- run ---------------------------------------------------------------------------------------------------------------------------
 
 def _lines(path: Path) -> list[str]:
@@ -315,7 +332,7 @@ def _now() -> str:
 
 def run(protocol_path: str | Path, candidate: str, labels: str | Path, out: str | Path, candidate_dir: str | Path | None = None, *,
         scorers: dict[str, Scorer] | None = None, access_log: Path | None = None, ledger=None) -> dict:
-    scorers = SCORERS if scorers is None else scorers
+    scorers = all_scorers() if scorers is None else scorers
     protocol_path, labels, out = Path(protocol_path), Path(labels), Path(out)
     P = load_protocol(protocol_path)
     pid = P["protocol_id"]
@@ -336,6 +353,9 @@ def run(protocol_path: str | Path, candidate: str, labels: str | Path, out: str 
     arts = check_artifacts(Path(candidate_dir) if candidate_dir else None, cand.get("artifacts") or {})
     if out.exists() and any(out.iterdir()):
         raise Refused(f"{out} is not empty: a run record is never overwritten")
+    scorer = scorers[cand["kind"]]
+    ctx = Context(P, candidate, cand, Path(candidate_dir) if candidate_dir else None, labels, repo)
+    pre = scorer.preflight(ctx) if scorer.preflight else {}
     ledger = ledger or ledger_for(P["ledger"], repo)
     approved = (P.get("reruns") or {}).get(candidate) or []
     done = attempts(ledger.names(pid, candidate))
@@ -350,8 +370,8 @@ def run(protocol_path: str | Path, candidate: str, labels: str | Path, out: str 
               "reruns_approved": approved, "started_at": _now(),
               "protocol_sha256": sha256(protocol_path), "doc_sha256": sha256(repo / P["doc"]), **state,
               "labels": {"label_run_id": P["labels"]["label_run_id"], "path": str(labels), "sha256": label_sha},
-              "artifacts": arts, "outcome_cutoff": str(P["outcome_cutoff"]), "access_log": str(log_path),
-              "access_log_lines_before": len(before)}
+              "artifacts": arts, "preflight": pre.get("record", {}), "outcome_cutoff": str(P["outcome_cutoff"]),
+              "access_log": str(log_path), "access_log_lines_before": len(before)}
     try:
         ledger.create(pid, candidate, f"attempt_{n}.start.json", record)
     except LedgerConflict as e:
@@ -359,7 +379,6 @@ def run(protocol_path: str | Path, candidate: str, labels: str | Path, out: str 
 
     # From here the attempt counts: a failure is recorded as a failed attempt, never retried silently.
     try:
-        scorer = scorers[cand["kind"]]
         cols = None if scorer.columns is None else sorted(set(KEY_COLUMNS) | set(scorer.columns))
         rows = split.read_split(labels, "heldout", final_evaluation=True, columns=cols, log_path=log_path,
                                 purpose=f"{DECISION} final evaluation: protocol {pid}, candidate {candidate}, attempt {n}")
@@ -369,7 +388,7 @@ def run(protocol_path: str | Path, candidate: str, labels: str | Path, out: str 
             raise RuntimeError(f"the access log grew by {len(after) - len(before)} lines, expected exactly 1")
         rows = partition(rows, P)
         record["counts"] = counts(rows)
-        res = scorer.score(rows, Context(P, candidate, cand, Path(candidate_dir) if candidate_dir else None, labels))
+        res = scorer.score(rows, Context(P, candidate, cand, ctx.candidate_dir, labels, repo, pre.get("state")))
         out.mkdir(parents=True, exist_ok=True)
         files = {}
         for name, tab in (res.get("tables") or {}).items():
@@ -391,7 +410,7 @@ def check(protocol_path: str | Path) -> dict:
     P = load_protocol(protocol_path)
     report = {"protocol_id": P["protocol_id"], "status": P.get("status"), "missing": missing_fields(P),
               "candidates": {c: v.get("kind") for c, v in (P.get("candidates") or {}).items()}, "ledger": P.get("ledger"),
-              "unknown_kinds": sorted({v.get("kind") for v in (P.get("candidates") or {}).values()} - set(SCORERS) - {None})}
+              "unknown_kinds": sorted({v.get("kind") for v in (P.get("candidates") or {}).values()} - set(all_scorers()) - {None})}
     try:
         report["git"] = git_state(repo_root(protocol_path), protocol_path, P) if not report["missing"] else "not checked (fields missing)"
     except Refused as e:
@@ -401,11 +420,47 @@ def check(protocol_path: str | Path) -> dict:
     return report
 
 
+def dir_hashes(candidate_dir: str | Path) -> dict[str, str]:
+    """sha256 of every file under a candidate directory, by its path relative to it: the `artifacts` block to copy into the protocol at
+    the freeze."""
+    base = Path(candidate_dir).resolve()
+    return {str(f.relative_to(base)): sha256(f) for f in sorted(base.rglob("*")) if f.is_file() and not f.is_symlink()}
+
+
+def preflight(protocol_path: str | Path, candidate: str, labels: str | Path, candidate_dir: str | Path | None = None, *,
+              scorers: dict[str, Scorer] | None = None) -> dict:
+    """A rehearsal of what `run` checks before it reserves an attempt, without the frozen-status and git checks, so it can run before the
+    freeze: the label sha256 and artifact hashes the protocol already lists, then the scorer's preflight. Reads no held-out row and
+    writes nothing. Also returns the sha256 of the labels and of every file in --candidate-dir, to fill the protocol at the freeze."""
+    scorers = all_scorers() if scorers is None else scorers
+    protocol_path, labels = Path(protocol_path), Path(labels)
+    P = load_protocol(protocol_path)
+    cand = (P.get("candidates") or {}).get(candidate)
+    if not isinstance(cand, dict) or cand.get("kind") not in scorers:
+        raise Refused(f"candidate {candidate!r} is not in the protocol with a known kind")
+    label_sha = sha256(labels)
+    want = (P.get("labels") or {}).get("sha256")
+    if want and label_sha != want:
+        raise Refused(f"{labels}: sha256 {label_sha} differs from the protocol's {want}")
+    listed = {k: v for k, v in (cand.get("artifacts") or {}).items() if v}
+    check_artifacts(Path(candidate_dir) if candidate_dir else None, listed)
+    scorer = scorers[cand["kind"]]
+    ctx = Context(P, candidate, cand, Path(candidate_dir) if candidate_dir else None, labels, repo_root(protocol_path))
+    pre = scorer.preflight(ctx) if scorer.preflight else {}
+    return {"candidate": candidate, "kind": cand["kind"], "labels_sha256": label_sha, "artifacts_checked": sorted(listed),
+            "candidate_dir_sha256": dir_hashes(candidate_dir) if candidate_dir else {}, "preflight": pre.get("record", {})}
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="src.eval.heldout", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="what the protocol still lacks; reads no held-out row")
     c.add_argument("--protocol", required=True)
+    f = sub.add_parser("preflight", help="rehearse a candidate's pre-run checks; reads no held-out row, writes nothing")
+    f.add_argument("--protocol", required=True)
+    f.add_argument("--candidate", required=True)
+    f.add_argument("--labels", required=True)
+    f.add_argument("--candidate-dir", default=None)
     r = sub.add_parser("run", help="one attempt for one frozen candidate (reads held-out rows once, logged)")
     r.add_argument("--protocol", required=True)
     r.add_argument("--candidate", required=True)
@@ -418,6 +473,9 @@ def main(argv: list[str] | None = None) -> int:
             rep = check(a.protocol)
             print(json.dumps(rep, indent=1, default=str))
             return 0 if rep["ready"] else 1
+        if a.cmd == "preflight":
+            print(json.dumps(preflight(a.protocol, a.candidate, a.labels, a.candidate_dir), indent=1, default=str))
+            return 0
         rec = run(a.protocol, a.candidate, a.labels, a.out, a.candidate_dir)
     except Refused as e:
         print(f"refused, nothing read: {e}", file=sys.stderr)
