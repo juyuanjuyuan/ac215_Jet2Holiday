@@ -70,6 +70,23 @@ zero) is reported, not applied. Withdrawn claims count as not fulfilled in proba
 `claims.withdrawn_in_value_metrics` (M4-01 D-2) in value metrics. A held-out claim that cannot be built is excluded and listed, not
 raised; a feature dated after t0 stops the run (the attempt counts as failed).
 
+## Preprocessing checks (`preprocessing.py`, M4-02.4)
+
+```
+uv run --project src/eval python -m src.eval.preprocessing --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' \
+    --sentences ingest_outputs/processed_gcs/proc_20261104_r1/sentences.parquet \
+    --run-logs 'ingest_outputs/extractions_gcs_runlogs/ext_doc_v1*/shard_*/*.json' --out docs/evidence/ms4/preprocessing
+```
+Protocol section 9: per extraction run, period (`development`, `heldout_period` from 2025-01-01) and source type, the records that pass
+the schema (`src/extract/schema.py`), carry their run's single provenance (version, config, prompt, verifier prompt, examples, schema
+sha256), whose quote is found in the processed run's sentences over its character range (the extractor's normalisation), and the
+verifier's outcome per record; from per-filing run logs, when given, the extraction and verifier call attempts, verified chunks, the
+verifier's totals and rejected propositions, and whether the logs cover the records (`run_log_coverage`: filings with records but no
+log, logs whose record count differs from the records files). The run logs are the per-filing JSON files of every shard, read-only from
+`gs://claimledger/extractions/<run>/shard_<k>/shard_<k>/` (about 24,000 files, 500 MB; `limit_events*.jsonl` there are not filing
+logs). Writes `checks.json`, `checks_by_group.csv` and `records_not_passing.csv`. It reads no label
+store row and no outcome; no number is an accuracy (no human check).
+
 ## Not here
 
 - No Dockerfile: the held-out run is a one-off local run, not a service.
