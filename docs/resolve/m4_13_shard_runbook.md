@@ -116,6 +116,7 @@ for i in 0 1 2 3 4; do mkdir -p ingest_outputs/non_numeric_pilot/v3_full_shards/
   cp $OUT/sample.csv $OUT/funnel.json $OUT/statements.parquet ingest_outputs/non_numeric_pilot/v3_full_shards/$i/; done
 $NN merge --from ingest_outputs/non_numeric_pilot/v3_full_shards/{0,1,2,3,4} --out-dir ingest_outputs/non_numeric_pilot/v3_full_merged
 $NN score --config $CFG --out-dir ingest_outputs/non_numeric_pilot/v3_full_merged --evidence-dir docs/evidence/m4/non_numeric_pilot/v3_full
+gzip -n -9 docs/evidence/m4/non_numeric_pilot/v3_full/verdicts.csv   # committed gzipped; hand_check.csv stays local (size)
 ```
 `merge` refuses if the shards' samples differ, a claim is answered twice, or the answers come from different configs, prompts, schemas
 or models.

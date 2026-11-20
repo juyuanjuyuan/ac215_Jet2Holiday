@@ -165,8 +165,8 @@ v2 runs replayed, so the verifier was the only new spend: 162 calls, $1.39.
 - **Decided by longtimenos (2026-11-16):** the reader is Claude Sonnet 5.5 alone (the cascade saves about a third but does not improve
   accuracy); the web step runs for the nine event strata only; the full run is v3 split among the team.
 - **Full run:** `src/resolve/config/non_numeric_v3_full.yaml`, five company shards (6,770-8,466 statements, about 6.5-8 h and $210-260
-  each, $1,160 in all at list price), runbook `docs/resolve/m4_13_shard_runbook.md`; then `merge`, `score`, and the label-store columns
-  with M4-12 (M4-13.2).
+  each, $1,160 in all at list price), runbook `docs/resolve/m4_13_shard_runbook.md`. Merged and scored on 2026-11-19:
+  `docs/experiments/m4-13-non-numeric-full.md`. The label-store columns with M4-12 (M4-13.2) follow.
 - **Open:** whether to hand-check a sample (M4-13.5; not a gate under the ADR-0032 amendment; `hand_check.csv` is ready).
 
 ## Reproduce
