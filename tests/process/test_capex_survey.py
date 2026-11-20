@@ -71,6 +71,15 @@ def test_pick_follows_priority_within_the_first_fy_filing_and_counts_switches():
     assert comp["n_pick_switches"] == 1
 
 
+def test_a_twelve_month_column_in_a_10q_is_not_a_fiscal_year():
+    ttm = [fact("2018-04-01", "2019-03-31", 70, "ttm-q1", "2019-05-01", "10-Q"),
+           fact("2018-07-01", "2019-06-30", 72, "ttm-q2", "2019-08-01", "10-Q")]
+    rows, comp = cs.survey_company("0000000006", cf({"PaymentsToAcquirePropertyPlantAndEquipment": ytd_year(2018, "a") + ttm}))
+    assert comp["n_fy"] == 1 and comp["fy_picks"].startswith("2018-12-31:")
+    assert rows[0]["n_FY"] == 1
+    assert comp["q_per_fy"] == 1.0
+
+
 def test_negative_values_and_facts_before_2016_are_reported_but_not_counted_as_recent():
     data = cf({"PaymentsToAcquirePropertyPlantAndEquipment": ytd_year(2014, "old") + [
         fact("2018-01-01", "2018-12-31", -7, "neg-fy", "2019-02-15", "10-K")]})

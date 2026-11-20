@@ -39,6 +39,7 @@ REPO = Path(__file__).resolve().parents[2]
 UNIVERSE = REPO / "data" / "universe" / "universe_ingest_all.csv"
 PREFIX = "raw/edgar-xbrl/companyfacts/"
 SINCE = dt.date(2016, 1, 1)
+ANNUAL_FORMS = ("10-K", "20-F", "40-F")  # prefixes: amendments (10-K/A) included
 
 # candidate priority for the survey only (see the module docstring)
 PRIORITY = [
@@ -75,7 +76,9 @@ def payments_frame(cf: dict) -> pd.DataFrame:
     for c in ("start", "end", "filed"):
         df[c] = pd.to_datetime(df[c]).dt.date
     df["ptype"] = [xbrl.classify_duration(s, e) for s, e in zip(df.start, df.end)]
-    return df[df.ptype.notna()].copy()
+    # a 12-month value is an FY only in an annual report; in a 10-Q it is a trailing-twelve-month column (AMZN; PR #184 review)
+    ttm = (df.ptype == "FY") & ~df.form.fillna("").str.startswith(ANNUAL_FORMS)
+    return df[df.ptype.notna() & ~ttm].copy()
 
 
 def survey_company(cik: str, cf: dict) -> tuple[list[dict], dict]:
