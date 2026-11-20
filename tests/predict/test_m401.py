@@ -341,6 +341,7 @@ def runs(store, tmp_path_factory):
             assert predictor.main([*base, "--out", str(out[name]), *flags]) == 0
 
         go("default")
+        go("A0_full_withdrawn", "--withdrawn", "not_fulfilled")
         for c in predictor.CANDIDATES:
             go(c, "--candidate", c, "--withdrawn", "not_fulfilled", "--evaluate-only", "--macro-dir", store["macro"])
         for c in ("A0", "A2"):
@@ -371,6 +372,19 @@ def test_the_default_run_is_a0_with_withdrawn_claims_dropped_and_counted(runs, s
                - p["murphy"]["brier"]) < 5e-6
     assert "verdict" not in pd.read_parquet(d / "rolling.parquet").columns                 # the M3-04 file, column for column
     assert f"seed {models.SEED}" in (d / "model_card.md").read_text()
+
+
+def test_a_full_a0_run_with_withdrawn_claims_predicts_them_and_never_trains_on_them(runs):
+    d, d0 = runs["dirs"]["A0_full_withdrawn"], runs["dirs"]["default"]
+    r, r0 = _json(d, "run.json"), _json(d0, "run.json")
+    assert (r["candidate"]["id"], r["candidate"]["evaluate_only"], r["withdrawn"]["handling"]) == ("A0", False, "not_fulfilled")
+    # the final model's training and calibration claims are the default run's: withdrawn claims are never fitted or calibrated on
+    assert (r["final_model"]["n_train"], r["final_model"]["n_calibrate"]) == (r0["final_model"]["n_train"], r0["final_model"]["n_calibrate"])
+    R, T = pd.read_parquet(d / "rolling.parquet"), pd.read_parquet(d / "predictions.parquet")
+    w = set(R.proposition_id[(R.verdict == "withdrawn") & (R.calibration != "insufficient_support")])
+    assert w and w <= set(T.first_issue_id[T.split == "development"])            # they keep their prediction
+    n = r["counts"]["development"]["withdrawn"]["modelled_claims"]
+    assert f"{n} of them withdrawn" in (d / "model_card.md").read_text()
 
 
 def test_every_candidate_runs_on_the_same_claims_with_its_own_spec_and_record(runs, store):
