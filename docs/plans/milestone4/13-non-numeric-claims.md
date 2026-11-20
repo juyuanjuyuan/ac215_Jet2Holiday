@@ -45,8 +45,8 @@ evidence, in the same new label run as M4-12.
   checkable; 875 scored ones are purged.
 - Label-store input (M4-13.2, 2026-11-20): `label_store.py build --schema label_store_v5 ... --non-numeric
   docs/evidence/m4/non_numeric_pilot/v3_full` puts the decided verdicts into ADR-0042's columns (`src/resolve/README.md`). A local dry
-  build on `proc_20261104_r1` sets 20,228 rows (the 16,472 statements and 3,756 other mentions); 1,186 of them are purged. No label run
-  has them yet (M4-13.6).
+  build on `proc_20261104_r1` sets 20,228 rows (the 16,472 statements and 3,756 other mentions); 1,186 of them are purged. The first label
+  run with them is `labels_20261120_r5` (M4-13.6, 2026-11-20).
 - Related: M4-11 links later filings to a claim for its dynamic features; the linkage can be shared.
 
 ## Tasks
@@ -58,7 +58,7 @@ evidence, in the same new label run as M4-12.
 | M4-13.3 | SEC filing text: find the later filings that state the event; an LLM step (model, prompt, parameters fixed and logged) returns done / not done / not stated with the quoted sentence | code + tests + verdicts | **[SIDE EFFECT]** LLM calls (approved by the team, 2026-11-12) | done for the 37,036 development statements: 15,086 verdicts from the SEC step (`docs/experiments/m4-13-non-numeric-full.md`, [1119](../../worklog/longtimenos/1119.md), PR #182) |
 | M4-13.4 | Web sources for claims the filings cannot reach: store URL, retrieval time, content hash and the extracted fact only; absence of evidence is `indeterminate` | code + verdicts | **[SIDE EFFECT]** web requests | done for the development statements of the nine event strata: 3,148 asked, 1,386 verdicts (`docs/experiments/m4-13-non-numeric-full.md`, [1119](../../worklog/longtimenos/1119.md), PR #182) |
 | M4-13.5 | Coverage per source and event type, and a hand-checked sample recorded with its sample and checks | `docs/evidence/` file | none | in-progress: the full run's coverage per source, stratum and event type is in `docs/evidence/m4/non_numeric_pilot/v3_full/summary.json`; no hand-checked sample yet |
-| M4-13.6 | Verdicts into the new label run with M4-12 | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | todo |
+| M4-13.6 | Verdicts into the new label run with M4-12 | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r5`, one v5 run with M4-12.6 ([entry](../../worklog/longtimenos/1120.md), PR PRNUM). Counts per `verdict_source` are in its manifest and `counts.md`; counts per event type stay in the run's `summary.json` (the label store has no event-type column) |
 
 ## Acceptance
 
@@ -96,3 +96,4 @@ evidence, in the same new label run as M4-12.
 | 2026-11-19 | paranxia919 (M4-12 owner; agent session) | modify | M4-13.2 `doing`: the shared schema is ADR-0042 (`label_store_v5`, PR #181); M4-13's input to the builder is still to add. Status, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (owner; agent session) | modify | M4-13.2 `done`: the builder input `--non-numeric` (`docs/worklog/longtimenos/1120.md`); current state updated. Decision added: a web verdict's retrieval time and content hash stay in the committed evidence file, so the schema stays v5 with no new ADR. M4-13.6 stays `todo`. Status, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (owner; agent session) | modify | Decision: a withdrawal that names no metric does not reach a non-numeric claim (ADR-0035 item 5 amendment, proposed; `withdrawn.reaches`). Status, dates and dependencies unchanged. |
+| 2026-11-20 | longtimenos (owner; agent session) | modify | M4-13.6 `done`: `labels_20261120_r5`, one v5 run with M4-12 (M4-12.6); current state updated. Status, dates and dependencies unchanged. |

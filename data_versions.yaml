@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-11-12
+updated: 2026-11-20
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -240,6 +240,16 @@ layers:
     records: 210835
     reads: [processed, extractions]
     note: "Label store schema label_store_v4 (ADR-0027 amendment of 2026-11-12), rule resolve_v2 plus the directional verdict of ADR-0027 (tiers.py, direction_v1, window 4 quarters, flat band 2 points), built by python -m src.resolve.label_store build --schema label_store_v4 (code f9253f1, src clean) from the inputs of labels_20261112_r2, with the same withdrawal_cls_v1 answers (docs/evidence/ms3/withdrawal_cls_v1/answers.jsonl, sha256 0f62dd48b0cf...). Main columns and verdicts equal labels_20261112_r2's. Development directional verdicts without withdrawals equal the tier ladder (docs/experiments/ms3-tier-ladder.md): tier 3 5,614 of 6,213 fulfilled, tier 2 374 of 497, tier 1 134 of 180. Withdrawals on dir_verdict: 168 rows outside held-out, in development tier 3 147, tier 2 16, tier 1 2. dir_split (from dir_resolved_at): development 180,390, purged 623, heldout 29,307, live 515; 455 rows differ from split. Create-only upload with read-back sha256 2026-11-12. Counts: docs/evidence/ms3/labels_20261112_r3/."
+
+  labels_20261120_r5:
+    id: labels_20261120_r5
+    status: current                    # published 2026-11-20 (M4-12.6 + M4-13.6, longtimenos); no consumer reads it yet: the predictor and the API read layer labels
+    location: gs://claimledger/labels/labels_20261120_r5/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 335eb3999a110e0663fd1afcb2bc678fb4966cb3c17b88a817262057d2f56ea2
+    records: 210835
+    reads: [processed, extractions]
+    note: "First label store schema label_store_v5 run (ADR-0042), rule resolve_v3, built by python -m src.resolve.label_store build --schema label_store_v5 (code e8dfee4, src clean) from the inputs of labels_20261112_r3 (same sha256: proc_20261104_r1, ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b, withdrawal_cls_v1 answers) plus --company-release docs/evidence/m4/nongaap_full/v1 and docs/evidence/m4/nongaap_direction/v1 (M4-12) and --non-numeric docs/evidence/m4/non_numeric_pilot/v3_full (M4-13). Against r3: 33,358 rows that r3 left indeterminate get a verdict, 13,130 from the company release (294 of them then withdrawn) and 20,228 from M4-13 (19,295 later SEC filing text, 933 web; 2 then withdrawn); no verdict r3 decided changes; 1,186 rows move from development to purged (M4-13 evidence dated 2025 or later). Withdrawals reach M4-13 rows only when they name the metric family (ADR-0035 item 5 amendment, proposed). Splits: development 179,102, purged 1,911, heldout 29,256 (verdict counts not published), live 566. check.py labels: 0 errors, 1 warning (the same 78 rows as r3). r1-r4 of this date were local dry builds of PR #188, never published. Create-only upload with read-back sha256 2026-11-20. Counts and check: docs/evidence/m4/labels_20261120_r5/."
 
   baselines:
     id: m2_09_numeric_v1

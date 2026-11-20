@@ -169,7 +169,7 @@ release (`source_verdicts.py`; method spec "Non-GAAP verdicts from the company's
   `evidence_period`, `evidence_computed`, `dir_verdict_source`, `dir_verdict_xbrl`, `dir_reason_xbrl`, `dir_resolved_at_xbrl`;
 - the manifest's `sources` block (and `counts.md`) counts development rows by source and verdict and gives each run's provenance.
 A local dry build on `proc_20261104_r1` (no withdrawals, 2026-11-19): 15,866 main rows from 8,053 claims (10,398 fulfilled, 2,732 not
-fulfilled, 2,736 indeterminate) and 446 directional rows from 244 claims; `check.py labels`: 0 errors. No v5 run is published yet (M4-12.6).
+fulfilled, 2,736 indeterminate) and 446 directional rows from 244 claims; `check.py labels`: 0 errors. The first v5 run is `labels_20261120_r5` (M4-12.6 + M4-13.6, below).
 
 **M4-13's verdicts (M4-13.2, ADR-0042 item 8): `--non-numeric docs/evidence/m4/non_numeric_pilot/v3_full`**, optional, v5 only. It
 reads a scored `non_numeric_pilot.py` run (`verdicts.csv` or `verdicts.csv.gz`, and `summary.json`, which gives the run id) with
@@ -197,6 +197,12 @@ reads a scored `non_numeric_pilot.py` run (`verdicts.csv` or `verdicts.csv.gz`, 
   schema stays v5 and no new ADR is needed.
 - The manifest's `sources` entry for the run gives its provenance, file sha256, statements by verdict, decided statements, rows, other
   mentions, and rows by verdict, by `verdict_source` and by split; `counts.md` has the same line.
+
+**First v5 run: `labels_20261120_r5`** (2026-11-20, M4-12.6 + M4-13.6, code e8dfee4): the inputs of `labels_20261112_r3` plus both
+`--company-release` runs and `--non-numeric docs/evidence/m4/non_numeric_pilot/v3_full`. Against r3, 33,358 rows that r3 left
+`indeterminate` get a verdict (13,130 from the company release, 20,228 from M4-13), no decided verdict changes, and 1,186 rows move from
+development to purged. `check.py labels`: 0 errors, 1 warning (r3's 78 rows). Registered in `data_versions.yaml`; counts and check in
+`docs/evidence/m4/labels_20261120_r5/`.
 
 A local dry build on `proc_20261104_r1` (2026-11-20, the 2026-11-19 inputs plus `--non-numeric`, no withdrawals, not published):
 - The 16,472 decided statements set 20,228 rows (3,756 other mentions): 14,479 fulfilled and 5,749 not fulfilled. All of them were XBRL
@@ -293,7 +299,7 @@ Outputs: `groups.csv`, `nongaap_numeric_match.csv`, `match_check.csv` (40 seeded
 
 ## Non-GAAP verdicts from the company's earnings release (M4-12, ADR-0032 steps 1-2): `nongaap_pilot.py`
 The method spec of the `company_release` claim groups (M4-12.1; ADR-0032 "before a new source's verdicts are published"). It describes the
-code as it is; a rule that changes is a code change and a new `run_id`. The label-store columns are schema `label_store_v5` (M4-12.2, ADR-0042); no label run has them yet (M4-12.6); the runs so
+code as it is; a rule that changes is a code change and a new `run_id`. The label-store columns are schema `label_store_v5` (M4-12.2, ADR-0042); the first label run with them is `labels_20261120_r5` (M4-12.6); the runs so
 far are development only and local (`docs/experiments/m4-12-nongaap-pilot.md`, `m4-12-nongaap-full.md`, `m4-12-nongaap-direction.md`).
 The company defines and may redefine a non-GAAP measure, so these verdicts are reported apart from XBRL verdicts (ADR-0032 item 5).
 
