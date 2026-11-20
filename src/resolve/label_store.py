@@ -42,7 +42,8 @@ SCHEMAS = {"label_store_v1": "resolve_v0", "label_store_v2": "resolve_v1", "labe
 # Rule resolve_v2 is resolve_v1 plus withdrawn detection (withdrawn.py), applied after resolve_all. label_store_v4 adds the directional
 # verdict of ADR-0027 (tiers.py, its own rule version `dir_rule_version`) next to it.
 # Rule resolve_v3 (label_store_v5, ADR-0042) is resolve_v2 plus verdicts from the company's earnings release (source_verdicts.py) on rows
-# whose XBRL verdict is indeterminate, applied before the withdrawals.
+# whose XBRL verdict is indeterminate, applied before the withdrawals; with --non-numeric also M4-13's decided verdicts from later SEC
+# filing text or the web (ADR-0042 item 8), applied after the release verdicts and before the withdrawals.
 WITH_WITHDRAWALS = ("label_store_v3", "label_store_v4", "label_store_v5")
 WITH_V2 = ("label_store_v2", "label_store_v3", "label_store_v4", "label_store_v5")
 WITH_DIR = ("label_store_v4", "label_store_v5")
@@ -124,16 +125,19 @@ def realign_t0(recs: list[dict], filings: pd.DataFrame) -> tuple[list[dict], dic
 
 def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id: str, out_root: Path,
           processed_run: str | None = None, schema: str = SCHEMA_VERSION, withdrawals: Path | None = None,
-          company_release: list[Path] | None = None) -> dict:
+          company_release: list[Path] | None = None, non_numeric: Path | None = None) -> dict:
     if schema not in SCHEMAS:
         raise SystemExit(f"STOP: unknown schema {schema!r}; one of {sorted(SCHEMAS)}")
     rule_version = SCHEMAS[schema]
     if (schema == "label_store_v5") != bool(company_release):
         raise SystemExit("STOP: --company-release (a scored nongaap_pilot run: verdicts and summary.json) is required by label_store_v5 "
                          "and only by it")
+    if non_numeric is not None and schema != "label_store_v5":
+        raise SystemExit("STOP: --non-numeric (a scored non_numeric_pilot run, M4-13) is an input of label_store_v5 only")
     sources = [source_verdicts.load(p) for p in company_release or []]
     if len({p["kind"] for _, p in sources}) != len(sources):
         raise SystemExit("STOP: one --company-release run per kind (magnitude, direction)")
+    nn = source_verdicts.load_non_numeric(non_numeric) if non_numeric is not None else None
     if (schema in WITH_WITHDRAWALS) != (withdrawals is not None):
         raise SystemExit(f"STOP: --withdrawals (answers.jsonl of withdrawal_classify.py) is required by {' and '.join(WITH_WITHDRAWALS)} "
                          "and only by them")
@@ -202,6 +206,9 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
             if prov["kind"] == "magnitude":
                 df, st = source_verdicts.apply(df, recs, v, prov)
                 smeta.append(st)
+        if nn is not None:                                        # M4-13 (ADR-0042 item 8): after the release, before the withdrawals
+            df, st = source_verdicts.apply_non_numeric(df, recs, *nn)
+            smeta.append(st)
         df["split"] = splitmod.assign_split(df)["split"]          # a company_release verdict has its own outcome date
     if schema in WITH_WITHDRAWALS:
         ev = withdrawn.events(withdrawals)
@@ -219,7 +226,7 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
         dmeta = directional_meta(df)
     if schema == "label_store_v5":
         df = df[[c for c in df.columns if c not in ADDED_COLUMNS_V5] + ADDED_COLUMNS_V5]
-    gates(df, resolver_cols, schema)
+    gates(df, resolver_cols, schema, tuple(s["run_id"] for s in smeta if s["kind"] == source_verdicts.NON_NUMERIC))
 
     out.mkdir(parents=True, exist_ok=True)
     df.to_parquet(out / "labels.parquet", index=False)
@@ -236,7 +243,7 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
     return manifest
 
 
-def gates(df: pd.DataFrame, resolver_cols: list[str], schema: str = SCHEMA_VERSION) -> None:
+def gates(df: pd.DataFrame, resolver_cols: list[str], schema: str = SCHEMA_VERSION, non_numeric_runs: tuple[str, ...] = ()) -> None:
     added = ADDED_COLUMNS + (ADDED_COLUMNS_V2 if schema in WITH_V2 else []) + (
         ADDED_COLUMNS_V3 if schema in WITH_WITHDRAWALS else []) + (ADDED_COLUMNS_V4 if schema in WITH_DIR else []) + (
         ADDED_COLUMNS_V5 if schema == "label_store_v5" else [])
@@ -245,13 +252,16 @@ def gates(df: pd.DataFrame, resolver_cols: list[str], schema: str = SCHEMA_VERSI
         assert df["verdict_source"].eq(VERDICT_SOURCE_XBRL).all()
     if schema in WITH_WITHDRAWALS:
         w = df["verdict"].eq("withdrawn")
-        assert df.loc[~w, "verdict_source"].isin([VERDICT_SOURCE_XBRL] + ([source_verdicts.SOURCE] if schema == "label_store_v5" else [])).all()
+        nn = df["source_run"].isin(non_numeric_runs) & df["verdict_source"].isin(source_verdicts.NON_NUMERIC_SOURCES) if non_numeric_runs \
+            else False                                                      # M4-13's verdicts (label_store_v5 --non-numeric)
+        assert (df["verdict_source"].isin([VERDICT_SOURCE_XBRL] + ([source_verdicts.SOURCE] if schema == "label_store_v5" else []))
+                | nn)[~w].all()
         assert df.loc[w, "verdict_source"].eq(withdrawn.VERDICT_SOURCE).all()
         assert df["withdrawal_checked"].all()
     if schema in WITH_V2:
         assert df["claim_id"].notna().all(), "a row without a claim_id (lineage join)"
     if schema == "label_store_v5":
-        source_verdicts.check(df)
+        source_verdicts.check(df, non_numeric_runs)
     if schema in WITH_DIR:
         assert df["dir_verdict"].isin(["fulfilled", "not_fulfilled", "withdrawn", "indeterminate"]).all()
         assert df["dir_split"].isin(splitmod.SPLITS).all()
@@ -355,7 +365,11 @@ def add_directional(df: pd.DataFrame, recs: list[dict], processed_dir: Path, ev:
 
 def source_meta(df: pd.DataFrame, stats: list[dict]) -> dict:
     """Verdicts by source for the manifest (ADR-0032: rates are reported per source). Development rows only by verdict; the held-out
-    rows of a non-XBRL source are none (`source_verdicts.check`)."""
+    rows of a non-XBRL source are none (`source_verdicts.check`). An M4-13 run also gets its rows by final split (purged: evidence
+    from 2025)."""
+    for st in stats:
+        if st["kind"] == source_verdicts.NON_NUMERIC:
+            st["rows_by_split"] = dict(sorted(Counter(df.loc[df["source_run"].eq(st["run_id"]), "split"]).items()))
     dev, ddev = df[df["split"] == "development"], df[df["dir_split"] == "development"]
     by = lambda d, s, v: {f"{a}|{b}": int(n) for (a, b), n in sorted(Counter(zip(d[s], d[v])).items())}
     return {"runs": stats, "development_by_source_and_verdict": by(dev, "verdict_source", "verdict"),
@@ -433,7 +447,11 @@ def counts_md(df: pd.DataFrame, m: dict) -> str:
                   f"- main verdict by source: {s['development_by_source_and_verdict']}",
                   f"- directional verdict by source: {s['development_by_dir_source_and_dir_verdict']}"]
         lines += [f"- run `{r['run_id']}` ({r['kind']}, {r['file']} sha256 {r['file_sha256'][:12]}): {r['claims']} claims, {r['rows']} rows "
-                  f"({r['rows_other_mentions']} other mentions of the same claims), {r['rows_by_verdict']}" for r in s["runs"]]
+                  f"({r['rows_other_mentions']} other mentions of the same claims), {r['rows_by_verdict']}" if r["kind"] != source_verdicts.NON_NUMERIC
+                  else f"- run `{r['run_id']}` ({r['kind']}, M4-13, {r['file']} sha256 {r['file_sha256'][:12]}): {r['statements']} statements "
+                       f"{r['statements_by_verdict']}; the {r['decided_statements']} decided ones set {r['rows']} rows ({r['rows_other_mentions']} "
+                       f"other mentions), by verdict {r['rows_by_verdict']}, by source {r['rows_by_verdict_source']}, by split "
+                       f"{r['rows_by_split']}; indeterminate, open and unscorable statements leave the XBRL verdict" for r in s["runs"]]
         lines += [""]
     return "\n".join(lines)
 
@@ -491,17 +509,20 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--out-dir", type=Path, default=ROOT / "ingest_outputs" / "labels")
     b.add_argument("--schema", default=SCHEMA_VERSION, choices=sorted(SCHEMAS),
                    help="label_store_v1 (default, ADR-0023), label_store_v2 (ADR-0034), label_store_v3 (ADR-0022), label_store_v4 "
-                        "(ADR-0027) or label_store_v5 (ADR-0042); v3-v5 need --withdrawals, v5 --company-release")
+                        "(ADR-0027) or label_store_v5 (ADR-0042); v3-v5 need --withdrawals, v5 --company-release (--non-numeric optional)")
     b.add_argument("--withdrawals", type=Path, help="answers.jsonl of withdrawal_classify.py (label_store_v3, v4, v5)")
     b.add_argument("--company-release", type=Path, action="append",
                    help="label_store_v5: a scored nongaap_pilot run (verdicts.csv[.gz] + summary.json), e.g. "
                         "docs/evidence/m4/nongaap_full/v1; repeat for the direction run")
+    b.add_argument("--non-numeric", type=Path,
+                   help="label_store_v5, optional: a scored non_numeric_pilot run of M4-13 (verdicts.csv[.gz] + summary.json), e.g. "
+                        "docs/evidence/m4/non_numeric_pilot/v3_full; its fulfilled / not_fulfilled verdicts (ADR-0042 item 8)")
     p = sub.add_parser("publish")
     p.add_argument("--dir", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.cmd == "build":
         m = build(a.processed_dir, parse_extractions(a.extraction), a.label_run_id, a.out_dir, a.processed_run, a.schema, a.withdrawals,
-                  a.company_release)
+                  a.company_release, a.non_numeric)
         print(json.dumps({k: m[k] for k in ("label_run_id", "processed_run", "rows", "rows_by_extraction_run", "verdicts_outside_heldout",
                                             "split_by_verdict", "scored_rows",
                                             "scored_distinct_claims", "t0")}, indent=1, default=str))

@@ -86,6 +86,7 @@ DEFAULT_CONFIG = ROOT / "src/resolve/config/non_numeric_v0.yaml"
 DEFAULT_VERIFY_CONFIG = ROOT / "src/resolve/config/non_numeric_verify_v1.yaml"
 LABEL_COLUMNS = ["proposition_id", "cik", "t0_date", "metric_family", "extractor_tier", "label_run_id"]
 BASES = ("GAAP", "unclear")
+TIER = 0                                   # the statements' extractor resolvability tier (source_verdicts.py reuses BASES, TIER, norm)
 EVENT_TYPES = [n for n, _ in EVENT_LEXICON] + ["other_event"]
 NOT_CHECKABLE = ["none", "vague_or_no_observable_outcome", "ongoing_policy", "already_happened", "conditional", "other"]
 DEADLINE_BASIS = ["stated_date", "stated_period", "target_period", "default_window", "none"]
@@ -238,7 +239,7 @@ def statements(labels: Path, recs: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     if missing:
         raise SystemExit(f"STOP: {missing} development rows have no extraction record")
     funnel: dict = {"development_rows": len(d)}
-    d = d[pd.to_numeric(d["extractor_tier"], errors="coerce") == 0]
+    d = d[pd.to_numeric(d["extractor_tier"], errors="coerce") == TIER]
     funnel["tier0_rows"] = len(d)
     d = d[d["basis"].isin(BASES)]
     funnel["gaap_or_unclear_rows"] = len(d)

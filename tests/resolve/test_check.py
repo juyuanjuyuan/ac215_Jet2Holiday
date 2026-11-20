@@ -152,6 +152,20 @@ def test_evidence_of_a_company_release_verdict_is_its_release():
     assert "scored_has_evidence" in _names(check.invariants(frame(xbrl)))
 
 
+def test_evidence_of_a_non_numeric_verdict_is_its_quote_and_document_or_page():
+    """M4-13 in label_store_v5 (ADR-0042 item 8): a verdict from later SEC filing text or the web states an event, so it has a quote and
+    no realized value; a web page has its URL and may have no accession."""
+    web = _rows(fact_accession=None, realized=None, verdict_source="web", evidence_accession=None,
+                evidence_url="https://news.example.com/plant", evidence_quote="The plant opened in May 2020.")
+    assert "scored_has_evidence" not in _names(check.invariants(frame(web)))
+    assert "scored_has_evidence" in _names(check.invariants(frame({**web, "evidence_url": None})))
+    assert "scored_has_evidence" in _names(check.invariants(frame({**web, "evidence_quote": None})))
+    sec = {**web, "verdict_source": "sec_filing_text", "evidence_accession": "0000000001-20-000002", "evidence_url": None}
+    assert "scored_has_evidence" not in _names(check.invariants(frame(sec)))
+    release = {**sec, "verdict_source": "company_release"}          # a numeric source still needs its realized value
+    assert "scored_has_evidence" in _names(check.invariants(frame(release)))
+
+
 def test_repeated_proposition_id():
     assert "unique_proposition_id" in _names(check.invariants(frame(_rows(), _rows())))
 
