@@ -23,9 +23,13 @@ outcome_cutoff: null           # outcomes public after this date are the prospec
 claims:                        # rows outside these are counted, not scored (protocol section 3)
   metric_family: revenue
   quantities: [level, yoy_pct]
+  withdrawn_in_value_metrics: false   # M4-01 decision D-2 (proposed default: false); confirm at the freeze. Probability metrics count withdrawn as not fulfilled either way (ADR-0035)
 
 ledger: gs://claimledger/runs/heldout/   # create-only attempt records; <ledger><protocol_id>/<candidate>/attempt_<n>.{start,result}.json
 
 candidates: {}                 # filled at the freeze: <id>: {kind: <scorer>, role: <text>, artifacts: {<path in --candidate-dir>: <sha256>}}
+                               # kind quantile_model (src/eval/candidates.py): run.json, model/*, optional reference/* and llm/*; optional
+                               # inputs: {processed_dir, records: [globs], macro_dir} when the training run's input paths differ here.
+                               # `python -m src.eval.heldout preflight ...` prints the artifacts block and checks the directory.
 
 reruns: {}                     # <id>: [{reason: ..., approved_by: ..., ref: ...}] - each entry allows one more attempt; committed before it

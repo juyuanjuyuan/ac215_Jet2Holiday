@@ -272,7 +272,8 @@ def test_the_repository_protocol_is_a_draft_with_the_fields_still_to_fill():
     assert set(H.FREEZE_FIELDS) <= set(rep["missing"]) and "candidates" in rep["missing"]
     assert rep["ledger"] == "gs://claimledger/runs/heldout/"
     P = H.load_protocol(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")
-    assert (REPO / P["doc"]).is_file() and P["claims"] == {"metric_family": "revenue", "quantities": ["level", "yoy_pct"]}
+    assert (REPO / P["doc"]).is_file() and P["claims"] == {"metric_family": "revenue", "quantities": ["level", "yoy_pct"],
+                                                     "withdrawn_in_value_metrics": False}
 
 
 def test_check_is_ready_on_a_frozen_protocol(frozen):

@@ -235,15 +235,101 @@ uv run --project src/resolve python -m src.resolve.nongaap_feasibility count \
 Outputs: `groups.csv`, `nongaap_numeric_match.csv`, `match_check.csv` (40 seeded claim / candidate pairs to read), `non_numeric_events.csv`,
 `meta.json`. A candidate sentence is not a verified actual.
 
-## M4-12 pilot: non-GAAP actuals from the company's earnings release: `nongaap_pilot.py`
-Exploratory; writes only local files and `--evidence-dir`, and changes no label run.
-- `select`: non-GAAP tier-3 claims with an explicit target and a measure where more is better, plus their target-period release from
-  the processed run's 8-K press-release sentences. Development only: claims and releases before 2025-01-01. A seeded sample.
-- `read`: one `claude -p` call per claim (`config/nongaap_actual_v1.yaml`, `prompts/nongaap_actual_v1.md`). The quote must occur in the
-  release text. Resumable; it stops on a usage limit or a signed-out CLI.
-- `score`: resolver v0's predicate.
+## Non-GAAP verdicts from the company's earnings release (M4-12, ADR-0032 steps 1-2): `nongaap_pilot.py`
+The method spec of the `company_release` claim groups (M4-12.1; ADR-0032 "before a new source's verdicts are published"). It describes the
+code as it is; a rule that changes is a code change and a new `run_id`. Nothing here is in a label run yet (M4-12.2, M4-12.6); the runs so
+far are development only and local (`docs/experiments/m4-12-nongaap-pilot.md`, `m4-12-nongaap-full.md`, `m4-12-nongaap-direction.md`).
+The company defines and may redefine a non-GAAP measure, so these verdicts are reported apart from XBRL verdicts (ADR-0032 item 5).
 
-Results and commands: `docs/experiments/m4-12-nongaap-pilot.md`.
+**1. Claims** (`select`; `claims` in the config). Every extraction record is read; a record issued on or after the first test issue date
+(2025-01-01) is skipped before any other check. A record left out gets the reason of the first failed check (`funnel.json`).
+
+| check, in order | step 1, with a magnitude (`claim_row`) | step 2, direction only (`direction_row`) |
+|---|---|---|
+| basis | `metric.basis = non_GAAP` | same |
+| tier | `resolvability_tier = 3`, forward-looking | `resolvability_tier = 2`, forward-looking |
+| extractor `unscorable_reason` | none, `non_gaap_basis` or `out_of_scope_metric` (what this reader is for) | those or `no_direction_or_magnitude` (tier 2 lacks a magnitude by definition, ADR-0027) |
+| target | explicit `FYyyyy` or `FYyyyyQn` (`rule.parse_label`; half years and relative periods are left out) | same |
+| quantity | `level` in usd (amounts and per-share amounts), `level` in pct (margins, rates), `yoy` in pct with base the prior year or unstated; op `between`, `=`, `>=`, `<=` with its numbers | direction `increase`, `decrease` or `flat`; comparison `yoy` with base the prior year or unstated (`qoq`, `sequential`, another base year, `level`, `unspecified` are left out) |
+| measure | `measure_of`: metric family `revenue`, else the first match on the claim sentence in the order EPS, EBITDA, free cash flow, FFO, operating income, revenue; an operating-income match whose sentence says "expense" is not read (less is better) | same |
+| part of the company | no `segment` or `division` in the sentence (`SEGMENT_RX`) | same; and not second-order (`tiers.SECOND_ORDER`: growth rate, accelerate, decelerate, ...) and not about a margin (a margin's direction is a change in points, which the v1 prompt does not ask for) |
+
+Restated guidance is one claim: of the rows with the same company, target, measure, quantity, op and bounds (step 1) or company, target,
+measure and direction (step 2), the first issue (earliest `t0_date`, then `proposition_id`) is kept.
+
+**2. The release** (`release_sentences`, `match_releases`, `release_text`). Candidates: the company's 8-K sentences in section
+`press_release` of the processed run (the release's results; `press_release_outlook`, new guidance, is not shown), grouped by accession,
+with the fiscal year and quarter the processed run assigns. A quarter claim takes the releases of that fiscal quarter, a full-year claim
+those of the fourth quarter. Only releases accepted after the claim (`t0_date` strictly later) count. Of several, the one with the most text
+(`choose: longest`), so a short pre-announcement or a cover page is not used; ties go to the earlier acceptance. No release: `indeterminate`,
+`no_release_for_target_period`. The text shown is the release's sentences in document order (`source_doc`, `char_start`, `sent_id`), one per
+line, cut at a sentence boundary before 80,000 characters (`release_cut` is recorded). A claim whose release was accepted on or after the
+first test issue date is purged (AGENTS.md section 5) and not read.
+
+**3. The actual** (`read`; prompt `prompts/nongaap_actual_v1.md`; schema `OUTPUT_SCHEMA`). One `claude -p` call per claim with a release,
+with no tools, in an empty directory. The model is told the claim sentence, its issue date and filing type, the measure, target and whether it is a full year,
+the quantity, the guidance (step 2: the direction and "report the `yoy_pct` actual"), and the release text. It returns `found`, `value`,
+`computed`, `period`, `basis`, `quote`, `note`. The prompt's rules:
+1. the same measure and adjustment (adjusted EPS for adjusted EPS, constant currency for constant currency); a GAAP figure is not the
+   actual of a non-GAAP claim unless the release says they are equal; a segment is not the actual of a company-wide claim;
+2. the same period: a full-year claim needs the full-year figure, not the fourth quarter's; a quarter claim that quarter's, not year to
+   date;
+3. the value on the claim's scale: dollars written out, per-share in dollars, percent as a number, `yoy` as the percent change from the
+   prior year's same period (negative for a decline); for `yoy` only, a change the release does not state may be computed from the two
+   quoted values (`computed = true`);
+4. an exact quote: one sentence or table row of the release holding the value (or both values when computed);
+5. reported results only: never a value from guidance, an outlook or a preliminary range;
+6. table columns read from the header rows; if the text does not show which column is the period, no actual;
+7. a claim about the effect of one item (currency, an acquisition) has no actual;
+8. a stock split or share-count change that makes a per-share figure not comparable, with no figure on the claim's basis: no actual;
+9. otherwise `found = false` with the reason in `note`; 10. `period` in the company's fiscal calendar, `basis` `non_GAAP`, `GAAP` or
+   `unclear`.
+
+An answer counts only if it is schema-valid and, when `found`, its quote occurs in the release text shown (case, whitespace and curly quotes
+normalised, `withdrawal_classify.norm`). Otherwise the call is repeated, up to 3 attempts; an answer from another model than the
+configured one is an error. The last answer is recorded with its status (`ok`, `ungrounded`, `invalid`, `error`); a CLI error is asked again
+by the next `read`.
+
+**4. The verdict** (`verdict_of`). In this order, the first that applies:
+
+| condition | verdict / reason |
+|---|---|
+| no release for the target period | `indeterminate`, `no_release_for_target_period` |
+| the answer's status is not `ok` | `indeterminate`, `reader_ungrounded` / `reader_invalid` / `reader_error` / `reader_missing` |
+| `found` is false | `indeterminate`, `actual_not_stated` |
+| `period` is not the claim's target | `indeterminate`, `period_mismatch` |
+| `basis` is `GAAP` (`unclear` is accepted) | `indeterminate`, `gaap_figure_only` |
+| `computed` and the quantity is not `yoy_pct` (`verdict.computed_for`) | `indeterminate`, `computed_not_allowed` |
+| not `computed` and the value is not written in the quote (`value_in_quote`: a number of the quote, or it times a thousand, a million or a billion, within 0.5 %) | `indeterminate`, `value_not_in_quote` |
+| step 1 | resolver v0's predicate on the signed bounds (ADR-0012): a growth claim written positive with direction `decrease` is negated; `between` and `=`: actual >= low; `>=`: actual >= value; `<=`: actual <= value; a point (`=`) is met within 1 % below an amount (dollars or per share), 0.5 point below a percent (`level_pct` and `yoy_pct`) |
+| step 2 | ADR-0027's predicate on the reported yoy change: increase > 0, decrease < 0, flat within 2 points |
+
+No value is imputed. `withdrawn` is not detected here.
+
+**5. Point in time and split.** The actual is public at the release's acceptance date, which is later than the claim's; this is the
+verdict's `resolved_at` (the column is M4-12.2). Claims are issued before 2025-01-01 and their releases accepted before it; the held-out
+period is never read.
+
+**6. Versioning.** A run is a config (`config/nongaap_actual_v1_full.yaml` step 1, `config/nongaap_direction_v1.yaml` step 2): prompt,
+model `claude-sonnet-5-5` at effort medium, CLI flags, release choice, verdict options, split. Every answer records the run id and the
+sha256 of the config, the prompt and the output schema; changing any of them is a new run id. `select` and `score` are deterministic.
+
+**7. Not handled** (left out or `indeterminate`, never guessed):
+- other non-GAAP measures (tax rate, expenses, gross margin as a non-GAAP measure, ...), segments the pattern does not name, half years;
+- step 2: margins, tier 1 (no target period; ADR-0027's four-quarter window would need eight releases), quarter-on-quarter claims;
+- a definition change between guidance and release: the reader compares the named adjustment (rule 1) and share changes (rule 8), not the
+  reconciliation items, so a changed set of excluded items under the same name is not detected (plan assumption 2, not checked);
+- the reader's accuracy is not measured (no recorded check); runs report a rerun agreement only.
+
+Commands:
+
+```bash
+uv run --project src/resolve python -m src.resolve.nongaap_pilot select --config src/resolve/config/nongaap_actual_v1_full.yaml \
+  --records ingest_outputs/resolve_cache/ext_doc_v1*/shard_*.records.jsonl \
+  --processed-dir ingest_outputs/resolve_cache/proc_20261104_r1 --out-dir ingest_outputs/nongaap_full/v1
+uv run --project src/resolve python -m src.resolve.nongaap_pilot read --config ... --processed-dir ... --out-dir ...   # LLM calls; resumable
+uv run --project src/resolve python -m src.resolve.nongaap_pilot score --config ... --out-dir ... --evidence-dir docs/evidence/m4/...
+```
 
 ## Claim lineage (M3-01.2): `lineage.py`
 `python -m src.resolve.lineage build --labels <label run>/labels.parquet --extraction '<records glob>' --out-dir <dir>` writes
