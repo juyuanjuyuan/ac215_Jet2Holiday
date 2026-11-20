@@ -27,10 +27,10 @@
    "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl": 17610
   },
   "sentences": "ingest_outputs/processed_gcs/proc_20261104_r1/sentences.parquet",
-  "run_logs": 7373,
+  "run_logs": 23974,
   "run_logs_by_run": {
-   "ext_doc_v1": 150,
-   "ext_doc_v1_d25": 4363,
+   "ext_doc_v1": 4040,
+   "ext_doc_v1_d25": 17074,
    "ext_doc_v1_d25b": 2860
   }
  },
@@ -97,6 +97,26 @@
    }
   }
  },
+ "run_log_coverage": {
+  "development": {
+   "filings_with_records": 18231,
+   "filings_logged": 20665,
+   "filings_with_records_without_log": 0,
+   "logs_with_zero_records": 2434,
+   "logs_whose_record_count_differs": 0,
+   "records": 181013,
+   "records_in_logs": 181013
+  },
+  "heldout_period": {
+   "filings_with_records": 2910,
+   "filings_logged": 3309,
+   "filings_with_records_without_log": 0,
+   "logs_with_zero_records": 399,
+   "logs_whose_record_count_differs": 0,
+   "records": 29822,
+   "records_in_logs": 29822
+  }
+ },
  "totals": {
   "development": {
    "filings_with_records": 18231,
@@ -111,17 +131,17 @@
    "origin_kept": 157632,
    "origin_fixed": 4427,
    "origin_added": 18915,
-   "log_filings_logged": 6389,
+   "log_filings_logged": 20665,
    "log_failed": 0,
-   "log_chunks": 8162,
-   "log_extract_calls": 8242,
-   "log_verify_calls": 8162,
-   "log_verified_chunks": 8162,
-   "log_rejected": 446,
-   "log_kept": 45990,
-   "log_fixed": 1421,
-   "log_dropped": 148,
-   "log_added": 5921,
+   "log_chunks": 24753,
+   "log_extract_calls": 24943,
+   "log_verify_calls": 24765,
+   "log_verified_chunks": 24753,
+   "log_rejected": 1252,
+   "log_kept": 157632,
+   "log_fixed": 4479,
+   "log_dropped": 549,
+   "log_added": 19324,
    "schema_ok_share": 1.0,
    "grounded_share": 1.0
   },
@@ -138,17 +158,17 @@
    "origin_kept": 26287,
    "origin_fixed": 712,
    "origin_added": 2821,
-   "log_filings_logged": 984,
+   "log_filings_logged": 3309,
    "log_failed": 0,
-   "log_chunks": 1296,
-   "log_extract_calls": 1319,
-   "log_verify_calls": 1298,
-   "log_verified_chunks": 1296,
-   "log_rejected": 60,
-   "log_kept": 7172,
-   "log_fixed": 191,
-   "log_dropped": 32,
-   "log_added": 885,
+   "log_chunks": 3938,
+   "log_extract_calls": 3982,
+   "log_verify_calls": 3944,
+   "log_verified_chunks": 3938,
+   "log_rejected": 196,
+   "log_kept": 26287,
+   "log_fixed": 724,
+   "log_dropped": 106,
+   "log_added": 2920,
    "schema_ok_share": 1.0,
    "grounded_share": 1.0
   }

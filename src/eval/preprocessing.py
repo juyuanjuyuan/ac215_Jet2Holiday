@@ -3,7 +3,7 @@
     uv run --project src/eval python -m src.eval.preprocessing \\
         --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl' \\
         --sentences ingest_outputs/processed_gcs/proc_20261104_r1/sentences.parquet \\
-        --run-logs 'ingest_outputs/extractions/ext_doc_v1*/shard_*/*.json' --out docs/evidence/ms4/preprocessing
+        --run-logs 'ingest_outputs/extractions_gcs_runlogs/ext_doc_v1*/shard_*/*.json' --out docs/evidence/ms4/preprocessing
 
 Per extraction run, period (development: t0 before 2025-01-01; heldout_period: from 2025-01-01) and source type:
   schema       records that pass `src/extract/schema.py` (records the extractor rejected are not in the records files, so every
@@ -16,6 +16,8 @@ Per extraction run, period (development: t0 before 2025-01-01; heldout_period: f
   verifier     the verifier's outcome per record (`extractor.parameters.origin`: extracted, kept, fixed, added)
   calls        from the per-filing run logs, when given: filings, chunks, extraction and verifier call attempts, verified chunks, the
                verifier's totals (kept, fixed, dropped, added), rejected propositions, failed filings
+  coverage     whether the run logs cover the records: filings with records but no log, logs whose record count differs from the
+               records files, logs with no record (a filing in which the extractor found no forward-looking statement)
 No number here is an accuracy: no person checked the output (team decision 2026-11-12; ADR-0010 rejected). It reads extraction
 records, sentences and run logs only: no label store row and no outcome, so it touches no held-out verdict; and nothing here feeds back
 into the extractor, which is frozen.
@@ -142,6 +144,19 @@ def read_run_logs(paths: list[Path]) -> pd.DataFrame:
     return df
 
 
+def log_coverage(rec: pd.DataFrame, logs: pd.DataFrame) -> dict:
+    """How completely the run logs cover the records: the call counts describe every filing only when nothing is missing."""
+    per = rec.groupby(["run", "accession"]).size()
+    lg = logs.set_index(["run", "accession"])["records"]
+    common = per.index.intersection(lg.index)
+    only_logged = lg[lg.index.difference(per.index)]
+    return {"filings_with_records": int(len(per)), "filings_logged": int(len(lg)),
+            "filings_with_records_without_log": int(len(per.index.difference(lg.index))),
+            "logs_with_zero_records": int((lg == 0).sum()),
+            "logs_whose_record_count_differs": int((per.loc[common] != lg.loc[common]).sum() + (only_logged != 0).sum()),
+            "records": int(per.sum()), "records_in_logs": int(lg.sum())}
+
+
 GROUP = ["period", "run", "doc_type"]
 
 
@@ -196,12 +211,14 @@ def main(argv: list[str] | None = None) -> int:
         "inputs": {"records": [str(p) for p in paths], "records_lines": {str(p): sum(1 for line in open(p) if line.strip()) for p in paths},
                    "sentences": a.sentences, "run_logs": int(len(logs)), "run_logs_by_run": dict(logged)},
         "schema_sha256": schema.schema_sha256(), "provenance_values": prov,
+        "run_log_coverage": ({per: log_coverage(rec[rec.period == per], logs[logs.period == per]) for per in sorted(rec.period.unique())}
+                             if len(logs) else None),
         "totals": tab[tab.run == "all"].set_index("period").drop(columns=["run", "doc_type"]).to_dict(orient="index"),
         "note": "Automated checks only; no number here is an accuracy (no human check, team decision 2026-11-12).",
     }
     (out / "checks.json").write_text(json.dumps(summary, indent=1, default=lambda x: int(x) if isinstance(x, np.integer) else str(x))
                                      + "\n")
-    print(json.dumps(summary["totals"], indent=1, default=str))
+    print(json.dumps({"totals": summary["totals"], "run_log_coverage": summary["run_log_coverage"]}, indent=1, default=str))
     return 0
 
 

@@ -115,6 +115,11 @@ def test_records_are_checked_and_summarised_by_period_run_and_source(files, tmp_
     assert s["inputs"]["records_lines"][str(rec_path)] == 8 and s["inputs"]["run_logs"] == 2
     assert s["provenance_values"]["ext_x"]["prompt_sha256"] == {H64["a"]: 7, H64["b"]: 1}
     assert s["schema_sha256"] == schema.schema_sha256()
+    cov = s["run_log_coverage"]          # A9 has records but no log; D1's log says 0 records where the records file has 1
+    assert cov["heldout_period"] == {"filings_with_records": 2, "filings_logged": 1, "filings_with_records_without_log": 1,
+                                     "logs_with_zero_records": 0, "logs_whose_record_count_differs": 0, "records": 7, "records_in_logs": 6}
+    assert cov["development"] == {"filings_with_records": 1, "filings_logged": 1, "filings_with_records_without_log": 0,
+                                  "logs_with_zero_records": 1, "logs_whose_record_count_differs": 1, "records": 1, "records_in_logs": 0}
     bad = pd.read_csv(tmp_path / "o" / "records_not_passing.csv").set_index("proposition_id")
     assert set(bad.index) == {S("s1") + "#3", S("s1") + "#4", S("s3") + "#1", S("s9") + "#1"}
     assert bad.loc[S("s1") + "#3", "schema_error"] == "direction" and bad.loc[S("s9") + "#1", "ground"] == "sentence_missing"
@@ -131,6 +136,7 @@ def test_no_run_logs_gives_record_checks_only(files, tmp_path):
     assert PP.main(["--records", str(rec_path), "--sentences", str(sp), "--out", str(tmp_path / "o")]) == 0
     tab = pd.read_csv(tmp_path / "o" / "checks_by_group.csv")
     assert not any(c.startswith("log_") for c in tab.columns) and tab.records.sum() == 2 * 8
+    assert json.loads((tmp_path / "o" / "checks.json").read_text())["run_log_coverage"] is None
 
 
 def test_no_records_file_is_an_error(tmp_path):
