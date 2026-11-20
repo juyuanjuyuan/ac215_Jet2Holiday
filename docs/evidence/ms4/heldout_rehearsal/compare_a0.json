@@ -1,0 +1,964 @@
+{
+ "rows": [
+  {
+   "cell": "all",
+   "metric": "insufficient_support",
+   "a0_metrics_json": "0",
+   "scoring_py": "0",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "n",
+   "a0_metrics_json": "2501",
+   "scoring_py": "2501",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "companies",
+   "a0_metrics_json": "131",
+   "scoring_py": "131",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.7977",
+   "scoring_py": "0.7977",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "pinball",
+   "a0_metrics_json": "1.8558",
+   "scoring_py": "1.8558",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "ae",
+   "a0_metrics_json": "4.3774",
+   "scoring_py": "4.3774",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "ae_b3",
+   "a0_metrics_json": "4.633",
+   "scoring_py": "4.633",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "cov",
+   "a0_metrics_json": "0.8009",
+   "scoring_py": "0.8009",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "width",
+   "a0_metrics_json": "13.3204",
+   "scoring_py": "13.3204",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "brier",
+   "a0_metrics_json": "0.1591",
+   "scoring_py": "0.1591",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.2023",
+   "scoring_py": "0.2023",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1626",
+   "scoring_py": "0.1626",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "mae_minus_b3 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.2556, -0.4587, -0.0825]",
+   "scoring_py": "[-0.2556, -0.4587, -0.0825]",
+   "equal": "True"
+  },
+  {
+   "cell": "pooled",
+   "metric": "brier_minus_b2 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.0035, -0.0105, 0.0032]",
+   "scoring_py": "[-0.0035, -0.0105, 0.0032]",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "n",
+   "a0_metrics_json": "483",
+   "scoring_py": "483",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "companies",
+   "a0_metrics_json": "108",
+   "scoring_py": "108",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.7764",
+   "scoring_py": "0.7764",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "pinball",
+   "a0_metrics_json": "1.4342",
+   "scoring_py": "1.4342",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "ae",
+   "a0_metrics_json": "3.4791",
+   "scoring_py": "3.4791",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "ae_b3",
+   "a0_metrics_json": "3.758",
+   "scoring_py": "3.758",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "cov",
+   "a0_metrics_json": "0.7992",
+   "scoring_py": "0.7992",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "width",
+   "a0_metrics_json": "9.4975",
+   "scoring_py": "9.4975",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "brier",
+   "a0_metrics_json": "0.1536",
+   "scoring_py": "0.1536",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.2236",
+   "scoring_py": "0.2236",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2019",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1765",
+   "scoring_py": "0.1765",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "n",
+   "a0_metrics_json": "367",
+   "scoring_py": "367",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "companies",
+   "a0_metrics_json": "101",
+   "scoring_py": "101",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.7411",
+   "scoring_py": "0.7411",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "pinball",
+   "a0_metrics_json": "3.5851",
+   "scoring_py": "3.5851",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "ae",
+   "a0_metrics_json": "8.1377",
+   "scoring_py": "8.1377",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "ae_b3",
+   "a0_metrics_json": "8.7778",
+   "scoring_py": "8.7778",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "cov",
+   "a0_metrics_json": "0.4877",
+   "scoring_py": "0.4877",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "width",
+   "a0_metrics_json": "9.1712",
+   "scoring_py": "9.1712",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "brier",
+   "a0_metrics_json": "0.1926",
+   "scoring_py": "0.1926",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.2589",
+   "scoring_py": "0.2589",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2020",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.2005",
+   "scoring_py": "0.2005",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "n",
+   "a0_metrics_json": "488",
+   "scoring_py": "488",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "companies",
+   "a0_metrics_json": "100",
+   "scoring_py": "100",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.8955",
+   "scoring_py": "0.8955",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "pinball",
+   "a0_metrics_json": "1.7873",
+   "scoring_py": "1.7873",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "ae",
+   "a0_metrics_json": "4.3167",
+   "scoring_py": "4.3167",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "ae_b3",
+   "a0_metrics_json": "5.0458",
+   "scoring_py": "5.0458",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "cov",
+   "a0_metrics_json": "0.834",
+   "scoring_py": "0.834",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "width",
+   "a0_metrics_json": "14.2891",
+   "scoring_py": "14.2891",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "brier",
+   "a0_metrics_json": "0.1239",
+   "scoring_py": "0.1239",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.1045",
+   "scoring_py": "0.1045",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2021",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1009",
+   "scoring_py": "0.1009",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "n",
+   "a0_metrics_json": "506",
+   "scoring_py": "506",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "companies",
+   "a0_metrics_json": "98",
+   "scoring_py": "98",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.751",
+   "scoring_py": "0.751",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "pinball",
+   "a0_metrics_json": "1.6962",
+   "scoring_py": "1.6962",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "ae",
+   "a0_metrics_json": "3.935",
+   "scoring_py": "3.935",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "ae_b3",
+   "a0_metrics_json": "3.8955",
+   "scoring_py": "3.8955",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "cov",
+   "a0_metrics_json": "0.919",
+   "scoring_py": "0.919",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "width",
+   "a0_metrics_json": "19.166",
+   "scoring_py": "19.166",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "brier",
+   "a0_metrics_json": "0.1813",
+   "scoring_py": "0.1813",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.249",
+   "scoring_py": "0.249",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2022",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1907",
+   "scoring_py": "0.1907",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "n",
+   "a0_metrics_json": "480",
+   "scoring_py": "480",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "companies",
+   "a0_metrics_json": "97",
+   "scoring_py": "97",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.7812",
+   "scoring_py": "0.7812",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "pinball",
+   "a0_metrics_json": "1.4966",
+   "scoring_py": "1.4966",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "ae",
+   "a0_metrics_json": "3.6156",
+   "scoring_py": "3.6156",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "ae_b3",
+   "a0_metrics_json": "3.4503",
+   "scoring_py": "3.4503",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "cov",
+   "a0_metrics_json": "0.8708",
+   "scoring_py": "0.8708",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "width",
+   "a0_metrics_json": "14.3737",
+   "scoring_py": "14.3737",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "brier",
+   "a0_metrics_json": "0.1667",
+   "scoring_py": "0.1667",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.2188",
+   "scoring_py": "0.2188",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2023",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1723",
+   "scoring_py": "0.1723",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "n",
+   "a0_metrics_json": "177",
+   "scoring_py": "177",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "companies",
+   "a0_metrics_json": "48",
+   "scoring_py": "48",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.8814",
+   "scoring_py": "0.8814",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "pinball",
+   "a0_metrics_json": "1.04",
+   "scoring_py": "1.04",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "ae",
+   "a0_metrics_json": "2.5301",
+   "scoring_py": "2.5301",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "ae_b3",
+   "a0_metrics_json": "2.604",
+   "scoring_py": "2.604",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "cov",
+   "a0_metrics_json": "0.8362",
+   "scoring_py": "0.8362",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "width",
+   "a0_metrics_json": "10.1171",
+   "scoring_py": "10.1171",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "brier",
+   "a0_metrics_json": "0.1177",
+   "scoring_py": "0.1177",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.1186",
+   "scoring_py": "0.1186",
+   "equal": "True"
+  },
+  {
+   "cell": "year 2024",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1093",
+   "scoring_py": "0.1093",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "n",
+   "a0_metrics_json": "1531",
+   "scoring_py": "1531",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "companies",
+   "a0_metrics_json": "107",
+   "scoring_py": "107",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.8334",
+   "scoring_py": "0.8334",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "pinball",
+   "a0_metrics_json": "1.7151",
+   "scoring_py": "1.7151",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "ae",
+   "a0_metrics_json": "4.0663",
+   "scoring_py": "4.0663",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "ae_b3",
+   "a0_metrics_json": "4.3739",
+   "scoring_py": "4.3739",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "cov",
+   "a0_metrics_json": "0.8027",
+   "scoring_py": "0.8027",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "width",
+   "a0_metrics_json": "12.5248",
+   "scoring_py": "12.5248",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "brier",
+   "a0_metrics_json": "0.1392",
+   "scoring_py": "0.1392",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.1666",
+   "scoring_py": "0.1666",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1397",
+   "scoring_py": "0.1397",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "mae_minus_b3 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.3076, -0.5147, -0.107]",
+   "scoring_py": "[-0.3076, -0.5147, -0.107]",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity level",
+   "metric": "brier_minus_b2 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.0005, -0.0064, 0.0061]",
+   "scoring_py": "[-0.0005, -0.0064, 0.0061]",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "n",
+   "a0_metrics_json": "970",
+   "scoring_py": "970",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "companies",
+   "a0_metrics_json": "97",
+   "scoring_py": "97",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.7412",
+   "scoring_py": "0.7412",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "pinball",
+   "a0_metrics_json": "2.0779",
+   "scoring_py": "2.0779",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "ae",
+   "a0_metrics_json": "4.8685",
+   "scoring_py": "4.8685",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "ae_b3",
+   "a0_metrics_json": "5.0419",
+   "scoring_py": "5.0419",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "cov",
+   "a0_metrics_json": "0.7979",
+   "scoring_py": "0.7979",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "width",
+   "a0_metrics_json": "14.5761",
+   "scoring_py": "14.5761",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "brier",
+   "a0_metrics_json": "0.1904",
+   "scoring_py": "0.1904",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.2588",
+   "scoring_py": "0.2588",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1987",
+   "scoring_py": "0.1987",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "mae_minus_b3 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.1735, -0.4034, 0.0254]",
+   "scoring_py": "[-0.1735, -0.4034, 0.0254]",
+   "equal": "True"
+  },
+  {
+   "cell": "quantity yoy_pct",
+   "metric": "brier_minus_b2 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.0083, -0.0209, 0.0035]",
+   "scoring_py": "[-0.0083, -0.0209, 0.0035]",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "n",
+   "a0_metrics_json": "1784",
+   "scoring_py": "1784",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "companies",
+   "a0_metrics_json": "100",
+   "scoring_py": "100",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.7623",
+   "scoring_py": "0.7623",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "pinball",
+   "a0_metrics_json": "2.1079",
+   "scoring_py": "2.1079",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "ae",
+   "a0_metrics_json": "4.968",
+   "scoring_py": "4.968",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "ae_b3",
+   "a0_metrics_json": "5.1298",
+   "scoring_py": "5.1298",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "cov",
+   "a0_metrics_json": "0.7853",
+   "scoring_py": "0.7853",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "width",
+   "a0_metrics_json": "14.3002",
+   "scoring_py": "14.3002",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "brier",
+   "a0_metrics_json": "0.1805",
+   "scoring_py": "0.1805",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.2377",
+   "scoring_py": "0.2377",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.1854",
+   "scoring_py": "0.1854",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "mae_minus_b3 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.1618, -0.3905, 0.0448]",
+   "scoring_py": "[-0.1618, -0.3905, 0.0448]",
+   "equal": "True"
+  },
+  {
+   "cell": "group added_300 (unweighted)",
+   "metric": "brier_minus_b2 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.0048, -0.0134, 0.004]",
+   "scoring_py": "[-0.0048, -0.0134, 0.004]",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "n",
+   "a0_metrics_json": "717",
+   "scoring_py": "717",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "companies",
+   "a0_metrics_json": "31",
+   "scoring_py": "31",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "share_fulfilled",
+   "a0_metrics_json": "0.8856",
+   "scoring_py": "0.8856",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "pinball",
+   "a0_metrics_json": "1.2285",
+   "scoring_py": "1.2285",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "ae",
+   "a0_metrics_json": "2.9079",
+   "scoring_py": "2.9079",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "ae_b3",
+   "a0_metrics_json": "3.3969",
+   "scoring_py": "3.3969",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "cov",
+   "a0_metrics_json": "0.8396",
+   "scoring_py": "0.8396",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "width",
+   "a0_metrics_json": "10.8825",
+   "scoring_py": "10.8825",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "brier",
+   "a0_metrics_json": "0.1056",
+   "scoring_py": "0.1056",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "brier_b1",
+   "a0_metrics_json": "0.1144",
+   "scoring_py": "0.1144",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "brier_b2",
+   "a0_metrics_json": "0.106",
+   "scoring_py": "0.106",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "mae_minus_b3 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.489, -0.935, -0.1458]",
+   "scoring_py": "[-0.489, -0.935, -0.1458]",
+   "equal": "True"
+  },
+  {
+   "cell": "group original_50 (unweighted)",
+   "metric": "brier_minus_b2 [mean, 95% low, high]",
+   "a0_metrics_json": "[-0.0003, -0.0112, 0.0097]",
+   "scoring_py": "[-0.0003, -0.0112, 0.0097]",
+   "equal": "True"
+  }
+ ],
+ "equal": 132,
+ "total": 132,
+ "pooled_extras": {
+  "cand.ece": [
+   0.0323,
+   0.019,
+   0.0601
+  ],
+  "cand.reliability": [
+   0.0028,
+   0.0014,
+   0.007
+  ],
+  "cand.resolution": [
+   0.0054,
+   0.0025,
+   0.0105
+  ],
+  "cand.uncertainty": [
+   0.1614,
+   0.1427,
+   0.1807
+  ],
+  "cand.rmse": [
+   8.2299,
+   6.8856,
+   9.5333
+  ]
+ },
+ "metrics_json_keys": [
+  "by_company_group",
+  "by_quantity",
+  "by_year",
+  "insufficient_support",
+  "pooled"
+ ]
+}

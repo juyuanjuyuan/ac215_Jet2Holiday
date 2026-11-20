@@ -25,8 +25,8 @@ section 5). This file fixes, before access: what is evaluated (section 2), on wh
 | frozen candidate | the group A candidate that the M4-01 selection rule freezes (A0 unless A1, A6 or A7 replaces it) | M4-01.6 run id, model artifact sha256 | once |
 | A0 | the ADR-0028 reference, if the frozen candidate is not A0 | M4-01 run of A0 | once |
 | B2 (M4-11) | the dynamic probability, at the horizons the M4-01 rule D-4 shows | M4-11 frozen run | once, only if M4-01 freezes it |
-| B1-B4 | always fulfilled; development base rate per claim kind; guidance midpoint; prior surprise (M2-09) | `src/predict/baselines.py` at the frozen commit | on the same claims as the frozen candidate |
-| LLM | gpt-oss-120b outcome baseline (ADR-0013, ADR-0015) | section 8 | the early score is reused; a rerun only on claims it did not score |
+| B1-B4 | always fulfilled; the development base rate (share fulfilled among the development claims the final fold may use, as M4-01 and the product); guidance midpoint; prior surprise from development claims of the company and kind resolved before t0 (M2-09) | `src/eval/candidates.py` with `src/predict` at the frozen commit | inside each candidate's attempt, on the same claims |
+| LLM | gpt-oss-120b outcome baseline (ADR-0013, ADR-0015) | section 8 | the early responses are reused inside the frozen candidate's attempt; a rerun only on claims they did not score |
 | analyst benchmark | analysts' consensus (ADR-0041, proposed in PR #165) | only if ADR-0041 is accepted before the freeze | once, else not run and said so |
 
 - **One attempt per candidate.** A second attempt needs an approved rerun in the YAML file (`reruns`), committed before it; both
@@ -51,7 +51,11 @@ section 5). This file fixes, before access: what is evaluated (section 2), on wh
   families are counted and get no prediction.
 - **Unresolved rows:** `indeterminate` rows (a `reason` is set) are counted by reason and not scored. `withdrawn` counts as
   `not_fulfilled` in every probability metric, with its count reported (ADR-0035 item 2); value metrics follow M4-01 decision D-2
-  (proposed: withdrawn claims are left out of the value metrics and still get a prediction).
+  (proposed: withdrawn claims are left out of the value metrics and still get a prediction), recorded in the YAML file as
+  `claims.withdrawn_in_value_metrics`.
+- **Claims that cannot be built:** a scored held-out claim without an extraction record, whose stored bounds differ from its record's,
+  whose threshold does not reproduce its verdict, or with an implausible `level` value is excluded and listed with its reason
+  (`excluded.parquet`); the run does not stop for it.
 - **Features** are built exactly as at the frozen commit, from information public at each claim's t0; the company track record uses
   development claims resolved before t0 only (`features.track(..., history=development)`), so no held-out outcome enters a feature.
 
@@ -93,7 +97,11 @@ As M4-01 protocol section 5, so development and held-out numbers compare:
    - the protocol is `frozen`, committed and unchanged in the working tree, with every freeze field filled;
    - the code paths named in the YAML file are unchanged between the frozen commit and the evaluated commit, and not modified locally;
    - the label file and every candidate artifact match their recorded sha256;
-   - the ledger holds fewer attempts for this candidate than 1 plus its approved reruns.
+   - the ledger holds fewer attempts for this candidate than 1 plus its approved reruns;
+   - the scorer's preflight: every file it uses is pinned in the YAML file, the model was trained on the frozen label run (its
+     `run.json`), its processed tables and extraction records match the training run's sha256, the model loads. A failure here is
+     refused before the reservation, so it does not use the attempt. `python -m src.eval.heldout preflight` rehearses these checks
+     before the freeze, reads no held-out row and prints the hashes for section 12.
 3. **Ledger.** The entry point reserves the attempt create-only (`attempt_<n>.start.json`) under the ledger prefix of the YAML file
    (`gs://claimledger/runs/heldout/<protocol_id>/<candidate>/`) before it reads, and writes `attempt_<n>.result.json` create-only after.
    A reserved attempt counts even if the run then fails, so a crash cannot be retried silently. **[SIDE EFFECT]** the two create-only
@@ -111,7 +119,9 @@ As M4-01 protocol section 5, so development and held-out numbers compare:
 
 - gpt-oss-120b is the only LLM baseline (ADR-0015; gpt-oss-20b withdrawn and never scored). Eligibility by documented pretraining cutoff
   (ADR-0013): June 2024, so every held-out outcome (public from 2025) is eligible.
-- The early held-out score (ADR-0015, 2026-10-19, the 50 companies) is reused as it is. The same frozen setup (commit, `config/llm.yaml`,
+- The early held-out score (ADR-0015, 2026-10-19, the 50 companies) is reused as it is: its response files
+  (`docs/evidence/ms2/llm_heldout/responses/gpt-oss-120b/`) go under `llm/` in the frozen candidate's directory, pinned by sha256, and
+  are scored inside that candidate's one attempt on the frozen label run's claims (a response to a later mention counts for its claim). The same frozen setup (commit, `config/llm.yaml`,
   prompt hash, serving stack) is rerun only on held-out claims it did not score, which includes the held-out claims of the 300 added
   companies (ADR-0020, ADR-0015 condition 6). **[SIDE EFFECT]** Vertex AI calls: a cost estimate is recorded before the run and the run
   stays within the MS4 LLM cap of ADR-0039.
@@ -178,11 +188,13 @@ lists those still empty.
 | `code.commit` | the frozen code commit (M4-01.6) |
 | `labels.label_run_id`, `labels.sha256` | M4-01 decision D-1 and the label file |
 | `outcome_cutoff` | section 3, from the frozen label run's processed run |
-| `candidates` | M4-01.6 (frozen group A candidate, A0, B2), each with its kind and artifact sha256 |
+| `candidates` | M4-01.6 (frozen group A candidate, A0, B2), each with its kind and artifact sha256. A `quantile_model` directory holds `run.json` and `model/` as `src/predict/predictor.py` writes them, `reference/` (A0) when the candidate is not A0, and `llm/` (section 8); `preflight` prints its `artifacts` block |
+| `claims.withdrawn_in_value_metrics` | M4-01 decision D-2 (proposed `false`, already in the file) |
 | `status: frozen`, `frozen_at` | the freeze commit |
 
 Open before the freeze: M4-01 decisions D-1 to D-4; ADR-0041 (analyst benchmark); the price-data ADR (M4-04.2; prices after
-2026-06-30 need a newer CRSP snapshot); the scorers of M4-02.6/.8 for the frozen artifacts' format.
+2026-06-30 need a newer CRSP snapshot); the B2 (M4-11) scorer, which needs `src/predict/freeze.py` (PR #171) on `main`. The
+`quantile_model` scorer for group A, B1-B4 and the early LLM score is built (PR #178).
 
 ## 13. Change log
 
@@ -190,3 +202,4 @@ Open before the freeze: M4-01 decisions D-1 to D-4; ADR-0041 (analyst benchmark)
 |---|---|---|---|
 | 2026-11-18 | juyuanjuyuan (agent session) | First version (draft), before any MS4 held-out read | M4-02.1, M4-04.3 |
 | 2026-11-18 | juyuanjuyuan (agent session) | Section 10 data source: the stored CRSP and factor snapshots with their end dates, and the rule for a newer snapshot | The owner confirmed the CRSP upload of 2026-10-30 is the delivered price data; no request is pending |
+| 2026-11-19 | juyuanjuyuan (agent session) | Sections 2, 3, 7, 8, 12: B2 is the development base rate of the final fold (as M4-01 and the product, not per claim kind); D-2 recorded as `claims.withdrawn_in_value_metrics`; claims that cannot be built are excluded and listed; the scorer preflight runs before the reservation; the early LLM responses are scored inside the frozen candidate's attempt | M4-02.6/.7/.8 scorers built (PR #178), still before any MS4 held-out read; "per claim kind" disagreed with the M4-01 protocol and `predictor.py` |
