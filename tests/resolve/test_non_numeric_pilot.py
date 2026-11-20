@@ -2,6 +2,7 @@
 import json
 import re
 import sys
+import time
 from datetime import date
 from email.message import Message
 from pathlib import Path
@@ -837,6 +838,8 @@ def test_a_usage_limit_cancels_the_queued_calls(selected, tmp_path):
     def call(_user):
         calls.append(1)
         if len(calls) >= 2:
+            if len(calls) > 2:      # later calls are slow, as real calls are, so the queue is cancelled before a worker takes more
+                time.sleep(0.2)
             raise nn.UsageLimit("usage limit reached")
         return {"is_error": False, "structured_output": _sec(verdict="not_stated", n=0, quote=""), "total_cost_usd": 0.0,
                 "modelUsage": {"claude-sonnet-5-5": {}}}
