@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-20T19:41:00+00:00",
+  "generated_at": "2026-11-20T20:10:00+00:00",
   "universe": 350,
   "with_companyfacts": 350,
   "missing_companyfacts": [],
@@ -21,9 +21,9 @@
   ],
   "since": "2016-01-01",
   "fy_pick_counts": {
-    "PaymentsForCapitalImprovements": 81,
-    "PaymentsToAcquireOtherPropertyPlantAndEquipment": 75,
-    "PaymentsToAcquireProductiveAssets": 402,
-    "PaymentsToAcquirePropertyPlantAndEquipment": 2883
+    "PaymentsForCapitalImprovements": 69,
+    "PaymentsToAcquireOtherPropertyPlantAndEquipment": 65,
+    "PaymentsToAcquireProductiveAssets": 319,
+    "PaymentsToAcquirePropertyPlantAndEquipment": 2381
   }
 }
