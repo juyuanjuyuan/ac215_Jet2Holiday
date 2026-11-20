@@ -157,6 +157,21 @@ uv run --project src/resolve python -m src.resolve.label_store build --schema la
 verdicts by tier on development rows only (by `dir_split`). First run: `labels_20261112_r3` (2026-11-12; `data_versions.yaml`,
 `docs/evidence/ms3/labels_20261112_r3/`).
 
+## Verdicts from other sources (M4-12.2, ADR-0042): schema `label_store_v5`
+`label_store.py build --schema label_store_v5 --withdrawals answers.jsonl --company-release docs/evidence/m4/nongaap_full/v1
+--company-release docs/evidence/m4/nongaap_direction/v1` (otherwise the arguments of v4) puts the verdicts from the company's earnings
+release (`source_verdicts.py`; method spec "Non-GAAP verdicts from the company's earnings release" below) into the label store:
+- step 1 (magnitude) in `verdict`, `reason`, `realized`, `resolved_at` (the release's acceptance date), `verdict_source` = `company_release`;
+  step 2 (direction only) in `dir_verdict`, `dir_reason`, `dir_realized`, `dir_resolved_at`, `dir_verdict_source` = `company_release`;
+- on the run's scored claim and every other mention of the same claim (the run's claim key) issued before 2025-01-01 and before the
+  release; only where the XBRL verdict is `indeterminate`; never on a held-out row; before the withdrawals, then `split` / `dir_split` again;
+- added columns: `source_run`, `verdict_xbrl`, `reason_xbrl`, `resolved_at_xbrl`, `evidence_accession`, `evidence_url`, `evidence_quote`,
+  `evidence_period`, `evidence_computed`, `dir_verdict_source`, `dir_verdict_xbrl`, `dir_reason_xbrl`, `dir_resolved_at_xbrl`;
+- the manifest's `sources` block (and `counts.md`) counts development rows by source and verdict and gives each run's provenance.
+A local dry build on `proc_20261104_r1` (no withdrawals, 2026-11-19): 15,866 main rows from 8,053 claims (10,398 fulfilled, 2,732 not
+fulfilled, 2,736 indeterminate) and 446 directional rows from 244 claims; `check.py labels`: 0 errors. M4-13's `sec_filing_text` and
+`web` verdicts use the same columns. No v5 run is published yet (M4-12.6).
+
 ## Label checks (M4-14.4): `check.py` and the sample snapshot
 
 Automated checks on the verdicts a run actually wrote (no human checking; the verdict audit M3-01.9 was cut on 2026-11-12). Rows come
@@ -171,7 +186,7 @@ uv run --project src/resolve python -m src.resolve.check snapshot-sample   # rew
 | Level | Check | Fails when |
 |---|---|---|
 | error | `unique_proposition_id` | a proposition id repeats |
-| error | `scored_has_evidence` | a fulfilled / not_fulfilled row has no realized value, fact accession or outcome date |
+| error | `scored_has_evidence` | a fulfilled / not_fulfilled row has no realized value, source document (`fact_accession`; `evidence_accession` when the verdict is not from XBRL, v5) or outcome date |
 | error | `outcome_after_t0` | a scored row's outcome date is before its t0 |
 | error | `live_is_open` | a live row carries a verdict |
 | error | `development_before_2025` | a development row was issued or resolved on or after 2025-01-01, or is still open (re-checks `split.py` with its own date rule) |
@@ -237,7 +252,7 @@ Outputs: `groups.csv`, `nongaap_numeric_match.csv`, `match_check.csv` (40 seeded
 
 ## Non-GAAP verdicts from the company's earnings release (M4-12, ADR-0032 steps 1-2): `nongaap_pilot.py`
 The method spec of the `company_release` claim groups (M4-12.1; ADR-0032 "before a new source's verdicts are published"). It describes the
-code as it is; a rule that changes is a code change and a new `run_id`. Nothing here is in a label run yet (M4-12.2, M4-12.6); the runs so
+code as it is; a rule that changes is a code change and a new `run_id`. The label-store columns are schema `label_store_v5` (M4-12.2, ADR-0042); no label run has them yet (M4-12.6); the runs so
 far are development only and local (`docs/experiments/m4-12-nongaap-pilot.md`, `m4-12-nongaap-full.md`, `m4-12-nongaap-direction.md`).
 The company defines and may redefine a non-GAAP measure, so these verdicts are reported apart from XBRL verdicts (ADR-0032 item 5).
 
@@ -307,7 +322,7 @@ by the next `read`.
 No value is imputed. `withdrawn` is not detected here.
 
 **5. Point in time and split.** The actual is public at the release's acceptance date, which is later than the claim's; this is the
-verdict's `resolved_at` (the column is M4-12.2). Claims are issued before 2025-01-01 and their releases accepted before it; the held-out
+verdict's `resolved_at` (`dir_resolved_at` for step 2) in `label_store_v5`. Claims are issued before 2025-01-01 and their releases accepted before it; the held-out
 period is never read.
 
 **6. Versioning.** A run is a config (`config/nongaap_actual_v1_full.yaml` step 1, `config/nongaap_direction_v1.yaml` step 2): prompt,

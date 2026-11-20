@@ -1,0 +1,123 @@
+{
+ "label_sha256": "d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e",
+ "artifacts": 197,
+ "ok": {
+  "exit": 0,
+  "preflight": {
+   "candidate": {
+    "model_version": "m3-04-v0:m304_v0_base_20261108_r1",
+    "code_commit": "74b0a9b6a45da92ca6bdc1f086e23a572150758b",
+    "variant": "base",
+    "label_run_id": "labels_20261106_r1",
+    "processed_dir": "<repo>/ingest_outputs/processed_gcs/proc_20261104_r1",
+    "records": [
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl",
+     "<repo>/ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl"
+    ],
+    "macro_dir": null,
+    "calibration_groups": {
+     "pooled": true,
+     "level": true,
+     "yoy_pct": true
+    }
+   },
+   "reference": null,
+   "llm_responses": {
+    "files": 174,
+    "valid": 172,
+    "models": [
+     "gpt-oss-120b"
+    ],
+    "prompt_hashes": [
+     "7b49c881e174ee99"
+    ]
+   },
+   "development": {
+    "modelled_claims": 3926,
+    "b2_base_rate": 0.807438,
+    "b2_n": 3926,
+    "counts": {
+     "rows_read": 180356,
+     "indeterminate_by_reason": {
+      "base_fact_missing": 10,
+      "basis_unclear": 41,
+      "company_stopped_reporting": 24,
+      "comparison_not_supported_v0": 2,
+      "fact_missing": 10,
+      "half_year_not_mapped_v0": 35,
+      "non_gaap_basis": 3108,
+      "out_of_scope_metric": 167934,
+      "revenue_concept_suspect": 57,
+      "target_period_ambiguous": 15,
+      "target_period_ended_before_t0": 428,
+      "tier_below_3": 1793,
+      "unit_not_supported_v0": 12,
+      "unscorable_by_extractor": 130
+     },
+     "scored_rows": 6757,
+     "purged_rows": 597,
+     "kept_rows": 6757,
+     "conflicting_rows": 0,
+     "conflicting_claims": 0,
+     "claims": 3989,
+     "claims_by_quantity": {
+      "level": 2441,
+      "qoq_pct": 44,
+      "yoy_pct": 1490,
+      "yoy_usd": 14
+     },
+     "claims_by_verdict": {
+      "fulfilled": 3220,
+      "not_fulfilled": 769
+     },
+     "purged_rows_not_scored": 60,
+     "purged_by": "read_split",
+     "not_modelled_by_quantity": {
+      "qoq_pct": 44,
+      "yoy_usd": 14
+     },
+     "op_swapped_by_sign": 4,
+     "implausible_excluded": [
+      "015a03381f0956287697#1",
+      "5adbbbe32a86352eb307#1",
+      "5f96eeaaa710ee18651f#1",
+      "974082393f2ad14925f9#1",
+      "e2d64b8333728c07df2b#1"
+     ],
+     "modelled_claims": 3926
+    }
+   },
+   "withdrawn_in_value_metrics": false
+  },
+  "candidate_dir_files": 197
+ },
+ "wrong_label_file": {
+  "exit": 2,
+  "text": "refused, nothing read: <scratch>/labels_resaved.parquet: sha256 7a8e9c8d18baa683c5069ab4a266bef431147c9cffe2675af101049fe94a0794 differs from the protocol's d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e"
+ },
+ "model_trained_on_other_labels": {
+  "exit": 2,
+  "text": "refused, nothing read: run.json: the model was trained on labels with sha256 d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e, the protocol freezes 7a8e9c8d18baa683c5069ab4a266bef431147c9cffe2675af101049fe94a0794 (labels_20261106_r1)"
+ },
+ "changed_model_file": {
+  "exit": 2,
+  "text": "refused, nothing read: artifact model/q0.50.txt: sha256 da684401c8135e95351e1e7d11def489045e410c095a3239e02f4455dc1e5bc7 differs from the frozen 51aa4296f060be28eecc12af4c487236bc29544586a07b52cb6c31395ba2f451"
+ },
+ "extra_model_file": {
+  "exit": 2,
+  "text": "refused, nothing read: unexpected files in model/: ['model/q0.99.txt']"
+ },
+ "access_log_lines": {
+  "before": 2,
+  "after": 2
+ }
+}
