@@ -82,7 +82,7 @@ Current numbers (CI run [44342295687](https://github.com/juyuanjuyuan/ac215_Jet2
 | Stage | Line coverage | Modules |
 |---|---:|---|
 | api | 96.7% (722/747) | `bundle.py` 94%, `main.py` 98%, `rows.py` 100% |
-| eval | 94.4% (730/773) locally, 2026-11-19 | `heldout.py` 95%, `candidates.py` 92%, `scoring.py` 97% (PR #178; `heldout.py` added in PR #170) |
+| eval | 94.9% (853/899) locally, 2026-11-19 (50 tests) | `heldout.py` 95%, `candidates.py` 92%, `scoring.py` 97% (PR #178), `preprocessing.py` 98% (PR #179); `heldout.py` added in PR #170 |
 | predict | 85.9% (1508/1755) | `baselines.py` 98%, `data.py` 98%, `dataset.py` 93%, `features.py` 100%, `llm.py` 82%, `metrics.py` 100%, `models.py` 98%, `predictor.py` 60%, `publish.py` 82%, `run.py` 96%, `steps.py` 96%, `train.py` 95%, `variants.py` 50% |
 | resolve | 85.4% (2264/2650) | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 89%, `lineage.py` 80%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 72%, `other_counts.py` 87%, `rule.py` 98%, `rule_gm.py` 88%, `run.py` 97%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
 | **gated set together** | **87.7% (4772/5444)** | |

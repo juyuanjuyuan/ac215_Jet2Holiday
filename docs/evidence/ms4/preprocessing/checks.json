@@ -1,0 +1,157 @@
+{
+ "inputs": {
+  "records": [
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl"
+  ],
+  "records_lines": {
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl": 9098,
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl": 8037,
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl": 8755,
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl": 8231,
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl": 9115,
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl": 36635,
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl": 42136,
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl": 32771,
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl": 36368,
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl": 2079,
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl": 17610
+  },
+  "sentences": "ingest_outputs/processed_gcs/proc_20261104_r1/sentences.parquet",
+  "run_logs": 7373,
+  "run_logs_by_run": {
+   "ext_doc_v1": 150,
+   "ext_doc_v1_d25": 4363,
+   "ext_doc_v1_d25b": 2860
+  }
+ },
+ "schema_sha256": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4",
+ "provenance_values": {
+  "ext_doc_v1": {
+   "version": {
+    "ext_doc_v1": 43236
+   },
+   "config_sha256": {
+    "5617e8a9d541e8fc24a9cabf1c0563a13472d0b58c1140c3c560027cea1e6310": 43236
+   },
+   "prompt_sha256": {
+    "3c84d75ab5a9579c5a337fc1fda91ce02c61bba4489c6a7e1da0c324e5ed7407": 43236
+   },
+   "verify_prompt_sha256": {
+    "6988299285da2f022c5e89c949697d871d8a8a42a806f8573e35b7efd6895a29": 43236
+   },
+   "examples_sha256": {
+    "4b8b093199b7bca5d995f80b9863de06a2804915c8b26cc4ad535ccb57b9969a": 43236
+   },
+   "schema_sha256": {
+    "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4": 43236
+   }
+  },
+  "ext_doc_v1_d25": {
+   "version": {
+    "ext_doc_v1_d25": 149989
+   },
+   "config_sha256": {
+    "e6894fc02edb6443e017a92b4d0d0b89933c46e07f0f6d02ba88e55a0b2e8f4d": 149989
+   },
+   "prompt_sha256": {
+    "3c84d75ab5a9579c5a337fc1fda91ce02c61bba4489c6a7e1da0c324e5ed7407": 149989
+   },
+   "verify_prompt_sha256": {
+    "6988299285da2f022c5e89c949697d871d8a8a42a806f8573e35b7efd6895a29": 149989
+   },
+   "examples_sha256": {
+    "4b8b093199b7bca5d995f80b9863de06a2804915c8b26cc4ad535ccb57b9969a": 149989
+   },
+   "schema_sha256": {
+    "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4": 149989
+   }
+  },
+  "ext_doc_v1_d25b": {
+   "version": {
+    "ext_doc_v1_d25b": 17610
+   },
+   "config_sha256": {
+    "49fe2ffe952b6bbecbb785e38b82f51f4d97d99fe76715088674e08b7ce33ac4": 17610
+   },
+   "prompt_sha256": {
+    "3c84d75ab5a9579c5a337fc1fda91ce02c61bba4489c6a7e1da0c324e5ed7407": 17610
+   },
+   "verify_prompt_sha256": {
+    "6988299285da2f022c5e89c949697d871d8a8a42a806f8573e35b7efd6895a29": 17610
+   },
+   "examples_sha256": {
+    "4b8b093199b7bca5d995f80b9863de06a2804915c8b26cc4ad535ccb57b9969a": 17610
+   },
+   "schema_sha256": {
+    "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4": 17610
+   }
+  }
+ },
+ "totals": {
+  "development": {
+   "filings_with_records": 18231,
+   "records": 181013,
+   "schema_ok": 181013,
+   "provenance_ok": 181013,
+   "grounded": 181012,
+   "not_found": 1,
+   "sentence_missing": 0,
+   "sent_id_first": 181013,
+   "origin_extracted": 0,
+   "origin_kept": 157632,
+   "origin_fixed": 4427,
+   "origin_added": 18915,
+   "log_filings_logged": 6389,
+   "log_failed": 0,
+   "log_chunks": 8162,
+   "log_extract_calls": 8242,
+   "log_verify_calls": 8162,
+   "log_verified_chunks": 8162,
+   "log_rejected": 446,
+   "log_kept": 45990,
+   "log_fixed": 1421,
+   "log_dropped": 148,
+   "log_added": 5921,
+   "schema_ok_share": 1.0,
+   "grounded_share": 1.0
+  },
+  "heldout_period": {
+   "filings_with_records": 2910,
+   "records": 29822,
+   "schema_ok": 29822,
+   "provenance_ok": 29822,
+   "grounded": 29821,
+   "not_found": 1,
+   "sentence_missing": 0,
+   "sent_id_first": 29822,
+   "origin_extracted": 0,
+   "origin_kept": 26287,
+   "origin_fixed": 712,
+   "origin_added": 2821,
+   "log_filings_logged": 984,
+   "log_failed": 0,
+   "log_chunks": 1296,
+   "log_extract_calls": 1319,
+   "log_verify_calls": 1298,
+   "log_verified_chunks": 1296,
+   "log_rejected": 60,
+   "log_kept": 7172,
+   "log_fixed": 191,
+   "log_dropped": 32,
+   "log_added": 885,
+   "schema_ok_share": 1.0,
+   "grounded_share": 1.0
+  }
+ },
+ "note": "Automated checks only; no number here is an accuracy (no human check, team decision 2026-11-12)."
+}
