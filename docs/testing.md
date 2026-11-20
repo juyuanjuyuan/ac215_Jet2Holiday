@@ -9,11 +9,14 @@ source.
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci` (`ci.yml`) | every pull request to `main`, every push to `main`, manual | `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `report` |
+| `ci` (`ci.yml`) | every pull request to `main`, every push to `main`, manual | `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `system (sample stack, primary flow)`; `report` |
 | `worklog-check` (`worklog-check.yml`) | every pull request | `scripts/check_worklog.py` on the PR's work log entries, then `pytest tests/scripts` |
 
 - One `test` job per stage, each in that stage's own locked uv environment: `api`, `audit`, `eval`, `extract`, `ingest`, `predict`, `process`, `resolve`,
   `vertex` (`tests/vertex` in `deploy/vertex/pipeline`) and `scripts` (repo tooling, no stage environment).
+- The `system` job starts the sample stack as `make run` does (extract replay -> resolve -> predict -> api -> frontend, built from the
+  checkout, no credentials), waits for the api and frontend health checks, runs `tests/system/` with `SYSTEM_STACK=1`, prints the
+  container logs if anything failed, and stops the stack (M4-07.3).
 - The `report` job writes one table to the run's summary page: passed / failed / errors / skipped and line coverage per stage, the skip
   reasons, and the coverage gate of section 4. The JUnit and coverage XML of every stage are kept as run artifacts (`reports-<stage>`).
 - No job reads the bucket, calls a paid API or uses a secret (`grep -rn "GOOGLE_APPLICATION_CREDENTIALS\|secrets\." .github/workflows`
@@ -27,7 +30,7 @@ A test pyramid: many fast offline unit tests, fewer integration tests on committ
 |---|---|---|
 | **Unit** | Pure logic on inline or `tmp_path` fixtures: rules, parsers, feature builders, metrics, schema checks. Most tests. | Every stage. Examples: resolver predicates and period mapping (`tests/resolve/test_rule.py`), XBRL periods and Q4 = FY - 9M (`tests/process/test_xbrl.py`), point-in-time feature builders (`tests/predict/test_features.py`), SGML and t0 parsing (`tests/process/test_sgml.py`, `test_t0.py`). |
 | **Integration** | Several modules together on a committed sample or a synthetic store: a CLI end to end, the API over a bundle, a pipeline chain. | API over a synthetic label store through FastAPI's `TestClient` and the OpenAPI contract test (`tests/api/`); label store build and publish on `data/sample/` with a fake `gcloud` (`tests/resolve/test_label_store*.py`); predictor chain prepare -> train -> evaluate -> export (`tests/predict/test_steps.py`); audit end to end on a synthetic raw state (`tests/audit/test_run.py`); the held-out entry point's guards in a temporary git repository with a synthetic label store and a fake `gcloud` (`tests/eval/`); extraction replay of the committed sample (`tests/extract/test_replay.py`); Vertex pipeline compiles to the expected DAG (`tests/vertex/`). |
-| **System** | The compose stack started in CI: wait for `/health`, run the primary user flow in a browser against the frontend, plus a direct API smoke test. | **None yet.** Planned in M4-07.3 (Playwright) once the M4-06 React frontend exists. |
+| **System** | The compose stack started in CI: wait for `/health`, run the primary user flow against the frontend, plus a direct API smoke test. | `tests/system/test_stack.py` in the CI `system` job (M4-07.3, first part): the primary flow (companies -> a company's claims -> its ledger -> one claim -> a prediction, and two bad requests) through the frontend's same-origin `/api` proxy and directly against the API, with the checks of `scripts/smoke_cloudrun.py`; the page and its client-route fallback; the proxy reaches this stack's API. Not yet in a browser: the Playwright test joins with the M4-06 React frontend. |
 | **Data-level** | Checks on a real local run (a finished `processed/` run, the raw cache). Not part of the pyramid and not coverage evidence. | `tests/process/test_run_outputs.py`, the raw-cache checks in `tests/process/test_revenue_rules.py`, two seed / manifest checks. They skip when the local data is absent, which is always the case in CI. |
 
 Rules every test follows (AGENTS.md section 4, `skills/5-verify.md`):
@@ -104,6 +107,21 @@ for a stage outside the gated set):
 
 ```bash
 uv run --project src/api --frozen --with pytest-cov==7.1.0 python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing --cov-fail-under=50
+```
+
+The system test (Docker running): start the sample stack, run `tests/system/` against it, stop it. Without `SYSTEM_STACK=1` the four
+tests skip with that reason.
+
+```bash
+make run
+```
+
+```bash
+make system-test
+```
+
+```bash
+make down
 ```
 
 The Vertex pipeline definition and the repo tooling:
@@ -187,12 +205,13 @@ Honest list as of 2026-11-18; M5-02 works from it.
 
 - **Frontend:** no tests. The frontend is still the MS2 static page served by nginx; ESLint, Vitest and a component test arrive with the M4-06
   React app.
-- **System test:** none. Nothing in CI starts the compose stack, waits for health or drives the user flow in a browser (M4-07.3). The images
-  are built in CI but never run there; the cold run is M4-09.
+- **System test in a browser:** the CI `system` job starts the sample stack and runs the primary flow over HTTP through the frontend's
+  proxy (`tests/system/`), but no browser drives the page yet (Playwright waits for the M4-06 React frontend). Only the sample profile
+  runs; the label-store bundle the deployed API serves is tested in `tests/api`, not as a running stack. The cold run on a clean machine is M4-09.
 - **Skipped in CI (15):** 8 process data-level checks (no finished processed run), 5 revenue-selection checks (no raw cache), 1 extract check
   (no `proc_20261002_r2` seed file), 1 scripts check (no `proc_20261104_r1/manifest.json`). They run only on a machine with that local data.
 - **Live services:** no test calls GCS, SEC, WRDS, the Claude CLI, Vertex AI or a deployed Cloud Run service; fakes stand in for them.
-  `scripts/smoke_cloudrun.py` runs only against a real deployment and is not exercised in CI.
+  `scripts/smoke_cloudrun.py`'s checks run in CI against the sample stack (`tests/system/`), not against a deployment.
 - **Gated set, under 75% per module:** `src/predict/variants.py` 50% and `predictor.py` 60% (their CLI `main` functions, which run the whole
   research pipeline on real label stores; the functions they call are tested), `src/resolve/tiers.py` 70% and `nongaap_pilot.py` 72%.
 - **Outside the gated set, under 50% per module:**
