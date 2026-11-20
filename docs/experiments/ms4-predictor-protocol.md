@@ -1,0 +1,180 @@
+# MS4 outcome predictor: experiment protocol (M4-01.1, pre-registration)
+
+Owner: ewu18. Plan: `docs/plans/milestone4/01-outcome-experiments-and-ablations.md`. Work log: `docs/worklog/ewu18/1117.md`.
+Written 2026-11-17, before any M4-01 run. **Status: proposed.** No M4-01 run starts until the team has confirmed the decisions in
+section 10. After the first run, a change to this protocol goes into its change log (section 11) with the reason, and every variant that
+ran stays reported.
+
+Not investment advice. A guidance miss is not an accusation of bad faith.
+
+## 1. What this protocol fixes
+
+The outcome predictor is the project's only learned task (ADR-0005). Its target, model, interval and probability rule are decided by
+ADR-0028 and served as `m304_v0_base_20261108_r1`. M4-01 compares other variants with that reference on the same target, claims and
+folds, then freezes one candidate on 2026-11-23 (M4-01.6). M4-02 evaluates the frozen candidates once on the held-out test.
+
+This file fixes, before any run:
+- the candidates (section 4), including the M4-11 dynamic probability as a declared row (M4-11.4);
+- the data and the folds (sections 2 and 3);
+- the metrics (section 5) and the selection rule with its gates (section 6);
+- what is reported, recorded and spent (sections 7 and 8).
+
+Two outputs are selected separately, each with its own rule:
+- **A, the t0 value model:** predicted quantiles of the realized outcome, the 80% interval, and p(fulfilled) read off them (ADR-0028).
+- **B, the dynamic probability (M4-11):** p(fulfilled) updated as information becomes public after t0.
+
+## 2. Data
+
+- **Label run:** `labels_20261112_r3` (schema `label_store_v4`, sha256 `851c88d64af5...`), the newest published run, unless the team
+  picks otherwise (decision D-1). Its inputs: processed run `proc_20261104_r1`; extraction runs `ext_doc_v1`, `ext_doc_v1_d25`,
+  `ext_doc_v1_d25b`. Every run records the sha256 of each input file.
+  - Against `labels_20261106_r1`, the M3-04 run: the revenue verdicts are the same except the claims that `resolve_v2` marks `withdrawn`
+    (ADR-0022; 194 revenue rows outside held-out), and gross-margin rows are added (they are not modelled, below).
+- **Splits:** rows are read only through `src.resolve.split.read_split`, for `development` (evaluation and training) and `live` (the
+  prediction table). The held-out split is never read in M4-01 (section 9).
+- **Claims modelled:** numeric revenue claims of the quantities `level` and `yoy_pct` (`data.NUMERIC_QUANTITIES`), one per claim (its
+  first issue), as in M3-04. Each guidance version is its own claim and keeps its own prediction (team decision 2026-11-12). Other
+  quantities, including the gross-margin quantities of ADR-0033 (`gm_level_pct`, `gm_yoy_bps`, `gm_qoq_bps`, `gp_level_usd`,
+  `gp_yoy_pct`), are counted and get no prediction.
+- **Target and threshold:** as ADR-0028: the realized surprise against the guidance midpoint (percent of the midpoint for `level`,
+  percentage points for `yoy_pct`); the threshold is the surprise at which the verdict flips.
+- **Withdrawn claims (ADR-0035):**
+  - binary labels and every probability metric count `withdrawn` as `not_fulfilled`, with the count reported (decided, ADR-0035 item 2);
+  - the value model leaves withdrawn claims out of fitting and of the value metrics (proposed default, decision D-2; ADR-0035 item 4
+    leaves this to M4-01). They still get a prediction, and their p is scored as `not_fulfilled`.
+  - `src/predict/data.py` keeps only `fulfilled` / `not_fulfilled` today (`data.SCORED`), so withdrawn claims are dropped silently. M4-01.2
+    changes this; a test checks the count.
+- **Count first.** Before any model is fitted, a count-only run on the chosen label run reports the development claims by quantity,
+  test year and verdict (withdrawn separately). M3-04 had 3,926 modelled claims and 2,501 test claims (2019-2024) on
+  `labels_20261106_r1`; the counts on the new run are recorded in the change log before the first fit.
+
+## 3. Folds and seeds
+
+- **Rolling folds** (ADR-0028), test years 2019-2024: for test year Y, train on claims resolved before Y-1, calibrate on claims resolved
+  in Y-1, test on claims issued in Y. Development only. Every candidate of group A is scored on the same test claims.
+- **Seeds:** model seed `models.SEED` = 20261104; bootstrap seed 20261104, 1,000 company-clustered draws (as M3-04).
+- **Seed check:** the candidate selected by section 6 and the reference A0 are each rerun with seeds 20261105 and 20261106. The selection
+  stands only if the difference keeps its sign under all three seeds; the spread is reported.
+- **No tuning:** LightGBM keeps the research config c1 (`models.CONFIG`) in every candidate. No hyperparameter search (D10 budget, small
+  n).
+
+## 4. Candidates
+
+### Group A: the t0 value model
+
+All rows: the ADR-0028 target and folds, the claims of section 2. The column "Changes" names the one thing that differs from A0.
+
+| Id | Model | Features | Calibration | Changes | Role |
+|---|---|---|---|---|---|
+| A0 | LightGBM quantile, one per level 0.05-0.95 (c1) | `base` | split-conformal per claim kind, min 30, else pooled | none | reference (ADR-0028, served) |
+| A1 | as A0 | `base+macro` | as A0 | adds 9 Philadelphia Fed real-time features (vintage known at t0, ADR-0038) | candidate |
+| A2 | as A0 | `base` without the company's XBRL history | as A0 | drops `last_rev_yoy`, `rev_yoy_mean_last4`, `rev_yoy_std_last8`, `last_gm`, `gm_yoy_delta_last`, `gm_std_last8`, `n_quarters_history` | ablation (M4-01.5) |
+| A3 | as A0 | `base` without the track record | as A0 | drops `track_n`, `track_mean_surprise`, `track_hit_rate` | ablation (M4-01.5) |
+| A4 | as A0 | `base` | split-conformal, pooled over kinds | one calibration group | calibration choice |
+| A5 | as A0 | `base` | none (raw LightGBM quantiles) | no conformal step | calibration choice |
+| A6 | linear quantile regression (`models.LinearQuantileModel`, M3-04.3) | `base` | as A0 | linear model | simpler model |
+| A7 | empirical quantiles of the training target per claim kind (no features) | none | as A0 | no model | simplest model |
+
+A2 to A5 are reported whatever the outcome; they show what each part contributes. A1, A6 and A7 can replace A0 under section 6.
+
+### Group B: the dynamic probability (M4-11, owner longtimenos)
+
+| Id | Model | Snapshots | Role |
+|---|---|---|---|
+| B0 | the development base rate (B2 of M2-09) | all | reference |
+| B1 | p(fulfilled) of the group A candidate frozen by section 6 | t0 | reference |
+| B2 | the M4-11 dynamic model (snapshot builder and model from `longtimenos/predict-asof-research`, ported in M4-11.1) | t0, 90, 30 and 7 days before the release | candidate |
+
+The M4-11 owner writes B2's specification into this table (features, model, calibration, seeds) in a change-log entry **before** any
+M4-11.3 run. Each snapshot is scored on the claims still open at that date, with the same folds.
+
+### Baselines on the same claims
+
+B1 always fulfilled, B2 the fold's base rate, B3 the guidance midpoint, B4 the prior surprise (M2-09; ADR-0028). The zero-shot LLM
+outcome baseline is not scored on development; it is compared only in M4-02 (team decision 2026-10-17, ADR-0013).
+
+## 5. Metrics
+
+As M3-04 (`src/predict/predictor.py`), on the rolling test claims:
+- **Value (group A):** pinball loss averaged over the 19 levels (the deciding metric); MAE of the median, against B3 and B4; RMSE.
+- **Interval:** 80% coverage (q0.10-q0.90) and width, pooled and by test year; the share of claims with `insufficient_support`.
+- **Probability (groups A and B):** Brier against B2 with the Murphy decomposition (reliability, resolution, uncertainty); ECE and the
+  reliability table, 10 equal-width bins. The Murphy decomposition is not in `predictor.py` yet; M4-01.2 adds it.
+- **Intervals of differences:** paired against A0 (group A) or B0 (group B) on the same claims, company-clustered 95% intervals.
+- **Breakdowns, each with n:** claim kind (`level`, `yoy_pct`), test year, company group (the original 50, the added 300).
+
+## 6. Selection rule (fixed before any run)
+
+### Group A
+1. A candidate (A1, A6 or A7) can replace A0 only if all of these hold on development:
+   - **better:** its pooled pinball minus A0's has a 95% interval entirely below zero;
+   - **coverage:** pooled 80% coverage in [0.75, 0.85], and in no test year more than 0.05 below A0's coverage in that year;
+   - **numeric baseline:** MAE minus B3 has a 95% interval entirely below zero;
+   - **seeds:** the seed check of section 3 keeps the sign.
+2. If several pass: the lowest pooled pinball. If their pinball intervals overlap one another, the simpler model wins (A7, then A6, then
+   A0's model with fewer features).
+3. If none passes: **A0 stays.** The result is "no demonstrated improvement" (plan M4-01, Risks).
+4. A2-A5 are ablations and calibration checks; they are not eligible to replace A0 in MS4.
+5. Replacing A0 changes the served specification, so it needs a new ADR (ADR-0028, Consequences) and a new model run id.
+6. **Showing p:** unchanged from ADR-0028. The product shows p(fulfilled) only if the frozen candidate's Brier minus B2 has a 95% interval
+   entirely below zero; otherwise it shows the base rate with its interval and n.
+
+### Group B
+7. B2 is shown at a snapshot horizon only if, at that horizon, its Brier minus B0 has a 95% interval entirely below zero and its ECE is
+   not above B0's by more than 0.01. Horizons that fail keep the base rate. Proposed; the M4-11 owner confirms (decision D-4).
+
+## 7. What is reported (`docs/experiments/ms4-predictor.md`, M4-01.4)
+
+- Every run of section 4, including failed and repeated runs, with its run id: one table for group A, one for group B, the baselines
+  on the same claims, and the counts of section 2 (withdrawn claims separately).
+- The ablation table (A2-A5) next to A0.
+- The seed check.
+- The limits that every result must show (ADR-0028): coverage by year (2020), and whether p beats the base rate.
+
+## 8. Records, compute and cost
+
+- **Run record:** every run writes the `run.json` that `predictor.py` writes (config, seed, label run, processed run, input sha256,
+  code commit, counts, held-out access log lines before and after). Evidence goes to `docs/evidence/ms4/predictor/<run_id>/`.
+  A run made through `src/predict/train.py` or the pipeline also writes `run_record.json` and a W&B run (the run-logging contract in
+  `docs/experiments/README.md`, ADR-0026).
+- **Code:** the variants of section 4 that `src/predict` cannot run today (A2-A5, A7, withdrawn handling, the Murphy decomposition, the
+  seed check) are added in M4-01.2 with offline tests, in coordination with the `src/predict` owner (longtimenos). A0 and A1 run as
+  they are; A6 runs through `variants.py`.
+- **Compute:** local CPU. A Vertex job, if any, stays within D10: USD 10 in total for MS4, CPU only, at most 30 minutes per job
+  (ADR-0039).
+- **No LLM call** in M4-01.
+
+## 9. The held-out set
+
+- M4-01 never reads it: no feature, no selection, no error analysis (AGENTS.md section 5). Every run records the held-out access log
+  before and after; the two counts must be equal.
+- **Disclosure.** Two candidates have already been scored on held-out claims on the research branch `longtimenos/predict-asof-research`:
+  the t0 variant `base+macro` (A1; Brier 0.120 against the base rate's 0.099, `docs/experiments/ms3-predictor.md`, Limitations) and the
+  dynamic model (B2; 2026-11-06, plan M4-11). Those numbers play no part in this protocol or its selection rule. Whether A1 and B2 stay
+  eligible for the freeze is decision D-3; M4-02 reports the disclosure either way.
+
+## 10. Decisions the team confirms before the first run
+
+| Id | Decision | Options | Proposed default | Consequence |
+|---|---|---|---|---|
+| D-1 | Label run | `labels_20261112_r3`; wait for the M4-14.3 run (with capex) | `labels_20261112_r3` | capex is not modelled, so M4-14.3 changes no revenue verdict; a later run means rerunning everything before the freeze |
+| D-2 | Withdrawn claims in the value model | leave out of fitting and value metrics; include with the reported value | leave out | the binary label is `not_fulfilled` either way (ADR-0035) |
+| D-3 | A1 and B2, already seen on held-out | eligible with disclosure; reported on development only, not eligible | eligible with disclosure (as plan M4-11 proposes for B2) | AGENTS.md section 5: the held-out set is not used for selection; the selection rule here uses development only |
+| D-4 | Group B display rule (section 6, item 7) | as written; another rule from the M4-11 owner | as written | fixes when the dynamic probability is shown |
+
+## 11. Not in the matrix, and why
+
+Recorded so they are not proposed again without new evidence:
+- **Adaptive conformal inference:** M3-04.5 ran it on these folds; it was worse on every pooled metric in both feature variants
+  (`docs/experiments/ms3-predictor.md`, Variants).
+- **Gross margin as a predicted family:** ADR-0028 limits the claims to revenue; 733 development gross-margin rows exist
+  (`labels_20261112_r1`). Adding it is a new ADR, not an M4-01 variant.
+- **`dir_verdict` as training data:** allowed (ADR-0027 amendment, 2026-11-12). Tier 1-2 claims have no midpoint, so they have no value
+  target; using them would need a separate binary model, a new architecture. Not run in MS4.
+- **Hyperparameter search, a text model, a fine-tuned LLM:** small n and the D10 budget; ADR-0005 and ADR-0040.
+
+## 12. Change log
+
+| Date | Who | Change | Reason |
+|---|---|---|---|
+| 2026-11-17 | ewu18 (agent session) | First version, before any run | M4-01.1 |
