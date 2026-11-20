@@ -1,0 +1,31 @@
+# Machine-readable part of docs/experiments/ms4-heldout-protocol.md (M4-02.1). src/eval/heldout.py reads held-out rows only when
+# `status` is `frozen`, this file and the protocol document are committed and unchanged, and every field below is filled.
+# Fill at the freeze (2026-11-23, M4-01.6); never edit after the first held-out read (add a rerun or a new protocol id instead).
+# `python -m src.eval.heldout check --protocol src/eval/config/ms4_heldout.yaml` lists the fields still empty.
+protocol_id: ms4_heldout_v1
+status: draft                  # draft | frozen
+frozen_at: null                # ISO date of the freeze commit
+doc: docs/experiments/ms4-heldout-protocol.md
+
+code:
+  commit: null                 # the frozen code commit (M4-01.6)
+  paths:                       # unchanged between `commit` and the evaluated commit, and not modified locally
+    - src/eval
+    - src/predict
+    - src/resolve/split.py
+
+labels:
+  label_run_id: null           # M4-01 decision D-1 (proposed labels_20261112_r3)
+  sha256: null                 # of labels.parquet
+
+outcome_cutoff: null           # outcomes public after this date are the prospective set (ADR-0036): counted, not scored
+
+claims:                        # rows outside these are counted, not scored (protocol section 3)
+  metric_family: revenue
+  quantities: [level, yoy_pct]
+
+ledger: gs://claimledger/runs/heldout/   # create-only attempt records; <ledger><protocol_id>/<candidate>/attempt_<n>.{start,result}.json
+
+candidates: {}                 # filled at the freeze: <id>: {kind: <scorer>, role: <text>, artifacts: {<path in --candidate-dir>: <sha256>}}
+
+reruns: {}                     # <id>: [{reason: ..., approved_by: ..., ref: ...}] - each entry allows one more attempt; committed before it
