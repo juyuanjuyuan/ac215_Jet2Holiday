@@ -1,5 +1,6 @@
-"""scripts/ci_report.py (M4-07.4, M4-07.6): the per-stage CI summary counts passed / failed / errors / skipped from pytest JUnit XML,
-reads line coverage from Cobertura XML, lists skip reasons, and shows a stage whose report is missing. Offline, synthetic XML only."""
+"""scripts/ci_report.py (M4-07.2, M4-07.4, M4-07.6): the per-stage CI summary counts passed / failed / errors / skipped from pytest JUnit
+XML, reads line coverage from Cobertura XML, lists skip reasons, shows a stage whose report is missing, and shows the coverage gate of the
+gated set with pytest-cov's rounding rule. Offline, synthetic XML only."""
 import importlib.util
 import sys
 from pathlib import Path
@@ -68,3 +69,43 @@ def test_main_writes_markdown_and_exits_zero(tmp_path, capsys):
     _write(tmp_path, "junit-api.xml", JUNIT)
     assert cr.main([str(tmp_path), "--expect", "api"]) == 0
     assert capsys.readouterr().out.startswith("## Tests and coverage per stage")
+
+
+def _cov(covered: int, valid: int) -> str:
+    return f'<coverage lines-valid="{valid}" lines-covered="{covered}" line-rate="{covered / valid}"></coverage>'
+
+
+def test_gate_table_judges_each_gated_stage_and_sums_the_set(tmp_path):
+    for stage, (c, v) in {"api": (90, 100), "predict": (40, 100), "ingest": (10, 100)}.items():
+        _write(tmp_path, f"junit-{stage}.xml", JUNIT)
+        _write(tmp_path, f"coverage-{stage}.xml", _cov(c, v))
+    results = cr.collect(tmp_path, ["api", "predict", "ingest"])
+    out = cr.render(results, ["api", "predict"], 50)
+    assert "### Coverage gate: API and backend set, line coverage >= 50%" in out
+    assert "| api | 90.0% (90/100) | pass |" in out
+    assert "| predict | 40.0% (40/100) | **below the gate** |" in out
+    assert "| **gated set together** | 65.0% (130/200) | |" in out
+    assert "| ingest |" in out.split("### Coverage gate")[0] and "| ingest |" not in out.split("### Coverage gate")[1]
+
+
+def test_gate_rounds_like_pytest_cov():
+    assert cr.gate_passes(4950, 10000, 50)        # 49.5% rounds to 50 (round half to even), as --cov-fail-under=50 passes it
+    assert not cr.gate_passes(4949, 10000, 50)    # 49.49% rounds to 49
+    assert not cr.gate_passes(9999, 10000, 100)   # 100 means exactly 100
+    assert cr.gate_passes(0, 0, 50)               # no lines to cover: coverage.py counts 100%
+
+
+def test_a_gated_stage_without_coverage_is_flagged_and_left_out_of_the_sum(tmp_path):
+    _write(tmp_path, "junit-api.xml", JUNIT)
+    _write(tmp_path, "coverage-api.xml", _cov(60, 100))
+    out = cr.render(cr.collect(tmp_path, ["api", "resolve"]), ["api", "resolve"], 50)
+    assert "| resolve | no report | **no coverage report** |" in out
+    assert "| **gated set together** (stages without a report left out) | 60.0% (60/100) | |" in out
+
+
+def test_main_with_a_gate_adds_gated_stages_to_the_expected_ones(tmp_path, capsys):
+    _write(tmp_path, "junit-api.xml", JUNIT)
+    _write(tmp_path, "coverage-api.xml", COVERAGE)
+    assert cr.main([str(tmp_path), "--expect", "api", "--gated", "api,predict", "--gate", "50"]) == 0
+    out = capsys.readouterr().out
+    assert "| predict | **no JUnit report**" in out and "| api | 75.0% (150/200) | pass |" in out

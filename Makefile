@@ -54,6 +54,7 @@ test:
 	uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-report=term
 	uv run --project src/extract python -m pytest tests/extract -q -rs
 	uv run --project src/audit python -m pytest tests/audit -q -rs
+	uv run --project src/eval python -m pytest tests/eval -q -rs
 	uv run --with pytest --with pyyaml python -m pytest tests/scripts -q -rs
 
 clean:

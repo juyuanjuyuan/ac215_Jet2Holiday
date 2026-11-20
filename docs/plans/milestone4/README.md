@@ -27,10 +27,10 @@ No rubric is published for MS4: ask the TF.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-outcome-experiments-and-ablations.md`](01-outcome-experiments-and-ablations.md) | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04 | proposed |
-| M4-02 Held-out outcome evaluation with frozen pipeline versions | [`02-heldout-evaluation.md`](02-heldout-evaluation.md) | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | proposed |
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-outcome-experiments-and-ablations.md`](01-outcome-experiments-and-ablations.md) | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04 | in-progress |
+| M4-02 Held-out outcome evaluation with frozen pipeline versions | [`02-heldout-evaluation.md`](02-heldout-evaluation.md) | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | in-progress |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | [`03-selection-correction.md`](03-selection-correction.md) | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02, M4-12, M4-13 | proposed |
-| M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | [`04-trading-backtest.md`](04-trading-backtest.md) | eval | juyuanjuyuan | 2026-11-28 | M4-02 | proposed |
+| M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | [`04-trading-backtest.md`](04-trading-backtest.md) | eval | juyuanjuyuan | 2026-11-28 | M4-02 | in-progress |
 | M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | [`05-api-v2-and-contract.md`](05-api-v2-and-contract.md) | api | ewu18 | 2026-11-24 | M3-05, M3-04, M4-10, M4-11, M4-12, M4-13 | proposed |
 | M4-06 React frontend with the five screens, usable states and its own tests | [`06-frontend.md`](06-frontend.md) | web | emilyyyliuu | 2026-11-26 | M4-05 | proposed |
 | M4-07 GitHub Actions CI (build, lint, test, coverage) and the automated test suite with its documentation | [`07-ci-and-testing.md`](07-ci-and-testing.md) | mlops | juyuanjuyuan | 2026-11-27 | M2-01 | in-progress |
