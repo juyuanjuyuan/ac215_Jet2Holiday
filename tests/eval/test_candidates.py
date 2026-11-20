@@ -4,7 +4,11 @@ a frozen protocol in a temporary git repository, a local ledger and a temporary 
 written)."""
 import datetime as dt
 import json
+import os
 import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -22,6 +26,7 @@ from src.resolve import split
 from .conftest import Repo, git
 
 D = dt.date
+REPO = Path(__file__).resolve().parents[2]
 CIKS = [f"{i:010d}" for i in range(1, 9)]
 GROUP = {c: ("original_50" if i < 4 else "added_300") for i, c in enumerate(CIKS)}
 PROB = {c: (1.0 if i < 4 else 0.25) for i, c in enumerate(CIKS)}
@@ -314,6 +319,20 @@ def test_preflight_rehearsal_reads_no_heldout_row_and_prints_the_hashes(world, c
     assert H.main(["preflight", "--protocol", str(repo.yaml), "--candidate", "a0", "--labels", str(world["labels"]),
                    "--candidate-dir", str(candidate)]) == 0
     assert json.loads(capsys.readouterr().out)["kind"] == "quantile_model"
+
+
+def test_python_m_reports_a_scorer_refusal_as_refused(world, candidate, tmp_path):
+    # Found in the 2026-11-20 rehearsal on A0's real files: under `python -m src.eval.heldout` a Refused raised by a scorer's preflight
+    # escaped as a traceback with exit 1, because `__main__` and `src.eval.heldout` were two module objects with two Refused classes.
+    repo = _repo(tmp_path, world["labels"], candidate)
+    P = yaml.safe_load(repo.yaml.read_text())
+    P["status"], P["candidates"]["a0"]["artifacts"] = "draft", {k: None for k in H.dir_hashes(candidate)}
+    repo.write(P)
+    r = subprocess.run([sys.executable, "-m", "src.eval.heldout", "preflight", "--protocol", str(repo.yaml), "--candidate", "a0",
+                        "--labels", str(world["labels"]), "--candidate-dir", str(candidate)],
+                       capture_output=True, text=True, cwd=REPO, env={**os.environ, "PYTHONPATH": str(REPO)})
+    assert r.returncode == 2, r.stderr
+    assert r.stderr.startswith("refused, nothing read:") and "not listed" in r.stderr and "Traceback" not in r.stderr
 
 
 def test_the_quantile_model_kind_is_registered():

@@ -486,4 +486,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # `python -m` runs this file as `__main__`, a second module object beside `src.eval.heldout`, which the scorers in candidates.py
+    # import and whose `Refused` they raise. Run the package module's main so that its `except Refused` catches them (exit 2).
+    from src.eval.heldout import main as _main
+    raise SystemExit(_main())
