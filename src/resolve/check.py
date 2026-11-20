@@ -88,10 +88,13 @@ def invariants(df: pd.DataFrame) -> list[dict]:
     if len(dup):
         out.append(_finding("error", "unique_proposition_id", "a proposition_id repeats", dup))
     scored = df[df["verdict"].isin(SCORED)]
-    missing = scored[scored["realized"].isna() | scored["fact_accession"].isna() | scored["resolved_at"].isna()]
+    source = scored["fact_accession"]                 # the XBRL fact; a verdict from another source (label_store_v5, ADR-0042) has its document
+    if "evidence_accession" in scored:
+        source = source.where(scored["verdict_source"].eq("xbrl"), scored["evidence_accession"])
+    missing = scored[scored["realized"].isna() | source.isna() | scored["resolved_at"].isna()]
     if len(missing):
-        out.append(_finding("error", "scored_has_evidence", "a fulfilled/not_fulfilled row without realized value, fact or outcome date",
-                            missing))
+        out.append(_finding("error", "scored_has_evidence", "a fulfilled/not_fulfilled row without realized value, source document or "
+                            "outcome date", missing))
     early = scored[_date(scored["resolved_at"]) < _date(scored["t0_date"])]
     if len(early):
         out.append(_finding("error", "outcome_after_t0", "an outcome dated before the claim's t0", early))

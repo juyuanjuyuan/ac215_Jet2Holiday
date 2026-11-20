@@ -143,6 +143,15 @@ def test_invariant_failures(row, name):
     assert name in _names(check.invariants(frame(row)))
 
 
+def test_evidence_of_a_company_release_verdict_is_its_release():
+    """label_store_v5 (ADR-0042): a verdict from another source has no XBRL fact; its document is `evidence_accession`."""
+    ok = _rows(fact_accession=None, verdict_source="company_release", evidence_accession="0000000000-20-000001")
+    assert "scored_has_evidence" not in _names(check.invariants(frame(ok)))
+    assert "scored_has_evidence" in _names(check.invariants(frame({**ok, "evidence_accession": None})))
+    xbrl = _rows(fact_accession=None, verdict_source="xbrl", evidence_accession="0000000000-20-000001")
+    assert "scored_has_evidence" in _names(check.invariants(frame(xbrl)))
+
+
 def test_repeated_proposition_id():
     assert "unique_proposition_id" in _names(check.invariants(frame(_rows(), _rows())))
 
