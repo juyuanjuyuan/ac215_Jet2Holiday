@@ -107,7 +107,9 @@ def survey_company(cik: str, cf: dict) -> tuple[list[dict], dict]:
     company["other_candidates"] = ";".join(sorted(present - set(PRIORITY)))
     company["other_payments"] = ";".join(sorted(set(df.concept) - present))
     # the concept the candidate priority would pick in each fiscal year's first FY filing (keyed by the FY end date)
-    fy = df[(df.ptype == "FY") & df.concept.isin(PRIORITY) & (df.filed >= SINCE)]
+    # only fiscal years first reported from SINCE: a 2013 comparative column in a 2016 10-K is not a 2016 report
+    fy = df[(df.ptype == "FY") & df.concept.isin(PRIORITY)]
+    fy = fy[fy.groupby("end").filed.transform("min") >= SINCE]
     picks = {}
     for end, g in fy.sort_values(["filed", "accn"]).groupby("end"):
         accn = g.iloc[0].accn

@@ -80,6 +80,14 @@ def test_a_twelve_month_column_in_a_10q_is_not_a_fiscal_year():
     assert comp["q_per_fy"] == 1.0
 
 
+def test_a_comparative_column_of_an_old_year_is_not_a_pick():
+    old_fy = fact("2014-01-01", "2014-12-31", 50, "old-fy", "2015-02-15", "10-K")
+    comparative = fact("2014-01-01", "2014-12-31", 50, "a-fy", "2017-02-15", "10-K")  # FY2014 repeated in the FY2016 10-K
+    data = cf({"PaymentsToAcquirePropertyPlantAndEquipment": [old_fy, comparative] + ytd_year(2016, "a")})
+    _, comp = cs.survey_company("0000000007", data)
+    assert comp["fy_picks"] == "2016-12-31:PaymentsToAcquirePropertyPlantAndEquipment"
+
+
 def test_negative_values_and_facts_before_2016_are_reported_but_not_counted_as_recent():
     data = cf({"PaymentsToAcquirePropertyPlantAndEquipment": ytd_year(2014, "old") + [
         fact("2018-01-01", "2018-12-31", -7, "neg-fy", "2019-02-15", "10-K")]})
