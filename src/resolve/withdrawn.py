@@ -35,7 +35,7 @@ DIR_COLUMNS = ["dir_verdict_without_withdrawal", "dir_resolved_at_without_withdr
                "dir_withdrawal_sent_id"]
 MAIN = {"verdict": "verdict", "reason": "reason", "resolved_at": "resolved_at", "out": COLUMNS, "source": "verdict_source",
         "split": "split", "checked": "withdrawal_checked"}
-DIRECTIONAL = {"verdict": "dir_verdict", "reason": "dir_reason", "resolved_at": "dir_resolved_at", "out": DIR_COLUMNS, "source": None,
+DIRECTIONAL = {"verdict": "dir_verdict", "reason": "dir_reason", "resolved_at": "dir_resolved_at", "out": DIR_COLUMNS, "source": "dir_verdict_source",
                "split": "dir_split", "checked": None}
 EVENT_COLUMNS = ["cik", "withdrawn_at", "accession", "sent_id", "metric_scope", "period_scope", "periods", "quote", "candidate_id"]
 
