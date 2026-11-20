@@ -11,7 +11,7 @@ depends_on: [M3-01]
 course_reqs: []
 proposal_refs: ["ADR-0029 (D6): gross margin second, capex third with the next processed run", "ADR-0030 (D7): the R2 revenue guard, first used by the next processed run"]
 created: 2026-11-12
-updated: 2026-11-16
+updated: 2026-11-20
 ---
 
 # M4-14 Capex and the bundled processed run
@@ -80,3 +80,4 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 |---|---|---|---|
 | 2026-11-12 | ewu18 (owner; agent session) | follow | Plan created from M3-01's remaining capex work (M3-01.1 and the capex half of M3-01.4) when M3-01 closed; owner ewu18; internal due 2026-11-20, before the M4-01 freeze. |
 | 2026-11-16 | ewu18 (owner; agent session) | modify | Task M4-14.4 added and done (automated label checks: the sample verdict snapshot in CI and `src.resolve.check`); M4-14.3 names the check as its comparison with the previous label run. Plan `in-progress`. |
+| 2026-11-20 | ewu18 (owner; agent session) | follow | M4-14.1, capex part: the `processed/` contract ADR ADR-0029 item c asks for is ADR-0044 (PR #184), drafted by ewu18 from a concept survey and decided by the `src/process` owner in his review (accepted on his approval). The column code, the ADR-0030 gates and the run are still to do; task row `todo`. Tasks, owner, dates and dependencies unchanged. |
