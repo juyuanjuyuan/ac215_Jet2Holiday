@@ -172,6 +172,9 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=None, help="fit: TabPFN random_state (default SEED, the protocol's); check: the runs' seed")
     ap.add_argument("--keep-constant-columns", action="store_true", help="TabPFN as before 2026-11-18 (TabPFNKind stable=False)")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (contexts built from licensed data stay local)")
+    ap.add_argument("--withdrawn", choices=("drop", "not_fulfilled"), default="drop",
+                    help="drop (the bundles before 2026-11-21): withdrawn claims left out; not_fulfilled (protocol section 2, ADR-0035): "
+                         "in the contexts as not fulfilled while still open")
     a = ap.parse_args(argv)
     t_start, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -184,7 +187,7 @@ def main(argv=None) -> int:
     model = SERVED.get(a.model, a.model)
     blocks = points.M411[model]
     tb = points.development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir if "cons" in blocks else None,
-                                   a.crsp_dir if "px" in blocks else None, xg="xg" in blocks)
+                                   a.crsp_dir if "px" in blocks else None, xg="xg" in blocks, withdrawn=a.withdrawn)
     D, X, qn = tb["D"], tb["X"], tb["qn"]
     import importlib.metadata as md
     info = {"stage": f"M4-11 frozen dynamic probability ({a.command}, development only)", "model": model, "stable": points.STABLE,
@@ -199,7 +202,9 @@ def main(argv=None) -> int:
                                              if "px" in blocks else None)},
             "crsp_last_date": str(tb["R"].date.max().date()) if tb["R"] is not None else None,
             "ibes_statpers_max": str(tb["summ"].statpers.max().date()) if tb["summ"] is not None else None,
-            "counts": {"claims": int(len(X)), "snapshots": int(len(D))}, **git0}
+            "withdrawn": a.withdrawn,
+            "counts": {"claims": int(len(X)), "snapshots": int(len(D)), "withdrawn_claims": int(X.withdrawn.sum()),
+                       "withdrawn_without_release": tb["n_withdrawn_without_release"]}, **git0}
     if a.command == "fit":
         f = Frozen(model, qn, years=a.years or YEARS, seed=SEED if a.seed is None else a.seed).fit(D, X)
         info["context_rows"] = f.counts()

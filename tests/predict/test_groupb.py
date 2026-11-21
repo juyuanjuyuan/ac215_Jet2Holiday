@@ -70,6 +70,7 @@ def tables(tmp_path, n=150, seed=0, pooled_gain=0.0):
     M = pd.DataFrame(rows)
     (tmp_path / "m411").mkdir()
     M.to_parquet(tmp_path / "m411" / "rolling_dynamic.parquet")
+    (tmp_path / "m411" / "run.json").write_text(json.dumps({"config": {}}))     # a dynamic run of before 2026-11-21: withdrawn drop
     yy = M.fulfilled.astype(float).to_numpy()
 
     def sharp(k, s):
@@ -156,8 +157,8 @@ def test_b1_is_scored_at_t0_on_the_shared_claims_without_withdrawn_ones(tmp_path
     extra = pd.DataFrame({"proposition_id": ["only_in_b1#1"], "fold": [2019], "fulfilled": [1], "withdrawn": [False], "p_fulfilled": [0.5]})
     pd.concat([B, extra]).to_parquet(tmp_path / "b1.parquet")
     T1, cover = groupb.add_b1(T, str(tmp_path / "b1.parquet"))
-    assert cover == {"b1_claims": 141, "b1_withdrawn_left_out": 10, "b1_claims_kept": 131, "b2_t0_claims": 150, "shared": 130,
-                     "b1_only": 1, "b2_only": 20}
+    assert cover == {"b1_claims": 141, "b1_withdrawn": 10, "b1_withdrawn_left_out": 10, "b1_claims_kept": 131, "b2_t0_claims": 150,
+                     "shared": 130, "b1_only": 1, "b2_only": 20}
     assert T1.loc[T1.point != "t0", "p_B1"].isna().all() and T1.p_B1.notna().sum() == 130
     R = groupb.b1_t0(T1, n_boot=20)
     assert R["n_claims"] == 130 and R["B1"]["brier"] == pytest.approx(np.mean((0.8 - T1[T1.p_B1.notna()].fulfilled.astype(int)) ** 2))

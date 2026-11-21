@@ -16,8 +16,9 @@ Writes under --out: `model/` (19 LightGBM text files, prep.json, config.json, ca
 `rolling.parquet` (the development evaluation's rows, with their outcomes; never served), `metrics.json`, `run.json`, `model_card.md`.
 
 M4-01.2 (docs/experiments/ms4-predictor-protocol.md): `--candidate A0 ... A7` runs a group A candidate of the protocol (`CANDIDATES`),
-`--seed` sets the model seed (default `models.SEED`), `--withdrawn not_fulfilled` applies ADR-0035 and decision D-2's default to withdrawn
-claims, and `--evaluate-only` writes only `rolling.parquet`, `metrics.json` and `run.json` (required for A2-A7, which are never served).
+`--seed` sets the model seed (default `models.SEED`), `--withdrawn not_fulfilled` applies ADR-0035 and decision D-2 as first confirmed to
+withdrawn claims (`--withdrawn reported_value`: D-2 as changed on 2026-11-21, a withdrawn claim also keeps its reported value as its value
+target), and `--evaluate-only` writes only `rolling.parquet`, `metrics.json` and `run.json` (required for A2-A7, which are never served).
 Without these flags the run is the M3-04 v0 run above, with the same predictions; `metrics.json` adds the Murphy decomposition.
 """
 from __future__ import annotations
@@ -66,7 +67,11 @@ FULL_RUN = ("A0", "A1")
 WITHDRAWN_RULE = {
     "drop": "left out of every claim set (the M3-04 behaviour); rows counted",
     "not_fulfilled": "binary label not fulfilled in B2, the track record and every probability metric (ADR-0035 item 2); no value "
-                     "target: left out of fitting, calibration and the value metrics (M4-01 decision D-2, proposed default); predicted",
+                     "target: left out of fitting, calibration and the value metrics (M4-01 decision D-2 as first confirmed); predicted",
+    "reported_value": "binary label not fulfilled in B2, the track record and every probability metric (ADR-0035 item 2); value target "
+                      "from the reported value when it exists and became public before 2025-01-01, the claim then resolved on that "
+                      "date: fitted, calibrated and in the value metrics like any claim (M4-01 decision D-2 as changed on 2026-11-21); "
+                      "without such a value as not_fulfilled; predicted",
 }
 
 
@@ -134,9 +139,9 @@ def predict_block(m, cal: dict | None, X: pd.DataFrame, calibration: str = "per_
 def rolling(X: pd.DataFrame, nums: list[str], model: str = "lightgbm", calibration: str = "per_kind",
             seed: int = models.SEED) -> pd.DataFrame:
     """Out-of-sample predictions of every development claim issued in a fold year, from the model of its fold, with the fold's base
-    rate (share fulfilled among the claims the fold may use). The defaults are A0. A claim without a value target (a withdrawn claim,
-    `--withdrawn not_fulfilled`) is predicted in its test year and counts in the base rate as not fulfilled, but is never fitted or
-    calibrated on."""
+    rate (share fulfilled among the claims the fold may use). The defaults are A0. A claim without a value target (a withdrawn claim
+    under `--withdrawn not_fulfilled`, or one without a usable reported value under `reported_value`) is predicted in its test year and
+    counts in the base rate as not fulfilled, but is never fitted or calibrated on."""
     parts = []
     value = X.target.notna()
     for y, f in dataset.folds(X).items():
@@ -356,7 +361,10 @@ def model_card(run: dict, M: dict) -> str:
         f"({len(run['counts']['development']['implausible_excluded'])} implausible level claims left out)."
         + ("" if run.get("withdrawn", {}).get("handling", "drop") == "drop" else
            f" {run['counts']['development']['withdrawn']['modelled_claims']} of them withdrawn: not fulfilled in every probability "
-           "metric, left out of the value model and the value metrics (ADR-0035)."),
+           "metric (ADR-0035); " + ("in the value model and the value metrics with their reported value when it was public before "
+           f"2025-01-01 ({run['counts']['development']['withdrawn'].get('modelled_with_value_target', 0)} claims; decision D-2 as "
+           "changed on 2026-11-21)." if run["withdrawn"]["handling"] == "reported_value" else
+           "left out of the value model and the value metrics.")),
         "- Final model: trained on claims resolved before 2024-01-01, calibrated on claims resolved in 2024.",
         f"- Predicted: {run['counts']['predictions']['live_claims']} live claims (open, issued from 2025-01-01) and "
         f"{run['counts']['predictions']['development_claims']} development claims of 2019-2024 (each from its rolling fold, out of "
@@ -402,8 +410,9 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=models.SEED,
                     help=f"LightGBM's seed (default {models.SEED}); the M4-01 seed check also runs 20261105 and 20261106")
     ap.add_argument("--withdrawn", choices=list(data.WITHDRAWN_HANDLING), default="drop",
-                    help="drop (default; the M3-04 behaviour): withdrawn claims are left out. not_fulfilled (the M4-01 runs, protocol "
-                         "section 2): " + WITHDRAWN_RULE["not_fulfilled"])
+                    help="drop (default; the M3-04 behaviour): withdrawn claims are left out. not_fulfilled (the first M4-01 runs, "
+                         "protocol section 2): " + WITHDRAWN_RULE["not_fulfilled"] + ". reported_value (group A under decision D-2 as "
+                         "changed on 2026-11-21): " + WITHDRAWN_RULE["reported_value"])
     ap.add_argument("--evaluate-only", action="store_true",
                     help="the rolling development evaluation only (rolling.parquet, metrics.json, run.json): no live claims, final "
                          "model, prediction table or model card. Required for every candidate other than A0 and A1")
@@ -453,7 +462,7 @@ def main(argv=None) -> int:
     final, L, T = None, None, None
     if not ev_only:
         f = dataset.folds(Xd, years=(2025,))[2025]
-        value = Xd.target.notna()                                     # withdrawn claims are never fitted or calibrated on
+        value = Xd.target.notna()                                     # withdrawn claims without a value target are never fitted on
         m, cal = fit_calibrated(Xd[f["train"] & value], Xd[f["calib"] & value], nums, spec["model"], spec["calibration"], a.seed)
         m.save(out / "model")
         (out / "model" / "calibration.json").write_text(json.dumps(models.calibration_to_json(cal), indent=1) + "\n")

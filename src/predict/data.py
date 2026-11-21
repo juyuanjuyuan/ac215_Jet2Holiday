@@ -18,8 +18,12 @@ EVAL_YEARS = tuple(range(2018, 2025))  # evaluation years; 2016-2017 are history
 SCORED = ("fulfilled", "not_fulfilled")
 WITHDRAWN = "withdrawn"
 # How the predictor treats a withdrawn claim (`dataset.development_claims`, `predictor --withdrawn`): "drop" leaves it out (the M3-04
-# behaviour and the default); "not_fulfilled" keeps it with binary label 0 (ADR-0035 item 2) and no value target (M4-01 decision D-2).
-WITHDRAWN_HANDLING = ("drop", "not_fulfilled")
+# behaviour and the default); "not_fulfilled" keeps it with binary label 0 (ADR-0035 item 2) and no value target (M4-01 decision D-2
+# as first confirmed; group B); "reported_value" also gives it the value target of its reported value (D-2 as changed on 2026-11-21).
+WITHDRAWN_HANDLING = ("drop", "not_fulfilled", "reported_value")
+# label_store_v3+ (ADR-0022): the verdict a withdrawn claim's reported value gives, and the date that value became public. Read when the
+# store has them (`dataset._read`); older stores have no withdrawn verdict.
+WITHDRAWAL_COLUMNS = ["verdict_without_withdrawal", "resolved_at_without_withdrawal"]
 CLAIM_KEY = ["cik", "target_label", "quantity", "op", "guided_low", "guided_high"]  # same key as src/resolve summary
 COLUMNS = [
     "processed_run", "rule_version", "proposition_id", "cik", "accession", "doc_type", "t0_date", "target_label",

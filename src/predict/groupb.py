@@ -1,7 +1,9 @@
 """M4-01 group B on development (docs/experiments/ms4-predictor-protocol.md, sections 3, 5 and 6 item 7): B0, B2 and B2p at the
 evaluation points (t0, 90, 30 and 7 days before the release), the seed check, and the pooled-vs-split re-test (rule fixed in
 docs/worklog/longtimenos/1120.md before any result). B1, group A's frozen candidate (`--b1`), is scored at t0 on the claims it
-shares with B2, its withdrawn claims left out as group B leaves them out (`add_b1`, `b1_t0`).
+shares with B2 (`add_b1`, `b1_t0`). `--withdrawn` names the runs' handling, checked against their run.json: `drop` (the runs of
+2026-11-20, which left withdrawn claims out, so B1's are left out too) or `not_fulfilled` (protocol section 2: withdrawn claims count as
+not fulfilled, at each point while still open; B1 keeps its withdrawn claims).
 
 At each point, for B0 (the fold's base rate, M2-09 B2), B2 (`tpfnt_dyn_xg_px_cons`) and B2p (`tpfnt_dyn_xg`):
   - Brier with its Murphy decomposition (`points.decomposition`: REL, RES, UNC), ECE (`dynamic.ece`) and the reliability table, all
@@ -179,13 +181,14 @@ def pooled_vs_split(T: pd.DataFrame, models=MODELS, n_boot: int = 1000, seed: in
     return out
 
 
-def add_b1(T: pd.DataFrame, path: str) -> tuple[pd.DataFrame, dict]:
+def add_b1(T: pd.DataFrame, path: str, keep_withdrawn: bool = False) -> tuple[pd.DataFrame, dict]:
     """B1, group A's frozen candidate at t0 (a per-claim table: proposition_id, fold, fulfilled, withdrawn, p_fulfilled), as `p_B1` on
-    the t0 rows of the claims both pipelines have. Its withdrawn claims are left out, as group B's data path leaves them out. Stops if
-    a shared claim's outcome or fold differs."""
+    the t0 rows of the claims both pipelines have. Its withdrawn claims are left out unless `keep_withdrawn` (group B runs that keep
+    them as not fulfilled). Stops if a shared claim's outcome or fold differs."""
     B = pd.read_parquet(path, columns=["proposition_id", "fold", "fulfilled", "withdrawn", "p_fulfilled"])
     n_all, n_wd = len(B), int(B.withdrawn.astype(bool).sum())
-    B = B[~B.withdrawn.astype(bool)]
+    if not keep_withdrawn:
+        B = B[~B.withdrawn.astype(bool)]
     t0 = (T.point == "t0").to_numpy()
     m = T.loc[t0, ["proposition_id", "fold", "fulfilled"]].merge(B, on="proposition_id", how="left", suffixes=("", "_b1"),
                                                                  validate="1:1")
@@ -196,7 +199,8 @@ def add_b1(T: pd.DataFrame, path: str) -> tuple[pd.DataFrame, dict]:
     T = T.copy()
     T["p_B1"] = np.nan
     T.loc[T.index[t0], "p_B1"] = m.p_fulfilled.to_numpy()
-    cover = {"b1_claims": int(n_all), "b1_withdrawn_left_out": n_wd, "b1_claims_kept": int(len(B)), "b2_t0_claims": int(t0.sum()),
+    cover = {"b1_claims": int(n_all), "b1_withdrawn": n_wd, "b1_withdrawn_left_out": 0 if keep_withdrawn else n_wd,
+             "b1_claims_kept": int(len(B)), "b2_t0_claims": int(t0.sum()),
              "shared": int(both.sum()), "b1_only": int(len(B) - both.sum()), "b2_only": int(t0.sum() - both.sum())}
     return T, cover
 
@@ -218,12 +222,24 @@ def b1_t0(T: pd.DataFrame, models=MODELS, n_boot: int = 1000, seed: int = predic
 
 def counts(T: pd.DataFrame) -> dict:
     t0 = T[T.point == "t0"]
+    wd = T.withdrawn.astype(bool) if "withdrawn" in T else pd.Series(False, index=T.index)
     return {"rows": int(len(T)), "claims": int(T.i.nunique()), "companies": int(T.cik.nunique()),
             "claims_by_point": {pt: int((T.point == pt).sum()) for pt in points.POINTS},
+            "withdrawn_by_point": {pt: int(((T.point == pt) & wd).sum()) for pt in points.POINTS},
+            "withdrawn_by_test_year_t0": {int(k): int(v) for k, v in t0[wd[t0.index]].fold.value_counts().sort_index().items()},
             "claims_by_test_year": {int(k): int(v) for k, v in t0.fold.value_counts().sort_index().items()},
             **{f"claims_by_{c}": {str(k): int(v) for k, v in t0[c].value_counts().sort_index().items()}
                for c in ("quantity", "claim_kind", "company_group") if c in t0},
             "fulfilled_rate_t0": float(t0.fulfilled.astype(int).mean())}
+
+
+def check_withdrawn(runs: list[str], handling: str) -> None:
+    """Every run's recorded withdrawn handling must be `handling` (a run without the field predates it: `drop`)."""
+    for r in runs:
+        info = json.loads((Path(r) / "run.json").read_text())
+        got = info.get("config", {}).get("withdrawn", "drop")
+        if got != handling:
+            raise AssertionError(f"{r}: withdrawn handling {got!r}, expected {handling!r}")
 
 
 def main(argv=None) -> int:
@@ -235,11 +251,14 @@ def main(argv=None) -> int:
     ap.add_argument("--pooled-runs", nargs="*", default=[], help="`points --context pooled` runs (seed 20261104)")
     ap.add_argument("--b1", help="B1: group A's frozen candidate, per-claim t0 predictions (rolling folds)")
     ap.add_argument("--bootstrap", type=int, default=1000)
+    ap.add_argument("--withdrawn", choices=("drop", "not_fulfilled"), default="drop",
+                    help="the runs' withdrawn handling (checked against their run.json; drop: the runs of 2026-11-20)")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     t, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     log_before, git0 = predictor.heldout_log_lines(), predictor.git_state()
+    check_withdrawn([a.m411_run] + a.points_runs + a.pooled_runs + [x.split("=", 1)[1] for x in a.seed_runs], a.withdrawn)
     T = load(a.points_runs, a.m411_run, a.pooled_runs)
     T["company_group"] = T.proposition_id.map(company_groups(a.labels))
     if T.company_group.isna().any():
@@ -253,7 +272,7 @@ def main(argv=None) -> int:
     if a.pooled_runs:
         M["pooled_vs_split"] = pooled_vs_split(T, n_boot=a.bootstrap)
     if a.b1:
-        T, cover = add_b1(T, a.b1)
+        T, cover = add_b1(T, a.b1, keep_withdrawn=a.withdrawn == "not_fulfilled")
         M["b1_t0"] = {"coverage": cover, **b1_t0(T, n_boot=a.bootstrap)}
     M["counts"] = counts(T)
     (out / "metrics.json").write_text(json.dumps(M, indent=2))
@@ -262,7 +281,7 @@ def main(argv=None) -> int:
     info = {"stage": "M4-01 group B (development only)", "rows": int(len(T)), "claims": int(T.i.nunique()),
             "inputs_sha256": {"labels": predictor.sha256(a.labels), **({"b1": predictor.sha256(a.b1)} if a.b1 else {}),
                               **{str(p): predictor.sha256(p) for p in dict.fromkeys(files)}},
-            "b1_file": a.b1,
+            "b1_file": a.b1, "withdrawn": a.withdrawn,
             "bootstrap": a.bootstrap, "bootstrap_seed": predictor.models.SEED, **git0,
             "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()}, "seconds": round(time.time() - t, 1)}
     if info["heldout_access_log_lines"]["after"] != log_before:

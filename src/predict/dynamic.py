@@ -112,7 +112,10 @@ def calendar(X: pd.DataFrame, dim: pd.DataFrame, rel: dict | None, live: bool = 
     """Per claim: target fiscal year and quarter, period start and end, and (`rel` given) the release date that ends its snapshots,
     with its basis.
     - Development: the earnings 8-K when it falls after the period end and before the XBRL report, else the XBRL report
-      (`resolved_at`).
+      (`resolved_at`). For a withdrawn claim (`dataset.development_claims(..., withdrawn="not_fulfilled")`) the XBRL report is the
+      date its reported value became public (`reported_at`), not its withdrawal: its snapshots are placed as any claim's, and
+      `snapshots` ends them before the withdrawal. Without that date and without an earnings 8-K its release is NaT
+      (`drop_without_release`).
     - Live (`live=True`): the earnings 8-K after the period end when the processed run already has one (the outcome is public but
       not yet in XBRL), else none."""
     fye = dict(zip(dim.cik, dim.fye_month))
@@ -123,14 +126,26 @@ def calendar(X: pd.DataFrame, dim: pd.DataFrame, rel: dict | None, live: bool = 
         if rel is not None:
             R = rel.get((r.cik, int(fy), int(fq))) if fy == fy else None
             valid = R is not None and (pd.isna(pe) or R > pe)
+            report = r.reported_at if "reported_at" in X.columns else r.resolved_at
             if live:
                 row.update(release=R if valid else pd.NaT, release_basis="release" if valid else None)
-            elif not valid or R >= _day(r.resolved_at):
-                row.update(release=_day(r.resolved_at), release_basis="xbrl")
+            elif pd.isna(report):
+                row.update(release=R if valid else pd.NaT, release_basis="release" if valid else None)
+            elif not valid or R >= _day(report):
+                row.update(release=_day(report), release_basis="xbrl")
             else:
                 row.update(release=R, release_basis="release")
         rows.append(row)
     return pd.DataFrame(rows).set_index("i")
+
+
+def drop_without_release(X: pd.DataFrame, cal: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, int]:
+    """(X, cal, n): development claims without a release date left out. Only a withdrawn claim can lack one (no earnings 8-K and no
+    reported value to place its snapshots against); stops otherwise."""
+    miss = cal.release.isna().reindex(X.index, fill_value=False)
+    if miss.any() and not ("withdrawn" in X.columns and X.loc[miss, "withdrawn"].astype(bool).all()):
+        raise AssertionError("a development claim that is not withdrawn has no release date")
+    return X[~miss], cal[~cal.index.isin(X.index[miss])], int(miss.sum())
 
 
 # ---- snapshots ------------------------------------------------------------------------------------------------------------------
@@ -158,11 +173,17 @@ def live_end(as_of: pd.Timestamp, release) -> pd.Timestamp:
 
 
 def snapshots(X: pd.DataFrame, cal: pd.DataFrame, as_of: pd.Timestamp | None = None) -> pd.DataFrame:
-    """The snapshot table (i, tau, days_to_release, is_t0, point): development claims when `as_of` is None, else live claims."""
+    """The snapshot table (i, tau, days_to_release, is_t0, point): development claims when `as_of` is None, else live claims. A withdrawn
+    claim (column `withdrawn`) is open only before its withdrawal, its `resolved_at`: its snapshots on or after that day are left out,
+    so at each point only the claims still open are scored (protocol section 4)."""
     rows = []
+    wd = X.withdrawn.astype(bool) if "withdrawn" in X.columns else pd.Series(False, index=X.index)
     for i, r in X.iterrows():
         if as_of is None:
-            rows += [(i, tau, d) for tau, d in snapshot_dates(r.t0_date, cal.at[i, "release"])]
+            dates = snapshot_dates(r.t0_date, cal.at[i, "release"])
+            if wd.at[i]:
+                dates = [(tau, d) for tau, d in dates if tau < _day(r.resolved_at)]
+            rows += [(i, tau, d) for tau, d in dates]
         else:
             end = live_end(as_of, cal.at[i, "release"] if "release" in cal.columns else pd.NaT)
             rows += [(i, tau, np.nan) for tau in live_dates(r.t0_date, end)]
@@ -367,7 +388,7 @@ def build(X: pd.DataFrame, rows: pd.DataFrame, cal: pd.DataFrame, Q: pd.DataFram
     check_point_in_time(D)
     t0 = [c for c in nums if c not in D.columns]
     cols = list(dict.fromkeys(CATS + t0 + ["proposition_id", "cik", "year", "target_is_fy", "quantity", "t0_date", "resolved_at"]
-                              + (["fulfilled"] if "fulfilled" in X.columns else [])))
+                              + [c for c in ("fulfilled", "withdrawn") if c in X.columns]))
     D = D.join(X[[c for c in cols if c not in D.columns]], on="i")
     if (D.t0_date.dt.normalize() > D.tau).any():
         raise AssertionError("a snapshot before its claim's t0")
@@ -470,7 +491,8 @@ def rolling(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], seeds=SEEDS) -> pd.
             continue
         m = fit_pair(D, X, f["train"], f["calib"], qn, seeds)
         known = X[f["train"] | f["calib"]]
-        T = te[["i", "tau", "point", "proposition_id", "cik", "year", "target_is_fy", "quantity", "fulfilled", "g_n_update"]].copy()
+        T = te[["i", "tau", "point", "proposition_id", "cik", "year", "target_is_fy", "quantity", "fulfilled", "g_n_update"]
+               + (["withdrawn"] if "withdrawn" in te.columns else [])].copy()
         T["p_dynamic"] = predict_pair(m, te)
         T["fold"] = y
         T["b2_p"] = float(known.fulfilled.mean())
@@ -566,6 +588,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--bootstrap", type=int, default=1000)
     ap.add_argument("--run-id", default=None)
+    ap.add_argument("--withdrawn", choices=("drop", "not_fulfilled"), default="drop",
+                    help="drop (the M4-11 runs before 2026-11-21): withdrawn claims left out; not_fulfilled (protocol section 2, "
+                         "ADR-0035): kept as not fulfilled, open until their withdrawal")
     a = ap.parse_args(argv)
     t_start, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -575,7 +600,7 @@ def main(argv=None) -> int:
     recs_paths = sorted(p for g in a.records for p in glob.glob(g))
     P = Path(a.processed_dir)
 
-    dev, dcounts, drecs, drows = dataset.development_claims(a.labels, recs_paths)
+    dev, dcounts, drecs, drows = dataset.development_claims(a.labels, recs_paths, a.withdrawn)
     live, lcounts, lrecs, lrows = dataset.live_claims(a.labels, recs_paths)
     counts: dict = {"development": dcounts, "live": lcounts}
     dev, live = revenue_only(dev, counts, "development_claims"), revenue_only(live, counts, "live_claims")
@@ -593,6 +618,7 @@ def main(argv=None) -> int:
     qn = q_nums(a.features, peer=not a.no_peer)
 
     cal_d = calendar(Xd, dim, release_dates(filings))
+    Xd, cal_d, counts["withdrawn_without_release"] = drop_without_release(Xd, cal_d)
     Dd = build(Xd, drows, cal_d, Q, sic2, qn)
     counts["development_snapshots"] = {"claims": int(Dd.i.nunique()), "snapshots": int(len(Dd)),
                                        "claims_without_snapshot": int(len(Xd) - Dd.i.nunique()),
@@ -627,7 +653,7 @@ def main(argv=None) -> int:
     run = {"run_id": run_id, "model_version": model_version, "stage": "M4-11 dynamic probability", "as_of": as_of.date().isoformat(),
            "config": {"features": a.features, "peer": not a.no_peer, "fy_nums": FY_NUMS, "q_nums": qn, "cats": CATS, "lgbm": LGBM,
                       "monotone": MONO, "seeds": list(SEEDS), "eval_days": list(EVAL_DAYS), "step_days": STEP_DAYS,
-                      "metric_family": METRIC_FAMILY, "bootstrap": a.bootstrap},
+                      "metric_family": METRIC_FAMILY, "bootstrap": a.bootstrap, "withdrawn": a.withdrawn},
            "label_run_ids": label_runs, "processed_dir": str(P), "input_sha256": inputs, **predictor.git_state(),
            "counts": {**counts, "live_snapshots": int(len(Dl)), "live_claims_predicted": int(len(L.first_issue_id.unique()) if len(L) else 0),
                       "live_claims_released": int(cal_l.release.notna().sum()),

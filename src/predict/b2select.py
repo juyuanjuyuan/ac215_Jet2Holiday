@@ -36,7 +36,8 @@ def load(points_dirs: list[str], m411_dir: str, stack_file: str | None) -> pd.Da
     kind (`base_kind`). Stops if the sources disagree on the rows, outcomes or base rates."""
     M = pd.read_parquet(Path(m411_dir) / "rolling_dynamic.parquet")
     M = M[M.point.astype(str).isin(points.POINTS)]
-    T = M[["i", "point", "cik", "fold", "target_is_fy", "g_n_update", "fulfilled", "p_dynamic", "b2_p", "b2_kind_p"]].rename(
+    T = M[["i", "point", "cik", "fold", "target_is_fy", "g_n_update", "fulfilled", "p_dynamic", "b2_p", "b2_kind_p"]
+          + (["withdrawn"] if "withdrawn" in M.columns else [])].rename(
         columns={"p_dynamic": "p_lgbm_dyn", "b2_p": "b0", "b2_kind_p": "base_kind"})
     T["point"] = T.point.astype(str)
     preds: dict = {}

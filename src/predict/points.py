@@ -246,13 +246,16 @@ def metrics(T: pd.DataFrame, n_boot: int = 1000, seed: int = predictor.models.SE
 
 
 def development_tables(labels: str, processed_dir: str, records: list[str], ibes_dir: str | None, crsp_dir: str | None = price.CRSP_DIR,
-                       xg: bool = False, xguide_verify: int = 200) -> dict:
+                       xg: bool = False, xguide_verify: int = 200, withdrawn: str = "drop") -> dict:
     """Development revenue claims (`X`) and their snapshots (`D`, `dynamic.build`) with the consensus block (unless `ibes_dir` is
     None), the price block (unless `crsp_dir` is None) and the guidance block (`xg`). Stops if a consensus or guidance value is dated
-    after its snapshot."""
+    after its snapshot. `withdrawn`: `drop` (the runs before 2026-11-21) or `not_fulfilled` (protocol section 2): withdrawn claims kept
+    as not fulfilled, with snapshots only before their withdrawal; one without a release date is left out (`n_withdrawn_without_release`)."""
+    if withdrawn not in ("drop", "not_fulfilled"):
+        raise ValueError(f"group B takes withdrawn drop or not_fulfilled, not {withdrawn!r}")
     recs_paths = sorted(p for g in records for p in glob.glob(g))
     P = Path(processed_dir)
-    dev, _, drecs, drows = dataset.development_claims(labels, recs_paths)
+    dev, _, drecs, drows = dataset.development_claims(labels, recs_paths, withdrawn)
     dev = dev[dev.metric_family == dynamic.METRIC_FAMILY]
     Xd = features.build(dev.reset_index(drop=True), drecs, str(P), None)
     dataset.assert_point_in_time(Xd, predictor.known_cols(Xd))
@@ -261,6 +264,7 @@ def development_tables(labels: str, processed_dir: str, records: list[str], ibes
     Q = dynamic.quarters(pd.read_parquet(P / "fin_periods.parquet"))
     qn = dynamic.q_nums("base")
     cal = dynamic.calendar(Xd, dim, dynamic.release_dates(filings))
+    Xd, cal, n_no_release = dynamic.drop_without_release(Xd, cal)
     D = dynamic.build(Xd, drows, cal, Q, dict(zip(dim.cik, dim.sic2)), qn)
     parts, R, summ = [D], None, None
     if ibes_dir is not None:
@@ -276,7 +280,8 @@ def development_tables(labels: str, processed_dir: str, records: list[str], ibes
     if xg:
         G = xguide.block(D, Xd, cal, drows, Q, dim, n_verify=xguide_verify)
         D = pd.concat([D, G.drop(columns="xguide_known")], axis=1)
-    return {"X": Xd, "D": D, "qn": qn, "summ": summ, "R": R, "records": recs_paths, "P": P}
+    return {"X": Xd, "D": D, "qn": qn, "summ": summ, "R": R, "records": recs_paths, "P": P, "withdrawn": withdrawn,
+            "n_withdrawn_without_release": n_no_release}
 
 
 def main(argv=None) -> int:
@@ -296,6 +301,9 @@ def main(argv=None) -> int:
                     help="split: a full-year and a single-quarter context (the specified B2); pooled: one context, kind indicator")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (rows built from licensed data stay local)")
     ap.add_argument("--bootstrap", type=int, default=1000)
+    ap.add_argument("--withdrawn", choices=("drop", "not_fulfilled"), default="drop",
+                    help="drop (the runs before 2026-11-21): withdrawn claims left out; not_fulfilled (protocol section 2, ADR-0035): "
+                         "kept as not fulfilled and scored at a point only while still open")
     a = ap.parse_args(argv)
     t_start, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -305,7 +313,8 @@ def main(argv=None) -> int:
     import torch
     torch.set_num_threads(a.threads)
     use_xg = any("xg" in M411.get(m, ()) for m in a.models)
-    tb = development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir, a.crsp_dir, xg=use_xg, xguide_verify=a.xguide_verify)
+    tb = development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir, a.crsp_dir, xg=use_xg, xguide_verify=a.xguide_verify,
+                            withdrawn=a.withdrawn)
     D, Xd, qn, summ, R, recs_paths, P = (tb[k] for k in ("D", "X", "qn", "summ", "R", "records", "P"))
     print(f"snapshots {len(D)}, with a consensus {D.c_rel.notna().mean():.3f}, with prices {D.px_car_t0.notna().mean():.3f} "
           f"({time.time() - t_start:.0f} s)", flush=True)
@@ -322,7 +331,7 @@ def main(argv=None) -> int:
                                           else dict(zip(("fy", "q"), specs(qn)[m]))) for m in a.models}, "b0": dict(zip(("fy", "q"),
                            consensus.model_features("consensus", qn))), "points": list(POINTS), "years": a.years, "seed": a.seed, "stable": STABLE,
                            "xguide_verify": a.xguide_verify if use_xg else None,
-                           "lgbm_seeds": list(dynamic.SEEDS), "bootstrap": a.bootstrap,
+                           "lgbm_seeds": list(dynamic.SEEDS), "bootstrap": a.bootstrap, "withdrawn": a.withdrawn,
                            "tabpfn": {"version": md.version("tabpfn"), "torch": md.version("torch"), "weights": "v2",
                                       "threads": a.threads, "env": {k: os.environ.get(k) for k in TABPFN_ENV}}},
                 "inputs": {"labels": a.labels, "processed_dir": a.processed_dir, "records": a.records, "ibes_dir": a.ibes_dir,
@@ -333,7 +342,9 @@ def main(argv=None) -> int:
                                   "records": {p: predictor.sha256(p) for p in recs_paths}},
                 "crsp_last_date": str(R.date.max().date()), "ibes_statpers_max": str(summ.statpers.max().date()), **git0,
                 "git_at_end": predictor.git_state(),
-                "counts": {"claims": int(Xd.shape[0]), "snapshots": int(len(D)), "rows": int(len(T))},
+                "counts": {"claims": int(Xd.shape[0]), "snapshots": int(len(D)), "rows": int(len(T)),
+                           "withdrawn_claims": int(Xd.withdrawn.sum()), "withdrawn_without_release": tb["n_withdrawn_without_release"],
+                           "withdrawn_rows_by_point": {pt: int(((T.point == pt) & T.i.map(Xd.withdrawn)).sum()) for pt in POINTS}},
                 "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()},
                 "seconds": round(time.time() - t_start, 1)}
     if run_info["heldout_access_log_lines"]["after"] != log_before:
