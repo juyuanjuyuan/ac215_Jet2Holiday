@@ -20,14 +20,14 @@
     - Level pct: 119, and every one names revenue or sales ("approximately 8% of sales").
     - Yoy pct 45, yoy usd 45, comparison unspecified 63.
     - Targets: FY 5,466, quarters 73, half years 21.
-  - 80 level usd rows (18 companies) are written with the cash-flow sign ("Purchases of property and equipment | (110) | (130)"). All
-    are `=` or `between`; no range crosses zero.
+  - 80 level usd rows (18 companies) are written with the cash-flow sign ("Purchases of property, plant and equipment | ($1.8 to
+    $2.0)"). All are `=` or `between`; no range crosses zero.
   - 112 of the 5,560 rows (20 companies) name another measure than the cash-flow purchases of PP&E: "net capital expenditures", "net
     capital budget", "capital expenditures, net", "net of proceeds" or "net of ... reimbursements", "including those financed under
     capital leases", "including principal payments on finance leases", "including capitalized software", "including acquisitions".
     Two of them have an extractor `unscorable_reason`, which is checked first.
-  - Read one by one, 18 of the 45 yoy usd rows state the new level, not a change ("will increase to approximately $400 million", "near last year's
-    level of $23.3 million").
+  - Read one by one, 18 of the 45 yoy usd rows state the new level, not a change ("will increase to approximately $400 million",
+    "near last year's level of $23.3 million").
   - Tiers 1-2 with basis GAAP or unclear: 1,090 rows, of which 295 tier-2 rows state a yoy direction (143 increase, 92 decrease, 60 flat).
   - 8 capex rows carry a verdict source other than XBRL: 6 tier-0 rows decided by M4-13 (`sec_filing_text` 5, `web` 1) and 2 non-GAAP
     tier-3 rows of M4-12 (`company_release`, both `indeterminate`).
@@ -89,7 +89,7 @@ Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `lab
    - A capex above the guided range is fulfilled and has `above_high` true.
 7. **Directional predicate (ADR-0027): not in this rule.** Capex rows keep `dir_verdict` `indeterminate` (`out_of_scope_metric`). Reasons:
    - `tiers.py` is revenue-specific in every step: growth columns, suspect flag, known dates, the window and the implied direction. A
-     capex version is a new `dir_rule_version` on every v4 and v5 row.
+     capex version would be a new `dir_rule_version`, carried by every row of a build that uses it.
    - Its parameters were set for revenue and left to the team (ADR-0027): the 2-point flat band and the 4-quarter window. Guided capex
      changes are mostly 10 % to 50 % in development, so "similar to last year" needs a capex band of its own.
    - `processed/` has no first-reported quarter-over-quarter capex.
