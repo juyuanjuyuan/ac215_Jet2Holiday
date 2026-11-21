@@ -325,6 +325,8 @@ def main(argv=None) -> int:
                            "lgbm_seeds": list(dynamic.SEEDS), "bootstrap": a.bootstrap,
                            "tabpfn": {"version": md.version("tabpfn"), "torch": md.version("torch"), "weights": "v2",
                                       "threads": a.threads, "env": {k: os.environ.get(k) for k in TABPFN_ENV}}},
+                "inputs": {"labels": a.labels, "processed_dir": a.processed_dir, "records": a.records, "ibes_dir": a.ibes_dir,
+                           "crsp_dir": a.crsp_dir},
                 "inputs_sha256": {"labels": predictor.sha256(a.labels), "ibes_summary": predictor.sha256(Path(a.ibes_dir) / consensus.DEV_FILE),
                                   **{f: predictor.sha256(P / f) for f in ("filings.parquet", "fin_periods.parquet", "dim_company.parquet")},
                                   "crsp_links": {str(p): predictor.sha256(p) for p in sorted(Path(a.crsp_dir).glob("_links/*/crsp_links*.csv"))},

@@ -190,6 +190,8 @@ def main(argv=None) -> int:
     info = {"stage": f"M4-11 frozen dynamic probability ({a.command}, development only)", "model": model, "stable": points.STABLE,
             "tabpfn": {"version": md.version("tabpfn"), "torch": md.version("torch"), "weights": "v2", "threads": a.threads,
                        "env": {k: os.environ.get(k) for k in points.TABPFN_ENV}},
+            "inputs": {"labels": a.labels, "processed_dir": a.processed_dir, "records": a.records, "ibes_dir": a.ibes_dir,
+                       "crsp_dir": a.crsp_dir},
             "inputs_sha256": {"labels": predictor.sha256(a.labels), "records": {p: predictor.sha256(p) for p in tb["records"]},
                               **{f: predictor.sha256(tb["P"] / f) for f in ("filings.parquet", "fin_periods.parquet", "dim_company.parquet")},
                               "ibes_summary": predictor.sha256(Path(a.ibes_dir) / consensus.DEV_FILE) if "cons" in blocks else None,
