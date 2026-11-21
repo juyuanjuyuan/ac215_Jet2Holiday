@@ -54,7 +54,7 @@ Fold sizes (value targets only, training / calibration): 2019 610 / 479, 2020 1,
 
 ## 2. Every group A run
 
-Every run reads the same inputs, with `--withdrawn not_fulfilled --evaluate-only`, and scores the same 2,529 claims, 2,441 of them in
+Every run reads the same label, processed and extraction files (A1 also the macro files), with `--withdrawn not_fulfilled --evaluate-only`, and scores the same 2,529 claims, 2,441 of them in
 the value metrics. Differences against A0 are paired on the same claims. Every interval is company-clustered, 95%, with 1,000 draws
 and bootstrap seed 20261104. The runs of record are the `_r2` runs and the seed reruns at commit `3e76304`.
 
