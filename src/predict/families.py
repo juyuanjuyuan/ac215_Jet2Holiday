@@ -29,8 +29,8 @@ family's verdict with its source.
 - One row per claim: the first issue (t0, accession, proposition id) of each family key (KEYS). A key whose mentions disagree on y is
   dropped, as in `data.build_claims`.
 - An M4-12 or M4-13 claim is the row its run scored, the claim's first development issue (its `proposition_id` is in the evidence
-  table). The label store copied that verdict to the claim's later mentions; these are counted and dropped, because the label store has
-  no measure, sentence or M4-12 bounds to key them by.
+  table). The label store copied that verdict to the claim's other mentions (the same filing or later ones); these are counted and
+  dropped, because the label store has no measure, sentence or M4-12 bounds to key them by.
 - Evidence tables (`read_evidence`) supply only the claim-side fields the label store lacks: M4-12's target, measure, quantity, op,
   bounds and direction, and M4-13's stratum. Their verdicts are compared with the label run's, claim by claim (`compare_evidence`), and
   are never labels.
@@ -38,8 +38,9 @@ family's verdict with its source.
 Features (M4-15.3, `features`): each is known at t0.
 - CATS and NUMS: the claim's fields from the label store; the non-GAAP measure, quantity and op (M4-12, claim side); the M4-13 stratum
   (a lexicon over the claim sentence); the target kind (from the target label); the relative range width.
-- The directional row's quantity is `dir_quantity`; `dir_window` and `dir_direction` enter only its key. `tiers.py` sets the three from
-  the claim and from revenue public at t0.
+- The directional row's quantity is `dir_quantity`, which `tiers.py` sets from the claim's tier, comparison and quantity. `dir_direction`
+  (stated, or implied by a level against revenue public at t0) and `dir_window` (the target period, or the four fiscal quarters after
+  t0) enter only its key.
 - Track record: count and share fulfilled of the company's earlier claims in the table whose outcome date is strictly before t0, over all
   families and within the family. `known_track_*` holds the latest outcome date used; `check_point_in_time` asserts it is before t0.
 - With `--processed-dir`: SIC2 and the fiscal quarters from t0 to the target (`dataset.fiscal_horizon`), from `dim_company`.
