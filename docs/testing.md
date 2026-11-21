@@ -9,13 +9,27 @@ source.
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci` (`ci.yml`) | every pull request to `main`, every push to `main`, manual | `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `report` |
+| `ci` (`ci.yml`) | every pull request to `main` (opened, pushed, reopened, marked ready for review), every push to `main`, manual; which jobs run depends on the change (below) | `scope`; `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `report`; `ci result` |
 | `worklog-check` (`worklog-check.yml`) | every pull request | `scripts/check_worklog.py` on the PR's work log entries, then `pytest tests/scripts` |
 
 - One `test` job per stage, each in that stage's own locked uv environment: `api`, `audit`, `eval`, `extract`, `ingest`, `predict`, `process`, `resolve`,
   `vertex` (`tests/vertex` in `deploy/vertex/pipeline`) and `scripts` (repo tooling, no stage environment).
 - The `report` job writes one table to the run's summary page: passed / failed / errors / skipped and line coverage per stage, the skip
   reasons, and the coverage gate of section 4. The JUnit and coverage XML of every stage are kept as run artifacts (`reports-<stage>`).
+- **Which jobs run (M4-07.10, `scripts/ci_scope.py`).** The `scope` job reads the event and the changed files: a PR's changes against its
+  base branch, or a push's range.
+  - **Markdown only** (every changed path ends in `.md`): no other `ci` job runs, and `worklog-check` still does. Files under `docs/` that
+    are not Markdown run everything: `tests/api` reads `docs/api/openapi.yaml`, which both API images copy, and `tests/resolve` reads
+    `docs/evidence/m4/`.
+  - **A draft PR** runs `lint (ruff)` only. Marking it ready for review starts the full run, and every later push runs it again.
+  - **Anything else**, including a change whose files cannot be determined, runs every job.
+  - **`ci result`** is red when a job failed, was cancelled, or was skipped although `scope` ran it. Branch protection (M4-07.7) requires
+    `ci result` and `worklog-check`, not the individual job checks: a skipped matrix job never reports its per-stage names, so requiring
+    `test (api)` would block every Markdown-only PR.
+  - Why: each push ran about 16 jobs, each billed at least a minute, and the account's Actions minutes ran out on 2026-11-20 (2,000 a
+    month on GitHub Free, 3,000 on Pro).
+- **When CI cannot start** (minutes used up, or GitHub down), run the jobs' commands of section 5 on the PR's head commit. Write the
+  commands, the commit and the passed and skipped counts in the PR's Verification, and re-run the jobs once CI is back.
 - No job reads the bucket, calls a paid API or uses a secret (`grep -rn "GOOGLE_APPLICATION_CREDENTIALS\|secrets\." .github/workflows`
   finds nothing). Images are built, never pushed. There is no deployment from CI before MS5.
 
@@ -120,6 +134,12 @@ Lint with the CI rules:
 
 ```bash
 uvx ruff@0.17.5 check
+```
+
+Which `ci` jobs would run for your branch (what the `scope` job decides; `--draft true` for a draft PR):
+
+```bash
+python3 scripts/ci_scope.py scope --event pull_request --draft false --base origin/main
 ```
 
 The work log check CI runs on a pull request:
