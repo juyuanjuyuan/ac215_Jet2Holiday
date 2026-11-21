@@ -57,7 +57,8 @@ Publication (M3-04.7, create-only, only after the team's go-ahead): `uv run --pr
 label run, processed run, code commit) and uploads `predictions.parquet`, `model/`, `metrics.json`, `run.json`, `model_card.md` and the
 manifest to `gs://claimledger/models/<run_id>/` (D17, ADR-0017 C2). It stops if that prefix already holds an object or cannot be
 listed, and checks every object's sha256 after the upload. `rolling.parquet` is not published. Without `--execute` it only writes the
-manifest and prints the plan.
+manifest and prints the plan. A frozen bundle (`freeze fit`) is published the same way: `--run-dir` names its directory (`bundle.json`,
+`context.parquet`, `run.json`). A bundle built from CRSP or I/B/E/S data, such as B2's, is refused before anything is written.
 
 ### Prediction table for the API (proposed; M3-05 to confirm)
 `predictions.parquet`, one row per claim mention that has a prediction:

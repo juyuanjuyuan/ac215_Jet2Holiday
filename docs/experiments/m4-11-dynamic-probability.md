@@ -465,8 +465,9 @@ B0 is recomputed without the withdrawn claims that are no longer open at that po
 - no conclusion changes.
 
 **Frozen bundles, refitted under this rule** (`freeze fit`, seed 20261104, `stable`, context years 2025 and 2026). They replace the first
-run's bundles for M4-01.6. They are local only, in `ingest_outputs/predict_local/m401w_freeze_B2/` and `m401w_freeze_B2p/`; B2's context
-holds features built from licensed data.
+run's bundles for M4-01.6, frozen on 2026-11-21 (`docs/evidence/ms4/freeze/`):
+- B2p is published create-only at `gs://claimledger/models/m401_B2p_frozen_20261121_r1/`.
+- B2 stays local only, in `ingest_outputs/predict_local/m401w_freeze_B2/`, because its context holds features built from licensed data.
 - **sha256:**
   - B2: `context.parquet` `17c52b9d5469a51ec172d3de8a6f5cedd024927c7444efe74ff41349b8e3c9ab`, `bundle.json`
     `9ff42f1012193136e5a3ef355d811e69222987455b666d2cd66b31b2e962fd42`;

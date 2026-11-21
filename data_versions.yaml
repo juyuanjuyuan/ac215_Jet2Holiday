@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-11-12
+updated: 2026-11-21
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -251,11 +251,28 @@ layers:
     note: "M2-09 numeric outcome baselines on development (protocol docs/experiments/ms2-outcome-baseline.md): B1 always fulfilled, B2 base rate, B3 guidance midpoint, B4 prior surprise. Full development run 2026-10-17 at code ba0dd6e over verdicts resolve_v0@8a6317e9b399: 1,128 claims, 864 evaluated; rerun byte-identical (metrics.json sha256 5af31d5a...); report docs/evidence/ms2/outcome_baselines_dev.md. Held-out rows are never read. The LLM outcome baseline is scored only in M4-02 and is not part of this layer."
 
   model:
-    id: none
-    status: planned
-    location: decided by D17
-    hash_of: outcome predictor artifact sha256 + target/features + training/calibration data versions (M3-03/M3-04; ADR-0005)
-    hash: null
+    id: m401_A0_frozen_20261121_r1
+    status: current                    # published 2026-11-21 (M4-01.6, longtimenos): M4-02's group A candidate; the API still serves m304_v0_base_20261108_r1
+    location: gs://claimledger/models/m401_A0_frozen_20261121_r1/ (model/, predictions.parquet, metrics.json, run.json, model_card.md, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: be7814f371a966943c0ac80d56f92af78f2dc88e0a19005d9e5855d1febcd380
+    note: "A0 of the M4-01 protocol (ADR-0028: quantile LightGBM, config c1, seed 20261104, split-conformal per claim kind), kept by section 6 in the rerun of 2026-11-21, fitted by python -m src.predict.predictor --candidate A0 --withdrawn reported_value (code 9a81ca6, src clean) on labels_20261120_r6 (sha256 4637b6971934...; rule resolve_v4), processed proc_20261120_r1 and the 11 extraction record files. Withdrawn claims: label not fulfilled; in fitting and the value metrics with their reported value (decision D-2 as changed on 2026-11-21). Final model trained on development claims resolved before 2024-01-01 and calibrated on 2024. Its rolling metrics equal run m401_A0_s20261104_r3's. Create-only upload with read-back sha256. Freeze manifest: docs/evidence/ms4/freeze/."
+
+  model_b2p:
+    id: m401_B2p_frozen_20261121_r1
+    status: current                    # published 2026-11-21 (M4-01.6, longtimenos): M4-02's group B candidate without licensed data
+    location: gs://claimledger/models/m401_B2p_frozen_20261121_r1/ (bundle.json, context.parquet, run.json, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: 6ccb28f44c2e1ee0e831ab387031835eea8bd7a0a6742d66e9204b4a3c67e9b3
+    note: "B2p (tpfnt_dyn_xg) of the M4-01 protocol's group B: python -m src.predict.freeze fit --model B2p --withdrawn not_fulfilled (code dc1a538, src clean; run m401w_freeze_B2p, a byte-identical copy) on labels_20261120_r6; TabPFN 10.2.0, v2 weights, seed 20261104, stable; context years 2025 and 2026. Built without CRSP or I/B/E/S. Create-only upload with read-back sha256."
+
+  model_b2:
+    id: m401w_freeze_B2
+    status: local-only                 # built from I/B/E/S and CRSP (licensed): never uploaded or committed
+    location: "ingest_outputs/predict_local/m401w_freeze_B2/ on longtimenos' machine (bundle.json, context.parquet, run.json)"
+    hash_of: sha256 of bundle.json (it holds context.parquet's sha256)
+    hash: 9ff42f1012193136e5a3ef355d811e69222987455b666d2cd66b31b2e962fd42
+    note: "B2 (tpfnt_dyn_xg_px_cons) of the M4-01 protocol's group B: python -m src.predict.freeze fit --model B2 --withdrawn not_fulfilled (code dc1a538, src clean) on labels_20261120_r6; CRSP to 2026-09-30, I/B/E/S statistics to 2024-12-19; context.parquet sha256 17c52b9d5469.... publish.py refuses it (licensed data)."
 
 # Per container: image (Dockerfile path), status of the image, and the layers it reads and writes per compose profile.
 # Profiles follow M2-01: `sample` (default, no credentials, no network) and `full` (mounted ADC and the raw cache).

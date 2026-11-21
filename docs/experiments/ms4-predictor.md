@@ -20,8 +20,10 @@ Two sets of group A runs, both on development data only. Sections 1-9 report the
   1-9): A1 passed all four gates and was selected (pinball minus A0 -0.0697 [-0.0923, -0.0469]).
 - In both sets the 88 withdrawn test claims count as not fulfilled in every probability metric (ADR-0035), A6 and A7 fail, and A2-A5
   are ablations, not eligible.
-- **Not done here:** the freeze (M4-01.6) fits A0's final model under D-2 as changed, with a new model run id. A1 was scored on
-  held-out claims on the research branch before this protocol (section 9); the disclosure stays with every A1 result.
+- **Frozen (M4-01.6, 2026-11-21):** A0's final model under D-2 as changed is `m401_A0_frozen_20261121_r1`, published create-only at
+  `gs://claimledger/models/m401_A0_frozen_20261121_r1/`. Its rolling metrics equal the rerun's. Freeze manifest:
+  `docs/evidence/ms4/freeze/`. A1 was scored on held-out claims on the research branch before this protocol (section 9); the
+  disclosure stays with every A1 result.
 
 ## 1. Counts (protocol section 2; recorded in its change log before the first fit)
 
@@ -218,8 +220,8 @@ A1 and A0 were rerun with seeds 20261105 and 20261106 at the same commit (`src.p
   protocol: Brier 0.120 against the base rate's 0.099 (`docs/experiments/ms3-predictor.md`, Limitations). That number played no part
   in this selection.
 - **Before M4-02:**
-  - the freeze (M4-01.6), with A0 after the reruns (section 10; the ADR for A1 was needed only under the first runs);
-  - `src/eval/candidates.py` should pass `withdrawn="not_fulfilled"` so that held-out features match training
+  - the freeze (M4-01.6) is done: A0 as `m401_A0_frozen_20261121_r1` (the ADR for A1 was needed only under the first runs);
+  - `src/eval/candidates.py` should pass `withdrawn="reported_value"`, the frozen A0's handling, so that held-out features match training
     (`docs/worklog/longtimenos/1120.md`, M4-01.2 Handoff).
 
 ## 10. Reruns under D-2 as changed (2026-11-21)
