@@ -219,7 +219,7 @@ A local dry build on `proc_20261104_r1` (2026-11-20, the 2026-11-19 inputs plus 
   `none` 72, `other` 8). 78 are reached by withdrawals that name no metric (`all`, ADR-0035), 2 by one that names `other`.
   `check.py labels`: 0 errors.
 
-## Capex rule (M4-14.2, ADR-0045): `rule_capex.py`, rule `resolve_v4`
+## Capex rule (M4-14.2, M4-14.5, ADR-0045): `rule_capex.py`, rule `resolve_v5`
 `label_store.py build --schema label_store_v5 ... --capex-rule` (otherwise the arguments of v5) resolves capex claims with
 `rule_capex.resolve_capex`, from ADR-0044's first-reported capex columns. They exist in processed runs from `proc_20261120_r1` on; the build
 stops on a run without them, and the flag with another schema stops too. The rule (ADR-0045, proposed; same structure as `rule_gm.py`):
@@ -235,8 +235,9 @@ stops on a run without them, and the flag with another schema stops too. The rul
   Comparisons other than level and yoy are `comparison_not_supported_v0`; other units, yoy usd included, are `capex_unit_not_supported`.
 - **Signs**: a level written with the cash-flow sign (every number <= 0) is negated. `capex_sign_ambiguous`: such a level with `>=` /
   `<=`, or a range across zero. `capex_zero_amount`: a level whose low end is zero. Growth: rule v0's signs.
-- **Predicate and point tolerance**: rule v0's: `between` and `=` need realized >= the low end; `=` is met within 1 % of the amount or
-  0.5 point. `within_range` and `above_high` give the two-sided reading.
+- **Predicate and point tolerance**, two-sided (M4-14.5): capex guidance is a plan, so `between` is met when low <= realized <= high, and
+  `=` when realized is within 5 % of the amount (`capex_level_usd`) or 0.5 point (the pct quantities) on either side. Above the plan
+  misses like below it (`above_high` tells the side); `>=` and `<=` stay one-sided. Revenue and gross margin keep rule v0's predicate.
 - **Periods and point in time**: rule v0's target rows (Q4 = FY - 9M). The row is re-read through `xbrl.as_of` at `resolved_at`, which is
   the capex value's known date, or the row's revenue known date if later (`as_of` returns a row once its revenue is public).
 - **No outcome**:
@@ -249,14 +250,15 @@ stops on a run without them, and the flag with another schema stops too. The rul
 - **Columns**: no new ones, so the schema stays v5.
   - Capex rows fill `quantity`, the bounds, `realized`, `target_value` (the period's capex), `base_value` (the prior year's, for growth),
     `target_revenue` (the denominator of `capex_to_revenue_pct`) and `fact_accession` (`capex_first_accn`).
-  - `rule_version` is `resolve_v4` on every row. The manifest gets a `capex` block (rows by split; development verdicts by source; XBRL
+  - `rule_version` is `resolve_v5` on every row (`resolve_v4`, rule v0's one-sided predicate, built `labels_20261120_r6` only). The manifest gets a `capex` block (rows by split; development verdicts by source; XBRL
     scored rows by quantity; XBRL `indeterminate` rows by reason), and `counts.md` a section.
 - **Without the flag** a v5 build is `resolve_v3`. The sample builds v1-v5 have the same `labels.parquet` sha256 as before this rule.
 - **With the flag** only capex rows change; every other column of every other row is equal (`tests/resolve/test_rule_capex.py`).
 - **Not in this rule**: ADR-0027's directional predicate for capex (ADR-0045 item 7); capex rows keep `dir_verdict` `indeterminate`.
 - **Before facts** (development rows of `labels_20261120_r5`): 5,316 of the 7,714 capex rows reach the fact (170 companies). The first
-  label run with the rule is `labels_20261120_r6` (M4-14.3, on `proc_20261120_r1`): 4,240 development capex rows scored from XBRL
-  (1,852 fulfilled, 2,388 not fulfilled, 43.7 % fulfilled), 2,712 indeterminate with a capex reason.
+  label run with the rule is `labels_20261120_r6` (M4-14.3, on `proc_20261120_r1`, one-sided): 4,240 development capex rows scored from
+  XBRL, 43.7 % fulfilled, 2,712 indeterminate with a capex reason. `labels_20261120_r7` (M4-14.5, two-sided): the same rows, 1,297
+  fulfilled and 2,943 not fulfilled (30.6 %).
 
 ## Label checks (M4-14.4): `check.py` and the sample snapshot
 

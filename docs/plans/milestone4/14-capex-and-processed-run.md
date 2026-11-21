@@ -34,8 +34,10 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 ## Current state (as of 2026-11-20)
 
 - Processed run `proc_20261120_r1` (M4-14.1): ADR-0044's capex columns and ADR-0030's R2 revenue guard; 345 companies, 5 held.
-- Capex rule ADR-0045 (M4-14.2, proposed; the team confirms): `rule_capex.py`, `label_store.py build --capex-rule` (rule `resolve_v4`).
-- Label run `labels_20261120_r6` (M4-14.3): 4,240 development capex rows scored from XBRL, 43.7 % fulfilled.
+- Capex rule ADR-0045 (M4-14.2, proposed; the team confirms): `rule_capex.py`, `label_store.py build --capex-rule` (rule `resolve_v5`);
+  two-sided since M4-14.5: a range, or a point within 5 % (0.5 point) on either side, is met only when realized lies inside it.
+- Label run `labels_20261120_r7` (M4-14.5): 4,240 development capex rows scored from XBRL, 30.6 % fulfilled. It supersedes
+  `labels_20261120_r6` (M4-14.3, one-sided, 43.7 %).
 - Every task is done; the plan is `done`.
 
 ## Tasks
@@ -46,6 +48,7 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | M4-14.2 | (Moved from M3-01.4.) Capex rule: a written spec first (concepts, sign convention, tier-3 magnitude test and the directional predicate of ADR-0027, quantities), then `src/resolve` code and offline tests, development only; new `quantity` values so the predictor counts, not models, them (ADR-0028); non-GAAP and operational capex claims are logged with a reason, not scored | rule ADR, resolver update + tests | none | done ([entry](../../worklog/longtimenos/1120.md), PR #192) |
 | M4-14.3 | New label run from the M4-14.1 processed run with capex verdicts; every other family's verdicts compared with the previous label run on the same claims with `python -m src.resolve.check labels --previous` (M4-14.4), its report kept in `docs/evidence/` | `labels/<run_id>/`, `data_versions.yaml` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r6` ([entry](../../worklog/longtimenos/1120.md), PR #193); the comparison with `labels_20261120_r5` is in `docs/evidence/m4/labels_20261120_r6/check/` |
 | M4-14.4 | Automated label checks, no human checking (the verdict audit M3-01.9 was cut on 2026-11-12): a CI snapshot of the repository sample's non-held-out verdicts (`tests/resolve/snapshots/sample_labels.csv`, compared by `tests/resolve/test_check.py`), and `src/resolve/check.py`: invariants and realized-versus-guidance plausibility on one label run's development, purged and live rows, and a row-level diff against the previous run; held-out rows are counted, never loaded | `src/resolve/check.py`, tests, snapshot | none | done ([entry](../../worklog/ewu18/1116.md), PR #157) |
+| M4-14.5 | Make the capex predicate two-sided (ADR-0045 revised, rule `resolve_v5`): capex guidance is a plan, so spending above it misses like spending below it; then a label run on M4-14.3's inputs, compared with it by `check.py labels --previous` | ADR revision, resolver update + tests, `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r7` ([entry](../../worklog/longtimenos/1120.md)); the comparison with r6 is in `docs/evidence/m4/labels_20261120_r7/check/` |
 
 ## Acceptance
 
@@ -82,3 +85,4 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | 2026-11-20 | longtimenos (agent session; approved after asking the owner, ewu18) | follow | M4-14.2 done: ADR-0045 (the capex rule spec, proposed; the team confirms) and `src/resolve/rule_capex.py`, applied by `label_store.py build --schema label_store_v5 --capex-rule` as rule `resolve_v4` (no new column, the schema stays `label_store_v5`), with offline tests. ADR-0027's directional predicate is not extended to capex (ADR-0045 item 7). No label run yet (M4-14.3). Plan status, owner, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (agent session, on the owners' agreement) | modify | M4-14.1 `done`: `proc_20261120_r1` published (capex columns, R2 guard; first-reported revenue changes in 607 periods of 36 companies, all from the guard). Status, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (agent session, on the owners' agreement) | modify | M4-14.3 `done`: `labels_20261120_r6`. Every task is done, so the plan is `done` (index and roadmap rows updated); current state rewritten. |
+| 2026-11-20 | longtimenos (agent session) | modify | Task M4-14.5 added and done: ADR-0045's capex predicate made two-sided (rule `resolve_v5`) after r6's counts; label run `labels_20261120_r7` supersedes r6; current state rewritten. Plan status, owner, dates and dependencies unchanged. |

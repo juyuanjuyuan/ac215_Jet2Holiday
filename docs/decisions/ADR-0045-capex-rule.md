@@ -1,8 +1,10 @@
-# ADR-0045: Capex rule (rule `resolve_v4`): first-reported capex, ADR-0012's predicate, `capex_*` quantities
+# ADR-0045: Capex rule (rule `resolve_v5`): first-reported capex, a two-sided predicate, `capex_*` quantities
 
-- Status: proposed by longtimenos (agent session), 2026-11-20; the M4-14.3 label run uses it; the team confirms
+- Status: proposed by longtimenos (agent session), 2026-11-20; predicate made two-sided the same day (M4-14.5), used by
+  `labels_20261120_r7`; the team confirms
 - Date: 2026-11-20
-- Raised by: longtimenos, plan task M4-14.2 (`docs/worklog/longtimenos/1120.md`, "M4-14.2: the capex rule")
+- Raised by: longtimenos, plan tasks M4-14.2 and M4-14.5 (`docs/worklog/longtimenos/1120.md`, "M4-14.2: the capex rule" and
+  "M4-14.5: the capex predicate made two-sided")
 - Decided by: not yet (proposed). Writing and coding it was approved by longtimenos on 2026-11-20, after asking the M4-14 owner (ewu18).
 - Related: ADR-0029 item c (capex third), ADR-0044 (the capex columns), ADR-0012 (rule v0's predicate and tolerances), ADR-0033 (the
   gross-margin rule, same structure), ADR-0027 (directional predicate), ADR-0028 (the predictor models `level` and `yoy_pct` only),
@@ -35,16 +37,19 @@
   data.
 
 ## Options
-1. **ADR-0012's predicate and tolerances (chosen).** A guided level is met when the realized value reaches its low end, and a `<=` claim
-   when it stays at or below the cap. Every magnitude verdict in the label store then reads the same way.
-2. A two-sided test ("spent within the range"; a point within a band on both sides). Capex has no side that is better, so this reads
-   guidance as a plan to hit. But the band would be a new parameter with no capex facts to set it from (ADR-0012 set its tolerances on
-   development outcomes), and the predictor's threshold (`src/predict/dataset.py` `threshold`) assumes one side. The two-sided reading
-   is still in the table: `within_range` and `above_high` are on every scored row.
+1. ADR-0012's predicate and tolerances. A guided level is met when the realized value reaches its low end, and a `<=` claim when it
+   stays at or below the cap, so every magnitude verdict reads the same way. Chosen first and used by `labels_20261120_r6` (rule
+   `resolve_v4`). There, 1,076 of the 1,852 fulfilled development rows had spent above the guided range: the verdict measured "spent at
+   least the low end", not "kept the plan".
+2. **A two-sided test (chosen).** A range, or a point within a band on both sides, is met only when the realized value lies inside it.
+   Capex has no side that is better, so guidance reads as a plan to hit. The band is a new parameter, set from the guidance itself, not
+   from outcomes: about half the median width of the scored development level ranges. The predictor's threshold
+   (`src/predict/dataset.py` `threshold`) assumes one side, but that predictor does not model capex (Consequences).
 3. Also score direction-only capex claims (tiers 1-2) with ADR-0027's predicate now: see item 7.
 
 ## Decision
-Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `label_store.py build --schema label_store_v5 ... --capex-rule`.
+Option 2, chosen by longtimenos on 2026-11-20 after r6's counts (option 1 before). Code: `src/resolve/rule_capex.py` (`resolve_capex`);
+builder flag `label_store.py build --schema label_store_v5 ... --capex-rule`.
 
 1. **Scope**, checked in this order; the first failing check is the `reason`.
    - Forward-looking (`not_forward_looking`); family `capex` (`out_of_scope_metric`).
@@ -82,11 +87,15 @@ Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `lab
    - `resolved_at` moves to the row's revenue known date when that is later, because `as_of` returns a row only once its revenue is public
      (ADR-0044 keys rows by revenue). A claim made when its realized value was already public (the date in the table on or before t0)
      is `outcome_known_at_t0`. A verdict needs `period_end > t0` and `resolved_at > t0`.
-6. **Predicate and tolerance**: ADR-0012's, unchanged.
-   - `between` and `=`: realized >= the low end; `>=`: realized >= value; `<=`: realized <= value. Equality counts as met.
-   - Point tolerance, `=` only: 1 % of the amount for `capex_level_usd`; 0.5 point for `capex_yoy_pct` and `capex_to_revenue_pct`.
-   - Why ADR-0012's: base rates per family then mean the same thing, and no capex-specific value can be set from development outcomes yet.
-   - A capex above the guided range is fulfilled and has `above_high` true.
+6. **Predicate and tolerance: two-sided** (not ADR-0012's).
+   - `between`: low <= realized <= high. `=`: realized within the tolerance of the value, on either side. `>=`: realized >= value;
+     `<=`: realized <= value (a floor or a cap names its side). Equality counts as met.
+   - Point tolerance, `=` only: 5 % of the amount for `capex_level_usd`; 0.5 point for `capex_yoy_pct` and `capex_to_revenue_pct`
+     (ADR-0012's size, now on both sides).
+   - Why: spending above a capex plan is not better than spending below it, so both miss. The 5 % is about half the median width of
+     the 2,044 scored development level ranges of `labels_20261120_r6` (10.9 % of their midpoint): a point is held to a typical range.
+   - `within_range` and `above_high` stay on every scored row; `above_high` tells which side a miss is on.
+   - Revenue and gross margin keep ADR-0012's one-sided predicate, so capex fulfilled rates do not read like theirs.
 7. **Directional predicate (ADR-0027): not in this rule.** Capex rows keep `dir_verdict` `indeterminate` (`out_of_scope_metric`). Reasons:
    - `tiers.py` is revenue-specific in every step: growth columns, suspect flag, known dates, the window and the implied direction. A
      capex version would be a new `dir_rule_version`, carried by every row of a build that uses it.
@@ -105,8 +114,9 @@ Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `lab
    - `revenue_concept_suspect`: `as_of` does not return the period (D7).
    - Rule v0's: `company_unknown`, `company_stopped_reporting`, `not_yet_reported`, `fact_missing`, `target_period_ambiguous`,
      `target_period_ended_before_t0`, `outcome_known_at_t0`.
-9. **Label store.** `--capex-rule` builds rule `resolve_v4`: `resolve_v3` with capex claims resolved by `rule_capex` (in
-   `run.resolve_all`: capex by `rule_capex`, gross margin by `rule_gm`, the rest by rule v0).
+9. **Label store.** `--capex-rule` builds rule `resolve_v5`: `resolve_v3` with capex claims resolved by `rule_capex` (in
+   `run.resolve_all`: capex by `rule_capex`, gross margin by `rule_gm`, the rest by rule v0). `resolve_v4`, option 1's predicate, built
+   `labels_20261120_r6` only; it is rebuilt at b8cd485.
    - No new column, so the schema stays `label_store_v5`.
    - Capex rows fill `quantity`, the signed bounds, `realized`, `target_value` (the period's capex) and `fact_accession`
      (`capex_first_accn`). `base_value` is the prior year's capex (`capex_yoy_pct`). `target_revenue` is the denominator of
@@ -117,7 +127,7 @@ Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `lab
 
 ## Consequences
 - **What consumers see in a run built with the flag:**
-  - `rule_version` is `resolve_v4` on every row.
+  - `rule_version` is `resolve_v5` on every row.
   - Capex rows can be `fulfilled` or `not_fulfilled`, or open (`not_yet_reported`, so `purged` or `live`). Withdrawals reach them
     (ADR-0022, ADR-0035).
   - Their `indeterminate` reasons are the capex ones instead of `out_of_scope_metric`. `claim_key` is set once a quantity is.
@@ -125,7 +135,7 @@ Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `lab
 - **Predictor**: capex quantities are counted, not modelled. `src/predict/dataset.py` keeps only claims whose `quantity` is in
   `data.NUMERIC_QUANTITIES = ("level", "yoy_pct")` (`data.py` line 24; development line 112, live line 136). The placeholder logistic
   model of `train.py` (kept for the M3-03 tests) takes every scored claim, with feature `q_other`, as it already does for gross margin.
-  M4-15 decides whether capex is modelled.
+  M4-15 models capex verdicts (ADR-0043, proposed); its runs on `labels_20261120_r6` read option 1's.
 - **M4-12 and M4-13**: their capex rows are non-GAAP or tier 0. The rule never decides those (tested), so the builder's STOP on a
   replaced decided XBRL verdict cannot fire. Their `reason_xbrl` becomes `non_gaap_basis` or `tier_below_3`.
 - **Before facts** (development rows of `labels_20261120_r5`): 5,316 of the 7,714 capex rows reach the fact, at 170 companies:
@@ -133,9 +143,11 @@ Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `lab
   862, `capex_definition_not_supported` 110, `unscorable_by_extractor` 63, `capex_unit_not_supported` 45, `half_year_not_mapped_v0` 20,
   `comparison_not_supported_v0` 3, `capex_zero_amount` 2, `segment_metric` 1. How many are scored depends on the processed run
   (M4-14.3).
-- **On `proc_20261120_r1`** (M4-14.3, `labels_20261120_r6`, development): 4,240 capex rows scored from XBRL, 1,852 fulfilled
-  (43.7 %) and 2,388 not fulfilled. 1,076 of the fulfilled spent above the guided range; 715 of the 4,240 (16.9 %) are within it.
-  longtimenos kept option 1 after these numbers (2026-11-20).
+- **On `proc_20261120_r1`** (development, 4,240 capex rows scored from XBRL):
+  - `labels_20261120_r6` (M4-14.3, option 1): 1,852 fulfilled (43.7 %), 2,388 not fulfilled; 1,076 of the fulfilled spent above the
+    guided range.
+  - `labels_20261120_r7` (M4-14.5, option 2): 1,297 fulfilled (30.6 %), 2,943 not fulfilled. Against r6, 876 rows go from fulfilled to
+    not fulfilled (above the range, or more than 5 % above a point) and 321 the other way (a point 1-5 % below); no other row changes.
 - **Not handled or not measured:**
   - The definition pattern's precision: its development hits were read by the agent only. It also misses subsets the sentence
     does not name.
@@ -145,5 +157,5 @@ Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `lab
 - **`check.py`**: capex quantities are outside its plausibility units, so `check.py labels` counts them under "plausibility not checked".
 
 ## Rollback plan
-Build without `--capex-rule`: rule `resolve_v3`, byte for byte the code before this rule. A published `resolve_v4` run stays
-(create-only); a later run without capex verdicts gets a new run id.
+Build without `--capex-rule`: rule `resolve_v3`, byte for byte the code before this rule. Option 1 again: rule `resolve_v4` at b8cd485.
+Published runs stay (create-only); a later run gets a new run id.

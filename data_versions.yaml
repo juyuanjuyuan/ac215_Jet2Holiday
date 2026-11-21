@@ -265,13 +265,22 @@ layers:
 
   labels_20261120_r6:
     id: labels_20261120_r6
-    status: current                    # published 2026-11-20 (M4-14.3, longtimenos); no consumer reads it yet: the predictor and the API read layer labels
+    status: superseded                 # by labels_20261120_r7 (M4-14.5, two-sided capex predicate); published 2026-11-20 (M4-14.3, longtimenos); no consumer reads it yet: the predictor and the API read layer labels
     location: gs://claimledger/labels/labels_20261120_r6/ (labels.parquet, manifest.json, counts.md)
     hash_of: sha256 of labels.parquet (also manifest.json outputs)
     hash: 4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0
     records: 210835
     reads: [processed, extractions]
     note: "M4-14.3: label_store_v5, rule resolve_v4 (the capex rule of ADR-0045, --capex-rule), code b8cd485 (src clean), on proc_20261120_r1 with the other inputs of labels_20261120_r5 (same sha256). Against r5 (check.py labels --previous): no row that r5 decided changes verdict or realized value. Capex: 4,240 development rows scored from XBRL (1,852 fulfilled, 2,388 not fulfilled; capex_level_usd 4,114, capex_to_revenue_pct 103, capex_yoy_pct 23), 92 withdrawn, 2,712 indeterminate with a capex reason. 55 revenue rows that r5 left revenue_concept_suspect get a verdict (the R2 guard). 662 rows move from development to purged and 481 from held-out to live (capex claims of 2025-26 not yet reported). Splits: development 178,440, purged 2,573, heldout 28,775 (verdict counts not published), live 1,047. check.py: 0 errors, 1 warning (r5's 78 rows). Create-only upload with read-back sha256 2026-11-20. Counts and check: docs/evidence/m4/labels_20261120_r6/."
+  labels_20261120_r7:
+    id: labels_20261120_r7
+    status: current                    # published 2026-11-20 (M4-14.5, longtimenos); no consumer reads it yet
+    location: gs://claimledger/labels/labels_20261120_r7/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: a34f1b9b7ce7370b6bcae512c75f5f96a634114ee38268d2922b1605e065d5e9
+    records: 210835
+    reads: [processed, extractions]
+    note: "M4-14.5: labels_20261120_r6 with ADR-0045's two-sided capex predicate (rule resolve_v5), code db7113a (src clean); every input as r6 (same sha256). Against r6 (check.py labels --previous): only capex verdicts change; development 876 fulfilled -> not fulfilled (above the guided range, or more than 5 % above a point) and 321 not fulfilled -> fulfilled (a point 1-5 % below), purged 140 and 20. Capex development XBRL rows: 1,297 fulfilled, 2,943 not fulfilled (30.6 %). Outside held-out every other row is equal except rule_version and label_run_id. check.py: 0 errors, 3 warnings (r6's 78 rows; the capex fulfilled share shift on development and purged). Create-only upload with read-back sha256 2026-11-20. Counts and check: docs/evidence/m4/labels_20261120_r7/."
 
   baselines:
     id: m2_09_numeric_v1
