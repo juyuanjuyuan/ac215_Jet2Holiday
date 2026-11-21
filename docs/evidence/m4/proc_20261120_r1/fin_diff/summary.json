@@ -1,0 +1,93 @@
+{
+ "adr_0030_gate_2": {
+  "periods_with_revenue_change": 607,
+  "companies_with_revenue_change": [
+   "HES",
+   "CFR",
+   "LNC",
+   "NBL",
+   "MOV",
+   "NTRS",
+   "PATK",
+   "PG",
+   "MRO",
+   "REFR",
+   "HIG",
+   "SGA",
+   "ELS",
+   "BDE",
+   "SRDX",
+   "FTK",
+   "HCHC",
+   "NRG",
+   "IRM",
+   "SRE",
+   "NHC",
+   "AMT",
+   "BWLD",
+   "NGS",
+   "DVN",
+   "CHTR",
+   "ZIOP",
+   "CNP",
+   "PRU",
+   "AR",
+   "TBNK",
+   "VAC",
+   "AMRK",
+   "PGRE",
+   "CHCT",
+   "HTZ"
+  ],
+  "hold_status_changes": {
+   "new_only": [
+    "IPAR",
+    "FCFS",
+    "ESS",
+    "MANH",
+    "NPO",
+    "KNDI"
+   ],
+   "old_only": []
+  }
+ },
+ "adr_0044_g3": {
+  "ok": false,
+  "violating_companies": [
+   "LJPC",
+   "RGCO"
+  ]
+ },
+ "rows_only_in_new": 0,
+ "rows_only_in_old": 0,
+ "changed_cells_by_column": {
+  "gm_concept": 1,
+  "gm_first_accn": 1,
+  "gm_first_filed_date": 1,
+  "gm_qoq_delta": 72,
+  "gm_reason": 107,
+  "gm_source": 1,
+  "gm_status": 120,
+  "gm_yoy_delta": 140,
+  "gp_first_reported": 77,
+  "gross_margin": 111,
+  "known_date_gm": 1,
+  "known_date_gm_qoq": 10,
+  "known_date_gm_yoy": 19,
+  "known_date_qoq": 91,
+  "known_date_yoy": 186,
+  "period_note": 124,
+  "period_status": 119,
+  "prior_year_value_in_same_filing": 463,
+  "restated_flag": 183,
+  "revenue_alt_ratio": 607,
+  "revenue_concept": 607,
+  "revenue_concept_suspect": 477,
+  "revenue_first_reported": 607,
+  "revenue_latest": 623,
+  "revenue_qoq": 431,
+  "revenue_yoy": 801,
+  "revenue_yoy_as_presented": 552
+ },
+ "columns_compared": 36
+}
