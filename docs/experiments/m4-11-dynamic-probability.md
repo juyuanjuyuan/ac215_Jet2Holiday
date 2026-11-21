@@ -275,6 +275,132 @@ before; `--keep-constant-columns` reproduces them.
 - `stable` moves single probabilities, not the scores: against the runs before it, median change 0.0007, 95th percentile 0.02,
   largest 0.15 (B2, seed 0).
 
+## M4-01 group B on `labels_20261120_r6` (2026-11-21)
+This is group B of the M4-01 protocol (`docs/experiments/ms4-predictor-protocol.md`, sections 3-8). The team confirmed D-1 to D-4 (relayed by
+longtimenos on 2026-11-20). longtimenos ran it with the M4-01 owner's agreement. Development only. The rules were fixed in
+`docs/worklog/longtimenos/1120.md` before any result; the runs are logged there and in `1121.md`. Evidence:
+`docs/evidence/ms4/predictor/m401b_20261120/`.
+
+**Data and runs:**
+- **Labels:** `labels_20261120_r6` (label_store_v5, rule `resolve_v4`, processed run `proc_20261120_r1`): 3,858 development revenue
+  claims. The rolling test claims of 2019-2024: 2,441 claims of 130 companies at t0, 1,957 at 90 days, 2,439 at 30 days, 2,441 at 7
+  days. M4-11.4 on `labels_20261106_r1` had 2,501.
+- **Models:**
+  - B2 `tpfnt_dyn_xg_px_cons` and B2p `tpfnt_dyn_xg` as specified: TabPFN v2 per point, split contexts, `stable`, no calibration,
+    seed 20261104. The seed check reruns both with seeds 20261105 and 20261106.
+  - B0: the fold's base rate.
+  - B1: p(fulfilled) at t0 of group A's selected candidate, A1 (`base+macro`).
+- **Fix before the runs:** label_store_v5 also scores 31,876 development rows without a quantity (M4-13's non-numeric claims), and
+  `data.build_claims` could not read them. They are now counted and left out.
+- **Deviation from protocol section 2, open for the team:** withdrawn claims are left out instead of scored as not fulfilled.
+  - 195 of the 6,758 revenue `level`/`yoy_pct` development rows (by t0 year: 2016 15, 2017 15, 2018 3, 2019 24, 2020 110, 2023 16,
+    2024 12): 101 claims, 88 of them in 2019-2024.
+  - Every number below excludes them, and B1 is scored on the same claims.
+  - A compliant rerun, with withdrawn claims as not fulfilled, is open for the team.
+
+**B2 and B2p against B0**, with company-clustered 95% intervals (1,000 resamples, seed 20261104):
+
+| Point | n | B0 Brier | B0 ECE | B2 Brier | B2 - B0 | B2 ECE | B2p Brier | B2p - B0 | B2p ECE |
+|---|---|---|---|---|---|---|---|---|---|
+| t0 | 2,441 | 0.1535 | 0.014 | 0.1332 | -0.0203 [-0.0266, -0.0142] | 0.036 | 0.1334 | -0.0201 [-0.0265, -0.0143] | 0.043 |
+| 90 | 1,957 | 0.1645 | 0.031 | 0.0834 | -0.0811 [-0.0952, -0.0678] | 0.035 | 0.0848 | -0.0798 [-0.0938, -0.0657] | 0.028 |
+| 30 | 2,439 | 0.1536 | 0.014 | 0.0752 | -0.0784 [-0.0925, -0.0657] | 0.021 | 0.0835 | -0.0701 [-0.0832, -0.0580] | 0.027 |
+| 7 | 2,441 | 0.1535 | 0.014 | 0.0729 | -0.0805 [-0.0947, -0.0679] | 0.023 | 0.0834 | -0.0701 [-0.0830, -0.0577] | 0.027 |
+
+Mean Brier over the four points: B2 0.0912, B2p 0.0963, B0 0.1563. Under D-4 the model is shown at every horizon next to B0. B2's
+Brier is below B0's at all four points, with every interval below zero. Its ECE is above B0's at every point, most at t0 (0.036
+against 0.014).
+
+**Murphy decomposition** (10 equal-width bins; Brier = REL - RES + UNC plus the within-bin term). The reliability tables are in
+`groupb_metrics.json`.
+
+| Point | UNC | B0 REL / RES | B2 REL / RES | B2p REL / RES |
+|---|---|---|---|---|
+| t0 | 0.1527 | 0.0002 / 0 | 0.0021 / 0.0203 | 0.0030 / 0.0208 |
+| 90 | 0.1629 | 0.0010 / 0 | 0.0024 / 0.0806 | 0.0016 / 0.0784 |
+| 30 | 0.1528 | 0.0002 / 0 | 0.0006 / 0.0767 | 0.0012 / 0.0690 |
+| 7 | 0.1527 | 0.0002 / 0 | 0.0009 / 0.0794 | 0.0012 / 0.0697 |
+
+B0's resolution is 0: every fold's base rate falls in the same bin.
+
+**B1 at t0** (A1 `base+macro`, rolling folds, seed 20261104; `ingest_outputs/predict_m401/m401_A1_s20261104_r2/rolling.parquet`,
+commit `3cb92b9`):
+- **Coverage:** B1 has 2,529 claims. With its 88 withdrawn claims left out, it covers all 2,441 of B2's t0 claims, and no claim is on
+  one side only.
+- **B1:** Brier 0.1505, minus B0 -0.0030 [-0.0119, +0.0061], ECE 0.043.
+- **Against B1:** B2 -0.0173 [-0.0267, -0.0079], B2p -0.0171 [-0.0266, -0.0079].
+
+**Seed check** (protocol section 3): stable for both models. Every difference to B0 keeps its sign under seeds 20261104, 20261105 and
+20261106, with every interval below zero.
+
+| Model | Mean Brier, seeds 20261104 / 05 / 06 | Largest spread of a point's Brier across the seeds |
+|---|---|---|
+| B2 | 0.0912 / 0.0912 / 0.0911 | 0.0008 (30 days) |
+| B2p | 0.0963 / 0.0966 / 0.0966 | 0.0011 (7 days) |
+
+**Pooled vs split** (longtimenos' request of 2026-11-18):
+- **Alternative tested:** one context of all training claims for both kinds, with the union of the two feature lists and the kind
+  indicator `target_is_fy` (`points --context pooled`). Seed 20261104, same folds.
+- **Rule, fixed before any result:** keep the split unless the pooled model's Brier averaged over the four points is lower, with a
+  paired company-clustered 95% interval entirely below 0.
+
+| Pooled minus split | t0 | 90 | 30 | 7 | Mean of the four | Verdict |
+|---|---|---|---|---|---|---|
+| B2 | +0.0015 [-0.0023, +0.0051] | +0.0008 [-0.0018, +0.0034] | +0.0011 [-0.0009, +0.0033] | -0.0005 [-0.0030, +0.0019] | +0.0008 [-0.0009, +0.0026] | split stays |
+| B2p | +0.0023 [-0.0015, +0.0060] | +0.0007 [-0.0029, +0.0040] | +0.0004 [-0.0019, +0.0033] | -0.0007 [-0.0041, +0.0026] | +0.0007 [-0.0017, +0.0032] | split stays |
+
+The pooled mean Brier is 0.0919 for B2 and 0.0970 for B2p. Every interval includes zero. The split stays, and B2's specification is
+unchanged.
+
+**Breakdowns** (difference to B0, n at t0; all four points, with ECE, in `groupb_metrics.json`):
+
+| Claims | n | B0 Brier, t0 | B2 - B0, t0 | B2 - B0, 30 days | B2p - B0, t0 | B2p - B0, 30 days |
+|---|---|---|---|---|---|---|
+| `level` | 1,501 | 0.1307 | -0.0163 [-0.0225, -0.0111] | -0.0653 [-0.0791, -0.0543] | -0.0165 [-0.0227, -0.0112] | -0.0591 [-0.0731, -0.0480] |
+| `yoy_pct` | 940 | 0.1899 | -0.0266 [-0.0386, -0.0150] | -0.0994 [-0.1242, -0.0785] | -0.0257 [-0.0372, -0.0147] | -0.0878 [-0.1086, -0.0700] |
+| full-year | 1,237 | 0.1909 | -0.0321 [-0.0436, -0.0208] | -0.1367 [-0.1624, -0.1127] | -0.0323 [-0.0433, -0.0216] | -0.1282 [-0.1538, -0.1046] |
+| single-quarter | 1,204 | 0.1150 | -0.0082 [-0.0129, -0.0027] | -0.0183 [-0.0250, -0.0113] | -0.0075 [-0.0127, -0.0020] | -0.0104 [-0.0159, -0.0048] |
+| original 50 | 705 | 0.1018 | -0.0144 [-0.0201, -0.0073] | -0.0555 [-0.0744, -0.0380] | -0.0128 [-0.0191, -0.0035] | -0.0529 [-0.0716, -0.0353] |
+| added 300 | 1,736 | 0.1745 | -0.0226 [-0.0314, -0.0151] | -0.0877 [-0.1059, -0.0703] | -0.0230 [-0.0311, -0.0156] | -0.0771 [-0.0951, -0.0609] |
+| 2019 | 477 | 0.1700 | -0.0235 [-0.0420, -0.0087] | -0.0909 [-0.1246, -0.0626] | -0.0225 [-0.0394, -0.0081] | -0.0741 [-0.1076, -0.0458] |
+| 2020 | 308 | 0.1403 | -0.0034 [-0.0152, +0.0086] | -0.0476 [-0.0748, -0.0238] | -0.0041 [-0.0163, +0.0086] | -0.0330 [-0.0528, -0.0153] |
+| 2021 | 495 | 0.0994 | -0.0097 [-0.0173, -0.0024] | -0.0513 [-0.0673, -0.0361] | -0.0115 [-0.0190, -0.0040] | -0.0462 [-0.0604, -0.0337] |
+| 2022 | 510 | 0.1953 | -0.0333 [-0.0481, -0.0182] | -0.1149 [-0.1462, -0.0866] | -0.0323 [-0.0477, -0.0171] | -0.1062 [-0.1379, -0.0775] |
+| 2023 | 478 | 0.1727 | -0.0252 [-0.0392, -0.0120] | -0.0919 [-0.1243, -0.0574] | -0.0240 [-0.0374, -0.0115] | -0.0908 [-0.1199, -0.0626] |
+| 2024 | 173 | 0.1097 | -0.0195 [-0.0289, -0.0092] | -0.0313 [-0.0503, -0.0138] | -0.0193 [-0.0300, -0.0084] | -0.0307 [-0.0548, -0.0120] |
+
+Every interval in the evidence lies below zero, except two cells for both models: test year 2020 at t0 (above), and test year 2024
+at 90 days (119 claims: B2 -0.0193 [-0.0395, +0.0022]).
+
+**Frozen bundles** (`python -m src.predict.freeze fit --model B2` and `--model B2p`):
+- **Contexts:** all development claims of r6, one context per issue year. Year 2025 uses the development claims resolved before
+  2024-01-01; 2026 and later use all of them. Seed 20261104, `stable`.
+- **Storage:** local only, in `ingest_outputs/predict_local/m401b_freeze_B2/` and `m401b_freeze_B2p/`. B2's context holds features
+  built from licensed data.
+- **sha256:**
+  - B2: `context.parquet` `b3bccdcec31e0e4bd3226af35dbe6e0afce36f8e2cf5775763dc815e4dd2b68d`, `bundle.json`
+    `8c6684eaa400a101b4cdbede042f846a2125ac4bf103b7c0e6c5d898deba4a69`;
+  - B2p: `context.parquet` `e3177df0080f95f998b3ed66afabc375857bc99420fba1c2d23679d556f7b745`, `bundle.json`
+    `674aedf39858051bdb3808b7888a8510a3b89198033b84cf30a886220bf5d97d`.
+- **`freeze check`** on fold 2024 against the split run with seed 20261104: 638 rows, 0 unmatched. Largest difference 8.1e-6 for B2 and
+  1.2e-7 for B2p.
+
+**Compute:** one GCP VM, n2-standard-32, for 4 h 04 min (2026-11-20 21:30 to 11-21 01:34), about USD 6.4. Deleted with its disk.
+
+**Reading:**
+- **The base rate:** on r6, B2 and B2p beat B0 at every point, as on `labels_20261106_r1` in M4-11.4. B2's mean Brier, 0.0912, is
+  close to M4-11.4's 0.0921 (seed 20261104), on different claims (2,441 against 2,501).
+- **Licensed features:** B2p's Brier, without them, is within 0.0015 of B2's at t0 and 90 days (0.1334 against 0.1332; 0.0848
+  against 0.0834). B2's is lower at 30 and 7 days (0.0752 against 0.0835; 0.0729 against 0.0834).
+- **B1 at t0:** group A's A1 does not beat B0 there; B2 and B2p beat both.
+- **Where B2 helps least:** single-quarter claims, and test year 2020 at t0.
+
+**Limits:**
+- The withdrawn deviation above.
+- B2 and B2p were chosen on these development years (M4-11.4, on `labels_20261106_r1`), so their numbers are optimistic.
+- The held-out set was not read: the access log has 0 lines in every run.
+- Not investment advice; a miss is not an accusation of bad faith.
+
 ## Live predictions (default run)
 - `as_of` is 2026-10-29, the processed run's last acceptance date.
 - 276 open claims (222 full-year, 54 single-quarter), in 531 mentions.
