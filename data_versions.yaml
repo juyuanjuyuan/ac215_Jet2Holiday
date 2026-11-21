@@ -128,8 +128,20 @@ layers:
     note: "ADR-0019, ADR-0017 D2. The audit run of raw_edgar e4523131c2cd (350 CIKs, 24,964 filings): all 16 gates pass (6 evidence only), no company held; 20,841 SEC requests for acceptance times (rows added to ingest_outputs/audit/sec_cache/edgar_index_accepted.csv). Uploaded create-only (7 objects created, upload.json), read back (docs/evidence/d25_run/audit_upload_readback.log). The run before it: audit_20261029_r1 (raw 70fd9a284900, gs://claimledger/audit/audit_20261029_r1/). docs/worklog/juyuanjuyuan/1030.md."
 
   processed:
-    id: proc_20261104_r1
+    id: proc_20261120_r1
     status: current
+    location: gs://claimledger/processed/proc_20261120_r1/
+    hash_of: sha256 of manifest.json (also the object's sha256 metadata)
+    hash: 60173060398e125b351f36f9b8ed80f2ed7ee7a6ce678ed7abdbf5ee79b0ace5
+    created_at_utc: "2026-11-21T00:34:00+00:00"
+    code: process-0.4.0, src_process_tree_sha256 06865be4f4fe95eee8ecb4084916bfcd278c746f4aea5a3b7decd48459e488f4 (53 files; commit 135419a = PR #189's head, clean; the manifest's git_branch tmp/m414-build is the name of the build clone's branch)
+    reads: [raw_edgar, pilot, universe, audit]
+    superseded: [proc_20261104_r1]
+    note: "M4-14.1 (longtimenos, on the src/process owner's agreement): ADR-0044's capex columns in fin_periods and ADR-0030's R2 revenue guard; STATUS open decisions 2-5 keep the code's literal rules. Built on a GCP VM (read-only storage scope, raw cache of raw/edgar, raw/edgar-index, raw/edgar-xbrl only; audit_20261030_r1, raw digest e4523131c2cd) and uploaded from the Mac with --stage upload at 135419a: 25,354 objects created plus qc/upload_report.json, none missing. 345 companies (5 held: FF, GNE, MGPI, PDLI, SRNE; the R2 guard brings back ESS, FCFS, IPAR, KNDI, MANH, NPO), 24,620 filings, 11,064,503 sentences, 30,848 fin_periods, 24,620 text files. Gates: none failed; capex G1 308 of 320 companies (96.25 %), G2 119 of 17,677 periods (0.67 %). Against proc_20261104_r1 on the 339 common companies: filings and sentences identical; first-reported revenue changes in 607 periods of 36 companies, all from the R2 guard (ADR-0030's simulation on the 50 expected CHTR's 8); dim_company and filing_context change only in columns built from fin_periods, for those companies. Checks: docs/evidence/m4/proc_20261120_r1/checks.md."
+
+  processed_20261104_r1:
+    id: proc_20261104_r1
+    status: superseded                 # by proc_20261120_r1 on 2026-11-20 (M4-14.1); still the input of labels_20261106_r1 to labels_20261120_r5 and ext_doc_v1_d25b
     location: gs://claimledger/processed/proc_20261104_r1/
     hash_of: sha256 of manifest.json (also the object's sha256 metadata)
     hash: dc4151341538db1d80186d85a615d649b69ec6cb1805a39c99fd5e574cf172d6
