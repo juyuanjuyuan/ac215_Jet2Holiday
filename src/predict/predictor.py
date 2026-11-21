@@ -355,7 +355,8 @@ def model_card(run: dict, M: dict) -> str:
         + (", Philadelphia Fed real-time macro vintages available at t0" if run["features"]["variant"] == "base+macro" else "")
         + ". No price or licensed data.", "",
         "## Data",
-        f"- Label store `{i['label_run_id']}` (rule `resolve_v0`), processed run `{i['processed_run']}`, extraction runs "
+        f"- Label store `{i['label_run_id']}` (rule `{', '.join(i.get('rule_version') or ['resolve_v0'])}`), processed run "
+        f"`{i['processed_run']}`, extraction runs "
         f"{', '.join(i['extraction_runs'])}. Development split only (issued and resolved before 2025-01-01).",
         f"- Development claims modelled: {run['counts']['development']['modelled_claims']} "
         f"({len(run['counts']['development']['implausible_excluded'])} implausible level claims left out)."
@@ -498,6 +499,7 @@ def main(argv=None) -> int:
         "inputs": {"labels": a.labels, "labels_sha256": sha256(a.labels),
                    "label_run_id": sorted(set().union(*(set(r.label_run_id) for r in rows_used))),
                    "processed_run": sorted(set().union(*(set(r.processed_run) for r in rows_used))),
+                   "rule_version": sorted(set().union(*(set(r.rule_version.dropna()) for r in rows_used if "rule_version" in r))),
                    "processed_dir": a.processed_dir,
                    "processed_sha256": {n: sha256(P / n) for n in ("dim_company.parquet", "fin_periods.parquet", "filing_context.parquet", "sentences.parquet")},
                    "extraction_runs": sorted({Path(p).parent.name for p in recs_paths}),

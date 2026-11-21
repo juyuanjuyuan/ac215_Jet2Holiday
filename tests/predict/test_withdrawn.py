@@ -107,6 +107,9 @@ def test_a_reported_value_run_fits_withdrawn_claims_with_a_value_and_scores_ever
     assert (R.fulfilled[R.withdrawn] == 0).all() and R.target[R.withdrawn].notna().any() and R.target[R.withdrawn].isna().any()
     n = rr["counts"]["development"]["withdrawn"]["modelled_with_value_target"]
     assert f"({n} claims; decision D-2 as changed on 2026-11-21)" in (out["reported_value"] / "model_card.md").read_text()
+    rules = sorted(set(pd.read_parquet(v3["labels"]).rule_version.dropna()))   # the card names the label rows' rule, not a constant
+    assert rr["inputs"]["rule_version"] == rules
+    assert f"(rule `{', '.join(rules)}`)" in (out["reported_value"] / "model_card.md").read_text()
 
 
 # ---- group B: a withdrawn claim's snapshots -----------------------------------------------------------------------------------------
