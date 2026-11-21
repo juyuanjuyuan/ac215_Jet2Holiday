@@ -443,8 +443,8 @@ def main(argv=None) -> int:
     R = rolling(Xd, nums, spec["model"], spec["calibration"], a.seed)
     M = metrics(Xd, R, a.bootstrap)
     keep = ["proposition_id", "cik", "company_group", "quantity", "t0_date", "resolved_at", "target", "threshold", "side", "fulfilled"]
-    if a.withdrawn != "drop":
-        keep.append("verdict")                                          # so reports can count the withdrawn claims
+    if a.withdrawn != "drop":                                           # so reports can count the withdrawn claims, and group B's B1
+        keep += ["verdict", "withdrawn"]                                # can be scored with or without them
     Xd.loc[R.index, keep].join(R).to_parquet(out / "rolling.parquet")   # development only: the evaluation's rows, for reports
     print(f"rolling folds: {json.dumps(M['pooled'])}", flush=True)
     rolling_counts = {"claims": int(len(R)), "insufficient_support": int((R.calibration == "insufficient_support").sum()),

@@ -322,19 +322,24 @@ def test_withdrawn_claims_are_dropped_by_default_and_kept_as_misses_without_a_va
         dataset.development_claims(labels, recs, withdrawn="include")
 
 
-def test_claims_without_a_quantity_are_counted_and_change_no_modelled_claim(tmp_path):
-    # label_store_v5 (labels_20261120_r6) also scores claims with no quantity (M4-12 company releases, M4-13 filing text and web); their
-    # missing quantity made data.build_claims raise a TypeError when it sorted the counts (M4-01.3, docs/worklog/longtimenos/1120.md)
+def test_scored_rows_without_a_quantity_are_left_out_before_claims_are_built_and_counted(tmp_path):
+    # label_store_v5 (labels_20261120_r6) also scores statements with no quantity (M4-12 company releases, M4-13 filing text and web);
+    # sorting their missing quantity made data.build_claims raise a TypeError (M4-01.3, docs/worklog/longtimenos/1120.md)
     s = _store(tmp_path, n_companies=6)
     extra = [{**lrow(f"n{i}", f"{1 + i:010d}", f"acc-n{i}", D(2019, 7, 1 + i), "FY2019", v, None, D(2020, 2, 1), quantity=None,
                      op=None, lo=None, hi=None, tol=None), "metric_family": "other"}
              for i, v in enumerate(["fulfilled", "not_fulfilled", "withdrawn"])]
     pq.write_table(pa.Table.from_pylist(pq.read_table(s["labels"]).to_pylist() + extra, schema=LABEL_SCHEMA), tmp_path / "v5.parquet")
+    same = ["kept_rows", "conflicting_rows", "conflicting_claims", "claims", "claims_by_quantity", "claims_by_verdict", "purged_rows",
+            "not_modelled_by_quantity", "implausible_excluded", "modelled_claims", "modelled_by_verdict"]
     for mode, n in (("drop", 2), ("not_fulfilled", 3)):
-        d0, c0, _, _ = dataset.development_claims(s["labels"], s["records"], mode)
+        d0, c0, _, _ = dataset.development_claims(s["labels"], s["records"], mode)       # a store without them: count 0 (as before v5)
         d1, c1, _, _ = dataset.development_claims(str(tmp_path / "v5.parquet"), s["records"], mode)
-        assert c1["claims_by_quantity"] == {"(none)": n, **c0["claims_by_quantity"]} and c1["claims"] == c0["claims"] + n
-        assert c1["not_modelled_by_quantity"] == {"(none)": n, **c0["not_modelled_by_quantity"]}
+        assert (c0["scored_rows_without_quantity"], c1["scored_rows_without_quantity"]) == (0, n)
+        assert (c1["rows_read"], c1["scored_rows"]) == (c0["rows_read"] + 3, c0["scored_rows"] + n)
+        assert {k: c1[k] for k in same} == {k: c0[k] for k in same}
+        # the development split holds no purged row (its count comes from read_split's purged split), so kept = scored - without quantity
+        assert c1["kept_rows"] == c1["scored_rows"] - c1["scored_rows_without_quantity"] == c0["kept_rows"]
         pd.testing.assert_frame_equal(d1, d0)
 
 
@@ -401,6 +406,7 @@ def test_a_full_a0_run_with_withdrawn_claims_predicts_them_and_never_trains_on_t
     assert w and w <= set(T.first_issue_id[T.split == "development"])            # they keep their prediction
     n = r["counts"]["development"]["withdrawn"]["modelled_claims"]
     assert f"{n} of them withdrawn" in (d / "model_card.md").read_text()
+    assert R.withdrawn.dtype == bool and (R.withdrawn == (R.verdict == "withdrawn")).all() and R.withdrawn.sum() == len(w)  # B1's column
 
 
 def test_every_candidate_runs_on_the_same_claims_with_its_own_spec_and_record(runs, store):

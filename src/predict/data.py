@@ -41,7 +41,8 @@ def read_development(path: str | Path) -> pd.DataFrame:
 
 def build_claims(rows: pd.DataFrame, scored_verdicts: tuple[str, ...] = SCORED) -> tuple[pd.DataFrame, dict]:
     """One row per claim (first issue), with exclusion counts. `rows` must come from read_development. `scored_verdicts` are the verdicts
-    kept (default fulfilled and not_fulfilled); with `withdrawn` added, a withdrawn claim is kept with `fulfilled` 0 (ADR-0035)."""
+    kept (default fulfilled and not_fulfilled); with `withdrawn` added, a withdrawn claim is kept with `fulfilled` 0 (ADR-0035).
+    kept_rows = scored_rows - scored_rows_without_quantity - purged_rows."""
     end = pd.Timestamp(DEV_END)
     if len(rows) and not (rows["t0_date"] < end).all():
         raise AssertionError("build_claims received a held-out row")
@@ -50,6 +51,11 @@ def build_claims(rows: pd.DataFrame, scored_verdicts: tuple[str, ...] = SCORED) 
     counts["indeterminate_by_reason"] = dict(sorted(Counter(indet["reason"]).items()))
     scored = rows[rows["verdict"].isin(scored_verdicts)].copy()
     counts["scored_rows"] = int(len(scored))
+    # label_store_v5 also scores statements without a quantity (M4-12 company releases, M4-13 filing text and web). They are left out
+    # before claims are built (a row without a quantity cannot share a claim key with a numeric claim) and counted; 0 before v5
+    no_quantity = scored["quantity"].isna()
+    counts["scored_rows_without_quantity"] = int(no_quantity.sum())
+    scored = scored[~no_quantity]
     purged = scored["resolved_at"] >= end
     counts["purged_rows"] = int(purged.sum())
     kept = scored[~purged].copy()
@@ -70,8 +76,7 @@ def build_claims(rows: pd.DataFrame, scored_verdicts: tuple[str, ...] = SCORED) 
     claims["midpoint"] = (claims["guided_low"] + claims["guided_high"]) / 2.0
     claims = claims.sort_values(["t0_date", "cik", "accession", "proposition_id"], kind="mergesort").reset_index(drop=True)
     counts["claims"] = int(len(claims))
-    # a claim without a quantity (label_store_v5 scores non-numeric claims: M4-12 company releases, M4-13 filing text) counts as "(none)"
-    counts["claims_by_quantity"] = dict(sorted(Counter(claims["quantity"].fillna("(none)")).items()))
+    counts["claims_by_quantity"] = dict(sorted(Counter(claims["quantity"]).items()))
     counts["claims_by_verdict"] = dict(sorted(Counter(claims["verdict"]).items()))
     return claims, counts
 

@@ -118,7 +118,7 @@ Flags:
 `run.json` adds `candidate` (id, model, features, calibration, evaluate only), the seed used, `withdrawn` (handling and rule) and
 `bootstrap` (draws, seed 20261104) to what it had: the label file, its sha256 and label run, the processed run and the sha256 of its four
 tables, the extraction records' sha256, the code commit, the counts and the held-out access log lines before and after.
-`rolling.parquet` adds `verdict` in `--withdrawn not_fulfilled` runs. Every block of `metrics.json` adds, after its earlier keys,
+`rolling.parquet` adds `verdict` and the boolean `withdrawn` in `--withdrawn not_fulfilled` runs (so group B's B1 can be scored with or without withdrawn claims). `counts.development.scored_rows_without_quantity` counts the scored rows without a quantity that `label_store_v5` adds (M4-12, M4-13): they are left out before claims are built (0 on earlier label stores). Every block of `metrics.json` adds, after its earlier keys,
 `n_value` (claims in the value metrics), `n_withdrawn`, and `murphy` and `murphy_b2`: the Murphy decomposition of the predictor's and
 B2's Brier score in the 10 equal-width bins of the reliability table, brier = reliability - resolution + uncertainty + within_bin
 (`predictor.murphy`; the same terms as the held-out scorer's `src/eval/scoring.py`).
