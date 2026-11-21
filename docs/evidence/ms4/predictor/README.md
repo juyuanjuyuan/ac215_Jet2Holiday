@@ -62,3 +62,21 @@ PYTHONPATH=. uv run --python 3.13 --project src/predict --frozen python docs/evi
   `scored_rows_without_quantity`. On the v4 store `labels_20261112_r3` every earlier count and the claims frame are unchanged.
   `rolling.parquet` adds the boolean `withdrawn` in `--withdrawn not_fulfilled` runs.
 - Neither fix changes a modelled claim, feature or prediction: the `_r2` runs reproduce the first runs' `metrics.json` byte for byte.
+
+## Reruns of 2026-11-21: withdrawn claims (entry "M4-01 withdrawn claims", `docs/worklog/longtimenos/1121.md`)
+
+longtimenos changed decision D-2 on 2026-11-21. Group A reruns with `--withdrawn reported_value`: a withdrawn claim keeps label 0
+and enters fitting and the value metrics with its reported value. Group B reruns with withdrawn claims as not fulfilled (protocol
+section 2). Inputs: group A as above, group B as its first run (its README). Code `dc1a538` (src clean); the held-out log has 0
+lines before and after every run. Write-ups:
+`docs/experiments/ms4-predictor.md` section 10 (group A) and `docs/experiments/m4-11-dynamic-probability.md` (group B rerun).
+
+| Path | What |
+|---|---|
+| `runs_r3.tsv` | the 16 group A reruns, same columns as `runs.tsv`; all exit 0 |
+| `m401_<id>_s20261104_r3/` | A0-A7 at seed 20261104: `run.json` and `metrics.json` |
+| `m401_{A0,A1,A6,A7}_s2026110{5,6}_r3/` | the seed check's reruns: `run.json` only |
+| `compare_group_a_r3.json` | `compare_group_a.py` on the `_r3` runs (paired on 2,525 claims) |
+| `seedcheck_A1_r3/seed_check.json` | `src.predict.seedcheck`, A1 against A0 at the three seeds |
+| `m401b_20261120/` | group B's first run (withdrawn claims left out, a deviation); own README |
+| `m401w_20261121/` | group B's rerun (withdrawn claims as not fulfilled); own README |

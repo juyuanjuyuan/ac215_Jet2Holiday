@@ -1,0 +1,80 @@
+{
+  "stage": "M4-11 frozen dynamic probability (check, development only)",
+  "model": "tpfnt_dyn_xg",
+  "stable": true,
+  "tabpfn": {
+    "version": "10.2.0",
+    "torch": "2.15.0",
+    "weights": "v2",
+    "threads": 5,
+    "env": {
+      "TABPFN_MODEL_VERSION": "v2",
+      "TABPFN_NO_BROWSER": "1",
+      "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
+      "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
+      "HF_HUB_DISABLE_TELEMETRY": "1"
+    }
+  },
+  "inputs": {
+    "labels": "ingest_outputs/labels/labels_20261120_r6/labels.parquet",
+    "processed_dir": "ingest_outputs/processed_local/proc_20261120_r1",
+    "records": [
+      "ingest_outputs/extractions_gcs/ext_doc_v1*/shard_*.records.jsonl"
+    ],
+    "ibes_dir": "ingest_outputs/ibes_local",
+    "crsp_dir": "ingest_outputs/crsp_local/raw/crsp"
+  },
+  "inputs_sha256": {
+    "labels": "4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0",
+    "records": {
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+    },
+    "filings.parquet": "d98122287d7c8e41b96d1667a86b4ec7ceddf2d02377161f2613afb5a308f12d",
+    "fin_periods.parquet": "85e1838897379ddb2522869ecd8e7dbd517aa03fb8e8b752e0f7e25ec6a31843",
+    "dim_company.parquet": "e1768ff6c96a4240b1ac7a75b405c04eecbd49791f8da87d126824bf8b6cb747",
+    "ibes_summary": null,
+    "crsp_links": null
+  },
+  "crsp_last_date": null,
+  "ibes_statpers_max": null,
+  "withdrawn": "not_fulfilled",
+  "counts": {
+    "claims": 3951,
+    "snapshots": 116616,
+    "withdrawn_claims": 93,
+    "withdrawn_without_release": 8
+  },
+  "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3",
+  "uncommitted_changes_in_src": false,
+  "git_at_end": {
+    "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3",
+    "uncommitted_changes_in_src": false
+  },
+  "seconds": 1304.1,
+  "heldout_access_log_lines": {
+    "before": 0,
+    "after": 0
+  },
+  "check": {
+    "2024": {
+      "seed": 20261104,
+      "rows": 642,
+      "unmatched": 0,
+      "max_abs_diff": 5.960464477539063e-08,
+      "rows_with_diff_over_1e-9": 4
+    }
+  },
+  "runs": {
+    "ingest_outputs/predict_local/m401w_split_s20261104_y2024": "5c3875ddac6edc193381b26148ebd9f4e1f3f92ab46c7f4714a04c0914d7c89d"
+  }
+}

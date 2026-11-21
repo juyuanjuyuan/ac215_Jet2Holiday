@@ -276,6 +276,9 @@ before; `--keep-constant-columns` reproduces them.
   largest 0.15 (B2, seed 0).
 
 ## M4-01 group B on `labels_20261120_r6` (2026-11-21)
+**First run, kept as recorded.** It left withdrawn claims out, a deviation from protocol section 2. The compliant rerun is the next
+section.
+
 This is group B of the M4-01 protocol (`docs/experiments/ms4-predictor-protocol.md`, sections 3-8). The team confirmed D-1 to D-4 (relayed by
 longtimenos on 2026-11-20). longtimenos ran it with the M4-01 owner's agreement. Development only. The rules were fixed in
 `docs/worklog/longtimenos/1120.md` before any result; the runs are logged there and in `1121.md`. Evidence:
@@ -399,6 +402,92 @@ at 90 days (119 claims: B2 -0.0193 [-0.0395, +0.0022]).
 **Limits:**
 - The withdrawn deviation above.
 - B2 and B2p were chosen on these development years (M4-11.4, on `labels_20261106_r1`), so their numbers are optimistic.
+- The held-out set was not read: the access log has 0 lines in every run.
+- Not investment advice; a miss is not an accusation of bad faith.
+
+## M4-01 group B rerun: withdrawn claims as not fulfilled (2026-11-21)
+This rerun follows protocol section 2 and ends the first run's deviation. longtimenos decided on 2026-11-21 to rerun at once. The rules
+were fixed before any rerun result, in `docs/worklog/longtimenos/1121.md` (entry "M4-01 withdrawn claims") and in the protocol's change
+log. Development only. Evidence: `docs/evidence/ms4/predictor/m401w_20261121/`.
+
+**What changed.** Only the handling of withdrawn claims. Labels, models, seeds and folds are as in the first run.
+- **Label:** a withdrawn claim counts as not fulfilled in B0, B1, B2 and B2p. Its withdrawal date is its outcome date (folds, base rate).
+- **Snapshots:** they are placed against the period's release (the earnings 8-K, else the day the reported value became public), not
+  against the withdrawal. At each point a withdrawn claim is scored only while it is still open, that is, when its snapshot is before
+  the withdrawal.
+- **Left out:** 8 withdrawn claims have no release date (4 of them test claims).
+- **B1:** group A's A0, which section 6 kept in the group A rerun (`docs/experiments/ms4-predictor.md`, section 10). Its withdrawn claims
+  are included.
+
+**Claims:** 3,951 development revenue claims (93 withdrawn) and 116,616 snapshots. Test claims at t0 / 90 / 30 / 7 days: 2,525 / 1,957 /
+2,441 / 2,443. Of these, 84 / 0 / 2 / 2 are withdrawn. The 84 at t0 by year: 2019 12, 2020 62, 2023 6, 2024 4.
+
+**B2 and B2p against B0** (company-clustered 95% intervals, 1,000 resamples, seed 20261104):
+
+| Point | n | B0 Brier | B0 ECE | B2 Brier | B2 - B0 | B2 ECE | B2p Brier | B2p - B0 | B2p ECE | B2 - B0, first run |
+|---|---|---|---|---|---|---|---|---|---|---|
+| t0 | 2,525 | 0.1713 | 0.046 | 0.1442 | -0.0271 [-0.0358, -0.0202] | 0.044 | 0.1443 | -0.0271 [-0.0356, -0.0200] | 0.054 | -0.0203 |
+| 90 | 1,957 | 0.1640 | 0.024 | 0.0834 | -0.0806 [-0.0937, -0.0685] | 0.036 | 0.0846 | -0.0794 [-0.0929, -0.0665] | 0.027 | -0.0811 |
+| 30 | 2,441 | 0.1543 | 0.020 | 0.0753 | -0.0790 [-0.0927, -0.0673] | 0.020 | 0.0836 | -0.0707 [-0.0830, -0.0591] | 0.028 | -0.0784 |
+| 7 | 2,443 | 0.1542 | 0.020 | 0.0731 | -0.0811 [-0.0947, -0.0690] | 0.023 | 0.0837 | -0.0705 [-0.0827, -0.0588] | 0.027 | -0.0805 |
+
+Mean Brier over the four points: B2 0.0940, B2p 0.0991, B0 0.1610. The Murphy decomposition and the reliability tables are in
+`groupb_metrics.json`.
+
+**Where the t0 change comes from** (post hoc and descriptive, written after the results; `withdrawn_t0.json`):
+- On the 84 withdrawn t0 claims, B2 - B0 is -0.152 per claim. On the other 2,441 it is -0.0228.
+- Test year 2020: 62 of 370 claims are withdrawn, 59 of them full-year. B2's mean p is 0.73 for the withdrawn claims and 0.875 for the
+  others; B0 is 0.83. B2 - B0 for 2020 at t0 moves from -0.0034 [-0.0152, +0.0086] in the first run to -0.0261 [-0.0419, -0.0107].
+
+**B1 at t0** (A0, `ingest_outputs/predict_m401/m401_A0_s20261104_r3/rolling.parquet`, sha256 `7308794fbe20...`):
+- **Coverage:** B1 covers all 2,525 of B2's t0 claims. Its other 4 claims are withdrawn claims without a release date, which group B
+  leaves out.
+- **B1:** Brier 0.1666, minus B0 -0.0048 [-0.0119, +0.0011], ECE 0.041.
+- **Against B1:** B2 -0.0223 [-0.0310, -0.0148], B2p -0.0223 [-0.0311, -0.0145].
+
+**Seed check:** stable for both models. Under seeds 20261104, 20261105 and 20261106 every difference to B0 keeps its sign, with its
+interval below zero. Mean Brier by seed: B2 0.0940 / 0.0940 / 0.0940, B2p 0.0991 / 0.0994 / 0.0993. The largest spread of a point's
+Brier across seeds is 0.0010 for B2 (30 days) and 0.0013 for B2p (7 days).
+
+**Pooled vs split** (same rule as the first run): **the split stays.**
+- Pooled minus split, mean of the four points: B2 +0.0015 [-0.0004, +0.0036], B2p +0.0011 [-0.0016, +0.0041].
+- At t0 the pooled model is worse for both: B2 +0.0042 [+0.0004, +0.0081], B2p +0.0045 [+0.0004, +0.0082].
+
+**Breakdowns** (`groupb_metrics.json`: quantity, claim kind, company group and test year at all four points): every interval is below
+zero except four cells, all in test year 2024:
+- t0 (177 claims): B2 -0.0152 [-0.0307, +0.0047], B2p -0.0163 [-0.0315, +0.0017];
+- 90 days (119 claims): B2 -0.0213 [-0.0410, +0.0020], B2p -0.0268 [-0.0561, +0.0031].
+
+**B0 sensitivity** (declared before the results, not deciding; `b0_sensitivity.py`, `b0_sensitivity.json`). At 90, 30 and 7 days,
+B0 is recomputed without the withdrawn claims that are no longer open at that point:
+- the fold base rates rise by up to 0.032 (fold 2021 at 90 days: 0.7815 to 0.8131);
+- B0's Brier changes by at most 0.0005, and B2 - B0 and B2p - B0 by at most 0.0005;
+- no conclusion changes.
+
+**Frozen bundles, refitted under this rule** (`freeze fit`, seed 20261104, `stable`, context years 2025 and 2026). They replace the first
+run's bundles for M4-01.6. They are local only, in `ingest_outputs/predict_local/m401w_freeze_B2/` and `m401w_freeze_B2p/`; B2's context
+holds features built from licensed data.
+- **sha256:**
+  - B2: `context.parquet` `17c52b9d5469a51ec172d3de8a6f5cedd024927c7444efe74ff41349b8e3c9ab`, `bundle.json`
+    `9ff42f1012193136e5a3ef355d811e69222987455b666d2cd66b31b2e962fd42`;
+  - B2p: `context.parquet` `96d36ebce24534ab12e618b05e599e91abe5c39f7bb721da9fd595b65880186b`, `bundle.json`
+    `b9b0656c08311d1ff6813e1e5cbef88ce203d298ddb4397a5dd04a57f805f2df`.
+- **`freeze check`** on fold 2024 against the split run with seed 20261104: 642 rows, 0 unmatched. Largest difference 1.2e-7 for B2 and
+  6.0e-8 for B2p.
+
+**Compute:** one GCP VM, n2-standard-32, for 4 h 01 min (2026-11-21 10:36 to 14:37 EST), about USD 6.3. Deleted with its disk.
+
+**Reading:**
+- **Base rate:** counting withdrawn claims as misses lowers the t0 fulfilled rate from 0.812 to 0.785, and B0's Brier at t0 rises from
+  0.1535 to 0.1713.
+- **B2 and B2p** still beat B0 at all four points. The t0 gain grows from -0.0203 to -0.0271, mostly on the withdrawn claims, which B2
+  gives lower probabilities. At 90, 30 and 7 days the results barely move (0 to 2 withdrawn claims per point).
+- **Calibration at t0:** B2's ECE is now 0.044, against 0.046 for B0 (first run: 0.036 against 0.014).
+- **B1 (A0):** no demonstrated gain over B0. B2 and B2p beat both B0 and B1.
+
+**Limits:**
+- B2 and B2p were chosen on these development years (M4-11.4), so their numbers are optimistic.
+- Withdrawals come from ADR-0022's classifier. Its accuracy is not measured (no human check).
 - The held-out set was not read: the access log has 0 lines in every run.
 - Not investment advice; a miss is not an accusation of bad faith.
 
