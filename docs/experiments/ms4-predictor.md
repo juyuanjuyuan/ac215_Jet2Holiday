@@ -2,29 +2,26 @@
 
 Owner: ewu18 (M4-01). The runs were made by longtimenos; ewu18 agreed, and the team confirmed the protocol's decisions D-1 to D-4
 (relayed by longtimenos, 2026-11-20). Protocol: `docs/experiments/ms4-predictor-protocol.md`. Work log:
-`docs/worklog/longtimenos/1120.md`, entry "M4-01.3 group A". Run records: `docs/evidence/ms4/predictor/`.
+`docs/worklog/longtimenos/1120.md`, entry "M4-01.3 group A" (first runs), and `docs/worklog/longtimenos/1121.md`, entry "M4-01 withdrawn
+claims" (reruns). Run records: `docs/evidence/ms4/predictor/`.
 
 **This file holds group A (the t0 value model) so far.** Group B (the dynamic probability, M4-11) adds its own table. Development data
 only: the held-out split was never read. Not investment advice. A guidance miss is not an accusation of bad faith.
 
 ## Summary
 
-- **Data (D-1, D-2):** label run `labels_20261120_r6` (`label_store_v5`, rule `resolve_v4`), processed run `proc_20261120_r1`. 3,959
-  modelled development claims. The rolling folds score 2,529 test claims of 2019-2024 (132 companies). The 88 withdrawn ones count as
-  not fulfilled in the probability metrics and are left out of fitting and the value metrics (2,441 claims, 130 companies).
-- **Selected by section 6: A1** (A0's model with `base+macro`, the 9 Philadelphia Fed real-time features). It is the only eligible
-  candidate that passes all four gates:
-  - pinball minus A0 -0.0697 [-0.0923, -0.0469];
-  - pooled 80% coverage 0.8111, and no year more than 0.05 below A0;
-  - MAE minus the guidance midpoint (B3) -0.3725 [-0.5404, -0.2106];
-  - the seed check keeps the sign.
-- **A6 (linear) and A7 (empirical quantiles) fail** the pinball, coverage and B3 gates. A2-A5 are ablations and are not eligible.
-- **p does not beat the base rate** on development. A1's Brier minus B2 is -0.0054 [-0.0137, +0.0016], an interval that includes
-  zero. So item 6 would show the base rate; under D-4 the served probability is group B's anyway.
-- **Not done here:**
-  - Replacing A0 needs a new ADR and a new model run id (section 6, item 5); the freeze is M4-01.6.
-  - A1 was scored on held-out claims on the research branch before this protocol (section 9). D-3 keeps it eligible, and the
-    disclosure stays with every A1 result.
+Two sets of group A runs, both on development data only. Sections 1-9 report the first runs, section 10 the reruns.
+- **Reruns of 2026-11-21, under decision D-2 as changed by longtimenos** (a withdrawn claim enters fitting and the value metrics with
+  its reported value; section 10): **A0 stays.** No eligible candidate passes every gate of section 6.
+  - A1 is better on pinball (minus A0 -0.0697 in the first runs, -0.0559 [-0.0800, -0.0336] here) and passes the B3 gate.
+  - It fails the coverage gate: in 2022 its 80% coverage is 0.8471 against A0's 0.9275, a drop of 0.080 where the limit is 0.05.
+  - A0's p does not beat the base rate (Brier minus B2 -0.0038 [-0.0110, +0.0021]).
+- **First runs of 2026-11-20, under D-2 as first confirmed** (withdrawn claims left out of fitting and the value metrics; sections
+  1-9): A1 passed all four gates and was selected (pinball minus A0 -0.0697 [-0.0923, -0.0469]).
+- In both sets the 88 withdrawn test claims count as not fulfilled in every probability metric (ADR-0035), A6 and A7 fail, and A2-A5
+  are ablations, not eligible.
+- **Not done here:** the freeze (M4-01.6) fits A0's final model under D-2 as changed, with a new model run id. A1 was scored on
+  held-out claims on the research branch before this protocol (section 9); the disclosure stays with every A1 result.
 
 ## 1. Counts (protocol section 2; recorded in its change log before the first fit)
 
@@ -96,6 +93,8 @@ Each run took 9.5-49.5 s wall clock on one core (LightGBM `n_jobs=1`; A6 the lon
 
 ## 3. Selection (section 6, group A)
 
+First runs (2026-11-20). Under the reruns A0 stays (section 10).
+
 | Gate | A1 | A6 | A7 |
 |---|---|---|---|
 | better: pinball - A0 entirely below 0 | -0.0697 [-0.0923, -0.0469]: pass | +1.2443 [+0.0350, +3.8372]: fail | +0.1023 [+0.0663, +0.1419]: fail |
@@ -105,8 +104,9 @@ Each run took 9.5-49.5 s wall clock on one core (LightGBM `n_jobs=1`; A6 the lon
 | seeds: the sign kept under 20261104-06 | kept (section 8) | not run | not run |
 | **Result** | **replaces A0** (item 1; the only one passing, so item 2 does not apply) | fails | fails |
 
-What follows from item 5: replacing A0 changes the served specification, so it needs a new ADR (ADR-0028, Consequences) and a new
-model run id at the freeze (M4-01.6). Neither exists yet. A0 (`m304_v0_base_20261108_r1`) is still the served model.
+What followed from item 5 under the first runs: replacing A0 changes the served specification, so it needs a new ADR (ADR-0028,
+Consequences) and a new model run id at the freeze (M4-01.6). After the reruns A0 stays, so no such ADR is needed. A0
+(`m304_v0_base_20261108_r1`) is still the served model.
 
 ## 4. Ablations and calibration choices (A2-A5 next to A0; section 6, item 4: not eligible)
 
@@ -211,14 +211,63 @@ A1 and A0 were rerun with seeds 20261105 and 20261106 at the same commit (`src.p
 - **Item 6:** A1's Brier minus B2 is -0.0054 [-0.0137, +0.0016], an interval that includes zero. Under item 6 the product would show
   the base rate with its interval and n, not A1's p. D-4 makes group B's probability the served one at every horizon, so item 6
   does not decide what is shown.
-- **B1 for group B:** A1's per-claim rolling predictions, run `m401_A1_s20261104_r2`. The file is local and gitignored: path,
+- **B1 for group B (first runs):** A1's per-claim rolling predictions, run `m401_A1_s20261104_r2`. The file is local and gitignored: path,
   sha256 and columns are in the entry's Outcome. It has 2,529 claims with `p_fulfilled` and a boolean `withdrawn` (88 true), so B1
   can be scored with or without withdrawn claims.
 - **Held-out disclosure (section 9, D-3):** the research branch scored a `base+macro` t0 variant on held-out claims before this
   protocol: Brier 0.120 against the base rate's 0.099 (`docs/experiments/ms3-predictor.md`, Limitations). That number played no part
   in this selection.
 - **Before M4-02:**
-  - the ADR and model run for A1 (item 5);
-  - the freeze (M4-01.6);
+  - the freeze (M4-01.6), with A0 after the reruns (section 10; the ADR for A1 was needed only under the first runs);
   - `src/eval/candidates.py` should pass `withdrawn="not_fulfilled"` so that held-out features match training
     (`docs/worklog/longtimenos/1120.md`, M4-01.2 Handoff).
+
+## 10. Reruns under D-2 as changed (2026-11-21)
+
+longtimenos changed D-2 to "include with the reported value" (protocol, sections 2 and 10 and the change log of 2026-11-21). A
+withdrawn claim whose reported value exists and became public before 2025-01-01 enters fitting and the value metrics, and counts as
+resolved on the day that value became public. Everything else is as in sections 1-9: label run, folds, seeds, candidates and the
+selection rule. Runs `m401_<id>_s<seed>_r3` at `dc1a538` (`runs_r3.tsv`, `compare_group_a_r3.json`, `seedcheck_A1_r3/`); all 16
+exited 0, and the held-out access log stayed at 0 lines.
+
+**Counts.** 3,959 modelled claims, 101 withdrawn. 92 have a reported value, all public before 2025-01-01, and 34 of those values meet
+the guidance. Test claims 2019-2024: 2,529, of which 88 withdrawn. Claims in the value metrics: 2,525 (2,441 in the first runs).
+
+| Run | Pinball | Pinball - A0 [95%] | MAE | 80% coverage | Brier | Brier - A0 [95%] |
+|---|---|---|---|---|---|---|
+| A0 | 1.8531 | | 4.3826 | 0.8004 | 0.1672 | |
+| A1 | 1.7973 | -0.0559 [-0.0800, -0.0336] | 4.2688 | 0.7956 | 0.1681 | +0.0008 [-0.0039, +0.0054] |
+| A2 | 1.8773 | +0.0241 [+0.0013, +0.0461] | 4.4277 | 0.7869 | 0.1666 | -0.0006 [-0.0042, +0.0026] |
+| A3 | 1.8540 | +0.0009 [-0.0160, +0.0201] | 4.4207 | 0.7952 | 0.1637 | -0.0035 [-0.0061, -0.0009] |
+| A4 | 1.8526 | -0.0005 [-0.0041, +0.0033] | 4.3686 | 0.8008 | 0.1671 | -0.0002 [-0.0013, +0.0010] |
+| A5 | 1.8407 | -0.0125 [-0.0314, +0.0104] | 4.3192 | 0.6796 | 0.1679 | +0.0006 [-0.0040, +0.0055] |
+| A6 | 3.0276 | +1.1745 [+0.0352, +3.7374] | 7.4526 | 0.8067 | 0.1725 | +0.0052 [-0.0016, +0.0122] |
+| A7 | 1.9488 | +0.0957 [+0.0600, +0.1399] | 4.5577 | 0.7818 | 0.1776 | +0.0103 [+0.0049, +0.0166] |
+
+Paired on 2,525 claims (pinball, MAE) and 2,529 (Brier), company-clustered 95% intervals (1,000 draws, seed 20261104).
+
+| Gate (section 6, item 1) | A1 | A6 | A7 |
+|---|---|---|---|
+| better: pinball - A0 entirely below 0 | -0.0559 [-0.0800, -0.0336]: pass | +1.1745 [+0.0352, +3.7374]: fail | +0.0957 [+0.0600, +0.1399]: fail |
+| coverage: pooled in [0.75, 0.85] | 0.7956: pass | 0.8067: pass | 0.7818: pass |
+| coverage: no test year more than 0.05 below A0 | 2022 0.8471 against 0.9275: fail | pass | 2019 0.7301 against 0.8078: fail |
+| numeric baseline: MAE - B3 entirely below 0 | -0.3551 [-0.5205, -0.1983]: pass | +2.8287 [-0.2171, +9.4333]: fail | -0.0662 [-0.2043, +0.0709]: fail |
+| seeds: the sign kept under 20261104-06 | kept, spread 0 | not run | not run |
+| **Result** | fails | fails | fails |
+
+**A0 stays** (item 3). The seed check ran on A1 against A0 by the rule declared before the first runs (when A0 stays, the candidate
+side is the eligible candidate with the lowest pinball); config c1 is deterministic, so the predictions are identical across seeds.
+
+**Coverage by test year, A0 / A1:** 2019 0.808 / 0.796; 2020 0.508 / 0.500; 2021 0.820 / 0.836; 2022 0.928 / 0.847; 2023 0.843 / 0.901;
+2024 0.853 / 0.864. Fold 2022 calibrates on the claims resolved in 2021, which now include 58 withdrawn claims whose values became
+public in 2021 (mean absolute surprise 12.8%, against 4.0% for the other claims). A0's 2022 intervals widen (mean width 20.1, 16.5 in
+the first runs) and cover 0.928; A1's narrow (12.4). The gate compares A1 with A0's coverage, not with the nominal 0.80. It was fixed
+before any result and is applied as written.
+
+**Baselines on the same claims:** B3 (guidance midpoint) MAE 4.6239, B4 (prior surprise) MAE 4.6743; A0's MAE minus B3 -0.2413
+[-0.4473, -0.0632]. B1 (always fulfilled) Brier 0.2163; B2 (base rate) Brier 0.1710, ECE 0.026. The base rate moved from 0.1720 because
+a withdrawn claim with a value now enters the folds on the day its value became public, after its withdrawal.
+
+**Item 6 and B1:** A0's Brier minus B2 is -0.0038 [-0.0110, +0.0021], so item 6 would show the base rate (under D-4 group B serves the
+probability). Group B's B1 is now A0 (section 4: the candidate frozen by section 6): run `m401_A0_s20261104_r3`, local; path and
+sha256 in the work log.
