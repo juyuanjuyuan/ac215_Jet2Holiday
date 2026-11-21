@@ -29,13 +29,14 @@ covers revenue only.
   variant reported, and the held-out set not read.
 
 ## Current state (as of 2026-11-20)
-Decided development claims (unique `claim_id`):
-- revenue with a magnitude: 6,565;
-- revenue directional: 6,789;
-- gross margin: 714;
-- non-GAAP: 6,574 with a magnitude and 158 direction-only (M4-12 evidence);
-- non-numeric: 16,472, of which 15,597 are not purged (M4-13 evidence);
-- capex: 0 (M4-14.3).
+The v5 label run `labels_20261120_r6` (M4-14.3, PR #193) holds the verdicts of every family, capex included. Decided development
+claims, one row per claim (run `m415_families_20261120_r2`):
+- revenue with a magnitude: 4,022;
+- revenue directional (tiers 1-2; a tier-3 claim counts in revenue): 507;
+- gross margin: 463;
+- capex: 1,821;
+- non-GAAP (M4-12): 6,732;
+- non-numeric (M4-13): 15,597.
 
 Every M4-12 and M4-13 verdict matches a label-store row by `proposition_id`.
 
@@ -48,8 +49,9 @@ Every M4-12 and M4-13 verdict matches a label-store row by `proposition_id`.
 | M4-15.3 | Features known at t0 (claim fields, company, track record over earlier resolved claims), with point-in-time tests | code + tests | none | in-progress: done are the claim fields, SIC2, the fiscal horizon and the track record, with point-in-time tests. Not yet: company size and the measure's XBRL history. [Entry](../../worklog/longtimenos/1120.md) "M4-15.2-15.5" |
 | M4-15.4 | Per-family and pooled models on the rolling folds 2019-2024. The comparison rule is written in the work log before any result | runs, aggregates in `docs/evidence/m4/multi_family/` | **[SIDE EFFECT]** GCP VM for large runs (licensed data only by `scp`) | in-progress: LightGBM, raw and Platt, per family and pooled; run `m415_families_20261120_r1` on local CPU (no VM). Not yet: TabPFN. [Entry](../../worklog/longtimenos/1120.md) "M4-15.2-15.5" |
 | M4-15.5 | Results: per family against its base rate (Brier, Murphy decomposition, ECE, intervals), pooled against per family, every variant | `docs/experiments/m4-15-multi-family.md` | none | in-progress: the first version's results are written (the rule picks the pooled model). They are updated when M4-15.3 and M4-15.4 are complete. [Entry](../../worklog/longtimenos/1120.md) "M4-15.2-15.5" |
-| M4-15.6 | Capex, once the M4-14.3 label run is published | runs + results | none | todo |
-| M4-15.7 | Rerun on the label run of M4-12.6 and M4-13.6 (schema v5); bundles for serving; the fields for M4-05 | runs + README | none | todo |
+| M4-15.6 | Capex, once the M4-14.3 label run is published | runs + results | none | done: capex is the sixth family of run `m415_families_20261120_r2` (1,821 claims, 1,090 evaluated); no model beats its base rate. [Entry](../../worklog/longtimenos/1120.md) "M4-15.7"; PR pending |
+| M4-15.7 | Rerun on the label run of M4-12.6 and M4-13.6 (schema v5) | runs + results | none | done: run `m415_families_20261120_r2` on `labels_20261120_r6`, 29,142 claims; the rule again picks the pooled model. Results in `docs/experiments/m4-15-multi-family.md`. [Entry](../../worklog/longtimenos/1120.md) "M4-15.7"; PR pending |
+| M4-15.8 | Bundles for serving; the fields for M4-05 | bundles + README | none | todo |
 
 ## Acceptance
 - Offline tests for the table, the features (no feature dated after t0) and the models; skipped count stated.
@@ -71,9 +73,9 @@ Every M4-12 and M4-13 verdict matches a label-store row by `proposition_id`.
 | LLM zero-shot baseline for these families | run (D5 calls); skip | skip unless the team approves the calls | the base rate per family remains the required baseline |
 
 ## Risks and fallbacks
-- **Label run timing:** the v5 label run (M4-12.6, M4-13.6) may come late. Development results then come from the evidence tables and
-  are labelled so.
-- **Capex:** it depends on M4-14.3, which has not started (2026-11-20).
+- **Evidence tables:** the label store has no measure, sentence or M4-12 bounds. The first issue of an M4-12 or M4-13 claim and some
+  claim-side features therefore still come from the evidence tables. A label run that carried these fields would remove the dependency.
+- **Capex labels:** they follow ADR-0045, which is proposed. If the team changes its predicate, capex is rerun.
 
 ## Audit log
 
@@ -81,3 +83,4 @@ Every M4-12 and M4-13 verdict matches a label-store row by `proposition_id`.
 |---|---|---|---|
 | 2026-11-20 | longtimenos (owner; agent session) | follow | Plan created (`docs/worklog/longtimenos/1120.md`): longtimenos asked for prediction models for non-GAAP, non-numeric, capex and gross margin outside the freeze. ADR-0043 is proposed. |
 | 2026-11-20 | longtimenos (owner; agent session) | follow | M4-15.2 is done; M4-15.3-15.5 are in progress (`docs/worklog/longtimenos/1120.md`, entry "M4-15.2-15.5"). First version: run `m415_families_20261120_r1`, results in `docs/experiments/m4-15-multi-family.md`. The selection rule was written before the run. It picks the pooled model: on the Platt pair, pooled minus per-family is -0.0054 [-0.0078, -0.0028]. Not in this version: TabPFN, company size and the measure's XBRL history. |
+| 2026-11-20 | longtimenos (owner; agent session) | follow | M4-15.6 and M4-15.7 are done (`docs/worklog/longtimenos/1120.md`, entry "M4-15.7"; PR pending). Run `m415_families_20261120_r2` reads every family from the v5 label run `labels_20261120_r6`, with capex as a sixth family. The rule again picks the pooled model: on the Platt pair, pooled minus per-family is -0.0056 [-0.0081, -0.0032]. Assumption 2 holds except for withdrawals: 168 claims are `withdrawn` in the label run. The serving bundles and the M4-05 fields move from M4-15.7 to a new task, M4-15.8, so that M4-15.7 is the rerun only. Current state and Risks now describe the v5 label run. |
