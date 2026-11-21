@@ -1,6 +1,7 @@
 """M4-01 group B on development (docs/experiments/ms4-predictor-protocol.md, sections 3, 5 and 6 item 7): B0, B2 and B2p at the
 evaluation points (t0, 90, 30 and 7 days before the release), the seed check, and the pooled-vs-split re-test (rule fixed in
-docs/worklog/longtimenos/1120.md before any result). B1, group A's frozen candidate at t0, joins once group A has chosen it.
+docs/worklog/longtimenos/1120.md before any result). B1, group A's frozen candidate (`--b1`), is scored at t0 on the claims it
+shares with B2, its withdrawn claims left out as group B leaves them out (`add_b1`, `b1_t0`).
 
 At each point, for B0 (the fold's base rate, M2-09 B2), B2 (`tpfnt_dyn_xg_px_cons`) and B2p (`tpfnt_dyn_xg`):
   - Brier with its Murphy decomposition (`points.decomposition`: REL, RES, UNC), ECE (`dynamic.ece`) and the reliability table, all
@@ -178,6 +179,43 @@ def pooled_vs_split(T: pd.DataFrame, models=MODELS, n_boot: int = 1000, seed: in
     return out
 
 
+def add_b1(T: pd.DataFrame, path: str) -> tuple[pd.DataFrame, dict]:
+    """B1, group A's frozen candidate at t0 (a per-claim table: proposition_id, fold, fulfilled, withdrawn, p_fulfilled), as `p_B1` on
+    the t0 rows of the claims both pipelines have. Its withdrawn claims are left out, as group B's data path leaves them out. Stops if
+    a shared claim's outcome or fold differs."""
+    B = pd.read_parquet(path, columns=["proposition_id", "fold", "fulfilled", "withdrawn", "p_fulfilled"])
+    n_all, n_wd = len(B), int(B.withdrawn.astype(bool).sum())
+    B = B[~B.withdrawn.astype(bool)]
+    t0 = (T.point == "t0").to_numpy()
+    m = T.loc[t0, ["proposition_id", "fold", "fulfilled"]].merge(B, on="proposition_id", how="left", suffixes=("", "_b1"),
+                                                                 validate="1:1")
+    both = m.p_fulfilled.notna().to_numpy()
+    if not ((m.fulfilled[both].astype(bool).to_numpy() == m.fulfilled_b1[both].astype(bool).to_numpy()).all()
+            and (m.fold[both].to_numpy() == m.fold_b1[both].to_numpy()).all()):
+        raise AssertionError("B1: a shared claim's outcome or fold differs from group B's")
+    T = T.copy()
+    T["p_B1"] = np.nan
+    T.loc[T.index[t0], "p_B1"] = m.p_fulfilled.to_numpy()
+    cover = {"b1_claims": int(n_all), "b1_withdrawn_left_out": n_wd, "b1_claims_kept": int(len(B)), "b2_t0_claims": int(t0.sum()),
+             "shared": int(both.sum()), "b1_only": int(len(B) - both.sum()), "b2_only": int(t0.sum() - both.sum())}
+    return T, cover
+
+
+def b1_t0(T: pd.DataFrame, models=MODELS, n_boot: int = 1000, seed: int = predictor.models.SEED) -> dict:
+    """At t0, on the claims B1 and B2 share: B0's and B1's scores, B1 minus B0, and each model minus B0 and minus B1."""
+    s = T[(T.point == "t0") & T.p_B1.notna()]
+    y, cik, b0 = _arrays(s)
+    p1 = s.p_B1.to_numpy()
+    b0sq, b1sq = (b0 - y) ** 2, (p1 - y) ** 2
+    r = {"n_claims": int(len(s)), "n_companies": int(s.cik.nunique()), "fulfilled_rate": float(y.mean()), "B0": scores(b0, y),
+         "B1": {**scores(p1, y), "d_vs_b0": dynamic.cluster_ci(b1sq - b0sq, cik, n_boot, seed)}}
+    for m in models:
+        br = (s[f"p_{m}"].to_numpy() - y) ** 2
+        r[NAMES.get(m, m)] = {"brier": float(br.mean()), "d_vs_b0": dynamic.cluster_ci(br - b0sq, cik, n_boot, seed),
+                              "d_vs_b1": dynamic.cluster_ci(br - b1sq, cik, n_boot, seed)}
+    return r
+
+
 def counts(T: pd.DataFrame) -> dict:
     t0 = T[T.point == "t0"]
     return {"rows": int(len(T)), "claims": int(T.i.nunique()), "companies": int(T.cik.nunique()),
@@ -195,6 +233,7 @@ def main(argv=None) -> int:
     ap.add_argument("--labels", required=True, help="the label store (company group; development split only)")
     ap.add_argument("--seed-runs", nargs="*", default=[], help="MODEL=DIR pairs: B2 and B2p with each seed of the seed check")
     ap.add_argument("--pooled-runs", nargs="*", default=[], help="`points --context pooled` runs (seed 20261104)")
+    ap.add_argument("--b1", help="B1: group A's frozen candidate, per-claim t0 predictions (rolling folds)")
     ap.add_argument("--bootstrap", type=int, default=1000)
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
@@ -213,12 +252,17 @@ def main(argv=None) -> int:
     M["seed_check"] = {NAMES.get(m, m): b2select.seed_check(T, m, ds, a.bootstrap) for m, ds in seeds.items()}
     if a.pooled_runs:
         M["pooled_vs_split"] = pooled_vs_split(T, n_boot=a.bootstrap)
+    if a.b1:
+        T, cover = add_b1(T, a.b1)
+        M["b1_t0"] = {"coverage": cover, **b1_t0(T, n_boot=a.bootstrap)}
     M["counts"] = counts(T)
     (out / "metrics.json").write_text(json.dumps(M, indent=2))
     files = [Path(d) / "points_predictions.parquet" for d in a.points_runs + a.pooled_runs] + [Path(a.m411_run) / "rolling_dynamic.parquet"]
     files += [Path(x.split("=", 1)[1]) / "points_predictions.parquet" for x in a.seed_runs]
     info = {"stage": "M4-01 group B (development only)", "rows": int(len(T)), "claims": int(T.i.nunique()),
-            "inputs_sha256": {"labels": predictor.sha256(a.labels), **{str(p): predictor.sha256(p) for p in dict.fromkeys(files)}},
+            "inputs_sha256": {"labels": predictor.sha256(a.labels), **({"b1": predictor.sha256(a.b1)} if a.b1 else {}),
+                              **{str(p): predictor.sha256(p) for p in dict.fromkeys(files)}},
+            "b1_file": a.b1,
             "bootstrap": a.bootstrap, "bootstrap_seed": predictor.models.SEED, **git0,
             "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()}, "seconds": round(time.time() - t, 1)}
     if info["heldout_access_log_lines"]["after"] != log_before:
