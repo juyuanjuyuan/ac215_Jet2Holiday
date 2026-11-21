@@ -120,7 +120,8 @@ def development_claims(labels_path: str, records_paths: list[str], withdrawn: st
     counts["purged_rows"] = int(purged["verdict"].isin(data.SCORED).sum())
     counts["purged_rows_not_scored"] = int(len(purged) - counts["purged_rows"])
     counts["purged_by"] = "read_split"
-    counts["not_modelled_by_quantity"] = claims[~claims.quantity.isin(data.NUMERIC_QUANTITIES)].quantity.value_counts().to_dict()
+    counts["not_modelled_by_quantity"] = (claims[~claims.quantity.isin(data.NUMERIC_QUANTITIES)].quantity.fillna("(none)")
+                                          .value_counts().to_dict())
     claims = claims[claims.quantity.isin(data.NUMERIC_QUANTITIES)].copy()
     recs = read_records(records_paths, set(claims.proposition_id))
     claims = _signed_op(claims, recs, counts)

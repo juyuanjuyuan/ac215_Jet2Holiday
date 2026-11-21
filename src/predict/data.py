@@ -70,7 +70,8 @@ def build_claims(rows: pd.DataFrame, scored_verdicts: tuple[str, ...] = SCORED) 
     claims["midpoint"] = (claims["guided_low"] + claims["guided_high"]) / 2.0
     claims = claims.sort_values(["t0_date", "cik", "accession", "proposition_id"], kind="mergesort").reset_index(drop=True)
     counts["claims"] = int(len(claims))
-    counts["claims_by_quantity"] = dict(sorted(Counter(claims["quantity"]).items()))
+    # a claim without a quantity (label_store_v5 scores non-numeric claims: M4-12 company releases, M4-13 filing text) counts as "(none)"
+    counts["claims_by_quantity"] = dict(sorted(Counter(claims["quantity"].fillna("(none)")).items()))
     counts["claims_by_verdict"] = dict(sorted(Counter(claims["verdict"]).items()))
     return claims, counts
 

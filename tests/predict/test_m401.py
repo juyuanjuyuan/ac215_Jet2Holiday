@@ -322,6 +322,22 @@ def test_withdrawn_claims_are_dropped_by_default_and_kept_as_misses_without_a_va
         dataset.development_claims(labels, recs, withdrawn="include")
 
 
+def test_claims_without_a_quantity_are_counted_and_change_no_modelled_claim(tmp_path):
+    # label_store_v5 (labels_20261120_r6) also scores claims with no quantity (M4-12 company releases, M4-13 filing text and web); their
+    # missing quantity made data.build_claims raise a TypeError when it sorted the counts (M4-01.3, docs/worklog/longtimenos/1120.md)
+    s = _store(tmp_path, n_companies=6)
+    extra = [{**lrow(f"n{i}", f"{1 + i:010d}", f"acc-n{i}", D(2019, 7, 1 + i), "FY2019", v, None, D(2020, 2, 1), quantity=None,
+                     op=None, lo=None, hi=None, tol=None), "metric_family": "other"}
+             for i, v in enumerate(["fulfilled", "not_fulfilled", "withdrawn"])]
+    pq.write_table(pa.Table.from_pylist(pq.read_table(s["labels"]).to_pylist() + extra, schema=LABEL_SCHEMA), tmp_path / "v5.parquet")
+    for mode, n in (("drop", 2), ("not_fulfilled", 3)):
+        d0, c0, _, _ = dataset.development_claims(s["labels"], s["records"], mode)
+        d1, c1, _, _ = dataset.development_claims(str(tmp_path / "v5.parquet"), s["records"], mode)
+        assert c1["claims_by_quantity"] == {"(none)": n, **c0["claims_by_quantity"]} and c1["claims"] == c0["claims"] + n
+        assert c1["not_modelled_by_quantity"] == {"(none)": n, **c0["not_modelled_by_quantity"]}
+        pd.testing.assert_frame_equal(d1, d0)
+
+
 @pytest.fixture(scope="module")
 def runs(store, tmp_path_factory):
     """predictor.main on the store: the default run, every candidate with withdrawn claims as not fulfilled (evaluate only), and A0 and
