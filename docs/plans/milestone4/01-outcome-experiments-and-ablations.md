@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-03, M3-04, M4-14]
 course_reqs: []
 proposal_refs: ["ADR-0005: single numerical outcome task", "M3-04: development folds, predictor and uncertainty calibration"]
 created: 2026-10-08
-updated: 2026-11-18
+updated: 2026-11-21
 ---
 
 # M4-01 Outcome predictor experiments, ablations and candidate freeze
@@ -44,10 +44,10 @@ Select and freeze a supported outcome predictor using development data only, wit
 |---|---|---|---|---|
 | M4-01.1 | Pre-register a compact outcome experiment matrix: simple/quantile models, claim fields only vs plus t0 history, calibration choices, fixed seeds and time-ordered validation. Select by a declared numeric metric such as pinball loss, subject to coverage/minimum-n gates; simpler model breaks ties | `docs/experiments/ms4-predictor-protocol.md` | none | done ([entry](../../worklog/ewu18/1117.md), PR #163; protocol proposed, runs wait for the team's confirmation of its decisions D-1 to D-4) |
 | M4-01.2 | Run configurations through the existing predictor pipeline; log dataset/split hashes, extraction version, seed, code, targets/units, numerical/probability metrics, time and cost | predictor configs + tracked runs | **[SIDE EFFECT]** Vertex spend under D10 if used | todo |
-| M4-01.3 | Execute only the predeclared development runs; record every run including failures; compare with the M2-09 numeric baselines on the same rows; the LLM outcome baseline is not scored on development (team decision of 2026-10-17) and is scored only in M4-02 | experiment table | capped compute/API spend | todo |
+| M4-01.3 | Execute only the predeclared development runs; record every run including failures; compare with the M2-09 numeric baselines on the same rows; the LLM outcome baseline is not scored on development (team decision of 2026-10-17) and is scored only in M4-02 | experiment table | capped compute/API spend | in-progress (group B done 2026-11-21 on `labels_20261120_r6`: B0, B1 at t0, B2, B2p, seed check, pooled vs split; [entry](../../worklog/longtimenos/1121.md), PR pending; group A on `longtimenos/predict-m4-01-group-a-runs`) |
 | M4-01.4 | Analyze performance and uncertainty versus baselines, by family/year with n; distinguish zero-shot/few-shot prediction from trained prediction and preprocessing errors | `docs/experiments/ms4-predictor.md` | none | todo |
 | M4-01.5 | Ablations: remove company history, remove prior resolved track record, compare calibration choices. Do not alter target labels or split per variant; prompt experiments use development rows only | ablation table | declared compute budget | todo |
-| M4-01.6 | Freeze predictor artifact/hash, training/calibration versions, feature builder, and extraction model/prompt/example/schema hashes. Publish any batch extraction/label-store updates create-only before M4-02; freeze LLM outcome baseline configuration too | `data_versions.yaml`, model card, immutable manifests | **[SIDE EFFECT]** publication; D17 approval | todo |
+| M4-01.6 | Freeze predictor artifact/hash, training/calibration versions, feature builder, and extraction model/prompt/example/schema hashes. Publish any batch extraction/label-store updates create-only before M4-02; freeze LLM outcome baseline configuration too | `data_versions.yaml`, model card, immutable manifests | **[SIDE EFFECT]** publication; D17 approval | in-progress (B2 and B2p bundles fitted 2026-11-21 on all development claims of `labels_20261120_r6`, local only, sha256 in the [entry](../../worklog/longtimenos/1121.md), PR pending; A1's freeze and the manifests pending) |
 
 ## Acceptance
 
@@ -92,3 +92,4 @@ Select and freeze a supported outcome predictor using development data only, wit
 | 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (agent session) | follow | Protocol section 10: longtimenos' proposals for D-3 (A1 and B2 eligible) and D-4 (the dynamic probability shown at every horizon; section 6 item 7 rewritten); the team confirms before the first run. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (agent session) | modify | Protocol D-1 decided by longtimenos (the team confirms): the label run is M4-14.3's, so `depends_on` adds M4-14 (index and roadmap rows too). Tasks, dates and owner unchanged. |
+| 2026-11-21 | longtimenos (agent session) | follow | Protocol D-1 to D-4 confirmed by the team (relayed by longtimenos, 2026-11-20); longtimenos runs M4-01 with ewu18's agreement. M4-01.3: group B on `labels_20261120_r6` done. B2 and B2p beat B0 at all four points; the seed check is stable; the pooled-vs-split re-test keeps the split. Withdrawn claims are left out, a deviation from protocol section 2 open for the team. M4-01.6: B2 and B2p bundles fitted (local only). Owner, dates and dependencies unchanged (`docs/worklog/longtimenos/1121.md`, PR pending). |
