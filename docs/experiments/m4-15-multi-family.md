@@ -1,8 +1,12 @@
 # M4-15.2-15.5 (first version): P(fulfilled) at t0 for every scored family, per-family against pooled
 
-> The rerun on the v5 label run, with capex as a sixth family (M4-15.7, run `m415_families_20261120_r2`), is the
-> [last section](#m4-157-rerun-on-the-v5-label-run-with-capex-m415_families_20261120_r2). Its numbers supersede r1's, which follow
-> unchanged.
+> Two reruns follow r1's sections:
+> - M4-15.7, run `m415_families_20261120_r2`, on the v5 label run `labels_20261120_r6`, with capex as a sixth family
+>   ([section](#m4-157-rerun-on-the-v5-label-run-with-capex-m415_families_20261120_r2));
+> - M4-15.9, run `m415_families_20261121_r3`, on `labels_20261120_r7`, whose capex verdicts are two-sided
+>   ([last section](#m4-159-rerun-on-the-two-sided-capex-verdicts-m415_families_20261121_r3)).
+>
+> r3's numbers are the current ones. r1's and r2's follow unchanged, because every variant tried is reported.
 
 - **What:** one development table covering five families, with one row per claim: revenue, gross margin, directional, non-GAAP and
   non-numeric. On it: features known at t0, rolling folds 2019-2024, and five models compared on the same claims:
@@ -215,6 +219,11 @@ The difference is pooled minus per-family, per claim (negative means pooled is b
   ADR-0043 item 9).
 
 ## M4-15.7: rerun on the v5 label run, with capex (`m415_families_20261120_r2`)
+
+> **Superseded by M4-15.9** ([below](#m4-159-rerun-on-the-two-sided-capex-verdicts-m415_families_20261121_r3)). r2 read
+> `labels_20261120_r6`, whose capex verdicts are one-sided (rule `resolve_v4`): spending above the guided range counted as fulfilled.
+> ADR-0045 now uses a two-sided predicate (rule `resolve_v5`, `labels_20261120_r7`), and r3 reran on it. r2's numbers stay here as
+> they were.
 
 - **What changed from r1:**
   - **Labels:** every family's verdict and outcome date now come from the label run `labels_20261120_r6` (schema `label_store_v5`,
@@ -441,6 +450,213 @@ pooled is better):
 - **The pooled model's training data changed** (capex was added and claims were relabelled). This moves the pooled numbers of families
   whose labels did not change, such as gross margin.
 - **r1's other caveats still apply:**
+  - no TabPFN;
+  - no company size and no XBRL history of the measure;
+  - SIC2 and the fiscal year end are current values, not values as of t0;
+  - the intervals are not adjusted for multiplicity (6 families x 4 models against B0, plus the pooled comparison);
+  - no LLM baseline;
+  - development only.
+
+## M4-15.9: rerun on the two-sided capex verdicts (`m415_families_20261121_r3`)
+
+- **What changed from r2: only the label run.**
+  - r3 reads `labels_20261120_r7` (schema `label_store_v5`, rule `resolve_v5`, processed run `proc_20261120_r1`; M4-14.5, draft PR
+    #195), only through `split.read_split(..., "development")`.
+  - Its capex predicate is two-sided (ADR-0045, proposed, revised 2026-11-20). A range is met only when the realized value lies inside
+    it, and a point only within 5 % (`capex_level_usd`) or 0.5 point (the pct quantities) on either side. `>=` and `<=` stay one-sided.
+  - Against r6, only capex verdicts change (M4-14.5): the development capex XBRL rows are 1,297 fulfilled and 2,943 not fulfilled
+    (30.6 %; r6 43.7 %). Outside held-out, every other column of every row is equal, except `rule_version` and `label_run_id`.
+  - The code, the other inputs, the features, folds, models, metrics and the selection rule are r2's.
+- **Code:** `src/` and `tests/` are as at r2's commit 078a7c5. `run.json` records 2f6990e, a commit that adds only this rerun's work
+  log entry. Its `plan_tasks` is the code's constant (M4-15.2-15.7); this run is M4-15.9.
+- **Run:** local CPU, 9 s, in a new venv built from the frozen lock. A rerun to another directory (6 s) gave a byte-identical
+  `metrics.json` and `predictions.parquet`; the two `run.json` files differ only in `seconds`.
+  ```bash
+  UV_PROJECT_ENVIRONMENT=<new dir>/venv uv run --python 3.13 --project src/predict --frozen python -m src.predict.families run \
+      --labels ingest_outputs/labels/labels_20261120_r7/labels.parquet \
+      --non-numeric ingest_outputs/non_numeric_pilot/v3_full_merged/verdicts.csv \
+      --processed-dir ingest_outputs/processed_local/proc_20261120_r1 --out ingest_outputs/predict_local/m415_families_20261121_r3
+  ```
+- **Inputs** (sha256 in `run.json`):
+  - `labels_20261120_r7/labels.parquet` (`a34f1b9b…`, as in its manifest);
+  - every other input is r2's file, with r2's sha256: the M4-12 tables, r1's M4-13 table (`93cf488a…`) and `dim_company` of
+    `proc_20261120_r1` (`e1768ff6…`);
+  - the package versions are r2's: Python 3.13.15, LightGBM 4.7.0, scikit-learn 1.9.1, pandas 3.0.6, NumPy 2.5.4.
+- **Evidence:** `docs/evidence/m4/multi_family/m415_families_20261121_r3/`:
+  - `metrics.json` and `run.json`;
+  - `tables_r6_vs_r7.json`, written by `compare_tables.py` in the same folder.
+- **Entry:** `docs/worklog/longtimenos/1121.md`, "M4-15.9".
+- **Held-out access log:** 0 lines before the run and 0 after (`run.json`). It does not exist in the main checkout either.
+
+### The table: only capex's labels change
+
+`compare_tables.py` builds the development table from r6 and from r7 with this code, and compares them claim by claim
+(`tables_r6_vs_r7.json`):
+- **The same claims.** Every family has r2's 29,142 claims, with the same first-issue keys, t0 and outcome dates. The conflicting
+  keys, the collapsed mentions and the comparison with the evidence tables (plan assumption 2) are r2's.
+- **Capex:** 481 of its 1,821 claims change y: 358 go from fulfilled to not fulfilled, and 123 the other way. Its fulfilled share falls
+  from 0.404 to 0.275, and from 0.388 to 0.265 among the 1,090 evaluated claims.
+
+  | capex claims | fulfilled | not fulfilled | withdrawn |
+  |---|---|---|---|
+  | r2 (`labels_20261120_r6`, one-sided) | 735 | 1,037 | 49 |
+  | r3 (`labels_20261120_r7`, two-sided) | 500 | 1,272 | 49 |
+
+- **No other family's y changes,** so their n and B0 are r2's.
+- **Features:** only the track-record shares move, because they count capex outcomes.
+  - `track_share_all` changes for 8,029 claims: revenue 957, gross margin 96, capex 855, non-GAAP 2,059, directional 130 and non-numeric
+    3,932.
+  - `track_share_family` changes for 855 capex claims.
+  - Every other feature value is r2's.
+  - So the other families' models change only through `track_share_all`. The pooled model also changes through capex's labels.
+
+### Results: each family against its base rate
+
+The columns are as in r1 and r2. The interval is company-clustered: 1,000 draws, seed 20261104.
+
+| family (n; uncertainty) | model | Brier | Brier - B0 [95% interval] | ECE | reliability | resolution | AUC |
+|---|---|---|---|---|---|---|---|
+| revenue (2,569; 0.1696) | B0 base rate | 0.1720 | - | 0.0474 | 0.0024 | 0.0009 | - |
+|  | per-family, raw | 0.1907 | +0.0187 [+0.0037, +0.0327] | 0.1318 | 0.0257 | 0.0047 | 0.599 |
+|  | per-family, Platt | 0.1901 | +0.0181 [+0.0113, +0.0260] | 0.1209 | 0.0230 | 0.0025 | 0.541 |
+|  | pooled, raw | 0.1681 | -0.0039 [-0.0147, +0.0066] | 0.0622 | 0.0080 | 0.0093 | 0.663 |
+|  | pooled, Platt | 0.1671 | -0.0050 [-0.0141, +0.0036] | 0.0439 | 0.0058 | 0.0076 | 0.648 |
+| gross margin (268; 0.2266) | B0 base rate | 0.2414 | - | 0.1783 | 0.0346 | 0.0176 | - |
+|  | per-family, raw | 0.2418 | +0.0004 [-0.0273, +0.0331] | 0.1683 | 0.0338 | 0.0186 | 0.627 |
+|  | per-family, Platt | 0.2425 | +0.0011 [-0.0272, +0.0386] | 0.1578 | 0.0316 | 0.0175 | 0.556 |
+|  | pooled, raw | 0.2255 | -0.0159 [-0.0381, +0.0058] | 0.1011 | 0.0153 | 0.0124 | 0.637 |
+|  | pooled, Platt | 0.2219 | -0.0195 [-0.0429, +0.0027] | 0.0603 | 0.0081 | 0.0121 | 0.629 |
+| capex (1,090; 0.1948) | B0 base rate | 0.1956 | - | 0.0275 | 0.0008 | 0.0002 | - |
+|  | per-family, raw | 0.2001 | +0.0045 [-0.0054, +0.0157] | 0.0960 | 0.0119 | 0.0076 | 0.602 |
+|  | per-family, Platt | 0.1886 | -0.0070 [-0.0109, -0.0030] | 0.0116 | 0.0005 | 0.0062 | 0.600 |
+|  | pooled, raw | 0.2039 | +0.0083 [-0.0026, +0.0199] | 0.0813 | 0.0134 | 0.0055 | 0.585 |
+|  | pooled, Platt | 0.2130 | +0.0174 [+0.0050, +0.0297] | 0.1355 | 0.0231 | 0.0038 | 0.586 |
+| non-GAAP (4,270; 0.1659) | B0 base rate | 0.1683 | - | 0.0498 | 0.0026 | 0.0010 | - |
+|  | per-family, raw | 0.1726 | +0.0043 [-0.0088, +0.0190] | 0.1046 | 0.0176 | 0.0113 | 0.653 |
+|  | per-family, Platt | 0.1735 | +0.0052 [+0.0007, +0.0101] | 0.0836 | 0.0119 | 0.0039 | 0.600 |
+|  | pooled, raw | 0.1667 | -0.0016 [-0.0111, +0.0088] | 0.0700 | 0.0097 | 0.0085 | 0.656 |
+|  | pooled, Platt | 0.1638 | -0.0045 [-0.0127, +0.0045] | 0.0433 | 0.0060 | 0.0080 | 0.651 |
+| directional (310; 0.2074) | B0 base rate | 0.2121 | - | 0.0506 | 0.0026 | 0.0000 | - |
+|  | per-family, raw | 0.2091 | -0.0030 [-0.0225, +0.0171] | 0.1172 | 0.0185 | 0.0152 | 0.638 |
+|  | per-family, Platt | 0.2350 | +0.0229 [+0.0091, +0.0355] | 0.1483 | 0.0270 | 0.0029 | 0.469 |
+|  | pooled, raw | 0.2235 | +0.0114 [-0.0065, +0.0294] | 0.1309 | 0.0213 | 0.0039 | 0.553 |
+|  | pooled, Platt | 0.2200 | +0.0080 [-0.0059, +0.0216] | 0.1184 | 0.0165 | 0.0022 | 0.518 |
+| non-numeric (8,943; 0.1955) | B0 base rate | 0.1962 | - | 0.0213 | 0.0005 | 0.0000 | - |
+|  | per-family, raw | 0.1902 | -0.0060 [-0.0136, +0.0021] | 0.0773 | 0.0077 | 0.0128 | 0.660 |
+|  | per-family, Platt | 0.1832 | -0.0130 [-0.0196, -0.0055] | 0.0254 | 0.0011 | 0.0123 | 0.662 |
+|  | pooled, raw | 0.1866 | -0.0096 [-0.0174, -0.0015] | 0.0565 | 0.0046 | 0.0129 | 0.663 |
+|  | pooled, Platt | 0.1837 | -0.0125 [-0.0196, -0.0047] | 0.0239 | 0.0013 | 0.0124 | 0.663 |
+| **all families** (17,450; 0.1999) | B0 base rate | 0.1868 | - | 0.0227 | 0.0010 | 0.0140 | - |
+|  | per-family, raw | 0.1877 | +0.0010 [-0.0055, +0.0073] | 0.0871 | 0.0095 | 0.0216 | 0.693 |
+|  | per-family, Platt | 0.1840 | -0.0027 [-0.0074, +0.0017] | 0.0552 | 0.0037 | 0.0191 | 0.670 |
+|  | pooled, raw | 0.1813 | -0.0054 [-0.0112, +0.0002] | 0.0555 | 0.0038 | 0.0218 | 0.701 |
+|  | pooled, Platt | 0.1794 | -0.0073 [-0.0123, -0.0022] | 0.0242 | 0.0008 | 0.0205 | 0.697 |
+
+- **Beating B0 with an interval below 0:**
+  - capex: per-family Platt (new in r3);
+  - non-numeric: per-family Platt, and pooled raw and Platt, as in r2;
+  - all families together: pooled Platt only;
+  - revenue, gross margin, non-GAAP and directional: no model.
+- **Worse than B0 with an interval above 0:**
+  - revenue: per-family raw +0.0187 [+0.0037, +0.0327] and per-family Platt +0.0181 [+0.0113, +0.0260];
+  - capex: pooled Platt +0.0174 [+0.0050, +0.0297] (new in r3). Per-family raw is no longer worse;
+  - non-GAAP: per-family Platt +0.0052 [+0.0007, +0.0101];
+  - directional: per-family Platt +0.0229 [+0.0091, +0.0355]. Pooled raw is no longer worse.
+- **Against r2,** the two Platt models (Brier minus B0):
+
+  | family | per-family Platt, r2 | per-family Platt, r3 | pooled Platt, r2 | pooled Platt, r3 |
+  |---|---|---|---|---|
+  | revenue | +0.0180 [+0.0105, +0.0261] | +0.0181 [+0.0113, +0.0260] | -0.0046 [-0.0118, +0.0026] | -0.0050 [-0.0141, +0.0036] |
+  | gross margin | +0.0025 [-0.0303, +0.0454] | +0.0011 [-0.0272, +0.0386] | -0.0194 [-0.0442, +0.0039] | -0.0195 [-0.0429, +0.0027] |
+  | capex | -0.0026 [-0.0106, +0.0055] | -0.0070 [-0.0109, -0.0030] | +0.0043 [-0.0090, +0.0171] | +0.0174 [+0.0050, +0.0297] |
+  | non-GAAP | +0.0043 [+0.0003, +0.0090] | +0.0052 [+0.0007, +0.0101] | -0.0044 [-0.0118, +0.0038] | -0.0045 [-0.0127, +0.0045] |
+  | directional | +0.0206 [+0.0080, +0.0328] | +0.0229 [+0.0091, +0.0355] | +0.0116 [-0.0010, +0.0254] | +0.0080 [-0.0059, +0.0216] |
+  | non-numeric | -0.0121 [-0.0189, -0.0048] | -0.0130 [-0.0196, -0.0055] | -0.0123 [-0.0185, -0.0052] | -0.0125 [-0.0196, -0.0047] |
+  | **all families** | -0.0023 [-0.0069, +0.0024] | -0.0027 [-0.0074, +0.0017] | -0.0079 [-0.0126, -0.0032] | -0.0073 [-0.0123, -0.0022] |
+
+  - Outside capex, these differences move by at most 0.0037 (directional, pooled Platt: +0.011649 to +0.007975 in `metrics.json`). No
+    family outside capex changes its standing against B0 in a Platt model.
+
+### Capex
+
+- 1,821 claims, of which 1,090 are evaluated, in 130 companies. The fulfilled share is 0.275 (r2 0.404), and 0.265 among the evaluated
+  claims (r2 0.388).
+- B0's Brier is 0.1956 (r2 0.2374), against an uncertainty of 0.1948.
+
+  | capex model | Brier, r2 | Brier - B0, r2 | Brier, r3 | Brier - B0, r3 | ECE, r3 | AUC, r3 |
+  |---|---|---|---|---|---|---|
+  | B0 base rate | 0.2374 | - | 0.1956 | - | 0.0275 | - |
+  | per-family, raw | 0.2646 | +0.0272 [+0.0074, +0.0473] | 0.2001 | +0.0045 [-0.0054, +0.0157] | 0.0960 | 0.602 |
+  | per-family, Platt | 0.2348 | -0.0026 [-0.0106, +0.0055] | 0.1886 | -0.0070 [-0.0109, -0.0030] | 0.0116 | 0.600 |
+  | pooled, raw | 0.2450 | +0.0076 [-0.0095, +0.0250] | 0.2039 | +0.0083 [-0.0026, +0.0199] | 0.0813 | 0.585 |
+  | pooled, Platt | 0.2417 | +0.0043 [-0.0090, +0.0171] | 0.2130 | +0.0174 [+0.0050, +0.0297] | 0.1355 | 0.586 |
+
+- **Per-family Platt now beats B0** with an interval below 0: -0.0070 [-0.0109, -0.0030]. Per-family raw is no longer worse than B0.
+- **Pooled Platt is now worse than B0** with an interval above 0: +0.0174 [+0.0050, +0.0297].
+  - It is badly calibrated on capex: ECE 0.1355 and reliability 0.0231, against 0.0116 and 0.0005 for per-family Platt.
+  - The pooled model has one Platt map for all families, and capex's fulfilled share among evaluated claims (0.265) is now far below the
+    other families' (0.653-0.790).
+  - Pooled raw is not worse with an interval above 0: +0.0083 [-0.0026, +0.0199].
+- AUC is 0.585-0.602 (r2: 0.574-0.598).
+
+### Pooled against per-family, and what the rule chooses
+
+The rule is r1's and r2's, applied to the Platt pair. The difference is pooled minus per-family, per claim (negative means pooled is
+better):
+
+| family | n | raw, r3 | Platt, r3 | raw, r2 | Platt, r2 |
+|---|---|---|---|---|---|
+| revenue | 2,569 | -0.0226 [-0.0325, -0.0127] | -0.0230 [-0.0330, -0.0148] | -0.0165 [-0.0266, -0.0074] | -0.0226 [-0.0313, -0.0146] |
+| gross margin | 268 | -0.0163 [-0.0502, +0.0195] | -0.0206 [-0.0531, +0.0101] | -0.0184 [-0.0574, +0.0213] | -0.0218 [-0.0630, +0.0157] |
+| capex | 1,090 | +0.0038 [-0.0076, +0.0149] | **+0.0244 [+0.0128, +0.0357]** | -0.0196 [-0.0342, -0.0063] | +0.0069 [-0.0044, +0.0181] |
+| non-GAAP | 4,270 | -0.0060 [-0.0130, +0.0007] | -0.0097 [-0.0166, -0.0025] | -0.0041 [-0.0111, +0.0023] | -0.0087 [-0.0145, -0.0029] |
+| directional | 310 | +0.0144 [-0.0082, +0.0382] | -0.0149 [-0.0360, +0.0066] | +0.0272 [+0.0046, +0.0533] | -0.0090 [-0.0279, +0.0099] |
+| non-numeric | 8,943 | -0.0037 [-0.0067, -0.0007] | +0.0005 [-0.0022, +0.0034] | -0.0036 [-0.0063, -0.0010] | -0.0002 [-0.0026, +0.0023] |
+| **all families** | 17,450 | -0.0064 [-0.0094, -0.0037] | **-0.0046 [-0.0074, -0.0017]** | -0.0063 [-0.0093, -0.0034] | -0.0056 [-0.0081, -0.0032] |
+
+- **Decision: the per-family models stay (r2: pooled).**
+  - On the Platt pair, pooled is lower overall, with an interval below 0: -0.0046 [-0.0074, -0.0017].
+  - But capex is worse under pooled, with an interval above 0: +0.0244 [+0.0128, +0.0357] (r2: +0.0069 [-0.0044, +0.0181]).
+  - The pooled model replaces the per-family models only if no family is worse, so the per-family models are kept.
+  - Over all families, pooled Platt beats B0 with an interval below 0 (-0.0073 [-0.0123, -0.0022]) and per-family Platt does not
+    (-0.0027 [-0.0074, +0.0017]). The rule keeps the per-family models anyway, because one family is worse under pooled.
+- **The raw pair now reads the other way.** Pooled is lower overall, -0.0064 [-0.0094, -0.0037], and no family is worse with an interval
+  above 0: directional's +0.0144 [-0.0082, +0.0382] now includes 0 (r2: +0.0272 [+0.0046, +0.0533]). On the raw pair the rule would
+  pick the pooled model. The rule was fixed before r1 to use the Platt pair.
+- **The decision turns on one family's labels.** Changing only capex's labels flipped both readings between r2 and r3.
+- **Display (ADR-0043 item 7, proposed).** With the per-family models, the per-family Platt probability would be shown for capex and
+  non-numeric, where it beats B0 with an interval below 0. Revenue, gross margin, non-GAAP and directional keep the base rate with its
+  interval and n. In r2 (pooled), only non-numeric's was shown. Revenue stays under ADR-0028 in any case.
+
+### By test year (all families)
+
+| test year | n | B0 | per-family, raw | per-family, Platt | pooled, raw | pooled, Platt |
+|---|---|---|---|---|---|---|
+| 2019 | 3,569 | 0.2007 | 0.2045 | 0.1918 | 0.1936 | 0.1876 |
+| 2020 | 3,160 | 0.2078 | 0.2151 | 0.1994 | 0.2085 | 0.2002 |
+| 2021 | 3,384 | 0.1657 | 0.1639 | 0.1829 | 0.1600 | 0.1680 |
+| 2022 | 3,377 | 0.1938 | 0.1885 | 0.1831 | 0.1829 | 0.1810 |
+| 2023 | 2,889 | 0.1803 | 0.1828 | 0.1771 | 0.1776 | 0.1746 |
+| 2024 | 1,071 | 0.1398 | 0.1373 | 0.1377 | 0.1326 | 0.1353 |
+
+- Pooled Platt is lower than B0 in every test year except 2021 (0.1680 against 0.1657), as in r2.
+- Per-family Platt is higher than B0 only in 2021 (0.1829 against 0.1657).
+- These are point estimates, without intervals.
+
+### Fits
+
+- Every per-family model was fitted; no family fell back to B0 in any fold.
+- The only Platt fallback is r1's and r2's: gross margin in 2022, with 26 calibration claims, keeps its raw p.
+
+### Caveats (r3)
+
+- **The decision turns on capex,** whose labels follow ADR-0045, which is proposed. Its 5 % point band is a choice, set from the widths
+  of the guided ranges (ADR-0045 item 6). If the team changes the predicate or the band, capex and the decision are rerun.
+- **One Platt map for the pooled model.** It miscalibrates capex, whose fulfilled share is far from the other families'. No other
+  calibration of the pooled model was tried.
+- **ADR-0043 and ADR-0045 are proposed.** Nothing here is a decision to serve these probabilities.
+- **r2's other caveats still apply:**
+  - the evidence tables still give the first issues and some claim-side features;
   - no TabPFN;
   - no company size and no XBRL history of the measure;
   - SIC2 and the fiscal year end are current values, not values as of t0;
