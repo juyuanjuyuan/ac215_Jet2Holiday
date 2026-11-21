@@ -263,6 +263,16 @@ layers:
     reads: [processed, extractions]
     note: "First label store schema label_store_v5 run (ADR-0042), rule resolve_v3, built by python -m src.resolve.label_store build --schema label_store_v5 (code e8dfee4, src clean) from the inputs of labels_20261112_r3 (same sha256: proc_20261104_r1, ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b, withdrawal_cls_v1 answers) plus --company-release docs/evidence/m4/nongaap_full/v1 and docs/evidence/m4/nongaap_direction/v1 (M4-12) and --non-numeric docs/evidence/m4/non_numeric_pilot/v3_full (M4-13). Against r3: 33,358 rows that r3 left indeterminate get a verdict, 13,130 from the company release (294 of them then withdrawn) and 20,228 from M4-13 (19,295 later SEC filing text, 933 web; 2 then withdrawn); no verdict r3 decided changes; 1,186 rows move from development to purged (M4-13 evidence dated 2025 or later). Withdrawals reach M4-13 rows only when they name the metric family (ADR-0035 item 5 amendment, proposed). Splits: development 179,102, purged 1,911, heldout 29,256 (verdict counts not published), live 566. check.py labels: 0 errors, 1 warning (the same 78 rows as r3). r1-r4 of this date were local dry builds of PR #188, never published. Create-only upload with read-back sha256 2026-11-20. Counts and check: docs/evidence/m4/labels_20261120_r5/."
 
+  labels_20261120_r6:
+    id: labels_20261120_r6
+    status: current                    # published 2026-11-20 (M4-14.3, longtimenos); no consumer reads it yet: the predictor and the API read layer labels
+    location: gs://claimledger/labels/labels_20261120_r6/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0
+    records: 210835
+    reads: [processed, extractions]
+    note: "M4-14.3: label_store_v5, rule resolve_v4 (the capex rule of ADR-0045, --capex-rule), code b8cd485 (src clean), on proc_20261120_r1 with the other inputs of labels_20261120_r5 (same sha256). Against r5 (check.py labels --previous): no row that r5 decided changes verdict or realized value. Capex: 4,240 development rows scored from XBRL (1,852 fulfilled, 2,388 not fulfilled; capex_level_usd 4,114, capex_to_revenue_pct 103, capex_yoy_pct 23), 92 withdrawn, 2,712 indeterminate with a capex reason. 55 revenue rows that r5 left revenue_concept_suspect get a verdict (the R2 guard). 662 rows move from development to purged and 481 from held-out to live (capex claims of 2025-26 not yet reported). Splits: development 178,440, purged 2,573, heldout 28,775 (verdict counts not published), live 1,047. check.py: 0 errors, 1 warning (r5's 78 rows). Create-only upload with read-back sha256 2026-11-20. Counts and check: docs/evidence/m4/labels_20261120_r6/."
+
   baselines:
     id: m2_09_numeric_v1
     status: local-only                 # written to out/predict (sample) or ingest_outputs/predict/ (full run on a teammate's host); not published

@@ -133,6 +133,9 @@ Option 1. Code: `src/resolve/rule_capex.py` (`resolve_capex`); builder flag `lab
   862, `capex_definition_not_supported` 110, `unscorable_by_extractor` 63, `capex_unit_not_supported` 45, `half_year_not_mapped_v0` 20,
   `comparison_not_supported_v0` 3, `capex_zero_amount` 2, `segment_metric` 1. How many are scored depends on the processed run
   (M4-14.3).
+- **On `proc_20261120_r1`** (M4-14.3, `labels_20261120_r6`, development): 4,240 capex rows scored from XBRL, 1,852 fulfilled
+  (43.7 %) and 2,388 not fulfilled. 1,076 of the fulfilled spent above the guided range; 715 of the 4,240 (16.9 %) are within it.
+  longtimenos kept option 1 after these numbers (2026-11-20).
 - **Not handled or not measured:**
   - The definition pattern's precision: its development hits were read by the agent only. It also misses subsets the sentence
     does not name.

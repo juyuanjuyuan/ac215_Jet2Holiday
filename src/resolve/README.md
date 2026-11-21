@@ -255,7 +255,8 @@ stops on a run without them, and the flag with another schema stops too. The rul
 - **With the flag** only capex rows change; every other column of every other row is equal (`tests/resolve/test_rule_capex.py`).
 - **Not in this rule**: ADR-0027's directional predicate for capex (ADR-0045 item 7); capex rows keep `dir_verdict` `indeterminate`.
 - **Before facts** (development rows of `labels_20261120_r5`): 5,316 of the 7,714 capex rows reach the fact (170 companies). The first
-  label run with the rule is M4-14.3.
+  label run with the rule is `labels_20261120_r6` (M4-14.3, on `proc_20261120_r1`): 4,240 development capex rows scored from XBRL
+  (1,852 fulfilled, 2,388 not fulfilled, 43.7 % fulfilled), 2,712 indeterminate with a capex reason.
 
 ## Label checks (M4-14.4): `check.py` and the sample snapshot
 
