@@ -1,5 +1,5 @@
-"""M4-15.2-15.5 (src/predict/families.py): the multi-family development table, its t0 features, the rolling models and the metrics.
-Offline: a synthetic label store and evidence tables in a temp dir (no GCS, no gitignored inputs)."""
+"""M4-15 (src/predict/families.py): the multi-family development table from a label_store_v5 run, its t0 features, the rolling models
+and the metrics. Offline: a synthetic v5 label store and evidence tables in a temp dir (no GCS, no gitignored inputs)."""
 import datetime as dt
 import json
 
@@ -14,35 +14,79 @@ from src.predict import predictor
 from src.resolve import split
 
 D = dt.date
+NG_RUN, ND_RUN, NN_RUN = "nongaap_actual_fixture", "nongaap_direction_fixture", "non_numeric_fixture"
 LSCHEMA = pa.schema([
     ("proposition_id", pa.string()), ("cik", pa.string()), ("accession", pa.string()), ("doc_type", pa.string()), ("section", pa.string()),
     ("t0_date", pa.date32()), ("target_label", pa.string()), ("comparison_type", pa.string()), ("op", pa.string()),
     ("magnitude_source", pa.string()), ("conditionality", pa.string()), ("verdict", pa.string()), ("reason", pa.string()),
     ("quantity", pa.string()), ("guided_low", pa.float64()), ("guided_high", pa.float64()), ("realized", pa.float64()),
     ("period_type", pa.string()), ("fact_accession", pa.string()), ("resolved_at", pa.date32()), ("label_run_id", pa.string()),
+    ("schema_version", pa.string()), ("rule_version", pa.string()), ("processed_run", pa.string()),
     ("metric_family", pa.string()), ("metric_basis", pa.string()), ("direction", pa.string()), ("extractor_tier", pa.int64()),
-    ("company_group", pa.string()), ("dir_verdict", pa.string()), ("dir_reason", pa.string()), ("dir_quantity", pa.string()),
-    ("dir_direction", pa.string()), ("dir_window", pa.string()), ("dir_resolved_at", pa.date32()),
+    ("company_group", pa.string()), ("verdict_source", pa.string()), ("verdict_without_withdrawal", pa.string()),
+    ("withdrawn_at", pa.date32()), ("dir_verdict", pa.string()), ("dir_reason", pa.string()), ("dir_quantity", pa.string()),
+    ("dir_direction", pa.string()), ("dir_window", pa.string()), ("dir_realized", pa.float64()), ("dir_resolved_at", pa.date32()),
+    ("source_run", pa.string()), ("verdict_xbrl", pa.string()), ("reason_xbrl", pa.string()), ("evidence_accession", pa.string()),
+    ("evidence_url", pa.string()), ("evidence_quote", pa.string()), ("evidence_period", pa.string()), ("evidence_computed", pa.bool_()),
+    ("dir_verdict_source", pa.string()),
 ])
 NG_COLUMNS = ["proposition_id", "cik", "t0_date", "target", "measure", "quantity", "op", "low", "high", "release_accession", "release_t0",
               "raw_span", "verdict", "reason", "realized", "within_range", "actual_period", "actual_basis", "computed", "quote", "note"]
 NN_COLUMNS = ["proposition_id", "cik", "t0_date", "stratum", "sentence", "checkable", "not_checkable_reason", "event_type", "event",
               "deadline", "deadline_basis", "verdict", "verdict_source", "source_kind", "outcome", "rule", "evidence_accession",
               "resolved_at", "sec_quote", "purged", "reason"]
+# outcome-side label-store columns that define neither y, the outcome date, the split nor the family: scrambling them must change nothing
+SCRAMBLE = {"realized": -1e9, "period_type": "Q", "fact_accession": "SCRAMBLED", "verdict_xbrl": "fulfilled", "reason_xbrl": "SCRAMBLED",
+            "evidence_accession": "SCRAMBLED", "evidence_url": "SCRAMBLED", "evidence_quote": "SCRAMBLED", "evidence_period": "FY1999",
+            "evidence_computed": True, "verdict_without_withdrawal": "fulfilled", "withdrawn_at": D(2016, 1, 1), "dir_realized": 1e9}
 
 
 def lab(pid, cik, t0, *, fam="revenue", verdict="indeterminate", resolved=None, reason=None, acc=None, label="FY2019", quantity="level",
         op="between", lo=100.0, hi=110.0, tier=3, basis="GAAP", direction="increase", dir_verdict="indeterminate", dir_resolved=None,
-        dir_reason=None, dir_quantity=None, dir_direction=None, dir_window=None, realized=None, doc="8-K"):
-    """One label-store row (the columns families.py reads, plus a few outcome-side ones that must never matter)."""
+        dir_reason=None, dir_quantity=None, dir_direction=None, dir_window=None, realized=None, doc="8-K", src="xbrl", run=None,
+        dir_src="xbrl", before=None):
+    """One label_store_v5 row (the columns families.py reads, plus outcome-side ones that must never matter). `src` / `run` are the main
+    verdict's source and source run; `before` is the verdict a withdrawal replaced."""
+    decided = verdict in fm.Y_OF
     return {"proposition_id": pid, "cik": cik, "accession": acc or f"acc-{pid}", "doc_type": doc, "section": "press_release_outlook",
             "t0_date": t0, "target_label": label, "comparison_type": "level", "op": op, "magnitude_source": "stated",
             "conditionality": "unconditional", "verdict": verdict, "reason": reason, "quantity": quantity, "guided_low": lo,
-            "guided_high": hi, "realized": realized, "period_type": "FY" if resolved else None, "fact_accession": "f-1" if resolved else None,
-            "resolved_at": resolved, "label_run_id": "labels_fixture_r1", "metric_family": fam, "metric_basis": basis,
-            "direction": direction, "extractor_tier": tier, "company_group": "original_50", "dir_verdict": dir_verdict,
-            "dir_reason": dir_reason, "dir_quantity": dir_quantity, "dir_direction": dir_direction, "dir_window": dir_window,
-            "dir_resolved_at": dir_resolved}
+            "guided_high": hi, "realized": realized, "period_type": "FY" if resolved else None,
+            "fact_accession": "f-1" if resolved else None, "resolved_at": resolved, "label_run_id": "labels_fixture_r6",
+            "schema_version": "label_store_v5", "rule_version": "resolve_v4", "processed_run": "proc_fixture_r1", "metric_family": fam,
+            "metric_basis": basis, "direction": direction, "extractor_tier": tier, "company_group": "original_50",
+            "verdict_source": src, "verdict_without_withdrawal": before, "withdrawn_at": resolved if verdict == "withdrawn" else None,
+            "dir_verdict": dir_verdict, "dir_reason": dir_reason, "dir_quantity": dir_quantity, "dir_direction": dir_direction,
+            "dir_window": dir_window, "dir_realized": 1.0 if dir_resolved else None, "dir_resolved_at": dir_resolved, "source_run": run,
+            "verdict_xbrl": "indeterminate" if run else None, "reason_xbrl": "non_gaap_basis" if run else None,
+            "evidence_accession": "ev-1" if run and decided else None, "evidence_url": None,
+            "evidence_quote": "q" if run and decided else None, "evidence_period": "FY2019" if run and decided else None,
+            "evidence_computed": False if run and decided else None, "dir_verdict_source": dir_src}
+
+
+def withdrawn(row, before):
+    """The row after a withdrawal (ADR-0022): `withdrawn` with source sec_filing_text; the source run stays."""
+    return {**row, "verdict": "withdrawn", "verdict_source": "sec_filing_text", "verdict_without_withdrawal": before, "reason": "withdrawn",
+            "withdrawn_at": row["resolved_at"]}
+
+
+def nglab(pid, cik, t0, verdict, release, *, fam="other", tier=3, op="between"):
+    """A non-GAAP claim with a magnitude as v5 holds it: M4-12's verdict over XBRL's indeterminate; no quantity or bounds."""
+    src = "company_release"
+    return lab(pid, cik, t0, fam=fam, basis="non_GAAP", verdict=verdict, resolved=release, reason=None if verdict != "indeterminate"
+               else "release_period_missing", quantity=None, op=op, lo=None, hi=None, tier=tier, src=src, run=NG_RUN)
+
+
+def ndlab(pid, cik, t0, dir_verdict, release):
+    """A direction-only non-GAAP claim: M4-12's direction verdict in `dir_verdict`; the main verdict stays XBRL's indeterminate."""
+    return lab(pid, cik, t0, fam="other", basis="non_GAAP", tier=2, reason="tier_below_3", quantity=None, op=None, lo=None, hi=None,
+               dir_verdict=dir_verdict, dir_resolved=release, dir_src="company_release", run=ND_RUN)
+
+
+def nnlab(pid, cik, t0, verdict, resolved, *, src="sec_filing_text", fam="none"):
+    """A non-numeric statement: M4-13's verdict over XBRL's indeterminate (tier 0)."""
+    return lab(pid, cik, t0, fam=fam, tier=0, verdict=verdict, resolved=resolved, reason="dated_by_deadline", quantity=None, op=None,
+               lo=None, hi=None, label=None, src=src, run=NN_RUN)
 
 
 def ngrow(pid, t0, verdict, release_t0, *, measure="eps", quantity="level", op="between", lo="1.0", hi="1.2", target="FY2019", cik="1"):
@@ -60,9 +104,13 @@ def nnrow(pid, t0, verdict, resolved, *, purged=False, stratum="deal_closing", c
             "purged": str(purged), "reason": "sec"}
 
 
+def write_labels(path, rows):
+    pq.write_table(pa.Table.from_pylist(rows, schema=LSCHEMA), path)
+
+
 def write_inputs(tmp_path, label_rows, ng_rows, nd_rows, nn_rows):
     lp = tmp_path / "labels.parquet"
-    pq.write_table(pa.Table.from_pylist(label_rows, schema=LSCHEMA), lp)
+    write_labels(lp, label_rows)
     paths = {"labels": lp}
     for name, rows, cols in (("ng_full", ng_rows, NG_COLUMNS), ("ng_dir", nd_rows, NG_COLUMNS + ["direction"]),
                              ("nn", nn_rows, NN_COLUMNS)):
@@ -75,19 +123,29 @@ def write_inputs(tmp_path, label_rows, ng_rows, nd_rows, nn_rows):
 A, B = "0000000001", "0000000002"
 
 
-def table_case(tmp_path):
+def table_case(tmp_path, extra=()):
     L = [
         # revenue: r1 (also a directional verdict: one claim, kept in revenue), r1b the same guidance in a later filing (first issue r1)
         lab("r1", A, D(2018, 2, 1), verdict="fulfilled", resolved=D(2019, 2, 1), acc="A1", label="FY2018", realized=111.0,
             dir_verdict="fulfilled", dir_resolved=D(2019, 2, 1), dir_quantity="yoy_pct", dir_direction="increase", dir_window="FY2018"),
         lab("r1b", A, D(2018, 5, 1), verdict="fulfilled", resolved=D(2019, 2, 1), acc="A2", label="FY2018", realized=111.0),
-        lab("r2", A, D(2019, 3, 1), verdict="withdrawn", resolved=D(2020, 4, 1), label="FY2019"),
+        withdrawn(lab("r2", A, D(2019, 3, 1), verdict="not_fulfilled", resolved=D(2020, 4, 1), label="FY2019"), "not_fulfilled"),
         lab("r3", A, D(2019, 3, 2), reason="fact_missing"),
         # a key whose mentions disagree: dropped
         lab("c1", B, D(2019, 1, 10), verdict="fulfilled", resolved=D(2020, 2, 1), label="FY2019", lo=50.0, hi=60.0),
         lab("c1b", B, D(2019, 4, 10), verdict="not_fulfilled", resolved=D(2020, 2, 1), label="FY2019", lo=50.0, hi=60.0),
         lab("g1", A, D(2019, 2, 1), fam="gross_margin", verdict="not_fulfilled", resolved=D(2020, 2, 1), quantity="gm_level_pct",
             lo=40.0, hi=41.0),
+        # capex (ADR-0045): a level in dollars, a share of revenue, and a withdrawal of an indeterminate row (no quantity); the capex
+        # statement M4-13 decided goes to non_numeric (k4), the M4-12 capex row is indeterminate (k5)
+        lab("k1", B, D(2019, 2, 15), fam="capex", verdict="fulfilled", resolved=D(2020, 2, 20), quantity="capex_level_usd",
+            lo=1.8e9, hi=2.0e9),
+        lab("k2", B, D(2019, 2, 16), fam="capex", verdict="not_fulfilled", resolved=D(2020, 2, 20), quantity="capex_to_revenue_pct",
+            op="=", lo=8.0, hi=8.0),
+        withdrawn(lab("k3", A, D(2019, 4, 1), fam="capex", resolved=D(2020, 3, 20), reason="tier_below_3", quantity=None, lo=None,
+                      hi=None, tier=2), "indeterminate"),
+        nnlab("k4", A, D(2019, 4, 2), "fulfilled", D(2019, 12, 1), fam="capex"),
+        nglab("k5", A, D(2019, 4, 3), "indeterminate", None, fam="capex"),
         # directional only (tier 2; no numeric verdict)
         lab("d1", B, D(2019, 4, 1), tier=2, quantity=None, op=None, lo=None, hi=None, reason="tier_below_3", dir_verdict="fulfilled",
             dir_resolved=D(2020, 3, 1), dir_quantity="yoy_pct", dir_direction="increase", dir_window="FY2019"),
@@ -96,24 +154,34 @@ def table_case(tmp_path):
         # purged (outcome public from 2025) and held-out rows: never in the table (sentinel company 9999999999)
         lab("p1", A, D(2024, 6, 1), verdict="fulfilled", resolved=D(2025, 2, 1), label="FY2024"),
         lab("h1", "9999999999", D(2025, 2, 1), verdict="fulfilled", resolved=D(2025, 9, 1), label="FY2025", realized=1e12),
-        # rows the evidence tables verdict (indeterminate in the label store)
-        lab("n1", A, D(2019, 5, 1), fam="other", basis="non_GAAP", reason="non_gaap_basis", quantity=None),
-        lab("n2", B, D(2019, 6, 1), fam="other", basis="non_GAAP", tier=2, reason="non_gaap_basis", quantity=None, op=None),
-        lab("n3", B, D(2019, 7, 1), fam="other", basis="non_GAAP", reason="non_gaap_basis", quantity=None),
-        lab("n4", B, D(2024, 3, 1), fam="other", basis="non_GAAP", reason="non_gaap_basis", quantity=None),
-        lab("x1", A, D(2019, 1, 15), fam="none", tier=0, reason="tier_below_3", quantity=None, op=None, lo=None, hi=None,
-            label=None, direction="none"),
-        lab("x2", A, D(2019, 1, 16), fam="none", tier=0, reason="tier_below_3", quantity=None, op=None, lo=None, hi=None, label=None),
+        # non-GAAP (M4-12): n1 and a later mention n1m that the label store copied the verdict to; n2 direction only; n3 indeterminate;
+        # n4 a release from 2025 (purged); n5 withdrawn after its release verdict; n6 a non-GAAP revenue claim (non-GAAP, not revenue)
+        nglab("n1", A, D(2019, 5, 1), "fulfilled", D(2019, 8, 1)),
+        nglab("n1m", A, D(2019, 6, 1), "fulfilled", D(2019, 8, 1)),
+        ndlab("n2", B, D(2019, 6, 1), "not_fulfilled", D(2020, 2, 1)),
+        nglab("n3", B, D(2019, 7, 1), "indeterminate", None),
+        nglab("n4", B, D(2024, 3, 1), "fulfilled", D(2025, 1, 15)),
+        withdrawn(nglab("n5", B, D(2019, 8, 1), "fulfilled", D(2020, 1, 10)), "fulfilled"),
+        nglab("n6", A, D(2019, 9, 1), "not_fulfilled", D(2020, 2, 1), fam="revenue"),
+        # non-numeric (M4-13): x1 and a later mention x1m; x2 purged (outcome from 2025); x3 unscorable and x4 open keep XBRL's
+        # indeterminate; x5 decided from the web
+        nnlab("x1", A, D(2019, 1, 15), "fulfilled", D(2019, 9, 1)),
+        nnlab("x1m", A, D(2019, 3, 15), "fulfilled", D(2019, 9, 1)),
+        nnlab("x2", A, D(2019, 1, 16), "fulfilled", D(2025, 3, 1)),
         lab("x3", A, D(2019, 1, 17), fam="none", tier=0, reason="tier_below_3", quantity=None, op=None, lo=None, hi=None, label=None),
         lab("x4", A, D(2019, 1, 18), fam="none", tier=0, reason="tier_below_3", quantity=None, op=None, lo=None, hi=None, label=None),
+        nnlab("x5", B, D(2019, 2, 1), "not_fulfilled", D(2019, 11, 1), src="web"),
+        *extra,
     ]
     ng = [ngrow("n1", "2019-05-01", "fulfilled", "2019-08-01", cik="896878"),     # the cik of the evidence table is never used
-          ngrow("n3", "2019-07-01", "indeterminate", "2020-01-15"),
-          ngrow("n4", "2024-03-01", "fulfilled", "2025-01-15")]                    # release from 2025: dropped
+          ngrow("n3", "2019-07-01", "indeterminate", ""), ngrow("n4", "2024-03-01", "fulfilled", "2025-01-15"),
+          ngrow("n5", "2019-08-01", "fulfilled", "2020-02-01"), ngrow("n6", "2019-09-01", "not_fulfilled", "2020-02-01", measure="revenue"),
+          ngrow("k5", "2019-04-03", "indeterminate", "", measure="capex")]
     nd = [{**ngrow("n2", "2019-06-03", "not_fulfilled", "2020-02-01", quantity="yoy_pct", op="direction", lo="", hi=""),
            "direction": "increase"}]                                             # t0 differs from the label store's: the label store's wins
     nn = [nnrow("x1", "2019-01-15", "fulfilled", "2019-09-01"), nnrow("x2", "2019-01-16", "fulfilled", "2025-03-01", purged=True),
-          nnrow("x3", "2019-01-17", "unscorable", ""), nnrow("x4", "2019-01-18", "open", "")]
+          nnrow("x3", "2019-01-17", "unscorable", ""), nnrow("x4", "2019-01-18", "open", ""),
+          nnrow("x5", "2019-02-01", "not_fulfilled", "2019-11-01", stratum="other_event"), nnrow("k4", "2019-04-02", "fulfilled", "2019-12-01")]
     return write_inputs(tmp_path, L, ng, nd, nn)
 
 
@@ -121,46 +189,111 @@ def build(paths):
     return fm.build_table(paths["labels"], paths["nn"], paths["ng_full"], paths["ng_dir"])
 
 
-def test_build_table_families_labels_overlaps_and_first_issue(tmp_path):
+EXPECTED = {"revenue": ["r1", "r2"], "gross_margin": ["g1"], "capex": ["k1", "k2", "k3"], "nongaap": ["n1", "n2", "n5", "n6"],
+            "directional": ["d1"], "non_numeric": ["k4", "x1", "x5"]}
+
+
+def test_build_table_families_from_the_label_run(tmp_path):
     T, counts = build(table_case(tmp_path))
-    by = {f: sorted(T.loc[T.family == f, "proposition_id"]) for f in fm.FAMILIES}
-    assert by == {"revenue": ["r1", "r2"], "gross_margin": ["g1"], "nongaap": ["n1", "n2"], "directional": ["d1"], "non_numeric": ["x1"]}
+    assert {f: sorted(T.loc[T.family == f, "proposition_id"]) for f in fm.FAMILIES} == EXPECTED
     y = dict(zip(T.proposition_id, T.y))
-    assert (y["r1"], y["r2"], y["g1"], y["d1"], y["n1"], y["n2"], y["x1"]) == (1, 0, 0, 1, 1, 0, 1)   # withdrawn counts as not fulfilled
+    assert [y[p] for p in ("r1", "r2", "g1", "k1", "k2", "k3", "n1", "n2", "n5", "n6", "d1", "x1", "x5", "k4")] == \
+        [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1]                      # withdrawn counts as not fulfilled (ADR-0035)
+    assert counts["source_runs"] == {"nongaap_full": NG_RUN, "nongaap_direction": ND_RUN, "non_numeric": NN_RUN}
     assert not T.proposition_id.duplicated().any()
-    assert counts["overlaps"]["propositions_in_more_than_one_family"] == 1
     assert counts["overlaps"]["by_families"] == {"revenue + directional": 1}
     assert counts["conflicting_keys"]["revenue"] == 1 and counts["mentions_collapsed"]["revenue"] == 1
-    assert counts["non_numeric_purged_decided"] == 1
-    assert counts["dropped_t0_or_outcome_from_2025_or_missing"]["nongaap"] == 1
-    assert counts["evidence_t0_differs_from_label_store"] == 1
+    # the label store's later mentions of an M4-12 / M4-13 claim are not claims
+    assert counts["other_mentions_dropped"] == {"nongaap": {"fulfilled": 1}, "non_numeric": {"fulfilled": 1}}
+    assert counts["verdicts"]["nongaap"] == {"fulfilled": 1, "indeterminate": 2, "not_fulfilled": 2, "withdrawn": 1}
     row = T.set_index("proposition_id")
-    assert row.loc["n1", "cik"] == A and row.loc["n2", "t0_date"] == pd.Timestamp(2019, 6, 1)      # label store's cik and t0
-    assert row.loc["n1", "resolved_at"] == pd.Timestamp(2019, 8, 1) and row.loc["d1", "resolved_at"] == pd.Timestamp(2020, 3, 1)
-    assert row.loc["n1", "measure"] == "eps" and row.loc["x1", "stratum"] == "deal_closing" and row.loc["d1", "quantity"] == "yoy_pct"
+    # the label store's cik, t0 and outcome date; a withdrawn claim's outcome date is its withdrawal date (not the evidence's release)
+    assert row.loc["n1", "cik"] == A and row.loc["n2", "t0_date"] == pd.Timestamp(2019, 6, 1)
+    assert row.loc["n5", "resolved_at"] == pd.Timestamp(2020, 1, 10) and row.loc["d1", "resolved_at"] == pd.Timestamp(2020, 3, 1)
+    # claim-side fields the label store lacks come from the evidence tables
+    assert (row.loc["n1", "measure"], row.loc["n1", "quantity"], row.loc["n1", "low"], row.loc["n1", "high"]) == ("eps", "level", 1.0, 1.2)
+    assert row.loc["n2", "ng_direction"] == "increase" and row.loc["n6", "metric_family"] == "revenue"
+    assert row.loc["x1", "stratum"] == "deal_closing" and row.loc["x5", "stratum"] == "other_event" and row.loc["d1", "quantity"] == "yoy_pct"
     # nothing from the held-out or purged rows, and every row is a development claim
-    assert "9999999999" not in set(T.cik) and not {"h1", "p1"} & set(T.proposition_id)
+    assert "9999999999" not in set(T.cik) and not {"h1", "p1", "n4", "x2"} & set(T.proposition_id)
     assert (T.t0_date < pd.Timestamp(2025, 1, 1)).all() and (T.resolved_at < pd.Timestamp(2025, 1, 1)).all()
     assert (T.resolved_at > T.t0_date).all()
+    assert counts["label_store"] == {"schema_version": ["label_store_v5"], "rule_version": ["resolve_v4"],
+                                     "processed_run": ["proc_fixture_r1"]}
 
 
-def test_build_table_stops_on_evidence_row_without_label_row(tmp_path):
-    paths = table_case(tmp_path)
-    nn = pd.read_csv(paths["nn"], dtype=str)
-    nn.loc[len(nn)] = {**nnrow("zz", "2019-02-01", "fulfilled", "2019-10-01")}
-    nn.to_csv(paths["nn"], index=False)
-    with pytest.raises(SystemExit, match="non_numeric rows have no development row"):
-        build(paths)
+def test_compare_evidence_with_the_label_run_claim_by_claim(tmp_path):
+    _, counts = build(table_case(tmp_path))
+    c = counts["evidence_vs_label_run"]
+    assert c["nongaap_full"]["evidence -> label run"] == {"fulfilled -> fulfilled": 1, "fulfilled -> not_a_development_row": 1,
+                                                          "fulfilled -> withdrawn": 1, "indeterminate -> indeterminate": 2,
+                                                          "not_fulfilled -> not_fulfilled": 1}
+    assert c["nongaap_direction"] == {"claims": 1, "evidence -> label run": {"not_fulfilled -> not_fulfilled": 1},
+                                      "same_decided_verdict_outcome_date_differs": 0, "t0_differs": 1}
+    assert c["non_numeric"]["evidence -> label run"] == {"fulfilled -> fulfilled": 2, "fulfilled -> not_a_development_row": 1,
+                                                         "not_fulfilled -> not_fulfilled": 1, "open -> indeterminate": 1,
+                                                         "unscorable -> indeterminate": 1}
+    assert c["non_numeric"]["same_decided_verdict_outcome_date_differs"] == 0
+
+
+def test_capex_family(tmp_path):
+    T, counts = build(table_case(tmp_path))
+    X = fm.features(T).set_index("proposition_id")
+    assert counts["verdicts"]["capex"] == {"fulfilled": 1, "not_fulfilled": 1, "withdrawn": 1}
+    assert counts["claims_by_quantity"]["capex"] == {"(missing)": 1, "capex_level_usd": 1, "capex_to_revenue_pct": 1}
+    assert X.loc["k1", "range_width"] == pytest.approx(100 * 0.2 / 1.9)        # dollars: percent of the midpoint
+    assert X.loc["k2", "range_width"] == 0.0 and np.isnan(X.loc["k3", "range_width"])
+    assert X.loc["k4", "family"] == "non_numeric" and X.loc["k4", "metric_family"] == "capex"   # M4-13 decided it: its source wins
+    assert "k5" not in X.index                                                    # M4-12's capex row is indeterminate
+    assert fm.FAMILIES.index("capex") < fm.FAMILIES.index("nongaap") and "capex" in fm.KEYS
+    # capex rows with the cash-flow sign negated to positive bounds (ADR-0045 item 4) and with a missing bound
+    assert fm.range_width("capex_level_usd", 1.8, 2.0) == pytest.approx(100 * 0.2 / 1.9)
+    assert fm.range_width("capex_yoy_pct", 10.0, 15.0) == 5.0 and np.isnan(fm.range_width("capex_level_usd", np.nan, 2.0))
+
+
+def test_missing_quantities_are_counted_and_kept(tmp_path):
+    """Non-numeric statements carry no quantity by design, and neither does a withdrawn row the rule left indeterminate: they stay in
+    their family, are counted, and become the model's level "NA" (models.Prep); nothing sorts str against float."""
+    T, counts = build(table_case(tmp_path))
+    assert counts["claims_without_quantity"] == {"revenue": 0, "gross_margin": 0, "capex": 1, "nongaap": 0, "directional": 0,
+                                                 "non_numeric": 3}
+    assert counts["claims_by_quantity"]["non_numeric"] == {"(missing)": 3}
+    assert sum(sum(v.values()) for v in counts["claims_by_quantity"].values()) == len(T)
+    X = fm.features(T)
+    cats, nums = fm.feature_lists(processed=False)
+    Z = fm.Binary(cats + ["family"], nums).prep.fit(X).transform(X)
+    assert "NA" in list(Z.quantity.cat.categories) and Z.quantity.notna().all()
+
+
+def test_build_table_stops_on_an_unknown_source(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir(), b.mkdir()
+    stray = {**nglab("zz", A, D(2019, 2, 1), "fulfilled", D(2019, 10, 1)), "source_run": "new_run"}      # a run no evidence table has
+    with pytest.raises(SystemExit, match="source run of no evidence table"):
+        build(table_case(a, extra=[stray]))
+    web_without_run = {**lab("zw", A, D(2019, 2, 2), verdict="fulfilled", resolved=D(2019, 9, 1)), "verdict_source": "web"}
+    with pytest.raises(SystemExit, match="does not match their source run"):
+        build(table_case(b, extra=[web_without_run]))
+
+
+def test_feature_lists_hold_no_outcome_column():
+    cats, nums = fm.feature_lists(processed=True)
+    assert not (set(cats) | set(nums) | {"family"}) & fm.OUTCOME_SIDE
+    label_outcomes = {"verdict", "reason", "realized", "resolved_at", "evidence_accession", "evidence_url", "evidence_quote",
+                      "evidence_period", "evidence_computed", "source_run", "verdict_source", "verdict_xbrl", "reason_xbrl",
+                      "resolved_at_xbrl", "dir_verdict", "dir_reason", "dir_realized", "dir_resolved_at", "dir_verdict_source",
+                      "dir_verdict_xbrl", "dir_reason_xbrl", "dir_resolved_at_xbrl", "dir_verdict_without_withdrawal",
+                      "dir_resolved_at_without_withdrawal", "dir_withdrawn_at", "verdict_without_withdrawal", "withdrawn_at", "split",
+                      "dir_split"}
+    m413 = {"event_type", "event", "deadline", "deadline_basis", "checkable", "outcome", "rule", "sec_quote", "purged"}
+    assert label_outcomes | m413 | {"release_accession", "release_t0", "period_type"} <= fm.OUTCOME_SIDE
 
 
 def test_features_never_read_outcome_side_columns(tmp_path):
     paths = table_case(tmp_path)
-    cats, nums = fm.feature_lists(processed=True)
-    assert not (set(cats) | set(nums) | {"family"}) & fm.OUTCOME_SIDE
-    assert {"event_type", "deadline", "deadline_basis", "checkable", "outcome", "realized", "release_accession", "reason",
-            "period_type"} <= fm.OUTCOME_SIDE
+    cats, nums = fm.feature_lists(processed=False)
     X1 = fm.features(build(paths)[0])
-    # scramble every outcome-side column of the inputs (except the verdicts and outcome dates, which define y and the track record)
+    # scramble every outcome-side column that defines neither y, an outcome date, the split nor the family
     for name, cols in (("ng_full", ["release_accession", "reason", "realized", "within_range", "actual_period", "quote", "note"]),
                        ("ng_dir", ["release_accession", "reason", "realized", "quote", "note"]),
                        ("nn", ["checkable", "not_checkable_reason", "event_type", "event", "deadline", "deadline_basis", "outcome",
@@ -169,11 +302,32 @@ def test_features_never_read_outcome_side_columns(tmp_path):
         for c in cols:
             d[c] = "SCRAMBLED"
         d.to_csv(paths[name], index=False)
-    t = pq.read_table(paths["labels"]).to_pandas()
-    t["realized"], t["period_type"], t["fact_accession"] = -1e9, "Q", "SCRAMBLED"
-    pq.write_table(pa.Table.from_pandas(t, schema=LSCHEMA, preserve_index=False), paths["labels"])
+    t = pq.read_table(paths["labels"]).to_pylist()
+    write_labels(paths["labels"], [{**r, **SCRAMBLE} for r in t])
     X2 = fm.features(build(paths)[0])
-    pd.testing.assert_frame_equal(X1[cats[:-1] + nums[:-1]], X2[cats[:-1] + nums[:-1]])
+    pd.testing.assert_frame_equal(X1[["proposition_id", *cats, *nums]], X2[["proposition_id", *cats, *nums]])
+
+
+def test_a_claims_own_outcome_never_reaches_its_features(tmp_path):
+    """Flip one claim per family (verdict, outcome date, realized value, evidence): its y changes, its feature row does not."""
+    paths = table_case(tmp_path)
+    cats, nums = fm.feature_lists(processed=False)
+    X1 = fm.features(build(paths)[0]).set_index("proposition_id")
+    flip = {"r2": ("verdict", "fulfilled"), "g1": ("verdict", "fulfilled"), "k1": ("verdict", "not_fulfilled"),
+            "n6": ("verdict", "fulfilled"), "x5": ("verdict", "fulfilled"), "d1": ("dir_verdict", "not_fulfilled")}
+    rows = []
+    for r in pq.read_table(paths["labels"]).to_pylist():
+        if r["proposition_id"] in flip:
+            col, v = flip[r["proposition_id"]]
+            when = "dir_resolved_at" if col == "dir_verdict" else "resolved_at"
+            r = {**r, col: v, when: r[when] + dt.timedelta(days=40), "realized": -5.0, "evidence_quote": "other", "verdict_xbrl": v}
+            if r["proposition_id"] == "r2":
+                r["verdict_source"] = "xbrl"                       # no longer withdrawn: XBRL's own verdict
+        rows.append(r)
+    write_labels(paths["labels"], rows)
+    X2 = fm.features(build(paths)[0]).set_index("proposition_id")
+    assert all(X2.loc[p, "y"] == 1 - X1.loc[p, "y"] for p in flip)
+    pd.testing.assert_frame_equal(X1.loc[list(flip), cats + nums], X2.loc[list(flip), cats + nums])
 
 
 def test_track_record_uses_only_outcomes_strictly_before_t0():
@@ -228,6 +382,7 @@ def test_target_kind_and_range_width():
     assert fm.range_width("level", 95.0, 105.0) == pytest.approx(10.0)          # percent of the midpoint
     assert fm.range_width("yoy_pct", 3.0, 5.0) == 2.0 and fm.range_width("gm_yoy_bps", -150.0, -100.0) == 0.5
     assert np.isnan(fm.range_width("level", np.nan, 5.0)) and np.isnan(fm.range_width("level", -1.0, 1.0))
+    assert np.isnan(fm.range_width(None, np.nan, np.nan))                     # no quantity and no bounds (a non-numeric claim)
 
 
 def test_platt_fit_apply_and_fallbacks():
@@ -278,11 +433,11 @@ def test_selection_rule():
 
 
 def synthetic_X(seed=0, tiny="directional"):
-    """A feature table of five families, 2016-2024, where y depends on `range_width` and the family (so the models can learn)."""
+    """A feature table of the six families, 2016-2024, where y depends on `range_width` and the family (so the models can learn)."""
     rng = np.random.default_rng(seed)
     rows = []
-    size = {"revenue": 800, "gross_margin": 250, "nongaap": 400, "directional": 25, "non_numeric": 500}
-    rate = {"revenue": 0.75, "gross_margin": 0.6, "nongaap": 0.8, "directional": 0.7, "non_numeric": 0.72}
+    size = {"revenue": 800, "gross_margin": 250, "capex": 300, "nongaap": 400, "directional": 25, "non_numeric": 500}
+    rate = {"revenue": 0.75, "gross_margin": 0.6, "capex": 0.45, "nongaap": 0.8, "directional": 0.7, "non_numeric": 0.72}
     for f, n in size.items():
         if f == tiny:
             n = 25
@@ -298,7 +453,7 @@ def synthetic_X(seed=0, tiny="directional"):
     X["year"] = X.t0_date.dt.year
     for c in fm.CATS:
         X[c] = "a"
-    X["quantity"] = rng.choice(["level", "yoy_pct", None], len(X))      # noise
+    X["quantity"] = rng.choice(["level", "yoy_pct", None], len(X))      # noise, with missing quantities
     X["extractor_tier"] = 3.0
     X = X.join(fm.track_record(X))
     return X
@@ -316,8 +471,10 @@ def test_rolling_folds_base_rate_fallback_and_probabilities():
             assert info[y]["families"][f]["n_train"] == int(((X.family == f) & (X.resolved_at < pd.Timestamp(y - 1, 1, 1))).sum())
     tiny = P[X.loc[P.index, "family"] == "directional"]
     assert (tiny.fam_fit == "b0").all() and np.allclose(tiny.p_fam_raw, tiny.p_b0) and np.allclose(tiny.p_fam_platt, tiny.p_b0)
-    big = P[X.loc[P.index, "family"] == "revenue"]
-    assert (big.fam_fit == "lightgbm").all() and info[2024]["pooled"]["fit"] == "lightgbm"
+    for fam in ("revenue", "capex"):
+        big = P[X.loc[P.index, "family"] == fam]
+        assert (big.fam_fit == "lightgbm").all()
+    assert info[2024]["pooled"]["fit"] == "lightgbm"
     for c in fm.MODELS.values():
         v = P[c].dropna()
         assert ((v > 0) & (v < 1)).all()
@@ -328,6 +485,7 @@ def test_evaluate_metrics_selection_and_determinism():
     P, _ = fm.rolling(X, list(fm.CATS), list(fm.NUMS))
     M = fm.evaluate(X, P, n_boot=60, seed=11)
     assert M["all_families"]["n"] == int(P.p_b0.notna().sum()) == sum(b["n"] for b in M["by_family"].values())
+    assert set(M["by_family"]) == set(fm.FAMILIES)
     for b in [M["all_families"], *M["by_family"].values()]:
         for m in fm.MODELS:
             mm = b["models"][m]
@@ -346,7 +504,8 @@ def test_evaluate_metrics_selection_and_determinism():
 
 
 def synthetic_inputs(tmp_path, n_companies=24, seed=5):
-    """Label store and evidence tables large enough for the folds to fit; plus purged and held-out rows."""
+    """A v5 label store and evidence tables large enough for the folds to fit, with every family, later mentions of M4-12 / M4-13
+    claims, withdrawals, and purged and held-out rows."""
     rng = np.random.default_rng(seed)
     L, ng, nd, nn = [], [], [], []
     k = 0
@@ -360,25 +519,30 @@ def synthetic_inputs(tmp_path, n_companies=24, seed=5):
                 lo = float(rng.integers(90, 110))
                 hi = lo + float(rng.integers(0, 15))
                 fulfilled = rng.uniform() < 0.8 - 0.01 * (hi - lo)
-                v = "fulfilled" if fulfilled else ("withdrawn" if rng.uniform() < 0.1 else "not_fulfilled")
+                v = "fulfilled" if fulfilled else "not_fulfilled"
                 if out >= D(2025, 1, 1):          # read_split purges these
                     L.append(lab(f"r{k}", cik, t0, verdict=v, resolved=out, label=f"FY{year}", lo=lo, hi=hi))
                     continue
-                L.append(lab(f"r{k}", cik, t0, verdict=v, resolved=out, label=f"FY{year}", lo=lo, hi=hi,
-                             dir_verdict=v, dir_resolved=out, dir_quantity="yoy_pct", dir_direction="increase", dir_window=f"FY{year}"))
+                r = lab(f"r{k}", cik, t0, verdict=v, resolved=out, label=f"FY{year}", lo=lo, hi=hi, dir_verdict=v, dir_resolved=out,
+                        dir_quantity="yoy_pct", dir_direction="increase", dir_window=f"FY{year}")
+                L.append(withdrawn(r, v) if rng.uniform() < 0.05 else r)
                 L.append(lab(f"g{k}", cik, t0, fam="gross_margin", verdict=v if rng.uniform() < 0.5 else "indeterminate", resolved=out,
                              label=f"FY{year}Q2", quantity="gm_level_pct", lo=lo / 3, hi=hi / 3))
+                L.append(lab(f"c{k}", cik, t0, fam="capex", verdict="fulfilled" if rng.uniform() < 0.45 else "not_fulfilled",
+                             resolved=out, label=f"FY{year}", quantity="capex_level_usd", lo=lo * 1e7, hi=hi * 1e7))
                 L.append(lab(f"d{k}", cik, t0, tier=2, quantity=None, op=None, lo=None, hi=None, label=None,
                              dir_verdict="fulfilled" if rng.uniform() < 0.7 else "not_fulfilled", dir_resolved=out,
                              dir_quantity="window_4q_yoy_pct", dir_direction="increase", dir_window=f"W{k}"))
-                L.append(lab(f"n{k}", cik, t0, fam="other", basis="non_GAAP", reason="non_gaap_basis", quantity=None))
-                ng.append(ngrow(f"n{k}", t0.isoformat(), "fulfilled" if rng.uniform() < 0.8 else "not_fulfilled", out.isoformat(),
-                                lo=str(lo / 100), hi=str(hi / 100), target=f"FY{year}"))
-                L.append(lab(f"x{k}", cik, t0, fam="none", tier=0, quantity=None, op=None, lo=None, hi=None, label=None))
-                nn.append(nnrow(f"x{k}", t0.isoformat(), "fulfilled" if rng.uniform() < 0.7 else "not_fulfilled", out.isoformat(),
-                                stratum=str(rng.choice(["deal_closing", "other_event"]))))
+                nv = "fulfilled" if rng.uniform() < 0.8 else "not_fulfilled"
+                L.append(nglab(f"n{k}", cik, t0, nv, out))
+                ng.append(ngrow(f"n{k}", t0.isoformat(), nv, out.isoformat(), lo=str(lo / 100), hi=str(hi / 100), target=f"FY{year}"))
+                if rng.uniform() < 0.3 and (t0 + dt.timedelta(days=10)) < out:
+                    L.append(nglab(f"n{k}m", cik, t0 + dt.timedelta(days=10), nv, out))      # a later mention of the same claim
+                xv = "fulfilled" if rng.uniform() < 0.7 else "not_fulfilled"
+                L.append(nnlab(f"x{k}", cik, t0, xv, out))
+                nn.append(nnrow(f"x{k}", t0.isoformat(), xv, out.isoformat(), stratum=str(rng.choice(["deal_closing", "other_event"]))))
     L.append(lab("held", "9999999999", D(2025, 3, 1), verdict="not_fulfilled", resolved=D(2025, 10, 1), label="FY2025", realized=-1e9))
-    L.append(lab("nd1", "0000000001", D(2019, 6, 1), fam="other", basis="non_GAAP", tier=2, reason="non_gaap_basis", quantity=None))
+    L.append(ndlab("nd1", "0000000001", D(2019, 6, 1), "fulfilled", D(2020, 2, 1)))
     nd.append({**ngrow("nd1", "2019-06-01", "fulfilled", "2020-02-01", quantity="yoy_pct", op="direction", lo="", hi=""),
                "direction": "increase"})
     paths = write_inputs(tmp_path, L, ng, nd, nn)
@@ -394,7 +558,7 @@ def test_cli_run_end_to_end(tmp_path, monkeypatch):
     log = tmp_path / "heldout_access.jsonl"
     log.write_text('{"earlier": "line"}\n')
     monkeypatch.setattr(split, "ACCESS_LOG", log)
-    out = tmp_path / "m415_test_r1"
+    out = tmp_path / "m415_test_r2"
     rc = fm.main(["run", "--labels", str(paths["labels"]), "--non-numeric", str(paths["nn"]), "--nongaap-full", str(paths["ng_full"]),
                   "--nongaap-direction", str(paths["ng_dir"]), "--processed-dir", str(tmp_path / "proc"), "--out", str(out),
                   "--bootstrap", "50"])
@@ -402,10 +566,14 @@ def test_cli_run_end_to_end(tmp_path, monkeypatch):
     run = json.loads((out / "run.json").read_text())
     M = json.loads((out / "metrics.json").read_text())
     assert run["heldout_access_log"]["lines_before"] == run["heldout_access_log"]["lines_after"] == 1
-    assert run["run_id"] == "m415_test_r1" and set(run["inputs_sha256"]) == {"labels", "non_numeric", "nongaap_full", "nongaap_direction"}
+    assert run["run_id"] == "m415_test_r2" and set(run["inputs_sha256"]) == {"labels", "non_numeric", "nongaap_full", "nongaap_direction"}
     assert "sic2" in run["features"]["categorical"] and "horizon_q" in run["features"]["numeric"]
-    assert run["counts"]["claims"]["nongaap"] > 0 and run["counts"]["overlaps"]["by_families"].get("revenue + directional", 0) > 0
-    assert M["selection"]["decision"] in ("pooled", "per_family") and set(M["by_family"]) <= set(fm.FAMILIES)
+    c = run["counts"]
+    assert all(c["claims"][f] > 0 for f in fm.FAMILIES) and c["overlaps"]["by_families"].get("revenue + directional", 0) > 0
+    assert c["other_mentions_dropped"]["nongaap"] and c["claims_by_verdict"]["revenue"].get("withdrawn", 0) > 0
+    assert c["evidence_vs_label_run"]["nongaap_full"]["same_decided_verdict_outcome_date_differs"] == 0
+    assert M["selection"]["decision"] in ("pooled", "per_family") and set(M["by_family"]) == set(fm.FAMILIES)
+    assert M["fits"]["capex"].get("lightgbm", 0) > 0
     pred = pd.read_parquet(out / "predictions.parquet")
     assert "held" not in set(pred.proposition_id) and (pred.t0_date < pd.Timestamp(2025, 1, 1)).all()
     assert len(pred) == M["all_families"]["n"] + M["no_support"]["claims_without_b0"]

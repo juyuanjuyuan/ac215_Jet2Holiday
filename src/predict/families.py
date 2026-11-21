@@ -1,41 +1,53 @@
-"""M4-15.2-15.5, first version: P(fulfilled) at t0 for every scored family (ADR-0043, proposed), on development only.
+"""M4-15: P(fulfilled) at t0 for every scored family (ADR-0043, proposed), on development only.
 
 Nothing here is served or published. The revenue predictor (`predictor.py`, ADR-0028) and the 2026-11-23 freeze do not change. The
 specification, including the selection rule, was written in the work log before the first real-data run
-(`docs/worklog/longtimenos/1120.md`, entry "M4-15.2-15.5").
+(`docs/worklog/longtimenos/1120.md`, entries "M4-15.2-15.5" and "M4-15.7").
 
     uv run --project src/predict python -m src.predict.families run \\
-        --labels ingest_outputs/labels/labels_20261112_r3/labels.parquet \\
+        --labels ingest_outputs/labels/labels_20261120_r6/labels.parquet \\
         --non-numeric ingest_outputs/non_numeric_pilot/v3_full_merged/verdicts.csv \\
-        --processed-dir ingest_outputs/processed_gcs/proc_20261104_r1 \\
+        --processed-dir ingest_outputs/processed_local/proc_20261120_r1 \\
         --out ingest_outputs/predict_local/<run_id>
 
-Table (M4-15.2, `build_table`): one row per claim, development only.
-  revenue, gross_margin  label store `verdict` by `metric_family`; outcome date `resolved_at`
-  directional            label store `dir_verdict` (ADR-0027); outcome date `dir_resolved_at`
-  nongaap                the M4-12 tables (`--nongaap-full`, `--nongaap-direction`); outcome date `release_t0`, the release's acceptance
-  non_numeric            the M4-13 table (`--non-numeric`): `verdict` and `resolved_at`; rows marked `purged` are dropped
+Table (M4-15.2, `build_table`): one row per claim, development only, from a `label_store_v5` run (ADR-0042), which holds every
+family's verdict with its source.
+  revenue, gross_margin, capex  `verdict` by `metric_family` on rows whose verdict is the XBRL rule's (capex: rule `resolve_v4`,
+                                ADR-0045) or a withdrawal of it; outcome date `resolved_at`
+  directional                   `dir_verdict` (ADR-0027), except on the rows of M4-12's direction run; outcome date `dir_resolved_at`
+  nongaap                       `verdict` of M4-12's magnitude run and `dir_verdict` of its direction run (source `company_release`,
+                                or a withdrawal); outcome date `resolved_at` / `dir_resolved_at`, the release's acceptance
+  non_numeric                   `verdict` of M4-13's run (source `sec_filing_text` or `web`, or a withdrawal); outcome date `resolved_at`
 - The label store is read only through `split.read_split(..., "development")`, with `dir_resolved_at` / `dir_reason` for the directional
   verdict. The held-out split is never requested.
-- y = 1 for fulfilled, 0 for not_fulfilled or withdrawn (ADR-0035). Indeterminate, open and unscorable rows are dropped, and so is every
-  row whose t0 or outcome date is on or after 2025-01-01.
+- M4-12's and M4-13's runs are identified by the `source_run` on the label rows of the claims in their evidence tables (`source_runs`).
+  A verdict from any other source stops the build (`origin`).
+- y = 1 for fulfilled, 0 for not_fulfilled or withdrawn (ADR-0035). A withdrawn claim's outcome date is its withdrawal date (ADR-0022).
+  Indeterminate rows are dropped, and so is every row whose t0 or outcome date is on or after 2025-01-01.
 - A proposition decided in two families belongs to the first of FAMILIES. The numeric verdict is the claim's own predicate; the
   directional verdict of a tier-3 claim is a second reading of the same claim.
 - One row per claim: the first issue (t0, accession, proposition id) of each family key (KEYS). A key whose mentions disagree on y is
   dropped, as in `data.build_claims`.
-- M4-12 and M4-13 rows take t0, cik and the claim fields from their label-store row (by `proposition_id`). A row without one stops
-  the run.
+- An M4-12 or M4-13 claim is the row its run scored, the claim's first development issue (its `proposition_id` is in the evidence
+  table). The label store copied that verdict to the claim's later mentions; these are counted and dropped, because the label store has
+  no measure, sentence or M4-12 bounds to key them by.
+- Evidence tables (`read_evidence`) supply only the claim-side fields the label store lacks: M4-12's target, measure, quantity, op,
+  bounds and direction, and M4-13's stratum. Their verdicts are compared with the label run's, claim by claim (`compare_evidence`), and
+  are never labels.
 
 Features (M4-15.3, `features`): each is known at t0.
 - CATS and NUMS: the claim's fields from the label store; the non-GAAP measure, quantity and op (M4-12, claim side); the M4-13 stratum
   (a lexicon over the claim sentence); the target kind (from the target label); the relative range width.
+- The directional row's quantity is `dir_quantity`; `dir_window` and `dir_direction` enter only its key. `tiers.py` sets the three from
+  the claim and from revenue public at t0.
 - Track record: count and share fulfilled of the company's earlier claims in the table whose outcome date is strictly before t0, over all
   families and within the family. `known_track_*` holds the latest outcome date used; `check_point_in_time` asserts it is before t0.
 - With `--processed-dir`: SIC2 and the fiscal quarters from t0 to the target (`dataset.fiscal_horizon`), from `dim_company`.
-- Never a feature (OUTCOME_SIDE): realized values, release fields, verdict reasons, and the outputs of the M4-13 SEC step (`event_type`,
-  `deadline`, `deadline_basis`, `checkable`, `outcome`, ...). That step read later filings. Also never a feature: `period_type`, which
-  the resolver fills from the outcome's XBRL fact (`target_kind` comes from the claim's label instead), and `quarters_ahead`, which is
-  empty in `labels_20261112_r3`.
+- Never a feature (OUTCOME_SIDE): verdicts, reasons, realized values, outcome dates, verdict sources and source runs, the replaced XBRL
+  verdicts (`*_xbrl`), evidence and withdrawal fields, release fields, and the outputs of the M4-13 SEC step (`event_type`, `deadline`,
+  `deadline_basis`, `checkable`, `outcome`, ...). That step read later filings. Also never a feature: `period_type`, which the resolver
+  fills from the outcome's XBRL fact (`target_kind` comes from the claim's label instead), and `quarters_ahead`, which is empty in the
+  label store.
 
 Folds and models (M4-15.4, `rolling`): `dataset.folds`, test years 2019-2024. Train on claims resolved before Y-1, calibrate on claims
 resolved in Y-1, test on claims issued in Y.
@@ -57,9 +69,11 @@ Metrics (M4-15.5, `evaluate`): per family and pooled over families (claim-weight
   secondary reading.
 
 Writes under --out:
-- `metrics.json` and `run.json`: inputs with sha256, code commit, counts per family, and the held-out access log lines before and after
-  the run, which must be equal;
+- `metrics.json` and `run.json`: inputs with sha256, code commit, counts per family, the evidence-against-label-run comparison, and
+  the held-out access log lines before and after the run, which must be equal;
 - `predictions.parquet`: the development predictions with their outcomes; local, never published.
+
+`m415_families_20261120_r1` read its non-GAAP and non-numeric verdicts from the evidence tables (code at commit 7d9eabc).
 """
 from __future__ import annotations
 
@@ -78,8 +92,8 @@ from src.resolve.rule import LABEL
 from . import data, dataset, models, predictor
 from .metrics import auc
 
-FAMILIES = ("revenue", "gross_margin", "nongaap", "directional", "non_numeric")   # also the precedence for a proposition in two families
-XBRL_FAMILIES = ("revenue", "gross_margin")
+FAMILIES = ("revenue", "gross_margin", "capex", "nongaap", "directional", "non_numeric")   # also the precedence for a proposition in two families
+XBRL_FAMILIES = ("revenue", "gross_margin", "capex")
 Y_OF = {"fulfilled": 1, "not_fulfilled": 0, "withdrawn": 0}                      # ADR-0035; any other verdict is not decided
 DEV_END = pd.Timestamp(data.DEV_END)
 NONGAAP_FULL = "docs/evidence/m4/nongaap_full/v1/verdicts.csv.gz"
@@ -87,13 +101,24 @@ NONGAAP_DIRECTION = "docs/evidence/m4/nongaap_direction/v1/verdicts.csv"
 NON_NUMERIC = "ingest_outputs/non_numeric_pilot/v3_full_merged/verdicts.csv"
 CLAIM_FIELDS = ["cik", "accession", "doc_type", "section", "target_label", "comparison_type", "op", "magnitude_source", "conditionality",
                 "quantity", "guided_low", "guided_high", "metric_family", "metric_basis", "direction", "extractor_tier", "company_group"]
-LABEL_COLUMNS = ["proposition_id", "verdict", "label_run_id", *CLAIM_FIELDS]
-DIR_COLUMNS = ["dir_verdict", "dir_quantity", "dir_direction", "dir_window"]
+LABEL_COLUMNS = ["proposition_id", "verdict", "verdict_source", "source_run", "label_run_id", *CLAIM_FIELDS]
+RUN_COLUMNS = ["schema_version", "rule_version", "processed_run"]               # constant per label run; recorded in run.json
+DIR_COLUMNS = ["dir_verdict", "dir_verdict_source", "dir_quantity", "dir_direction", "dir_window"]
 NONGAAP_COLUMNS = ["proposition_id", "t0_date", "target", "measure", "quantity", "op", "low", "high", "verdict", "release_t0"]
 NON_NUMERIC_COLUMNS = ["proposition_id", "t0_date", "stratum", "verdict", "resolved_at", "purged"]
+EVIDENCE = {   # evidence table: (label-store verdict it filled, its outcome-date column, the label-store sources of its run's verdicts)
+    "nongaap_full": ("verdict", "release_t0", ("company_release", "sec_filing_text")),
+    "nongaap_direction": ("dir_verdict", "release_t0", ("company_release", "sec_filing_text")),
+    "non_numeric": ("verdict", "resolved_at", ("sec_filing_text", "web")),
+}
+WITHDRAWAL_SOURCE = "sec_filing_text"                            # the source of a `withdrawn` verdict (ADR-0022, ADR-0042 item 4)
+MISSING = "(missing)"                                            # how counts show a missing value (e.g. no quantity)
+PLAN_TASKS = ("M4-15.2", "M4-15.3", "M4-15.4", "M4-15.5", "M4-15.6", "M4-15.7")
+SIDE_FIELDS = ["measure", "stratum", "ng_target", "ng_direction", "dir_window", "dir_direction"]   # claim side, set by some families only
 KEYS = {                                                         # first-issue keys; `low`/`high` are the claim's (signed) bounds
     "revenue": ["cik", "target_label", "quantity", "op", "low", "high"],          # the label store's claim key (data.CLAIM_KEY)
     "gross_margin": ["cik", "target_label", "quantity", "op", "low", "high"],
+    "capex": ["cik", "target_label", "quantity", "op", "low", "high"],
     "directional": ["cik", "dir_window", "quantity", "dir_direction"],
     "nongaap": ["cik", "ng_target", "measure", "quantity", "op", "low", "high", "ng_direction"],   # M4-12's own first-issue keys
     "non_numeric": ["proposition_id"],                                            # M4-13 already keeps the first issue of a sentence
@@ -106,11 +131,15 @@ OUTCOME_SIDE = frozenset({                                       # columns of th
     "y", "verdict", "reason", "resolved_at", "realized", "within_range", "above_high", "tolerance", "target_revenue", "base_revenue",
     "target_value", "base_value", "gm_reason", "fact_accession", "base_fact_accession", "period_type", "period_start", "period_end",
     "derived", "verdict_source", "withdrawn_at", "verdict_without_withdrawal", "resolved_at_without_withdrawal", "withdrawal_quote",
-    "dir_verdict", "dir_reason", "dir_realized", "dir_resolved_at", "release_accession", "release_t0", "raw_span", "actual_period",
-    "actual_basis", "computed", "quote", "note", "event_type", "event", "deadline", "deadline_basis", "checkable", "not_checkable_reason",
-    "outcome", "rule", "source_kind", "evidence_accession", "evidence_url", "publisher", "date_check", "fact", "sec_quote", "purged",
-    "split", "dir_split"})
-AMOUNT_QUANTITIES = ("level", "yoy_usd", "gp_level_usd")         # dollar amounts: width in percent of the midpoint
+    "withdrawal_checked", "withdrawal_accession", "withdrawal_sent_id", "withdrawal_scope",
+    "dir_verdict", "dir_reason", "dir_realized", "dir_resolved_at", "dir_verdict_source", "dir_verdict_xbrl", "dir_reason_xbrl",
+    "dir_resolved_at_xbrl", "dir_verdict_without_withdrawal", "dir_resolved_at_without_withdrawal", "dir_withdrawn_at",
+    "dir_withdrawal_accession", "dir_withdrawal_sent_id", "source_run", "verdict_xbrl", "reason_xbrl", "resolved_at_xbrl",
+    "evidence_accession", "evidence_url", "evidence_quote", "evidence_period", "evidence_computed",
+    "release_accession", "release_t0", "raw_span", "actual_period", "actual_basis", "computed", "quote", "note", "event_type", "event",
+    "deadline", "deadline_basis", "checkable", "not_checkable_reason", "outcome", "rule", "source_kind", "publisher", "date_check",
+    "retrieved_at", "content_sha256", "date_in_page", "fact", "sec_quote", "purged", "split", "dir_split"})
+AMOUNT_QUANTITIES = ("level", "yoy_usd", "gp_level_usd", "capex_level_usd")   # dollar amounts: width in percent of the midpoint
 BPS_QUANTITIES = ("gm_yoy_bps", "gm_qoq_bps")                    # basis points: width in points; other quantities are rates in points
 MODELS = {"b0": "p_b0", "family_raw": "p_fam_raw", "family_platt": "p_fam_platt", "pooled_raw": "p_pool_raw",
           "pooled_platt": "p_pool_platt"}
@@ -141,9 +170,13 @@ def _num(s: pd.Series) -> pd.Series:
     return pd.to_numeric(s, errors="coerce").astype(float)
 
 
+def _vc(s: pd.Series) -> dict:
+    return {str(k): int(v) for k, v in s.value_counts().sort_index().items()}
+
+
 def read_labels(path: str | Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(development rows by the main verdict, development rows by the directional verdict). No held-out row is loaded."""
-    main = split.read_split(path, "development", columns=LABEL_COLUMNS)
+    main = split.read_split(path, "development", columns=LABEL_COLUMNS + RUN_COLUMNS)
     direc = split.read_split(path, "development", columns=LABEL_COLUMNS + DIR_COLUMNS, resolved_col="dir_resolved_at",
                              reason_col="dir_reason")
     for d in (main, direc):
@@ -152,85 +185,150 @@ def read_labels(path: str | Path) -> tuple[pd.DataFrame, pd.DataFrame]:
     return main, direc
 
 
-def _label_part(rows: pd.DataFrame, family: str, verdict: pd.Series, outcome: pd.Series, key_extra: dict | None = None) -> pd.DataFrame:
+def read_evidence(nongaap_full: str | Path, nongaap_direction: str | Path, non_numeric: str | Path) -> dict[str, pd.DataFrame]:
+    """The M4-12 and M4-13 evidence tables, keyed by EVIDENCE's names (strings; one row per scored claim)."""
+    ev = {"nongaap_full": pd.read_csv(nongaap_full, dtype=str, usecols=NONGAAP_COLUMNS),
+          "nongaap_direction": pd.read_csv(nongaap_direction, dtype=str, usecols=NONGAAP_COLUMNS + ["direction"])
+          .rename(columns={"direction": "ng_direction"}),
+          "non_numeric": pd.read_csv(non_numeric, dtype=str, usecols=NON_NUMERIC_COLUMNS)}
+    for name, d in ev.items():
+        if d.proposition_id.duplicated().any():
+            raise SystemExit(f"STOP: {name} repeats a proposition_id")
+    return ev
+
+
+def _rows_of(name: str, main: pd.DataFrame, direc: pd.DataFrame) -> pd.DataFrame:
+    """The label rows on which an evidence table's verdict lives: the directional reader's for M4-12's direction run, else the main one's."""
+    return direc if EVIDENCE[name][0] == "dir_verdict" else main
+
+
+def source_runs(main: pd.DataFrame, direc: pd.DataFrame, ev: dict[str, pd.DataFrame]) -> dict[str, str | None]:
+    """Each evidence table's run id in the label store: the one `source_run` on the label rows of its claims (None when no claim of the
+    table set a development verdict). Stops when a table's rows carry two run ids or two tables share one."""
+    out = {}
+    for name, d in ev.items():
+        lab = _rows_of(name, main, direc)
+        r = sorted(lab.loc[lab.proposition_id.isin(set(d.proposition_id)), "source_run"].dropna().unique())
+        if len(r) > 1:
+            raise SystemExit(f"STOP: the label rows of {name}'s claims carry {len(r)} source runs: {r}")
+        out[name] = str(r[0]) if r else None
+    named = [v for v in out.values() if v]
+    if len(set(named)) < len(named):
+        raise SystemExit(f"STOP: two evidence tables share a source run: {out}")
+    return out
+
+
+def origin(lab: pd.DataFrame, runs: dict[str, str | None], directional: bool = False) -> pd.Series:
+    """Which source set each row's main verdict (or, with `directional`, its `dir_verdict`): 'xbrl' (the XBRL rule, or a withdrawal of
+    its verdict) or the evidence table whose run did. Stops on a verdict of a run that is no evidence table's, and on an 'xbrl' row whose
+    verdict source is neither XBRL nor a withdrawal."""
+    verdict = "dir_verdict" if directional else "verdict"
+    source = f"{verdict}_source" if directional else "verdict_source"
+    own = {runs[n]: n for n in EVIDENCE if runs[n] and EVIDENCE[n][0] == verdict}
+    others = {runs[n] for n in EVIDENCE if runs[n] and EVIDENCE[n][0] != verdict}  # runs that set the other verdict leave this one XBRL's
+    o = lab.source_run.map(own).astype(object)
+    xbrl = lab.source_run.isna() | lab.source_run.isin(others)
+    unknown = o.isna() & ~xbrl
+    if unknown.any():
+        raise SystemExit(f"STOP: {int(unknown.sum())} label rows carry a source run of no evidence table: "
+                         f"{sorted(lab.loc[unknown, 'source_run'].unique())}")
+    o[xbrl] = "xbrl"
+    ok = xbrl & (lab[source].eq("xbrl") | (lab[source].eq(WITHDRAWAL_SOURCE) & lab[verdict].eq("withdrawn")))
+    for name in own.values():
+        ok |= (o == name) & lab[source].isin(EVIDENCE[name][2])
+    if not ok.all():
+        raise SystemExit(f"STOP: {int((~ok).sum())} label rows have a {source} that does not match their source run, e.g. "
+                         f"{lab.loc[~ok, 'proposition_id'].iloc[0]}")
+    return o
+
+
+def _label_part(rows: pd.DataFrame, family: str, verdict: pd.Series, outcome: pd.Series) -> pd.DataFrame:
     """Standard columns of one family's proposition rows: the label store's claim fields, the family's verdict and outcome date."""
     out = rows[["proposition_id", "t0_date", "label_run_id", *CLAIM_FIELDS]].copy()
     out["family"], out["verdict"], out["resolved_at"] = family, verdict.to_numpy(), outcome.to_numpy()
     out["low"], out["high"] = rows.guided_low.to_numpy(), rows.guided_high.to_numpy()
-    for c, v in (key_extra or {}).items():
-        out[c] = v
+    for c in SIDE_FIELDS:
+        out[c] = None
     return out
 
 
-def _evidence_part(ev: pd.DataFrame, labels: pd.DataFrame, family: str) -> pd.DataFrame:
-    """Evidence-table rows (already decided) joined to their label-store row; the evidence table's claim-side fields replace the label
-    store's where the family defines them."""
-    lab = labels[["proposition_id", "t0_date", "label_run_id", *CLAIM_FIELDS]].rename(columns={"t0_date": "t0_label"})
-    m = ev.merge(lab, on="proposition_id", how="left", validate="one_to_one", suffixes=("", "_label"))
-    missing = m.t0_label.isna()
-    if missing.any():
-        raise SystemExit(f"STOP: {int(missing.sum())} {family} rows have no development row in the label store, "
-                         f"e.g. {m.loc[missing, 'proposition_id'].iloc[0]}")
-    m["family"] = family
-    return m
+def _scored(rows: pd.DataFrame, table: pd.DataFrame, verdict: str, family: str, counts: dict) -> pd.DataFrame:
+    """The rows an evidence table's run scored (its claims' first issues); the label store's other mentions are counted and dropped."""
+    first = rows.proposition_id.isin(set(table.proposition_id))
+    other = counts["other_mentions_dropped"].setdefault(family, {})
+    for k, v in _vc(rows.loc[~first, verdict]).items():
+        other[k] = other.get(k, 0) + v
+    return rows[first]
 
 
-def candidates(main: pd.DataFrame, direc: pd.DataFrame, ng_full: pd.DataFrame, ng_dir: pd.DataFrame, nn: pd.DataFrame
-               ) -> tuple[pd.DataFrame, dict]:
+def candidates(main: pd.DataFrame, direc: pd.DataFrame, ev: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, dict]:
     """Every decided development proposition of every family, before overlaps and first issues are resolved."""
-    counts: dict = {"verdicts": {}, "rows_decided": {}}
+    runs = source_runs(main, direc, ev)
+    mo, do = origin(main, runs), origin(direc, runs, directional=True)
+    counts: dict = {"source_runs": runs, "verdicts": {}, "other_mentions_dropped": {}, "rows_decided": {}}
     parts = []
     for fam in XBRL_FAMILIES:
-        d = main[main.metric_family == fam]
-        counts["verdicts"][fam] = {k: int(v) for k, v in d.verdict.value_counts().sort_index().items()}
+        d = main[(mo == "xbrl") & (main.metric_family == fam)]
+        counts["verdicts"][fam] = _vc(d.verdict)
         d = d[d.verdict.isin(Y_OF)]
-        parts.append(_label_part(d, fam, d.verdict, d.resolved_at, {"measure": None, "stratum": None, "ng_target": None,
-                                                                     "ng_direction": None, "dir_window": None, "dir_direction": None}))
-    counts["verdicts"]["directional"] = {k: int(v) for k, v in direc.dir_verdict.value_counts().sort_index().items()}
-    d = direc[direc.dir_verdict.isin(Y_OF)]
-    p = _label_part(d, "directional", d.dir_verdict, d.dir_resolved_at, {"measure": None, "stratum": None, "ng_target": None,
-                                                                          "ng_direction": None})
+        parts.append(_label_part(d, fam, d.verdict, d.resolved_at))
+    d = direc[do == "xbrl"]
+    counts["verdicts"]["directional"] = _vc(d.dir_verdict)
+    d = d[d.dir_verdict.isin(Y_OF)]
+    p = _label_part(d, "directional", d.dir_verdict, d.dir_resolved_at)
     p["quantity"], p["dir_window"], p["dir_direction"] = d.dir_quantity.to_numpy(), d.dir_window.to_numpy(), d.dir_direction.to_numpy()
     p["low"], p["high"] = np.nan, np.nan                       # a directional claim has no bounds in its predicate
     parts.append(p)
 
-    ng = pd.concat([ng_full.assign(ng_direction=None), ng_dir], ignore_index=True)
-    counts["verdicts"]["nongaap"] = {k: int(v) for k, v in ng.verdict.value_counts().sort_index().items()}
-    ng = ng[ng.verdict.isin(Y_OF)].rename(columns={"t0_date": "t0_evidence", "target": "ng_target", "quantity": "ng_quantity",
-                                                   "op": "ng_op", "low": "ng_low", "high": "ng_high", "release_t0": "resolved_at"})
-    m = _evidence_part(ng[["proposition_id", "t0_evidence", "ng_target", "measure", "ng_quantity", "ng_op", "ng_low", "ng_high",
-                           "ng_direction", "verdict", "resolved_at"]], main, "nongaap")
-    m["quantity"], m["op"], m["low"], m["high"] = m.ng_quantity, m.ng_op, _num(m.ng_low), _num(m.ng_high)
-    m["stratum"], m["dir_window"], m["dir_direction"] = None, None, None
-    parts.append(m)
+    a = _scored(main[mo == "nongaap_full"], ev["nongaap_full"], "verdict", "nongaap", counts)
+    b = _scored(direc[do == "nongaap_direction"], ev["nongaap_direction"], "dir_verdict", "nongaap", counts)
+    counts["verdicts"]["nongaap"] = _vc(pd.concat([a.verdict, b.dir_verdict], ignore_index=True))
+    a, b = a[a.verdict.isin(Y_OF)], b[b.dir_verdict.isin(Y_OF)]
+    side = pd.concat([ev["nongaap_full"].assign(ng_direction=None), ev["nongaap_direction"]], ignore_index=True)
+    side = side[["proposition_id", "target", "measure", "quantity", "op", "low", "high", "ng_direction"]].rename(
+        columns={"target": "ng_target", "quantity": "ng_quantity", "op": "ng_op", "low": "ng_low", "high": "ng_high"})
+    for rows, verdict, outcome in ((a, a.verdict, a.resolved_at), (b, b.dir_verdict, b.dir_resolved_at)):
+        p = _label_part(rows, "nongaap", verdict, outcome).drop(columns=["measure", "ng_target", "ng_direction"])
+        p = p.merge(side, on="proposition_id", how="left", validate="one_to_one")
+        p["quantity"], p["op"], p["low"], p["high"] = p.ng_quantity, p.ng_op, _num(p.ng_low), _num(p.ng_high)   # M4-12's claim side
+        parts.append(p)
 
-    counts["verdicts"]["non_numeric"] = {k: int(v) for k, v in nn.verdict.value_counts().sort_index().items()}
-    purged = nn.purged.astype(str).str.lower().eq("true")
-    counts["non_numeric_purged_decided"] = int((purged & nn.verdict.isin(Y_OF)).sum())
-    e = nn[nn.verdict.isin(Y_OF) & ~purged].rename(columns={"t0_date": "t0_evidence"})
-    m = _evidence_part(e[["proposition_id", "t0_evidence", "stratum", "verdict", "resolved_at"]], main, "non_numeric")
-    m["low"], m["high"] = np.nan, np.nan                       # a non-numeric claim has no bounds
-    for c in ("measure", "ng_target", "ng_direction", "dir_window", "dir_direction"):
-        m[c] = None
-    parts.append(m)
+    d = _scored(main[mo == "non_numeric"], ev["non_numeric"], "verdict", "non_numeric", counts)
+    counts["verdicts"]["non_numeric"] = _vc(d.verdict)
+    d = d[d.verdict.isin(Y_OF)]
+    p = _label_part(d, "non_numeric", d.verdict, d.resolved_at)
+    p["stratum"] = p.proposition_id.map(dict(zip(ev["non_numeric"].proposition_id, ev["non_numeric"].stratum)))
+    p["low"], p["high"] = np.nan, np.nan                       # a non-numeric claim has no bounds
+    parts.append(p)
 
-    cols = ["proposition_id", "family", "verdict", "resolved_at", "t0_date", "t0_label", "t0_evidence", "label_run_id", *CLAIM_FIELDS,
-            "low", "high", "measure", "stratum", "ng_target", "ng_direction", "dir_window", "dir_direction"]
-    out = []
-    for p in parts:
-        p = p.copy()
-        if "t0_label" in p:                                    # evidence rows: t0 is the label store's (ADR-0019)
-            p["t0_date"] = p.t0_label
-        else:
-            p["t0_label"], p["t0_evidence"] = p.t0_date, None
-        out.append(p.reindex(columns=cols))
-    c = pd.concat(out, ignore_index=True)
-    c["t0_date"], c["resolved_at"], c["t0_evidence"] = _date(c.t0_date), _date(c.resolved_at), _date(c.t0_evidence)
+    cols = ["proposition_id", "family", "verdict", "resolved_at", "t0_date", "label_run_id", *CLAIM_FIELDS, "low", "high", *SIDE_FIELDS]
+    c = pd.concat([p.reindex(columns=cols) for p in parts], ignore_index=True)
+    c["t0_date"], c["resolved_at"] = _date(c.t0_date), _date(c.resolved_at)
     c["low"], c["high"], c["extractor_tier"] = _num(c.low), _num(c.high), _num(c.extractor_tier)
     c["y"] = c.verdict.map(Y_OF).astype(int)
     counts["rows_decided"] = {f: int((c.family == f).sum()) for f in FAMILIES}
-    counts["evidence_t0_differs_from_label_store"] = int((c.t0_evidence.notna() & (c.t0_evidence != c.t0_date)).sum())
     return c, counts
+
+
+def compare_evidence(main: pd.DataFrame, direc: pd.DataFrame, ev: dict[str, pd.DataFrame]) -> dict:
+    """Plan M4-15 assumption 2, claim by claim: each evidence row's verdict against the label run's verdict of the same proposition
+    (`not_a_development_row` when the label run has no development row for it); for equal decided verdicts, whether the outcome dates
+    differ; and whether t0 differs."""
+    out = {}
+    for name, (verdict, ev_outcome, _) in EVIDENCE.items():
+        lab = _rows_of(name, main, direc)
+        outcome = "dir_resolved_at" if verdict == "dir_verdict" else "resolved_at"
+        lab = lab[["proposition_id", "t0_date", verdict, outcome]].rename(
+            columns={"t0_date": "t0_label", verdict: "label_verdict", outcome: "label_outcome"})
+        m = ev[name][["proposition_id", "t0_date", "verdict", ev_outcome]].rename(columns={ev_outcome: "ev_outcome"}) \
+            .merge(lab, on="proposition_id", how="left", validate="one_to_one")
+        lv = m.label_verdict.astype(object).where(m.label_verdict.notna(), "not_a_development_row")
+        evv = m.verdict.astype(object).where(m.verdict.notna(), MISSING)
+        same = evv.eq(lv) & evv.isin(["fulfilled", "not_fulfilled"])
+        out[name] = {"claims": int(len(m)), "evidence -> label run": _vc(evv + " -> " + lv),
+                     "same_decided_verdict_outcome_date_differs": int((same & (_date(m.ev_outcome) != _date(m.label_outcome))).sum()),
+                     "t0_differs": int((m.t0_label.notna() & (_date(m.t0_date) != _date(m.t0_label))).sum())}
+    return out
 
 
 def resolve_claims(c: pd.DataFrame, counts: dict) -> pd.DataFrame:
@@ -270,28 +368,23 @@ def resolve_claims(c: pd.DataFrame, counts: dict) -> pd.DataFrame:
     counts["mentions_collapsed"] = {f: int((c.family == f).sum() - (T.family == f).sum()) for f in FAMILIES}
     counts["claims"] = {f: int((T.family == f).sum()) for f in FAMILIES}
     counts["claims_by_verdict"] = {f: {k: int(v) for k, v in T[T.family == f].verdict.value_counts().sort_index().items()} for f in FAMILIES}
+    q = T.quantity.astype(object).where(T.quantity.notna(), MISSING)          # no quantity: kept, the model's level "NA" (models.Prep)
+    counts["claims_by_quantity"] = {f: _vc(q[T.family == f]) for f in FAMILIES}
+    counts["claims_without_quantity"] = {f: int(((T.family == f) & T.quantity.isna()).sum()) for f in FAMILIES}
     counts["claims_total"] = int(len(T))
     return T
-
-
-def read_evidence(nongaap_full: str | Path, nongaap_direction: str | Path, non_numeric: str | Path) -> tuple[pd.DataFrame, ...]:
-    ng_full = pd.read_csv(nongaap_full, dtype=str, usecols=NONGAAP_COLUMNS)
-    ng_dir = pd.read_csv(nongaap_direction, dtype=str, usecols=NONGAAP_COLUMNS + ["direction"]).rename(columns={"direction": "ng_direction"})
-    nn = pd.read_csv(non_numeric, dtype=str, usecols=NON_NUMERIC_COLUMNS)
-    for name, d in (("nongaap_full", ng_full), ("nongaap_direction", ng_dir), ("non_numeric", nn)):
-        if d.proposition_id.duplicated().any():
-            raise SystemExit(f"STOP: {name} repeats a proposition_id")
-    return ng_full, ng_dir, nn
 
 
 def build_table(labels: str | Path, non_numeric: str | Path, nongaap_full: str | Path = NONGAAP_FULL,
                 nongaap_direction: str | Path = NONGAAP_DIRECTION) -> tuple[pd.DataFrame, dict]:
     """The multi-family development table, one row per claim, and its counts."""
     main, direc = read_labels(labels)
-    ng_full, ng_dir, nn = read_evidence(nongaap_full, nongaap_direction, non_numeric)
-    c, counts = candidates(main, direc, ng_full, ng_dir, nn)
+    ev = read_evidence(nongaap_full, nongaap_direction, non_numeric)
+    c, counts = candidates(main, direc, ev)
+    counts["evidence_vs_label_run"] = compare_evidence(main, direc, ev)
     counts["label_rows_read"] = {"development_main_verdict": int(len(main)), "development_directional_verdict": int(len(direc))}
     counts["label_run_id"] = sorted(set(main.label_run_id.dropna()) | set(direc.label_run_id.dropna()))
+    counts["label_store"] = {c: sorted(set(main[c].dropna())) for c in RUN_COLUMNS}
     T = resolve_claims(c, counts)
     return T, counts
 
@@ -607,7 +700,7 @@ def run(a: argparse.Namespace) -> int:
     import sklearn
     inputs = {"labels": a.labels, "non_numeric": a.non_numeric, "nongaap_full": a.nongaap_full, "nongaap_direction": a.nongaap_direction}
     run_rec = {
-        "run_id": a.run_id or out.name, "module": "src.predict.families", "plan_tasks": ["M4-15.2", "M4-15.3", "M4-15.4", "M4-15.5"],
+        "run_id": a.run_id or out.name, "module": "src.predict.families", "plan_tasks": list(PLAN_TASKS),
         "adr": "ADR-0043 (proposed)", "split": "development only (split.read_split 'development'; the held-out split is never requested)",
         "seed": models.SEED, "lightgbm_config": models.CONFIG, "min_fit": MIN_FIT, "bootstrap": {"draws": a.bootstrap, "seed": BOOT_SEED},
         "bins": BINS, "fold_years": list(dataset.FOLD_YEARS), "families": list(FAMILIES), "keys": KEYS,
@@ -615,6 +708,9 @@ def run(a: argparse.Namespace) -> int:
         "not_used": {"tabpfn": "not on this base branch (ADR-0043 item 4)", "quarters_ahead": "empty in the label store",
                      "period_type": "filled by the resolver from the outcome's XBRL fact", "outcome_side": sorted(OUTCOME_SIDE)},
         "inputs": {k: v for k, v in inputs.items()},
+        "inputs_use": {"labels": "every family's verdict and outcome date (label_store_v5)",
+                       "evidence tables": "which label row is an M4-12 or M4-13 claim's first issue, and the claim-side fields the label "
+                                          "store lacks; their verdicts only in counts.evidence_vs_label_run"},
         "inputs_sha256": {k: predictor.sha256(v) for k, v in inputs.items()},
         **({"dim_company_sha256": predictor.sha256(Path(a.processed_dir) / "dim_company.parquet")} if a.processed_dir else {}),
         **predictor.git_state(),
@@ -636,10 +732,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="src.predict.families")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="build the table and features, fit the rolling folds, write metrics.json, run.json, predictions.parquet")
-    r.add_argument("--labels", required=True, help="label store labels.parquet (read only through split.read_split, development)")
-    r.add_argument("--non-numeric", default=NON_NUMERIC, help="M4-13 verdicts.csv (verdict, resolved_at, purged, stratum)")
-    r.add_argument("--nongaap-full", default=NONGAAP_FULL, help="M4-12 verdicts with a magnitude")
-    r.add_argument("--nongaap-direction", default=NONGAAP_DIRECTION, help="M4-12 direction-only verdicts")
+    r.add_argument("--labels", required=True, help="label_store_v5 labels.parquet (read only through split.read_split, development)")
+    r.add_argument("--non-numeric", default=NON_NUMERIC, help="M4-13 verdicts.csv: its claims and their stratum (verdicts only compared)")
+    r.add_argument("--nongaap-full", default=NONGAAP_FULL, help="M4-12 claims with a magnitude: their claim-side fields (verdicts only compared)")
+    r.add_argument("--nongaap-direction", default=NONGAAP_DIRECTION, help="M4-12 direction-only claims (verdicts only compared)")
     r.add_argument("--processed-dir", default=None, help="optional: the label store's processed run (dim_company: SIC2, fiscal horizon)")
     r.add_argument("--out", required=True)
     r.add_argument("--bootstrap", type=int, default=N_BOOT)
