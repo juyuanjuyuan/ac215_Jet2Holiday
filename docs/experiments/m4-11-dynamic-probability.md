@@ -392,7 +392,8 @@ at 90 days (119 claims: B2 -0.0193 [-0.0395, +0.0022]).
   close to M4-11.4's 0.0921 (seed 20261104), on different claims (2,441 against 2,501).
 - **Licensed features:** B2p's Brier, without them, is within 0.0015 of B2's at t0 and 90 days (0.1334 against 0.1332; 0.0848
   against 0.0834). B2's is lower at 30 and 7 days (0.0752 against 0.0835; 0.0729 against 0.0834).
-- **B1 at t0:** group A's A1 does not beat B0 there; B2 and B2p beat both.
+- **B1 at t0:** group A's A1 shows no demonstrated gain over B0 (its interval includes zero). B2 and B2p beat both B0 and B1, with
+  intervals below zero.
 - **Where B2 helps least:** single-quarter claims, and test year 2020 at t0.
 
 **Limits:**
