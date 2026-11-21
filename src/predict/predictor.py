@@ -14,6 +14,11 @@ source is outside ADR-0009's 22 indicators and the macro feature policy D23 is o
 
 Writes under --out: `model/` (19 LightGBM text files, prep.json, config.json, calibration.json), `predictions.parquet`,
 `rolling.parquet` (the development evaluation's rows, with their outcomes; never served), `metrics.json`, `run.json`, `model_card.md`.
+
+M4-01.2 (docs/experiments/ms4-predictor-protocol.md): `--candidate A0 ... A7` runs a group A candidate of the protocol (`CANDIDATES`),
+`--seed` sets the model seed (default `models.SEED`), `--withdrawn not_fulfilled` applies ADR-0035 and decision D-2's default to withdrawn
+claims, and `--evaluate-only` writes only `rolling.parquet`, `metrics.json` and `run.json` (required for A2-A7, which are never served).
+Without these flags the run is the M3-04 v0 run above, with the same predictions; `metrics.json` adds the Murphy decomposition.
 """
 from __future__ import annotations
 
@@ -38,6 +43,37 @@ PRED_COLUMNS = ["claim_id", "first_issue_id", "cik", "split", "as_of", "metric_f
                 "guided_high", "side", "value_q10", "value_q50", "value_q90", "interval_level", "p_fulfilled", "calibration",
                 "model_source", "model_version", "label_run_id"]
 
+# M4-01.2: the group A candidates of docs/experiments/ms4-predictor-protocol.md (section 4), each one change from A0.
+#   model        lightgbm: `models.QuantileModel` (config c1, ADR-0028); linear: `models.LinearQuantileModel` (M3-04.3); empirical:
+#                `models.EmpiricalQuantileModel` (the training target's quantiles per claim kind)
+#   features     a `features.VARIANTS` key; None: no features (the empirical model uses only the claim kind)
+#   calibration  per_kind: split-conformal per claim kind, at least `models.MIN_CALIB` claims, else pooled (ADR-0028); pooled: one
+#                calibration group for all kinds; none: the raw quantiles, sorted per claim (the rearrangement A0 applies after its
+#                shift, so p can be read off), no conformal step
+CANDIDATES = {
+    "A0": {"model": "lightgbm", "features": "base", "calibration": "per_kind"},
+    "A1": {"model": "lightgbm", "features": "base+macro", "calibration": "per_kind"},
+    "A2": {"model": "lightgbm", "features": "base_no_xbrl_history", "calibration": "per_kind"},
+    "A3": {"model": "lightgbm", "features": "base_no_track_record", "calibration": "per_kind"},
+    "A4": {"model": "lightgbm", "features": "base", "calibration": "pooled"},
+    "A5": {"model": "lightgbm", "features": "base", "calibration": "none"},
+    "A6": {"model": "linear", "features": "base", "calibration": "per_kind"},
+    "A7": {"model": "empirical", "features": None, "calibration": "per_kind"},
+}
+# Only A0's model and calibration (A0, A1) get a final model, prediction table and model card. A2-A5 cannot replace A0 (protocol section
+# 6, item 4); A6 and A7 have no saved-model format yet, and replacing A0 needs a new ADR and model run anyway (section 6, item 5).
+FULL_RUN = ("A0", "A1")
+WITHDRAWN_RULE = {
+    "drop": "left out of every claim set (the M3-04 behaviour); rows counted",
+    "not_fulfilled": "binary label not fulfilled in B2, the track record and every probability metric (ADR-0035 item 2); no value "
+                     "target: left out of fitting, calibration and the value metrics (M4-01 decision D-2, proposed default); predicted",
+}
+
+
+def candidate_id(spec: dict) -> str | None:
+    """The protocol id of a (model, features, calibration) spec, or None when it is not a group A candidate."""
+    return next((k for k, v in CANDIDATES.items() if v == spec), None)
+
 
 def sha256(path: str | Path) -> str:
     h = hashlib.sha256()
@@ -56,27 +92,56 @@ def known_cols(X: pd.DataFrame) -> list[str]:
     return [c for c in X.columns if c.startswith("known_")]
 
 
-def fit_calibrated(tr: pd.DataFrame, ca: pd.DataFrame, nums: list[str]) -> tuple[models.QuantileModel, dict]:
-    m = models.QuantileModel(features.CATEGORICAL, nums).fit(tr, tr.target.to_numpy())
-    cal = models.calibrate(m.predict(ca), ca.target.to_numpy(), ca.quantity.to_numpy())
+def make_model(model: str, nums: list[str], seed: int = models.SEED):
+    """An unfitted model of a candidate's kind (`CANDIDATES`). Only LightGBM uses the seed; the other two are deterministic."""
+    if model == "lightgbm":
+        return models.QuantileModel(features.CATEGORICAL, nums, seed=seed)
+    if model == "linear":
+        return models.LinearQuantileModel(features.CATEGORICAL, nums)
+    if model == "empirical":
+        return models.EmpiricalQuantileModel()
+    raise ValueError(f"unknown model {model!r}")
+
+
+def calibration_groups(X: pd.DataFrame, calibration: str) -> np.ndarray:
+    """The conformal groups: the claim kind (per_kind, A0) or one group for all claims (pooled, A4)."""
+    if calibration == "per_kind":
+        return X.quantity.to_numpy()
+    if calibration == "pooled":
+        return np.full(len(X), "pooled", dtype=object)
+    raise ValueError(f"calibration {calibration!r} has no groups")
+
+
+def fit_calibrated(tr: pd.DataFrame, ca: pd.DataFrame, nums: list[str], model: str = "lightgbm", calibration: str = "per_kind",
+                   seed: int = models.SEED) -> tuple:
+    """The model fitted on `tr` and its conformal shifts from `ca` (None without a conformal step). The defaults are A0."""
+    m = make_model(model, nums, seed).fit(tr, tr.target.to_numpy())
+    cal = None if calibration == "none" else models.calibrate(m.predict(ca), ca.target.to_numpy(), calibration_groups(ca, calibration))
     return m, cal
 
 
-def predict_block(m: models.QuantileModel, cal: dict, X: pd.DataFrame) -> pd.DataFrame:
-    q, src = models.apply_calibration(m.predict(X), X.quantity.to_numpy(), cal)
+def predict_block(m, cal: dict | None, X: pd.DataFrame, calibration: str = "per_kind") -> pd.DataFrame:
+    if calibration == "none":
+        q, src = np.sort(m.predict(X), axis=1), np.full(len(X), "none", dtype=object)
+    else:
+        q, src = models.apply_calibration(m.predict(X), calibration_groups(X, calibration), cal)
     out = pd.DataFrame(q, columns=QCOLS, index=X.index)
     out["calibration"] = src
     out["p_fulfilled"] = models.prob_fulfilled(q, X.threshold.to_numpy(), X.side.to_numpy())
     return out
 
 
-def rolling(X: pd.DataFrame, nums: list[str]) -> pd.DataFrame:
+def rolling(X: pd.DataFrame, nums: list[str], model: str = "lightgbm", calibration: str = "per_kind",
+            seed: int = models.SEED) -> pd.DataFrame:
     """Out-of-sample predictions of every development claim issued in a fold year, from the model of its fold, with the fold's base
-    rate (share fulfilled among the claims the fold may use)."""
+    rate (share fulfilled among the claims the fold may use). The defaults are A0. A claim without a value target (a withdrawn claim,
+    `--withdrawn not_fulfilled`) is predicted in its test year and counts in the base rate as not fulfilled, but is never fitted or
+    calibrated on."""
     parts = []
+    value = X.target.notna()
     for y, f in dataset.folds(X).items():
-        m, cal = fit_calibrated(X[f["train"]], X[f["calib"]], nums)
-        P = predict_block(m, cal, X[f["test"]])
+        m, cal = fit_calibrated(X[f["train"] & value], X[f["calib"] & value], nums, model, calibration, seed)
+        P = predict_block(m, cal, X[f["test"]], calibration)
         P["fold"] = y
         P["b2_p"] = float(X.loc[f["train"] | f["calib"], "fulfilled"].mean())
         parts.append(P)
@@ -126,14 +191,48 @@ def reliability(p, f, bins: int = REL_BINS) -> tuple[float, list[dict]]:
     return round(float(ece), 4), rows
 
 
+def murphy(p, f, bins: int = REL_BINS) -> dict:
+    """Murphy decomposition of the Brier score of probabilities `p` against outcomes `f` (1 fulfilled, 0 not), in `reliability()`'s
+    equal-width bins (k: the bin of a claim; n_k claims, mean p p_k and share fulfilled f_k in bin k; share fulfilled f over all N):
+      reliability  sum_k n_k/N (p_k - f_k)^2                     (lower is better)
+      resolution   sum_k n_k/N (f_k - f)^2                       (higher is better)
+      uncertainty  f (1 - f)                                     (the outcomes' own variance; B2 of the same sample would reach it)
+      within_bin   1/N sum_i (p_i - p_k(i))^2 - 2/N sum_i (p_i - p_k(i)) (f_i - f_k(i)): the two terms binning adds (Stephenson, Coelho
+                   and Jolliffe 2008), 0 when p is constant within each bin
+    so that brier = reliability - resolution + uncertainty + within_bin exactly. Unrounded floats; NaN for no claims."""
+    p, f = np.asarray(p, dtype=float), np.asarray(f, dtype=float)
+    if not len(p):
+        return {k: float("nan") for k in ("brier", "reliability", "resolution", "uncertainty", "within_bin")}
+    k = np.minimum((p * bins).astype(int), bins - 1)
+    n_k = np.bincount(k, minlength=bins).astype(float)
+    div = np.where(n_k > 0, n_k, 1.0)
+    p_k, f_k = np.bincount(k, weights=p, minlength=bins) / div, np.bincount(k, weights=f, minlength=bins) / div
+    w, f_all = n_k / len(p), float(f.mean())
+    dp, df = p - p_k[k], f - f_k[k]
+    return {"brier": float(np.mean((p - f) ** 2)), "reliability": float(np.sum(w * (p_k - f_k) ** 2)),
+            "resolution": float(np.sum(w * (f_k - f_all) ** 2)), "uncertainty": f_all * (1.0 - f_all),
+            "within_bin": float(np.mean(dp ** 2) - 2.0 * np.mean(dp * df))}
+
+
+def _ci(d: pd.DataFrame, col: str, n: int) -> list[float] | None:
+    """`cluster_ci` with the fixed bootstrap seed `models.SEED`; None for no claims."""
+    return cluster_ci(d, col, n, models.SEED) if len(d) else None
+
+
 def metrics(X: pd.DataFrame, P: pd.DataFrame, n_boot: int = 1000) -> dict:
     """Development metrics of the rolling predictions: quantiles (pinball; MAE and RMSE of the median against B3 the guidance midpoint
     and B4 the prior surprise; 80% coverage and width) and probabilities (Brier against B1 always fulfilled and B2 the fold's base
-    rate; ECE in REL_BINS bins; the pooled reliability tables). B4 uses every development claim of `X` as history."""
+    rate; ECE in REL_BINS bins; the pooled reliability tables). B4 uses every development claim of `X` with a target as history.
+
+    M4-01.2: a claim without a value target (a withdrawn claim under `--withdrawn not_fulfilled`) enters only the probability metrics,
+    as not fulfilled (n, share_fulfilled, Brier, ECE, the reliability tables, the Murphy decomposition; ADR-0035); the value metrics
+    leave it out (decision D-2's default). After the M3-04.6 keys each block adds `n_value` (claims in the value metrics), `n_withdrawn`
+    and the Murphy decomposition of the predictor's (`murphy`) and B2's (`murphy_b2`) Brier score. Without withdrawn claims every
+    earlier key keeps its value."""
     ok = P.calibration != "insufficient_support"
     P = P[ok]
     x = X.loc[P.index]
-    b4, b4_fallback = (s.loc[P.index].to_numpy() for s in b4_target(X))
+    b4, b4_fallback = (s.reindex(P.index).to_numpy() for s in b4_target(X[X.target.notna()]))
     qs, y, f = P[QCOLS].to_numpy(), x.target.to_numpy(), x.fulfilled.to_numpy(float)
     d = pd.DataFrame({"cik": x.cik.to_numpy(), "year": P.fold.to_numpy(), "group": x.company_group.astype(str).to_numpy(),
                       "quantity": x.quantity.to_numpy(), "f": f, "pinball": models.pinball(qs, y),
@@ -142,23 +241,31 @@ def metrics(X: pd.DataFrame, P: pd.DataFrame, n_boot: int = 1000) -> dict:
                       "width": qs[:, models.I90] - qs[:, models.I10],
                       "brier": (P.p_fulfilled.to_numpy() - f) ** 2, "brier_b1": (1 - f) ** 2, "brier_b2": (P.b2_p.to_numpy() - f) ** 2,
                       "ae_b4": np.abs(y - b4), "se": (y - qs[:, models.I50]) ** 2, "se_b3": y ** 2, "se_b4": (y - b4) ** 2,
-                      "b4_fallback": b4_fallback.astype(float), "p": P.p_fulfilled.to_numpy(), "p_b2": P.b2_p.to_numpy()})
+                      "b4_fallback": b4_fallback.astype(float), "p": P.p_fulfilled.to_numpy(), "p_b2": P.b2_p.to_numpy(),
+                      "value": ~np.isnan(y.astype(float)),
+                      "withdrawn": x["withdrawn"].to_numpy(bool) if "withdrawn" in x else np.zeros(len(x), dtype=bool)})
     d["d_ae"], d["d_brier"], d["d_ae_b4"] = d.ae - d.ae_b3, d.brier - d.brier_b2, d.ae - d.ae_b4
     cols = ["pinball", "ae", "ae_b3", "cov", "width", "brier", "brier_b1", "brier_b2"]
+    value_cols = {"pinball", "ae", "ae_b3", "cov", "width"}
 
     def block(s: pd.DataFrame, with_ci: bool) -> dict:
+        v = s[s.value]                                          # the value metrics' claims (all of s without withdrawn claims)
         r = {"n": int(len(s)), "companies": int(s.cik.nunique()), "share_fulfilled": round(float(s.f.mean()), 4)}
-        r.update({c: round(float(s[c].mean()), 4) for c in cols})
+        r.update({c: round(float((v if c in value_cols else s)[c].mean()), 4) for c in cols})
         if with_ci:
-            r["mae_minus_b3 [mean, 95% low, high]"] = cluster_ci(s, "d_ae", n_boot, models.SEED)
-            r["brier_minus_b2 [mean, 95% low, high]"] = cluster_ci(s, "d_brier", n_boot, models.SEED)
+            r["mae_minus_b3 [mean, 95% low, high]"] = _ci(v, "d_ae", n_boot)
+            r["brier_minus_b2 [mean, 95% low, high]"] = _ci(s, "d_brier", n_boot)
         # M3-04.6, after the v0 keys (each interval draws from its own seeded generator, so the v0 values do not change)
-        r.update({"ae_b4": round(float(s.ae_b4.mean()), 4), "b4_fallback_share": round(float(s.b4_fallback.mean()), 4),
-                  "rmse": round(float(np.sqrt(s.se.mean())), 4), "rmse_b3": round(float(np.sqrt(s.se_b3.mean())), 4),
-                  "rmse_b4": round(float(np.sqrt(s.se_b4.mean())), 4), "ece": reliability(s.p, s.f)[0],
+        r.update({"ae_b4": round(float(v.ae_b4.mean()), 4), "b4_fallback_share": round(float(v.b4_fallback.mean()), 4),
+                  "rmse": round(float(np.sqrt(v.se.mean())), 4), "rmse_b3": round(float(np.sqrt(v.se_b3.mean())), 4),
+                  "rmse_b4": round(float(np.sqrt(v.se_b4.mean())), 4), "ece": reliability(s.p, s.f)[0],
                   "ece_b1": reliability(np.ones(len(s)), s.f)[0], "ece_b2": reliability(s.p_b2, s.f)[0]})
         if with_ci:
-            r["mae_minus_b4 [mean, 95% low, high]"] = cluster_ci(s, "d_ae_b4", n_boot, models.SEED)
+            r["mae_minus_b4 [mean, 95% low, high]"] = _ci(v, "d_ae_b4", n_boot)
+        # M4-01.2, after the M3-04.6 keys
+        r.update({"n_value": int(len(v)), "n_withdrawn": int(s.withdrawn.sum()),
+                  "murphy": {k: round(val, 6) for k, val in murphy(s.p, s.f).items()},
+                  "murphy_b2": {k: round(val, 6) for k, val in murphy(s.p_b2, s.f).items()}})
         return r
     return {"insufficient_support": int((~ok).sum()), "pooled": block(d, True),
             "by_year": {int(k): block(g, False) for k, g in d.groupby("year")},
@@ -233,7 +340,7 @@ def model_card(run: dict, M: dict) -> str:
         "resolver v0.",
         "- Target: the realized surprise against the guidance midpoint (percent of the midpoint for levels, percentage points for growth). "
         "The API gets the 10%, 50% and 90% quantiles on the claim's own scale (an 80% interval) and p(fulfilled).",
-        "- Method: one LightGBM quantile regressor per level 0.05 ... 0.95 (config c1, seed 20261104), split-conformal calibration per "
+        f"- Method: one LightGBM quantile regressor per level 0.05 ... 0.95 (config c1, seed {run['seed']}), split-conformal calibration per "
         f"claim kind (minimum {models.MIN_CALIB} claims), p read off the calibrated distribution at the claim's threshold.", "",
         "## Inputs (all public at t0)",
         f"- Categorical: {', '.join(features.CATEGORICAL)}.",
@@ -246,7 +353,10 @@ def model_card(run: dict, M: dict) -> str:
         f"- Label store `{i['label_run_id']}` (rule `resolve_v0`), processed run `{i['processed_run']}`, extraction runs "
         f"{', '.join(i['extraction_runs'])}. Development split only (issued and resolved before 2025-01-01).",
         f"- Development claims modelled: {run['counts']['development']['modelled_claims']} "
-        f"({len(run['counts']['development']['implausible_excluded'])} implausible level claims left out).",
+        f"({len(run['counts']['development']['implausible_excluded'])} implausible level claims left out)."
+        + ("" if run.get("withdrawn", {}).get("handling", "drop") == "drop" else
+           f" {run['counts']['development']['withdrawn']['modelled_claims']} of them withdrawn: not fulfilled in every probability "
+           "metric, left out of the value model and the value metrics (ADR-0035)."),
         "- Final model: trained on claims resolved before 2024-01-01, calibrated on claims resolved in 2024.",
         f"- Predicted: {run['counts']['predictions']['live_claims']} live claims (open, issued from 2025-01-01) and "
         f"{run['counts']['predictions']['development_claims']} development claims of 2019-2024 (each from its rolling fold, out of "
@@ -271,18 +381,46 @@ def model_card(run: dict, M: dict) -> str:
         "- Revenue level and growth claims with numeric bounds only; other claims get no model prediction.", ""])
 
 
+MODEL_CONFIG = {  # what run.json records under "config" for each model kind
+    "linear": "one scikit-learn QuantileRegressor per level (alpha 0, solver highs) on models.LinearPrep (M3-04.3)",
+    "empirical": "the training target's empirical quantiles per claim kind (numpy default), the pooled ones for a kind without claims",
+}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="src.predict.predictor")
     ap.add_argument("--labels", required=True, help="label store labels.parquet (ADR-0023)")
     ap.add_argument("--processed-dir", required=True, help="the label store's processed run (dim_company, fin_periods, filing_context, sentences)")
     ap.add_argument("--records", nargs="+", required=True, help="extraction record files (globs)")
-    ap.add_argument("--features", choices=list(features.VARIANTS), default="base",
-                    help="base (default) or base+macro (Philadelphia Fed real-time vintages; a team decision, D23)")
+    ap.add_argument("--candidate", choices=list(CANDIDATES), default=None,
+                    help="a group A candidate of the M4-01 protocol (docs/experiments/ms4-predictor-protocol.md, section 4): sets the "
+                         "model, features and calibration (CANDIDATES). Default: A0's model and calibration with --features")
+    ap.add_argument("--features", choices=list(features.VARIANTS), default=None,
+                    help="base (default; A0), base+macro (Philadelphia Fed real-time vintages, ADR-0038; A1), base_no_xbrl_history (A2) "
+                         "or base_no_track_record (A3)")
     ap.add_argument("--macro-dir", default="ingest_outputs/macro_rt", help="used only with --features base+macro")
+    ap.add_argument("--seed", type=int, default=models.SEED,
+                    help=f"LightGBM's seed (default {models.SEED}); the M4-01 seed check also runs 20261105 and 20261106")
+    ap.add_argument("--withdrawn", choices=list(data.WITHDRAWN_HANDLING), default="drop",
+                    help="drop (default; the M3-04 behaviour): withdrawn claims are left out. not_fulfilled (the M4-01 runs, protocol "
+                         "section 2): " + WITHDRAWN_RULE["not_fulfilled"])
+    ap.add_argument("--evaluate-only", action="store_true",
+                    help="the rolling development evaluation only (rolling.parquet, metrics.json, run.json): no live claims, final "
+                         "model, prediction table or model card. Required for every candidate other than A0 and A1")
     ap.add_argument("--out", required=True)
     ap.add_argument("--bootstrap", type=int, default=1000)
     ap.add_argument("--run-id", default=None, help="default: the name of --out (a pipeline step's output directory is not the run id)")
     a = ap.parse_args(argv)
+    if a.candidate is None:
+        spec = {**CANDIDATES["A0"], "features": a.features or "base"}
+    else:
+        spec = CANDIDATES[a.candidate]
+        if a.features is not None and a.features != spec["features"]:
+            ap.error(f"--features {a.features} contradicts --candidate {a.candidate}, whose features are {spec['features']}")
+    cid = candidate_id(spec)
+    if cid not in FULL_RUN and not a.evaluate_only:
+        ap.error(f"candidate {cid} is evaluated on development folds only and never served (protocol section 6): add --evaluate-only")
+    variant, ev_only = spec["features"], a.evaluate_only
     t_start, out = time.time(), Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     run_id = a.run_id or out.name
@@ -290,52 +428,67 @@ def main(argv=None) -> int:
     log_before = heldout_log_lines()
     recs_paths = sorted(p for g in a.records for p in glob.glob(g))
 
-    dev, dcounts, drecs, drows = dataset.development_claims(a.labels, recs_paths)
-    live, lcounts, lrecs, lrows = dataset.live_claims(a.labels, recs_paths)
-    nums = features.VARIANTS[a.features]
-    macro_dir = a.macro_dir if a.features == "base+macro" else None
+    dev, dcounts, drecs, drows = dataset.development_claims(a.labels, recs_paths, a.withdrawn)
+    live, lcounts, lrecs, lrows = (None, None, None, None) if ev_only else dataset.live_claims(a.labels, recs_paths)
+    nums = features.VARIANTS[variant] if variant is not None else []
+    macro_dir = a.macro_dir if variant == "base+macro" else None
     Xd = features.build(dev, drecs, a.processed_dir, macro_dir)
-    Xl = features.build(live, lrecs, a.processed_dir, macro_dir, history=dev)
+    Xl = None if ev_only else features.build(live, lrecs, a.processed_dir, macro_dir, history=dev)
     dataset.assert_point_in_time(Xd, known_cols(Xd))
-    dataset.assert_point_in_time(Xl, known_cols(Xl), live=True)
-    print(f"development claims {len(Xd)}, live claims {len(Xl)} ({time.time() - t_start:.0f} s)", flush=True)
+    if Xl is not None:
+        dataset.assert_point_in_time(Xl, known_cols(Xl), live=True)
+    print(f"candidate {cid}: development claims {len(Xd)}, " + ("live claims not read" if Xl is None else f"live claims {len(Xl)}")
+          + f" ({time.time() - t_start:.0f} s)", flush=True)
 
-    R = rolling(Xd, nums)
+    R = rolling(Xd, nums, spec["model"], spec["calibration"], a.seed)
     M = metrics(Xd, R, a.bootstrap)
     keep = ["proposition_id", "cik", "company_group", "quantity", "t0_date", "resolved_at", "target", "threshold", "side", "fulfilled"]
+    if a.withdrawn != "drop":                                           # so reports can count the withdrawn claims, and group B's B1
+        keep += ["verdict", "withdrawn"]                                # can be scored with or without them
     Xd.loc[R.index, keep].join(R).to_parquet(out / "rolling.parquet")   # development only: the evaluation's rows, for reports
     print(f"rolling folds: {json.dumps(M['pooled'])}", flush=True)
+    rolling_counts = {"claims": int(len(R)), "insufficient_support": int((R.calibration == "insufficient_support").sum()),
+                      "withdrawn": int(Xd.loc[R.index, "withdrawn"].sum())}
 
-    f = dataset.folds(Xd, years=(2025,))[2025]
-    m, cal = fit_calibrated(Xd[f["train"]], Xd[f["calib"]], nums)
-    m.save(out / "model")
-    (out / "model" / "calibration.json").write_text(json.dumps(models.calibration_to_json(cal), indent=1) + "\n")
-    L = predict_block(m, cal, Xl)
-    reloaded = models.QuantileModel.load(out / "model").predict(Xl)
-    if not np.array_equal(reloaded, m.predict(Xl)):
-        raise AssertionError("the saved model does not reproduce the fitted model's predictions")
+    final, L, T = None, None, None
+    if not ev_only:
+        f = dataset.folds(Xd, years=(2025,))[2025]
+        value = Xd.target.notna()                                     # withdrawn claims are never fitted or calibrated on
+        m, cal = fit_calibrated(Xd[f["train"] & value], Xd[f["calib"] & value], nums, spec["model"], spec["calibration"], a.seed)
+        m.save(out / "model")
+        (out / "model" / "calibration.json").write_text(json.dumps(models.calibration_to_json(cal), indent=1) + "\n")
+        L = predict_block(m, cal, Xl, spec["calibration"])
+        reloaded = models.QuantileModel.load(out / "model").predict(Xl)
+        if not np.array_equal(reloaded, m.predict(Xl)):
+            raise AssertionError("the saved model does not reproduce the fitted model's predictions")
 
-    preds = pd.concat([claim_predictions(Xd, R, "fold_" + R.fold.astype(str), model_version),
-                       claim_predictions(Xl, L, pd.Series("final", index=L.index), model_version)], ignore_index=True)
-    scored_dev = drows[drows.verdict.isin(data.SCORED)]
-    live_ok = lrows[lrows.quantity.isin(data.NUMERIC_QUANTITIES) & lrows.op.notna() & lrows.guided_low.notna() & lrows.guided_high.notna()]
-    T = expand(preds, pd.concat([dataset.mentions(scored_dev, Xd.loc[R.index]), dataset.mentions(live_ok, Xl)], ignore_index=True))
-    check_table(T)
-    T.to_parquet(out / "predictions.parquet", index=False)
+        preds = pd.concat([claim_predictions(Xd, R, "fold_" + R.fold.astype(str), model_version),
+                           claim_predictions(Xl, L, pd.Series("final", index=L.index), model_version)], ignore_index=True)
+        scored_dev = drows[drows.verdict.isin(data.SCORED + ((data.WITHDRAWN,) if a.withdrawn != "drop" else ()))]
+        live_ok = lrows[lrows.quantity.isin(data.NUMERIC_QUANTITIES) & lrows.op.notna() & lrows.guided_low.notna() & lrows.guided_high.notna()]
+        T = expand(preds, pd.concat([dataset.mentions(scored_dev, Xd.loc[R.index]), dataset.mentions(live_ok, Xl)], ignore_index=True))
+        check_table(T)
+        T.to_parquet(out / "predictions.parquet", index=False)
+        final = {"train": "development claims resolved before 2024-01-01", "calibrate": "development claims resolved in 2024",
+                 "n_train": int((f["train"] & value).sum()), "n_calibrate": int((f["calib"] & value).sum()),
+                 "calibration_groups": {g: s is not None for g, s in cal.items()}}
 
     log_after = heldout_log_lines()
     if log_after != log_before:
         raise AssertionError("the held-out access log changed during the run")
     P = Path(a.processed_dir)
+    rows_used = [drows] + ([] if lrows is None else [lrows])
     run = {
-        "model_version": model_version, "seed": models.SEED, "config": models.CONFIG, "quantiles": list(models.QUANTILES),
-        "min_calib": models.MIN_CALIB, "features": {"variant": a.features, "categorical": features.CATEGORICAL, "numeric": nums},
-        "final_model": {"train": "development claims resolved before 2024-01-01", "calibrate": "development claims resolved in 2024",
-                        "n_train": int(f["train"].sum()), "n_calibrate": int(f["calib"].sum()),
-                        "calibration_groups": {g: s is not None for g, s in cal.items()}},
+        "candidate": {"id": cid, **spec, "evaluate_only": ev_only, "protocol": "docs/experiments/ms4-predictor-protocol.md, section 4"},
+        "model_version": None if ev_only else model_version, "seed": a.seed,
+        "config": models.CONFIG if spec["model"] == "lightgbm" else MODEL_CONFIG[spec["model"]], "quantiles": list(models.QUANTILES),
+        "min_calib": models.MIN_CALIB,
+        "features": ({"variant": variant, "categorical": features.CATEGORICAL, "numeric": nums} if variant is not None else
+                     {"variant": None, "categorical": [], "numeric": [], "group": "quantity"}),
+        "final_model": final,
         "inputs": {"labels": a.labels, "labels_sha256": sha256(a.labels),
-                   "label_run_id": sorted(set(drows.label_run_id) | set(lrows.label_run_id)),
-                   "processed_run": sorted(set(drows.processed_run) | set(lrows.processed_run)),
+                   "label_run_id": sorted(set().union(*(set(r.label_run_id) for r in rows_used))),
+                   "processed_run": sorted(set().union(*(set(r.processed_run) for r in rows_used))),
                    "processed_dir": a.processed_dir,
                    "processed_sha256": {n: sha256(P / n) for n in ("dim_company.parquet", "fin_periods.parquet", "filing_context.parquet", "sentences.parquet")},
                    "extraction_runs": sorted({Path(p).parent.name for p in recs_paths}),
@@ -343,18 +496,25 @@ def main(argv=None) -> int:
                    "macro_sha256": ({f"{s}.xlsx": sha256(Path(macro_dir) / f"{s}.xlsx") for s in features.MACRO_FILES} if macro_dir else None)},
         **git_state(),
         "counts": {"development": dcounts, "live": lcounts,
-                   "predictions": {"development_claims": int(len(R)), "live_claims": int(len(L)), "rows": int(len(T)),
-                                   "rows_by_split": T.split.value_counts().to_dict(),
-                                   "claims_without_prediction": int((R.calibration == "insufficient_support").sum()
-                                                                    + (L.calibration == "insufficient_support").sum())}},
+                   "predictions": None if ev_only else {
+                       "development_claims": int(len(R)), "live_claims": int(len(L)), "rows": int(len(T)),
+                       "rows_by_split": T.split.value_counts().to_dict(),
+                       "claims_without_prediction": int((R.calibration == "insufficient_support").sum()
+                                                        + (L.calibration == "insufficient_support").sum())},
+                   "rolling": rolling_counts},
+        "withdrawn": {"handling": a.withdrawn, "rule": WITHDRAWN_RULE[a.withdrawn]},
+        "bootstrap": {"draws": a.bootstrap, "seed": models.SEED},
         "heldout_access_log_lines": {"before": log_before, "after": log_after},
         "seconds": round(time.time() - t_start)}
     run["inputs"]["label_run_id"] = run["inputs"]["label_run_id"][0] if len(run["inputs"]["label_run_id"]) == 1 else run["inputs"]["label_run_id"]
     run["inputs"]["processed_run"] = run["inputs"]["processed_run"][0] if len(run["inputs"]["processed_run"]) == 1 else run["inputs"]["processed_run"]
     (out / "metrics.json").write_text(json.dumps(M, indent=1) + "\n")
     (out / "run.json").write_text(json.dumps(run, indent=1, default=str) + "\n")
-    (out / "model_card.md").write_text(model_card(run, M))
-    print(f"done in {run['seconds']} s -> {out}: {len(T)} prediction rows ({run['counts']['predictions']['rows_by_split']})")
+    if not ev_only:
+        (out / "model_card.md").write_text(model_card(run, M))
+        print(f"done in {run['seconds']} s -> {out}: {len(T)} prediction rows ({run['counts']['predictions']['rows_by_split']})")
+    else:
+        print(f"done in {run['seconds']} s -> {out}: candidate {cid}, {len(R)} development claims evaluated (evaluate only)")
     return 0
 
 

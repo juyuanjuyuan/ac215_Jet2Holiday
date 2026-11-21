@@ -264,6 +264,81 @@ object of a live claim in API v2, from one table row per live claim mention:
 - Not built yet: the live table for B2 (snapshots and blocks of live claims, then `Frozen.predict`). Its consensus features would
   come from the I/B/E/S pull of 2026-11-06, read only after the freeze.
 
+## M4-01 group A candidates (M4-01.2, 2026-11-20)
+Protocol: `docs/experiments/ms4-predictor-protocol.md` (owner ewu18; the runs are M4-01.3). `predictor.py` runs every group A candidate
+of its section 4 on the rolling development folds. Development only: the held-out split is never read, and no candidate other than A0
+is served. Without the flags below a run is the M3-04 v0 run with the same predictions, model files and model card (checked against
+`main` on a synthetic label store, `docs/worklog/longtimenos/1120.md`); `metrics.json` adds keys.
+
+| Id | `--candidate` | Model | Features | Calibration |
+|---|---|---|---|---|
+| A0 | `A0` (the default) | LightGBM quantile, config c1 | `base` | split-conformal per claim kind, min 30, else pooled |
+| A1 | `A1` | as A0 | `base+macro` (reads `--macro-dir`, default `ingest_outputs/macro_rt`) | as A0 |
+| A2 | `A2` | as A0 | `base_no_xbrl_history`: `base` without the 7 columns of `features.XBRL_HISTORY_NUMS` | as A0 |
+| A3 | `A3` | as A0 | `base_no_track_record`: `base` without `track_n`, `track_mean_surprise`, `track_hit_rate` | as A0 |
+| A4 | `A4` | as A0 | `base` | split-conformal, one group for all kinds |
+| A5 | `A5` | as A0 | `base` | none: the raw quantiles, sorted per claim (the rearrangement A0 applies after its shift) |
+| A6 | `A6` | `models.LinearQuantileModel` (M3-04.3; the same predictions as `variants.py`'s `linear`) | `base` | as A0 |
+| A7 | `A7` | `models.EmpiricalQuantileModel`: the training target's quantiles per claim kind | none | as A0 |
+
+Flags:
+- `--candidate A0 ... A7` sets model, features and calibration. `--features` alone still works (`base` is A0, `base+macro` A1, the two
+  ablation variants A2 and A3) and must not contradict `--candidate`.
+- `--withdrawn not_fulfilled`, for the M4-01 runs (protocol section 2). A withdrawn claim keeps its prediction and has binary label 0
+  (ADR-0035 item 2): it counts as not fulfilled in B2, in the track-record features and in every probability metric (Brier, ECE,
+  reliability table, Murphy decomposition). It has no value target, so it is never fitted or calibrated on and the value metrics leave
+  it out (decision D-2's proposed default). Its reported value is used nowhere: its `resolved_at` is the withdrawal date, before that
+  value was public. The default `drop` is the M3-04 behaviour, which `train.py`, `steps.py` and the served model keep. Either way
+  `run.json` counts withdrawn rows and claims (`counts.development.withdrawn`), and every block of `metrics.json` has `n_withdrawn`.
+- `--seed N`: LightGBM's seed (default 20261104). Config c1 has no bagging and no feature subsampling, so the seed changes no
+  prediction on these data; the linear and empirical models have no seed.
+- `--evaluate-only` writes only `rolling.parquet`, `metrics.json` and `run.json`: no live claims, final model, prediction table or model
+  card. Required for A2-A7; A0 and A1 can also run in full.
+
+`run.json` adds `candidate` (id, model, features, calibration, evaluate only), the seed used, `withdrawn` (handling and rule) and
+`bootstrap` (draws, seed 20261104) to what it had: the label file, its sha256 and label run, the processed run and the sha256 of its four
+tables, the extraction records' sha256, the code commit, the counts and the held-out access log lines before and after.
+`rolling.parquet` adds `verdict` and the boolean `withdrawn` in `--withdrawn not_fulfilled` runs (so group B's B1 can be scored with or without withdrawn claims). `counts.development.scored_rows_without_quantity` counts the scored rows without a quantity that `label_store_v5` adds (M4-12, M4-13): they are left out before claims are built (0 on earlier label stores). Every block of `metrics.json` adds, after its earlier keys,
+`n_value` (claims in the value metrics), `n_withdrawn`, and `murphy` and `murphy_b2`: the Murphy decomposition of the predictor's and
+B2's Brier score in the 10 equal-width bins of the reliability table, brier = reliability - resolution + uncertainty + within_bin
+(`predictor.murphy`; the same terms as the held-out scorer's `src/eval/scoring.py`).
+
+Commands for the eight candidates, from the repository root (D-1's proposed label run; replace the paths if the team picks another).
+The M4-01.3 runs used D-1's decided run `labels_20261120_r6` with `proc_20261120_r1`: their commands, inputs and records are in
+`docs/evidence/ms4/predictor/README.md`, the results in `docs/experiments/ms4-predictor.md`.
+```bash
+L=ingest_outputs/labels/labels_20261112_r3/labels.parquet
+P=ingest_outputs/processed_gcs/proc_20261104_r1
+R='ingest_outputs/extractions_gcs/ext_doc_v1*/*.records.jsonl'
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A0 --out ingest_outputs/predict_m401/m401_A0_s20261104
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A1 --macro-dir ingest_outputs/macro_rt --out ingest_outputs/predict_m401/m401_A1_s20261104
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A2 --out ingest_outputs/predict_m401/m401_A2_s20261104
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A3 --out ingest_outputs/predict_m401/m401_A3_s20261104
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A4 --out ingest_outputs/predict_m401/m401_A4_s20261104
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A5 --out ingest_outputs/predict_m401/m401_A5_s20261104
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A6 --out ingest_outputs/predict_m401/m401_A6_s20261104
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A7 --out ingest_outputs/predict_m401/m401_A7_s20261104
+```
+
+Seed check (protocol section 3): rerun the candidate that section 6 selects (A1 in this example) and A0 with the two other seeds, then
+compare the six runs. `seedcheck.py` reads only their `run.json` and `rolling.parquet`; it refuses (exit 2) unless the candidate runs
+share one candidate id other than A0, the reference runs are A0, each side has each of the seeds 20261104, 20261105 and 20261106 once,
+and all six used the same label file, processed tables, extraction records and withdrawn handling.
+```bash
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A1 --macro-dir ingest_outputs/macro_rt --seed 20261105 --out ingest_outputs/predict_m401/m401_A1_s20261105
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A1 --macro-dir ingest_outputs/macro_rt --seed 20261106 --out ingest_outputs/predict_m401/m401_A1_s20261106
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A0 --seed 20261105 --out ingest_outputs/predict_m401/m401_A0_s20261105
+uv run --project src/predict python -m src.predict.predictor --labels $L --processed-dir $P --records "$R" --withdrawn not_fulfilled --evaluate-only --candidate A0 --seed 20261106 --out ingest_outputs/predict_m401/m401_A0_s20261106
+uv run --project src/predict python -m src.predict.seedcheck \
+    --candidate-runs ingest_outputs/predict_m401/m401_A1_s20261104 ingest_outputs/predict_m401/m401_A1_s20261105 ingest_outputs/predict_m401/m401_A1_s20261106 \
+    --reference-runs ingest_outputs/predict_m401/m401_A0_s20261104 ingest_outputs/predict_m401/m401_A0_s20261105 ingest_outputs/predict_m401/m401_A0_s20261106 \
+    --out ingest_outputs/predict_m401/seedcheck_A1
+```
+`seed_check.json` gives per seed the claims paired (both runs scored them in the value metrics), the candidate's and A0's pooled
+pinball, the difference with its company-clustered 95% interval (bootstrap seed 20261104 as the selection rule's, and the run's seed),
+and its sign; then `sign_kept`, the spread over the seeds, and `identical_predictions_across_seeds` for each side. With config c1 that
+last flag is expected to be true, and the spread of the difference zero: the seed check then only confirms one sign.
+
 ## Inputs and outputs (contract)
 | | What | Where |
 |---|---|---|

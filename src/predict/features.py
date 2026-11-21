@@ -31,9 +31,16 @@ MACRO_FILES = {  # file stem -> (feature, transform)
     "pcpiMvMd": ("rt_cpi_yoy", "yoy"), "pcpixMvMd": ("rt_core_cpi_yoy", "yoy"), "iptMvMd": ("rt_indpro_yoy", "yoy"),
 }
 MACRO_NUMS = [f for f, _ in MACRO_FILES.values()]
+XBRL_HISTORY_NUMS = ["last_rev_yoy", "rev_yoy_mean_last4", "rev_yoy_std_last8", "last_gm", "gm_yoy_delta_last", "gm_std_last8",
+                     "n_quarters_history"]   # the company's first-reported XBRL history (`filing_context`)
+TRACK_NUMS = ["track_n", "track_mean_surprise", "track_hit_rate"]
 # The two research variants without licensed data. "base+macro" adds the Philadelphia Fed real-time macro vintages, a source outside the
 # 22 indicators of ADR-0009 (D21), with the macro feature policy D23 still open: a team decision. The default is "base".
-VARIANTS = {"base": BASE_NUMS, "base+macro": BASE_NUMS + MACRO_NUMS}
+# The M4-01 ablations (docs/experiments/ms4-predictor-protocol.md, section 4) drop one block of "base": A2 the XBRL history, A3 the
+# track record. They are evaluated on development folds only and never served (protocol section 6, item 4).
+VARIANTS = {"base": BASE_NUMS, "base+macro": BASE_NUMS + MACRO_NUMS,
+            "base_no_xbrl_history": [c for c in BASE_NUMS if c not in XBRL_HISTORY_NUMS],
+            "base_no_track_record": [c for c in BASE_NUMS if c not in TRACK_NUMS]}
 
 
 def claim(claims: pd.DataFrame, dim: pd.DataFrame) -> pd.DataFrame:
@@ -63,8 +70,7 @@ def wording(claims: pd.DataFrame, recs: dict[str, dict], sentences_path: str) ->
 def company(claims: pd.DataFrame, filing_context_path: str, fin_periods_path: str, dim: pd.DataFrame) -> pd.DataFrame:
     from src.process import xbrl
     ctx = pd.read_parquet(filing_context_path).set_index("accession")
-    cols = ["last_rev_yoy", "rev_yoy_mean_last4", "rev_yoy_std_last8", "last_gm", "gm_yoy_delta_last", "gm_std_last8", "n_quarters_history"]
-    out = pd.DataFrame({c: [ctx[c].get(a, np.nan) for a in claims.accession] for c in cols}, index=claims.index)
+    out = pd.DataFrame({c: [ctx[c].get(a, np.nan) for a in claims.accession] for c in XBRL_HISTORY_NUMS}, index=claims.index)
     out["known_context"] = [ctx["asof_max_known_date"].get(a, None) for a in claims.accession]
     fin = pd.read_parquet(fin_periods_path)
     by_cik = {c: g for c, g in fin.groupby("cik")}
@@ -83,7 +89,9 @@ def company(claims: pd.DataFrame, filing_context_path: str, fin_periods_path: st
 
 def track(claims: pd.DataFrame, history: pd.DataFrame | None = None) -> pd.DataFrame:
     """The company's development claims (`history`, default `claims`) resolved strictly before t0: count, mean surprise, share
-    fulfilled. Live claims pass the development claims as `history`, so they never use a held-out outcome."""
+    fulfilled. Live claims pass the development claims as `history`, so they never use a held-out outcome. A withdrawn claim (kept only
+    with `dataset.development_claims(..., withdrawn="not_fulfilled")`) counts in the count and as not fulfilled in the share (ADR-0035);
+    it has no target, so the mean surprise leaves it out (its `resolved_at` is the withdrawal date, before its value was public)."""
     hist = claims if history is None else history
     if len(hist) and not (hist.resolved_at < pd.Timestamp(dataset.data.DEV_END)).all():
         raise AssertionError("track history holds an outcome public on or after 2025-01-01")

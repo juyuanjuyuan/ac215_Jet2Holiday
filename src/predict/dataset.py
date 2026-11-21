@@ -97,13 +97,25 @@ def _threshold(claims: pd.DataFrame) -> pd.DataFrame:
     return claims
 
 
-def development_claims(labels_path: str, records_paths: list[str]) -> tuple[pd.DataFrame, dict, dict, pd.DataFrame]:
+def development_claims(labels_path: str, records_paths: list[str], withdrawn: str = "drop") -> tuple[pd.DataFrame, dict, dict, pd.DataFrame]:
     """(claims, counts, their extraction records, the development rows they come from).
 
     `read_split(..., "development")` already drops the purged rows, so build_claims finds none to purge; `purged_rows` counts them
-    from `read_split(..., "purged")` instead (scored rows, as in M2-09; the same fix as `train.load_development`, PR #111)."""
+    from `read_split(..., "purged")` instead (scored rows, as in M2-09; the same fix as `train.load_development`, PR #111).
+
+    `withdrawn` (one of `data.WITHDRAWN_HANDLING`; counts under `counts["withdrawn"]` either way):
+      drop           the M3-04 behaviour and the default: withdrawn claims are left out.
+      not_fulfilled  the M4-01 runs (docs/experiments/ms4-predictor-protocol.md, section 2): a withdrawn claim is kept with `fulfilled` 0
+                     (ADR-0035 item 2) and `target` NaN, so it never enters the value model (decision D-2's default) and its reported
+                     value reaches no feature: its `resolved_at` is the withdrawal date, before that value was public. A withdrawn point
+                     claim that was still open gets resolver v0's point tolerance, as a live claim does. Implausible levels are left
+                     out as for any claim (as `src/eval/candidates.py` does on held-out claims).
+    Every claim has the column `withdrawn`."""
+    if withdrawn not in data.WITHDRAWN_HANDLING:
+        raise ValueError(f"withdrawn must be one of {data.WITHDRAWN_HANDLING}, not {withdrawn!r}")
+    keep_withdrawn = withdrawn == "not_fulfilled"
     rows = _read(labels_path, "development")
-    claims, counts = data.build_claims(rows)
+    claims, counts = data.build_claims(rows, data.SCORED + ((data.WITHDRAWN,) if keep_withdrawn else ()))
     purged = split.read_split(labels_path, "purged", columns=["verdict"])
     counts["purged_rows"] = int(purged["verdict"].isin(data.SCORED).sum())
     counts["purged_rows_not_scored"] = int(len(purged) - counts["purged_rows"])
@@ -111,19 +123,33 @@ def development_claims(labels_path: str, records_paths: list[str]) -> tuple[pd.D
     counts["not_modelled_by_quantity"] = claims[~claims.quantity.isin(data.NUMERIC_QUANTITIES)].quantity.value_counts().to_dict()
     claims = claims[claims.quantity.isin(data.NUMERIC_QUANTITIES)].copy()
     recs = read_records(records_paths, set(claims.proposition_id))
-    claims = _threshold(_signed_op(claims, recs, counts))
+    claims = _signed_op(claims, recs, counts)
+    claims["withdrawn"] = claims.verdict == data.WITHDRAWN
+    no_tol = claims.withdrawn & claims.tolerance.isna()
+    claims.loc[no_tol, "tolerance"] = [point_tolerance(o, q, lo) for o, q, lo in
+                                       zip(claims.op_effective[no_tol], claims.quantity[no_tol], claims.guided_low[no_tol])]
+    claims = _threshold(claims)
     claims["target"] = [surprise_units(q, r, m) for q, r, m in zip(claims.quantity, claims.realized, claims.midpoint)]
-    # the threshold must reproduce every verdict (it is how the probability is read off the predicted distribution)
+    claims.loc[claims.withdrawn, "target"] = np.nan
+    # the threshold must reproduce every verdict (it is how the probability is read off the predicted distribution); a withdrawn claim
+    # is not fulfilled whatever its reported value (ADR-0035), so it has no verdict to reproduce
+    d = claims[~claims.withdrawn]
     implied = [int(predicate(r.op_effective, r.guided_low, r.guided_high, r.realized, r.tolerance)["verdict"] == "fulfilled")
-               for r in claims.itertuples()]
-    by_thr = np.where(claims.side == "ge", claims.target >= claims.threshold - 1e-9, claims.target <= claims.threshold + 1e-9).astype(int)
-    if not ((np.array(implied) == claims.fulfilled.to_numpy()).all() and (by_thr == claims.fulfilled.to_numpy()).all()):
+               for r in d.itertuples()]
+    by_thr = np.where(d.side == "ge", d.target >= d.threshold - 1e-9, d.target <= d.threshold + 1e-9).astype(int)
+    if not ((np.array(implied, dtype=int) == d.fulfilled.to_numpy()).all() and (by_thr == d.fulfilled.to_numpy()).all()):
         raise AssertionError("threshold does not reproduce the label store's verdicts")
     ratio = claims.realized / claims.midpoint
     implausible = (claims.quantity == "level") & ((claims.realized <= 0) | (ratio < PLAUSIBLE_LEVEL_RATIO[0]) | (ratio > PLAUSIBLE_LEVEL_RATIO[1]))
     counts["implausible_excluded"] = sorted(claims.loc[implausible, "proposition_id"])
     claims = claims[~implausible]
     counts["modelled_claims"] = int(len(claims))
+    counts["modelled_by_verdict"] = claims.verdict.value_counts().sort_index().to_dict()
+    counts["withdrawn"] = {
+        "handling": withdrawn, "development_rows": int((rows.verdict == data.WITHDRAWN).sum()),
+        "purged_rows": int((purged.verdict == data.WITHDRAWN).sum()), "modelled_claims": int(claims.withdrawn.sum()),
+        "modelled_with_reported_value": int((claims.withdrawn & claims.realized.notna()).sum()),
+        "tolerance_from_rule": int(no_tol.sum())}
     return claims.reset_index(drop=True), counts, recs, rows
 
 

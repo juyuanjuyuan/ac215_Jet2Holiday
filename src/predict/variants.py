@@ -18,6 +18,10 @@ Writes under --out: `metrics_<variant>.json` (v0, recomputed as the reference; l
 numbers, coverage by year and the ACI levels side by side), `run.json` (inputs with sha256, code commit, specifications, counts, held-out
 log) and `rolling_<variant>.parquet` (the development predictions with their outcomes, for reports; never served). The held-out split is
 never read.
+
+M4-01 (M4-01.2): candidate A6 of docs/experiments/ms4-predictor-protocol.md is this linear model, run through `predictor.py --candidate
+A6` so that it has the M4-01 options (withdrawn claims, seed, run record); on the same claims its predictions equal `linear` here
+(tests/predict/test_m401.py).
 """
 from __future__ import annotations
 
