@@ -44,8 +44,9 @@ SCHEMAS = {"label_store_v1": "resolve_v0", "label_store_v2": "resolve_v1", "labe
 # Rule resolve_v3 (label_store_v5, ADR-0042) is resolve_v2 plus verdicts from the company's earnings release (source_verdicts.py) on rows
 # whose XBRL verdict is indeterminate, applied before the withdrawals; with --non-numeric also M4-13's decided verdicts from later SEC
 # filing text or the web (ADR-0042 item 8), applied after the release verdicts and before the withdrawals.
-# Rule resolve_v4 (label_store_v5 --capex-rule, ADR-0045) is resolve_v3 with capex claims resolved by rule_capex.py from ADR-0044's capex
-# columns; the same columns, so the schema stays label_store_v5. Without the flag a v5 build is resolve_v3, byte for byte as before.
+# Rule resolve_v5 (label_store_v5 --capex-rule, ADR-0045) is resolve_v3 with capex claims resolved by rule_capex.py from ADR-0044's capex
+# columns with ADR-0045's two-sided predicate; the same columns, so the schema stays label_store_v5. Without the flag a v5 build is
+# resolve_v3, byte for byte as before. resolve_v4 (labels_20261120_r6 only) had rule v0's one-sided predicate; rebuild it at b8cd485.
 WITH_WITHDRAWALS = ("label_store_v3", "label_store_v4", "label_store_v5")
 WITH_V2 = ("label_store_v2", "label_store_v3", "label_store_v4", "label_store_v5")
 WITH_DIR = ("label_store_v4", "label_store_v5")
@@ -132,7 +133,7 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
     if schema not in SCHEMAS:
         raise SystemExit(f"STOP: unknown schema {schema!r}; one of {sorted(SCHEMAS)}")
     if capex_rule and schema != "label_store_v5":
-        raise SystemExit("STOP: --capex-rule (rule resolve_v4, ADR-0045) is an option of label_store_v5 only")
+        raise SystemExit("STOP: --capex-rule (rule resolve_v5, ADR-0045) is an option of label_store_v5 only")
     rule_version = rule_capex.RULE_VERSION if capex_rule else SCHEMAS[schema]
     if (schema == "label_store_v5") != bool(company_release):
         raise SystemExit("STOP: --company-release (a scored nongaap_pilot run: verdicts and summary.json) is required by label_store_v5 "
@@ -393,7 +394,7 @@ def source_meta(df: pd.DataFrame, stats: list[dict]) -> dict:
 
 
 def capex_meta(df: pd.DataFrame) -> dict:
-    """Capex counts for the manifest (rule resolve_v4, ADR-0045): rows by split (totals only); on development rows the verdicts by
+    """Capex counts for the manifest (rule resolve_v5, ADR-0045): rows by split (totals only); on development rows the verdicts by
     source, and the XBRL rows' scored quantities and indeterminate reasons (what rule_capex decided)."""
     c = df[df["metric_family"] == rule_capex.FAMILY]
     dev = c[c["split"] == "development"]
@@ -553,7 +554,7 @@ def main(argv: list[str] | None = None) -> int:
                    help="label_store_v5, optional: a scored non_numeric_pilot run of M4-13 (verdicts.csv[.gz] + summary.json), e.g. "
                         "docs/evidence/m4/non_numeric_pilot/v3_full; its fulfilled / not_fulfilled verdicts (ADR-0042 item 8)")
     b.add_argument("--capex-rule", action="store_true",
-                   help="label_store_v5, optional: resolve capex claims with rule_capex.py (rule resolve_v4, ADR-0045); needs a processed "
+                   help="label_store_v5, optional: resolve capex claims with rule_capex.py (rule resolve_v5, ADR-0045); needs a processed "
                         "run with ADR-0044's capex columns (proc_20261120_r1 or later)")
     p = sub.add_parser("publish")
     p.add_argument("--dir", type=Path, required=True)

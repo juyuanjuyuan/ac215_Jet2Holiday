@@ -1,5 +1,5 @@
-"""Capex rule (plan task M4-14.2, ADR-0045; resolver rule `resolve_v4`): one capex proposition + first-reported capex from
-`processed/fin_periods` (ADR-0044) -> a verdict. Pure functions; `run.resolve_all(..., rule_version="resolve_v4")` calls it.
+"""Capex rule (plan tasks M4-14.2 and M4-14.5, ADR-0045; resolver rule `resolve_v5`): one capex proposition + first-reported capex
+from `processed/fin_periods` (ADR-0044) -> a verdict. Pure functions; `run.resolve_all(..., rule_version="resolve_v5")` calls it.
 
 Same structure as rule v0 (`rule.py`, ADR-0012) and the gross-margin rule (`rule_gm.py`, ADR-0033): scope, target period, realized
 quantity on first-reported values read point in time through `xbrl.as_of`, signs, predicate. What differs:
@@ -12,7 +12,9 @@ quantity on first-reported values read point in time through `xbrl.as_of`, signs
   signs        capex is a positive payment (ADR-0044 item 5). A level written with the cash-flow sign (every number <= 0, one < 0) is
                negated; a one-sided bound or a range across zero written so is capex_sign_ambiguous; a level whose low end is zero
                (`=`, `between`, `>=`) is capex_zero_amount. Growth: rule v0's signs
-  tolerance    `=` only, rule v0's: 1 % of the amount (capex_level_usd), 0.5 point (capex_yoy_pct, capex_to_revenue_pct)
+  predicate    two-sided (ADR-0045 item 6), not rule v0's: a range, or a point widened by its tolerance, is met when realized lies
+               inside it; above it is missed as below it is (`above_high` tells the side); `>=` and `<=` stay one-sided. Tolerance,
+               `=` only: 5 % of the amount on either side (capex_level_usd), 0.5 point (capex_yoy_pct, capex_to_revenue_pct)
   no outcome   no capex columns in the run: capex_not_in_processed_run; a suspect capex concept: capex_concept_suspect; capex_status
                `unresolvable`: UNRESOLVABLE[capex_reason]; no capex_yoy: base_fact_missing, capex_concept_suspect (prior year) or
                capex_concept_changed; otherwise rule v0's reasons
@@ -30,9 +32,11 @@ import re
 import pandas as pd
 
 from . import rule
-from .rule import Target, label_of, parse_label, predicate, prior_year
+from .rule import EPS, Target, label_of, parse_label, prior_year
 
-RULE_VERSION = "resolve_v4"
+RULE_VERSION = "resolve_v5"                   # resolve_v4 (labels_20261120_r6 only): rule v0's one-sided predicate, at b8cd485
+POINT_TOL_REL = 0.05                          # ADR-0045 item 6: a point amount is met within 5 % on either side
+POINT_TOL_PCT = 0.5                           # a point percentage (growth, capex to revenue): within 0.5 point on either side
 FAMILY = "capex"
 BASES = ("GAAP", "unclear")                   # as gross margin (ADR-0029 b); `non_GAAP` -> non_gaap_basis
 SEGMENT_RX = re.compile(r"\bsegments?\b|\bdivisions?\b", re.I)
@@ -122,6 +126,29 @@ def signed_bounds(rec: dict, quantity: str) -> tuple[str | None, float | None, f
     if op in ("=", "between", ">=") and lo <= 0:
         return None, None, None, "capex_zero_amount"    # capex is never negative: realized >= 0 cannot fail
     return op, lo, hi, None
+
+
+def point_tolerance(op: str, quantity: str, value: float) -> float:
+    """Allowance of a point claim (`=`) on either side; 0 for ranges and one-sided claims (ADR-0045 item 6)."""
+    if op != "=":
+        return 0.0
+    return POINT_TOL_PCT if quantity.endswith("_pct") else POINT_TOL_REL * abs(value)
+
+
+def predicate(op: str, low: float, high: float, realized: float, tol: float = 0.0) -> dict:
+    """ADR-0045 item 6: a range (`between`) or a point (`=`, `low == high`, widened by `tol`) is met when realized lies inside it, so a
+    capex above the plan misses like one below it; `>=` and `<=` are one-sided. `within_range` and `above_high` as in rule v0."""
+    low, high = low - tol, high + tol
+    within = low - EPS <= realized <= high + EPS
+    if op in ("between", "="):
+        ok = within
+    elif op == ">=":
+        ok = realized >= low - EPS
+    elif op == "<=":
+        ok = realized <= high + EPS
+    else:
+        raise ValueError(f"unknown op {op!r}")
+    return {"verdict": "fulfilled" if ok else "not_fulfilled", "within_range": bool(within), "above_high": bool(realized > high + EPS)}
 
 
 def _known(row: pd.Series, col: str) -> dt.date | None:
@@ -242,6 +269,6 @@ def resolve_capex(rec: dict, fin: pd.DataFrame, fye_month: dict[str, int], last_
     assert not math.isnan(realized), f"{rec['proposition_id']}: realized is NaN at {at}"
 
     out.update(realized=realized, target_value=capex, fact_accession=pit.capex_first_accn, resolved_at=at)
-    tol = rule.point_tolerance(op, quantity, lo)
+    tol = point_tolerance(op, quantity, lo)
     out.update(tolerance=tol, **predicate(op, lo, hi, realized, tol))
     return out

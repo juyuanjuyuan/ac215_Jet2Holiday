@@ -81,7 +81,7 @@ def load_records(paths: list[Path]) -> list[dict]:
 def resolve_all(recs: list[dict], fin, dim, rule_version: str = "resolve_v0"):
     """Resolve every record. `resolve_v0` (default): rule v0 for every record, output unchanged. `resolve_v1`: gross-margin records
     by `rule_gm` (ADR-0033), every other record by rule v0; every row gets `rule_gm.EXTRA_COLUMNS` (null for revenue rows).
-    `resolve_v4`: `resolve_v1` plus capex records by `rule_capex` (ADR-0045); the other records' rows are those of `resolve_v1`."""
+    `resolve_v5`: `resolve_v1` plus capex records by `rule_capex` (ADR-0045); the other records' rows are those of `resolve_v1`."""
     import pandas as pd
 
     from . import rule, rule_capex, rule_gm

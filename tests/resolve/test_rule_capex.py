@@ -1,4 +1,4 @@
-"""Capex rule (ADR-0045, M4-14.2; rule `resolve_v4`). Offline: tiny inline fin_periods fixtures with ADR-0044's capex columns (built on
+"""Capex rule (ADR-0045, M4-14.2 and M4-14.5; rule `resolve_v5`). Offline: tiny inline fin_periods fixtures with ADR-0044's capex columns (built on
 test_rule's helpers), and the repository sample with synthetic capex columns for `resolve_all` and the label-store build."""
 import copy
 import datetime as dt
@@ -82,7 +82,7 @@ def resolve(r, fin=None, fye=FYE):
     return rule_capex.resolve_capex(r, fin_fixture() if fin is None else fin, fye, LAST_KNOWN)
 
 
-# ------------------------------------------------------------------------------------------- predicate (ADR-0012's, per op)
+# ------------------------------------------------------------------------------------------- predicate (two-sided, per op)
 
 def test_level_range_met_missed_and_its_diagnostics():
     out = resolve(rec(low=110, high=130))
@@ -91,15 +91,19 @@ def test_level_range_met_missed_and_its_diagnostics():
     assert (out["within_range"], out["above_high"], out["period_type"], out["derived"]) == (True, False, "FY", False)
     assert out["target_revenue"] is None and out["base_revenue"] is None and out["gm_reason"] is None
     assert resolve(rec(low=121, high=130))["verdict"] == "not_fulfilled"
-    over = resolve(rec(low=100, high=110))                       # spent above the range: met (one-sided), shown by above_high
-    assert (over["verdict"], over["within_range"], over["above_high"]) == ("fulfilled", False, True)
+    over = resolve(rec(low=100, high=110))                       # spent above the range: missed (two-sided), shown by above_high
+    assert (over["verdict"], over["within_range"], over["above_high"]) == ("not_fulfilled", False, True)
 
 
 @pytest.mark.parametrize("op,value,low,high,verdict", [
     ("between", None, 120, 140, "fulfilled"),          # realized equal to the low end counts as met
     ("between", None, 120.01, 140, "not_fulfilled"),
-    ("=", 121.2, None, None, "fulfilled"),             # point: met within 1 % below (121.2 - 1.212 = 119.988)
-    ("=", 121.3, None, None, "not_fulfilled"),         # 121.3 - 1.213 = 120.087
+    ("between", None, 100, 120, "fulfilled"),          # equal to the high end counts as met
+    ("between", None, 100, 119.99, "not_fulfilled"),   # above the range misses
+    ("=", 126.3, None, None, "fulfilled"),             # point: met within 5 % below (126.3 x 0.95 = 119.985)
+    ("=", 126.4, None, None, "not_fulfilled"),         # 126.4 x 0.95 = 120.08
+    ("=", 114.3, None, None, "fulfilled"),             # and within 5 % above (114.3 x 1.05 = 120.015)
+    ("=", 114.2, None, None, "not_fulfilled"),         # 114.2 x 1.05 = 119.91
     (">=", 120, None, None, "fulfilled"),
     (">=", 120.01, None, None, "not_fulfilled"),
     ("<=", 120, None, None, "fulfilled"),              # a cap: met at or below it
@@ -108,7 +112,7 @@ def test_level_range_met_missed_and_its_diagnostics():
 def test_level_predicate_per_op_and_boundary(op, value, low, high, verdict):
     out = resolve(rec(op=op, value=value, low=low, high=high))
     assert out["verdict"] == verdict
-    assert out["tolerance"] == (pytest.approx(0.01 * value) if op == "=" else 0.0)
+    assert out["tolerance"] == (pytest.approx(0.05 * value) if op == "=" else 0.0)
 
 
 # ------------------------------------------------------------------------------------------- signs
@@ -116,8 +120,8 @@ def test_level_predicate_per_op_and_boundary(op, value, low, high, verdict):
 def test_cash_flow_sign_is_read_as_an_amount_spent():
     rng = resolve(rec(low=-130, high=-110, span="Purchases of property and equipment | (110) | (130)"))
     assert (rng["guided_low"], rng["guided_high"], rng["verdict"]) == (110, 130, "fulfilled")
-    pt = resolve(rec(op="=", value=-121.3, span="Capital expenditures | (121.3)"))
-    assert (pt["guided_low"], pt["guided_high"], pt["verdict"]) == (121.3, 121.3, "not_fulfilled")
+    pt = resolve(rec(op="=", value=-126.4, span="Capital expenditures | (126.4)"))
+    assert (pt["guided_low"], pt["guided_high"], pt["verdict"]) == (126.4, 126.4, "not_fulfilled")
 
 
 @pytest.mark.parametrize("kw,reason", [
@@ -144,11 +148,12 @@ def test_yoy_growth_and_a_stated_decrease_is_negated():
     assert (out["quantity"], out["verdict"], out["resolved_at"]) == ("capex_yoy_pct", "fulfilled", D(2022, 2, 10))
     assert out["realized"] == pytest.approx(20) and out["base_value"] == 100 and out["base_fact_accession"] == "capex-2020-FY4"
     down = resolve(rec(ctype="yoy", unit="pct", low=10, high=20, direction="decrease", span="capex down 10% to 20%"))
-    assert (down["guided_low"], down["guided_high"], down["verdict"]) == (-20, -10, "fulfilled")
+    assert (down["guided_low"], down["guided_high"], down["verdict"]) == (-20, -10, "not_fulfilled")   # capex rose 20 %: missed
     cut = resolve(rec(ctype="yoy", unit="pct", op=">=", value=25, direction="decrease", span="capex to decline at least 25%"))
     assert (cut["op"], cut["guided_high"], cut["verdict"]) == (">=", -25, "not_fulfilled")      # applied as realized <= -25
     pt = resolve(rec(ctype="yoy", unit="pct", op="=", value=20.5, span="capex up about 20.5%"))
     assert (pt["tolerance"], pt["verdict"]) == (0.5, "fulfilled")
+    assert resolve(rec(ctype="yoy", unit="pct", op="=", value=19.4, span="capex up about 19.4%"))["verdict"] == "not_fulfilled"
 
 
 def test_capex_to_revenue_pct():
@@ -157,6 +162,7 @@ def test_capex_to_revenue_pct():
     assert out["realized"] == pytest.approx(120 / 1100 * 100) and out["target_revenue"] == 1100
     assert out["base_fact_accession"] == "accn-2021-FY4" and out["target_value"] == 120
     assert resolve(rec(unit="pct", op="=", value=11.5, span="capex of about 11.5% of revenue"))["verdict"] == "not_fulfilled"
+    assert resolve(rec(unit="pct", op="=", value=10.3, span="capex of about 10.3% of revenue"))["verdict"] == "not_fulfilled"
     assert resolve(rec(unit="pct", op="=", value=11, span="capex of about 11%"))["reason"] == "capex_unit_not_supported"
 
 
@@ -317,19 +323,19 @@ def sample_with_capex() -> pd.DataFrame:
     return pd.concat([pcapex.finalize(g) for _, g in fin.groupby("cik", sort=False)]).sort_index()
 
 
-def test_resolve_all_v4_changes_only_capex_rows():
+def test_resolve_all_v5_changes_only_capex_rows():
     recs = runmod.load_records([t5.SAMPLE])
     dim = pd.read_parquet(t5.PROC / "dim_company.parquet")
     plain = runmod.load_fin(t5.PROC)
     aug = sample_with_capex().drop(columns=xbrl.FUTURE_COLS)
     v1 = runmod.resolve_all(recs, plain, dim, rule_version="resolve_v1")
     pd.testing.assert_frame_equal(v1, runmod.resolve_all(recs, aug, dim, rule_version="resolve_v1"))   # the columns alone change nothing
-    v4 = runmod.resolve_all(recs, aug, dim, rule_version="resolve_v4")
-    assert list(v4.columns) == list(v1.columns)
+    v5 = runmod.resolve_all(recs, aug, dim, rule_version="resolve_v5")
+    assert list(v5.columns) == list(v1.columns)
     fam = v1["proposition_id"].map({r["proposition_id"]: (r.get("metric") or {}).get("family") for r in recs})
     keep = fam != "capex"
-    pd.testing.assert_frame_equal(v1[keep].reset_index(drop=True), v4[keep].reset_index(drop=True))
-    c = v4[~keep]
+    pd.testing.assert_frame_equal(v1[keep].reset_index(drop=True), v5[keep].reset_index(drop=True))
+    c = v5[~keep]
     scored = c[c.verdict.isin(["fulfilled", "not_fulfilled"])]
     assert len(c) == 180 and len(scored) > 0 and set(scored["quantity"]) <= set(rule_capex.QUANTITIES)
     assert set(c["reason"].dropna()) <= set(rule_capex.REASONS) | set(rule.REASONS)
@@ -367,7 +373,7 @@ def capex_records() -> list[dict]:
 @pytest.fixture(scope="module")
 def capex_builds(tmp_path_factory):
     """v5 builds on a processed folder with the sample's tables and synthetic capex columns, with the M4-12 and M4-13 inputs touching
-    capex rows: without `--capex-rule` (rule resolve_v3) and with it (resolve_v4, through the CLI). One label run id."""
+    capex rows: without `--capex-rule` (rule resolve_v3) and with it (resolve_v5, through the CLI). One label run id."""
     root = tmp_path_factory.mktemp("capex")
     proc = root / "processed"
     proc.mkdir()
@@ -396,7 +402,7 @@ def capex_builds(tmp_path_factory):
 def test_build_with_the_capex_rule_changes_only_capex_rows(capex_builds):
     a, b = capex_builds["a"], capex_builds["b"]
     assert list(a.columns) == list(b.columns) and list(a.index) == list(b.index)
-    assert a["rule_version"].eq("resolve_v3").all() and b["rule_version"].eq("resolve_v4").all()
+    assert a["rule_version"].eq("resolve_v3").all() and b["rule_version"].eq("resolve_v5").all()
     assert (a["schema_version"].eq("label_store_v5") & b["schema_version"].eq("label_store_v5")).all()
     other = b["metric_family"] != "capex"
     cols = [c for c in a.columns if c != "rule_version"]
@@ -418,17 +424,17 @@ def test_m4_12_and_m4_13_capex_rows_keep_their_verdicts(capex_builds):
 
 def test_manifest_counts_and_checks_of_the_capex_build(capex_builds):
     ma, mb = capex_builds["manifest"]["a"], capex_builds["manifest"]["b"]
-    assert (ma["rule_version"], mb["rule_version"], mb["schema_version"]) == ("resolve_v3", "resolve_v4", "label_store_v5")
+    assert (ma["rule_version"], mb["rule_version"], mb["schema_version"]) == ("resolve_v3", "resolve_v5", "label_store_v5")
     assert "capex" not in ma
     cx_ = mb["capex"]
     b = capex_builds["b"]
-    assert cx_["rows"] == int((b["metric_family"] == "capex").sum()) and cx_["rule_version"] == "resolve_v4"
+    assert cx_["rows"] == int((b["metric_family"] == "capex").sum()) and cx_["rule_version"] == "resolve_v5"
     assert sum(cx_["rows_by_split"].values()) == cx_["rows"]
     assert cx_["development_by_source_and_verdict"]["company_release|fulfilled"] == 1
     assert cx_["development_xbrl_scored_by_quantity_and_verdict"]
     assert all(k.split("|")[0] in rule_capex.QUANTITIES for k in cx_["development_xbrl_scored_by_quantity_and_verdict"])
     assert set(cx_["development_xbrl_indeterminate_by_reason"]) <= set(rule_capex.REASONS) | set(rule.REASONS)
-    assert "## Capex (rule `resolve_v4`, ADR-0045)" in capex_builds["counts"]
+    assert "## Capex (rule `resolve_v5`, ADR-0045)" in capex_builds["counts"]
     assert checkmod.check(capex_builds["dirs"]["b"] / "labels.parquet")["errors"] == 0
 
 
@@ -441,8 +447,8 @@ def test_capex_rule_stops(capex_builds, tmp_path):
         ls.build(t5.PROC, {"ext_doc_v1": [ext]}, "labels_20261120_r9", tmp_path / "b", schema="label_store_v5", company_release=runs, **kw)
 
 
-def test_gross_margin_rows_still_go_to_rule_gm_under_v4():
+def test_gross_margin_rows_still_go_to_rule_gm_under_v5():
     fin = fin_fixture()
     r = rec(family="gross_margin", unit="pct", low=1, high=2, span="gross margin of 1% to 2%")
-    out = runmod.resolve_all([r], fin, pd.DataFrame({"cik": [CIK], "fye_month": [12]}), rule_version="resolve_v4")
+    out = runmod.resolve_all([r], fin, pd.DataFrame({"cik": [CIK], "fye_month": [12]}), rule_version="resolve_v5")
     assert out.loc[0, "reason"] in rule_gm.REASONS + rule.REASONS and out.loc[0, "quantity"] == "gm_level_pct"
