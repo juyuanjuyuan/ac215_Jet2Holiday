@@ -234,6 +234,38 @@ def test_company_unknown():
     assert resolve(rec(low=110, high=130), fye={})["reason"] == "company_unknown"
 
 
+def test_company_stopped_reporting():
+    out = rule_capex.resolve_capex(rec(label="FY2027", low=110, high=130), fin_fixture(), FYE, LAST_KNOWN, stopped=frozenset({CIK}))
+    assert out["reason"] == "company_stopped_reporting"
+
+
+FY = lambda fin, y: (fin.period_type == "FY") & (fin.fiscal_year == y)
+
+
+def _ambiguous(fin):
+    fin.loc[FY(fin, 2021), "period_status"] = "ambiguous"
+
+
+def _base_unresolvable(fin):
+    fin.loc[FY(fin, 2020), ["capex_first_reported", "capex_status", "capex_reason"]] = [np.nan, "unresolvable", "no_capex_concept"]
+    fin.loc[FY(fin, 2021), ["capex_yoy", "known_date_capex_yoy"]] = [np.nan, None]
+
+
+def _no_revenue(fin):
+    fin.loc[FY(fin, 2021), "revenue_first_reported"] = 0.0
+
+
+@pytest.mark.parametrize("edit,kw,reason", [
+    (_ambiguous, dict(low=110, high=130), "target_period_ambiguous"),
+    (_base_unresolvable, dict(ctype="yoy", unit="pct", low=15, high=25, span="capex up 15% to 25%"), "base_fact_missing"),
+    (_no_revenue, dict(unit="pct", op="=", value=11, span="capex of about 11% of sales"), "base_fact_missing"),
+])
+def test_reasons_on_edited_facts(edit, kw, reason):
+    fin = fin_fixture()
+    edit(fin)
+    assert resolve(rec(**{"low": None, "high": None, **kw}), fin)["reason"] == reason
+
+
 def test_a_processed_run_without_capex_columns():
     fin = fin_fixture().drop(columns=list(pcapex.CAPEX_COLS))
     assert not rule_capex.has_capex_columns(fin) and rule_capex.has_capex_columns(fin_fixture())
