@@ -50,6 +50,8 @@ PUBLIC = tuple(m for m, b in M411.items() if not set(b) & set(LICENSED))
 REFS = ("consensus", "tpf_cons")                # B0, B1
 HEADLINE = {"P1": "tpfnt_dyn_px", "P2": "tpfnt_both"}
 GROUPS = ("all", "full_year", "single_quarter", "not_revised")
+CONTEXTS = ("split", "pooled")                  # pooled: the re-test of 2026-11-20 (docs/worklog/longtimenos/1120.md)
+KIND = "target_is_fy"                           # the claim-kind indicator of the pooled context (1 for full-year claims)
 SEED = 0
 STABLE = True                                   # TabPFNKind settles context-constant columns (2026-11-18); False reproduces earlier runs
 TABPFN_ENV ={"TABPFN_MODEL_VERSION": "v2", "TABPFN_NO_BROWSER": "1", "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
@@ -147,10 +149,21 @@ def tables(D: pd.DataFrame, X: pd.DataFrame, point: str, year: int) -> tuple[pd.
     return tr, ca, te
 
 
+def pooled_features(nums: tuple[list[str], list[str]]) -> list[str]:
+    """The pooled context's features: the union of the single-quarter and full-year lists, then the claim-kind indicator."""
+    return list(dict.fromkeys(nums[1] + nums[0])) + [KIND]
+
+
 def fit_predict(nums: tuple[list[str], list[str]], tr: pd.DataFrame, ca: pd.DataFrame, te: pd.DataFrame, seed: int = SEED,
-                factory=None) -> tuple[np.ndarray, np.ndarray]:
+                factory=None, context: str = "split") -> tuple[np.ndarray, np.ndarray]:
     """(calibration, test) predictions: full-year claims from a model fitted on the full-year training claims, single-quarter
-    claims from one fitted on all training claims. Calibration claims are predicted too (input of a stack fitted on them)."""
+    claims from one fitted on all training claims. Calibration claims are predicted too (input of a stack fitted on them).
+    `context="pooled"`: one model fitted on all training claims, with `pooled_features`, predicts both kinds."""
+    if context not in CONTEXTS:
+        raise ValueError(f"context must be one of {CONTEXTS}, not {context!r}")
+    if context == "pooled":
+        p = TabPFNKind(pooled_features(nums), seed=seed, factory=factory).fit(tr).predict(pd.concat([ca, te]))
+        return p[:len(ca)], p[len(ca):]
     fy_ca, fy_te = ca.target_is_fy.astype(bool).to_numpy(), te.target_is_fy.astype(bool).to_numpy()
     pc, pt = np.full(len(ca), np.nan), np.full(len(te), np.nan)
     for kind, cols in (("fy", nums[0]), ("q", nums[1])):
@@ -163,9 +176,9 @@ def fit_predict(nums: tuple[list[str], list[str]], tr: pd.DataFrame, ca: pd.Data
 
 
 def run(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], years=dataset.FOLD_YEARS, points=POINTS, models=MODELS, seed: int = SEED,
-        factory=None, b0: bool = True, log=print) -> pd.DataFrame:
+        factory=None, b0: bool = True, log=print, context: str = "split") -> pd.DataFrame:
     """Out-of-fold P(fulfilled) at the evaluation points of every claim issued in a fold year: B0 (`p_consensus`) and the TabPFN
-    models, with the fold's base rate by kind."""
+    models (contexts as `fit_predict`), with the fold's base rate by kind."""
     sp, parts = specs(qn), []
     for y, f in dataset.folds(X, years=tuple(years)).items():
         t = time.time()
@@ -179,7 +192,7 @@ def run(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], years=dataset.FOLD_YEAR
         for pt in points:
             tr, ca, te = tables(D, X, pt, y)
             for name in models:
-                T.loc[te.index, f"p_{name}"] = fit_predict(sp[name], tr, ca, te, seed, factory)[1]
+                T.loc[te.index, f"p_{name}"] = fit_predict(sp[name], tr, ca, te, seed, factory, context)[1]
         known = X[f["train"] | f["calib"]]
         rate = known.groupby(known.target_is_fy.astype(bool)).fulfilled.mean()
         T["p_base"] = T.target_is_fy.astype(bool).map(rate).astype(float)
@@ -279,6 +292,8 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=SEED, help="TabPFN random_state")
     ap.add_argument("--xguide-verify", type=int, default=200, help="snapshots recomputed from data truncated at tau")
     ap.add_argument("--keep-constant-columns", action="store_true", help="TabPFN as before 2026-11-18 (TabPFNKind stable=False)")
+    ap.add_argument("--context", choices=CONTEXTS, default="split",
+                    help="split: a full-year and a single-quarter context (the specified B2); pooled: one context, kind indicator")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (rows built from licensed data stay local)")
     ap.add_argument("--bootstrap", type=int, default=1000)
     a = ap.parse_args(argv)
@@ -295,14 +310,16 @@ def main(argv=None) -> int:
     print(f"snapshots {len(D)}, with a consensus {D.c_rel.notna().mean():.3f}, with prices {D.px_car_t0.notna().mean():.3f} "
           f"({time.time() - t_start:.0f} s)", flush=True)
 
-    T = run(D, Xd, qn, years=a.years, models=a.models, seed=a.seed, log=lambda m: print(m, flush=True))
+    T = run(D, Xd, qn, years=a.years, models=a.models, seed=a.seed, log=lambda m: print(m, flush=True), context=a.context)
     T.to_parquet(out / "points_predictions.parquet")           # rows built from licensed data: local only, never committed
     M = metrics(T, a.bootstrap)
     (out / "metrics.json").write_text(json.dumps(M, indent=2))
     print(json.dumps(M.get("headline"), indent=1), flush=True)
     import importlib.metadata as md
     run_info = {"stage": "ADR-0041 per-point TabPFN against the consensus (research, development only)",
-                "config": {"models": {m: dict(zip(("fy", "q"), specs(qn)[m])) for m in a.models}, "b0": dict(zip(("fy", "q"),
+                "config": {"context": a.context,
+                           "models": {m: ({"pooled": pooled_features(specs(qn)[m])} if a.context == "pooled"
+                                          else dict(zip(("fy", "q"), specs(qn)[m]))) for m in a.models}, "b0": dict(zip(("fy", "q"),
                            consensus.model_features("consensus", qn))), "points": list(POINTS), "years": a.years, "seed": a.seed, "stable": STABLE,
                            "xguide_verify": a.xguide_verify if use_xg else None,
                            "lgbm_seeds": list(dynamic.SEEDS), "bootstrap": a.bootstrap,

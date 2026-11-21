@@ -45,6 +45,11 @@ def build_claims(rows: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     counts["indeterminate_by_reason"] = dict(sorted(Counter(indet["reason"]).items()))
     scored = rows[rows["verdict"].isin(SCORED)].copy()
     counts["scored_rows"] = int(len(scored))
+    # label_store_v5 (ADR-0042) also scores statements without a numeric quantity (M4-13's non-numeric claims): they have no claim key
+    # (CLAIM_KEY's quantity and bounds are missing) and no numeric target, so they are counted and left out
+    no_quantity = scored["quantity"].isna()
+    counts["scored_rows_without_quantity"] = int(no_quantity.sum())
+    scored = scored[~no_quantity]
     purged = scored["resolved_at"] >= end
     counts["purged_rows"] = int(purged.sum())
     kept = scored[~purged].copy()
