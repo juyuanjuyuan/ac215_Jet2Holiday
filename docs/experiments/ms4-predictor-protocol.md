@@ -2,8 +2,8 @@
 
 Owner: ewu18. Plan: `docs/plans/milestone4/01-outcome-experiments-and-ablations.md`. Work log: `docs/worklog/ewu18/1117.md`.
 Written 2026-11-17, before any M4-01 run. **Status: decisions D-1 to D-4 confirmed by the team** (section 10; relayed by longtimenos on
-2026-11-20). After the first run, a change to this protocol goes into its change log (section 12) with the reason, and every variant that
-ran stays reported.
+2026-11-20); D-2 changed by longtimenos on 2026-11-21 (section 10). After the first run, a change to this protocol goes into its change
+log (section 12) with the reason, and every variant that ran stays reported.
 
 Not investment advice. A guidance miss is not an accusation of bad faith.
 
@@ -45,10 +45,15 @@ Two outputs are selected separately, each with its own rule:
   percentage points for `yoy_pct`); the threshold is the surprise at which the verdict flips.
 - **Withdrawn claims (ADR-0035):**
   - binary labels and every probability metric count `withdrawn` as `not_fulfilled`, with the count reported (decided, ADR-0035 item 2);
-  - the value model leaves withdrawn claims out of fitting and of the value metrics (proposed default, decision D-2; ADR-0035 item 4
-    leaves this to M4-01). They still get a prediction, and their p is scored as `not_fulfilled`.
-  - `src/predict/data.py` keeps only `fulfilled` / `not_fulfilled` today (`data.SCORED`), so withdrawn claims are dropped silently. M4-01.2
-    changes this; a test checks the count.
+  - the value model includes a withdrawn claim with its reported value when that value exists and became public before 2025-01-01
+    (decision D-2 as changed on 2026-11-21; ADR-0035 item 4 leaves this to M4-01). The claim then counts as resolved on the day that
+    value became public, after its withdrawal, so the value reaches no fold or feature earlier. Without such a value it stays out of
+    fitting and of the value metrics. Every withdrawn claim gets a prediction, and its p is scored as `not_fulfilled`.
+  - group B: a withdrawn claim is scored at a snapshot only while it is still open, that is when the snapshot is before its withdrawal
+    (section 4). Its snapshots are placed against the period's release as for any claim (the earnings 8-K, else the date its reported
+    value became public), not against the withdrawal. A withdrawn claim without a release date is left out and counted.
+  - code: `dataset.development_claims(..., withdrawn)`: `not_fulfilled` (M4-01.2, PR #186) for group B, `reported_value` for group A;
+    `drop` reproduces the runs that left withdrawn claims out. Each run records its handling and counts.
 - **Count first.** Before any model is fitted, a count-only run on the chosen label run reports the development claims by quantity,
   test year and verdict (withdrawn separately). M3-04 had 3,926 modelled claims and 2,501 test claims (2019-2024) on
   `labels_20261106_r1`; the counts on the new run are recorded in the change log before the first fit.
@@ -195,7 +200,7 @@ As M3-04 (`src/predict/predictor.py`), on the rolling test claims:
 | Id | Decision | Options | Decided (confirmed by the team, relayed by longtimenos on 2026-11-20) | Consequence |
 |---|---|---|---|---|
 | D-1 | Label run | `labels_20261112_r3`; wait for the M4-14.3 run (with capex) | **confirmed:** the M4-14.3 run, `labels_20261120_r6` (longtimenos, 2026-11-18) | capex is not modelled, but the M4-14.1 processed run also applies the R2 revenue guard (ADR-0030), so a few revenue verdicts can change (M4-14.3 compares them); a later run means rerunning everything before the freeze; the M4-01 runs start once M4-14.3 is published (M4-14 internal due 2026-11-20, freeze 2026-11-23) |
-| D-2 | Withdrawn claims in the value model | leave out of fitting and value metrics; include with the reported value | **confirmed:** leave out | the binary label is `not_fulfilled` either way (ADR-0035) |
+| D-2 | Withdrawn claims in the value model | leave out of fitting and value metrics; include with the reported value | **confirmed:** leave out (2026-11-20); **changed 2026-11-21 by longtimenos:** include with the reported value, without waiting for the M4-01 owner's confirmation | the binary label is `not_fulfilled` either way (ADR-0035); group A reran under the change, and the first runs stay reported |
 | D-3 | A1 and B2, already seen on held-out | eligible with disclosure; reported on development only, not eligible | **confirmed:** eligible with disclosure (longtimenos, 2026-11-18) | AGENTS.md section 5: the held-out set is not used for selection; the selection rule here uses development only; section 9 states the disclosure either way |
 | D-4 | Group B display rule (section 6, item 7) | shown at every horizon; shown only at horizons where B2 beats B0 in Brier and ECE (the rule of 2026-11-17) | **confirmed:** shown at every horizon (longtimenos, the M4-11 owner, 2026-11-18) | B2 beats B0 in Brier at all four points on development; at t0 its ECE is 0.045 against B0's 0.022 (`docs/experiments/m4-11-dynamic-probability.md`) |
 
@@ -224,3 +229,5 @@ Recorded so they are not proposed again without new evidence:
 | 2026-11-20 | longtimenos (agent session) | **Deviation, group B:** withdrawn claims are left out, not counted as `not_fulfilled` (section 2). 195 of the 6,758 development revenue `level`/`yoy_pct` rows that are fulfilled, not fulfilled or withdrawn are withdrawn; by t0 year: 2016 15, 2017 15, 2018 3, 2019 24, 2020 110, 2023 16, 2024 12 (`read_split` development). They form 101 claims, 88 of them in the test years 2019-2024. B1 is scored on the same claims as B2. A compliant rerun, with withdrawn claims as not fulfilled, is open for the team | the M4-11 data path (`points.development_tables` -> `dataset.development_claims`) keeps only `data.SCORED`, and B2's specification of 2026-11-18 declared that command; M4-01.2's option (PR #186) is not wired into it |
 | 2026-11-20 | longtimenos (agent session) | Group B: pooled vs split contexts re-tested for B2 and B2p (seed 20261104, same folds); B2's specification stays split unless the rule fixed in `docs/worklog/longtimenos/1120.md` before any result says otherwise | longtimenos' request of 2026-11-18 |
 | 2026-11-20 | longtimenos (agent session) | Count first (section 2) on D-1's label run `labels_20261120_r6` (PR #193; `label_store_v5`, rule `resolve_v4`, sha256 `4637b6971934...`; processed run `proc_20261120_r1`), before the first fit, with `--withdrawn not_fulfilled` (D-2): 6,758 scored or withdrawn `level`/`yoy_pct` development rows, 3,964 claims (first issue, none conflicting), 5 implausible levels left out: **3,959 modelled** (`level` 2,452, `yoy_pct` 1,507; 3,150 fulfilled, 708 not fulfilled, 101 withdrawn). Test claims 2019-2024: 2,529 (88 withdrawn); by year 489, 370, 495, 510, 484, 181 (`docs/experiments/ms4-predictor.md`, Counts) | D-1 to D-4 confirmed by the team, ewu18 agreed that longtimenos runs M4-01 (relayed by longtimenos, 2026-11-20); section 2 asks for these counts before the first fit (`docs/worklog/longtimenos/1120.md`) |
+| 2026-11-21 | longtimenos (agent session) | Sections 2 and 10: D-2 changed to "include with the reported value". A withdrawn claim whose reported value exists and became public before 2025-01-01 enters fitting and the value metrics, and counts as resolved on the day that value became public. Group A reruns A0-A7 and the seed check as `m401_<id>_s<seed>_r3` under section 6 as written; the first runs stay reported | longtimenos' decision of 2026-11-21, made without waiting for ewu18 (M4-01 owner). On development, by the reported value 34 of the 92 decided withdrawn revenue claims would have met their guidance, against 81.6% of the other claims, so leaving them out conditions on an outcome. Rules fixed before any rerun result (`docs/worklog/longtimenos/1121.md`) |
+| 2026-11-21 | longtimenos (agent session) | Group B rerun as section 2 asks, ending the 2026-11-20 deviation: withdrawn claims count as not fulfilled in B0, B1, B2 and B2p; at each point only the claims still open at the snapshot are scored (section 4); snapshots are placed against the period's release, not the withdrawal; a withdrawn claim without a release date is left out and counted. Seeds, folds, the pooled-vs-split rule and the freeze as in the first run, whose results stay reported | longtimenos' decision of 2026-11-21 (ADR-0035 item 2); rules fixed before any rerun result (`docs/worklog/longtimenos/1121.md`) |
