@@ -80,18 +80,22 @@ def load_records(paths: list[Path]) -> list[dict]:
 
 def resolve_all(recs: list[dict], fin, dim, rule_version: str = "resolve_v0"):
     """Resolve every record. `resolve_v0` (default): rule v0 for every record, output unchanged. `resolve_v1`: gross-margin records
-    by `rule_gm` (ADR-0033), every other record by rule v0; every row gets `rule_gm.EXTRA_COLUMNS` (null for revenue rows)."""
+    by `rule_gm` (ADR-0033), every other record by rule v0; every row gets `rule_gm.EXTRA_COLUMNS` (null for revenue rows).
+    `resolve_v4`: `resolve_v1` plus capex records by `rule_capex` (ADR-0045); the other records' rows are those of `resolve_v1`."""
     import pandas as pd
 
-    from . import rule, rule_gm
-    if rule_version not in ("resolve_v0", rule_gm.RULE_VERSION):
+    from . import rule, rule_capex, rule_gm
+    if rule_version not in ("resolve_v0", rule_gm.RULE_VERSION, rule_capex.RULE_VERSION):
         raise ValueError(f"unknown rule version {rule_version!r}")
     fye = {r.cik: int(r.fye_month) for r in dim.itertuples() if not pd.isna(r.fye_month)}
     last_known = fin.groupby("cik").revenue_first_filed_date.max().to_dict()
     stopped = frozenset(dim.cik[dim.stopped_sec_reporting.fillna(False).astype(bool)]) if "stopped_sec_reporting" in dim.columns else frozenset()
-    v1 = rule_version == rule_gm.RULE_VERSION
+    v1 = rule_version in (rule_gm.RULE_VERSION, rule_capex.RULE_VERSION)
+    capex = rule_version == rule_capex.RULE_VERSION
 
     def one(r):
+        if capex and (r.get("metric") or {}).get("family") == rule_capex.FAMILY:
+            return rule_capex.resolve_capex(r, fin, fye, last_known, stopped)
         if v1 and (r.get("metric") or {}).get("family") == rule_gm.FAMILY:
             return rule_gm.resolve_gm(r, fin, fye, last_known, stopped)
         out = rule.resolve_one(r, fin, fye, last_known, stopped)
@@ -107,8 +111,9 @@ def resolve_all(recs: list[dict], fin, dim, rule_version: str = "resolve_v0"):
 
 def check(df, rule_version: str = "resolve_v0") -> None:
     """Run-time gates: verdict set, point in time for every scored row."""
-    from . import rule, rule_gm
-    reasons = set(rule.REASONS) | (set(rule_gm.REASONS) if rule_version == rule_gm.RULE_VERSION else set())
+    from . import rule, rule_capex, rule_gm
+    reasons = set(rule.REASONS) | (set(rule_gm.REASONS) if rule_version in (rule_gm.RULE_VERSION, rule_capex.RULE_VERSION) else set()) | (
+        set(rule_capex.REASONS) if rule_version == rule_capex.RULE_VERSION else set())
     assert set(df.verdict) <= set(rule.VERDICTS), set(df.verdict)
     assert set(df.reason.dropna()) <= reasons, set(df.reason.dropna()) - reasons
     scored = df[df.verdict.isin(["fulfilled", "not_fulfilled"])]

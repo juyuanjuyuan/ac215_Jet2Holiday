@@ -219,6 +219,44 @@ A local dry build on `proc_20261104_r1` (2026-11-20, the 2026-11-19 inputs plus 
   `none` 72, `other` 8). 78 are reached by withdrawals that name no metric (`all`, ADR-0035), 2 by one that names `other`.
   `check.py labels`: 0 errors.
 
+## Capex rule (M4-14.2, ADR-0045): `rule_capex.py`, rule `resolve_v4`
+`label_store.py build --schema label_store_v5 ... --capex-rule` (otherwise the arguments of v5) resolves capex claims with
+`rule_capex.resolve_capex`, from ADR-0044's first-reported capex columns. They exist in processed runs from `proc_20261120_r1` on; the build
+stops on a run without them, and the flag with another schema stops too. The rule (ADR-0045, proposed; same structure as `rule_gm.py`):
+- **Scope**, first failing check = `reason`: forward-looking; family `capex`; basis `GAAP` or `unclear` (`non_gaap_basis`, `basis_unclear`);
+  tier 3; no extractor `unscorable_reason`; no segment or division in the sentence (`segment_metric`). The sentence must not name another
+  measure than the cash-flow purchases of PP&E: net capex, ", net", "net of", capital or finance leases, software, "including ...
+  acquisitions" (`DEFINITION_RX`, reason `capex_definition_not_supported`).
+- **Quantities**:
+  - `capex_level_usd` (level, usd): the period's `capex_first_reported`;
+  - `capex_yoy_pct` (yoy, pct): `capex_yoy` x 100;
+  - `capex_to_revenue_pct` (level, pct, the sentence names revenue or sales): capex / revenue of the same row x 100.
+
+  Comparisons other than level and yoy are `comparison_not_supported_v0`; other units, yoy usd included, are `capex_unit_not_supported`.
+- **Signs**: a level written with the cash-flow sign (every number <= 0) is negated. `capex_sign_ambiguous`: such a level with `>=` /
+  `<=`, or a range across zero. `capex_zero_amount`: a level whose low end is zero. Growth: rule v0's signs.
+- **Predicate and point tolerance**: rule v0's: `between` and `=` need realized >= the low end; `=` is met within 1 % of the amount or
+  0.5 point. `within_range` and `above_high` give the two-sided reading.
+- **Periods and point in time**: rule v0's target rows (Q4 = FY - 9M). The row is re-read through `xbrl.as_of` at `resolved_at`, which is
+  the capex value's known date, or the row's revenue known date if later (`as_of` returns a row once its revenue is public).
+- **No outcome**:
+  - `capex_concept_suspect`; for growth also a suspect prior year;
+  - ADR-0044's unresolvable reasons as `capex_no_concept`, `capex_negative_value`, `capex_negative_derived_quarter`,
+    `capex_concept_changed_within_year`, `capex_ytd_part_missing`;
+  - `capex_concept_changed` for growth across two concepts;
+  - `capex_not_in_processed_run` when `rule_capex` is called on a run without the columns;
+  - otherwise rule v0's reasons.
+- **Columns**: no new ones, so the schema stays v5.
+  - Capex rows fill `quantity`, the bounds, `realized`, `target_value` (the period's capex), `base_value` (the prior year's, for growth),
+    `target_revenue` (the denominator of `capex_to_revenue_pct`) and `fact_accession` (`capex_first_accn`).
+  - `rule_version` is `resolve_v4` on every row. The manifest gets a `capex` block (rows by split; development verdicts by source; XBRL
+    scored rows by quantity; XBRL `indeterminate` rows by reason), and `counts.md` a section.
+- **Without the flag** a v5 build is `resolve_v3`. The sample builds v1-v5 have the same `labels.parquet` sha256 as before this rule.
+- **With the flag** only capex rows change; every other column of every other row is equal (`tests/resolve/test_rule_capex.py`).
+- **Not in this rule**: ADR-0027's directional predicate for capex (ADR-0045 item 7); capex rows keep `dir_verdict` `indeterminate`.
+- **Before facts** (development rows of `labels_20261120_r5`): 5,316 of the 7,714 capex rows reach the fact (170 companies). The first
+  label run with the rule is M4-14.3.
+
 ## Label checks (M4-14.4): `check.py` and the sample snapshot
 
 Automated checks on the verdicts a run actually wrote (no human checking; the verdict audit M3-01.9 was cut on 2026-11-12). Rows come

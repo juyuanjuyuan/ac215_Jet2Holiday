@@ -31,7 +31,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import lineage, source_verdicts, tiers, withdrawn
+from . import lineage, rule_capex, source_verdicts, tiers, withdrawn
 from . import split as splitmod
 from .run import git_commit, load_fin, load_records, resolve_all, sha256
 
@@ -44,10 +44,13 @@ SCHEMAS = {"label_store_v1": "resolve_v0", "label_store_v2": "resolve_v1", "labe
 # Rule resolve_v3 (label_store_v5, ADR-0042) is resolve_v2 plus verdicts from the company's earnings release (source_verdicts.py) on rows
 # whose XBRL verdict is indeterminate, applied before the withdrawals; with --non-numeric also M4-13's decided verdicts from later SEC
 # filing text or the web (ADR-0042 item 8), applied after the release verdicts and before the withdrawals.
+# Rule resolve_v4 (label_store_v5 --capex-rule, ADR-0045) is resolve_v3 with capex claims resolved by rule_capex.py from ADR-0044's capex
+# columns; the same columns, so the schema stays label_store_v5. Without the flag a v5 build is resolve_v3, byte for byte as before.
 WITH_WITHDRAWALS = ("label_store_v3", "label_store_v4", "label_store_v5")
 WITH_V2 = ("label_store_v2", "label_store_v3", "label_store_v4", "label_store_v5")
 WITH_DIR = ("label_store_v4", "label_store_v5")
-RESOLVER_RULE = {"resolve_v0": "resolve_v0", "resolve_v1": "resolve_v1", "resolve_v2": "resolve_v1", "resolve_v3": "resolve_v1"}
+RESOLVER_RULE = {"resolve_v0": "resolve_v0", "resolve_v1": "resolve_v1", "resolve_v2": "resolve_v1", "resolve_v3": "resolve_v1",
+                 rule_capex.RULE_VERSION: rule_capex.RULE_VERSION}
 BUCKET = "gs://claimledger/labels"
 RUN_ID_RE = re.compile(r"^labels_\d{8}_r\d+$")
 UNIVERSE_ALL = ROOT / "data/universe/universe_ingest_all.csv"
@@ -125,10 +128,12 @@ def realign_t0(recs: list[dict], filings: pd.DataFrame) -> tuple[list[dict], dic
 
 def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id: str, out_root: Path,
           processed_run: str | None = None, schema: str = SCHEMA_VERSION, withdrawals: Path | None = None,
-          company_release: list[Path] | None = None, non_numeric: Path | None = None) -> dict:
+          company_release: list[Path] | None = None, non_numeric: Path | None = None, capex_rule: bool = False) -> dict:
     if schema not in SCHEMAS:
         raise SystemExit(f"STOP: unknown schema {schema!r}; one of {sorted(SCHEMAS)}")
-    rule_version = SCHEMAS[schema]
+    if capex_rule and schema != "label_store_v5":
+        raise SystemExit("STOP: --capex-rule (rule resolve_v4, ADR-0045) is an option of label_store_v5 only")
+    rule_version = rule_capex.RULE_VERSION if capex_rule else SCHEMAS[schema]
     if (schema == "label_store_v5") != bool(company_release):
         raise SystemExit("STOP: --company-release (a scored nongaap_pilot run: verdicts and summary.json) is required by label_store_v5 "
                          "and only by it")
@@ -147,6 +152,9 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
     if out.exists() and any(out.iterdir()):
         raise SystemExit(f"STOP: {out} already has files; a label run id is used once")
     fin = load_fin(processed_dir)
+    if capex_rule and not rule_capex.has_capex_columns(fin):
+        raise SystemExit(f"STOP: --capex-rule needs ADR-0044's capex columns in fin_periods ({', '.join(rule_capex.CAPEX_COLUMNS)}); "
+                         f"{processed_dir} is a processed run without them")
     dim = pd.read_parquet(processed_dir / "dim_company.parquet")
     filings = pd.read_parquet(processed_dir / "filings.parquet", columns=["accession", "t0_date"])
     manifest_p = processed_dir / "manifest.json"
@@ -233,13 +241,15 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
 
     out.mkdir(parents=True, exist_ok=True)
     df.to_parquet(out / "labels.parquet", index=False)
-    manifest = make_manifest(df, label_run_id, processed_run, processed_dir, inputs, t0_counts, resolver_cols, schema)
+    manifest = make_manifest(df, label_run_id, processed_run, processed_dir, inputs, t0_counts, resolver_cols, schema, rule_version)
     if wmeta is not None:
         manifest["withdrawals"] = wmeta
     if dmeta is not None:
         manifest["directional"] = dmeta
     if smeta:
         manifest["sources"] = source_meta(df, smeta)
+    if capex_rule:
+        manifest["capex"] = capex_meta(df)
     manifest["outputs"] = {"labels.parquet": sha256(out / "labels.parquet")}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True, default=str) + "\n")
     (out / "counts.md").write_text(counts_md(df, manifest))
@@ -310,12 +320,13 @@ def code_dirty() -> bool | None:
     return bool(r.stdout.strip()) if r.returncode == 0 else None
 
 
-def make_manifest(df, label_run_id, processed_run, processed_dir, inputs, t0_counts, resolver_cols, schema: str = SCHEMA_VERSION) -> dict:
+def make_manifest(df, label_run_id, processed_run, processed_dir, inputs, t0_counts, resolver_cols, schema: str = SCHEMA_VERSION,
+                  rule_version: str | None = None) -> dict:
     scored = df[df["verdict"].isin(["fulfilled", "not_fulfilled"])]
     m = {
         "label_run_id": label_run_id,
         "schema_version": schema,
-        "rule_version": SCHEMAS[schema],
+        "rule_version": rule_version or SCHEMAS[schema],
         "code_commit": git_commit(),
         "code_dirty": code_dirty(),
         "processed_run": processed_run,
@@ -379,6 +390,20 @@ def source_meta(df: pd.DataFrame, stats: list[dict]) -> dict:
             "development_by_dir_source_and_dir_verdict": by(ddev, "dir_verdict_source", "dir_verdict"),
             "rows_by_source": dict(sorted(Counter(df["verdict_source"]).items())),
             "rows_by_dir_source": dict(sorted(Counter(df["dir_verdict_source"]).items()))}
+
+
+def capex_meta(df: pd.DataFrame) -> dict:
+    """Capex counts for the manifest (rule resolve_v4, ADR-0045): rows by split (totals only); on development rows the verdicts by
+    source, and the XBRL rows' scored quantities and indeterminate reasons (what rule_capex decided)."""
+    c = df[df["metric_family"] == rule_capex.FAMILY]
+    dev = c[c["split"] == "development"]
+    xbrl = dev[dev["verdict_source"] == VERDICT_SOURCE_XBRL]
+    scored = xbrl[xbrl["verdict"].isin(["fulfilled", "not_fulfilled"])]
+    count = lambda *cols: dict(sorted(Counter("|".join(str(x) for x in t) for t in zip(*cols)).items()))
+    return {"rule_version": rule_capex.RULE_VERSION, "rows": int(len(c)), "rows_by_split": count(c["split"]),
+            "development_by_source_and_verdict": count(dev["verdict_source"], dev["verdict"]),
+            "development_xbrl_scored_by_quantity_and_verdict": count(scored["quantity"], scored["verdict"]),
+            "development_xbrl_indeterminate_by_reason": count(xbrl.loc[xbrl["verdict"] == "indeterminate", "reason"])}
 
 
 def directional_meta(df: pd.DataFrame) -> dict:
@@ -456,6 +481,13 @@ def counts_md(df: pd.DataFrame, m: dict) -> str:
                        f"other mentions), by verdict {r['rows_by_verdict']}, by source {r['rows_by_verdict_source']}, by split "
                        f"{r['rows_by_split']}; indeterminate, open and unscorable statements leave the XBRL verdict" for r in s["runs"]]
         lines += [""]
+    c = m.get("capex")
+    if c:
+        lines += [f"## Capex (rule `{c['rule_version']}`, ADR-0045)", "",
+                  f"- capex rows {c['rows']:,}, by split {c['rows_by_split']} (held-out: total only)",
+                  f"- development rows by source and verdict: {c['development_by_source_and_verdict']}",
+                  f"- development XBRL rows scored, by quantity and verdict: {c['development_xbrl_scored_by_quantity_and_verdict']}",
+                  f"- development XBRL rows indeterminate, by reason: {c['development_xbrl_indeterminate_by_reason']}", ""]
     return "\n".join(lines)
 
 
@@ -512,7 +544,7 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--out-dir", type=Path, default=ROOT / "ingest_outputs" / "labels")
     b.add_argument("--schema", default=SCHEMA_VERSION, choices=sorted(SCHEMAS),
                    help="label_store_v1 (default, ADR-0023), label_store_v2 (ADR-0034), label_store_v3 (ADR-0022), label_store_v4 "
-                        "(ADR-0027) or label_store_v5 (ADR-0042); v3-v5 need --withdrawals, v5 --company-release (--non-numeric optional)")
+                        "(ADR-0027) or label_store_v5 (ADR-0042); v3-v5 need --withdrawals, v5 --company-release (--non-numeric and --capex-rule optional)")
     b.add_argument("--withdrawals", type=Path, help="answers.jsonl of withdrawal_classify.py (label_store_v3, v4, v5)")
     b.add_argument("--company-release", type=Path, action="append",
                    help="label_store_v5: a scored nongaap_pilot run (verdicts.csv[.gz] + summary.json), e.g. "
@@ -520,12 +552,15 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--non-numeric", type=Path,
                    help="label_store_v5, optional: a scored non_numeric_pilot run of M4-13 (verdicts.csv[.gz] + summary.json), e.g. "
                         "docs/evidence/m4/non_numeric_pilot/v3_full; its fulfilled / not_fulfilled verdicts (ADR-0042 item 8)")
+    b.add_argument("--capex-rule", action="store_true",
+                   help="label_store_v5, optional: resolve capex claims with rule_capex.py (rule resolve_v4, ADR-0045); needs a processed "
+                        "run with ADR-0044's capex columns (proc_20261120_r1 or later)")
     p = sub.add_parser("publish")
     p.add_argument("--dir", type=Path, required=True)
     a = ap.parse_args(argv)
     if a.cmd == "build":
         m = build(a.processed_dir, parse_extractions(a.extraction), a.label_run_id, a.out_dir, a.processed_run, a.schema, a.withdrawals,
-                  a.company_release, a.non_numeric)
+                  a.company_release, a.non_numeric, a.capex_rule)
         print(json.dumps({k: m[k] for k in ("label_run_id", "processed_run", "rows", "rows_by_extraction_run", "verdicts_outside_heldout",
                                             "split_by_verdict", "scored_rows",
                                             "scored_distinct_claims", "t0")}, indent=1, default=str))
