@@ -9,7 +9,7 @@ source.
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci` (`ci.yml`) | every pull request to `main`, every push to `main`, manual | `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `system (sample stack, primary flow)`; `report` |
+| `ci` (`ci.yml`) | every pull request to `main` (opened, pushed, reopened, marked ready for review), every push to `main`, manual; which jobs run depends on the change (below) | `scope`; `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `system (sample stack, primary flow)`; `report`; `ci result` |
 | `worklog-check` (`worklog-check.yml`) | every pull request | `scripts/check_worklog.py` on the PR's work log entries, then `pytest tests/scripts` |
 
 - One `test` job per stage, each in that stage's own locked uv environment: `api`, `audit`, `eval`, `extract`, `ingest`, `predict`, `process`, `resolve`,
@@ -19,6 +19,20 @@ source.
   container logs if anything failed, and stops the stack (M4-07.3).
 - The `report` job writes one table to the run's summary page: passed / failed / errors / skipped and line coverage per stage, the skip
   reasons, and the coverage gate of section 4. The JUnit and coverage XML of every stage are kept as run artifacts (`reports-<stage>`).
+- **Which jobs run (M4-07.10, `scripts/ci_scope.py`).** The `scope` job reads the event and the changed files: a PR's changes against its
+  base branch, or a push's range.
+  - **Markdown only** (every changed path ends in `.md`): no other `ci` job runs, and `worklog-check` still does. Files under `docs/` that
+    are not Markdown run everything: `tests/api` reads `docs/api/openapi.yaml`, which both API images copy, and `tests/resolve` reads
+    `docs/evidence/m4/`.
+  - **A draft PR** runs `lint (ruff)` only. Marking it ready for review starts the full run, and every later push runs it again.
+  - **Anything else**, including a change whose files cannot be determined, runs every job.
+  - **`ci result`** is red when a job failed, was cancelled, or was skipped although `scope` ran it. Branch protection (M4-07.7) requires
+    `ci result` and `worklog-check`, not the individual job checks: a skipped matrix job never reports its per-stage names, so requiring
+    `test (api)` would block every Markdown-only PR.
+  - Why: each push ran about 16 jobs, each billed at least a minute, and the account's Actions minutes ran out on 2026-11-20 (2,000 a
+    month on GitHub Free, 3,000 on Pro).
+- **When CI cannot start** (minutes used up, or GitHub down), run the jobs' commands of section 5 on the PR's head commit. Write the
+  commands, the commit and the passed and skipped counts in the PR's Verification, and re-run the jobs once CI is back.
 - No job reads the bucket, calls a paid API or uses a secret (`grep -rn "GOOGLE_APPLICATION_CREDENTIALS\|secrets\." .github/workflows`
   finds nothing). Images are built, never pushed. There is no deployment from CI before MS5.
 
@@ -29,7 +43,7 @@ A test pyramid: many fast offline unit tests, fewer integration tests on committ
 | Layer | What it means here | What exists today |
 |---|---|---|
 | **Unit** | Pure logic on inline or `tmp_path` fixtures: rules, parsers, feature builders, metrics, schema checks. Most tests. | Every stage. Examples: resolver predicates and period mapping (`tests/resolve/test_rule.py`), XBRL periods and Q4 = FY - 9M (`tests/process/test_xbrl.py`), point-in-time feature builders (`tests/predict/test_features.py`), SGML and t0 parsing (`tests/process/test_sgml.py`, `test_t0.py`). |
-| **Integration** | Several modules together on a committed sample or a synthetic store: a CLI end to end, the API over a bundle, a pipeline chain. | API over a synthetic label store through FastAPI's `TestClient` and the OpenAPI contract test (`tests/api/`); label store build and publish on `data/sample/` with a fake `gcloud` (`tests/resolve/test_label_store*.py`); predictor chain prepare -> train -> evaluate -> export (`tests/predict/test_steps.py`); audit end to end on a synthetic raw state (`tests/audit/test_run.py`); the held-out entry point's guards in a temporary git repository with a synthetic label store and a fake `gcloud` (`tests/eval/`); extraction replay of the committed sample (`tests/extract/test_replay.py`); Vertex pipeline compiles to the expected DAG (`tests/vertex/`). |
+| **Integration** | Several modules together on a committed sample or a synthetic store: a CLI end to end, the API over a bundle, a pipeline chain. | API over a synthetic label store through FastAPI's `TestClient` and the OpenAPI contract test (`tests/api/`); label store build and publish on `data/sample/` with a fake `gcloud` (`tests/resolve/test_label_store*.py`); predictor chain prepare -> train -> evaluate -> export (`tests/predict/test_steps.py`); audit end to end on a synthetic raw state (`tests/audit/test_run.py`); the held-out entry point's guards in a temporary git repository with a synthetic label store and a fake `gcloud`, and a candidate written by the real `src/predict/predictor.py` scored end to end through it (`tests/eval/`); extraction replay of the committed sample (`tests/extract/test_replay.py`); Vertex pipeline compiles to the expected DAG (`tests/vertex/`). |
 | **System** | The compose stack started in CI: wait for `/health`, run the primary user flow against the frontend, plus a direct API smoke test. | `tests/system/test_stack.py` in the CI `system` job (M4-07.3, first part): the primary flow (companies -> a company's claims -> its ledger -> one claim -> a prediction, and two bad requests) through the frontend's same-origin `/api` proxy and directly against the API, with the checks of `scripts/smoke_cloudrun.py`; the page and its client-route fallback; the proxy reaches this stack's API. Not yet in a browser: the Playwright test joins with the M4-06 React frontend. |
 | **Data-level** | Checks on a real local run (a finished `processed/` run, the raw cache). Not part of the pyramid and not coverage evidence. | `tests/process/test_run_outputs.py`, the raw-cache checks in `tests/process/test_revenue_rules.py`, two seed / manifest checks. They skip when the local data is absent, which is always the case in CI. |
 
@@ -85,7 +99,7 @@ Current numbers (CI run [44342295687](https://github.com/juyuanjuyuan/ac215_Jet2
 | Stage | Line coverage | Modules |
 |---|---:|---|
 | api | 96.7% (722/747) | `bundle.py` 94%, `main.py` 98%, `rows.py` 100% |
-| eval | 95.2% (278/292) | `heldout.py` 95% (added in PR #170, CI run [44345278198](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/44345278198)) |
+| eval | 94.8% (853/900) locally, 2026-11-20 (51 tests) | `heldout.py` 95%, `candidates.py` 92%, `scoring.py` 97% (PR #178), `preprocessing.py` 98% (PR #179); `heldout.py` added in PR #170 |
 | predict | 85.9% (1508/1755) | `baselines.py` 98%, `data.py` 98%, `dataset.py` 93%, `features.py` 100%, `llm.py` 82%, `metrics.py` 100%, `models.py` 98%, `predictor.py` 60%, `publish.py` 82%, `run.py` 96%, `steps.py` 96%, `train.py` 95%, `variants.py` 50% |
 | resolve | 85.4% (2264/2650) | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 89%, `lineage.py` 80%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 72%, `other_counts.py` 87%, `rule.py` 98%, `rule_gm.py` 88%, `run.py` 97%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
 | **gated set together** | **87.7% (4772/5444)** | |
@@ -138,6 +152,12 @@ Lint with the CI rules:
 
 ```bash
 uvx ruff@0.17.5 check
+```
+
+Which `ci` jobs would run for your branch (what the `scope` job decides; `--draft true` for a draft PR):
+
+```bash
+python3 scripts/ci_scope.py scope --event pull_request --draft false --base origin/main
 ```
 
 The work log check CI runs on a pull request:

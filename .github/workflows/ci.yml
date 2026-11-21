@@ -12,11 +12,19 @@ name: ci
 # Every stage's coverage is reported; only the gated set (api, eval, resolve, predict; src/selection joins with gate 50 when its
 # directory exists) is enforced. Never lower a gate to merge (skills/4-service-and-deploy.md 4.3). No job reads the bucket or uses a secret;
 # tests that need a local processed run skip here and are counted as skipped. worklog-check.yml stays a separate workflow.
+# Which jobs run (M4-07.10, scripts/ci_scope.py; the account's Actions minutes are limited):
+#   scope      always: decides from the event and the changed files
+#   lint       unless the change is Markdown only (every changed path ends in .md); drafts included
+#   the rest   as lint, except for a draft pull request; marking the PR ready for review starts them. Files under docs/ that are not
+#              Markdown run everything (tests/api reads docs/api/openapi.yaml, tests/resolve reads docs/evidence/m4/...)
+#   ci result  always: red when a job failed, was cancelled, or was skipped although scope ran it. It is the check branch protection
+#              requires (M4-07.7), with worklog-check: a skipped matrix job reports no per-stage check name
 # Run the same thing locally from the repo root: the `run:` lines below, with the env values substituted.
 
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]   # ready_for_review: a draft ran ruff only
   push:
     branches: [main]
   workflow_dispatch:
@@ -36,8 +44,30 @@ env:
   UV_PYTHON: "3.13"
 
 jobs:
+  scope:
+    name: scope (which jobs run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      lint: ${{ steps.scope.outputs.lint }}
+      full: ${{ steps.scope.outputs.full }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # the merge base of the change
+      - name: Decide from the event and the changed files (scripts/ci_scope.py)
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          # a PR: its changes against the base branch; a push: the pushed range; workflow_dispatch: none, so everything runs
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: python3 scripts/ci_scope.py scope --event "$EVENT" --draft "$DRAFT" --base "$BASE" --head HEAD
+
   lint:
     name: lint (ruff)
+    needs: scope
+    if: needs.scope.outputs.lint == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,6 +80,8 @@ jobs:
 
   eslint:
     name: lint (eslint, frontend)
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -76,6 +108,8 @@ jobs:
 
   test:
     name: test (${{ matrix.stage }})
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -136,6 +170,8 @@ jobs:
 
   build:
     name: build image (${{ matrix.image }})
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -182,8 +218,8 @@ jobs:
 
   report:
     name: report (tests and coverage per stage)
-    needs: [test, system]
-    if: always()
+    needs: [scope, test, system]
+    if: always() && needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -199,3 +235,16 @@ jobs:
           python3 scripts/ci_report.py reports \
             --expect api,audit,eval,extract,ingest,predict,process,resolve,vertex,scripts,system \
             --gated api,eval,predict,resolve --gate 50 >> "$GITHUB_STEP_SUMMARY"
+
+  result:
+    name: ci result
+    needs: [scope, lint, eslint, test, build, report]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Red when a job failed, was cancelled, or was skipped although scope ran it (scripts/ci_scope.py)
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 scripts/ci_scope.py result
