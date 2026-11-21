@@ -1,0 +1,119 @@
+{
+ "protocol": "docs/experiments/ms4-predictor-protocol.md, section 3",
+ "candidate": "A1",
+ "reference": "A0",
+ "difference": "pooled pinball loss (mean over the 19 levels) of the candidate minus A0's, on the claims both runs scored",
+ "seeds": [
+  20261104,
+  20261105,
+  20261106
+ ],
+ "per_seed": {
+  "20261104": {
+   "claims": 2441,
+   "companies": 130,
+   "only_candidate": 0,
+   "only_reference": 0,
+   "candidate_pinball": 1.639747,
+   "reference_pinball": 1.709438,
+   "difference": -0.069691,
+   "difference [mean, 95% low, high]": [
+    -0.0697,
+    -0.0923,
+    -0.0469
+   ],
+   "difference [mean, 95% low, high], bootstrap seed = this seed": [
+    -0.0697,
+    -0.0923,
+    -0.0469
+   ],
+   "sign": -1
+  },
+  "20261105": {
+   "claims": 2441,
+   "companies": 130,
+   "only_candidate": 0,
+   "only_reference": 0,
+   "candidate_pinball": 1.639747,
+   "reference_pinball": 1.709438,
+   "difference": -0.069691,
+   "difference [mean, 95% low, high]": [
+    -0.0697,
+    -0.0923,
+    -0.0469
+   ],
+   "difference [mean, 95% low, high], bootstrap seed = this seed": [
+    -0.0697,
+    -0.0923,
+    -0.0479
+   ],
+   "sign": -1
+  },
+  "20261106": {
+   "claims": 2441,
+   "companies": 130,
+   "only_candidate": 0,
+   "only_reference": 0,
+   "candidate_pinball": 1.639747,
+   "reference_pinball": 1.709438,
+   "difference": -0.069691,
+   "difference [mean, 95% low, high]": [
+    -0.0697,
+    -0.0923,
+    -0.0469
+   ],
+   "difference [mean, 95% low, high], bootstrap seed = this seed": [
+    -0.0697,
+    -0.093,
+    -0.0455
+   ],
+   "sign": -1
+  }
+ },
+ "signs": [
+  -1,
+  -1,
+  -1
+ ],
+ "sign_kept": true,
+ "spread": {
+  "difference": 0.0,
+  "candidate_pinball": 0.0,
+  "reference_pinball": 0.0,
+  "interval_low, bootstrap seed = run seed": 0.0007,
+  "interval_high, bootstrap seed = run seed": 0.0024
+ },
+ "identical_predictions_across_seeds": {
+  "candidate": true,
+  "reference": true
+ },
+ "runs": {
+  "candidate": {
+   "20261104": "ingest_outputs/predict_m401/m401_A1_s20261104_r2",
+   "20261105": "ingest_outputs/predict_m401/m401_A1_s20261105",
+   "20261106": "ingest_outputs/predict_m401/m401_A1_s20261106"
+  },
+  "reference": {
+   "20261104": "ingest_outputs/predict_m401/m401_A0_s20261104_r2",
+   "20261105": "ingest_outputs/predict_m401/m401_A0_s20261105",
+   "20261106": "ingest_outputs/predict_m401/m401_A0_s20261106"
+  }
+ },
+ "inputs": {
+  "labels_sha256": "4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0",
+  "withdrawn": "not_fulfilled"
+ },
+ "run_code_commits": [
+  "3e76304e6a608b3817da4d93c9cacdf38ee28754"
+ ],
+ "code_commit": "3e76304e6a608b3817da4d93c9cacdf38ee28754",
+ "uncommitted_changes_in_src": false,
+ "bootstrap": {
+  "draws": 1000,
+  "seed": 20261104
+ },
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ }
+}

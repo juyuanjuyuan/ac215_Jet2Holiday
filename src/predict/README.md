@@ -123,7 +123,9 @@ tables, the extraction records' sha256, the code commit, the counts and the held
 B2's Brier score in the 10 equal-width bins of the reliability table, brier = reliability - resolution + uncertainty + within_bin
 (`predictor.murphy`; the same terms as the held-out scorer's `src/eval/scoring.py`).
 
-Commands for the eight candidates, from the repository root (D-1's proposed label run; replace the paths if the team picks another):
+Commands for the eight candidates, from the repository root (D-1's proposed label run; replace the paths if the team picks another).
+The M4-01.3 runs used D-1's decided run `labels_20261120_r6` with `proc_20261120_r1`: their commands, inputs and records are in
+`docs/evidence/ms4/predictor/README.md`, the results in `docs/experiments/ms4-predictor.md`.
 ```bash
 L=ingest_outputs/labels/labels_20261112_r3/labels.parquet
 P=ingest_outputs/processed_gcs/proc_20261104_r1

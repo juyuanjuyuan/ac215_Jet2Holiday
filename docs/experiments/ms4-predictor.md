@@ -1,0 +1,224 @@
+# MS4 outcome predictor: development results (M4-01.3, M4-01.4)
+
+Owner: ewu18 (M4-01). The runs were made by longtimenos; ewu18 agreed, and the team confirmed the protocol's decisions D-1 to D-4
+(relayed by longtimenos, 2026-11-20). Protocol: `docs/experiments/ms4-predictor-protocol.md`. Work log:
+`docs/worklog/longtimenos/1120.md`, entry "M4-01.3 group A". Run records: `docs/evidence/ms4/predictor/`.
+
+**This file holds group A (the t0 value model) so far.** Group B (the dynamic probability, M4-11) adds its own table. Development data
+only: the held-out split was never read. Not investment advice. A guidance miss is not an accusation of bad faith.
+
+## Summary
+
+- **Data (D-1, D-2):** label run `labels_20261120_r6` (`label_store_v5`, rule `resolve_v4`), processed run `proc_20261120_r1`. 3,959
+  modelled development claims. The rolling folds score 2,529 test claims of 2019-2024 (132 companies). The 88 withdrawn ones count as
+  not fulfilled in the probability metrics and are left out of fitting and the value metrics (2,441 claims, 130 companies).
+- **Selected by section 6: A1** (A0's model with `base+macro`, the 9 Philadelphia Fed real-time features). It is the only eligible
+  candidate that passes all four gates:
+  - pinball minus A0 -0.0697 [-0.0923, -0.0469];
+  - pooled 80% coverage 0.8111, and no year more than 0.05 below A0;
+  - MAE minus the guidance midpoint (B3) -0.3725 [-0.5404, -0.2106];
+  - the seed check keeps the sign.
+- **A6 (linear) and A7 (empirical quantiles) fail** the pinball, coverage and B3 gates. A2-A5 are ablations and are not eligible.
+- **p does not beat the base rate** on development. A1's Brier minus B2 is -0.0054 [-0.0137, +0.0016], an interval that includes
+  zero. So item 6 would show the base rate; under D-4 the served probability is group B's anyway.
+- **Not done here:**
+  - Replacing A0 needs a new ADR and a new model run id (section 6, item 5); the freeze is M4-01.6.
+  - A1 was scored on held-out claims on the research branch before this protocol (section 9). D-3 keeps it eligible, and the
+    disclosure stays with every A1 result.
+
+## 1. Counts (protocol section 2; recorded in its change log before the first fit)
+
+From the 7,242 `level`/`yoy_pct` development rows of `labels_20261120_r6` (all revenue):
+- 6,758 rows are scored or withdrawn, none conflicting;
+- first-issue de-duplication leaves 3,964 claims;
+- 5 implausible levels are left out, so **3,959 claims are modelled**.
+
+The predictor leaves out the 32,172 scored development rows without a quantity that label store v5 adds (M4-12, M4-13) before claims
+are built (`scored_rows_without_quantity`). On `labels_20261112_r3`, the M4-01.2 load check modelled 3,935 claims (99 withdrawn).
+
+| Claims | Fulfilled | Not fulfilled | Withdrawn | Total |
+|---|---|---|---|---|
+| `level` | 2,035 | 365 | 52 | 2,452 |
+| `yoy_pct` | 1,115 | 343 | 49 | 1,507 |
+| history only, issued 2016-2018 | 1,168 | 249 | 13 | 1,430 |
+| test year 2019 | 375 | 102 | 12 | 489 |
+| 2020 | 256 | 52 | 62 | 370 |
+| 2021 | 444 | 51 | 0 | 495 |
+| 2022 | 381 | 129 | 0 | 510 |
+| 2023 | 374 | 104 | 6 | 484 |
+| 2024 | 152 | 21 | 8 | 181 |
+| **all modelled** | 3,150 | 708 | 101 | 3,959 |
+
+Fold sizes (value targets only, training / calibration): 2019 610 / 479, 2020 1,089 / 504, 2021 1,593 / 429, 2022 2,022 / 352,
+2023 2,374 / 495, 2024 2,869 / 514. No test claim lacked a prediction (`insufficient_support` 0 in every run).
+
+## 2. Every group A run
+
+Every run reads the same inputs, with `--withdrawn not_fulfilled --evaluate-only`, and scores the same 2,529 claims, 2,441 of them in
+the value metrics. Differences against A0 are paired on the same claims. Every interval is company-clustered, 95%, with 1,000 draws
+and bootstrap seed 20261104. The runs of record are the `_r2` runs and the seed reruns at commit `3e76304`.
+
+The first runs at `9d62834` came before the count fix that the lead asked for (`docs/evidence/ms4/predictor/README.md`). Their
+`metrics.json` files are byte-identical to the `_r2` runs'. So are the seed reruns', to the seed-20261104 runs'.
+
+| Run id | Id | Seed | Commit | Pinball | Pinball - A0 | MAE - B3 | 80% cov. | Brier - B2 | ECE | Role |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `m401_A0_s20261104_r2` | A0 | 20261104 | 3e76304 | 1.7094 | (reference) | -0.2249 [-0.4194, -0.0329] | 0.7997 | -0.0042 [-0.0111, +0.0015] | 0.0404 | reference (ADR-0028, served) |
+| `m401_A1_s20261104_r2` | A1 | 20261104 | 3e76304 | 1.6397 | -0.0697 [-0.0923, -0.0469] | -0.3725 [-0.5404, -0.2106] | 0.8111 | -0.0054 [-0.0137, +0.0016] | 0.0330 | candidate: **selected** |
+| `m401_A2_s20261104_r2` | A2 | 20261104 | 3e76304 | 1.7423 | +0.0329 [+0.0132, +0.0552] | -0.1565 [-0.3717, +0.0388] | 0.7849 | -0.0033 [-0.0102, +0.0022] | 0.0429 | ablation: no XBRL history |
+| `m401_A3_s20261104_r2` | A3 | 20261104 | 3e76304 | 1.7118 | +0.0023 [-0.0122, +0.0184] | -0.2046 [-0.3897, -0.0242] | 0.7808 | -0.0057 [-0.0125, +0.0001] | 0.0389 | ablation: no track record |
+| `m401_A4_s20261104_r2` | A4 | 20261104 | 3e76304 | 1.7076 | -0.0018 [-0.0048, +0.0014] | -0.2381 [-0.4349, -0.0462] | 0.7997 | -0.0039 [-0.0107, +0.0016] | 0.0383 | calibration: pooled |
+| `m401_A5_s20261104_r2` | A5 | 20261104 | 3e76304 | 1.6906 | -0.0188 [-0.0410, +0.0059] | -0.3009 [-0.4836, -0.1227] | 0.6956 | -0.0030 [-0.0095, +0.0030] | 0.0704 | calibration: none |
+| `m401_A6_s20261104_r2` | A6 | 20261104 | 3e76304 | 2.9538 | +1.2443 [+0.0350, +3.8372] | +2.9926 [-0.2128, +9.6562] | 0.7984 | +0.0004 [-0.0087, +0.0083] | 0.0420 | candidate: linear, fails |
+| `m401_A7_s20261104_r2` | A7 | 20261104 | 3e76304 | 1.8117 | +0.1023 [+0.0663, +0.1419] | -0.0338 [-0.1878, +0.1205] | 0.7530 | +0.0083 [+0.0044, +0.0123] | 0.1117 | candidate: empirical, fails |
+| `m401_A1_s20261105` | A1 | 20261105 | 3e76304 | 1.6397 | -0.0697 [-0.0923, -0.0469] | -0.3725 [-0.5404, -0.2106] | 0.8111 | -0.0054 [-0.0137, +0.0016] | 0.0330 | seed check |
+| `m401_A1_s20261106` | A1 | 20261106 | 3e76304 | 1.6397 | -0.0697 [-0.0923, -0.0469] | -0.3725 [-0.5404, -0.2106] | 0.8111 | -0.0054 [-0.0137, +0.0016] | 0.0330 | seed check |
+| `m401_A0_s20261105` | A0 | 20261105 | 3e76304 | 1.7094 | (reference) | -0.2249 [-0.4194, -0.0329] | 0.7997 | -0.0042 [-0.0111, +0.0015] | 0.0404 | seed check |
+| `m401_A0_s20261106` | A0 | 20261106 | 3e76304 | 1.7094 | (reference) | -0.2249 [-0.4194, -0.0329] | 0.7997 | -0.0042 [-0.0111, +0.0015] | 0.0404 | seed check |
+| `m401_A0_s20261104` | A0 | 20261104 | 9d62834 | 1.7094 | (reference) | -0.2249 [-0.4194, -0.0329] | 0.7997 | -0.0042 [-0.0111, +0.0015] | 0.0404 | first run, repeated as `_r2` |
+| `m401_A1_s20261104` | A1 | 20261104 | 9d62834 | 1.6397 | -0.0697 [-0.0923, -0.0469] | -0.3725 [-0.5404, -0.2106] | 0.8111 | -0.0054 [-0.0137, +0.0016] | 0.0330 | first run, repeated as `_r2` |
+| `m401_A2_s20261104` | A2 | 20261104 | 9d62834 | 1.7423 | +0.0329 [+0.0132, +0.0552] | -0.1565 [-0.3717, +0.0388] | 0.7849 | -0.0033 [-0.0102, +0.0022] | 0.0429 | first run, repeated as `_r2` |
+| `m401_A3_s20261104` | A3 | 20261104 | 9d62834 | 1.7118 | +0.0023 [-0.0122, +0.0184] | -0.2046 [-0.3897, -0.0242] | 0.7808 | -0.0057 [-0.0125, +0.0001] | 0.0389 | first run, repeated as `_r2` |
+| `m401_A4_s20261104` | A4 | 20261104 | 9d62834 | 1.7076 | -0.0018 [-0.0048, +0.0014] | -0.2381 [-0.4349, -0.0462] | 0.7997 | -0.0039 [-0.0107, +0.0016] | 0.0383 | first run, repeated as `_r2` |
+| `m401_A5_s20261104` | A5 | 20261104 | 9d62834 | 1.6906 | -0.0188 [-0.0410, +0.0059] | -0.3009 [-0.4836, -0.1227] | 0.6956 | -0.0030 [-0.0095, +0.0030] | 0.0704 | first run, repeated as `_r2` |
+| `m401_A6_s20261104` | A6 | 20261104 | 9d62834 | 2.9538 | +1.2443 [+0.0350, +3.8372] | +2.9926 [-0.2128, +9.6562] | 0.7984 | +0.0004 [-0.0087, +0.0083] | 0.0420 | first run, repeated as `_r2` |
+| `m401_A7_s20261104` | A7 | 20261104 | 9d62834 | 1.8117 | +0.1023 [+0.0663, +0.1419] | -0.0338 [-0.1878, +0.1205] | 0.7530 | +0.0083 [+0.0044, +0.0123] | 0.1117 | first run, repeated as `_r2` |
+
+Units: pinball (the mean over the 19 levels) and MAE of the median are in surprise units, percent of the guidance midpoint for
+`level` and percentage points for `yoy_pct`. ECE uses 10 equal-width bins.
+
+Failed attempts:
+- The first count-first call raised the v5 `TypeError` (section 1) before any fit.
+- Two attempts with the run wrapper stopped in the shell before any predictor started, so they produced no output (entry, Log):
+  one call at 21:23, and four calls in one loop at 21:36, after which `seedcheck` refused for lack of runs (exit 2).
+
+Each run took 9.5-49.5 s wall clock on one core (LightGBM `n_jobs=1`; A6 the longest) on an Apple M5 Pro, local CPU only.
+
+## 3. Selection (section 6, group A)
+
+| Gate | A1 | A6 | A7 |
+|---|---|---|---|
+| better: pinball - A0 entirely below 0 | -0.0697 [-0.0923, -0.0469]: pass | +1.2443 [+0.0350, +3.8372]: fail | +0.1023 [+0.0663, +0.1419]: fail |
+| coverage: pooled in [0.75, 0.85] | 0.8111: pass | 0.7984: pass | 0.7530: pass |
+| coverage: no test year more than 0.05 below A0 | largest drop 0.0105 (2019): pass | 2024 0.8208 against 0.9075: fail | 2019 0.7254 against 0.8176; 2022 0.7157 against 0.8314: fail |
+| numeric baseline: MAE - B3 entirely below 0 | -0.3725 [-0.5404, -0.2106]: pass | +2.9926 [-0.2128, +9.6562]: fail | -0.0338 [-0.1878, +0.1205]: fail |
+| seeds: the sign kept under 20261104-06 | kept (section 8) | not run | not run |
+| **Result** | **replaces A0** (item 1; the only one passing, so item 2 does not apply) | fails | fails |
+
+What follows from item 5: replacing A0 changes the served specification, so it needs a new ADR (ADR-0028, Consequences) and a new
+model run id at the freeze (M4-01.6). Neither exists yet. A0 (`m304_v0_base_20261108_r1`) is still the served model.
+
+## 4. Ablations and calibration choices (A2-A5 next to A0; section 6, item 4: not eligible)
+
+| Id | Change from A0 | Pinball - A0 | MAE - A0 | Brier - A0 | 80% cov. | Width |
+|---|---|---|---|---|---|---|
+| A0 | none | | | | 0.7997 | 12.47 |
+| A2 | drops the 7 XBRL-history features | +0.0329 [+0.0132, +0.0552] | +0.0685 [+0.0124, +0.1267] | +0.0009 [-0.0029, +0.0045] | 0.7849 | 12.33 |
+| A3 | drops the 3 track-record features | +0.0023 [-0.0122, +0.0184] | +0.0203 [-0.0265, +0.0722] | -0.0015 [-0.0044, +0.0012] | 0.7808 | 12.29 |
+| A4 | one calibration group | -0.0018 [-0.0048, +0.0014] | -0.0132 [-0.0210, -0.0049] | +0.0003 [-0.0007, +0.0013] | 0.7997 | 12.19 |
+| A5 | no conformal step | -0.0188 [-0.0410, +0.0059] | -0.0760 [-0.1201, -0.0307] | +0.0012 [-0.0031, +0.0057] | 0.6956 | 8.62 |
+
+- The company's XBRL history helps: dropping it (A2) is worse on pinball and MAE.
+- The track record adds nothing measurable (A3).
+- Per-kind and pooled calibration are indistinguishable on pinball (A4).
+- Without the conformal step (A5) the intervals are 31% narrower and cover 0.70: the calibration step is what keeps coverage near 0.80.
+
+## 5. M2-09 numeric baselines on the same claims (ADR-0028)
+
+On the same 2,529 claims (2,441 in the value metrics):
+
+| Baseline | Value | Probability |
+|---|---|---|
+| B1 always fulfilled | | Brier 0.2163, ECE 0.2163 |
+| B2 the fold's base rate | | Brier 0.1720, ECE 0.0469 |
+| B3 the guidance midpoint | MAE 4.3253, RMSE 7.6821 | |
+| B4 the prior surprise (the midpoint for the 7.2% of claims with fewer than 2 earlier ones) | MAE 4.3265, RMSE 7.4738 | |
+
+| Id | MAE | MAE - B3 | MAE - B4 | RMSE | Brier | Brier - B2 |
+|---|---|---|---|---|---|---|
+| A0 | 4.1004 | -0.2249 [-0.4194, -0.0329] | -0.2261 [-0.3871, -0.0783] | 7.3699 | 0.1678 | -0.0042 [-0.0111, +0.0015] |
+| A1 | 3.9528 | -0.3725 [-0.5404, -0.2106] | -0.3737 [-0.5274, -0.2253] | 7.3066 | 0.1665 | -0.0054 [-0.0137, +0.0016] |
+| A2 | 4.1688 | -0.1565 [-0.3717, +0.0388] | -0.1577 [-0.3187, -0.0110] | 7.4715 | 0.1687 | -0.0033 [-0.0102, +0.0022] |
+| A3 | 4.1207 | -0.2046 [-0.3897, -0.0242] | -0.2058 [-0.3826, -0.0458] | 7.3958 | 0.1663 | -0.0057 [-0.0125, +0.0001] |
+| A4 | 4.0872 | -0.2381 [-0.4349, -0.0462] | -0.2393 [-0.4026, -0.0911] | 7.3651 | 0.1681 | -0.0039 [-0.0107, +0.0016] |
+| A5 | 4.0244 | -0.3009 [-0.4836, -0.1227] | -0.3021 [-0.4617, -0.1543] | 7.3554 | 0.1690 | -0.0030 [-0.0095, +0.0030] |
+| A6 | 7.3179 | +2.9926 [-0.2128, +9.6562] | +2.9914 [-0.1729, +9.7241] | 67.8455 | 0.1723 | +0.0004 [-0.0087, +0.0083] |
+| A7 | 4.2915 | -0.0338 [-0.1878, +0.1205] | -0.0350 [-0.2099, +0.1412] | 7.5966 | 0.1803 | +0.0083 [+0.0044, +0.0123] |
+
+- Every LightGBM variant beats B3 and B4 on MAE except A2 against B3.
+- No candidate's Brier beats B2: every interval of Brier - B2 includes zero or lies above it.
+- A6's RMSE of 67.8 comes from a few claims: 4 have an absolute error above 1,000 (the largest 1,907). Without its 10 largest
+  errors, A6's RMSE is 7.21.
+
+Murphy decomposition (10 bins; brier = reliability - resolution + uncertainty + within-bin):
+
+| | Brier | Reliability | Resolution | Uncertainty | Within-bin |
+|---|---|---|---|---|---|
+| A0 | 0.167777 | 0.003278 | 0.004623 | 0.169509 | -0.000387 |
+| A1 | 0.166508 | 0.002633 | 0.005927 | 0.169509 | 0.000292 |
+| B2 | 0.171954 | 0.002343 | 0.000912 | 0.169509 | 0.001013 |
+
+A1 resolves more than B2 (0.0059 against 0.0009) but is less reliable (0.0026 against 0.0023).
+
+## 6. 80% coverage by test year (the limit ADR-0028 asks every result to show)
+
+| Id | 2019 (n 477) | 2020 (308) | 2021 (495) | 2022 (510) | 2023 (478) | 2024 (173) | pooled (2,441) |
+|---|---|---|---|---|---|---|---|
+| A0 | 0.8176 | 0.5455 | 0.8182 | 0.8314 | 0.8536 | 0.9075 | 0.7997 |
+| A1 | 0.8071 | 0.5682 | 0.8364 | 0.8333 | 0.8828 | 0.9191 | 0.8111 |
+| A2 | 0.7862 | 0.5519 | 0.8182 | 0.8294 | 0.8138 | 0.8902 | 0.7849 |
+| A3 | 0.7966 | 0.5390 | 0.8020 | 0.8039 | 0.8410 | 0.8728 | 0.7808 |
+| A4 | 0.8176 | 0.5617 | 0.8101 | 0.8314 | 0.8515 | 0.9075 | 0.7997 |
+| A5 | 0.6499 | 0.4675 | 0.5495 | 0.8118 | 0.8556 | 0.8613 | 0.6956 |
+| A6 | 0.7736 | 0.6299 | 0.8364 | 0.8333 | 0.8473 | 0.8208 | 0.7984 |
+| A7 | 0.7254 | 0.5519 | 0.8303 | 0.7157 | 0.8054 | 0.9306 | 0.7530 |
+
+In 2020 every candidate covers between 0.47 and 0.63. The interval assumes the test year resembles the calibration year, and 2020
+did not.
+
+## 7. A0 and A1 by claim kind, company group and year (n with each)
+
+| Block | n (value, withdrawn) | A0 pinball | A1 pinball | A0 MAE - B3 | A1 MAE - B3 | A0 cov. | A1 cov. |
+|---|---|---|---|---|---|---|---|
+| `level` | 1,542 (1,501, 41) | 1.5960 | 1.5159 | -0.2641 [-0.4706, -0.0665] | -0.4533 [-0.6356, -0.2780] | 0.8048 | 0.8254 |
+| `yoy_pct` | 987 (940, 47) | 1.8906 | 1.8376 | -0.1624 [-0.3868, +0.0474] | -0.2433 [-0.4219, -0.0730] | 0.7915 | 0.7883 |
+| original 50 | 717 (705, 12) | 1.2171 | 1.1510 | -0.4028 [-0.8638, -0.0076] | -0.5486 [-0.9617, -0.1932] | 0.8383 | 0.8440 |
+| added 300 | 1,812 (1,736, 76) | 1.9094 | 1.8382 | -0.1527 [-0.4008, +0.0343] | -0.3009 [-0.4980, -0.1430] | 0.7840 | 0.7978 |
+
+The pooled gain of A1 comes from 2022-2024. Pinball by test year, A0 against A1:
+
+| | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 |
+|---|---|---|---|---|---|---|
+| A0 | 1.3662 | 2.8152 | 1.7449 | 1.7360 | 1.5083 | 1.0630 |
+| A1 | 1.3738 | 2.8221 | 1.7526 | 1.5212 | 1.4003 | 0.9564 |
+
+A1 is slightly worse in 2019-2021 and better in 2022-2024. Section 6 decides on the pooled pinball, so this does not change the
+selection. It does show that the gain depends on the macro regime of the test years.
+
+## 8. Seed check (section 3)
+
+A1 and A0 were rerun with seeds 20261105 and 20261106 at the same commit (`src.predict.seedcheck`,
+`docs/evidence/ms4/predictor/seedcheck_A1/seed_check.json`).
+- At every seed: A1's pinball 1.6397 minus A0's 1.7094 is -0.0697 [-0.0923, -0.0469] on the same 2,441 claims (130 companies).
+- The sign was kept under all three seeds. Both sides' predictions are identical across seeds, so the spread of the difference is 0.
+- This was expected: config c1 has no bagging and no feature subsampling, so LightGBM's seed changes no prediction here. The check
+  therefore confirms one sign; it does not measure seed variance.
+- With each run's seed used as the bootstrap seed, the interval moves by at most 0.0024: [-0.0923, -0.0479] at 20261105,
+  [-0.0930, -0.0455] at 20261106.
+
+## 9. Showing p, group B's B1 and what follows
+
+- **Item 6:** A1's Brier minus B2 is -0.0054 [-0.0137, +0.0016], an interval that includes zero. Under item 6 the product would show
+  the base rate with its interval and n, not A1's p. D-4 makes group B's probability the served one at every horizon, so item 6
+  does not decide what is shown.
+- **B1 for group B:** A1's per-claim rolling predictions, run `m401_A1_s20261104_r2`. The file is local and gitignored: path,
+  sha256 and columns are in the entry's Outcome. It has 2,529 claims with `p_fulfilled` and a boolean `withdrawn` (88 true), so B1
+  can be scored with or without withdrawn claims.
+- **Held-out disclosure (section 9, D-3):** the research branch scored a `base+macro` t0 variant on held-out claims before this
+  protocol: Brier 0.120 against the base rate's 0.099 (`docs/experiments/ms3-predictor.md`, Limitations). That number played no part
+  in this selection.
+- **Before M4-02:**
+  - the ADR and model run for A1 (item 5);
+  - the freeze (M4-01.6);
+  - `src/eval/candidates.py` should pass `withdrawn="not_fulfilled"` so that held-out features match training
+    (`docs/worklog/longtimenos/1120.md`, M4-01.2 Handoff).
