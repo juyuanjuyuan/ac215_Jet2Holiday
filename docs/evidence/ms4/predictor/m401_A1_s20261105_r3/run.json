@@ -1,0 +1,245 @@
+{
+ "candidate": {
+  "id": "A1",
+  "model": "lightgbm",
+  "features": "base+macro",
+  "calibration": "per_kind",
+  "evaluate_only": true,
+  "protocol": "docs/experiments/ms4-predictor-protocol.md, section 4"
+ },
+ "model_version": null,
+ "seed": 20261105,
+ "config": {
+  "num_leaves": 7,
+  "learning_rate": 0.05,
+  "n_estimators": 400,
+  "min_child_samples": 40
+ },
+ "quantiles": [
+  0.05,
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.4,
+  0.45,
+  0.5,
+  0.55,
+  0.6,
+  0.65,
+  0.7,
+  0.75,
+  0.8,
+  0.85,
+  0.9,
+  0.95
+ ],
+ "min_calib": 30,
+ "features": {
+  "variant": "base+macro",
+  "categorical": [
+   "quantity",
+   "op",
+   "doc_type",
+   "target_is_fy",
+   "sic2",
+   "conditionality",
+   "universe_source"
+  ],
+  "numeric": [
+   "range_width",
+   "horizon_q",
+   "n_hedge_hits",
+   "hedge_proxy",
+   "is_conditional_heuristic",
+   "last_rev_yoy",
+   "rev_yoy_mean_last4",
+   "rev_yoy_std_last8",
+   "last_gm",
+   "gm_yoy_delta_last",
+   "gm_std_last8",
+   "n_quarters_history",
+   "log_revenue_q",
+   "track_n",
+   "track_mean_surprise",
+   "track_hit_rate",
+   "rt_gdp_yoy",
+   "rt_bus_inv_yoy",
+   "rt_real_pce_yoy",
+   "rt_core_pce_yoy",
+   "rt_payrolls_yoy",
+   "rt_unrate",
+   "rt_cpi_yoy",
+   "rt_core_cpi_yoy",
+   "rt_indpro_yoy"
+  ]
+ },
+ "final_model": null,
+ "inputs": {
+  "labels": "ingest_outputs/labels/labels_20261120_r6/labels.parquet",
+  "labels_sha256": "4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0",
+  "label_run_id": "labels_20261120_r6",
+  "processed_run": "proc_20261120_r1",
+  "processed_dir": "ingest_outputs/processed_local/proc_20261120_r1",
+  "processed_sha256": {
+   "dim_company.parquet": "e1768ff6c96a4240b1ac7a75b405c04eecbd49791f8da87d126824bf8b6cb747",
+   "fin_periods.parquet": "85e1838897379ddb2522869ecd8e7dbd517aa03fb8e8b752e0f7e25ec6a31843",
+   "filing_context.parquet": "28a2499b5b9f9efb58b9ab40a6bfff2df3ebabcdd7fce03d0200da807ca422ca",
+   "sentences.parquet": "9caa8da2eae6ceb6f676a64622db85c4c3d3c7eee56826862703da687ac37898"
+  },
+  "extraction_runs": [
+   "ext_doc_v1",
+   "ext_doc_v1_d25",
+   "ext_doc_v1_d25b"
+  ],
+  "records_sha256": {
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+  },
+  "macro_sha256": {
+   "routputMvQd.xlsx": "ae854a7518bf3a0504e4c477344bd7ed98c4321326ed2b1952b69ffaa1a7adce",
+   "rinvbfMvQd.xlsx": "2796c66b6e14f7481d7fb347f69a9b9a89c25c9ecce09ec7298bb230e1b7fc43",
+   "rconmMvMd.xlsx": "128eebf972171f9c65216f66fe556655000a3c9ac38e134c21d70ca5be5d3667",
+   "pconxMvQd.xlsx": "473a09c2bd1e1d313314039ba70ea1b27b5913e54bd18c54a0ebfa6efaa5a148",
+   "employMvMd.xlsx": "49553e6a60fa5e807f2039e4699400cfd407a51104b32ba670b7ba2260ce5437",
+   "rucQvMd.xlsx": "d971e59d3ed5f1322a46631743508fb1ad5eee39bfbe12425a641a277fdd9b9a",
+   "pcpiMvMd.xlsx": "2edd776f458f0c6d563e038ba364f0702d86b0b1da7e37fa3b097a0419076ece",
+   "pcpixMvMd.xlsx": "d0e36faddf162ba50193f8508cc3d65ebb2bd35843ad75754466d6ebe949f786",
+   "iptMvMd.xlsx": "dbace36b2b44618c7e89cf7e6dec7b568ed58df8b0156d03d64e3f6cb297edee"
+  }
+ },
+ "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3",
+ "uncommitted_changes_in_src": false,
+ "counts": {
+  "development": {
+   "rows_read": 178440,
+   "indeterminate_by_reason": {
+    "actual_not_stated": 1193,
+    "base_fact_missing": 10,
+    "basis_unclear": 41,
+    "capex_concept_changed_within_year": 1,
+    "capex_concept_suspect": 91,
+    "capex_definition_not_supported": 110,
+    "capex_no_concept": 187,
+    "capex_unit_not_supported": 45,
+    "capex_ytd_part_missing": 2,
+    "capex_zero_amount": 2,
+    "company_stopped_reporting": 27,
+    "comparison_not_supported_v0": 6,
+    "computed_not_allowed": 144,
+    "fact_missing": 15,
+    "gaap_figure_only": 838,
+    "gm_unresolvable": 2,
+    "half_year_not_mapped_v0": 55,
+    "no_release_for_target_period": 288,
+    "non_gaap_basis": 2153,
+    "out_of_scope_metric": 124534,
+    "period_mismatch": 72,
+    "reader_ungrounded": 14,
+    "segment_metric": 35,
+    "target_period_ambiguous": 39,
+    "target_period_ended_before_t0": 460,
+    "tier_below_3": 3599,
+    "unit_not_supported_v0": 12,
+    "unit_not_supported_v1": 2,
+    "unscorable_by_extractor": 216,
+    "value_not_in_quote": 187
+   },
+   "scored_rows": 44060,
+   "scored_rows_without_quantity": 32172,
+   "purged_rows": 2403,
+   "kept_rows": 11888,
+   "conflicting_rows": 25,
+   "conflicting_claims": 8,
+   "claims": 6300,
+   "claims_by_quantity": {
+    "capex_level_usd": 1758,
+    "capex_to_revenue_pct": 41,
+    "capex_yoy_pct": 16,
+    "gm_level_pct": 382,
+    "gm_qoq_bps": 3,
+    "gm_yoy_bps": 55,
+    "gp_level_usd": 6,
+    "gp_yoy_pct": 17,
+    "level": 2457,
+    "qoq_pct": 44,
+    "yoy_pct": 1507,
+    "yoy_usd": 14
+   },
+   "claims_by_verdict": {
+    "fulfilled": 4257,
+    "not_fulfilled": 1884,
+    "withdrawn": 159
+   },
+   "purged_rows_not_scored": 170,
+   "purged_by": "read_split",
+   "not_modelled_by_quantity": {
+    "capex_level_usd": 1758,
+    "gm_level_pct": 382,
+    "gm_yoy_bps": 55,
+    "qoq_pct": 44,
+    "capex_to_revenue_pct": 41,
+    "gp_yoy_pct": 17,
+    "capex_yoy_pct": 16,
+    "yoy_usd": 14,
+    "gp_level_usd": 6,
+    "gm_qoq_bps": 3
+   },
+   "op_swapped_by_sign": 4,
+   "implausible_excluded": [
+    "015a03381f0956287697#1",
+    "5adbbbe32a86352eb307#1",
+    "5f96eeaaa710ee18651f#1",
+    "974082393f2ad14925f9#1",
+    "e2d64b8333728c07df2b#1"
+   ],
+   "modelled_claims": 3959,
+   "modelled_by_verdict": {
+    "fulfilled": 3150,
+    "not_fulfilled": 708,
+    "withdrawn": 101
+   },
+   "withdrawn": {
+    "handling": "reported_value",
+    "development_rows": 603,
+    "purged_rows": 3,
+    "modelled_claims": 101,
+    "modelled_with_reported_value": 92,
+    "tolerance_from_rule": 9,
+    "modelled_with_value_target": 92,
+    "value_target_met_by_reported_value": 34
+   }
+  },
+  "live": null,
+  "predictions": null,
+  "rolling": {
+   "claims": 2529,
+   "insufficient_support": 0,
+   "withdrawn": 88
+  }
+ },
+ "withdrawn": {
+  "handling": "reported_value",
+  "rule": "binary label not fulfilled in B2, the track record and every probability metric (ADR-0035 item 2); value target from the reported value when it exists and became public before 2025-01-01, the claim then resolved on that date: fitted, calibrated and in the value metrics like any claim (M4-01 decision D-2 as changed on 2026-11-21); without such a value as not_fulfilled; predicted"
+ },
+ "bootstrap": {
+  "draws": 1000,
+  "seed": 20261104
+ },
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ },
+ "seconds": 24
+}
