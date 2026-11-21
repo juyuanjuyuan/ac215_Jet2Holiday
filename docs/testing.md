@@ -16,7 +16,8 @@ source.
   `vertex` (`tests/vertex` in `deploy/vertex/pipeline`) and `scripts` (repo tooling, no stage environment).
 - The `system` job starts the sample stack as `make run` does (extract replay -> resolve -> predict -> api -> frontend, built from the
   checkout, no credentials), waits for the api and frontend health checks, runs `tests/system/` with `SYSTEM_STACK=1`, prints the
-  container logs if anything failed, and stops the stack (M4-07.3).
+  container logs if anything failed, and stops the stack (M4-07.3). Like the other heavy jobs it runs only when `scope` runs the full
+  set (M4-07.10), and `ci result` judges it.
 - The `report` job writes one table to the run's summary page: passed / failed / errors / skipped and line coverage per stage, the skip
   reasons, and the coverage gate of section 4. The JUnit and coverage XML of every stage are kept as run artifacts (`reports-<stage>`).
 - **Which jobs run (M4-07.10, `scripts/ci_scope.py`).** The `scope` job reads the event and the changed files: a PR's changes against its
