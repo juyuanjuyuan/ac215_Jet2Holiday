@@ -114,9 +114,17 @@ def d2_f7_and_pilot(run: RunDir, gates: Gates, f: pd.DataFrame, exp: dict, worke
     resid = per[per.n_residual_cdn_scripts.fillna(0) > 0]
     gates.record("D2.f7_residual_cdn_script_in_cleaned_html", n_resid == 0, 0, n_resid, held=by_cik(zip(resid.cik, resid.accession)))
     unstripped = per[~per.script_stripped.fillna(False).astype(bool)]
-    gates.record("D2.f7_every_periodic_doc_had_one", n_stripped == len(per), len(per), n_stripped,
-                 detail="the audit found exactly one injected script in each of the 1,968 10-K/10-Q",
-                 held=by_cik(zip(unstripped.cik, unstripped.accession)))
+    # ADR-0046: a document cleaned with no injected script and no residual one cannot carry it into its text (and
+    # D2.f7_files_with_injected_script scans every text for any script): evidence, not a hold. FF's 10-Q 0001437749-16-036891 has no
+    # </body>, where EDGAR puts the script. A document without these counts (not cleaned) is still held.
+    no_script = unstripped[unstripped.n_cdn_scripts.eq(0) & unstripped.n_residual_cdn_scripts.eq(0)]
+    held_docs = unstripped.drop(index=no_script.index)
+    gates.record("D2.f7_every_periodic_doc_had_one", held_docs.empty, len(per) - len(no_script), n_stripped,
+                 detail="the audit found exactly one injected script in each of the 1,968 10-K/10-Q; a cleaned document with none is "
+                        "evidence (ADR-0046)",
+                 held=by_cik(zip(held_docs.cik, held_docs.accession)))
+    gates.record("D2.f7_periodic_docs_without_the_script", True, "evidence", len(no_script),
+                 detail="; ".join(f"{c} {a}" for c, a in zip(no_script.cik, no_script.accession)), kind="evidence")
     bad = _scan_text_for_injection(run, f)
     path_cik = dict(zip(f.text_path, f.cik))
     gates.record("D2.f7_files_with_injected_script", len(bad) == 0, 0, len(bad), detail="; ".join(bad[:5]),
@@ -364,7 +372,8 @@ def d7_xbrl(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, fin: pd
     gm_bad = ok[(ok.gross_margin < -1) | (ok.gross_margin > 1)]
     _csv(run.qc / "d7_gross_margin_out_of_range.csv", gm_bad[["ticker", "period_type", "period_end", "revenue_concept", "revenue_first_reported", "gp_first_reported", "gross_margin", "in_window"]].to_dict("records") or [{"ticker": ""}])
     # A gross loss larger than revenue (gm < -1 on positive revenue) is a real number of a small company (ACTG, FCEL, LIND, TRXC ...;
-    # 2026-11-04), listed as evidence. Gross profit above revenue, or revenue <= 0, means the revenue concept is wrong: still a failure.
+    # 2026-11-04), listed as evidence. Gross profit above revenue, or revenue <= 0, is not usable: since ADR-0046 (2026-11-22) stage C
+    # quarantines such periods (xbrl.quarantine_gross_margin_periods), so they are not `ok` here; one left `ok` still holds the company.
     gross_loss = (gm_bad.gross_margin < -1) & (gm_bad.revenue_first_reported > 0)
     gm_bad_win = gm_bad[gm_bad.in_window & ~gross_loss]
     gates.record("D7.gross_margin_in_range_in_window", len(gm_bad_win) == 0, 0, len(gm_bad_win),

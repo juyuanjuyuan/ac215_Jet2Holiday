@@ -306,6 +306,7 @@ def build_company(cik: str, fye_m: int | None, ticker: str | None = None,
 
 
 SUM_CHECK_FAILED = "sum_check_failed"  # period_status of the Q / YTD rows of a fiscal year whose quarters disagree with its YTD
+GM_OUT_OF_RANGE = "gross_margin_out_of_range"  # period_status of a period whose gross profit is above revenue, or revenue <= 0 (ADR-0046)
 
 
 def sum_check_rows(ok: pd.DataFrame, tol: float) -> list[dict]:
@@ -343,6 +344,25 @@ def quarantine_sum_check_years(fp: pd.DataFrame, tol: float) -> pd.DataFrame:
     hit = (fp.period_status == "ok") & fp.period_type.isin(["Q", "H1_YTD", "M9_YTD"]) & fp.fiscal_year.isin(list(bad))
     fp.loc[hit, "period_note"] = [f"FY{int(y)}: " + "; ".join(bad[int(y)]) for y in fp.loc[hit, "fiscal_year"]]
     fp.loc[hit, "period_status"] = SUM_CHECK_FAILED
+    return fp
+
+
+def quarantine_gross_margin_periods(fp: pd.DataFrame) -> pd.DataFrame:
+    """2026-11-22 (ADR-0046): a period first reported from 2016 whose gross margin is above 1 (gross profit above revenue), or below -1
+    with revenue at or below 0, gets period_status GM_OUT_OF_RANGE, so `as_of`, the resolvers and the growth rates skip it. These are
+    the rows gate D7 fails on; before, it held the whole company (FF, GNE, MGPI, PDLI, SRNE in proc_20261120_r1). A gross loss larger
+    than revenue (gm < -1 on positive revenue) is a real number and stays `ok` (evidence, 2026-11-04). Run after
+    `quarantine_sum_check_years`, before `add_derived_measures`."""
+    ok = fp.period_status == "ok"
+    in_window = pd.Series([d is not None and not pd.isna(d) and d >= WINDOW_START for d in fp.revenue_first_filed_date], index=fp.index)
+    gm, rev = fp.gross_margin, fp.revenue_first_reported
+    bad = ok & in_window & ((gm > 1) | ((gm < -1) & ~(rev > 0)))
+    if not bad.any():
+        return fp
+    fp = fp.copy()
+    fp.loc[bad, "period_note"] = [f"gross margin {g:.3f}: " + ("gross profit above revenue" if g > 1 else "revenue at or below 0")
+                                  for g in fp.loc[bad, "gross_margin"]]
+    fp.loc[bad, "period_status"] = GM_OUT_OF_RANGE
     return fp
 
 
