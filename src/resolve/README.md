@@ -198,6 +198,12 @@ reads a scored `non_numeric_pilot.py` run (`verdicts.csv` or `verdicts.csv.gz`, 
 - The manifest's `sources` entry for the run gives its provenance, file sha256, statements by verdict, decided statements, rows, other
   mentions, and rows by verdict, by `verdict_source` and by split; `counts.md` has the same line.
 
+**Later runs of one reader (M4-14.6):** `--company-release` and `--non-numeric` may be repeated with a later run of the same method
+over other claims, as an extraction run gets a later run for companies the first did not have (`source_verdicts.check_runs`). Runs of
+one kind must share the reader's model, effort, prompt and schema sha256, and no `proposition_id` or claim key may be in two of them;
+otherwise the build stops. Each row's `source_run` names its run, and the manifest's `sources` lists every run. With one run per kind
+the output is unchanged: `labels_20261120_r7` rebuilt at 3f9629d has r7's `labels.parquet` sha256.
+
 **First v5 run: `labels_20261120_r5`** (2026-11-20, M4-12.6 + M4-13.6, code e8dfee4): the inputs of `labels_20261112_r3` plus both
 `--company-release` runs and `--non-numeric docs/evidence/m4/non_numeric_pilot/v3_full`. Against r3, 33,358 rows that r3 left
 `indeterminate` get a verdict (13,130 from the company release, 20,228 from M4-13), no decided verdict changes, and 1,186 rows move from
