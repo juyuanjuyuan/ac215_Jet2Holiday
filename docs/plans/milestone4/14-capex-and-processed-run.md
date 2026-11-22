@@ -3,7 +3,7 @@ title: Capex as the third scored family, and the bundled processed run it needs
 plan_id: M4-14
 milestone: 4
 stage: resolve
-status: done
+status: in-progress
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-20
@@ -11,7 +11,7 @@ depends_on: [M3-01]
 course_reqs: []
 proposal_refs: ["ADR-0029 (D6): gross margin second, capex third with the next processed run", "ADR-0030 (D7): the R2 revenue guard, first used by the next processed run"]
 created: 2026-11-12
-updated: 2026-11-20
+updated: 2026-11-22
 ---
 
 # M4-14 Capex and the bundled processed run
@@ -49,6 +49,7 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | M4-14.3 | New label run from the M4-14.1 processed run with capex verdicts; every other family's verdicts compared with the previous label run on the same claims with `python -m src.resolve.check labels --previous` (M4-14.4), its report kept in `docs/evidence/` | `labels/<run_id>/`, `data_versions.yaml` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r6` ([entry](../../worklog/longtimenos/1120.md), PR #193); the comparison with `labels_20261120_r5` is in `docs/evidence/m4/labels_20261120_r6/check/` |
 | M4-14.4 | Automated label checks, no human checking (the verdict audit M3-01.9 was cut on 2026-11-12): a CI snapshot of the repository sample's non-held-out verdicts (`tests/resolve/snapshots/sample_labels.csv`, compared by `tests/resolve/test_check.py`), and `src/resolve/check.py`: invariants and realized-versus-guidance plausibility on one label run's development, purged and live rows, and a row-level diff against the previous run; held-out rows are counted, never loaded | `src/resolve/check.py`, tests, snapshot | none | done ([entry](../../worklog/ewu18/1116.md), PR #157) |
 | M4-14.5 | Make the capex predicate two-sided (ADR-0045 revised, rule `resolve_v5`): capex guidance is a plan, so spending above it misses like spending below it; then a label run on M4-14.3's inputs, compared with it by `check.py labels --previous` | ADR revision, resolver update + tests, `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r7` ([entry](../../worklog/longtimenos/1120.md), PR #195); the comparison with r6 is in `docs/evidence/m4/labels_20261120_r7/check/` |
+| M4-14.6 | Label run with the 6 companies `proc_20261120_r1` brought back (ESS, FCFS, IPAR, KNDI, MANH, NPO; extraction `ext_doc_v1_d25c`, M3-02.10): their withdrawal, non-GAAP (M4-12) and non-numeric (M4-13) verdicts from the same frozen readers, the builder taking more parts of one reader run, then a label run on M4-14.5's inputs plus these, compared with it by `check.py labels --previous` | builder update + tests, reader evidence, `labels/<run_id>/` | **[SIDE EFFECT]** LLM calls and a create-only label upload, approved by longtimenos on 2026-11-22 | in-progress ([entry](../../worklog/longtimenos/1122.md)) |
 
 ## Acceptance
 
@@ -86,3 +87,4 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | 2026-11-20 | longtimenos (agent session, on the owners' agreement) | modify | M4-14.1 `done`: `proc_20261120_r1` published (capex columns, R2 guard; first-reported revenue changes in 607 periods of 36 companies, all from the guard). Status, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (agent session, on the owners' agreement) | modify | M4-14.3 `done`: `labels_20261120_r6`. Every task is done, so the plan is `done` (index and roadmap rows updated); current state rewritten. |
 | 2026-11-20 | longtimenos (agent session) | modify | Task M4-14.5 added and done: ADR-0045's capex predicate made two-sided (rule `resolve_v5`) after r6's counts; label run `labels_20261120_r7` supersedes r6; current state rewritten. Plan status, owner, dates and dependencies unchanged. |
+| 2026-11-22 | longtimenos (agent session) | modify | M4-14.6 added (the label run with the 6 companies `proc_20261120_r1` brought back, after their extraction `ext_doc_v1_d25c`); plan status back to `in-progress` until it is done. Owner, dates and dependencies unchanged. |
