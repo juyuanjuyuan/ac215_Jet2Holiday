@@ -163,6 +163,31 @@ def apply(df: pd.DataFrame, recs: list[dict], v: pd.DataFrame, prov: dict) -> tu
     return out, stats
 
 
+METHOD = ("model", "effort", "prompt_sha256", "schema_sha256")   # what makes two scored runs one reader method
+
+
+def check_runs(runs: list[tuple[pd.DataFrame, dict]]) -> None:
+    """Scored runs given to one build (company_release magnitude / direction, M4-13): more than one run of a kind is allowed only for a
+    later run of the same method over other claims, as an extraction run gets a later run for companies the first did not have. STOP
+    if runs of one kind differ in the reader's model, effort, prompt or schema sha256, or share a proposition_id or a claim key."""
+    by_kind: dict[str, list[tuple[pd.DataFrame, dict]]] = {}
+    for v, p in runs:
+        by_kind.setdefault(p["kind"], []).append((v, p))
+    for kind, rs in by_kind.items():
+        if len(rs) < 2:
+            continue
+        names = [p["run_id"] for _, p in rs]
+        if len({json.dumps({k: p["reader"].get(k) for k in METHOD}, sort_keys=True) for _, p in rs}) > 1:
+            raise SystemExit(f"STOP: the {kind} runs {names} differ in the reader's model, effort, prompt or schema; one method per kind")
+        pids = pd.concat([v["proposition_id"] for v, _ in rs], ignore_index=True)
+        if not pids.is_unique:
+            raise SystemExit(f"STOP: the {kind} runs {names} share a proposition_id (first: {pids[pids.duplicated()].head(3).tolist()})")
+        keys = [(r["cik"], non_numeric_pilot.norm(r["sentence"])) if kind == NON_NUMERIC else _key(r, kind)
+                for v, _ in rs for r in v.to_dict("records")]
+        if len(set(keys)) != len(keys):
+            raise SystemExit(f"STOP: the {kind} runs {names} share a claim key; a claim is scored by one run")
+
+
 def _one_source(df: pd.DataFrame, rows: pd.Index, run_id: str) -> None:
     """STOP if any of `rows` already has a verdict from another non-XBRL run: a row takes one non-XBRL source."""
     other = df.loc[rows, "source_run"].dropna()

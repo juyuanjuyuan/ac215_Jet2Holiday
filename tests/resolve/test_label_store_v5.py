@@ -170,7 +170,7 @@ def test_stops(built, tmp_path):
         ls.build(PROC, EXT, "labels_20261119_r4", tmp_path / "a", schema="label_store_v5", **kw)
     with pytest.raises(SystemExit, match="only by it"):
         ls.build(PROC, EXT, "labels_20261119_r4", tmp_path / "b", schema="label_store_v4", company_release=runs, **kw)
-    with pytest.raises(SystemExit, match="one --company-release run per kind"):
+    with pytest.raises(SystemExit, match="share a proposition_id"):    # the same run twice
         ls.build(PROC, EXT, "labels_20261119_r4", tmp_path / "c", schema="label_store_v5", company_release=[runs[0], runs[0]], **kw)
     gone = verdict_dir(tmp_path, "magnitude", [{**MAG, "proposition_id": "not_a_row#1", "target": "FY2018Q3"}])
     with pytest.raises(SystemExit, match="not rows of this label store"):
@@ -435,6 +435,75 @@ def test_non_numeric_stops(nn_built, tmp_path):
     other = nn_dir(tmp_path, [{**NN_ROWS[0], "sentence": "A sentence its record does not have."}], name="other")
     with pytest.raises(SystemExit, match="not rows of this label store"):
         ls.build(PROC, EXT, "labels_20261120_r9", tmp_path / "c", schema="label_store_v5", company_release=runs, non_numeric=other, **kw)
+
+
+# --- several runs of one reader method (M4-14.6): a later run over companies an earlier run did not have ------------------------------
+
+NN_A = [r for r in NN_ROWS if r["proposition_id"] in ("nn_s1#1", "nn_i1#1", "nn_o1#1", "nn_u1#1")]
+NN_B = [r for r in NN_ROWS if r not in NN_A]
+
+
+def test_two_non_numeric_runs_of_one_method_give_the_one_run_table(nn_built, tmp_path):
+    EXT, runs, root = nn_built["EXT"], nn_built["runs"], nn_built["root"]
+    a, b = nn_dir(tmp_path, NN_A, name="a"), nn_dir(tmp_path, NN_B, name="b", run_id="non_numeric_test_b")
+    assert ls.main(["build", "--label-run-id", "labels_20261120_r1", "--processed-dir", str(PROC), "--extraction",
+                    f"ext_doc_v1={EXT['ext_doc_v1'][0]}", "--processed-run", "sample-5co-r2", "--out-dir", str(tmp_path / "out"),
+                    "--schema", "label_store_v5", "--withdrawals", str(root / "empty.jsonl"), "--company-release", str(runs[0]),
+                    "--company-release", str(runs[1]), "--non-numeric", str(a), "--non-numeric", str(b)]) == 0
+    out = tmp_path / "out" / "labels_20261120_r1"
+    two = pd.read_parquet(out / "labels.parquet").set_index("proposition_id", drop=False)
+    from_b = two["source_run"].eq("non_numeric_test_b")
+    assert sorted(two.index[from_b]) == ["nn_f1#1", "nn_g1#1", "nn_p1#1", "nn_w1#1"]
+    assert sorted(two.index[two["source_run"].eq(NN_RUN)]) == ["nn_s1#1", "nn_s2#1"]
+    expected = nn_built["nn"].copy()                            # the same statements in one run
+    expected.loc[from_b, "source_run"] = "non_numeric_test_b"
+    pd.testing.assert_frame_equal(_values(expected), _values(two))
+    nn_runs = [r for r in json.loads((out / "manifest.json").read_text())["sources"]["runs"] if r["kind"] == "non_numeric"]
+    assert [(r["run_id"], r["statements"], r["rows"]) for r in nn_runs] == [(NN_RUN, 4, 2), ("non_numeric_test_b", 4, 4)]
+    assert checkmod.check(out / "labels.parquet")["errors"] == 0
+
+
+def test_two_company_release_runs_of_one_method(built, tmp_path):
+    *_, root, _ = built
+    tmpl = next(r for r in records() if r["proposition_id"] == "syn_m1#1")
+    extra = {**copy.deepcopy(tmpl), "proposition_id": "syn_m4#1",
+             "target_period": {"label": "FY2018Q3", "kind": "explicit", "quarters_ahead": None}}
+    ext = tmp_path / "records.jsonl"
+    ext.write_text("".join(json.dumps(r) + "\n" for r in records() + [extra]))
+    (tmp_path / "first").mkdir()
+    (tmp_path / "second").mkdir()
+    first = verdict_dir(tmp_path / "first", "magnitude", [MAG])
+    second = verdict_dir(tmp_path / "second", "magnitude", [{**MAG, "proposition_id": "syn_m4#1", "target": "FY2018Q3", "verdict": "not_fulfilled",
+                                                            "release_accession": FILINGS["2018-10-25"], "release_t0": "2018-10-25",
+                                                            "actual_period": "FY2018Q3", "realized": "9.0", "within_range": "False"}])
+    m = ls.build(PROC, {"ext_doc_v1": [ext]}, "labels_20261122_r1", tmp_path / "a", processed_run="sample-5co-r2",
+                 withdrawals=root / "empty.jsonl", schema="label_store_v5", company_release=[first, second])
+    df = pd.read_parquet(tmp_path / "a" / "labels_20261122_r1" / "labels.parquet").set_index("proposition_id", drop=False)
+    assert df.loc["syn_m1#1", ["verdict", "verdict_source"]].tolist() == ["fulfilled", "company_release"]
+    assert df.loc["syn_m4#1", ["verdict", "verdict_source"]].tolist() == ["not_fulfilled", "company_release"]
+    assert [r["rows"] for r in m["sources"]["runs"] if r["kind"] == "magnitude"] == [2, 1]
+
+
+def test_runs_of_one_kind_must_share_the_method_and_no_claim(nn_built, tmp_path):
+    EXT, runs, root = nn_built["EXT"], nn_built["runs"], nn_built["root"]
+    kw = dict(processed_run="sample-5co-r2", withdrawals=root / "empty.jsonl", schema="label_store_v5")
+    a = nn_dir(tmp_path, NN_A, name="a")
+    other = nn_dir(tmp_path, NN_B, name="other", run_id="non_numeric_test_b", prompt_sha256={"sec": "x" * 64, "web": "q" * 64})
+    with pytest.raises(SystemExit, match="differ in the reader's model, effort, prompt or schema"):
+        ls.build(PROC, EXT, "labels_20261120_r9", tmp_path / "o1", company_release=runs, non_numeric=[a, other], **kw)
+    dup = nn_dir(tmp_path, NN_ROWS[:1], name="dup", run_id="non_numeric_test_b")
+    with pytest.raises(SystemExit, match="share a proposition_id"):
+        ls.build(PROC, EXT, "labels_20261120_r9", tmp_path / "o2", company_release=runs, non_numeric=[a, dup], **kw)
+    same_text = nn_dir(tmp_path, [{**NN_ROWS[0], "proposition_id": "nn_s3#1"}], name="same_text", run_id="non_numeric_test_b")
+    with pytest.raises(SystemExit, match="share a claim key"):
+        ls.build(PROC, EXT, "labels_20261120_r9", tmp_path / "o3", company_release=runs, non_numeric=[a, same_text], **kw)
+    (tmp_path / "m").mkdir()
+    mag2 = verdict_dir(tmp_path / "m", "magnitude", [{**MAG, "proposition_id": "syn_m4#1", "target": "FY2018Q3"}])
+    s = json.loads((mag2 / "summary.json").read_text())
+    s["reader"]["prompt_sha256"] = "x" * 64
+    (mag2 / "summary.json").write_text(json.dumps(s))
+    with pytest.raises(SystemExit, match="differ in the reader's model, effort, prompt or schema"):
+        ls.build(PROC, EXT, "labels_20261120_r9", tmp_path / "o4", company_release=[runs[0], mag2, runs[1]], **kw)
 
 
 def test_apply_non_numeric_stops_on_a_decided_xbrl_verdict_or_a_second_source(nn_built):

@@ -129,21 +129,22 @@ def realign_t0(recs: list[dict], filings: pd.DataFrame) -> tuple[list[dict], dic
 
 def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id: str, out_root: Path,
           processed_run: str | None = None, schema: str = SCHEMA_VERSION, withdrawals: Path | None = None,
-          company_release: list[Path] | None = None, non_numeric: Path | None = None, capex_rule: bool = False) -> dict:
+          company_release: list[Path] | None = None, non_numeric: list[Path] | None = None, capex_rule: bool = False) -> dict:
     if schema not in SCHEMAS:
         raise SystemExit(f"STOP: unknown schema {schema!r}; one of {sorted(SCHEMAS)}")
     if capex_rule and schema != "label_store_v5":
         raise SystemExit("STOP: --capex-rule (rule resolve_v5, ADR-0045) is an option of label_store_v5 only")
+    if isinstance(non_numeric, (str, Path)):                   # one M4-13 run, as before several were allowed
+        non_numeric = [Path(non_numeric)]
     rule_version = rule_capex.RULE_VERSION if capex_rule else SCHEMAS[schema]
     if (schema == "label_store_v5") != bool(company_release):
         raise SystemExit("STOP: --company-release (a scored nongaap_pilot run: verdicts and summary.json) is required by label_store_v5 "
                          "and only by it")
-    if non_numeric is not None and schema != "label_store_v5":
+    if non_numeric and schema != "label_store_v5":
         raise SystemExit("STOP: --non-numeric (a scored non_numeric_pilot run, M4-13) is an input of label_store_v5 only")
     sources = [source_verdicts.load(p) for p in company_release or []]
-    if len({p["kind"] for _, p in sources}) != len(sources):
-        raise SystemExit("STOP: one --company-release run per kind (magnitude, direction)")
-    nn = source_verdicts.load_non_numeric(non_numeric) if non_numeric is not None else None
+    nns = [source_verdicts.load_non_numeric(p) for p in non_numeric or []]
+    source_verdicts.check_runs(sources + nns)                 # several runs of one kind: one reader method, no claim in two runs
     if (schema in WITH_WITHDRAWALS) != (withdrawals is not None):
         raise SystemExit(f"STOP: --withdrawals (answers.jsonl of withdrawal_classify.py) is required by {' and '.join(WITH_WITHDRAWALS)} "
                          "and only by them")
@@ -215,15 +216,15 @@ def build(processed_dir: Path, extractions: dict[str, list[Path]], label_run_id:
             if prov["kind"] == "magnitude":
                 df, st = source_verdicts.apply(df, recs, v, prov)
                 smeta.append(st)
-        if nn is not None:                                        # M4-13 (ADR-0042 item 8): after the release, before the withdrawals
-            df, st = source_verdicts.apply_non_numeric(df, recs, *nn)
+        for v, prov in nns:                                       # M4-13 (ADR-0042 item 8): after the release, before the withdrawals
+            df, st = source_verdicts.apply_non_numeric(df, recs, v, prov)
             smeta.append(st)
         df["split"] = splitmod.assign_split(df)["split"]          # a company_release verdict has its own outcome date
     if schema in WITH_WITHDRAWALS:
         ev = withdrawn.events(withdrawals)
         nn_rows = None                                # M4-13 rows: a withdrawal that names no metric does not reach them (ADR-0035 item 5)
-        if schema == "label_store_v5" and nn is not None:
-            nn_rows = df["source_run"].eq(nn[1]["run_id"]) & df["verdict_source"].isin(source_verdicts.NON_NUMERIC_SOURCES)
+        if schema == "label_store_v5" and nns:
+            nn_rows = df["source_run"].isin([p["run_id"] for _, p in nns]) & df["verdict_source"].isin(source_verdicts.NON_NUMERIC_SOURCES)
         df = withdrawn.apply(df, ev, non_numeric=nn_rows)   # also recomputes `split` (a withdrawn claim's outcome date is its withdrawal date)
         withdrawn.check(df)
         wmeta = withdrawal_meta(df, ev, withdrawals)
@@ -549,10 +550,12 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--withdrawals", type=Path, help="answers.jsonl of withdrawal_classify.py (label_store_v3, v4, v5)")
     b.add_argument("--company-release", type=Path, action="append",
                    help="label_store_v5: a scored nongaap_pilot run (verdicts.csv[.gz] + summary.json), e.g. "
-                        "docs/evidence/m4/nongaap_full/v1; repeat for the direction run")
-    b.add_argument("--non-numeric", type=Path,
+                        "docs/evidence/m4/nongaap_full/v1; repeat for the direction run, and for a later run of the same reader "
+                        "(model, effort, prompt and schema) over other claims")
+    b.add_argument("--non-numeric", type=Path, action="append",
                    help="label_store_v5, optional: a scored non_numeric_pilot run of M4-13 (verdicts.csv[.gz] + summary.json), e.g. "
-                        "docs/evidence/m4/non_numeric_pilot/v3_full; its fulfilled / not_fulfilled verdicts (ADR-0042 item 8)")
+                        "docs/evidence/m4/non_numeric_pilot/v3_full; its fulfilled / not_fulfilled verdicts (ADR-0042 item 8); repeat for "
+                        "a later run of the same method over other statements")
     b.add_argument("--capex-rule", action="store_true",
                    help="label_store_v5, optional: resolve capex claims with rule_capex.py (rule resolve_v5, ADR-0045); needs a processed "
                         "run with ADR-0044's capex columns (proc_20261120_r1 or later)")
