@@ -1,9 +1,9 @@
 # ADR-0047: Promotion gate for a retrained outcome predictor (M5-03)
 
-- Status: proposed by longtimenos (agent session), 2026-11-23; longtimenos and the team decide before the first automated run
+- Status: accepted 2026-11-23 (proposed by longtimenos (agent session) the same day), before any automated run
 - Date: 2026-11-23
 - Raised by: longtimenos, plan tasks M5-03.1 and M5-03.2 (`docs/worklog/longtimenos/1123.md`, "M5-03")
-- Decided by: not yet (proposed)
+- Decided by: longtimenos (M5-03 owner), 2026-11-23 (terminal)
 - Related: ADR-0028 (the predictor), ADR-0005 (the held-out set is used once), ADR-0026 (the Vertex AI budget and rules), D17 (the
   `models/` prefix), the M4-01 protocol's section 6 (`docs/experiments/ms4-predictor-protocol.md`), the M3-03 evaluate gate
   (`src/predict/steps.py`)
@@ -18,7 +18,7 @@
 - A retrain follows a new label run (M5-04) or a code change. Development claims (issued and resolved before 2025-01-01) change only
   when a label run changes them.
 
-## Decision (proposed)
+## Decision
 1. **Same claims.** The current model's specification (its `run.json`: candidate, seed, withdrawn handling) is rerun
    `--evaluate-only` on the candidate's label file at the candidate's commit. Both models' development predictions on the rolling
    folds 2019-2024 are paired by claim (`read_split` development rows only). At least 2,000 claims are paired.

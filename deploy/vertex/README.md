@@ -45,7 +45,7 @@ entity `emilyliu-harvard-university`, project `claimledger`, host `forge.corewea
 3. **evaluate: quality gate.** On the predictor's pooled development folds: claims scored; median absolute error no worse than B3 (the
    guidance midpoint); 80% interval coverage in [0.75, 0.85]; Brier no worse than B1 (always fulfilled). Brier against B2 is reported,
    not gated. (The placeholder: same claims as the baselines and Brier no worse than B1.) Writes `evaluation.json`.
-4. **gate: promotion gate (M5-03, ADR-0047, proposed).** The model the newest pointer under `models/_pointers/predictor/` names is
+4. **gate: promotion gate (M5-03, ADR-0047).** The model the newest pointer under `models/_pointers/predictor/` names is
    rerun from its own specification on the candidate's label file; both models' development predictions are paired by claim. Passes
    only with at least 2,000 paired claims, a paired pinball difference whose 95% interval ends at most +0.05 above zero, pooled
    coverage in [0.75, 0.85], no test year's coverage more than 0.05 below the current model's, and the evaluate gate's checks

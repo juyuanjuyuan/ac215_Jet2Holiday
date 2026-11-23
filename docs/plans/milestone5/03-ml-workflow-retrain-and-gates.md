@@ -37,7 +37,7 @@ The Vertex pipeline from MS3 (prepare, train, evaluate) gains a gate and a promo
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M5-03.1 | Define promotion thresholds from development results M3-04.6/M4-01.4 before automation: numerical loss not worse than current within a declared margin, coverage within tolerance, acceptable interval width, minimum n, and Brier/ECE if probabilities are served. Extraction schema/field quality is checked before producing a new training data version | threshold ADR | none | todo |
+| M5-03.1 | Define promotion thresholds from development results M3-04.6/M4-01.4 before automation: numerical loss not worse than current within a declared margin, coverage within tolerance, acceptable interval width, minimum n, and Brier/ECE if probabilities are served. Extraction schema/field quality is checked before producing a new training data version | threshold ADR | none | done: thresholds in ADR-0047 (accepted 2026-11-23) and `src/predict/config/promotion.yaml`. [Entry](../../worklog/longtimenos/1123.md) "M5-03"; PR pending |
 | M5-03.2 | check_new_data -> prepare (version/split/purge/t0 checks) -> train outcome predictor -> evaluate current/candidate on same development split -> gate -> register create-only model + append-only pointer -> log notification. Include numerical target/unit and extraction configuration in all artifacts | pipeline + tests | **[SIDE EFFECT]** jobs/model publication; D10/D17 | todo |
 | M5-03.3 | CI filters on src/predict/** and pipeline code: evaluate-only on PRs, trained outcome update on approved main merges. src/extract/** prompt/parser changes run offline preprocessing checks and the independent development audit, changed production extraction requires versioned data regeneration | workflow | **[SIDE EFFECT]** approved pipeline/API calls | todo |
 | M5-03.4 | Demonstrate promotion and rejection with same-set metrics, e.g. a degraded predictor using shuffled development labels; record reasons and figures | evidence pack | capped pipeline spend | todo |
@@ -84,4 +84,5 @@ The Vertex pipeline from MS3 (prepare, train, evaluate) gains a gate and a promo
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-11-23 | longtimenos (agent session) | modify | longtimenos takes M5-03 (owner was TBD) and starts it: status `in-progress`; the gate's thresholds go to ADR-0047 (proposed) before any automated run. Tasks unchanged. |
+| 2026-11-23 | longtimenos (owner; agent session) | follow | ADR-0047 accepted by longtimenos before any automated run; M5-03.1 done. Status, dates and dependencies unchanged. |
 | | | | |

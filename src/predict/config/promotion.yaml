@@ -1,4 +1,4 @@
-# Promotion thresholds of a retrained outcome predictor (M5-03.1; ADR-0047, proposed). Read by `python -m src.predict.steps gate`.
+# Promotion thresholds of a retrained outcome predictor (M5-03.1; ADR-0047, accepted 2026-11-23). Read by `python -m src.predict.steps gate`.
 # Change them only through a new ADR, never to make a candidate pass.
 adr: ADR-0047
 min_paired_claims: 2000            # development claims both the candidate and the current model scored in the value metrics

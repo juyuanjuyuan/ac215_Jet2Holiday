@@ -50,7 +50,7 @@ from src.resolve.split import HELDOUT_START
 
 EXPORT_FILES = ("model.json", "metrics.json", "run_record.json")
 PREDICTOR_COVERAGE = (0.75, 0.85)  # the 80% interval's pooled development coverage, nominal +- 5 points
-PROMOTION = Path(__file__).parent / "config" / "promotion.yaml"   # ADR-0047 (proposed)
+PROMOTION = Path(__file__).parent / "config" / "promotion.yaml"   # ADR-0047
 EPS = 1e-9                         # thresholds are inclusive; float differences at the boundary do not fail
 
 
