@@ -296,13 +296,23 @@ layers:
 
   labels_20261122_r2:
     id: labels_20261122_r2
-    status: current                    # published 2026-11-22 (M4-14.6, longtimenos); no consumer reads it yet
+    status: superseded                 # by labels_20261123_r2 on 2026-11-23 (M4-14.8): the same rows plus the 5 companies proc_20261122_r1 brought back
     location: gs://claimledger/labels/labels_20261122_r2/ (labels.parquet, manifest.json, counts.md)
     hash_of: sha256 of labels.parquet (also manifest.json outputs)
     hash: 30d44caee5d8d9d9ca5e6757b19bbac175f9a7e353fbf5ab1d6dc5c25559768c
     records: 215606
     reads: [processed, extractions]
     note: "M4-14.6: labels_20261120_r7's inputs plus the 6 companies proc_20261120_r1 brought back (ESS, FCFS, IPAR, KNDI, MANH, NPO): extraction ext_doc_v1_d25c (4,771 records), withdrawal answers withdrawal_cls_v1 + 14 (docs/evidence/m4/withdrawal_cls_v1_d25c/), company_release runs nongaap_actual_v1_full and nongaap_direction_v1 on their claims (v1_d25c), M4-13 run non_numeric_v3_d25c (v3_full's method). Code d37cb45 (src clean), rule resolve_v5, 345 of 350 companies. Against r7 (check.py labels --previous): 182,060 common visible rows unchanged, 3,994 added (all of the 6 companies), none removed; check.py 0 errors. Counts: docs/evidence/m4/labels_20261122_r2/."
+
+  labels_20261123_r2:
+    id: labels_20261123_r2
+    status: current                    # published 2026-11-23 (M4-14.8, longtimenos); no consumer reads it yet
+    location: gs://claimledger/labels/labels_20261123_r2/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476
+    records: 216908
+    reads: [processed, extractions]
+    note: "M4-14.8: labels_20261122_r2's inputs on proc_20261122_r1 (instead of proc_20261120_r1; on r2's rows that changes only processed_run) plus the 5 companies it brought back (FF, GNE, MGPI, PDLI, SRNE): extraction ext_doc_v1_d25d (1,302 records), withdrawal answers withdrawal_cls_v1_d25c + 1 (docs/evidence/m4/withdrawal_cls_v1_d25d/), company_release run nongaap_actual_v1_full on their claims (v1_d25d; nongaap_direction_v1 has none of theirs), M4-13 run non_numeric_v3_d25d (v3_full's method). Code 84fabe3 (src clean), rule resolve_v5, 350 of 350 companies. Against labels_20261122_r2 (check.py labels --previous): 186,054 common visible rows unchanged (every column but label_run_id and processed_run), 1,158 added (all of the 5 companies), none removed; check.py 0 errors. Rebuilt byte-identical. Counts: docs/evidence/m4/labels_20261123_r2/."
 
   baselines:
     id: m2_09_numeric_v1

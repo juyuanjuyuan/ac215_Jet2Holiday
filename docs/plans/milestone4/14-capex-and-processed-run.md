@@ -3,7 +3,7 @@ title: Capex as the third scored family, and the bundled processed run it needs
 plan_id: M4-14
 milestone: 4
 stage: resolve
-status: in-progress
+status: done
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-20
@@ -40,8 +40,8 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
   two-sided since M4-14.5: a range, or a point within 5 % (0.5 point) on either side, is met only when realized lies inside it.
 - Label run `labels_20261120_r7` (M4-14.5): 4,240 development capex rows scored from XBRL, 30.6 % fulfilled. It supersedes
   `labels_20261120_r6` (M4-14.3, one-sided, 43.7 %).
-- Label run `labels_20261122_r2` (M4-14.6): r7 plus the 6 companies `proc_20261120_r1` brought back; r7's rows unchanged.
-- M4-14.8 is open: the 5 companies' extraction (M3-02.10), readers and a label run. The plan is `in-progress` until it is done.
+- Label run `labels_20261123_r2` (M4-14.8), the current one: all 350 companies, on `proc_20261122_r1`. It adds the 5 companies to
+  `labels_20261122_r2` (M4-14.6), which added the 6 companies `proc_20261120_r1` brought back to r7; earlier rows unchanged.
 
 ## Tasks
 
@@ -54,7 +54,7 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | M4-14.5 | Make the capex predicate two-sided (ADR-0045 revised, rule `resolve_v5`): capex guidance is a plan, so spending above it misses like spending below it; then a label run on M4-14.3's inputs, compared with it by `check.py labels --previous` | ADR revision, resolver update + tests, `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r7` ([entry](../../worklog/longtimenos/1120.md), PR #195); the comparison with r6 is in `docs/evidence/m4/labels_20261120_r7/check/` |
 | M4-14.6 | Label run with the 6 companies `proc_20261120_r1` brought back (ESS, FCFS, IPAR, KNDI, MANH, NPO; extraction `ext_doc_v1_d25c`, M3-02.10): their withdrawal, non-GAAP (M4-12) and non-numeric (M4-13) verdicts from the same frozen readers, the builder taking later runs of one reader method, then a label run on M4-14.5's inputs plus these, compared with it by `check.py labels --previous` | builder update + tests, reader evidence, `labels/<run_id>/` | **[SIDE EFFECT]** LLM calls and a create-only label upload, approved by longtimenos on 2026-11-22 | done 2026-11-22 ([entry](../../worklog/longtimenos/1122.md), PR #202): `labels_20261122_r2`, 3,994 rows of the 6 companies added, r7's rows unchanged; builder takes later runs of one reader method |
 | M4-14.7 | Bring back the 5 companies `proc_20261120_r1` holds (FF, GNE, MGPI, PDLI, SRNE): quarantine their periods with gross profit above revenue or revenue at or below 0 instead of holding the company, and accept a periodic document without the injected script when it has no script at all (ADR-0046); then a new processed run compared with `proc_20261120_r1` | ADR-0046, `src/process` update + tests, `processed/<run_id>/` | **[SIDE EFFECT]** a GCP VM build and a create-only upload, approved by longtimenos on 2026-11-22 | done 2026-11-23 ([entry](../../worklog/longtimenos/1123.md), PR #203): `proc_20261122_r1`, all 350 companies, the 7 periods quarantined, the 345 companies' tables unchanged (`docs/evidence/m4/proc_20261122_r1/checks.md`) |
-| M4-14.8 | Label run with the 5 companies `proc_20261122_r1` brought back (FF, GNE, MGPI, PDLI, SRNE; extraction `ext_doc_v1_d25d`, M3-02.10): their withdrawal, non-GAAP (M4-12) and non-numeric (M4-13) verdicts from the same frozen readers, then a label run on M4-14.6's inputs plus these and `proc_20261122_r1`, compared with it by `check.py labels --previous` | reader evidence, `labels/<run_id>/` | **[SIDE EFFECT]** LLM calls and a create-only label upload, approved by longtimenos on 2026-11-23 (LLM cap USD 250 with the extraction) | todo |
+| M4-14.8 | Label run with the 5 companies `proc_20261122_r1` brought back (FF, GNE, MGPI, PDLI, SRNE; extraction `ext_doc_v1_d25d`, M3-02.10): their withdrawal, non-GAAP (M4-12) and non-numeric (M4-13) verdicts from the same frozen readers, then a label run on M4-14.6's inputs plus these and `proc_20261122_r1`, compared with it by `check.py labels --previous` | reader evidence, `labels/<run_id>/` | **[SIDE EFFECT]** LLM calls and a create-only label upload, approved by longtimenos on 2026-11-23 (LLM cap USD 250 with the extraction) | done 2026-11-23 ([entry](../../worklog/longtimenos/1123.md)): `labels_20261123_r2`, 1,158 rows of the 5 companies added, r2's rows unchanged; readers USD 16.00 |
 
 ## Acceptance
 
@@ -96,3 +96,4 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | 2026-11-22 | longtimenos (agent session) | follow | M4-14.6 done: `labels_20261122_r2` published create-only (r7 plus the 6 companies). Every task done again; plan status back to `done`. Owner, dates and dependencies unchanged. |
 | 2026-11-22 | longtimenos (agent session) | modify | M4-14.7 added (the 5 held companies back, their bad periods quarantined, ADR-0046) on longtimenos' decision of 2026-11-22; plan status back to `in-progress` until it is done. Owner, dates and dependencies unchanged. |
 | 2026-11-23 | longtimenos (agent session) | modify | M4-14.7 done: `proc_20261122_r1` published create-only (all 350 companies; the 345 companies' tables unchanged). Task M4-14.8 added (the label run with the 5 companies, after their extraction) on longtimenos' decision of 2026-11-22; plan stays `in-progress`. Owner, dates and dependencies unchanged. |
+| 2026-11-23 | longtimenos (agent session) | follow | M4-14.8 done: `labels_20261123_r2` published create-only (r2's rows plus the 5 companies). Every task is done; plan status `done` (index and roadmap rows). Owner, dates and dependencies unchanged. |

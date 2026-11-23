@@ -1,0 +1,151 @@
+{
+ "check_version": "label_check_v1",
+ "labels": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+ "rows_checked": 187212,
+ "heldout_rows_not_loaded": 29696,
+ "rows_by_split": {
+  "development": 183505,
+  "purged": 2628,
+  "live": 1079
+ },
+ "plausibility_not_checked": {
+  "(none)": 13415,
+  "capex_level_usd": 4693,
+  "capex_to_revenue_pct": 114,
+  "capex_yoy_pct": 31
+ },
+ "findings": [
+  {
+   "level": "warning",
+   "check": "realized_near_guidance",
+   "message": "realized value far from the guidance midpoint (usd levels outside 0.5x-2.0x; percent quantities more than 25 points; bps more than 1000; usd changes more than 25% of the base period): check the fact, period, unit and extracted number (yoy_pct 62, level 17, yoy_usd 2, qoq_pct 1)",
+   "n": 82,
+   "examples": [
+    {
+     "proposition_id": "015a03381f0956287697#1",
+     "cik": "0001136869",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "fulfilled",
+     "t0_date": "2022-02-07",
+     "resolved_at": "2023-02-24"
+    },
+    {
+     "proposition_id": "028e30469a1a4dc6493a#1",
+     "cik": "0000078239",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-04-01",
+     "resolved_at": "2021-03-31"
+    },
+    {
+     "proposition_id": "02ee1ee11c478ddb5816#1",
+     "cik": "0001018840",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-03-05",
+     "resolved_at": "2020-06-10"
+    },
+    {
+     "proposition_id": "0492bd7aab8b01a10d07#1",
+     "cik": "0000934549",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2019-08-05",
+     "resolved_at": "2020-03-16"
+    },
+    {
+     "proposition_id": "0754daa9eba72aab8784#2",
+     "cik": "0001674862",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2019-07-30",
+     "resolved_at": "2019-11-25"
+    },
+    {
+     "proposition_id": "0b50ce630a67cff4f0fb#1",
+     "cik": "0000078239",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-06-11",
+     "resolved_at": "2021-03-31"
+    },
+    {
+     "proposition_id": "0e67020e5d84c6151b8c#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-11-07",
+     "resolved_at": "2023-02-13"
+    },
+    {
+     "proposition_id": "15c9540e6bb0a6bf1bee#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-11-07",
+     "resolved_at": "2023-02-13"
+    },
+    {
+     "proposition_id": "1a2f787cce5c9b8bae62#1",
+     "cik": "0000061986",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2016-08-08",
+     "resolved_at": "2017-02-28"
+    },
+    {
+     "proposition_id": "1a9a7bfcaf61fe288533#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-08-08",
+     "resolved_at": "2023-02-13"
+    }
+   ]
+  }
+ ],
+ "previous": "ingest_outputs/labels/labels_20261122_r2/labels.parquet",
+ "heldout_rows_not_loaded_previous": 29552,
+ "diff": {
+  "compared_columns": [
+   "split",
+   "verdict",
+   "reason",
+   "realized",
+   "fact_accession",
+   "resolved_at",
+   "withdrawn_at",
+   "dir_verdict",
+   "dir_split"
+  ],
+  "common_rows": 186054,
+  "added_rows": 1158,
+  "removed_rows": 0,
+  "added_examples": [
+   "002467a3a5fbb56b2428#1",
+   "002467a3a5fbb56b2428#2",
+   "00592e8443ff939b1b3d#1",
+   "009259698b3d9a89290c#1",
+   "00e647e4d2f2a2cbc927#1",
+   "00e9e820ab70bffa2c3c#1",
+   "0129f21bdc2244bbfa7f#1",
+   "012c07b3623d140b1023#1",
+   "01640f4a8fcd7f117926#1",
+   "01640f4a8fcd7f117926#2"
+  ],
+  "removed_examples": [],
+  "changes": []
+ },
+ "errors": 0,
+ "warnings": 1
+}

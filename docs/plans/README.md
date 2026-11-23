@@ -92,7 +92,7 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 | M4-11 Dynamic probability - update each open claim's probability as new point-in-time information arrives | `milestone4/11-dynamic-probability.md` | predict | longtimenos | 2026-11-23 | M3-01, M3-04 | C4.2 | proposed |
 | M4-12 Non-GAAP claims verified from the company's own earnings release (ADR-0032 steps 1-2) | `milestone4/12-nongaap-company-release.md` | resolve | paranxia919 | 2026-11-23 | M3-01, M3-02 | (project) | in-progress |
 | M4-13 Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4) | `milestone4/13-non-numeric-claims.md` | resolve | longtimenos | 2026-11-26 | M3-01, M3-02 | (project) | in-progress |
-| M4-14 Capex as the third scored family, and the bundled processed run it needs | `milestone4/14-capex-and-processed-run.md` | resolve | ewu18 | 2026-11-20 | M3-01 | (project) | in-progress |
+| M4-14 Capex as the third scored family, and the bundled processed run it needs | `milestone4/14-capex-and-processed-run.md` | resolve | ewu18 | 2026-11-20 | M3-01 | (project) | done |
 ### MS5 — showcase 2026-12-10, due 2026-12-11: "deployed, automated, shown"
 
 Goal: GKE deployment with a scaling demo; CI/CD that deploys on merge with >= 70% coverage; retraining and promotion gated by thresholds; incremental ingest and rescoring with Q3-2026 claims; final evaluation; booth with public URL and QR code; 6-minute video, blog, peer review. Ultimate goal (stretch, may continue after the course): M5-09.
@@ -352,3 +352,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-11-22 | M4-14 `done` again (longtimenos): M4-14.6 published `labels_20261122_r2`. Status rows of the index and the roadmap set to `done`. |
 | 2026-11-22 | M4-14 back to `in-progress` (longtimenos): task M4-14.7 added, the 5 companies `proc_20261120_r1` holds back in a new processed run with their out-of-range gross-margin periods quarantined (ADR-0046, proposed). Status rows of the index and the roadmap set to `in-progress`. |
 | 2026-11-23 | M3-02 `done` (longtimenos): M3-02.10's last 5 companies (FF, GNE, MGPI, PDLI, SRNE) extracted as `ext_doc_v1_d25d` after `proc_20261122_r1` brought them back. Status rows of the index and the roadmap set to `done`. |
+| 2026-11-23 | M4-14 `done` (longtimenos): M4-14.7 published `proc_20261122_r1` (ADR-0046, proposed) and M4-14.8 `labels_20261123_r2` (all 350 companies). Status rows of the index and the roadmap set to `done`. |

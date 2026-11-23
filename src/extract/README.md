@@ -126,7 +126,7 @@ the calls.
   210,835 records, no duplicate `proposition_id`, every t0 equal to `proc_20261104_r1`'s. Its manifest holds each shard file's sha256,
   which is how a label run traces back to the exact extraction files. Only `ext_doc_v1` is registered in `data_versions.yaml`;
   `ext_doc_v1_d25` and `ext_doc_v1_d25b` are traceable through the label store manifest. `ext_doc_v1_d25c` (2026-11-21) is read by
-  `labels_20261122_r2` (M4-14.6); no label run reads `ext_doc_v1_d25d` (2026-11-23) yet (M4-14.8).
+  `labels_20261122_r2` (M4-14.6); `ext_doc_v1_d25d` (2026-11-23) is read by `labels_20261123_r2` (M4-14.8).
 - **Left out on purpose:**
   - in-scope filings without a fiscal year (fiscal-year transitions; the prompt's fiscal-context line needs one): 17 at
     `ext_doc_v1_d25` (`docs/extraction/d25_runbook.md`) and 2 of FF at `ext_doc_v1_d25d`.

@@ -204,6 +204,14 @@ one kind must share the reader's model, effort, prompt and schema sha256, and no
 otherwise the build stops. Each row's `source_run` names its run, and the manifest's `sources` lists every run. With one run per kind
 the output is unchanged: `labels_20261120_r7` rebuilt at 3f9629d has r7's `labels.parquet` sha256.
 
+**`labels_20261123_r2`** (2026-11-23, M4-14.8, code 84fabe3): r2's inputs on `proc_20261122_r1` (M4-14.7) plus the 5 companies it brought
+back (extraction `ext_doc_v1_d25d`), with their withdrawal answer (1 candidate, appended to `withdrawal_cls_v1_d25c`'s answers), a later
+`company_release` run of the magnitude reader on their claims (`docs/evidence/m4/nongaap_full/v1_d25d/`; the direction reader has no
+claim of theirs) and the M4-13 run `non_numeric_v3_d25d` (421 statements). 216,908 rows, 350 of 350 companies. Against r2 the 186,054
+common visible rows are equal in every column but `label_run_id` and `processed_run`; 1,158 rows are added (the 5 companies'), none
+removed. `check.py labels`: 0 errors, 1 warning (82 plausibility rows, as r2). The local dry build `labels_20261123_r1` was never
+published. Evidence `docs/evidence/m4/labels_20261123_r2/`.
+
 **`labels_20261122_r2`** (2026-11-22, M4-14.6, code d37cb45): r7's inputs plus the 6 companies `proc_20261120_r1` brought back
 (extraction `ext_doc_v1_d25c`), with their withdrawal answers (14 candidates classified by `withdrawal_cls_v1`'s config, appended to its
 answers), a later `company_release` run of each reader on their claims (`docs/evidence/m4/nongaap_*/v1_d25c/`) and the M4-13 run
