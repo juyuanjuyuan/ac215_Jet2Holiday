@@ -3,7 +3,7 @@ title: API v2 - the data every screen needs, a frozen contract and contract test
 plan_id: M4-05
 milestone: 4
 stage: api
-status: proposed
+status: in-progress
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-24
@@ -94,3 +94,4 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Standard goal added (ADR-0008, proposed). New task M4-05.9 serves the M4-10 explanation; `depends_on` gains M4-10 so the explanation schema is fixed before the 11-17 freeze. Claim detail and Live claim rows list the explanation. Status unchanged. |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to ewu18 by the team's MS4 split of 2026-11-12 (was TBD). Depends on M4-11 (dynamic probability fields in the contract). |
 | 2026-11-12 | paranxia919 (agent session) | follow | Depends on M4-12 and M4-13: the contract serves `verdict_source` and evidence for the new sources (ADR-0032). |
+| 2026-11-23 | longtimenos (agent session) | modify | longtimenos implements two blocks of the 1.2.0 draft now, on longtimenos' decision of 2026-11-23 (owner ewu18 named in the PR): `dynamic` (M4-11.5) and a new `family_probability` (M4-15.8) on claim items, `dynamic` on `POST /v1/predict`, bundle inputs `--dynamic` and `--families`; `openapi.yaml` 1.2.0 holds only these additions. The rest of the draft (PR #176) stays for the freeze. Task statuses, dates and dependencies unchanged. |
