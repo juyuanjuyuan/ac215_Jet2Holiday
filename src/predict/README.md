@@ -222,8 +222,8 @@ uv run --project src/predict --group research --frozen python -m src.predict.fre
 # the bundle for the freeze: `fit --model B2` (or B2p) with the label run of protocol D-1 and --out ingest_outputs/predict_local/<bundle_id>
 ```
 
-Price features (`price.py`) are NaN for a snapshot more than `COVER_DAYS` (5) days after the CRSP files' last trading day (local pull:
-2026-06-30), instead of reusing the last close. Development snapshots are unaffected.
+Price features (`price.py`) are NaN for a snapshot more than `COVER_DAYS` (5) days after the CRSP files' last trading day (`raw/crsp/`:
+2026-09-30 since the refresh of 2026-11-18), instead of reusing the last close. Development snapshots are unaffected.
 
 `between.py` (development only) ran the two checks before the freeze: which point model serves a snapshot between the evaluation
 points (A) and calibration at t0 (B). `run` per fold group, then `report` over the runs:
@@ -262,8 +262,9 @@ object of a live claim in API v2, from one table row per live claim mention:
   2026-11-18, rule R2): the t0 model on the issue date, then the 90-day model until 90 days before the expected release, the 30-day
   model until 30 days, then the 7-day model. The expected release is the period end plus the company's median lag over its last four
   releases of the same kind known by the snapshot (development: median error 3 days). Results: `docs/experiments/m4-11-dynamic-probability.md`.
-- The live table is `serve.py dynamic` (below), for B2p: B2's price and consensus inputs for open claims are not on this machine
-  (I/B/E/S after 2024-12-19, CRSP after 2026-09-30), so a B2 bundle is refused there.
+- The live table is `serve.py dynamic` (below), for B2p: a B2 bundle is refused there, because B2's consensus and price inputs are not
+  current for open claims (WRDS's I/B/E/S summary ends at the 2026-08-20 statistics date, and pulls of 2026-11-06 and 2026-11-20 were
+  byte-identical; CRSP ends 2026-09-30).
 
 ### Serving live claims (`serve.py`, M4-11.5 and M5-04.6)
 `serve.py dynamic` gives every live revenue claim of a label run the frozen B2p's probability, at weekly snapshots from t0 to the

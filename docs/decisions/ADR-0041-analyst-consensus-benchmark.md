@@ -106,7 +106,7 @@
   rate while p does not beat it) for the served probability.
 - **A1 and B2 stay eligible for the freeze** (D-3 of the M4-01 protocol).
 - **I/B/E/S and CRSP are used as pulled.** The frozen model needs no new download: the development I/B/E/S pull for fitting, the
-  held-out pull of 2026-11-06 only inside the final evaluation (M4-02), and CRSP to 2026-06-30. A snapshot after CRSP's last trading
+  held-out pull of 2026-11-06 only inside the final evaluation (M4-02), and CRSP to 2026-09-30 (refreshed 2026-11-18). A snapshot after CRSP's last trading
   day has no price features (NaN) instead of reusing the last close.
 
 ## Acceptance, 2026-11-23
