@@ -134,8 +134,9 @@ and so do holds of more than `max_held_share` (`config/holds.yaml`: 10% when D2 
   - Still held (11): gross profit above revenue or negative revenue, i.e. the revenue concept rule picks a subtotal (ESS, FCFS, FF, GNE,
     IPAR, KNDI, MANH, MGPI, NPO, PDLI, SRNE), until open decision D7. D7 decided 2026-11-12 (ADR-0030, the R2 guard); whether the guard brings any of them back is checked in the next run (ADR-0030 gate 2).
   - `proc_20261120_r1` (M4-14.1, 2026-11-20, the R2 guard): ESS, FCFS, IPAR, KNDI, MANH and NPO come back; FF, GNE, MGPI, PDLI and SRNE stay
-    held (gross margin out of range). Checks: `docs/evidence/m4/proc_20261120_r1/checks.md`. With `process-0.5.0` (ADR-0046) their 7
-    out-of-range periods are quarantined and none of the 5 is held.
+    held (gross margin out of range). Checks: `docs/evidence/m4/proc_20261120_r1/checks.md`.
+  - `proc_20261122_r1` (M4-14.7, `process-0.5.0`, ADR-0046): all 350 companies, none held; the 5 companies' 7 out-of-range
+    periods are quarantined and FF's 10-Q is evidence. Checks: `docs/evidence/m4/proc_20261122_r1/checks.md`.
 
 ## Companies (A4) — `dim_company`, and the contract change of `process-0.2.0`
 One row per company of the universe that the raw state holds: the 50 of `data/universe/universe.csv` (`universe_source = top50_2015`,

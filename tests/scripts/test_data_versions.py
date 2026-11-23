@@ -45,7 +45,7 @@ def test_process_runs_only_in_full_and_a_new_run_reads_the_current_raw():
     s = dv.line(DATA, "process", "full")
     assert "raw_edgar:edgar-v0.5@e4523131c2cd" in s
     assert "audit:audit_20261030_r1@610b74487dae" in s
-    assert "processed:proc_20261120_r1@60173060398e" in s
+    assert "processed:proc_20261122_r1@e28947a7d50b" in s
 
 
 def test_processed_r2_still_names_the_raw_it_was_built_from():

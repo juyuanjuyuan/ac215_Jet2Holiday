@@ -1,0 +1,15 @@
+{
+ "bucket_listing_count": 25698,
+ "missing_after_upload": [],
+ "objects_planned": 25698,
+ "run_id": "proc_20261122_r1",
+ "seed": {
+  "name": "annotations/seed_v0/seed_candidates.jsonl",
+  "status": "not_written_other_companies"
+ },
+ "size_mismatch": [],
+ "status": {
+  "created": 25698,
+  "not_written_other_companies": 1
+ }
+}
