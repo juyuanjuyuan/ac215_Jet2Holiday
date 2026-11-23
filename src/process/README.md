@@ -122,13 +122,21 @@ and so do holds of more than `max_held_share` (`config/holds.yaml`: 10% when D2 
   - D3: SEC acceptance 1-5 days after the filing date is explained (t0 later than the filing date is conservative; CINF, PRFT, FFNW);
     evidence item `D3.t0_accepted_after_filing_date`.
   - D7 gross margin: a gross loss larger than revenue on positive revenue is a real number of a small company, listed as evidence
-    (`D7.gross_loss_larger_than_revenue_in_window`); gross profit above revenue, or revenue <= 0 (a wrong revenue concept), still fails.
+    (`D7.gross_loss_larger_than_revenue_in_window`). Gross profit above revenue, or revenue <= 0, is unusable: since `process-0.5.0`
+    (ADR-0046) stage C gives such a period (first reported from 2016) period_status `gross_margin_out_of_range`, and `as_of`, the
+    resolvers and the growth rates skip it (evidence item `C1.gross_margin_periods_quarantined`); one left `ok` still fails.
+  - D2.f7 (`process-0.5.0`, ADR-0046): a 10-K / 10-Q cleaned with no injected script and no residual one is evidence
+    (`D2.f7_periodic_docs_without_the_script`), not a hold; FF's 10-Q 0001437749-16-036891 has no `</body>`, where EDGAR puts it.
   - D7 sums: stage C gives a fiscal year whose unrestated quarters disagree with its YTD (first reported from 2016) period_status
     `sum_check_failed` on its Q, H1_YTD and M9_YTD rows (FY kept), before any growth rate is built on them; `as_of` and the resolver
     skip them. Evidence item `C1.sum_check_years_quarantined` (AVP 2020, UTL 2017, HIG 2026, ZIOP 2024, TBNK 2017, AMRK 2026, HTZ 2019,
     ASH 2016).
   - Still held (11): gross profit above revenue or negative revenue, i.e. the revenue concept rule picks a subtotal (ESS, FCFS, FF, GNE,
     IPAR, KNDI, MANH, MGPI, NPO, PDLI, SRNE), until open decision D7. D7 decided 2026-11-12 (ADR-0030, the R2 guard); whether the guard brings any of them back is checked in the next run (ADR-0030 gate 2).
+  - `proc_20261120_r1` (M4-14.1, 2026-11-20, the R2 guard): ESS, FCFS, IPAR, KNDI, MANH and NPO come back; FF, GNE, MGPI, PDLI and SRNE stay
+    held (gross margin out of range). Checks: `docs/evidence/m4/proc_20261120_r1/checks.md`.
+  - `proc_20261122_r1` (M4-14.7, `process-0.5.0`, ADR-0046): all 350 companies, none held; the 5 companies' 7 out-of-range
+    periods are quarantined and FF's 10-Q is evidence. Checks: `docs/evidence/m4/proc_20261122_r1/checks.md`.
 
 ## Companies (A4) — `dim_company`, and the contract change of `process-0.2.0`
 One row per company of the universe that the raw state holds: the 50 of `data/universe/universe.csv` (`universe_source = top50_2015`,

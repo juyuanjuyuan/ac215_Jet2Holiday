@@ -1,0 +1,457 @@
+{
+ "code_commit": "e8dfee48f158345b96d86a1cc85b0667e55c2b5a",
+ "code_dirty": false,
+ "columns": {
+  "added": [
+   "label_run_id",
+   "schema_version",
+   "extraction_run",
+   "sent_id",
+   "section",
+   "char_start",
+   "char_end",
+   "metric_family",
+   "metric_basis",
+   "direction",
+   "extractor_tier",
+   "quarters_ahead",
+   "t0_record",
+   "t0_from",
+   "split",
+   "company_group",
+   "inclusion_prob",
+   "claim_key"
+  ],
+  "added_v2": [
+   "target_value",
+   "base_value",
+   "gm_reason",
+   "verdict_source",
+   "claim_id",
+   "duplicate_of",
+   "lineage_id",
+   "lineage_seq",
+   "event",
+   "prev_proposition_id",
+   "days_since_prev",
+   "reaffirms",
+   "link_status"
+  ],
+  "added_v3": [
+   "verdict_without_withdrawal",
+   "resolved_at_without_withdrawal",
+   "withdrawn_at",
+   "withdrawal_accession",
+   "withdrawal_sent_id",
+   "withdrawal_scope",
+   "withdrawal_quote"
+  ],
+  "added_v4": [
+   "dir_rule_version",
+   "extractor_unscorable",
+   "dir_verdict",
+   "dir_reason",
+   "dir_direction",
+   "dir_direction_source",
+   "dir_quantity",
+   "dir_window",
+   "dir_realized",
+   "dir_resolved_at",
+   "dir_verdict_without_withdrawal",
+   "dir_resolved_at_without_withdrawal",
+   "dir_withdrawn_at",
+   "dir_withdrawal_accession",
+   "dir_withdrawal_sent_id",
+   "dir_split"
+  ],
+  "added_v5": [
+   "source_run",
+   "verdict_xbrl",
+   "reason_xbrl",
+   "resolved_at_xbrl",
+   "evidence_accession",
+   "evidence_url",
+   "evidence_quote",
+   "evidence_period",
+   "evidence_computed",
+   "dir_verdict_source",
+   "dir_verdict_xbrl",
+   "dir_reason_xbrl",
+   "dir_resolved_at_xbrl"
+  ],
+  "resolver_v0": [
+   "processed_run",
+   "rule_version",
+   "proposition_id",
+   "cik",
+   "accession",
+   "doc_type",
+   "t0_date",
+   "target_label",
+   "comparison_type",
+   "unit",
+   "op",
+   "magnitude_source",
+   "conditionality",
+   "verdict",
+   "reason",
+   "quantity",
+   "guided_low",
+   "guided_high",
+   "tolerance",
+   "realized",
+   "target_revenue",
+   "base_revenue",
+   "within_range",
+   "above_high",
+   "period_type",
+   "period_start",
+   "period_end",
+   "derived",
+   "fact_accession",
+   "base_fact_accession",
+   "resolved_at",
+   "withdrawal_checked"
+  ]
+ },
+ "coverage": {
+  "companies_with_rows": 339,
+  "companies_with_scored_rows": 333,
+  "companies_without_rows": 11,
+  "rows_outside_universe": 0,
+  "universe": 350,
+  "without_rows_other": [],
+  "without_rows_still_held": [
+   "0000822663",
+   "0000835011",
+   "0000840489",
+   "0000850261",
+   "0000882104",
+   "0000920522",
+   "0001056696",
+   "0001164863",
+   "0001316517",
+   "0001337298",
+   "0001528356"
+  ]
+ },
+ "directional": {
+  "development_by_tier_and_dir_verdict": {
+   "tier_1|fulfilled": 132,
+   "tier_1|not_fulfilled": 46,
+   "tier_1|withdrawn": 2,
+   "tier_2|fulfilled": 550,
+   "tier_2|not_fulfilled": 187,
+   "tier_2|withdrawn": 33,
+   "tier_3|fulfilled": 5528,
+   "tier_3|not_fulfilled": 546,
+   "tier_3|withdrawn": 147
+  },
+  "development_by_tier_and_dir_verdict_without_withdrawal": {
+   "tier_1|fulfilled": 134,
+   "tier_1|not_fulfilled": 46,
+   "tier_2|fulfilled": 554,
+   "tier_2|not_fulfilled": 215,
+   "tier_3|fulfilled": 5614,
+   "tier_3|not_fulfilled": 599
+  },
+  "dir_rule_version": "direction_v1",
+  "dir_scored_rows_outside_heldout": 7562,
+  "dir_split_differs_from_split": 1641,
+  "dir_withdrawn_rows_outside_heldout": 185,
+  "flat_band_pct": 2.0,
+  "rows_by_dir_split": {
+   "development": 180390,
+   "heldout": 29307,
+   "live": 515,
+   "purged": 623
+  },
+  "window_quarters": 4
+ },
+ "extraction_inputs": {
+  "ext_doc_v1": {
+   "shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+   "shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+   "shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+   "shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+   "shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2"
+  },
+  "ext_doc_v1_d25": {
+   "shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+   "shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+   "shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+   "shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+   "shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f"
+  },
+  "ext_doc_v1_d25b": {
+   "shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+  }
+ },
+ "in_filing_duplicates": 55888,
+ "label_run_id": "labels_20261120_r5",
+ "lineages": 8414,
+ "outputs": {
+  "labels.parquet": "335eb3999a110e0663fd1afcb2bc678fb4966cb3c17b88a817262057d2f56ea2"
+ },
+ "processed_inputs": {
+  "dim_company.parquet": "91b3bf2e6866569556f1d77d51da516309adc95f8222179c4a414ba765b70474",
+  "filings.parquet": "20d1363f9b416418c63bf1840dab7f5ac07c8a2cef6b4b54d16b9572b9c1030c",
+  "fin_periods.parquet": "8c5afe9277b89cc2ff2f9e65241a513ed0a26628c9a64138a14d3aab8e6e4b74"
+ },
+ "processed_run": "proc_20261104_r1",
+ "rows": 210835,
+ "rows_by_extraction_run": {
+  "ext_doc_v1": 43236,
+  "ext_doc_v1_d25": 149989,
+  "ext_doc_v1_d25b": 17610
+ },
+ "rule_version": "resolve_v3",
+ "schema_version": "label_store_v5",
+ "scored_by_split_and_group": {
+  "development|added_300": 29838,
+  "development|original_50": 9328,
+  "heldout|added_300": 747,
+  "heldout|original_50": 318,
+  "purged|added_300": 1481,
+  "purged|original_50": 374
+ },
+ "scored_distinct_claims": 5294,
+ "scored_rows": 42086,
+ "scored_rows_by_family_outside_heldout": {
+  "capex": 6,
+  "gross_margin": 816,
+  "none": 17641,
+  "other": 13839,
+  "revenue": 8719
+ },
+ "scored_rows_heldout_total": 1065,
+ "sources": {
+  "development_by_dir_source_and_dir_verdict": {
+   "company_release|fulfilled": 179,
+   "company_release|indeterminate": 174,
+   "company_release|not_fulfilled": 76,
+   "sec_filing_text|withdrawn": 182,
+   "xbrl|fulfilled": 6031,
+   "xbrl|indeterminate": 173045,
+   "xbrl|not_fulfilled": 703
+  },
+  "development_by_source_and_verdict": {
+   "company_release|fulfilled": 10306,
+   "company_release|indeterminate": 2736,
+   "company_release|not_fulfilled": 2530,
+   "sec_filing_text|fulfilled": 13055,
+   "sec_filing_text|not_fulfilled": 5150,
+   "sec_filing_text|withdrawn": 507,
+   "web|fulfilled": 687,
+   "web|not_fulfilled": 148,
+   "xbrl|fulfilled": 5763,
+   "xbrl|indeterminate": 136693,
+   "xbrl|not_fulfilled": 1527
+  },
+  "rows_by_dir_source": {
+   "company_release": 429,
+   "sec_filing_text": 210,
+   "xbrl": 210196
+  },
+  "rows_by_source": {
+   "company_release": 15572,
+   "sec_filing_text": 19828,
+   "web": 933,
+   "xbrl": 174502
+  },
+  "runs": [
+   {
+    "claims": 8053,
+    "file": "verdicts.csv.gz",
+    "file_sha256": "6835f4ed79607d74803c4bc3addb9914817674726234f95c5e3da242830eae2a",
+    "kind": "magnitude",
+    "reader": {
+     "config_sha256": "0f657a7702dcb4ca55ed794885d01ad1a58cfacadf8a42c34e3020530dbbf2b8",
+     "effort": "medium",
+     "model": "claude-sonnet-5-5",
+     "prompt_sha256": "b50e961dcf56542e50b90c18e8dd9d114118c8632230e3cd106bbcd35bbbd6a5",
+     "run_id": "nongaap_actual_v1_full",
+     "schema_sha256": "6afeb57bd87986e390021a6869f88ea608af0c4f5c29ed06a42d5507810f0754"
+    },
+    "rows": 15866,
+    "rows_by_verdict": {
+     "fulfilled": 10398,
+     "indeterminate": 2736,
+     "not_fulfilled": 2732
+    },
+    "rows_other_mentions": 7813,
+    "run_id": "nongaap_actual_v1_full",
+    "summary_sha256": "9d142f1ca7cfdea13c70331fc9808b648c802bc190c10041fdeb334774d88e77"
+   },
+   {
+    "decided_statements": 16472,
+    "file": "verdicts.csv.gz",
+    "file_sha256": "ec4b468d8fcd4b7035965a9ff0a4cb049662f7cc99472045664b9c6773cb5358",
+    "kind": "non_numeric",
+    "reader": {
+     "code_commit": "96592646e928f6044d75e9cb96ece8a82e95d412",
+     "config_sha256": "aeebb5fc51b57dd67f5fb78dca8ca8c11e2a301c9e9f3cf6d19406e22e26e276",
+     "effort": "medium",
+     "model": "claude-sonnet-5-5",
+     "prompt_sha256": {
+      "sec": "ade8ee81249d5cb80c3f9ca1b750abdf8d87efadf00d3428fe6935934e5da88a",
+      "web": "30a04ab34471facb5454a9dae20c5009f7d22544116ceef396875f4faee21043"
+     },
+     "schema_sha256": {
+      "sec": "b70cae8f4940fbe152f5050f8d69a20904d5f420648e7e59d929d9cd15327959",
+      "web": "8e684d97888aeb39741d00a4d2fa10224f59418138434a96d059805444186c81"
+     }
+    },
+    "rows": 20228,
+    "rows_by_split": {
+     "development": 19042,
+     "purged": 1186
+    },
+    "rows_by_verdict": {
+     "fulfilled": 14479,
+     "not_fulfilled": 5749
+    },
+    "rows_by_verdict_source": {
+     "sec_filing_text": 19295,
+     "web": 933
+    },
+    "rows_other_mentions": 3756,
+    "run_id": "non_numeric_v3_full",
+    "statements": 37036,
+    "statements_by_verdict": {
+     "fulfilled": 12123,
+     "indeterminate": 9204,
+     "not_fulfilled": 4349,
+     "open": 344,
+     "unscorable": 11016
+    },
+    "summary_sha256": "328570716932eb5ca8dfe56ad074eaa3a6ddb61775f430ac6420d365bb3ed013"
+   },
+   {
+    "claims": 244,
+    "file": "verdicts.csv",
+    "file_sha256": "03b4defa6b0a5d82c9cae4a34c7f26a0cf20d7b977844ce49bf341e26d01f90f",
+    "kind": "direction",
+    "reader": {
+     "config_sha256": "cd8a909897fa96892df83b39a3550afb03cda5b00352408115221d6540b71145",
+     "effort": "medium",
+     "model": "claude-sonnet-5-5",
+     "prompt_sha256": "b50e961dcf56542e50b90c18e8dd9d114118c8632230e3cd106bbcd35bbbd6a5",
+     "run_id": "nongaap_direction_v1",
+     "schema_sha256": "6afeb57bd87986e390021a6869f88ea608af0c4f5c29ed06a42d5507810f0754"
+    },
+    "rows": 446,
+    "rows_by_verdict": {
+     "fulfilled": 180,
+     "indeterminate": 174,
+     "not_fulfilled": 92
+    },
+    "rows_other_mentions": 202,
+    "run_id": "nongaap_direction_v1",
+    "summary_sha256": "afbc6bc60e6fea60892ea6070d4d92db730fa1ac2c93d09f11fbfe6fdad94aa8"
+   }
+  ]
+ },
+ "split_by_verdict": {
+  "development": {
+   "fulfilled": 29811,
+   "indeterminate": 139429,
+   "not_fulfilled": 9355,
+   "total": 179102,
+   "withdrawn": 507
+  },
+  "heldout": {
+   "fulfilled": null,
+   "indeterminate": null,
+   "not_fulfilled": null,
+   "total": 29256,
+   "withdrawn": null
+  },
+  "live": {
+   "fulfilled": 0,
+   "indeterminate": 566,
+   "not_fulfilled": 0,
+   "total": 566,
+   "withdrawn": 0
+  },
+  "purged": {
+   "fulfilled": 1217,
+   "indeterminate": 53,
+   "not_fulfilled": 638,
+   "total": 1911,
+   "withdrawn": 3
+  }
+ },
+ "t0": {
+  "t0_same": 210835
+ },
+ "verdicts_outside_heldout": {
+  "fulfilled": 31028,
+  "indeterminate": 140048,
+  "not_fulfilled": 9993,
+  "withdrawn": 510
+ },
+ "withdrawals": {
+  "answers": 338,
+  "answers_by_status": {
+   "ok": 337,
+   "ungrounded": 1
+  },
+  "answers_sha256": "0f62dd48b0cfc1dafdc1065d6654a015a5800c0eab7c580bef661b6698e4556e",
+  "classifier": {
+   "config_sha256": [
+    "abe635e99ad1d98791f98485fb607a1f6a18611f9ab6bb4b7eba5c206d8ab7ba"
+   ],
+   "effort": [
+    "medium"
+   ],
+   "model": [
+    "claude-sonnet-5-5"
+   ],
+   "prompt_sha256": [
+    "72c4bec8c0eb897426990d9f6ce927e69bbb76c677f0c342c793160a6eb1eb6f"
+   ],
+   "run_id": [
+    "withdrawal_cls_v1"
+   ],
+   "schema_sha256": [
+    "cf4f3b6d342fdb78421be2c7d9feab59f3b23ba146ae879a0dd8c8ffdfaa8b65"
+   ]
+  },
+  "event_companies": 96,
+  "events": 277,
+  "events_by_period_scope": {
+   "all_open": 57,
+   "periods": 220
+  },
+  "events_by_year": {
+   "2016": 9,
+   "2017": 8,
+   "2018": 3,
+   "2019": 4,
+   "2020": 214,
+   "2021": 5,
+   "2022": 7,
+   "2023": 2,
+   "2024": 9,
+   "2025": 15,
+   "2026": 1
+  },
+  "events_naming_no_metric": 215,
+  "withdrawn_outside_heldout_by_family": {
+   "gross_margin": 20,
+   "other": 257,
+   "revenue": 233
+  },
+  "withdrawn_outside_heldout_by_split": {
+   "development": 507,
+   "purged": 3
+  },
+  "withdrawn_outside_heldout_by_verdict_before": {
+   "fulfilled": 180,
+   "indeterminate": 14,
+   "not_fulfilled": 316
+  },
+  "withdrawn_rows_outside_heldout": 510
+ }
+}

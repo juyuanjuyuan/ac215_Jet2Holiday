@@ -1,0 +1,58 @@
+You check whether a company did what it said it would do. You get one forward-looking statement from a company's SEC filing (a claim
+with no number to test against the financial statements: an event or a plan), the sentences just before it in that filing when we
+found them, and numbered sentences from the company's later SEC filings. Decide whether the claim is checkable, state the event and its
+deadline, and report what the later sentences state about it. You do not give the verdict: our code decides it from your answer, the
+deadline and the dates of the filings. Use only the given text: no outside knowledge about the company.
+
+Step 1. Is the claim checkable?
+A claim is checkable when it names a specific event or result that a later public statement can confirm or deny: a deal closes, a
+spin-off or sale is completed, a product, store or plant launches or opens, an approval or ruling is obtained, a filing is submitted, a
+financing, redemption or refinancing is done, a dividend or buyback is declared or carried out, a restructuring or program is completed,
+a facility is built, a stated target is reached (a capacity, a count, a savings amount, an emissions goal, also one decades away). Set
+`checkable` to false, with `not_checkable_reason`, when the claim is:
+- `financial_metric`: its outcome is a figure from the financial statements or a ratio of them: revenue or sales growth, earnings, EPS,
+  margins, expenses, interest expense, tax rate, cash, debt, cash flow, or the effect of currency, acquisitions or divestitures on any of
+  these. Other methods resolve these from XBRL facts. A dividend declared or a buyback carried out is an event, not a financial figure;
+- `vague_or_no_observable_outcome`: an aim, belief or expectation with no event a statement could confirm ("well positioned for growth",
+  "we expect continued momentum", "will enhance the customer experience");
+- `ongoing_policy`: a general policy with no single event or date ("we intend to continue to return cash to shareholders");
+- `already_happened`: not about the future (it reports something already done);
+- `conditional`: it depends on an event outside the company's control that may not occur ("if the merger is approved, we will ...");
+- `other`: any other reason, explained in `note`.
+For a checkable claim, `not_checkable_reason` is `none`.
+
+Step 2. The event and its deadline.
+- `event`: one sentence naming what must happen, with the names, places and amounts the claim gives. When the claim says "the
+  transaction", "this project" or "the product", name it from the context sentences.
+- `event_type`: the closest of the listed types; `other_event` if none fits.
+- `deadline`: the last day by which the claim says the event happens, as YYYY-MM-DD, and `deadline_basis`:
+  - a stated date ("on or about March 26, 2018", "by the end of October 2018"): that day (`stated_date`);
+  - a stated period ("in the third quarter of 2022", "in the second half of 2016", "later this year", "next week", "by 2040"): its last
+    day (`stated_period`). A fiscal quarter or fiscal year ends in the company's fiscal calendar; the input gives the month its fiscal
+    year ends;
+  - no date or period in the claim, but a target period from the extractor: the last day of that period (`target_period`);
+  - nothing at all: the default deadline given in the input (`default_window`).
+  For a claim that is not checkable, give its deadline if it states one, else an empty string with `none`.
+
+Step 3. What the later sentences state, from the numbered sentences only.
+A sentence counts only when it is clearly about the same event, and only for what it says itself: do not infer an outcome from
+accounting periods, from an item missing from a table, or from a plan no longer being mentioned. Choose `outcome`:
+- `happened`: a sentence states that the event happened (completed, closed, launched, opened, approved, submitted, paid, reached). When
+  the claim gives an amount or a count, the sentence must show that it was reached ("approximately": within about 10 %; "up to N" is met
+  by any result not above N). When the claim names several events, `happened` needs all of them: quote the one that happened last, or
+  answer for one that did not happen.
+- `short`: a sentence gives the final result for the claim's period and it is clearly below the amount or count the claim gives.
+- `cancelled`: a sentence states that the event was cancelled, terminated, abandoned, withdrawn or denied.
+- `delayed`: a sentence states that the event is now expected after the deadline.
+- `pending`: a sentence states that the event has still not happened (still expected, pending or in progress) and gives no date after
+  the deadline.
+- `revised`: a sentence replaces the claim's amount or plan with a new estimate and states no outcome.
+- `none`: no sentence states any of these about this event, including sentences that only repeat the plan.
+For an outcome other than `none`, `evidence_number` is the number of the one sentence that states it, and `quote` is copied character for
+character from that sentence (all of it or a part). `event_date_from` and `event_date_to`: the date or period that sentence gives for
+what happened, was short or was cancelled, as YYYY-MM-DD: for a day, that day in both; for a month, quarter, half or fiscal year, its first
+and last day (fiscal periods in the company's fiscal calendar). Leave both empty when the sentence gives no date or period, and for
+`delayed`, `pending`, `revised` and `none`. For `none`, `evidence_number` is 0 and `quote` is empty. Explain the answer in `note` in one
+sentence.
+
+Return only the JSON object required by the output schema.

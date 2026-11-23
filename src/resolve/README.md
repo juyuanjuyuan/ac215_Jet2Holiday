@@ -169,8 +169,118 @@ release (`source_verdicts.py`; method spec "Non-GAAP verdicts from the company's
   `evidence_period`, `evidence_computed`, `dir_verdict_source`, `dir_verdict_xbrl`, `dir_reason_xbrl`, `dir_resolved_at_xbrl`;
 - the manifest's `sources` block (and `counts.md`) counts development rows by source and verdict and gives each run's provenance.
 A local dry build on `proc_20261104_r1` (no withdrawals, 2026-11-19): 15,866 main rows from 8,053 claims (10,398 fulfilled, 2,732 not
-fulfilled, 2,736 indeterminate) and 446 directional rows from 244 claims; `check.py labels`: 0 errors. M4-13's `sec_filing_text` and
-`web` verdicts use the same columns. No v5 run is published yet (M4-12.6).
+fulfilled, 2,736 indeterminate) and 446 directional rows from 244 claims; `check.py labels`: 0 errors. The first v5 run is `labels_20261120_r5` (M4-12.6 + M4-13.6, below).
+
+**M4-13's verdicts (M4-13.2, ADR-0042 item 8): `--non-numeric docs/evidence/m4/non_numeric_pilot/v3_full`**, optional, v5 only. It
+reads a scored `non_numeric_pilot.py` run (`verdicts.csv` or `verdicts.csv.gz`, and `summary.json`, which gives the run id) with
+`source_verdicts.load_non_numeric` and applies it with `apply_non_numeric`:
+- Only decided statements (`fulfilled`, `not_fulfilled`). `indeterminate`, `open` and `unscorable` statements leave the row as XBRL had
+  it; their reasons stay in the evidence table, and the manifest counts them.
+- Rows: the statement's row, and every other mention with the same key that passes the same filter, issued before 2025-01-01 and before
+  the verdict's `resolved_at`. The key is (cik, normalised sentence) and the filter is extractor tier 0, basis GAAP or unclear,
+  forward-looking; both are `non_numeric_pilot`'s own (`norm`, `TIER`, `BASES`). Only over an XBRL `indeterminate`; never a held-out row.
+- Columns: `verdict`; `reason` = M4-13's `rule`; `realized` NaN; `resolved_at` = the filing's acceptance date or the web page's verified
+  date; `verdict_source` = `sec_filing_text` (the SEC step, or a filing the web step found) or `web`; `source_run`; the XBRL values in
+  `verdict_xbrl`, `reason_xbrl`, `resolved_at_xbrl`; `evidence_accession` (the SEC step's filing; for a web-step sec.gov EDGAR URL, the
+  accession in it, else null); `evidence_url` (the web page; null for the SEC step); `evidence_quote` (the SEC step's quoted sentence,
+  or the web step's stated fact); `evidence_period` and `evidence_computed` null.
+- Order: the release verdicts, then M4-13, then the withdrawals; then `split` again, so evidence dated from 2025 makes a row `purged`.
+- Withdrawals: a withdrawal that names no metric does not reach a row with an M4-13 verdict. Only one that names the row's metric
+  family does (ADR-0035 item 5, amendment of 2026-11-20, accepted 2026-11-23; `withdrawn.reaches`).
+- STOP: a decided statement that is not a row of the label store; a decided XBRL verdict that would be replaced; a row that would get
+  both a `company_release` and an M4-13 verdict; malformed verdicts or ids (also a table that does not match its `summary.json`).
+- Gates: `source_verdicts.check` accepts `sec_filing_text` and `web` on the rows of the M4-13 run (by `source_run`), with the same rules
+  as for the release: no held-out row, XBRL `indeterminate` underneath, t0 before `resolved_at`. In `check.py`'s `scored_has_evidence`,
+  the quote stands in for the realized value of these rows, and a web page without an accession passes with its URL.
+- Evidence (decided by longtimenos, 2026-11-19): a web verdict's retrieval time and content hash stay in the committed evidence file
+  (`verdicts.csv.gz`, columns `retrieved_at` and `content_sha256`, matched by `source_run` + `proposition_id`). No new column, so the
+  schema stays v5 and no new ADR is needed.
+- The manifest's `sources` entry for the run gives its provenance, file sha256, statements by verdict, decided statements, rows, other
+  mentions, and rows by verdict, by `verdict_source` and by split; `counts.md` has the same line.
+
+**Later runs of one reader (M4-14.6):** `--company-release` and `--non-numeric` may be repeated with a later run of the same method
+over other claims, as an extraction run gets a later run for companies the first did not have (`source_verdicts.check_runs`). Runs of
+one kind must share the reader's model, effort, prompt and schema sha256, and no `proposition_id` or claim key may be in two of them;
+otherwise the build stops. Each row's `source_run` names its run, and the manifest's `sources` lists every run. With one run per kind
+the output is unchanged: `labels_20261120_r7` rebuilt at 3f9629d has r7's `labels.parquet` sha256.
+
+**`labels_20261123_r2`** (2026-11-23, M4-14.8, code 84fabe3): r2's inputs on `proc_20261122_r1` (M4-14.7) plus the 5 companies it brought
+back (extraction `ext_doc_v1_d25d`), with their withdrawal answer (1 candidate, appended to `withdrawal_cls_v1_d25c`'s answers), a later
+`company_release` run of the magnitude reader on their claims (`docs/evidence/m4/nongaap_full/v1_d25d/`; the direction reader has no
+claim of theirs) and the M4-13 run `non_numeric_v3_d25d` (421 statements). 216,908 rows, 350 of 350 companies. Against r2 the 186,054
+common visible rows are equal in every column but `label_run_id` and `processed_run`; 1,158 rows are added (the 5 companies'), none
+removed. `check.py labels`: 0 errors, 1 warning (82 plausibility rows, as r2). The local dry build `labels_20261123_r1` was never
+published. Evidence `docs/evidence/m4/labels_20261123_r2/`.
+
+**`labels_20261122_r2`** (2026-11-22, M4-14.6, code d37cb45): r7's inputs plus the 6 companies `proc_20261120_r1` brought back
+(extraction `ext_doc_v1_d25c`), with their withdrawal answers (14 candidates classified by `withdrawal_cls_v1`'s config, appended to its
+answers), a later `company_release` run of each reader on their claims (`docs/evidence/m4/nongaap_*/v1_d25c/`) and the M4-13 run
+`non_numeric_v3_d25c` (953 statements; `non_numeric_v3_full`'s method, its own inputs and no shards). 215,606 rows, 345 of 350
+companies. Against r7 the 182,060 common visible rows are equal in every column but `label_run_id`; 3,994 rows are added (the 6
+companies'), none removed. `check.py labels`: 0 errors, 1 warning (82 plausibility rows; r7 78). Evidence `docs/evidence/m4/labels_20261122_r2/`.
+
+**First v5 run: `labels_20261120_r5`** (2026-11-20, M4-12.6 + M4-13.6, code e8dfee4): the inputs of `labels_20261112_r3` plus both
+`--company-release` runs and `--non-numeric docs/evidence/m4/non_numeric_pilot/v3_full`. Against r3, 33,358 rows that r3 left
+`indeterminate` get a verdict (13,130 from the company release, 20,228 from M4-13), no decided verdict changes, and 1,186 rows move from
+development to purged. `check.py labels`: 0 errors, 1 warning (r3's 78 rows). Registered in `data_versions.yaml`; counts and check in
+`docs/evidence/m4/labels_20261120_r5/`.
+
+A local dry build on `proc_20261104_r1` (2026-11-20, the 2026-11-19 inputs plus `--non-numeric`, no withdrawals, not published):
+- The 16,472 decided statements set 20,228 rows (3,756 other mentions): 14,479 fulfilled and 5,749 not fulfilled. All of them were XBRL
+  `indeterminate` on extractor tier 0.
+- By source: 19,295 `sec_filing_text` (18,592 from the SEC step and 703 filings the web step found, 698 of them with an accession taken
+  from a sec.gov URL) and 933 `web`.
+- 1,186 rows move from development to purged (their evidence is from 2025 or later). Development rows: `sec_filing_text` 13,057
+  fulfilled and 5,150 not fulfilled; `web` 687 fulfilled and 148 not fulfilled.
+- Every other visible row equals the build without `--non-numeric`, and the held-out total is unchanged (29,244). Without the flag, the
+  build is byte-identical to the code before this input.
+- `check.py labels`: 0 errors and 1 warning (the 81 XBRL plausibility rows of 2026-11-19).
+- The same build with the tracked withdrawal answers (`docs/evidence/ms3/withdrawal_cls_v1/answers.jsonl`, the input of
+  `labels_20261112_r3`): ADR-0022's rule withdraws 80 of these rows (34 companies; 42 were fulfilled and 38 not fulfilled; metric family
+  `none` 72, `other` 8). 78 are reached by withdrawals that name no metric (`all`, ADR-0035), 2 by one that names `other`.
+  `check.py labels`: 0 errors.
+
+## Capex rule (M4-14.2, M4-14.5, ADR-0045): `rule_capex.py`, rule `resolve_v5`
+`label_store.py build --schema label_store_v5 ... --capex-rule` (otherwise the arguments of v5) resolves capex claims with
+`rule_capex.resolve_capex`, from ADR-0044's first-reported capex columns. They exist in processed runs from `proc_20261120_r1` on; the build
+stops on a run without them, and the flag with another schema stops too. The rule (ADR-0045, accepted 2026-11-23; same structure as
+`rule_gm.py`):
+- **Scope**, first failing check = `reason`: forward-looking; family `capex`; basis `GAAP` or `unclear` (`non_gaap_basis`, `basis_unclear`);
+  tier 3; no extractor `unscorable_reason`; no segment or division in the sentence (`segment_metric`). The sentence must not name another
+  measure than the cash-flow purchases of PP&E: net capex, ", net", "net of", capital or finance leases, software, "including ...
+  acquisitions" (`DEFINITION_RX`, reason `capex_definition_not_supported`).
+- **Quantities**:
+  - `capex_level_usd` (level, usd): the period's `capex_first_reported`;
+  - `capex_yoy_pct` (yoy, pct): `capex_yoy` x 100;
+  - `capex_to_revenue_pct` (level, pct, the sentence names revenue or sales): capex / revenue of the same row x 100.
+
+  Comparisons other than level and yoy are `comparison_not_supported_v0`; other units, yoy usd included, are `capex_unit_not_supported`.
+- **Signs**: a level written with the cash-flow sign (every number <= 0) is negated. `capex_sign_ambiguous`: such a level with `>=` /
+  `<=`, or a range across zero. `capex_zero_amount`: a level whose low end is zero. Growth: rule v0's signs.
+- **Predicate and point tolerance**, two-sided (M4-14.5): capex guidance is a plan, so `between` is met when low <= realized <= high, and
+  `=` when realized is within 5 % of the amount (`capex_level_usd`) or 0.5 point (the pct quantities) on either side. Above the plan
+  misses like below it (`above_high` tells the side); `>=` and `<=` stay one-sided. Revenue and gross margin keep rule v0's predicate.
+- **Periods and point in time**: rule v0's target rows (Q4 = FY - 9M). The row is re-read through `xbrl.as_of` at `resolved_at`, which is
+  the capex value's known date, or the row's revenue known date if later (`as_of` returns a row once its revenue is public).
+- **No outcome**:
+  - `capex_concept_suspect`; for growth also a suspect prior year;
+  - ADR-0044's unresolvable reasons as `capex_no_concept`, `capex_negative_value`, `capex_negative_derived_quarter`,
+    `capex_concept_changed_within_year`, `capex_ytd_part_missing`;
+  - `capex_concept_changed` for growth across two concepts;
+  - `capex_not_in_processed_run` when `rule_capex` is called on a run without the columns;
+  - otherwise rule v0's reasons.
+- **Columns**: no new ones, so the schema stays v5.
+  - Capex rows fill `quantity`, the bounds, `realized`, `target_value` (the period's capex), `base_value` (the prior year's, for growth),
+    `target_revenue` (the denominator of `capex_to_revenue_pct`) and `fact_accession` (`capex_first_accn`).
+  - `rule_version` is `resolve_v5` on every row (`resolve_v4`, rule v0's one-sided predicate, built `labels_20261120_r6` only). The manifest gets a `capex` block (rows by split; development verdicts by source; XBRL
+    scored rows by quantity; XBRL `indeterminate` rows by reason), and `counts.md` a section.
+- **Without the flag** a v5 build is `resolve_v3`. The sample builds v1-v5 have the same `labels.parquet` sha256 as before this rule.
+- **With the flag** only capex rows change; every other column of every other row is equal (`tests/resolve/test_rule_capex.py`).
+- **Not in this rule**: ADR-0027's directional predicate for capex (ADR-0045 item 7); capex rows keep `dir_verdict` `indeterminate`.
+- **Before facts** (development rows of `labels_20261120_r5`): 5,316 of the 7,714 capex rows reach the fact (170 companies). The first
+  label run with the rule is `labels_20261120_r6` (M4-14.3, on `proc_20261120_r1`, one-sided): 4,240 development capex rows scored from
+  XBRL, 43.7 % fulfilled, 2,712 indeterminate with a capex reason. `labels_20261120_r7` (M4-14.5, two-sided): the same rows, 1,297
+  fulfilled and 2,943 not fulfilled (30.6 %).
 
 ## Label checks (M4-14.4): `check.py` and the sample snapshot
 
@@ -186,7 +296,7 @@ uv run --project src/resolve python -m src.resolve.check snapshot-sample   # rew
 | Level | Check | Fails when |
 |---|---|---|
 | error | `unique_proposition_id` | a proposition id repeats |
-| error | `scored_has_evidence` | a fulfilled / not_fulfilled row has no realized value, source document (`fact_accession`; `evidence_accession` when the verdict is not from XBRL, v5) or outcome date |
+| error | `scored_has_evidence` | a fulfilled / not_fulfilled row has no realized value (for M4-13's `sec_filing_text` and `web` verdicts, which state an event, the quote `evidence_quote` instead), source document (`fact_accession`; `evidence_accession` when the verdict is not from XBRL, v5; `evidence_url` for a web page without an accession) or outcome date |
 | error | `outcome_after_t0` | a scored row's outcome date is before its t0 |
 | error | `live_is_open` | a live row carries a verdict |
 | error | `development_before_2025` | a development row was issued or resolved on or after 2025-01-01, or is still open (re-checks `split.py` with its own date rule) |
@@ -252,7 +362,7 @@ Outputs: `groups.csv`, `nongaap_numeric_match.csv`, `match_check.csv` (40 seeded
 
 ## Non-GAAP verdicts from the company's earnings release (M4-12, ADR-0032 steps 1-2): `nongaap_pilot.py`
 The method spec of the `company_release` claim groups (M4-12.1; ADR-0032 "before a new source's verdicts are published"). It describes the
-code as it is; a rule that changes is a code change and a new `run_id`. The label-store columns are schema `label_store_v5` (M4-12.2, ADR-0042); no label run has them yet (M4-12.6); the runs so
+code as it is; a rule that changes is a code change and a new `run_id`. The label-store columns are schema `label_store_v5` (M4-12.2, ADR-0042); the first label run with them is `labels_20261120_r5` (M4-12.6); the runs so
 far are development only and local (`docs/experiments/m4-12-nongaap-pilot.md`, `m4-12-nongaap-full.md`, `m4-12-nongaap-direction.md`).
 The company defines and may redefine a non-GAAP measure, so these verdicts are reported apart from XBRL verdicts (ADR-0032 item 5).
 
@@ -345,6 +455,20 @@ uv run --project src/resolve python -m src.resolve.nongaap_pilot select --config
 uv run --project src/resolve python -m src.resolve.nongaap_pilot read --config ... --processed-dir ... --out-dir ...   # LLM calls; resumable
 uv run --project src/resolve python -m src.resolve.nongaap_pilot score --config ... --out-dir ... --evidence-dir docs/evidence/m4/...
 ```
+
+## M4-13 pilot: non-numeric claims from later SEC filings, then the web: `non_numeric_pilot.py`
+Exploratory; development claims only (`split.read_split`); writes only local files and `--evidence-dir`, and changes no label run.
+- `select`: tier-0 forward-looking claims, basis GAAP or unclear, one statement per company and normalised sentence (37,036 on
+  `labels_20261106_r1`); a seeded sample per event-lexicon stratum (`sample.skip_per_stratum` draws disjoint samples).
+- `sec`: one `claude -p` call per claim, no tools, over the claim, its context sentences and the top 40 later `processed/` sentences
+  (BM25). The model reports what a sentence states (outcome, its date, an exact quote that must occur in that sentence).
+- `web`: for claims still without a verdict, one call with WebSearch and WebFetch only; our code fetches the page, keeps its text
+  locally with its sha256, and checks the quote and the date (EDGAR acceptance for sec.gov filings; sec.gov requests use
+  `$SEC_USER_AGENT`).
+- `score`: `decide` turns outcomes and dates into verdicts (absence of evidence is `indeterminate`); `compare`: two runs claim by claim.
+  Config v2: `config/non_numeric_v2*.yaml`, prompts `prompts/non_numeric_{sec,web}_v2.md`.
+
+Results and commands: `docs/experiments/m4-13-non-numeric-pilot.md`.
 
 ## Claim lineage (M3-01.2): `lineage.py`
 `python -m src.resolve.lineage build --labels <label run>/labels.parquet --extraction '<records glob>' --out-dir <dir>` writes

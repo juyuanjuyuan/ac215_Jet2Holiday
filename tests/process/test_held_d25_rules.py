@@ -157,3 +157,59 @@ def test_gross_margin_gate_fails_on_gross_profit_above_revenue_but_not_on_a_gros
 def test_sum_check_gate_passes_once_stage_c_quarantined_the_year():
     assert not _d7(_fin(q2=120.0))["D7.sum_checks_in_window_unrestated_exceedances"]["ok"]
     assert _d7(xbrl.quarantine_sum_check_years(_fin(q2=120.0), 0.005))["D7.sum_checks_in_window_unrestated_exceedances"]["ok"]
+
+
+# ---- ADR-0046 (2026-11-22): D7's out-of-range gross margins quarantined (FF, GNE, MGPI, PDLI, SRNE), D2.f7 without the script --------
+
+@pytest.mark.parametrize("gm,scale,note", [(3.118, 1.0, "gross profit above revenue"),   # MGPI FY2015: revenue a partial line
+                                           (1.548, -1.0, "gross profit above revenue"),  # PDLI Q2 2019: negative revenue and gross profit
+                                           (-2.0, -1.0, "revenue at or below 0")])        # a gross loss on negative revenue
+def test_periods_gate_d7_rejects_are_quarantined_and_the_gate_then_passes(gm, scale, note):
+    fin = _fin(gm=gm)
+    fin["revenue_first_reported"] = fin.revenue_first_reported * scale
+    assert not _d7(fin)["D7.gross_margin_in_range_in_window"]["ok"]
+    fp = xbrl.quarantine_gross_margin_periods(fin)
+    assert (fp.period_status == xbrl.GM_OUT_OF_RANGE).all() and fp.period_note.str.endswith(note).all()
+    assert _d7(fp)["D7.gross_margin_in_range_in_window"]["ok"]
+
+
+@pytest.mark.parametrize("kw", [{"gm": -4.5},                              # a gross loss larger than positive revenue: a real number
+                                {"gm": 0.4},
+                                {"gm": 3.118, "filed": D(2015, 10, 26)}])  # first reported before 2016: outside the window
+def test_gross_losses_normal_margins_and_pre_window_periods_stay_ok(kw):
+    fp = _fin(**kw)
+    pd.testing.assert_frame_equal(xbrl.quarantine_gross_margin_periods(fp), fp)
+
+
+def test_a_year_already_quarantined_by_the_sum_check_keeps_that_status():
+    fp = xbrl.quarantine_gross_margin_periods(xbrl.quarantine_sum_check_years(_fin(q2=120.0, gm=2.0), 0.005))
+    assert fp[fp.period_type == "FY"].period_status.tolist() == [xbrl.GM_OUT_OF_RANGE]
+    assert set(fp[fp.period_type != "FY"].period_status) == {xbrl.SUM_CHECK_FAILED}
+
+
+def _d2(f: pd.DataFrame, root: Path) -> dict:
+    class Run:
+        pass
+    Run.root, Run.qc = root, root / "qc"
+    Run.qc.mkdir(exist_ok=True)
+    g = Gates(None)
+    qc_checks.d2_f7_and_pilot(Run, g, f, {"sgml_shell_docs": 0, "pilot_pairs": 0})
+    return {i["gate"]: i for i in g.items}
+
+
+def test_a_cleaned_periodic_document_without_the_script_is_evidence_and_an_uncleaned_one_still_holds(tmp_path, monkeypatch):
+    def offline(prefix):
+        raise RuntimeError("offline")
+    monkeypatch.setattr(qc_checks.gcs, "list_objects", offline)
+    (tmp_path / "text").mkdir()
+    rows = []
+    for i, (stripped, ncdn, resid) in enumerate([(True, 1, 0), (False, 0, 0), (None, None, None)]):  # stripped; none (FF); not cleaned
+        (tmp_path / f"text/{i}.txt").write_text("Clean text.")
+        rows.append({"cik": f"000000000{i}", "accession": f"a{i}", "form": "10-Q", "script_stripped": stripped, "n_cdn_scripts": ncdn,
+                     "n_residual_cdn_scripts": resid, "text_path": f"text/{i}.txt", "has_sgml_shell": False,
+                     "raw_object": f"raw/edgar/{i}", "cleaned_sha256": "h"})
+    items = _d2(pd.DataFrame(rows), tmp_path)
+    gate, ev = items["D2.f7_every_periodic_doc_had_one"], items["D2.f7_periodic_docs_without_the_script"]
+    assert not gate["ok"] and set(gate["held"]) == {"0000000002"}
+    assert ev["kind"] == "evidence" and ev["actual"] == 1 and ev["detail"] == "0000000001 a1"
+    assert _d2(pd.DataFrame(rows[:2]), tmp_path)["D2.f7_every_periodic_doc_had_one"]["ok"]

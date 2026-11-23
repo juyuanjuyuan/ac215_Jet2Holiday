@@ -1,0 +1,2 @@
+candidate_id,sent_id,cik,accession,form,t0_date,section,source_doc,char_start,char_end,text,match_class,matched_text,ticker,year,filing_url
+d25d_w00141,6aac3a328eed505fd4e4,0000835011,0001628280-20-005905,8-K,2020-04-30,press_release_outlook,EX-99.1,6107,6259,"For these reasons, we are withdrawing our previous 2020 guidance and will reassess this position based on the visibility of the macroeconomic recovery.”",withdraw,withdrawing our previous 2020 guidance,MGPI,2020,https://www.sec.gov/Archives/edgar/data/835011/000162828020005905/0001628280-20-005905-index.htm

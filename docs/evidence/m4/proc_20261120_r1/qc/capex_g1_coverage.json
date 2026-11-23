@@ -1,0 +1,21 @@
+{
+ "numerator": 308,
+ "denominator": 320,
+ "share": 0.9625,
+ "min_share": 0.92,
+ "survey_reference": "331 of 350 companies have an FY pick since 2016 (qc_capex_survey, docs/evidence/ms4/capex_survey)",
+ "companies_without": [
+  "BAC",
+  "CTT",
+  "CWT",
+  "FRP",
+  "LNC",
+  "NSM",
+  "PGRE",
+  "PNC",
+  "PRU",
+  "SIRO",
+  "TPHS",
+  "WPC"
+ ]
+}
