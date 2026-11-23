@@ -3,7 +3,7 @@ title: LLM few-shot batch extraction and quality control
 plan_id: M3-02
 milestone: 3
 stage: extract
-status: in-progress
+status: done
 owner: paranxia919
 reviewers: []
 internal_due: 2026-11-02
@@ -11,7 +11,7 @@ depends_on: [M2-04, M2-05]
 course_reqs: []
 proposal_refs: ["ADR-0005: few-shot extraction as preprocessing", "M2-05: versioned proposition schema and extraction audit"]
 created: 2026-10-08
-updated: 2026-11-21
+updated: 2026-11-23
 ---
 
 # M3-02 LLM few-shot batch extraction and quality control
@@ -27,16 +27,17 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 - Supports reliable data preparation for the single outcome prediction task (ADR-0005). C3.1/C3.2 training evidence is provided by M3-03 and M3-04; C3.3 applicability is documented in M3-03.9.
 - Use M2-05 proposition schema and B0/B1 checks. Extraction examples/audits and XBRL outcome labels have different roles.
 
-## Current state (as of 2026-11-21)
+## Current state (as of 2026-11-23)
 
-- Four runs with the one frozen configuration of `ext_doc_v1` (model, prompts, `examples_v1`, verifier): `ext_doc_v1` (MS2, the 50,
+- Five runs with the one frozen configuration of `ext_doc_v1` (model, prompts, `examples_v1`, verifier): `ext_doc_v1` (MS2, the 50,
   `proc_20261002_r2`, 4,040 filings, 43,236 records); `ext_doc_v1_d25` (five shards by company claims, ADR-0020, `proc_20261030_r2`,
   17,074 filings, 149,989 records); `ext_doc_v1_d25b` (the 41 companies PR #97 brought back, `proc_20261104_r1`, 2,860 filings,
-  17,610 records); `ext_doc_v1_d25c` (the 6 companies `proc_20261120_r1` brought back, 569 filings, 4,771 records). All are uploaded
-  create-only under `extractions/<run>/`. The label store `labels_20261106_r1` (M3-01.11) reads the first three; `labels_20261122_r2`
-  (M4-14.6) reads all four.
-- Still out: the 5 companies the processed run still holds (FF, GNE, MGPI, PDLI, SRNE; M3-02.10) and 17 filings without a fiscal year
-  (`docs/extraction/d25_runbook.md`).
+  17,610 records); `ext_doc_v1_d25c` (the 6 companies `proc_20261120_r1` brought back, 569 filings, 4,771 records); `ext_doc_v1_d25d` (the 5
+  companies `proc_20261122_r1` brought back, 342 filings, 1,302 records). All are uploaded create-only under `extractions/<run>/`. The
+  label store `labels_20261106_r1` (M3-01.11) reads the first three; `labels_20261122_r2` (M4-14.6) reads the first four; no label run
+  reads `ext_doc_v1_d25d` yet (M4-14.8).
+- Still out: in-scope filings without a fiscal year (17 at `ext_doc_v1_d25`, `docs/extraction/d25_runbook.md`; 2 of FF at
+  `ext_doc_v1_d25d`). Every company of the 350 has an extraction run.
 - Quality: the automated checks (schema validity, quote grounding, verifier counts). The `ext_doc_v1` output was reviewed by team
   members, not yet documented (ADR-0016); there is no independent quality set (M3-02.2, deferred to MS4).
 - Run record and handoff: `src/extract/README.md`, "MS3 runs and handoff".
@@ -54,7 +55,7 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
 | M3-02.7 | **Processed run with PR #97** (operator juyuanjuyuan, ADR-0017 A1; after PR #97 is merged): a new run id from the current raw state and `audit_20261030_r1`; 339 companies, the 11 `still_held` of the list held, the 298 of `proc_20261030_r2` unchanged. Commands and acceptance below | `processed/proc_<YYYYMMDD>_r1/`; `data_versions.yaml`, STATUS caveat 13 | **[SIDE EFFECT]** create-only bucket write under a new `processed/` run id (ADR-0017 C1, approved in advance); no API spend | done 2026-11-04: `proc_20261104_r1` (`docs/worklog/juyuanjuyuan/1104.md`, PR #101) |
 | M3-02.8 | **Config and shard for `ext_doc_v1_d25b`** (juyuanjuyuan; needs M3-02.7): config, one shard over the 41 companies' in-scope filings only, runbook section; in the run's PR | `src/extract/config/extraction_d25b.yaml`, `data/extraction/shards_d25b.json` and `shards_d25b/`, a `scripts/d25_shards.py` option, `docs/extraction/d25_runbook.md` section | none | done 2026-11-04: 2,860 filings, 41 companies (`docs/worklog/juyuanjuyuan/1104.md`, PR #101) |
 | M3-02.9 | **Extract the 41 companies** (`ext_doc_v1_d25b`, needs M3-02.8): juyuanjuyuan runs all 41 as shard 1 with the runbook (decided by juyuanjuyuan 2026-11-04: one runner instead of the four claimants); pack, upload | `extractions/ext_doc_v1_d25b/shard_1/` records, manifest | **[SIDE EFFECT]** usage on juyuanjuyuan's Claude school account, about USD 755 at list price in all (estimate), cap USD 40 per company (ADR-0020 item 6: first extraction of added companies, approved in advance); create-only upload (ADR-0017 C1) | done 2026-11-05: 2,860 / 2,860 ok, 17,610 records, USD 707.39; uploaded and checked (`docs/worklog/juyuanjuyuan/1105.md`, PR #101) |
-| M3-02.10 | The 11 companies held for D7 (ESS, FCFS, FF, GNE, IPAR, KNDI, MANH, MGPI, NPO, PDLI, SRNE): extract each once a processed run brings it back, the same way as M3-02.7 to .9 under a new run id | `extractions/ext_doc_v1_d25c/`; a later `extractions/<run_id>/` for the rest | as M3-02.9 | in-progress: 6 done 2026-11-21 ([entry](../../worklog/longtimenos/1121.md), PR #201): `proc_20261120_r1` (ADR-0030's R2 guard) brought back ESS, FCFS, IPAR, KNDI, MANH and NPO; `ext_doc_v1_d25c` (`config/extraction_d25c.yaml`), 569 of 569 filings ok, 4,771 records, USD 111.99 at list price, uploaded create-only to `extractions/ext_doc_v1_d25c/shard_1/` and checked against the local files. FF, GNE, MGPI, PDLI and SRNE stay held (gross margin out of range) |
+| M3-02.10 | The 11 companies held for D7 (ESS, FCFS, FF, GNE, IPAR, KNDI, MANH, MGPI, NPO, PDLI, SRNE): extract each once a processed run brings it back, the same way as M3-02.7 to .9 under a new run id | `extractions/ext_doc_v1_d25c/`, `extractions/ext_doc_v1_d25d/` | as M3-02.9 | done 2026-11-23. 6 companies 2026-11-21 ([entry](../../worklog/longtimenos/1121.md), PR #201): `proc_20261120_r1` (ADR-0030's R2 guard) brought back ESS, FCFS, IPAR, KNDI, MANH and NPO; `ext_doc_v1_d25c` (`config/extraction_d25c.yaml`), 569 of 569 filings ok, 4,771 records, USD 111.99 at list price, uploaded create-only to `extractions/ext_doc_v1_d25c/shard_1/` and checked against the local files. The last 5 2026-11-23 ([entry](../../worklog/longtimenos/1123.md), PR #204): `proc_20261122_r1` (ADR-0046) brought back FF, GNE, MGPI, PDLI and SRNE; `ext_doc_v1_d25d` (`config/extraction_d25d.yaml`), 342 of 342 filings ok, 1,302 records, USD 49.47 at list price, uploaded create-only to `extractions/ext_doc_v1_d25d/shard_1/` and checked against the local files |
 
 ### The re-run of the 41 companies PR #97 brings back (M3-02.7 to M3-02.10, planned 2026-11-04)
 
@@ -185,3 +186,4 @@ like the 11, and they join in MS4.
 | 2026-11-11 | paranxia919 (owner; agent session) | follow | Close-out: .1, .3, .4 and .6 done against what was delivered (what .1 and .3 do not record is in their rows); Current state replaced; status `in-progress` (.2 deferred to MS4, .10 waits for D7). Dates and dependencies unchanged. |
 | 2026-11-12 | longtimenos (team decision; agent session) | modify | M3-02.2 (deferred to MS4) cut: the team dropped human checks in the data part and ADR-0016 is rejected; reports give the extraction's automated checks. Plan status, owner, dates and dependencies unchanged. |
 | 2026-11-21 | longtimenos (agent session, PR #201) | follow | M3-02.10 in progress: `ext_doc_v1_d25c`, the 6 companies `proc_20261120_r1` brought back, extracted and uploaded; 5 companies stay held. Current state replaced. Plan status, owner, dates and dependencies unchanged. |
+| 2026-11-23 | longtimenos (agent session, PR #204) | modify | M3-02.10 done: `ext_doc_v1_d25d`, the 5 companies `proc_20261122_r1` brought back, extracted and uploaded. Every task is done or cut, so the plan is `done` (index and roadmap rows updated). Current state replaced. Owner, dates and dependencies unchanged. |

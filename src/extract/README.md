@@ -105,10 +105,10 @@ uv run --project src/extract python -m src.extract.run upload --shard K         
 
 ## MS3 runs and handoff (M3-02.6, 2026-11-11)
 
-Four extraction runs, all with the one frozen configuration of `ext_doc_v1` (model `claude-sonnet-5-5`, effort `medium`, the same
+Five extraction runs, all with the one frozen configuration of `ext_doc_v1` (model `claude-sonnet-5-5`, effort `medium`, the same
 prompts, the 13 frozen examples of `data/annotation/examples_v1.jsonl`, the verifier call per chunk, schema v0). Only the run id, the
-processed run, the shards and the upload prefix differ between the config files. `extraction_d25c.yaml` also passes
-`--setting-sources project` to each `claude -p` call, so the operator's user settings, hooks and `~/.claude/CLAUDE.md` stay out of
+processed run, the shards and the upload prefix differ between the config files. `extraction_d25c.yaml` and `extraction_d25d.yaml`
+also pass `--setting-sources project` to each `claude -p` call, so the operator's user settings, hooks and `~/.claude/CLAUDE.md` stay out of
 the calls.
 
 | Run | Config | Processed run | Shards (runners) | Filings | Records |
@@ -117,20 +117,22 @@ the calls.
 | `ext_doc_v1_d25` | `config/extraction_d25.yaml` | `proc_20261030_r2` | 5: longtimenos #92, juyuanjuyuan #90, ewu18 #93, paranxia919 #91, emilyyyliuu #96 | 17,074 | 149,989 |
 | `ext_doc_v1_d25b` | `config/extraction_d25b.yaml` | `proc_20261104_r1` | 1: juyuanjuyuan, PR #101 | 2,860 | 17,610 |
 | `ext_doc_v1_d25c` | `config/extraction_d25c.yaml` | `proc_20261120_r1` | 1: longtimenos, PR #201 | 569 | 4,771 |
+| `ext_doc_v1_d25d` | `config/extraction_d25d.yaml` | `proc_20261122_r1` | 1: longtimenos, PR #204 | 342 | 1,302 |
 
 - **Where:** `gs://claimledger/extractions/<run>/shard_<k>/`: `shard_<k>.records.jsonl`, `shard_<k>.manifest.json` and the per-filing
   outputs (chunks, verifier verdicts, rejected changes, cost, time). Uploads are create-only; the runner's entry for each shard records
-  its upload check (for example shard 2, shard 4, `ext_doc_v1_d25b` and `ext_doc_v1_d25c`: remote names, sizes and hashes equal to the local files). Local copies: `ingest_outputs/extractions/<run>/` on each runner's machine (gitignored).
+  its upload check (for example shard 2, shard 4, `ext_doc_v1_d25b`, `ext_doc_v1_d25c` and `ext_doc_v1_d25d`: remote names, sizes and hashes equal to the local files). Local copies: `ingest_outputs/extractions/<run>/` on each runner's machine (gitignored).
 - **How the next stage reads them:** the label store `labels_20261106_r1` (M3-01.11, `docs/worklog/ewu18/1106.md`) reads all 11 shards:
   210,835 records, no duplicate `proposition_id`, every t0 equal to `proc_20261104_r1`'s. Its manifest holds each shard file's sha256,
   which is how a label run traces back to the exact extraction files. Only `ext_doc_v1` is registered in `data_versions.yaml`;
   `ext_doc_v1_d25` and `ext_doc_v1_d25b` are traceable through the label store manifest. `ext_doc_v1_d25c` (2026-11-21) is read by
-  `labels_20261122_r2` (M4-14.6).
+  `labels_20261122_r2` (M4-14.6); no label run reads `ext_doc_v1_d25d` (2026-11-23) yet (M4-14.8).
 - **Left out on purpose:**
-  - 17 in-scope filings without a fiscal year (fiscal-year transitions; the prompt's fiscal-context line needs one):
-    `docs/extraction/d25_runbook.md`;
-  - the 5 companies still held by the processed run (FF, GNE, MGPI, PDLI, SRNE): M3-02.10. ESS, FCFS, IPAR, KNDI, MANH and NPO came
-    back in `proc_20261120_r1` (ADR-0030's R2 guard) and are `ext_doc_v1_d25c`.
+  - in-scope filings without a fiscal year (fiscal-year transitions; the prompt's fiscal-context line needs one): 17 at
+    `ext_doc_v1_d25` (`docs/extraction/d25_runbook.md`) and 2 of FF at `ext_doc_v1_d25d`.
+  - No company is left out since `ext_doc_v1_d25d`: ESS, FCFS, IPAR, KNDI, MANH and NPO came back in `proc_20261120_r1` (ADR-0030's
+    R2 guard) and are `ext_doc_v1_d25c`; FF, GNE, MGPI, PDLI and SRNE came back in `proc_20261122_r1` (ADR-0046) and are
+    `ext_doc_v1_d25d`.
 - **What a record carries:** the `extractor` block (model, verifier model, run id, prompt, verifier prompt, examples, schema and input
   sha256, origin) and the source offsets (`sent_id`, `char_start`, `char_end`). A rerun of a shard with another config or prompt stops
   (`was made under a different config or prompt`).
@@ -141,5 +143,5 @@ the calls.
   the verifier's counts (kept / fixed / dropped / added; for example shard 2 of `ext_doc_v1_d25`: 36,645 / 1,088 / 65 / 4,557). The
   `ext_doc_v1` output was reviewed by team members, but the review is not documented yet (ADR-0016), so no accuracy figure exists.
   The independent quality set (M3-02.2) is deferred to MS4, next to M4-02.4.
-- **Open for the extract owner:** registering `ext_doc_v1_d25`, `ext_doc_v1_d25b` and `ext_doc_v1_d25c` in `data_versions.yaml`;
-  M3-02.2 (MS4); M3-02.10 for the 5 companies still held.
+- **Open for the extract owner:** registering `ext_doc_v1_d25`, `ext_doc_v1_d25b`, `ext_doc_v1_d25c` and `ext_doc_v1_d25d` in
+  `data_versions.yaml`.
