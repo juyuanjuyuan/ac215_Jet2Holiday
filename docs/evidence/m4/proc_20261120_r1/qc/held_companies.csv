@@ -1,0 +1,6 @@
+cik,ticker_2015,universe_source,held_by,gates,what_failed
+0000835011,MGPI,d25,process,D7.gross_margin_in_range_in_window,D7.gross_margin_in_range_in_window: FY 2015-12-31 gm 3.118; FY 2016-12-31 gm 2.912
+0000850261,SRNE,d25,process,D7.gross_margin_in_range_in_window,D7.gross_margin_in_range_in_window: Q 2016-12-31 gm 1.065
+0000882104,PDLI,d25,process,D7.gross_margin_in_range_in_window,D7.gross_margin_in_range_in_window: Q 2019-06-30 gm 1.548; Q 2019-12-31 gm 3.317
+0001337298,FF,d25,process,D2.f7_every_periodic_doc_had_one+D7.gross_margin_in_range_in_window,D2.f7_every_periodic_doc_had_one: 0001437749-16-036891 | D7.gross_margin_in_range_in_window: Q 2019-12-31 gm 3.080
+0001528356,GNE,d25,process,D7.gross_margin_in_range_in_window,D7.gross_margin_in_range_in_window: Q 2021-12-31 gm 1.210

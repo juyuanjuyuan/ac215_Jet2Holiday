@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02]
 course_reqs: []
 proposal_refs: ["ADR-0032 (D26): order of work, steps 1 and 2"]
 created: 2026-11-12
-updated: 2026-11-19
+updated: 2026-11-20
 ---
 
 # M4-12 Non-GAAP claims verified from the company's earnings release
@@ -41,8 +41,8 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 - **Full run, step 1 (2026-11-16/18, paranxia919, `docs/experiments/m4-12-nongaap-full.md`):** v1 over all 11 extraction shards on
   `proc_20261104_r1`, development only: 8,053 claims (214 companies), release found for 7,916, all answered; 5,321 fulfilled, 1,253
   not fulfilled, 1,479 indeterminate (80.9 % fulfilled of decided; revenue 730 indeterminate, 442 of them because the release reports only
-  GAAP revenue). Rerun agreement with the pilot: 93 of 100 same verdict. Local outputs and `docs/evidence/m4/nongaap_full/v1/`; nothing
-  published; no label run.
+  GAAP revenue). Rerun agreement with the pilot: 93 of 100 same verdict. Local outputs and `docs/evidence/m4/nongaap_full/v1/`; the
+  verdicts reach consumers in `labels_20261120_r5` (M4-12.6).
 - **Step 2, direction only (2026-11-18, paranxia919, `docs/experiments/m4-12-nongaap-direction.md`):** tier-2 claims with an explicit
   target, a stated direction and a year-over-year comparison, read for the reported change and judged with ADR-0027's predicate: 244
   claims (90 companies), 109 fulfilled, 49 not fulfilled, 86 indeterminate (69.0 % of decided; "flat" 30.6 %). Margin claims (a change in
@@ -59,7 +59,7 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 | M4-12.3 | Actual extractor: an LLM reads the release and returns the reported value, unit, period and the quoted sentence; model, prompt and parameters fixed and logged in the run manifest; the quote must appear in the release text | code + tests | **[SIDE EFFECT]** LLM calls over the releases (approved by the team, 2026-11-12) | done: `src/resolve/nongaap_pilot.py` (`config/nongaap_actual_v1_full.yaml`, `prompts/nongaap_actual_v1.md`), 45 offline tests; run over all 7,916 development claims with a release, every answer with config, prompt and schema sha256 ([1118](../../worklog/paranxia919/1118.md)); the run manifest of the label run is M4-12.6 |
 | M4-12.4 | Verdicts for claims with a magnitude (step 1), then direction-only claims on the same actuals (step 2); counts by measure, source coverage and reasons for `indeterminate` | verdict table + counts | none | done: step 1 (5,321 fulfilled, 1,253 not fulfilled, 1,479 indeterminate of 8,053; `docs/experiments/m4-12-nongaap-full.md`, [1118](../../worklog/paranxia919/1118.md), PR #167); step 2 (109 fulfilled, 49 not fulfilled, 86 indeterminate of 244 direction-only claims; `docs/experiments/m4-12-nongaap-direction.md`, [1118](../../worklog/paranxia919/1118.md), PR #168) |
 | M4-12.5 | Hand-checked sample of extracted actuals and verdicts, recorded with its sample and checks so the number is reproducible (AGENTS.md section 5) | `docs/evidence/` file | none | todo |
-| M4-12.6 | New label run with the `company_release` verdicts, created with M4-13's | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | todo |
+| M4-12.6 | New label run with the `company_release` verdicts, created with M4-13's | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r5`, built and published by longtimenos with M4-13.6 on the owner's agreement ([entry](../../worklog/longtimenos/1120.md), PR #190) |
 
 ## Acceptance
 
@@ -94,3 +94,4 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 | 2026-11-18 | paranxia919 (owner; agent session) | modify | Step 2 (direction-only) run: Current state extended; M4-12.4 `done`. Status, dates and dependencies unchanged. |
 | 2026-11-18 | paranxia919 (owner; agent session) | modify | M4-12.1 `done`: method spec written in `src/resolve/README.md`. Status, dates and dependencies unchanged. |
 | 2026-11-19 | paranxia919 (owner; agent session) | modify | M4-12.2 `done`: ADR-0042, schema `label_store_v5`; Current state updated. Status, dates and dependencies unchanged. |
+| 2026-11-20 | longtimenos (M4-13 owner; agent session, on the M4-12 owner's agreement) | modify | M4-12.6 `done`: `labels_20261120_r5`, one v5 run with M4-13 (M4-13.6); current state updated. Status, dates and dependencies unchanged. |

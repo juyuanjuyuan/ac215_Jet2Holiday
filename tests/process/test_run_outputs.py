@@ -106,7 +106,15 @@ def test_t0_fields(filings):
 
 def test_f7_and_mdna(filings):
     per = filings[filings.form != "8-K"]
-    assert per.script_stripped.all() and (per.n_residual_cdn_scripts == 0).all()
+    assert (per.n_residual_cdn_scripts == 0).all()
+    # Every 10-K / 10-Q had EDGAR's injected script stripped, or was cleaned with none (ADR-0046, process-0.5.0): such a document is
+    # listed in the evidence item D2.f7_periodic_docs_without_the_script, and its text has no script.
+    none = per[~per.script_stripped.eq(True)]
+    assert none.n_cdn_scripts.eq(0).all()
+    ev = {g["gate"]: g for g in json.loads((RUN / "qc" / "gates.json").read_text())}.get("D2.f7_periodic_docs_without_the_script")
+    assert len(none) == (ev["actual"] if ev else 0)
+    assert all(f"{c} {a}" in ev["detail"] for c, a in zip(none.cik, none.accession))
+    assert not any("<script" in (RUN / p).read_text(encoding="utf-8").lower() for p in none.text_path)
     assert (per.mdna_method != "FAILED").all()
     no_mdna = per.mdna_method.isin(["incorporated_by_reference", "document_too_short"])  # PR #97: no MD&A in the stored document
     assert per[~no_mdna].mdna_char_len.notna().all() and not per[no_mdna].in_scope.any()

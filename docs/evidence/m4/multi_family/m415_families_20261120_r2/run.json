@@ -1,0 +1,489 @@
+{
+ "run_id": "m415_families_20261120_r2",
+ "module": "src.predict.families",
+ "plan_tasks": [
+  "M4-15.2",
+  "M4-15.3",
+  "M4-15.4",
+  "M4-15.5",
+  "M4-15.6",
+  "M4-15.7"
+ ],
+ "adr": "ADR-0043 (proposed)",
+ "split": "development only (split.read_split 'development'; the held-out split is never requested)",
+ "seed": 20261104,
+ "lightgbm_config": {
+  "num_leaves": 7,
+  "learning_rate": 0.05,
+  "n_estimators": 400,
+  "min_child_samples": 40
+ },
+ "min_fit": 30,
+ "bootstrap": {
+  "draws": 1000,
+  "seed": 20261104
+ },
+ "bins": 10,
+ "fold_years": [
+  2019,
+  2020,
+  2021,
+  2022,
+  2023,
+  2024
+ ],
+ "families": [
+  "revenue",
+  "gross_margin",
+  "capex",
+  "nongaap",
+  "directional",
+  "non_numeric"
+ ],
+ "keys": {
+  "revenue": [
+   "cik",
+   "target_label",
+   "quantity",
+   "op",
+   "low",
+   "high"
+  ],
+  "gross_margin": [
+   "cik",
+   "target_label",
+   "quantity",
+   "op",
+   "low",
+   "high"
+  ],
+  "capex": [
+   "cik",
+   "target_label",
+   "quantity",
+   "op",
+   "low",
+   "high"
+  ],
+  "directional": [
+   "cik",
+   "dir_window",
+   "quantity",
+   "dir_direction"
+  ],
+  "nongaap": [
+   "cik",
+   "ng_target",
+   "measure",
+   "quantity",
+   "op",
+   "low",
+   "high",
+   "ng_direction"
+  ],
+  "non_numeric": [
+   "proposition_id"
+  ]
+ },
+ "features": {
+  "categorical": [
+   "metric_family",
+   "quantity",
+   "op",
+   "comparison_type",
+   "magnitude_source",
+   "conditionality",
+   "doc_type",
+   "section",
+   "metric_basis",
+   "direction",
+   "target_kind",
+   "measure",
+   "stratum",
+   "company_group",
+   "sic2"
+  ],
+  "numeric": [
+   "extractor_tier",
+   "range_width",
+   "track_n_all",
+   "track_share_all",
+   "track_n_family",
+   "track_share_family",
+   "horizon_q"
+  ],
+  "pooled_adds": [
+   "family"
+  ],
+  "processed_dir": "ingest_outputs/processed_local/proc_20261120_r1"
+ },
+ "not_used": {
+  "tabpfn": "not on this base branch (ADR-0043 item 4)",
+  "quarters_ahead": "empty in the label store",
+  "period_type": "filled by the resolver from the outcome's XBRL fact",
+  "outcome_side": [
+   "above_high",
+   "actual_basis",
+   "actual_period",
+   "base_fact_accession",
+   "base_revenue",
+   "base_value",
+   "checkable",
+   "computed",
+   "content_sha256",
+   "date_check",
+   "date_in_page",
+   "deadline",
+   "deadline_basis",
+   "derived",
+   "dir_realized",
+   "dir_reason",
+   "dir_reason_xbrl",
+   "dir_resolved_at",
+   "dir_resolved_at_without_withdrawal",
+   "dir_resolved_at_xbrl",
+   "dir_split",
+   "dir_verdict",
+   "dir_verdict_source",
+   "dir_verdict_without_withdrawal",
+   "dir_verdict_xbrl",
+   "dir_withdrawal_accession",
+   "dir_withdrawal_sent_id",
+   "dir_withdrawn_at",
+   "event",
+   "event_type",
+   "evidence_accession",
+   "evidence_computed",
+   "evidence_period",
+   "evidence_quote",
+   "evidence_url",
+   "fact",
+   "fact_accession",
+   "gm_reason",
+   "not_checkable_reason",
+   "note",
+   "outcome",
+   "period_end",
+   "period_start",
+   "period_type",
+   "publisher",
+   "purged",
+   "quote",
+   "raw_span",
+   "realized",
+   "reason",
+   "reason_xbrl",
+   "release_accession",
+   "release_t0",
+   "resolved_at",
+   "resolved_at_without_withdrawal",
+   "resolved_at_xbrl",
+   "retrieved_at",
+   "rule",
+   "sec_quote",
+   "source_kind",
+   "source_run",
+   "split",
+   "target_revenue",
+   "target_value",
+   "tolerance",
+   "verdict",
+   "verdict_source",
+   "verdict_without_withdrawal",
+   "verdict_xbrl",
+   "withdrawal_accession",
+   "withdrawal_checked",
+   "withdrawal_quote",
+   "withdrawal_scope",
+   "withdrawal_sent_id",
+   "withdrawn_at",
+   "within_range",
+   "y"
+  ]
+ },
+ "inputs": {
+  "labels": "ingest_outputs/labels/labels_20261120_r6/labels.parquet",
+  "non_numeric": "ingest_outputs/non_numeric_pilot/v3_full_merged/verdicts.csv",
+  "nongaap_full": "docs/evidence/m4/nongaap_full/v1/verdicts.csv.gz",
+  "nongaap_direction": "docs/evidence/m4/nongaap_direction/v1/verdicts.csv"
+ },
+ "inputs_use": {
+  "labels": "every family's verdict and outcome date (label_store_v5)",
+  "evidence tables": "which label row is an M4-12 or M4-13 claim's first issue, and the claim-side fields the label store lacks; their verdicts only in counts.evidence_vs_label_run"
+ },
+ "inputs_sha256": {
+  "labels": "4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0",
+  "non_numeric": "93cf488a34504f5495d69c38df1b91e541975429a19bfcd6d07f8c7abc64470d",
+  "nongaap_full": "6835f4ed79607d74803c4bc3addb9914817674726234f95c5e3da242830eae2a",
+  "nongaap_direction": "03b4defa6b0a5d82c9cae4a34c7f26a0cf20d7b977844ce49bf341e26d01f90f"
+ },
+ "dim_company_sha256": "e1768ff6c96a4240b1ac7a75b405c04eecbd49791f8da87d126824bf8b6cb747",
+ "code_commit": "078a7c53bbaa55c22bdf018f0000ded9366e6b8f",
+ "uncommitted_changes_in_src": false,
+ "versions": {
+  "python": "3.13.15",
+  "lightgbm": "4.7.0",
+  "scikit-learn": "1.9.1",
+  "pandas": "3.0.6",
+  "numpy": "2.5.4"
+ },
+ "counts": {
+  "source_runs": {
+   "nongaap_full": "nongaap_actual_v1_full",
+   "nongaap_direction": "nongaap_direction_v1",
+   "non_numeric": "non_numeric_v3_full"
+  },
+  "verdicts": {
+   "revenue": {
+    "fulfilled": 5274,
+    "indeterminate": 3160,
+    "not_fulfilled": 1353,
+    "withdrawn": 195
+   },
+   "gross_margin": {
+    "fulfilled": 521,
+    "indeterminate": 1238,
+    "not_fulfilled": 193,
+    "withdrawn": 20
+   },
+   "capex": {
+    "fulfilled": 1852,
+    "indeterminate": 2712,
+    "not_fulfilled": 2388,
+    "withdrawn": 92
+   },
+   "directional": {
+    "fulfilled": 6107,
+    "indeterminate": 172966,
+    "not_fulfilled": 704,
+    "withdrawn": 167
+   },
+   "nongaap": {
+    "fulfilled": 5375,
+    "indeterminate": 1565,
+    "not_fulfilled": 1191,
+    "withdrawn": 166
+   },
+   "non_numeric": {
+    "fulfilled": 11550,
+    "not_fulfilled": 4045,
+    "withdrawn": 2
+   }
+  },
+  "other_mentions_dropped": {
+   "nongaap": {
+    "fulfilled": 5110,
+    "indeterminate": 1345,
+    "not_fulfilled": 1415,
+    "withdrawn": 145
+   },
+   "non_numeric": {
+    "fulfilled": 2192,
+    "not_fulfilled": 1253
+   }
+  },
+  "rows_decided": {
+   "revenue": 6822,
+   "gross_margin": 734,
+   "capex": 4332,
+   "nongaap": 6732,
+   "directional": 6978,
+   "non_numeric": 15597
+  },
+  "evidence_vs_label_run": {
+   "nongaap_full": {
+    "claims": 8053,
+    "evidence -> label run": {
+     "fulfilled -> fulfilled": 5267,
+     "fulfilled -> withdrawn": 54,
+     "indeterminate -> indeterminate": 1479,
+     "not_fulfilled -> not_fulfilled": 1147,
+     "not_fulfilled -> withdrawn": 106
+    },
+    "same_decided_verdict_outcome_date_differs": 0,
+    "t0_differs": 0
+   },
+   "nongaap_direction": {
+    "claims": 244,
+    "evidence -> label run": {
+     "fulfilled -> fulfilled": 108,
+     "fulfilled -> withdrawn": 1,
+     "indeterminate -> indeterminate": 86,
+     "not_fulfilled -> not_fulfilled": 44,
+     "not_fulfilled -> withdrawn": 5
+    },
+    "same_decided_verdict_outcome_date_differs": 0,
+    "t0_differs": 0
+   },
+   "non_numeric": {
+    "claims": 37036,
+    "evidence -> label run": {
+     "fulfilled -> fulfilled": 11550,
+     "fulfilled -> not_a_development_row": 571,
+     "fulfilled -> withdrawn": 2,
+     "indeterminate -> indeterminate": 9204,
+     "not_fulfilled -> not_a_development_row": 304,
+     "not_fulfilled -> not_fulfilled": 4045,
+     "open -> indeterminate": 344,
+     "unscorable -> indeterminate": 11016
+    },
+    "same_decided_verdict_outcome_date_differs": 0,
+    "t0_differs": 0
+   }
+  },
+  "label_rows_read": {
+   "development_main_verdict": 178440,
+   "development_directional_verdict": 180390
+  },
+  "label_run_id": [
+   "labels_20261120_r6"
+  ],
+  "label_store": {
+   "schema_version": [
+    "label_store_v5"
+   ],
+   "rule_version": [
+    "resolve_v4"
+   ],
+   "processed_run": [
+    "proc_20261120_r1"
+   ]
+  },
+  "dropped_t0_or_outcome_from_2025_or_missing": {
+   "revenue": 0,
+   "gross_margin": 0,
+   "capex": 0,
+   "nongaap": 0,
+   "directional": 0,
+   "non_numeric": 0
+  },
+  "dropped_outcome_not_after_t0": {
+   "revenue": 0,
+   "gross_margin": 0,
+   "capex": 0,
+   "nongaap": 0,
+   "directional": 0,
+   "non_numeric": 0
+  },
+  "overlaps": {
+   "propositions_in_more_than_one_family": 6297,
+   "by_families": {
+    "revenue + directional": 6297
+   },
+   "kept_in": "the first family of revenue > gross_margin > capex > nongaap > directional > non_numeric"
+  },
+  "conflicting_keys": {
+   "revenue": 0,
+   "gross_margin": 0,
+   "capex": 2,
+   "nongaap": 0,
+   "directional": 0,
+   "non_numeric": 0
+  },
+  "mentions_collapsed": {
+   "revenue": 2800,
+   "gross_margin": 271,
+   "capex": 2505,
+   "nongaap": 0,
+   "directional": 174,
+   "non_numeric": 0
+  },
+  "claims": {
+   "revenue": 4022,
+   "gross_margin": 463,
+   "capex": 1821,
+   "nongaap": 6732,
+   "directional": 507,
+   "non_numeric": 15597
+  },
+  "claims_by_verdict": {
+   "revenue": {
+    "fulfilled": 3200,
+    "not_fulfilled": 721,
+    "withdrawn": 101
+   },
+   "gross_margin": {
+    "fulfilled": 322,
+    "not_fulfilled": 126,
+    "withdrawn": 15
+   },
+   "capex": {
+    "fulfilled": 735,
+    "not_fulfilled": 1037,
+    "withdrawn": 49
+   },
+   "nongaap": {
+    "fulfilled": 5375,
+    "not_fulfilled": 1191,
+    "withdrawn": 166
+   },
+   "directional": {
+    "fulfilled": 374,
+    "not_fulfilled": 121,
+    "withdrawn": 12
+   },
+   "non_numeric": {
+    "fulfilled": 11550,
+    "not_fulfilled": 4045,
+    "withdrawn": 2
+   }
+  },
+  "claims_by_quantity": {
+   "revenue": {
+    "level": 2457,
+    "qoq_pct": 44,
+    "yoy_pct": 1507,
+    "yoy_usd": 14
+   },
+   "gross_margin": {
+    "gm_level_pct": 382,
+    "gm_qoq_bps": 3,
+    "gm_yoy_bps": 55,
+    "gp_level_usd": 6,
+    "gp_yoy_pct": 17
+   },
+   "capex": {
+    "capex_level_usd": 1764,
+    "capex_to_revenue_pct": 41,
+    "capex_yoy_pct": 16
+   },
+   "nongaap": {
+    "level": 4418,
+    "level_pct": 489,
+    "yoy_pct": 1825
+   },
+   "directional": {
+    "qoq_pct": 41,
+    "window_4q_yoy_pct": 169,
+    "yoy_pct": 297
+   },
+   "non_numeric": {
+    "(missing)": 15597
+   }
+  },
+  "claims_without_quantity": {
+   "revenue": 0,
+   "gross_margin": 0,
+   "capex": 0,
+   "nongaap": 0,
+   "directional": 0,
+   "non_numeric": 15597
+  },
+  "claims_total": 29142,
+  "evaluated_claims": 17450,
+  "evaluated_by_family": {
+   "revenue": 2569,
+   "gross_margin": 268,
+   "capex": 1090,
+   "nongaap": 4270,
+   "directional": 310,
+   "non_numeric": 8943
+  }
+ },
+ "heldout_access_log": {
+  "path": "ingest_outputs/heldout_access.jsonl",
+  "lines_before": 0,
+  "lines_after": 0
+ },
+ "seconds": 6
+}

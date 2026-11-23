@@ -58,6 +58,11 @@ def ev(**kw):
     (row(target_label="FY2020Q2"), ev(period_scope="periods", periods=("FY2020",)), False),
     (row(target_label="FY2020"), ev(period_scope="periods", periods=("FY2020",)), True),
     (row(target_label="FY2021"), ev(period_scope="all_open"), True),
+    (row(non_numeric=True, metric_family="none"), ev(metric_scope=("all",)), False),        # ADR-0035 item 5 amendment: no metric
+    (row(non_numeric=True, metric_family="revenue"), ev(metric_scope=("all",)), False),     # named withdraws financial guidance only
+    (row(non_numeric=True, metric_family="revenue"), ev(metric_scope=("revenue",)), True),  # a named metric still reaches its family
+    (row(non_numeric=True, metric_family="revenue"), ev(metric_scope=("gross_margin",)), False),
+    (row(non_numeric=False, metric_family="none"), ev(metric_scope=("all",)), True),        # other rows: unchanged
 ])
 def test_reaches(r, e, expected):
     assert wd.reaches(r, e) is expected

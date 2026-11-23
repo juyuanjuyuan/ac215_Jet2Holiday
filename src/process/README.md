@@ -122,13 +122,21 @@ and so do holds of more than `max_held_share` (`config/holds.yaml`: 10% when D2 
   - D3: SEC acceptance 1-5 days after the filing date is explained (t0 later than the filing date is conservative; CINF, PRFT, FFNW);
     evidence item `D3.t0_accepted_after_filing_date`.
   - D7 gross margin: a gross loss larger than revenue on positive revenue is a real number of a small company, listed as evidence
-    (`D7.gross_loss_larger_than_revenue_in_window`); gross profit above revenue, or revenue <= 0 (a wrong revenue concept), still fails.
+    (`D7.gross_loss_larger_than_revenue_in_window`). Gross profit above revenue, or revenue <= 0, is unusable: since `process-0.5.0`
+    (ADR-0046) stage C gives such a period (first reported from 2016) period_status `gross_margin_out_of_range`, and `as_of`, the
+    resolvers and the growth rates skip it (evidence item `C1.gross_margin_periods_quarantined`); one left `ok` still fails.
+  - D2.f7 (`process-0.5.0`, ADR-0046): a 10-K / 10-Q cleaned with no injected script and no residual one is evidence
+    (`D2.f7_periodic_docs_without_the_script`), not a hold; FF's 10-Q 0001437749-16-036891 has no `</body>`, where EDGAR puts it.
   - D7 sums: stage C gives a fiscal year whose unrestated quarters disagree with its YTD (first reported from 2016) period_status
     `sum_check_failed` on its Q, H1_YTD and M9_YTD rows (FY kept), before any growth rate is built on them; `as_of` and the resolver
     skip them. Evidence item `C1.sum_check_years_quarantined` (AVP 2020, UTL 2017, HIG 2026, ZIOP 2024, TBNK 2017, AMRK 2026, HTZ 2019,
     ASH 2016).
   - Still held (11): gross profit above revenue or negative revenue, i.e. the revenue concept rule picks a subtotal (ESS, FCFS, FF, GNE,
     IPAR, KNDI, MANH, MGPI, NPO, PDLI, SRNE), until open decision D7. D7 decided 2026-11-12 (ADR-0030, the R2 guard); whether the guard brings any of them back is checked in the next run (ADR-0030 gate 2).
+  - `proc_20261120_r1` (M4-14.1, 2026-11-20, the R2 guard): ESS, FCFS, IPAR, KNDI, MANH and NPO come back; FF, GNE, MGPI, PDLI and SRNE stay
+    held (gross margin out of range). Checks: `docs/evidence/m4/proc_20261120_r1/checks.md`.
+  - `proc_20261122_r1` (M4-14.7, `process-0.5.0`, ADR-0046): all 350 companies, none held; the 5 companies' 7 out-of-range
+    periods are quarantined and FF's 10-Q is evidence. Checks: `docs/evidence/m4/proc_20261122_r1/checks.md`.
 
 ## Companies (A4) — `dim_company`, and the contract change of `process-0.2.0`
 One row per company of the universe that the raw state holds: the 50 of `data/universe/universe.csv` (`universe_source = top50_2015`,
@@ -168,9 +176,28 @@ Feature definitions
   The selection lives in `revenue_rules.py` (a frozen `RevenueRule`; `revenue_rules.PRODUCTION` is the rule stage C uses). **Since D7 (ADR-0030) it is `R2_GUARD90`:** the baseline above, except that when the chosen concept is below 90 % of the largest priority concept of the same accession and period, that largest concept is used; `revenue_concept_suspect` still flags what the guard cannot replace. No published run uses it yet: the next processed run (M3-01.1) is the first. Other candidates (global reorder, per-company priority) can still be simulated by passing `revenue_rule=` to `xbrl.build_company`; they are listed in `config/revenue_concept_overrides.yaml` (not read by the pipeline).
   `qc_revenue_audit.py` is an offline QC tool, not a pipeline stage: `python -m src.process.qc_revenue_audit --step {a1,a2,show,a4,a5}` audits the selected concept against all name-matched revenue candidates, builds evidence cards from the cleaned text, reconciles a manual adjudication and simulates the rules. It writes to `ingest_outputs/qc/`, never into a run's `qc/` (the upload step publishes every file there). `tests/process/fixtures/revenue_adjudicated.csv` holds the 151 high-confidence readings (total revenue read from the filing text) as a regression fixture.
 * Gross profit: `GrossProfit`, else revenue − (CostOfRevenue | CostOfGoodsAndServicesSold) from the same accession; else `gm_status = unresolvable` with `gm_reason` ∈ no_cost_concept | partial_cost_only | concept_discontinued_after_YYYY (+ gap_within_resolvable_range). No imputation.
+* **Capex (`process-0.4.0`, ADR-0044; `capex.py`):** first-reported cash-flow capex on every `fin_periods` row. Concept per accession and
+  period: the first of `PaymentsToAcquirePropertyPlantAndEquipment`, `PaymentsToAcquireProductiveAssets`, `PaymentsForCapitalImprovements`,
+  `PaymentsToAcquireOtherPropertyPlantAndEquipment`; never `CapitalExpendituresIncurredButNotYetPaid`, sums or extension concepts. Q1 is
+  reported; Q2 and Q3 are a reported single quarter, else H1 − Q1 and 9M − H1; Q4 = FY − 9M (`capex_source` = `reported` |
+  `ytd_difference`; a difference needs one concept in both parts). A 12-month value counts as FY only in a 10-K / 20-F / 40-F (a 10-Q's
+  12-month column is trailing twelve months). Columns: `capex_first_reported` (USD, payments positive), `capex_concept`,
+  `capex_first_accn`, `capex_first_filed_date`, `capex_source`, `capex_concept_suspect`, `capex_status` (`resolved` | `unresolvable` |
+  null unless `period_status = ok`), `capex_reason` ∈ no_capex_concept | negative_value | negative_derived_quarter |
+  concept_changed_within_year | ytd_part_missing (no value, never imputed), `known_date_capex`, `capex_yoy` (null across a concept change
+  or a suspect year), `known_date_capex_yoy`. `capex_concept_suspect` is set when a concept of `capex.CAPEX_SUSPECT_CONCEPTS` (oil and
+  gas, real estate, construction in process) in the same accession and period is ≥ 0.10 × the pick; the value is kept, `as_of` blanks it.
+  Gates in `qc` (uncontained, the run stops): G1, ≥ 92 % of the companies with an FY revenue row have a resolved FY capex value first
+  filed from 2016 (`qc/capex_g1_coverage.json`); G2, ≤ 2 % of the ok periods with a capex fact are negative_value,
+  negative_derived_quarter or concept_changed_within_year (`qc/capex_reasons.csv`, `qc/capex_unresolvable_periods.csv`,
+  `qc/capex_suspect_periods.csv`). The revenue and gross-margin columns are not changed by this step.
+  Offline QC tools: `qc_capex_survey.py` (which capex concepts the companyfacts carry) and `qc_fin_diff.py` (column-by-column diff of two
+  runs' `fin_periods`: ADR-0030 gate 2's list of revenue and hold changes, ADR-0044 G3; exit 1 on a G3 violation).
 * Periods come from the facts' start/end dates (Q 84–98 days, 6M YTD 176–191, 9M YTD 266–283, FY 363–372), never from companyfacts `fy`/`fp`. Q4 = FY − 9M YTD (`derived = true`); a directly reported Q4 fact is replaced by the derived row. Fiscal year is the calendar year in which the fiscal year ends. Unaligned periods → `period_status = ambiguous`.
 * `*_first_reported` = value in the earliest-filed filing; `*_latest` and `restated_flag` (> 0.5 %) are diagnostics only.
-* **Point in time**: `xbrl.as_of(fin_periods, cik, t0_date)` returns only rows whose revenue was first filed on or before `t0_date` (date resolution), blanks every derived field whose own `known_date_*` is later, and never returns `*_latest` / `restated_flag`.
+* **Point in time**: `xbrl.as_of(fin_periods, cik, t0_date)` returns only rows whose revenue was first filed on or before `t0_date` (date resolution), blanks every derived field whose own `known_date_*` is later, and never returns `*_latest` / `restated_flag`. It also blanks the capex
+  fields of a row whose `capex_concept_suspect` is set (the row stays: rows are keyed by revenue), and skips a field group whose
+  `known_date_*` column the table lacks (runs built before `process-0.4.0` have no capex columns).
   `filing_context` is built only through `as_of`. Windows need full length (4 quarters for the mean, 8 for the std; sample standard deviation, ddof = 1) or the feature is null.
   The same reporting period tagged with start dates a few days apart in different filings (≤ 7 days, end ≤ 3 days) is merged into one period before "first reported / latest" are taken.
 * **Consumer contract (resolve, M2-06, ADR-0012):** `src/resolve/rule.py` imports `xbrl.as_of`, `xbrl.FUTURE_COLS` and `fiscal.add_months` / `month_end`, and reads these `fin_periods` columns:

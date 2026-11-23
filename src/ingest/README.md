@@ -102,7 +102,8 @@ until SEC corrected the field (STATUS caveat 1), so it is no longer the t0 sourc
   create-only semantics. Idempotent — rerunning skips anything already stored, so an
   interrupted run just needs to be restarted. Respects SEC fair-access limits (default 5
   req/s). `--dry-run` plans without writing (it still reads the release-scan candidates from SEC).
-  The SEC contact comes from `--user-agent` or `$SEC_USER_AGENT` (ADR-0017 B2). The release scan reads every candidate on
+  The SEC contact comes from `--user-agent` or `$SEC_USER_AGENT` (ADR-0017 B2); since 2026-11-23 the run report records it as
+  `<not recorded>`. The release scan reads every candidate on
   every run (about 3,100 SEC requests for the 50 companies since 2016); `--release-scan-since YYYY-MM-DD` limits it for
   incremental runs, `--no-release-scan` gives the `edgar-v0.3` selection, and `--release-scan-only` runs the scan alone
   (no snapshots, no other filings; the D14 backfill, so what `process` reads for existing filings does not change).

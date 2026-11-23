@@ -1,5 +1,6 @@
 """ingest_edgar.py selection: Item 2.02 8-Ks as before, the release scan of other 8-Ks (edgar-v0.4), and the filing-index page
 of every 10-K / 10-Q (edgar-v0.5, ADR-0019). Offline: a fake SEC client and the in-memory bucket from conftest.py."""
+import argparse
 import json
 from collections import Counter, defaultdict
 
@@ -229,3 +230,11 @@ def test_the_two_backfill_modes_exclude_each_other(fake_client):
 ])
 def test_is_filing_index_page(page, ok):
     assert ie.is_filing_index_page(page, "0000000001-21-000006") is ok
+
+
+def test_report_args_leave_out_the_sec_contact():
+    ns = argparse.Namespace(bucket="claimledger", user_agent="ClaimLedger someone@example.edu", start="2026-10-29", dry_run=False)
+    rec = ie.report_args(ns)
+    assert rec["user_agent"] == "<not recorded>" and "someone@example.edu" not in json.dumps(rec)
+    assert rec["start"] == "2026-10-29" and ns.user_agent == "ClaimLedger someone@example.edu"  # the run itself still uses it
+    assert ie.report_args(argparse.Namespace(user_agent=None))["user_agent"] is None

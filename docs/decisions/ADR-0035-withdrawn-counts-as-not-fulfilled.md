@@ -1,10 +1,11 @@
 # ADR-0035: A withdrawn claim counts as not fulfilled
 
-- Status: accepted 2026-11-12
+- Status: accepted 2026-11-12; the item 5 amendment (proposed 2026-11-20) accepted 2026-11-23
 - Date: 2026-11-12
 - Raised by: ewu18. The ADR-0022 draft (item 6, "Use downstream") left this to the team. The draft is in PR #98, closed unmerged on
   2026-11-12; branch `ewu18/resolve-m3-01-withdrawn-adr`.
-- Decided by: the team, 2026-11-12, relayed by longtimenos (`docs/worklog/longtimenos/1112.md`)
+- Decided by: the team, 2026-11-12, relayed by longtimenos (`docs/worklog/longtimenos/1112.md`). The item 5 amendment: longtimenos,
+  2026-11-23 (terminal), after asking the team for its views.
 - Related:
   - ADR-0022 draft: detection, task M3-01.5;
   - ADR-0032 item 4: the verdict set is unchanged;
@@ -41,6 +42,14 @@
 5. **Metric scope.** A withdrawal that names no metric applies to every metric of the company's guidance (the default of the
    ADR-0022 draft, item 1); one that names a metric applies to that metric only. Which claims it reaches by period and date follows the
    draft's item 3.
+   - **Amendment (proposed 2026-11-20 by longtimenos, the M4-13 owner; accepted 2026-11-23):** a withdrawal that names no metric
+     withdraws the company's financial guidance, not its non-numeric event claims (M4-13: a deal closing, a launch, an approval).
+     Such a claim is reached only by a withdrawal that names its metric family.
+   - **Why:** a company that withdraws "our guidance" or "our outlook" means its financial outlook. On the dry build with the tracked
+     withdrawal answers, the item as first written turned 80 M4-13 rows (34 companies) into `withdrawn`, 78 of them through withdrawals
+     that name no metric. With the amendment, 2 rows remain, both reached by a withdrawal that names their family.
+   - **Where:** `withdrawn.reaches` (rows marked `non_numeric` by the label-store builder, `label_store_v5 --non-numeric`). Rows
+     without an M4-13 verdict are unchanged.
 
 **Not decided here:** the detection itself (M3-01.5).
 
