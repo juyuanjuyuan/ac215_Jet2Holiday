@@ -115,7 +115,8 @@ def test_claim_list_and_detail_share_one_shape(client):
     assert detail["data_version"] == DV
     item = next(i for i in listed["items"] if i["claim_id"] == "p1")
     assert item == detail["item"]
-    assert set(item) == {"claim_id", "cik", "ticker", "claim", "source", "scorable", "verdict", "actual", "prediction", "resolver_version"}
+    assert set(item) == {"claim_id", "cik", "ticker", "claim", "source", "scorable", "verdict", "actual", "prediction", "dynamic",
+                         "family_probability", "resolver_version"}
 
 
 def test_fulfilled_claim_links_source_and_keeps_prediction_apart_from_actual(client):
