@@ -3,7 +3,7 @@ title: Capex as the third scored family, and the bundled processed run it needs
 plan_id: M4-14
 milestone: 4
 stage: resolve
-status: done
+status: in-progress
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-20
@@ -39,7 +39,8 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 - Label run `labels_20261120_r7` (M4-14.5): 4,240 development capex rows scored from XBRL, 30.6 % fulfilled. It supersedes
   `labels_20261120_r6` (M4-14.3, one-sided, 43.7 %).
 - Label run `labels_20261122_r2` (M4-14.6): r7 plus the 6 companies `proc_20261120_r1` brought back; r7's rows unchanged.
-- Every task is done; the plan is `done`.
+- M4-14.7 is in progress: the 5 companies `proc_20261120_r1` holds (FF, GNE, MGPI, PDLI, SRNE) come back in a new processed run, their
+  out-of-range gross-margin periods quarantined (ADR-0046, proposed). The plan is `in-progress` until it is done.
 
 ## Tasks
 
@@ -91,4 +92,4 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | 2026-11-20 | longtimenos (agent session) | modify | Task M4-14.5 added and done: ADR-0045's capex predicate made two-sided (rule `resolve_v5`) after r6's counts; label run `labels_20261120_r7` supersedes r6; current state rewritten. Plan status, owner, dates and dependencies unchanged. |
 | 2026-11-22 | longtimenos (agent session) | modify | M4-14.6 added (the label run with the 6 companies `proc_20261120_r1` brought back, after their extraction `ext_doc_v1_d25c`); plan status back to `in-progress` until it is done. Owner, dates and dependencies unchanged. |
 | 2026-11-22 | longtimenos (agent session) | follow | M4-14.6 done: `labels_20261122_r2` published create-only (r7 plus the 6 companies). Every task done again; plan status back to `done`. Owner, dates and dependencies unchanged. |
-| 2026-11-22 | longtimenos (agent session) | modify | M4-14.7 added (the 5 held companies back, their bad periods quarantined, ADR-0046) on longtimenos' decision of 2026-11-22. Owner, dates and dependencies unchanged. |
+| 2026-11-22 | longtimenos (agent session) | modify | M4-14.7 added (the 5 held companies back, their bad periods quarantined, ADR-0046) on longtimenos' decision of 2026-11-22; plan status back to `in-progress` until it is done. Owner, dates and dependencies unchanged. |
