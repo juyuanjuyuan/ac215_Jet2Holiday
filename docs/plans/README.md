@@ -68,7 +68,7 @@ Goal: versioned LLM few-shot batch extraction; resolver v1 and XBRL numerical la
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|
 | M3-01 Resolver v1 - tiers, claim lineage, withdrawn detection, label store and splits | `milestone3/01-resolver-v1-and-label-store.md` | resolve | ewu18 | 2026-11-03 | M2-06, M3-02 | (project) | done |
-| M3-02 LLM few-shot batch extraction and quality control | `milestone3/02-llm-batch-extraction.md` | extract | paranxia919 | 2026-11-02 | M2-04, M2-05 | (project) | in-progress |
+| M3-02 LLM few-shot batch extraction and quality control | `milestone3/02-llm-batch-extraction.md` | extract | paranxia919 | 2026-11-02 | M2-04, M2-05 | (project) | done |
 | M3-03 Outcome training, experiment tracking and Vertex pipeline | `milestone3/03-vertex-pipeline-and-tracking.md` | mlops | emilyyyliuu | 2026-11-06 | M2-01, M2-02, M2-03, M3-01, M3-04 | C3.1, C3.2, C3.3, C3.5 | done |
 | M3-04 Outcome predictor v0 with numerical targets and conformal intervals | `milestone3/04-predictor-v0-conformal.md` | predict | longtimenos | 2026-11-05 | M3-01, M2-09 | C3.1, C3.2, C3.7 | done |
 | M3-05 Prediction API v1 on Cloud Run with Cloud Logging, tests and documented redeploy | `milestone3/05-api-cloud-run-monitoring.md` | api/mlops | juyuanjuyuan | 2026-11-11 | M2-07, M3-04 | C3.4, C3.6, C3.7 | done |
@@ -351,3 +351,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-11-22 | M4-14 back to `in-progress` (longtimenos): task M4-14.6 added, the label run with the 6 companies `proc_20261120_r1` brought back (extraction `ext_doc_v1_d25c`, M3-02.10). Status rows of the index and the roadmap set to `in-progress`. |
 | 2026-11-22 | M4-14 `done` again (longtimenos): M4-14.6 published `labels_20261122_r2`. Status rows of the index and the roadmap set to `done`. |
 | 2026-11-22 | M4-14 back to `in-progress` (longtimenos): task M4-14.7 added, the 5 companies `proc_20261120_r1` holds back in a new processed run with their out-of-range gross-margin periods quarantined (ADR-0046, proposed). Status rows of the index and the roadmap set to `in-progress`. |
+| 2026-11-23 | M3-02 `done` (longtimenos): M3-02.10's last 5 companies (FF, GNE, MGPI, PDLI, SRNE) extracted as `ext_doc_v1_d25d` after `proc_20261122_r1` brought them back. Status rows of the index and the roadmap set to `done`. |
