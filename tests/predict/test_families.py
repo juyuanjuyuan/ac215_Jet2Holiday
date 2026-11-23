@@ -741,7 +741,8 @@ def test_fit_bundle_and_predict_live_claims(tmp_path, monkeypatch):
     assert run["features"]["xbrl_features"] and set(fm.XBRL_NUMS) <= set(run["features"]["numeric"])
     assert run["tabpfn"]["used"] and run["inputs_sha256"]["non_numeric"] and "fin_periods_sha256" in run
     assert fm.main(["fit-bundle", *common, "--metrics", str(run_dir / "metrics.json"), "--out", str(bdir)]) == 0
-    B = json.loads((bdir / "bundle.json").read_text())
+    B = json.loads((bdir / "run.json").read_text())
+    assert not (bdir / "bundle.json").exists() and (bdir / "track.parquet").exists()
     M = json.loads((run_dir / "metrics.json").read_text())
     assert B["selection_run"]["decision"] == M["selection"]["decision"] and not B["licensed_inputs"]
     assert {v["kind"] for v in B["groups"].values()} <= {"tabpfn", "lightgbm", "b0"}

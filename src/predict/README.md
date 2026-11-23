@@ -93,7 +93,10 @@ module docstring. It does not change the revenue predictor or the M4-01 freeze.
   size and the measure's XBRL history), rolling folds 2019-2024 with b0, per-family and pooled models, raw and Platt. `--tabpfn`: TabPFN
   v2 (public weights, CPU; dependency group `research`) for fits of at most 10,000 rows, LightGBM otherwise (ADR-0043 item 4).
 - `fit-bundle`: the variant the run's selection keeps (ADR-0043 item 5), fitted on development claims resolved before 2024 and
-  Platt-calibrated on 2024, with each family's base rate and display flag (item 7). No licensed input.
+  Platt-calibrated on those resolved in 2024 (every development claim is used; the split of a 2025 fold), with each family's base rate
+  and display flag (item 7). The bundle directory holds `run.json` (groups, Platt maps, base rates, display flags, inputs' sha256, code
+  commit, seed), one LightGBM model file or TabPFN training context per fitted group, and `track.parquet` (the development outcomes the
+  live track record counts). No licensed input.
 - `predict`: scores the open claims of a label run at t0 (revenue, gross margin and capex claims `not_yet_reported`, and open
   directional claims). Non-GAAP and non-numeric claims are not scored: the label store does not mark which of them are open.
 

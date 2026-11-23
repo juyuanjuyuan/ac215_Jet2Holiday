@@ -95,8 +95,9 @@ Writes under --out:
   the held-out access log lines before and after the run, which must be equal;
 - `predictions.parquet`: the development predictions with their outcomes; local, never published.
 
-Serving bundle (M4-15.8, `fit-bundle`): the variant the run's selection kept (per family or pooled; the Platt models), fitted as the
-last fold would be: trained on development claims resolved before 2024-01-01, Platt-calibrated on those resolved in 2024. Per family
+Serving bundle (M4-15.8, `fit-bundle`): the variant the run's selection kept (per family or pooled; the Platt models), fitted as a
+2025 fold would be: trained on development claims resolved before 2024-01-01 and Platt-calibrated on those resolved in 2024, so every
+development claim is used and the protocol is the evaluated one (no in-sample calibration). Its record is `run.json`. Per family
 it stores the model (a LightGBM booster, or TabPFN's training context, which `predict` refits: TabPFN keeps its data, no weights are
 stored), the Platt map, the base rate with its Wilson 95% interval and n over all the family's development claims, and whether the
 family's probability is shown (ADR-0043 item 7: the kept model's Brier below b0 with an interval below 0 in the run's metrics; else the
@@ -172,7 +173,7 @@ XBRL_NUMS = ["size_log_revenue", "hist_fy_yoy", "hist_q_yoy", "hist_level"]
 TABPFN_MAX_ROWS = 10_000                                           # ADR-0043 item 4: TabPFN for fits with at most this many rows
 TABPFN_ENV = {"TABPFN_MODEL_VERSION": "v2", "TABPFN_NO_BROWSER": "1", "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
               "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1", "HF_HUB_DISABLE_TELEMETRY": "1"}   # as src/predict/points.py on the M4-01 line
-BUNDLE_TRAIN_END, BUNDLE_CALIB_END = pd.Timestamp(2024, 1, 1), pd.Timestamp(2025, 1, 1)   # the bundle's fit: the last fold's split
+BUNDLE_TRAIN_END, BUNDLE_CALIB_END = pd.Timestamp(2024, 1, 1), pd.Timestamp(2025, 1, 1)   # the bundle's fit: a 2025 fold's split
 OUTCOME_SIDE = frozenset({                                       # columns of the inputs that are never features (`features` asserts it)
     "y", "verdict", "reason", "resolved_at", "realized", "within_range", "above_high", "tolerance", "target_revenue", "base_revenue",
     "target_value", "base_value", "gm_reason", "fact_accession", "base_fact_accession", "period_type", "period_start", "period_end",
@@ -1025,7 +1026,7 @@ def wilson(k: int, n: int, z: float = 1.959964) -> list[float]:
 
 def bundle_fit(X: pd.DataFrame, cats: list[str], nums: list[str], decision: str, tabpfn=None) -> dict:
     """The kept variant's final models: trained on claims resolved before BUNDLE_TRAIN_END, Platt maps fitted on those resolved before
-    BUNDLE_CALIB_END (the last fold's split), per family or one pooled model. Returns {group: {"model", "kind", "platt", "n_train",
+    BUNDLE_CALIB_END (a 2025 fold's split), per family or one pooled model. Returns {group: {"model", "kind", "platt", "n_train",
     "n_calib"}} with group a family or 'pooled'; a family without enough training claims gets kind 'b0'."""
     tr, ca = X[X.resolved_at < BUNDLE_TRAIN_END], X[(X.resolved_at >= BUNDLE_TRAIN_END) & (X.resolved_at < BUNDLE_CALIB_END)]
     groups = {"pooled": (tr, ca, cats + ["family"])} if decision == "pooled" else \
@@ -1095,7 +1096,7 @@ def fit_bundle(a: argparse.Namespace) -> int:
         "licensed_inputs": False,
         "heldout_access_log": {"path": _rel(split.ACCESS_LOG), "lines_before": log_before, "lines_after": log_after},
         "seconds": round(time.time() - t_start)}
-    (out / "bundle.json").write_text(json.dumps(bundle, indent=1, default=str) + "\n")
+    (out / "run.json").write_text(json.dumps(bundle, indent=1, default=str) + "\n")
     print(f"bundle {run_id}: decision {decision}; groups { {g: v['kind'] for g, v in groups.items()} }; shown "
           f"{[f for f, v in fams.items() if v['shown']]} ({bundle['seconds']} s) -> {out}")
     return 0
@@ -1158,7 +1159,7 @@ def load_group(bundle_dir: Path, g: dict, nums: list[str], factory=None):
 def predict_live(a: argparse.Namespace) -> int:
     t_start, bdir, out = time.time(), Path(a.bundle), Path(a.out)
     log_before = predictor.heldout_log_lines()
-    B = json.loads((bdir / "bundle.json").read_text())
+    B = json.loads((bdir / "run.json").read_text())
     factory = None
     if any(g["kind"] == "tabpfn" for g in B["groups"].values()):
         factory, _ = _tabpfn_setup(argparse.Namespace(tabpfn=True, threads=a.threads))
@@ -1205,7 +1206,7 @@ def predict_live(a: argparse.Namespace) -> int:
     if log_after != log_before:
         raise AssertionError("the held-out access log changed during the prediction")
     rec = {"module": "src.predict.families predict", "plan_tasks": list(BUNDLE_TASKS), "bundle": B["bundle_id"],
-           "bundle_json_sha256": predictor.sha256(bdir / "bundle.json"), "model_version": B["model_version"],
+           "bundle_run_json_sha256": predictor.sha256(bdir / "run.json"), "model_version": B["model_version"],
            "labels": a.labels, "labels_sha256": predictor.sha256(a.labels), "label_run_id": labels_run[0], **_processed_sha(a),
            "split": "live only (split.read_split 'live'); the held-out split is never requested",
            "columns": PREDICT_COLUMNS, "rows": int(len(out_df)), "claims": int(out_df.first_issue_id.nunique()),
