@@ -20,11 +20,11 @@ updated: 2026-11-21
 
 ## Goal
 P(fulfilled) at t0 for the claims of every scored family, not only revenue. Each family is evaluated on development against its own base
-rate, and per-family models are compared with one pooled model (ADR-0043, proposed). This work is outside the 2026-11-23 freeze, which
+rate, and per-family models are compared with one pooled model (ADR-0043, accepted 2026-11-23). This work is outside the 2026-11-23 freeze, which
 covers revenue only.
 
 ## Requirement trace
-- **ADR-0043 (proposed):** target, data, features, models, the pooled-or-per-family rule, evaluation and display.
+- **ADR-0043 (accepted 2026-11-23):** target, data, features, models, the pooled-or-per-family rule, evaluation and display.
 - **AGENTS.md section 5:** point in time, the split and purge rules, the base rate per metric family as the required baseline, every
   variant reported, and the held-out set not read.
 
@@ -45,7 +45,7 @@ Every M4-12 and M4-13 verdict matches a label-store row by `proposition_id`.
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-15.1 | ADR-0043: scope, target, features, models, the pooled-or-per-family rule, evaluation, display | ADR (proposed; the team confirms) | none | in-progress |
+| M4-15.1 | ADR-0043: scope, target, features, models, the pooled-or-per-family rule, evaluation, display | ADR (accepted 2026-11-23) | none | done: accepted 2026-11-23 by longtimenos after asking the team. [Entry](../../worklog/longtimenos/1123.md) "ADR-0043 accepted"; PR pending |
 | M4-15.2 | Multi-family development table: label-store rows with their verdicts (label store for revenue, directional and gross margin; M4-12 and M4-13 evidence until the v5 label run), one row per claim, the purge rule, counts per family | code + tests | none | done: `src/predict/families.py` (`build_table`), 27,294 claims. [Entry](../../worklog/longtimenos/1120.md) "M4-15.2-15.5"; PR not opened yet |
 | M4-15.3 | Features known at t0 (claim fields, company, track record over earlier resolved claims), with point-in-time tests | code + tests | none | in-progress: done are the claim fields, SIC2, the fiscal horizon and the track record, with point-in-time tests. Not yet: company size and the measure's XBRL history. [Entry](../../worklog/longtimenos/1120.md) "M4-15.2-15.5" |
 | M4-15.4 | Per-family and pooled models on the rolling folds 2019-2024. The comparison rule is written in the work log before any result | runs, aggregates in `docs/evidence/m4/multi_family/` | **[SIDE EFFECT]** GCP VM for large runs (licensed data only by `scp`) | in-progress: LightGBM, raw and Platt, per family and pooled; run `m415_families_20261120_r1` on local CPU (no VM). Not yet: TabPFN. [Entry](../../worklog/longtimenos/1120.md) "M4-15.2-15.5" |
@@ -89,3 +89,4 @@ Every M4-12 and M4-13 verdict matches a label-store row by `proposition_id`.
 | 2026-11-20 | longtimenos (owner; agent session) | follow | M4-15.2 is done; M4-15.3-15.5 are in progress (`docs/worklog/longtimenos/1120.md`, entry "M4-15.2-15.5"). First version: run `m415_families_20261120_r1`, results in `docs/experiments/m4-15-multi-family.md`. The selection rule was written before the run. It picks the pooled model: on the Platt pair, pooled minus per-family is -0.0054 [-0.0078, -0.0028]. Not in this version: TabPFN, company size and the measure's XBRL history. |
 | 2026-11-20 | longtimenos (owner; agent session) | follow | M4-15.6 and M4-15.7 are done (`docs/worklog/longtimenos/1120.md`, entry "M4-15.7"; PR pending). Run `m415_families_20261120_r2` reads every family from the v5 label run `labels_20261120_r6`, with capex as a sixth family. The rule again picks the pooled model: on the Platt pair, pooled minus per-family is -0.0056 [-0.0081, -0.0032]. Assumption 2 holds except for withdrawals: 168 claims are `withdrawn` in the label run. The serving bundles and the M4-05 fields move from M4-15.7 to a new task, M4-15.8, so that M4-15.7 is the rerun only. Current state and Risks now describe the v5 label run. |
 | 2026-11-21 | longtimenos (owner; agent session) | follow | M4-15.9 added and done (`docs/worklog/longtimenos/1121.md`, entry "M4-15.9"; PR pending): run `m415_families_20261121_r3` on `labels_20261120_r7` (two-sided capex verdicts, ADR-0045 revised, PR #195). Only capex's labels change. The rule now keeps the per-family models: on the Platt pair, pooled minus per-family is -0.0046 [-0.0074, -0.0017] overall, but +0.0244 [+0.0128, +0.0357] in capex. The M4-15.6 and M4-15.7 rows, Current state and Risks now describe r7. |
+| 2026-11-23 | longtimenos (owner; agent session) | follow | ADR-0043 accepted by longtimenos after asking the team; M4-15.1 done; the summary and requirement trace say so. Plan status (`in-progress`), dates and dependencies unchanged. |

@@ -1,4 +1,4 @@
-"""M4-15: P(fulfilled) at t0 for every scored family (ADR-0043, proposed), on development only.
+"""M4-15: P(fulfilled) at t0 for every scored family (ADR-0043), on development only.
 
 Nothing here is served or published. The revenue predictor (`predictor.py`, ADR-0028) and the 2026-11-23 freeze do not change. The
 specification, including the selection rule, was written in the work log before the first real-data run
@@ -702,7 +702,7 @@ def run(a: argparse.Namespace) -> int:
     inputs = {"labels": a.labels, "non_numeric": a.non_numeric, "nongaap_full": a.nongaap_full, "nongaap_direction": a.nongaap_direction}
     run_rec = {
         "run_id": a.run_id or out.name, "module": "src.predict.families", "plan_tasks": list(PLAN_TASKS),
-        "adr": "ADR-0043 (proposed)", "split": "development only (split.read_split 'development'; the held-out split is never requested)",
+        "adr": "ADR-0043", "split": "development only (split.read_split 'development'; the held-out split is never requested)",
         "seed": models.SEED, "lightgbm_config": models.CONFIG, "min_fit": MIN_FIT, "bootstrap": {"draws": a.bootstrap, "seed": BOOT_SEED},
         "bins": BINS, "fold_years": list(dataset.FOLD_YEARS), "families": list(FAMILIES), "keys": KEYS,
         "features": {"categorical": cats, "numeric": nums, "pooled_adds": ["family"], "processed_dir": a.processed_dir},

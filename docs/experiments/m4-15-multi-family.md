@@ -13,7 +13,7 @@
   - each family's base rate (B0);
   - per-family LightGBM, raw and Platt-calibrated;
   - one pooled LightGBM with the family as a feature, raw and Platt-calibrated.
-  This follows ADR-0043, which is proposed and not yet confirmed by the team.
+  This follows ADR-0043 (accepted 2026-11-23).
 - **Not published, not served.** Development only. The revenue predictor (ADR-0028) and the 2026-11-23 freeze do not change.
 - **Code:** `src/predict/families.py` at `f484917`; tests in `tests/predict/test_families.py`. The specification is in the module docstring.
 - **Run:** `m415_families_20261120_r1`, local CPU, 7 s.

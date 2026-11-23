@@ -1,9 +1,10 @@
 # ADR-0043: The outcome predictor covers every scored metric family
 
-- Status: proposed 2026-11-20 by longtimenos (the predict owner); the team confirms, as for every predictor decision (STATUS)
+- Status: accepted 2026-11-23 (proposed 2026-11-20 by longtimenos, the predict owner)
 - Date: 2026-11-20
 - Raised by: longtimenos, plan M4-15 (`docs/plans/milestone4/15-multi-family-predictor.md`), work log `docs/worklog/longtimenos/1120.md`
-- Decided by: pending (proposed by longtimenos on 2026-11-20: "这些都做，不用管冻结")
+- Decided by: longtimenos, 2026-11-23 (terminal), after asking the team for its views (proposed by longtimenos on 2026-11-20:
+  "这些都做，不用管冻结")
 - Related: ADR-0028 (the predictor: revenue only), ADR-0027 (directional verdicts), ADR-0029 (gross margin, capex), ADR-0032 (non-GAAP
   and non-numeric sources), ADR-0035 (withdrawn = `not_fulfilled`), ADR-0042 (label store v5), the M4-01 protocol (section 11: gross
   margin needs "a new ADR, not an M4-01 variant")
@@ -27,7 +28,7 @@
 2. **One model per family.** Each family gets its own claims and features. The small families (gross margin: 714) have little data.
 3. **One pooled model with the family as a feature.** Small families borrow strength, but differences between families can blur.
 
-## Decision (proposed)
+## Decision
 Options 2 and 3 are both built, and a rule fixed before any result chooses between them.
 1. **Target:** P(fulfilled) at the claim's t0, for every family; `withdrawn` counts as `not_fulfilled` (ADR-0035). The value model
    (quantiles) stays revenue-only (A0). A per-horizon version, like B2, follows only for the numeric families, after the t0 models.
