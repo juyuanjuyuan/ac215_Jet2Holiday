@@ -27,8 +27,8 @@ source.
     `docs/evidence/m4/`.
   - **A draft PR** runs `lint (ruff)` only. Marking it ready for review starts the full run, and every later push runs it again.
   - **Anything else**, including a change whose files cannot be determined, runs every job.
-  - **`ci result`** is red when a job failed, was cancelled, or was skipped although `scope` ran it. Branch protection (M4-07.7) requires
-    `ci result` and `worklog-check`, not the individual job checks: a skipped matrix job never reports its per-stage names, so requiring
+  - **`ci result`** is red when a job failed, was cancelled, or was skipped although `scope` ran it. Branch protection on `main` (M4-07.7,
+    since 2026-11-23) requires `ci result` and `worklog-check`, not the individual job checks: a skipped matrix job never reports its per-stage names, so requiring
     `test (api)` would block every Markdown-only PR.
   - Why: each push ran about 16 jobs, each billed at least a minute, and the account's Actions minutes ran out on 2026-11-20 (2,000 a
     month on GitHub Free, 3,000 on Pro).
