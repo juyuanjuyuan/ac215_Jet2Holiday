@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-from . import auditrun, gcs, xbrl
+from . import auditrun, capex, gcs, xbrl
 from .clean import stripped_content
 from .common import CACHE, EIGHT_K_TYPES, SEED, RunDir, sha256_bytes
 from .gates import Gates, by_cik
@@ -455,3 +455,47 @@ def d9_known_gaps(run: RunDir, gates: Gates, f: pd.DataFrame, d: pd.DataFrame, f
                      "in_raw": True, "source": "stage C"})
     _csv(run.qc / "known_gaps.csv", rows)
     return {"known_gaps_rows": len(rows), "gm_set_difference": diff, "n_gm_unresolvable": int(len(unres))}
+
+
+# ------------------------------------------------------------------------------------------------- capex (ADR-0044)
+def capex_gates(run: RunDir, gates: Gates, d: pd.DataFrame, fin: pd.DataFrame) -> dict:
+    """G1 coverage and G2 unresolvable share (ADR-0044 item 7), both uncontained: a failure stops the run. Evidence in qc/capex_*."""
+    tick = dict(zip(d.cik, d.ticker_2015))
+    win = dt.date(2016, 1, 1)
+    fin = fin.assign(ticker=fin.cik.map(tick))
+    # G1: among the companies with an FY revenue row, those with a resolved FY capex value first filed from 2016
+    fy = fin[fin.period_type == "FY"]
+    den = sorted(set(fy.cik))
+    in_win = np.array([x is not None and not pd.isna(x) and x >= win for x in fy.capex_first_filed_date], dtype=bool)
+    hit = fy[(fy.capex_status == "resolved").to_numpy() & in_win]
+    num = sorted(set(hit.cik))
+    share1 = len(num) / len(den) if den else 0.0
+    missing = sorted(tick.get(c, c) for c in set(den) - set(num))
+    jdump_obj = {"numerator": len(num), "denominator": len(den), "share": round(share1, 4),
+                 "min_share": capex.G1_MIN_COVERAGE_SHARE, "survey_reference": capex.SURVEY_REFERENCE, "companies_without": missing}
+    (run.qc / "capex_g1_coverage.json").write_text(json.dumps(jdump_obj, indent=1) + "\n")
+    gates.record("CAPEX.G1_fy_coverage_share", share1 >= capex.G1_MIN_COVERAGE_SHARE, f">= {capex.G1_MIN_COVERAGE_SHARE}",
+                 round(share1, 4), detail=f"{len(num)} of {len(den)} companies with an FY revenue row; survey: {capex.SURVEY_REFERENCE}")
+    # G2: the counted reasons among the ok periods first filed from 2016 that have a capex fact
+    ok = fin[(fin.period_status == "ok").to_numpy() & np.array([x >= win for x in fin.revenue_first_filed_date], dtype=bool)]
+    with_fact = ok[(ok.capex_status == "resolved") | (ok.capex_reason.notna() & (ok.capex_reason != capex.NO_CONCEPT))]
+    counted = with_fact[with_fact.capex_reason.isin(capex.UNRESOLVABLE_COUNTED)]
+    share2 = len(counted) / len(with_fact) if len(with_fact) else 0.0
+    reasons = ok.assign(reason=ok.capex_reason.fillna(ok.capex_status)).groupby(["period_type", "reason"]).size().reset_index(name="n")
+    _csv(run.qc / "capex_reasons.csv", reasons.to_dict("records"))
+    unres = ok[ok.capex_reason.isin(capex.UNRESOLVABLE_COUNTED + (capex.PART_MISSING,))]
+    _csv(run.qc / "capex_unresolvable_periods.csv",
+         unres[["ticker", "cik", "period_type", "period_start", "period_end", "capex_reason"]].to_dict("records") or [{"ticker": ""}])
+    sus = ok[ok.capex_concept_suspect.astype(bool)]
+    _csv(run.qc / "capex_suspect_periods.csv",
+         sus[["ticker", "cik", "period_type", "period_end", "capex_concept", "capex_first_reported", "capex_first_accn"]]
+         .to_dict("records") or [{"ticker": ""}])
+    gates.record("CAPEX.G2_unresolvable_share", share2 <= capex.G2_MAX_UNRESOLVABLE_SHARE, f"<= {capex.G2_MAX_UNRESOLVABLE_SHARE}",
+                 round(share2, 4), detail=f"{len(counted)} of {len(with_fact)} ok periods with a capex fact (from 2016); "
+                                           f"ytd_part_missing {int((with_fact.capex_reason == capex.PART_MISSING).sum())} reported, not counted")
+    gates.record("CAPEX.suspect_periods", True, "evidence", int(len(sus)), detail=f"{sus.cik.nunique()} companies; qc/capex_suspect_periods.csv",
+                 kind="evidence")
+    return {"g1_numerator": len(num), "g1_denominator": len(den), "g1_share": round(share1, 4),
+            "g2_counted": int(len(counted)), "g2_denominator": int(len(with_fact)), "g2_share": round(share2, 4),
+            "ytd_part_missing": int((with_fact.capex_reason == capex.PART_MISSING).sum()),
+            "suspect_periods": int(len(sus)), "suspect_companies": int(sus.cik.nunique())}

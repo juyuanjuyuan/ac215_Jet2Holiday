@@ -6,7 +6,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from . import xbrl
+from . import capex, xbrl
 from .common import RunDir, jdump, write_parquet
 from .gates import Gates, by_cik
 
@@ -33,6 +33,8 @@ def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None, errors: d
         fye_m = None if pd.isna(r.fye_month) else int(r.fye_month)
         try:
             fp, diag = xbrl.build_company(r.cik, fye_m, r.ticker_2015, revenue_rule)
+            if not fp.empty:
+                fp = capex.attach(fp, xbrl.load_companyfacts(r.cik))  # ADR-0044; leaves every existing column as it is
         except Exception as e:  # noqa: BLE001 - recorded as a gate failure that holds the company
             if errors is None:
                 raise
@@ -44,16 +46,18 @@ def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None, errors: d
         if sum_tol is not None:
             fp = xbrl.quarantine_sum_check_years(fp, sum_tol)
         fp = xbrl.add_derived_measures(fp)
+        fp = capex.finalize(fp)
         fp = xbrl.classify_gm(fp, diag)
         frames.append(fp)
         diags[r.cik] = {k: v for k, v in diag.items() if k != "filed_of"}
     fin = pd.concat(frames, ignore_index=True)
     fin["fiscal_year"] = pd.array(fin.fiscal_year.astype("float").round(), dtype="Int64")
     fin["fiscal_quarter"] = pd.array(fin.fiscal_quarter.astype("float").round(), dtype="Int64")
-    for c in ("derived", "restated_flag", "revenue_concept_suspect"):
-        fin[c] = fin[c].astype(bool)
+    for c in ("derived", "restated_flag", "revenue_concept_suspect", "capex_concept_suspect"):
+        if c in fin.columns:
+            fin[c] = fin[c].astype(bool)
     fin = fin.sort_values(["cik", "period_end", "period_type", "period_start"]).reset_index(drop=True)
-    return fin[FIN_COLS], diags
+    return fin[FIN_COLS + capex.CAPEX_COLS], diags
 
 
 def gm_summary(fin: pd.DataFrame, dim: pd.DataFrame) -> pd.DataFrame:
