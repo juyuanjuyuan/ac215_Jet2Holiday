@@ -2,7 +2,7 @@
 the Vertex AI submission. Read-only on the bucket; the held-out split is never read (the predictor and the gate read development rows
 through `split.read_split`).
 
-    python -m src.predict.ci newest-labels                     # the current label run of data_versions.yaml
+    python -m src.predict.ci newest-labels                     # the newest current label run in data_versions.yaml
     python -m src.predict.ci inputs --labels-run <id> --dest <dir>     # its labels, processed tables and record files, as its manifest lists
     python -m src.predict.ci current --dest <dir>              # the model the newest pointer names: its run.json and metrics.json
     python -m src.predict.ci should-retrain --labels-run <id>  # prints `retrain` when that label file is not the current model's
@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +26,7 @@ BUCKET = "gs://claimledger"
 POINTERS = f"{BUCKET}/models/_pointers/predictor/"
 PROCESSED_FILES = ("dim_company.parquet", "filing_context.parquet", "fin_periods.parquet", "sentences.parquet")
 ROOT = Path(__file__).resolve().parents[2]
+LABEL_RUN = re.compile(r"^labels_(\d{8})_r(\d+)$")
 
 
 def _gcloud(*args: str) -> str:
@@ -48,8 +50,14 @@ def _sha256(path: Path) -> str:
 
 
 def newest_labels(versions: Path = ROOT / "data_versions.yaml") -> str:
-    """The `labels` layer's id in data_versions.yaml (the current label run)."""
-    return yaml.safe_load(versions.read_text())["layers"]["labels"]["id"]
+    """The newest label run in data_versions.yaml: the largest labels_<YYYYMMDD>_r<N> among the `labels*` layers with status `current`.
+    (The `labels` layer itself names the run the M3 consumers read, which can be older.)"""
+    layers = yaml.safe_load(versions.read_text())["layers"]
+    runs = [(m.group(1), int(m.group(2)), m.group(0)) for k, v in layers.items()
+            if k.startswith("labels") and v.get("status") == "current" and (m := LABEL_RUN.match(str(v.get("id", ""))))]
+    if not runs:
+        raise SystemExit("STOP: no current label run in data_versions.yaml")
+    return max(runs)[2]
 
 
 def record_objects(manifest: dict) -> list[tuple[str, str, str]]:

@@ -11,9 +11,16 @@ def _sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def test_newest_labels_reads_the_labels_layer(tmp_path):
-    (tmp_path / "dv.yaml").write_text("layers:\n  labels:\n    id: labels_20261123_r2\n    status: current\n")
+def test_newest_labels_is_the_newest_current_label_run(tmp_path):
+    layers = {"labels": ("labels_20261106_r1", "current"), "labels_20261122_r2": ("labels_20261122_r2", "current"),
+              "labels_20261123_r2": ("labels_20261123_r2", "current"), "labels_20261120_r10": ("labels_20261120_r10", "current"),
+              "labels_20261124_r1": ("labels_20261124_r1", "superseded"), "processed": ("proc_20261130_r1", "current")}
+    text = "layers:\n" + "".join(f"  {k}:\n    id: {i}\n    status: {s}\n" for k, (i, s) in layers.items())
+    (tmp_path / "dv.yaml").write_text(text)
     assert ci.newest_labels(tmp_path / "dv.yaml") == "labels_20261123_r2"
+    (tmp_path / "none.yaml").write_text("layers:\n  labels:\n    id: labels_20261106_r1\n    status: superseded\n")
+    with pytest.raises(SystemExit):
+        ci.newest_labels(tmp_path / "none.yaml")
 
 
 def _bucket(root):
