@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 # The predict stage's libraries at the versions locked in src/predict/uv.lock, so a frozen predictor artifact (LightGBM, scikit-learn)
 # loads and predicts with the library it was built with. Change them only together with src/predict and before the freeze.
 dependencies = [
+    "jsonschema==4.26.0",          # src/extract/uv.lock; the schema check of M4-02.4 (src/eval/preprocessing.py)
     "lightgbm==4.7.0",
     "numpy==2.5.4",
     "pandas==3.0.6",

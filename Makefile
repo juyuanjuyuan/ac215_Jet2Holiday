@@ -5,6 +5,7 @@
 #   make run-full   full profile (owner's Mac): ingest dry-runs + process; needs SEC_USER_AGENT, mounted gcloud credentials and the raw cache
 #   make logs       all container logs (the DATA_VERSION lines are the first line of each)
 #   make test       unit tests of every stage (needs uv on the host)
+#   make system-test  the system test (tests/system/) against the stack `make run` started (needs uv on the host)
 #   make down       stop the stack      make clean   stop it and delete out/ and .data_versions.env
 #   make deploy-cloudrun   build, push and deploy the API to Cloud Run, then smoke-test it ([SIDE EFFECT]; deploy/cloudrun/README.md)
 #   make rollback-cloudrun REVISION=<name>   all Cloud Run traffic to an earlier revision ([SIDE EFFECT])
@@ -16,7 +17,7 @@ GIT_COMMIT := $(shell git rev-parse HEAD 2>/dev/null || echo unknown)
 export GIT_COMMIT
 export PROFILE
 
-.PHONY: run run-full versions ps down logs test clean deploy-cloudrun rollback-cloudrun smoke train-vertex
+.PHONY: run run-full versions ps down logs test system-test clean deploy-cloudrun rollback-cloudrun smoke train-vertex
 
 run: versions
 	mkdir -p out
@@ -56,6 +57,9 @@ test:
 	uv run --project src/audit python -m pytest tests/audit -q -rs
 	uv run --project src/eval python -m pytest tests/eval -q -rs
 	uv run --with pytest --with pyyaml python -m pytest tests/scripts -q -rs
+
+system-test:
+	SYSTEM_STACK=1 uv run --no-project --with pytest python -m pytest tests/system -q -rs
 
 clean:
 	$(COMPOSE) down --remove-orphans --volumes
