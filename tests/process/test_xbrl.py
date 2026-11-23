@@ -169,6 +169,8 @@ def test_as_of_never_returns_a_number_that_was_not_public(build):
         g = xbrl.as_of(fp, "0000000001", t0)
         assert "revenue_latest" not in g.columns and "restated_flag" not in g.columns
         for kd, cols in xbrl.FIELD_GROUPS.items():
+            if kd not in g.columns:  # capex groups (ADR-0044) on a frame built without capex.attach
+                continue
             for i, r in g.iterrows():
                 known = r[kd]
                 for c in cols:

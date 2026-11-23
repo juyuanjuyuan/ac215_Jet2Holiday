@@ -3,15 +3,15 @@ title: Incremental ingest of new filings, a new processed run, extraction of new
 plan_id: M5-04
 milestone: 5
 stage: ingest/process
-status: proposed
-owner: TBD
+status: in-progress
+owner: longtimenos
 reviewers: []
 internal_due: 2026-12-04
 depends_on: [M3-01, M3-02, M3-03]
 course_reqs: [C5.3]
 proposal_refs: ["team proposal MS5: final evaluation adding Q3 2026 claims resolved during the semester", "detailed proposal: a daily poll of the EDGAR index triggers incremental processing and rescoring of affected claims", "AGENTS.md section 5: SEC fair access, restartable and idempotent ingestion"]
 created: 2026-10-08
-updated: 2026-10-29
+updated: 2026-11-23
 ---
 
 # M5-04 Incremental ingest and rescoring
@@ -91,4 +91,5 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | 2026-10-28 | juyuanjuyuan (owner of ingest/process/audit; agent session) | modify | ADR-0019: t0 from SEC's acceptance time, not the per-CIK `published_at` rule. Current state, M5-04.3 and assumption 3 replaced in place. Tasks and status otherwise unchanged. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): M5-04.2 ingests the 350 CIKs of `universe_ingest_all.csv`. Status unchanged. |
 | 2026-10-29 | juyuanjuyuan (owner of ingest/process/audit; agent session) | modify | ADR-0019 part 2 built (`process-0.2.0`, PR #79): the current-state line on the processed stage replaced in place (audit run inputs, acceptance-time t0). Tasks and status unchanged. |
+| 2026-11-23 | longtimenos (agent session) | modify | longtimenos takes M5-04 (owner was TBD) and starts it: status `in-progress`. The first incremental update runs now for the filings after 2026-10-29 (`docs/worklog/longtimenos/1123.md`); tasks unchanged. |
 | | | | |

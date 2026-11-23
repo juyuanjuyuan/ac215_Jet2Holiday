@@ -1,0 +1,88 @@
+{
+ "actual_grounded": 400,
+ "by_measure": {
+  "ebitda": {
+   "fulfilled": 15,
+   "indeterminate": 1,
+   "not_fulfilled": 12
+  },
+  "eps": {
+   "fulfilled": 152,
+   "indeterminate": 4,
+   "not_fulfilled": 17
+  },
+  "ffo": {
+   "fulfilled": 165,
+   "indeterminate": 18,
+   "not_fulfilled": 16
+  },
+  "operating_income": {
+   "fulfilled": 3,
+   "indeterminate": 21,
+   "not_fulfilled": 2
+  },
+  "revenue": {
+   "fulfilled": 14,
+   "indeterminate": 5,
+   "not_fulfilled": 4
+  }
+ },
+ "funnel": {
+  "claims": 504,
+  "claims_after_purge": 449,
+  "claims_by_measure": {
+   "ebitda": 28,
+   "eps": 173,
+   "ffo": 199,
+   "operating_income": 26,
+   "revenue": 23
+  },
+  "claims_kind": "magnitude",
+  "code_commit": "8fc775075a3d42963e1b1dd252d1fd3314395d0a",
+  "development_records": 3977,
+  "eligible_rows": 705,
+  "first_test_issue_date": "2025-01-01",
+  "left_out": {
+   "measure_not_read": 136,
+   "no_explicit_target": 1,
+   "not_non_gaap": 3090,
+   "not_tier3_fls": 30,
+   "quantity_not_read": 15
+  },
+  "purged_release_after_split": 55,
+  "records_sha256": "c2d60e811f5825dda026009fad04907a8148b23bde3767ee7ec45621ff4c3a19",
+  "release_choose": "longest",
+  "release_found": 502,
+  "run_id": "nongaap_actual_v1_full",
+  "sample": 449,
+  "sample_method": "hash",
+  "sample_seed": 20261113,
+  "sample_with_several_releases": 73,
+  "sentences_sha256": "9caa8da2eae6ceb6f676a64622db85c4c3d3c7eee56826862703da687ac37898"
+ },
+ "indeterminate_reasons": {
+  "actual_not_stated": 23,
+  "computed_not_allowed": 18,
+  "gaap_figure_only": 6,
+  "no_release_for_target_period": 2
+ },
+ "max_claim_t0": "2024-07-30",
+ "max_release_t0": "2024-10-29",
+ "reader": {
+  "config_sha256": "0f657a7702dcb4ca55ed794885d01ad1a58cfacadf8a42c34e3020530dbbf2b8",
+  "effort": "medium",
+  "model": "claude-sonnet-5-5",
+  "prompt_sha256": "b50e961dcf56542e50b90c18e8dd9d114118c8632230e3cd106bbcd35bbbd6a5",
+  "run_id": "nongaap_actual_v1_full",
+  "schema_sha256": "6afeb57bd87986e390021a6869f88ea608af0c4f5c29ed06a42d5507810f0754"
+ },
+ "reader_cost_usd": 49.49,
+ "release_found": 447,
+ "sample": 449,
+ "share_fulfilled_of_decided": 0.873,
+ "verdicts": {
+  "fulfilled": 349,
+  "indeterminate": 49,
+  "not_fulfilled": 51
+ }
+}

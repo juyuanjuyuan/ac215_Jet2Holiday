@@ -1,0 +1,30 @@
+{
+ "run_id": "ext_doc_v1_d25d",
+ "shard": 1,
+ "assigned": 342,
+ "filings_ok": 342,
+ "failed": 0,
+ "records": 1302,
+ "rejected": 6,
+ "cost_usd_reported": 49.47,
+ "config_sha256": "791ceb7669a79fc80fa4d338701c8528e887f8dd6cae8490f9ff50f37da37a8f",
+ "prompt_sha256": "3c84d75ab5a9579c5a337fc1fda91ce02c61bba4489c6a7e1da0c324e5ed7407",
+ "verify_prompt_sha256": "6988299285da2f022c5e89c949697d871d8a8a42a806f8573e35b7efd6895a29",
+ "examples_sha256": "4b8b093199b7bca5d995f80b9863de06a2804915c8b26cc4ad535ccb57b9969a",
+ "model": "claude-sonnet-5-5",
+ "verify_model": "claude-sonnet-5-5",
+ "review_totals": {
+  "kept": 1169,
+  "fixed": 27,
+  "added": 115,
+  "dropped": 15,
+  "add_rejected": 1
+ },
+ "code_commits": [
+  "07e46b054659123d69101732a772f3b64da291e1",
+  "0aafd71927ded38724bf1a9b8258910d378a9b76"
+ ],
+ "records_file": "shard_1.records.jsonl",
+ "records_sha256": "96e931dc81eb2e3a7827b9cef7d87891a65cb994aa3f5b8584c1975a5f953a77",
+ "packed_at": "2026-11-23T13:57:57+00:00"
+}

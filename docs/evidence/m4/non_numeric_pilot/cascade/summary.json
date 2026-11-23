@@ -1,0 +1,40 @@
+{
+  "run_id": "cascade(non_numeric_v2_haiku_pilot -> verify -> non_numeric_v2_pilot)",
+  "model": "claude-haiku-5-5 + verify + claude-sonnet-5-5",
+  "claims": 100,
+  "verdict": {
+    "fulfilled": 47,
+    "indeterminate": 16,
+    "not_fulfilled": 7,
+    "open": 5,
+    "unscorable": 25
+  },
+  "route": {
+    "first": 29,
+    "first_confirmed": 48,
+    "second_after_indeterminate": 19,
+    "second_after_reject": 4
+  },
+  "verify_problem": {
+    "none": 48,
+    "not_an_outcome": 2,
+    "wrong_date": 1,
+    "other": 1
+  },
+  "cost_usd": {
+    "first": 2.11,
+    "verify": 0.44,
+    "second_routed": 2.22,
+    "total": 4.77
+  },
+  "second_alone_cost_usd": 4.62,
+  "weighted_by_stratum_size": {
+    "checkable": 0.511,
+    "scored": 0.32,
+    "scored_by_sec_step": 0.263,
+    "scored_by_web_step": 0.058,
+    "open": 0.074,
+    "indeterminate": 0.116,
+    "unscorable": 0.489
+  }
+}

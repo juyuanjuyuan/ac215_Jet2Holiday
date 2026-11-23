@@ -18,7 +18,8 @@ from src.api.rows import FLAT_COLUMNS, FlatRow
 from src.resolve import split as splitmod
 
 HELD_OUT_IDS = {"a_heldout", "a_heldout_ind"}
-FILES = ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet", "bundle.json")
+FILES = ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet", "dynamic.parquet", "families.parquet",
+         "bundle.json")
 
 
 def bundle_specs() -> list[dict]:
@@ -123,7 +124,7 @@ def test_rebuild_is_byte_identical(built, tmp_path):
 def test_bundle_tables_and_manifest(built):
     meta, out = built["meta"], built["out"]
     assert meta["label_run_id"] == "labels_test_r1" and meta["processed_run"] == "proc_test"
-    assert meta["outputs"] == {f: _sha(out / f) for f in FILES[:4]}
+    assert meta["outputs"] == {f: _sha(out / f) for f in FILES[:6]}
     assert meta["inputs"]["records"] == {"ext_test/shard_1.records.jsonl": _sha(built["inputs"]["records"][0])}
     assert "labels:labels_test_r1@" in meta["data_version"] and f"bundle={bundle.BUNDLE_VERSION}@" in meta["data_version"]
     assert "held out" in meta["notice"]

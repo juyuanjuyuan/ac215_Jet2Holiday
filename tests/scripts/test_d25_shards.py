@@ -32,3 +32,9 @@ def test_assign_rest_takes_only_the_target_companies_new_filings():
     assert outside == ["p_new"]                       # a published company's filing outside the done files: main() stops on it
     todo, outside = d25s.assign_rest(meta, {"0000000007"}, {"p1", "p_new", "r2"})
     assert (todo, outside) == (["r1"], [])
+
+
+def test_new_filings_are_the_ones_in_no_done_file():
+    meta = {"a1": {"cik": "0000000001"}, "a2": {"cik": "0000000002"}, "b9": {"cik": "0000000001"}}
+    assert d25s.new_filings(meta, {"a1"}) == ["a2", "b9"]
+    assert d25s.new_filings(meta, {"a1", "a2", "b9", "zz"}) == []

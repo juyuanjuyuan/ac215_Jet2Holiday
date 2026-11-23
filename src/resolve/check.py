@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECK_VERSION = "label_check_v1"
 VISIBLE_SPLITS = ("development", "purged", "live")      # never "heldout"
 SCORED = ("fulfilled", "not_fulfilled")
+TEXT_SOURCES = ("sec_filing_text", "web")    # a scored row from these (M4-13, label_store_v5) states an event: its quote, no realized value
 HELDOUT_START = pd.Timestamp(splitmod.HELDOUT_START)
 
 # plausibility of a realized value against the guidance midpoint (a sign of a wrong fact, period or unit, not a verdict error by itself),
@@ -88,10 +89,17 @@ def invariants(df: pd.DataFrame) -> list[dict]:
     if len(dup):
         out.append(_finding("error", "unique_proposition_id", "a proposition_id repeats", dup))
     scored = df[df["verdict"].isin(SCORED)]
-    missing = scored[scored["realized"].isna() | scored["fact_accession"].isna() | scored["resolved_at"].isna()]
+    source = scored["fact_accession"]                 # the XBRL fact; a verdict from another source (label_store_v5, ADR-0042) has its document
+    value = scored["realized"]
+    if "evidence_accession" in scored:
+        none = pd.Series(None, index=scored.index, dtype=object)
+        doc = scored["evidence_accession"].fillna(scored.get("evidence_url", none))      # a web page (M4-13) has its URL
+        source = source.where(scored["verdict_source"].eq("xbrl"), doc)
+        value = value.where(~scored["verdict_source"].isin(TEXT_SOURCES), scored.get("evidence_quote", none))
+    missing = scored[value.isna() | source.isna() | scored["resolved_at"].isna()]
     if len(missing):
-        out.append(_finding("error", "scored_has_evidence", "a fulfilled/not_fulfilled row without realized value, fact or outcome date",
-                            missing))
+        out.append(_finding("error", "scored_has_evidence", "a fulfilled/not_fulfilled row without realized value (the quote, for a "
+                            "non-numeric verdict), source document (accession or URL) or outcome date", missing))
     early = scored[_date(scored["resolved_at"]) < _date(scored["t0_date"])]
     if len(early):
         out.append(_finding("error", "outcome_after_t0", "an outcome dated before the claim's t0", early))

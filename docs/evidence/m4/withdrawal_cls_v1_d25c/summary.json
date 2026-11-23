@@ -1,0 +1,55 @@
+{
+ "answers": 352,
+ "by_status": {
+  "ok": 351,
+  "ungrounded": 1
+ },
+ "candidates_sha256": "f7f086fb2894737dd21e63ee7a3a61f2d76c11cb989ad59c3f620c708df86beb",
+ "config_sha256": "abe635e99ad1d98791f98485fb607a1f6a18611f9ab6bb4b7eba5c206d8ab7ba",
+ "effort": "medium",
+ "model": "claude-sonnet-5-5",
+ "ok_by_answer": {
+  "no": 61,
+  "yes": 290
+ },
+ "prompt_sha256": "72c4bec8c0eb897426990d9f6ce927e69bbb76c677f0c342c793160a6eb1eb6f",
+ "run_id": "withdrawal_cls_v1",
+ "schema_sha256": "cf4f3b6d342fdb78421be2c7d9feab59f3b23ba146ae879a0dd8c8ffdfaa8b65",
+ "ungrounded_yes": 1,
+ "yes_by_metric_scope": {
+  "all": 219,
+  "eps": 18,
+  "eps,other": 2,
+  "gross_margin,other": 2,
+  "net_income,other": 1,
+  "operating_income,eps,other,revenue": 1,
+  "operating_income,other,capex": 1,
+  "other": 18,
+  "other,eps": 2,
+  "other,revenue,other,other": 1,
+  "revenue": 5,
+  "revenue,eps": 16,
+  "revenue,other": 1,
+  "revenue,other,eps": 1,
+  "revenue,other,eps,other": 1,
+  "revenue,other,operating_income,eps": 1
+ },
+ "yes_by_period_scope": {
+  "all_open": 58,
+  "periods": 232
+ },
+ "yes_by_year": {
+  "2016": 9,
+  "2017": 8,
+  "2018": 3,
+  "2019": 4,
+  "2020": 227,
+  "2021": 5,
+  "2022": 7,
+  "2023": 2,
+  "2024": 9,
+  "2025": 15,
+  "2026": 1
+ },
+ "yes_companies": 100
+}

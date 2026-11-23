@@ -35,7 +35,7 @@ DIR_COLUMNS = ["dir_verdict_without_withdrawal", "dir_resolved_at_without_withdr
                "dir_withdrawal_sent_id"]
 MAIN = {"verdict": "verdict", "reason": "reason", "resolved_at": "resolved_at", "out": COLUMNS, "source": "verdict_source",
         "split": "split", "checked": "withdrawal_checked"}
-DIRECTIONAL = {"verdict": "dir_verdict", "reason": "dir_reason", "resolved_at": "dir_resolved_at", "out": DIR_COLUMNS, "source": None,
+DIRECTIONAL = {"verdict": "dir_verdict", "reason": "dir_reason", "resolved_at": "dir_resolved_at", "out": DIR_COLUMNS, "source": "dir_verdict_source",
                "split": "dir_split", "checked": None}
 EVENT_COLUMNS = ["cik", "withdrawn_at", "accession", "sent_id", "metric_scope", "period_scope", "periods", "quote", "candidate_id"]
 
@@ -64,10 +64,16 @@ def _date(s: pd.Series) -> pd.Series:
 
 
 def reaches(row: dict, ev: dict) -> bool:
-    """Does withdrawal event `ev` withdraw claim `row` (ADR-0022 item 3)?"""
+    """Does withdrawal event `ev` withdraw claim `row` (ADR-0022 item 3)? A row marked `non_numeric` (its verdict comes from M4-13, a
+    non-numeric event claim) is reached only by an event that names its metric family: a withdrawal that names no metric withdraws
+    the company's financial guidance, not its event claims (ADR-0035 item 5, amendment proposed 2026-11-20)."""
     if row["cik"] != ev["cik"]:
         return False
-    if "all" not in ev["metric_scope"] and row["metric_family"] not in ev["metric_scope"]:
+    scope = set(ev["metric_scope"])
+    if row.get("non_numeric"):
+        if row["metric_family"] not in scope - {"all"}:
+            return False
+    elif "all" not in scope and row["metric_family"] not in scope:
         return False
     is_open = row["verdict"] == "indeterminate" and row["reason"] == splitmod.OPEN_REASON
     if not (row["verdict"] in ELIGIBLE or is_open):
@@ -82,10 +88,11 @@ def reaches(row: dict, ev: dict) -> bool:
     return True
 
 
-def apply(df: pd.DataFrame, ev: pd.DataFrame, cols: dict = MAIN) -> pd.DataFrame:
+def apply(df: pd.DataFrame, ev: pd.DataFrame, cols: dict = MAIN, non_numeric: pd.Series | None = None) -> pd.DataFrame:
     """A copy of the label rows with the withdrawal columns (`cols["out"]`) and `withdrawn` where an event reaches the claim. `cols`
     names the verdict, reason and outcome-date columns the rule reads and writes: `MAIN` (the default) or `DIRECTIONAL`. The split
-    column `cols["split"]` is recomputed when the frame has one; `withdrawal_checked` is set True on every row (`MAIN`)."""
+    column `cols["split"]` is recomputed when the frame has one; `withdrawal_checked` is set True on every row (`MAIN`).
+    `non_numeric` (boolean, on `df`'s index) marks the rows whose verdict comes from M4-13; see `reaches`."""
     v, rs, ra, oc = cols["verdict"], cols["reason"], cols["resolved_at"], cols["out"]
     out = df.copy()
     out[oc[0]] = out[v]
@@ -103,7 +110,8 @@ def apply(df: pd.DataFrame, ev: pd.DataFrame, cols: dict = MAIN) -> pd.DataFrame
     for i in out.index[out["cik"].isin(by_cik)]:
         row = {"cik": out.at[i, "cik"], "metric_family": out.at[i, "metric_family"], "verdict": out.at[i, v],
                "reason": out.at[i, rs], "target_label": out.at[i, "target_label"],
-               "t0": None if pd.isna(t0[i]) else t0[i], "resolved": None if pd.isna(resolved[i]) else resolved[i]}
+               "t0": None if pd.isna(t0[i]) else t0[i], "resolved": None if pd.isna(resolved[i]) else resolved[i],
+               "non_numeric": bool(non_numeric.at[i]) if non_numeric is not None else False}
         for e in by_cik[row["cik"]]:              # events are in date order: the first that reaches the claim is the earliest
             if reaches(row, e):
                 hit[i] = e
