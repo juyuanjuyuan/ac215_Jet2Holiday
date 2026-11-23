@@ -1,4 +1,4 @@
-"""ADR-0041 (proposed): the hill-climb's logit stack `stack_x` (declared 2026-11-17 17:20, `docs/experiments/analyst-benchmark.md`),
+"""ADR-0041: the hill-climb's logit stack `stack_x` (declared 2026-11-17 17:20, `docs/experiments/analyst-benchmark.md`),
 ported from `docs/evidence/m4/analyst/hillclimb_20261117/code/experiments/p2/run_stack.py`. Development only.
 
 Members (`dynamic.KindModel`, seeds `dynamic.SEEDS`, fitted on the fold's training claims and calibrated on its calibration claims):

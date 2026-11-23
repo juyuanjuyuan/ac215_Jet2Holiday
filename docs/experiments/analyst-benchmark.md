@@ -1,6 +1,6 @@
 # Analyst benchmark on development: the dynamic model against the analysts' consensus (2026-11-17)
 
-Decision: ADR-0041 (proposed). Code: `src/predict/consensus.py` at `c4dad62`; method in its docstring. Run:
+Decision: ADR-0041 (accepted 2026-11-23). Code: `src/predict/consensus.py` at `c4dad62`; method in its docstring. Run:
 `analyst_base_20261117_r1`, whose aggregates are in `docs/evidence/m4/analyst/analyst_base_20261117_r1/`. Work log:
 `docs/worklog/longtimenos/1117.md`. The hill-climb that followed (section "Hill-climb on development") has its evidence in
 `docs/evidence/m4/analyst/hillclimb_20261117/`.
@@ -206,7 +206,7 @@ Finer cells (dispersion, analysts, size, revised guidance, consensus age) on the
   - It is installed with the dependency group `research` of `src/predict` (approved by longtimenos, 2026-11-17); CI and the
     images do not install it.
   - The weights' licence (Prior Labs License 1.1) requires attribution if they are ever shipped.
-- **Licensed data:** B1, P2 and the price block use licensed data. Since 2026-11-18 ADR-0041 (proposed) lets a model with licensed
+- **Licensed data:** B1, P2 and the price block use licensed data. Since 2026-11-18 ADR-0041 (accepted 2026-11-23) lets a model with licensed
   features be served, showing only its probability; which dynamic model is served is chosen in M4-11.4.
 - **Final test:** the prospective set (D13). Its headline is measured against B1, with B0 also reported (ADR-0041, addendum of
   2026-11-18).

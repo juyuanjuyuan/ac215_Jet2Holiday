@@ -1,4 +1,4 @@
-"""ADR-0041 (proposed): the dynamic model against the analysts' consensus, on development data.
+"""ADR-0041: the dynamic model against the analysts' consensus, on development data.
 
 I/B/E/S (WRDS, licensed) is read from `--ibes-dir` on the member's machine and never leaves it: outputs written to `--out` that hold
 consensus-derived rows (`rolling_consensus.parquet`) stay local; only aggregates (`metrics.json`, `run.json`) may be committed. Only

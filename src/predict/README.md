@@ -84,7 +84,7 @@ manifest and prints the plan. A frozen bundle (`freeze fit`) is published the sa
   claims issued before 2019, and claims that are not numeric revenue claims (the API keeps `insufficient_support`).
 - ADR-0021 decision 7: these become added fields of `prediction` in `POST /v1/predict`. The existing `p_fulfilled` and its Wilson
   interval (the base rate) stay as they are: the product shows the base rate while p does not beat it (ADR-0028), until
-  the dynamic probability is served at every horizon (protocol D-4, ADR-0041, proposed).
+  the dynamic probability is served at every horizon (protocol D-4, ADR-0041).
 
 ## Dynamic probability (M4-11, `dynamic.py`; in progress)
 Plan: `docs/plans/milestone4/11-dynamic-probability.md`. Results: `docs/experiments/m4-11-dynamic-probability.md`. Ported from the research
@@ -144,7 +144,7 @@ uv run --project src/predict python -m src.predict.dynamic \
 claim id), and `quarter_reported` (source = the accession). These columns back the API v2 `dynamic` fields proposed for M4-05
 (M4-11.5; not agreed yet).
 
-## Analyst benchmark (ADR-0041, proposed): `consensus.py`, `price.py`, `points.py`
+## Analyst benchmark (ADR-0041): `consensus.py`, `price.py`, `points.py`
 These modules compare our models with the analysts' consensus on development data. I/B/E/S and CRSP are licensed: they are read
 from `ingest_outputs/` on the member's machine. Rows built from them stay local, and only aggregates are committed. Nothing here is
 served yet; ADR-0041 (addendum of 2026-11-18) allows serving a model's probability, chosen in M4-11.4. Results: `docs/experiments/analyst-benchmark.md`.

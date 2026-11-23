@@ -1,4 +1,4 @@
-"""ADR-0041 (proposed), ADR-0003: market-price features of each snapshot, from the CRSP daily files on the member's machine.
+"""ADR-0041, ADR-0003: market-price features of each snapshot, from the CRSP daily files on the member's machine.
 
 CRSP is licensed (Harvard WRDS): returns are read from `crsp_dir` and never leave the machine; rows built from them stay local and
 only aggregates are committed. Prices lead earnings (Beaver, Lambert and Morse 1980; Kothari and Sloan 1992): the market's reaction

@@ -1,12 +1,13 @@
 # ADR-0041: The outcome predictor aims to beat the analysts' consensus, and may use I/B/E/S and CRSP
 
-- Status: proposed
+- Status: accepted 2026-11-23 (proposed 2026-11-17, revised 2026-11-18). It changes AGENTS.md section 5 in the same PR, which
+  needs a reviewer other than the author.
 - Date: 2026-11-17
 - Raised by: longtimenos, in `docs/worklog/longtimenos/1117.md` ("Beat the analysts' consensus: ADR (proposed) and a development
   comparison with I/B/E/S")
-- Decided by: _the team, to confirm_. longtimenos decided on 2026-11-17 that this is the goal and that I/B/E/S may be used for
-  this research. On 2026-11-18 longtimenos decided that licensed data may feed every model, including the served one (addendum of
-  2026-11-18).
+- Decided by: longtimenos, 2026-11-23 (terminal), after asking the team for its views. longtimenos decided on 2026-11-17 that this is
+  the goal and that I/B/E/S may be used for this research. On 2026-11-18 longtimenos decided that licensed data may feed every model,
+  including the served one (addendum of 2026-11-18).
 - Related: AGENTS.md section 5 (baselines, held-out use); D24; ADR-0003 (licensed data); ADR-0015; ADR-0036 (prospective set, D13);
   M4-01, M4-02, M4-11, M5-05
 
@@ -33,7 +34,7 @@
 3. As option 2, plus licensed features (consensus, CRSP prices) in the served model. The API is public and the licences forbid
    redistributing the data, so the app shows only the model's probability, never a licensed value.
 
-## Decision (proposed)
+## Decision
 **Option 3** (option 2 until 2026-11-18, see the addendum of that date).
 1. **Goal.** The outcome predictor (t0 and dynamic) is compared with the analysts' consensus, next to the required baselines, which
    stay. Beating the consensus is the research goal.
@@ -107,6 +108,13 @@
 - **I/B/E/S and CRSP are used as pulled.** The frozen model needs no new download: the development I/B/E/S pull for fitting, the
   held-out pull of 2026-11-06 only inside the final evaluation (M4-02), and CRSP to 2026-06-30. A snapshot after CRSP's last trading
   day has no price features (NaN) instead of reusing the last close.
+
+## Acceptance, 2026-11-23
+- Accepted by longtimenos after asking the team for its views, with both addenda.
+- Item 5: AGENTS.md section 5 now names the consensus as a benchmark of the outcome predictor.
+- The addendum of 2026-11-18 replaces ADR-0028's display rule for the served probability; ADR-0028's status line says so.
+- Item 2's condition stands: before the app shows a probability from a model with licensed features, the team confirms the reading
+  of the WRDS terms.
 
 ## Rollback plan
 Mark this ADR rejected or superseded; the required baselines do not change. If the team rejects the use of I/B/E/S, members delete

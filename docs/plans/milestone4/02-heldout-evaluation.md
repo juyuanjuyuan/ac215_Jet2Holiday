@@ -70,7 +70,7 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 |---|---|---|---|
 | D13 | prospective separate; merge into held-out | decided 2026-11-12 (team): separate, ADR-0036 | avoids changing final-test meaning |
 | Sparse cells | show counts only; pool declared groups | counts/support first | no unsupported performance claims |
-| D27 analysts' consensus as the benchmark (ADR-0041, proposed) | keep the required baselines only; the consensus as a research benchmark | benchmark; I/B/E/S and CRSP features may feed the served model, which shows only its probability | the held-out report adds the consensus comparison, disclosing that this model family's held-out set was read before (research branch, 2026-11-06) |
+| D27 analysts' consensus as the benchmark (ADR-0041, accepted 2026-11-23: the default) | keep the required baselines only; the consensus as a research benchmark | benchmark; I/B/E/S and CRSP features may feed the served model, which shows only its probability | the held-out report adds the consensus comparison, disclosing that this model family's held-out set was read before (research branch, 2026-11-06) |
 
 ## Risks and fallbacks
 
@@ -94,3 +94,4 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | 2026-11-18 | juyuanjuyuan (owner; agent session) | modify | Status `in-progress`: M4-02.1 drafted (protocol `proposed`, freeze fields empty) and M4-02.3 built without scorers (PR #170); M4-02.2's scorer built. Current state updated. Owner, dates and dependencies unchanged. |
 | 2026-11-19 | juyuanjuyuan (owner; agent session) | modify | M4-02.6/.7/.8 `in-progress`: the `quantile_model` scorer and the metrics built before the freeze (PR #178); the LLM rerun of M4-02.8 waits for the owner's go. Current state updated. Owner, dates and dependencies unchanged. |
 | 2026-11-20 | juyuanjuyuan (owner; agent session) | modify | M4-02.6 row: the scorer rehearsed on A0's real artifacts (no held-out read; PR #178). Status, owner, dates and dependencies unchanged. |
+| 2026-11-23 | longtimenos (agent session) | follow | D27 decided: ADR-0041 accepted by longtimenos after asking the team; the decision row says so. Tasks, dates and owner unchanged. |

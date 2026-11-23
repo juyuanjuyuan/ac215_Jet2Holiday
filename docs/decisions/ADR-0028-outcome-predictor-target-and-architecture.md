@@ -1,6 +1,7 @@
 # ADR-0028: The outcome predictor's target and architecture (D8): quantile LightGBM on the surprise against the guidance midpoint, with split-conformal intervals per claim kind
 
-- Status: accepted
+- Status: accepted. For the served probability, its display rule (the base rate while p does not beat it) is replaced by
+  ADR-0041's addendum of 2026-11-18 (accepted 2026-11-23): the dynamic probability is shown at every horizon, next to the base rate.
 - Date: 2026-11-11
 - Raised by: longtimenos (M3-04 owner), in `docs/worklog/longtimenos/1111.md` (M3-04.1); D8 in the roadmap decision register
 - Decided by: the team, relayed by longtimenos on 2026-11-11 ("m3-04 我们觉得比较合理，如果你也觉得这个做法完全没问题，那就这样": the team
