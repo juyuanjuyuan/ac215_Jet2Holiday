@@ -78,7 +78,7 @@ evidence, in the same new label run as M4-12.
 |---|---|---|---|
 | Web sources (step 4) in MS4 | in MS4; MS5 | MS4, after step 3; moved to MS5 if step 3 is not done by 2026-11-23 | the SEC-filing verdicts ship either way |
 | Where a web verdict's retrieval time and content hash are kept | a new label-store column (a new schema version and ADR); the committed evidence file | the committed evidence file (`docs/evidence/m4/non_numeric_pilot/v3_full/verdicts.csv.gz`, `retrieved_at` and `content_sha256`, matched by `source_run` + `proposition_id`); decided by longtimenos, 2026-11-19 | the label store stays `label_store_v5` with no new column and no new ADR; a consumer that shows them joins the evidence file |
-| Does a withdrawal that names no metric reach a non-numeric claim | yes (ADR-0035 item 5 as written); no, it withdraws financial guidance only | no: decided by longtimenos on 2026-11-20, proposed as an amendment of ADR-0035 item 5 (the team confirms) | on the dry build with the tracked withdrawals, 2 M4-13 rows are `withdrawn` instead of 80 |
+| Does a withdrawal that names no metric reach a non-numeric claim | yes (ADR-0035 item 5 as written); no, it withdraws financial guidance only | no: decided by longtimenos on 2026-11-20 as an amendment of ADR-0035 item 5, accepted 2026-11-23 | on the dry build with the tracked withdrawals, 2 M4-13 rows are `withdrawn` instead of 80 |
 
 ## Risks and fallbacks
 
@@ -97,3 +97,4 @@ evidence, in the same new label run as M4-12.
 | 2026-11-20 | longtimenos (owner; agent session) | modify | M4-13.2 `done`: the builder input `--non-numeric` (`docs/worklog/longtimenos/1120.md`); current state updated. Decision added: a web verdict's retrieval time and content hash stay in the committed evidence file, so the schema stays v5 with no new ADR. M4-13.6 stays `todo`. Status, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (owner; agent session) | modify | Decision: a withdrawal that names no metric does not reach a non-numeric claim (ADR-0035 item 5 amendment, proposed; `withdrawn.reaches`). Status, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (owner; agent session) | modify | M4-13.6 `done`: `labels_20261120_r5`, one v5 run with M4-12 (M4-12.6); current state updated. Status, dates and dependencies unchanged. |
+| 2026-11-23 | longtimenos (owner; agent session) | follow | The ADR-0035 item 5 amendment (a withdrawal that names no metric does not reach a non-numeric claim) accepted by longtimenos after asking the team; the decision row says so. Status, dates and dependencies unchanged. |

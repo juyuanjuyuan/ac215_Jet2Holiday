@@ -186,7 +186,7 @@ reads a scored `non_numeric_pilot.py` run (`verdicts.csv` or `verdicts.csv.gz`, 
   or the web step's stated fact); `evidence_period` and `evidence_computed` null.
 - Order: the release verdicts, then M4-13, then the withdrawals; then `split` again, so evidence dated from 2025 makes a row `purged`.
 - Withdrawals: a withdrawal that names no metric does not reach a row with an M4-13 verdict. Only one that names the row's metric
-  family does (ADR-0035 item 5, amendment proposed 2026-11-20; `withdrawn.reaches`).
+  family does (ADR-0035 item 5, amendment of 2026-11-20, accepted 2026-11-23; `withdrawn.reaches`).
 - STOP: a decided statement that is not a row of the label store; a decided XBRL verdict that would be replaced; a row that would get
   both a `company_release` and an M4-13 verdict; malformed verdicts or ids (also a table that does not match its `summary.json`).
 - Gates: `source_verdicts.check` accepts `sec_filing_text` and `web` on the rows of the M4-13 run (by `source_run`), with the same rules
