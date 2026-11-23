@@ -20,6 +20,14 @@ before it. A claim issued before 2025 is predicted from the 2025 context (claims
 bundle has.
 
 Writes `predictions_dynamic.parquet` (one row per live claim mention; the fields of src/predict/README.md, "M4-11.5") and `run.json`.
+
+    uv run --project src/predict --frozen python -m src.predict.serve t0 --labels ... --processed-dir ... --records ... \
+        --model-run ingest_outputs/predict_m401/<frozen A0 run> --out ingest_outputs/predict_local/<run id>
+
+`t0`: the frozen group A model (A0) on a label run, for the API's serving bundle (`src/api/bundle.py --predictions`): its live
+claims from the saved model (`model/`, loaded, not refitted) and its development claims from the rolling folds the frozen run
+reported (deterministic: compared row by row with the frozen run's table). The table carries the frozen run's model version and
+this label run's id, as `bundle.py` requires.
 """
 from __future__ import annotations
 
@@ -34,7 +42,7 @@ import pandas as pd
 
 from src.resolve.rule import Target, expected_period_end
 
-from . import dataset, dynamic, features, freeze, predictor, xguide
+from . import data, dataset, dynamic, features, freeze, models, predictor, xguide
 
 N_LAST = 4                     # releases in the company's median lag
 SERVED_NAMES = {v: k for k, v in freeze.SERVED.items()}
@@ -213,6 +221,65 @@ def dynamic_main(a: argparse.Namespace) -> int:
     return 0
 
 
+def t0_main(a: argparse.Namespace) -> int:
+    t_start = time.time()
+    out, mdir = Path(a.out), Path(a.model_run)
+    out.mkdir(parents=True, exist_ok=True)
+    frun = json.loads((mdir / "run.json").read_text())
+    cand, seed, withdrawn, model_version = frun["candidate"]["id"], int(frun["seed"]), frun["withdrawn"]["handling"], frun["model_version"]
+    if cand not in predictor.FULL_RUN:
+        raise SystemExit(f"STOP: {cand} has no saved final model")
+    spec = predictor.CANDIDATES[cand]
+    nums = features.VARIANTS[spec["features"]]
+    if spec["features"] != "base":
+        raise SystemExit(f"STOP: serve.py t0 builds the base features only, not {spec['features']}")
+    log_before = predictor.heldout_log_lines()
+    recs_paths = sorted(p for g in a.records for p in glob.glob(g))
+    dev, dcounts, drecs, drows = dataset.development_claims(a.labels, recs_paths, withdrawn)
+    live, lcounts, lrecs, lrows = dataset.live_claims(a.labels, recs_paths)
+    Xd = features.build(dev, drecs, a.processed_dir, None)
+    Xl = features.build(live, lrecs, a.processed_dir, None, history=dev)
+    dataset.assert_point_in_time(Xd, predictor.known_cols(Xd))
+    dataset.assert_point_in_time(Xl, predictor.known_cols(Xl), live=True)
+
+    R = predictor.rolling(Xd, nums, spec["model"], spec["calibration"], seed)          # the frozen run's development folds
+    m = models.QuantileModel.load(mdir / "model")                                        # the frozen final model, not refitted
+    cal = models.calibration_from_json(json.loads((mdir / "model" / "calibration.json").read_text()))
+    L = predictor.predict_block(m, cal, Xl, spec["calibration"])
+    preds = pd.concat([predictor.claim_predictions(Xd, R, "fold_" + R.fold.astype(str), model_version),
+                       predictor.claim_predictions(Xl, L, pd.Series("final", index=L.index), model_version)], ignore_index=True)
+    scored_dev = drows[drows.verdict.isin(data.SCORED + ((data.WITHDRAWN,) if withdrawn != "drop" else ()))]
+    live_ok = lrows[lrows.quantity.isin(data.NUMERIC_QUANTITIES) & lrows.op.notna() & lrows.guided_low.notna() & lrows.guided_high.notna()]
+    T = predictor.expand(preds, pd.concat([dataset.mentions(scored_dev, Xd.loc[R.index]), dataset.mentions(live_ok, Xl)], ignore_index=True))
+    predictor.check_table(T)
+    T.to_parquet(out / "predictions.parquet", index=False)
+
+    F = pd.read_parquet(mdir / "predictions.parquet")                # development rows must equal the frozen run's
+    cols = [c for c in predictor.PRED_COLUMNS if c not in ("label_run_id",)]
+    a_dev, f_dev = T[T.split == "development"].set_index("claim_id"), F[F.split == "development"].set_index("claim_id")
+    common = a_dev.index.intersection(f_dev.index)
+    differ = [c for c in cols if c != "claim_id" and not a_dev.loc[common, c].equals(f_dev.loc[common, c])]
+    if differ:
+        raise AssertionError(f"development rows differ from the frozen run's in {differ}")
+    run = {"run_id": out.name, "stage": "serving: the frozen t0 predictor (group A) on a label run", "candidate": cand,
+           "model_version": model_version, "model_run": mdir.name,
+           "model_files_sha256": {f.name: predictor.sha256(f) for f in sorted((mdir / "model").iterdir()) if f.is_file()},
+           "label_run_ids": sorted(set(T.label_run_id)), "input_sha256": {"labels": predictor.sha256(a.labels),
+           "records": {p: predictor.sha256(p) for p in recs_paths}}, **predictor.git_state(),
+           "counts": {"development": dcounts, "live": lcounts, "development_claims": int(len(R)), "live_claims": int(len(L)),
+                      "rows": int(len(T)), "rows_by_split": T.split.value_counts().to_dict(),
+                      "development_rows_compared_with_the_frozen_run": int(len(common)),
+                      "development_rows_only_here": int(len(a_dev.index.difference(f_dev.index))),
+                      "development_rows_only_in_the_frozen_run": int(len(f_dev.index.difference(a_dev.index)))},
+           "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()},
+           "seconds": round(time.time() - t_start, 1)}
+    if run["heldout_access_log_lines"]["after"] != log_before:
+        raise AssertionError("the held-out access log changed during the run")
+    (out / "run.json").write_text(json.dumps(run, indent=2, default=str))
+    print(f"done in {run['seconds']} s -> {out}: {run['counts']['rows_by_split']}; development rows equal to the frozen run's: {len(common)}")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="src.predict.serve")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -226,8 +293,14 @@ def main(argv=None) -> int:
     d.add_argument("--threads", type=int, default=4, help="torch threads")
     d.add_argument("--sample", type=int, default=0, help="smoke tests: only the first N live claims (0 = all)")
     d.add_argument("--out", required=True, help="a local directory under ingest_outputs/")
+    s = sub.add_parser("t0", help="the frozen group A model (A0) on a label run, for the API serving bundle")
+    s.add_argument("--labels", required=True)
+    s.add_argument("--processed-dir", required=True)
+    s.add_argument("--records", nargs="+", required=True)
+    s.add_argument("--model-run", required=True, help="the frozen run directory (run.json, model/, predictions.parquet)")
+    s.add_argument("--out", required=True, help="a local directory under ingest_outputs/")
     a = ap.parse_args(argv)
-    return dynamic_main(a)
+    return dynamic_main(a) if a.cmd == "dynamic" else t0_main(a)
 
 
 if __name__ == "__main__":

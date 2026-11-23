@@ -283,6 +283,11 @@ uv run --project src/predict --group research --frozen python -m src.predict.ser
     --bundle ingest_outputs/predict_local/<frozen B2p bundle> --as-of YYYY-MM-DD --threads 8 --out ingest_outputs/predict_local/<run id>
 ```
 
+`serve.py t0` serves the frozen A0 on a label run for `src/api/bundle.py --predictions`: live claims from the saved `model/` (loaded,
+not refitted), development claims from the frozen run's rolling folds (compared row by row with its table; it stops on any
+difference). The table carries the frozen run's `model_version` and the label run's id. On `labels_20261123_r2` it reproduces
+`m401_A0_frozen_20261123_r1/predictions.parquet` byte for byte.
+
 ## M4-01 group A candidates (M4-01.2, 2026-11-20)
 Protocol: `docs/experiments/ms4-predictor-protocol.md` (owner ewu18; the runs are M4-01.3). `predictor.py` runs every group A candidate
 of its section 4 on the rolling development folds. Development only: the held-out split is never read, and no candidate other than A0
