@@ -1,0 +1,30 @@
+{
+ "gate": "passed",
+ "problems": [],
+ "placeholder": false,
+ "n": 2607,
+ "insufficient_support": 0,
+ "mae": 4.4559,
+ "mae_b3": 4.7227,
+ "mae_minus_b3 [mean, 95% low, high]": [
+  -0.2668,
+  -0.4589,
+  -0.0898
+ ],
+ "pinball": 1.8803,
+ "coverage_80": 0.7964,
+ "coverage_band": [
+  0.75,
+  0.85
+ ],
+ "width_80": 13.3805,
+ "brier": 0.1646,
+ "brier_b1": 0.2137,
+ "brier_b2": 0.1693,
+ "beats_b2": true,
+ "brier_minus_b2 [mean, 95% low, high]": [
+  -0.0047,
+  -0.0109,
+  0.0012
+ ]
+}

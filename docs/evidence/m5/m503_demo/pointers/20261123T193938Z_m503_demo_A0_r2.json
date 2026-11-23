@@ -1,0 +1,10 @@
+{
+ "run_id": "m503_demo_A0_r2",
+ "model_version": "m3-04-v0:m503_demo_A0_r2",
+ "promoted_at": "20261123T193938Z",
+ "first": false,
+ "previous": "20261123T193907Z_m401_A0_frozen_20261123_r1.json",
+ "adr": "ADR-0047",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "gate_sha256": "7511773e375c956c9f373b1080d9bc298cefa60eb4319b219197ee2324b7b952"
+}
