@@ -113,8 +113,8 @@
 - Accepted by longtimenos after asking the team for its views, with both addenda.
 - Item 5: AGENTS.md section 5 now names the consensus as a benchmark of the outcome predictor.
 - The addendum of 2026-11-18 replaces ADR-0028's display rule for the served probability; ADR-0028's status line says so.
-- Item 2's condition stands: before the app shows a probability from a model with licensed features, the team confirms the reading
-  of the WRDS terms.
+- Item 2's condition is met: the team discussed the licence and confirmed that licensed data may be used, including for the
+  probability the app shows (relayed by longtimenos, 2026-11-23). Raw licensed values still never leave members' machines.
 
 ## Rollback plan
 Mark this ADR rejected or superseded; the required baselines do not change. If the team rejects the use of I/B/E/S, members delete
