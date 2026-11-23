@@ -103,9 +103,11 @@ family's probability is shown (ADR-0043 item 7: the kept model's Brier below b0 
 base rate is shown). `track.parquet` holds the development claims' company, family, outcome date and y, for the live claims' track
 record. No licensed input, so the bundle can be published.
 
-`predict` scores the open claims of a label run at t0: revenue, gross margin and capex claims whose main verdict is
+`predict` scores the open claims of a label run at t0, one row per open mention, into `<out>/predictions_families.parquet`
+(PREDICT_COLUMNS, the API's table) with `<out>/run.json`: revenue, gross margin and capex claims whose main verdict is
 `not_yet_reported` (`split.read_split(..., "live")`), and directional claims whose directional verdict is (a proposition in both is
-scored once, in the first family of FAMILIES). Non-GAAP and non-numeric claims are not scored: the label store does not mark which of
+scored once, in the first family of FAMILIES). `first_issue_id` is the first issue under the family's key (KEYS) among those mentions;
+a family the bundle could not fit gets its base rate as `p_fulfilled` and is not shown. Non-GAAP and non-numeric claims are not scored: the label store does not mark which of
 them are open (their XBRL reason is `non_gaap_basis` or a missing metric). The track record of a live claim counts development claims
 only (the held-out split is never read); its XBRL features are those known before its t0.
 
@@ -1079,7 +1081,7 @@ def fit_bundle(a: argparse.Namespace) -> int:
     run_id = a.run_id or out.name
     inputs = _inputs(a)
     bundle = {
-        "bundle_id": run_id, "model_version": f"m4-15:{run_id}", "module": "src.predict.families", "plan_tasks": list(BUNDLE_TASKS),
+        "bundle_id": run_id, "model_version": f"m4-15-families:{run_id}", "module": "src.predict.families", "plan_tasks": list(BUNDLE_TASKS),
         "adr": "ADR-0043", "selection_run": {"metrics": _rel(Path(a.metrics)), "metrics_sha256": predictor.sha256(a.metrics),
                                              "decision": decision, "kept_model": kept},
         "fit": {"train": f"development claims resolved before {BUNDLE_TRAIN_END.date()}",
@@ -1099,7 +1101,22 @@ def fit_bundle(a: argparse.Namespace) -> int:
     return 0
 
 
-LIVE_COLUMNS = ["proposition_id", "claim_id", "t0_date", "label_run_id", *CLAIM_FIELDS]
+LIVE_COLUMNS = ["proposition_id", "t0_date", "label_run_id", *CLAIM_FIELDS]
+PREDICT_COLUMNS = ["claim_id", "first_issue_id", "cik", "family", "p_fulfilled", "shown", "base_rate", "base_rate_low", "base_rate_high",
+                   "base_rate_n", "as_of", "model_version", "label_run_id"]       # the API's table (M4-05), in this order
+
+
+def first_issues(L: pd.DataFrame) -> pd.Series:
+    """Each open mention's first issue: the proposition id of the earliest (t0, accession, proposition id) mention with the same family
+    key (KEYS) among the scored mentions."""
+    key = pd.Series(index=L.index, dtype=object)
+    for f, cols in KEYS.items():
+        m = L.family == f
+        if m.any():
+            key[m] = (f + "|" + _key(L[m], cols)).to_numpy()
+    order = L.assign(_key=key).sort_values(["t0_date", "accession", "proposition_id"], kind="mergesort")
+    first = order.groupby("_key", sort=False).proposition_id.first()
+    return key.map(first)
 
 
 def live_claims(labels: str | Path) -> pd.DataFrame:
@@ -1166,27 +1183,41 @@ def predict_live(a: argparse.Namespace) -> int:
         X.loc[rows, "p_fulfilled"] = platt_apply(X.loc[rows, "p_raw"].to_numpy(float), entry["platt"])
         X.loc[rows, "fit"] = entry["kind"]
     fam = B["families"]
-    X["base_rate"] = X.family.map({f: v["base_rate"] for f, v in fam.items()})
-    X["base_rate_low"] = X.family.map({f: v["base_rate_95"][0] for f, v in fam.items()})
-    X["base_rate_high"] = X.family.map({f: v["base_rate_95"][1] for f, v in fam.items()})
-    X["base_n"] = X.family.map({f: v["n"] for f, v in fam.items()})
-    X["shown"] = X.family.map({f: v["shown"] for f, v in fam.items()}).astype(bool) & X.p_fulfilled.notna()
-    X["model_version"], X["label_run_id_scored"] = B["model_version"], ";".join(sorted(set(L.label_run_id.dropna())))
-    cols = ["proposition_id", "claim_id", "cik", "family", "t0_date", "p_fulfilled", "p_raw", "fit", "base_rate", "base_rate_low",
-            "base_rate_high", "base_n", "shown", "model_version", "label_run_id_scored"]
-    out.parent.mkdir(parents=True, exist_ok=True)
-    X[cols].to_parquet(out, index=False)
+    base = X.family.map({f: v["base_rate"] for f, v in fam.items()}).astype(float)
+    b0_rows = X.p_fulfilled.isna()                      # a family the bundle could not fit (too few claims): its base rate, not shown
+    X.loc[b0_rows, "p_fulfilled"], X.loc[b0_rows, "fit"] = base[b0_rows], "b0"
+    labels_run = sorted(set(L.label_run_id.dropna()))
+    if len(labels_run) != 1:
+        raise SystemExit(f"STOP: the open claims carry {len(labels_run)} label run ids: {labels_run}")
+    out_df = pd.DataFrame({
+        "claim_id": X.proposition_id.astype(str), "first_issue_id": first_issues(X).astype(str), "cik": X.cik.astype(str),
+        "family": X.family.astype(str), "p_fulfilled": X.p_fulfilled.astype(float),
+        "shown": (X.family.map({f: bool(v["shown"]) for f, v in fam.items()}).astype(bool) & X.fit.ne("b0")).astype(bool),
+        "base_rate": base, "base_rate_low": X.family.map({f: v["base_rate_95"][0] for f, v in fam.items()}).astype(float),
+        "base_rate_high": X.family.map({f: v["base_rate_95"][1] for f, v in fam.items()}).astype(float),
+        "base_rate_n": X.family.map({f: v["n"] for f, v in fam.items()}).astype("int64"),
+        "as_of": X.t0_date.dt.strftime("%Y-%m-%d"), "model_version": str(B["model_version"]), "label_run_id": labels_run[0]})
+    if out_df.p_fulfilled.isna().any() or not out_df.p_fulfilled.between(0, 1).all():
+        raise AssertionError("a live claim has no probability in [0, 1]")
+    out.mkdir(parents=True, exist_ok=True)
+    out_df[PREDICT_COLUMNS].to_parquet(out / "predictions_families.parquet", index=False)
     log_after = predictor.heldout_log_lines()
     if log_after != log_before:
         raise AssertionError("the held-out access log changed during the prediction")
-    rec = {"bundle": B["bundle_id"], "model_version": B["model_version"], "labels": a.labels,
-           "labels_sha256": predictor.sha256(a.labels), **_processed_sha(a), "rows": int(len(X)),
-           "by_family": {f: int((X.family == f).sum()) for f in FAMILIES if (X.family == f).any()},
-           "shown_rows": int(X.shown.sum()), "not_scored": "nongaap and non_numeric (the label store does not mark their open claims)",
-           **predictor.git_state(), "heldout_access_log": {"lines_before": log_before, "lines_after": log_after},
+    rec = {"module": "src.predict.families predict", "plan_tasks": list(BUNDLE_TASKS), "bundle": B["bundle_id"],
+           "bundle_json_sha256": predictor.sha256(bdir / "bundle.json"), "model_version": B["model_version"],
+           "labels": a.labels, "labels_sha256": predictor.sha256(a.labels), "label_run_id": labels_run[0], **_processed_sha(a),
+           "split": "live only (split.read_split 'live'); the held-out split is never requested",
+           "columns": PREDICT_COLUMNS, "rows": int(len(out_df)), "claims": int(out_df.first_issue_id.nunique()),
+           "by_family": {f: int((out_df.family == f).sum()) for f in FAMILIES if (out_df.family == f).any()},
+           "fit_by_family": {f: str(X.loc[X.family == f, "fit"].iloc[0]) for f in FAMILIES if (X.family == f).any()},
+           "shown_rows": int(out_df.shown.sum()), "as_of": "the mention's t0 date (the probability is P(fulfilled) at t0)",
+           "not_scored": "nongaap and non_numeric: the label store does not mark which of their claims are open",
+           **predictor.git_state(), "heldout_access_log": {"path": _rel(split.ACCESS_LOG), "lines_before": log_before,
+                                                          "lines_after": log_after},
            "seconds": round(time.time() - t_start)}
-    out.with_suffix(".json").write_text(json.dumps(rec, indent=1, default=str) + "\n")
-    print(f"{len(X)} live claims scored ({rec['by_family']}; {rec['shown_rows']} shown) -> {out}")
+    (out / "run.json").write_text(json.dumps(rec, indent=1, default=str) + "\n")
+    print(f"{len(out_df)} open claim mentions scored ({rec['by_family']}; {rec['shown_rows']} shown) -> {out}")
     return 0
 
 
@@ -1217,7 +1248,7 @@ def main(argv=None) -> int:
     p.add_argument("--labels", required=True, help="label_store_v5 labels.parquet (only split 'live' is read)")
     p.add_argument("--processed-dir", default=None)
     p.add_argument("--threads", type=int, default=None)
-    p.add_argument("--out", required=True, help="the predictions .parquet (a .json record is written next to it)")
+    p.add_argument("--out", required=True, help="a directory: predictions_families.parquet and run.json are written in it")
     a = ap.parse_args(argv)
     return {"run": run, "fit-bundle": fit_bundle, "predict": predict_live}[a.cmd](a)
 

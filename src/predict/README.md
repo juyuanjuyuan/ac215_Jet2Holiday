@@ -97,20 +97,22 @@ module docstring. It does not change the revenue predictor or the M4-01 freeze.
 - `predict`: scores the open claims of a label run at t0 (revenue, gross margin and capex claims `not_yet_reported`, and open
   directional claims). Non-GAAP and non-numeric claims are not scored: the label store does not mark which of them are open.
 
-Fields of `predict`'s parquet (for M4-05; one row per open proposition; a `.json` record with the bundle, the label run's sha256 and
-the held-out access log lines is written next to it):
+Fields of `predict`'s `predictions_families.parquet` (the API's table, M4-05; one row per open claim mention; `run.json` beside it holds
+the bundle, the label run's sha256, the fits per family and the held-out access log lines):
 
 | Field | Meaning |
 |---|---|
-| `proposition_id`, `claim_id`, `cik`, `t0_date` | the claim as in the label store |
+| `claim_id` | the label store's `proposition_id` of the mention |
+| `first_issue_id` | the `proposition_id` of the claim's first issue (earliest t0, then accession) under M4-15's family key, among the open mentions |
+| `cik` | the company |
 | `family` | `revenue`, `gross_margin`, `capex` or `directional` |
-| `p_fulfilled` | the kept model's probability (Platt-calibrated); null when the family had too few training claims (`fit` = `b0`) |
-| `p_raw` | the same before Platt scaling |
-| `fit` | `tabpfn`, `lightgbm` or `b0` |
-| `base_rate`, `base_rate_low`, `base_rate_high`, `base_n` | the family's share fulfilled over its development claims, Wilson 95% interval, n |
+| `p_fulfilled` | P(fulfilled) at t0 from the kept model (Platt-calibrated), in [0, 1]; a family the bundle could not fit gets its base rate |
 | `shown` | ADR-0043 item 7: true only where the kept model's development Brier minus the base rate has a 95% interval below 0; otherwise the app shows the base rate with its interval and n |
-| `model_version` | `m4-15:<bundle id>` |
-| `label_run_id_scored` | the label run whose open claims were scored |
+| `base_rate`, `base_rate_low`, `base_rate_high` | the family's share fulfilled over its development claims and its Wilson 95% interval |
+| `base_rate_n` | the number of those development claims |
+| `as_of` | the mention's t0 date (`YYYY-MM-DD`) |
+| `model_version` | `m4-15-families:<bundle id>`, one value per table |
+| `label_run_id` | the label run whose open claims were scored |
 
 ## Inputs and outputs (contract)
 | | What | Where |

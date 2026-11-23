@@ -749,22 +749,40 @@ def test_fit_bundle_and_predict_live_claims(tmp_path, monkeypatch):
     for f, v in B["families"].items():                  # item 7: shown only where the kept model beats b0 with an interval below 0
         assert v["shown"] == (M["by_family"][f]["models"][kept]["brier_minus_b0 [mean, 95% low, high]"][2] < 0)
         assert v["base_rate_95"][0] <= v["base_rate"] <= v["base_rate_95"][1]
-    out = tmp_path / "pred" / "live.parquet"
+    out = tmp_path / "pred"
     assert fm.main(["predict", "--bundle", str(bdir), "--labels", str(paths["labels"]), "--processed-dir", str(tmp_path / "proc"),
                     "--out", str(out)]) == 0
-    p = pd.read_parquet(out)
+    p = pd.read_parquet(out / "predictions_families.parquet")
+    assert list(p.columns) == fm.PREDICT_COLUMNS
     assert sorted(p.family.unique()) == ["directional", "gross_margin", "revenue"]
-    assert not p.proposition_id.str.startswith("LN").any() and not p.proposition_id.duplicated().any()
-    assert set(p[p.family == "revenue"].proposition_id) == {f"L{ci}" for ci in range(24)}       # revenue + directional: once
-    assert (p.t0_date >= pd.Timestamp(2025, 1, 1)).all() and p.p_fulfilled.between(0, 1).all()
-    assert (p.model_version == B["model_version"]).all() and (p.shown <= p.p_fulfilled.notna()).all()
-    rec = json.loads(out.with_suffix(".json").read_text())
+    assert not p.claim_id.str.startswith("LN").any() and not p.claim_id.duplicated().any()
+    assert set(p[p.family == "revenue"].claim_id) == {f"L{ci}" for ci in range(24)}       # revenue + directional: once
+    assert (p.first_issue_id == p.claim_id).all()                                          # one mention per claim here
+    assert (p.as_of >= "2025-01-01").all() and p.as_of.str.fullmatch(r"\d{4}-\d{2}-\d{2}").all()
+    assert p.p_fulfilled.between(0, 1).all() and p.shown.dtype == bool and p.base_rate_n.dtype == "int64"
+    assert (p.model_version == B["model_version"]).all() and B["model_version"].startswith("m4-15-families:")
+    assert (p.label_run_id == "labels_fixture_r6").all()
+    for f, v in B["families"].items():
+        g = p[p.family == f]
+        assert g.empty or (g.base_rate_n == v["n"]).all() and (g.shown == v["shown"]).all()
+    rec = json.loads((out / "run.json").read_text())
     assert rec["heldout_access_log"]["lines_before"] == rec["heldout_access_log"]["lines_after"] == 0
+    assert rec["rows"] == len(p) and rec["columns"] == fm.PREDICT_COLUMNS
     # deterministic: a second prediction is identical
-    out2 = tmp_path / "pred" / "live2.parquet"
+    out2 = tmp_path / "pred2"
     fm.main(["predict", "--bundle", str(bdir), "--labels", str(paths["labels"]), "--processed-dir", str(tmp_path / "proc"),
              "--out", str(out2)])
-    pd.testing.assert_frame_equal(p, pd.read_parquet(out2))
+    pd.testing.assert_frame_equal(p, pd.read_parquet(out2 / "predictions_families.parquet"))
+
+
+def test_first_issues_by_family_key():
+    ts = pd.Timestamp
+    L = pd.DataFrame({"proposition_id": ["b", "a", "c", "d"], "accession": ["2", "1", "3", "4"], "family": ["revenue"] * 3 + ["directional"],
+                      "cik": ["1"] * 4, "target_label": ["FY2026"] * 3 + [None], "quantity": ["level"] * 3 + ["yoy_pct"],
+                      "op": ["between"] * 3 + [None], "low": [1.0, 1.0, 2.0, np.nan], "high": [2.0, 2.0, 3.0, np.nan],
+                      "dir_window": [None] * 3 + ["FY2026"], "dir_direction": [None] * 3 + ["increase"],
+                      "t0_date": [ts(2026, 2, 1), ts(2026, 1, 1), ts(2026, 1, 1), ts(2026, 3, 1)]})
+    assert list(fm.first_issues(L)) == ["a", "a", "c", "d"]
 
 
 def test_live_claims_track_record_counts_development_only(tmp_path):
