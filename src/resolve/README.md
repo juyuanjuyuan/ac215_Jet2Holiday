@@ -204,6 +204,13 @@ one kind must share the reader's model, effort, prompt and schema sha256, and no
 otherwise the build stops. Each row's `source_run` names its run, and the manifest's `sources` lists every run. With one run per kind
 the output is unchanged: `labels_20261120_r7` rebuilt at 3f9629d has r7's `labels.parquet` sha256.
 
+**`labels_20261122_r2`** (2026-11-22, M4-14.6, code d37cb45): r7's inputs plus the 6 companies `proc_20261120_r1` brought back
+(extraction `ext_doc_v1_d25c`), with their withdrawal answers (14 candidates classified by `withdrawal_cls_v1`'s config, appended to its
+answers), a later `company_release` run of each reader on their claims (`docs/evidence/m4/nongaap_*/v1_d25c/`) and the M4-13 run
+`non_numeric_v3_d25c` (953 statements; `non_numeric_v3_full`'s method, its own inputs and no shards). 215,606 rows, 345 of 350
+companies. Against r7 the 182,060 common visible rows are equal in every column but `label_run_id`; 3,994 rows are added (the 6
+companies'), none removed. `check.py labels`: 0 errors, 1 warning (82 plausibility rows; r7 78). Evidence `docs/evidence/m4/labels_20261122_r2/`.
+
 **First v5 run: `labels_20261120_r5`** (2026-11-20, M4-12.6 + M4-13.6, code e8dfee4): the inputs of `labels_20261112_r3` plus both
 `--company-release` runs and `--non-numeric docs/evidence/m4/non_numeric_pilot/v3_full`. Against r3, 33,358 rows that r3 left
 `indeterminate` get a verdict (13,130 from the company release, 20,228 from M4-13), no decided verdict changes, and 1,186 rows move from

@@ -33,8 +33,8 @@ A fixed LLM, prompt, few-shot example set and schema generate traceable proposit
   `proc_20261002_r2`, 4,040 filings, 43,236 records); `ext_doc_v1_d25` (five shards by company claims, ADR-0020, `proc_20261030_r2`,
   17,074 filings, 149,989 records); `ext_doc_v1_d25b` (the 41 companies PR #97 brought back, `proc_20261104_r1`, 2,860 filings,
   17,610 records); `ext_doc_v1_d25c` (the 6 companies `proc_20261120_r1` brought back, 569 filings, 4,771 records). All are uploaded
-  create-only under `extractions/<run>/`. The label store `labels_20261106_r1` (M3-01.11) reads the first three; no label run reads
-  `ext_doc_v1_d25c` yet.
+  create-only under `extractions/<run>/`. The label store `labels_20261106_r1` (M3-01.11) reads the first three; `labels_20261122_r2`
+  (M4-14.6) reads all four.
 - Still out: the 5 companies the processed run still holds (FF, GNE, MGPI, PDLI, SRNE; M3-02.10) and 17 filings without a fiscal year
   (`docs/extraction/d25_runbook.md`).
 - Quality: the automated checks (schema validity, quote grounding, verifier counts). The `ext_doc_v1` output was reviewed by team

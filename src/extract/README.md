@@ -124,8 +124,8 @@ the calls.
 - **How the next stage reads them:** the label store `labels_20261106_r1` (M3-01.11, `docs/worklog/ewu18/1106.md`) reads all 11 shards:
   210,835 records, no duplicate `proposition_id`, every t0 equal to `proc_20261104_r1`'s. Its manifest holds each shard file's sha256,
   which is how a label run traces back to the exact extraction files. Only `ext_doc_v1` is registered in `data_versions.yaml`;
-  `ext_doc_v1_d25` and `ext_doc_v1_d25b` are traceable through the label store manifest. No label run reads `ext_doc_v1_d25c`
-  (2026-11-21) yet.
+  `ext_doc_v1_d25` and `ext_doc_v1_d25b` are traceable through the label store manifest. `ext_doc_v1_d25c` (2026-11-21) is read by
+  `labels_20261122_r2` (M4-14.6).
 - **Left out on purpose:**
   - 17 in-scope filings without a fiscal year (fiscal-year transitions; the prompt's fiscal-context line needs one):
     `docs/extraction/d25_runbook.md`;
