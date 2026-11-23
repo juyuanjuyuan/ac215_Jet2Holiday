@@ -1,0 +1,8 @@
+# Promotion thresholds of a retrained outcome predictor (M5-03.1; ADR-0047, proposed). Read by `python -m src.predict.steps gate`.
+# Change them only through a new ADR, never to make a candidate pass.
+adr: ADR-0047
+min_paired_claims: 2000            # development claims both the candidate and the current model scored in the value metrics
+pinball_noninferiority_margin: 0.05  # upper end of the company-clustered 95% interval of (candidate - current) pooled pinball
+coverage_band: [0.75, 0.85]        # the candidate's pooled 80% interval coverage (as steps.evaluate)
+coverage_year_drop: 0.05           # no test year's coverage more than this below the current model's (M4-01 protocol, section 6)
+bootstrap_draws: 1000              # interval draws; bootstrap seed models.SEED (20261104)

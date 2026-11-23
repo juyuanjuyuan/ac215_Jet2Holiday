@@ -167,3 +167,91 @@ def test_train_step_passes_the_predictor_inputs(resolved, tmp_path, monkeypatch)
     cli = seen[0]
     assert cli[cli.index("--processed-dir") + 1] == "/gcs/b/processed/p" and cli[cli.index("--records") + 1] == "/gcs/b/extractions/x*/*.jsonl"
     assert cli[cli.index("--features") + 1] == "base"
+
+
+# ---- M5-03: promotion gate and pointers (ADR-0047) -------------------------------------------------------------------------------
+import datetime as dt  # noqa: E402
+
+import numpy as np  # noqa: E402
+
+from src.predict import predictor  # noqa: E402
+
+CFG = {"adr": "ADR-0047", "min_paired_claims": 50, "pinball_noninferiority_margin": 0.05, "coverage_band": [0.75, 0.85],
+       "coverage_year_drop": 0.05, "bootstrap_draws": 200}
+
+
+def _model_dir(d, shift: float, cov_by_year: dict, n: int = 120, cov: float = 0.8, version: str = "m3-04-v0:x"):
+    """A run directory with a rolling table (quantiles around the target, offset by `shift`), metrics and run.json."""
+    d.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(0)
+    y = rng.normal(0, 1, n)
+    q = y[:, None] + shift + np.linspace(-1.5, 1.5, len(predictor.QCOLS))[None, :]
+    R = pd.DataFrame(q, columns=predictor.QCOLS)
+    R["target"], R["proposition_id"], R["cik"] = y, [f"p{i}" for i in range(n)], [f"c{i % 12}" for i in range(n)]
+    R.to_parquet(d / "rolling.parquet")
+    pooled = {"n": n, "cov": cov, "ae": 1.0, "ae_b3": 1.2, "brier": 0.15, "brier_b1": 0.2, "pinball": 0.5}
+    (d / "metrics.json").write_text(json.dumps({"pooled": pooled, "by_year": {y_: {"cov": c} for y_, c in cov_by_year.items()}}))
+    (d / "run.json").write_text(json.dumps({"model_version": version, "candidate": {"id": "A0"}, "seed": 20261104,
+                                            "withdrawn": {"handling": "reported_value"}, "inputs": {"labels_sha256": "abc"}}))
+    return d
+
+
+def _gate(tmp_path, cand_shift, cand_years, ref_years, n=120, cov=0.8):
+    cand = _model_dir(tmp_path / "cand", cand_shift, cand_years, n=n, cov=cov, version="m3-04-v0:cand")
+    cur = _model_dir(tmp_path / "cur", 0.0, ref_years, version="m3-04-v0:cur")
+    labels = tmp_path / "labels.parquet"
+    labels.write_bytes(b"x")
+    thr = tmp_path / "promotion.yaml"
+    thr.write_text(json.dumps(CFG))                                   # JSON is YAML
+    return steps.gate(cand, cur, labels, "proc", ["recs"], tmp_path / "gate", thr, rerun=lambda c, *a: c)
+
+
+def test_gate_passes_an_equal_candidate_and_records_why(tmp_path):
+    r = _gate(tmp_path, 0.0, {"2023": 0.8, "2024": 0.8}, {"2023": 0.8, "2024": 0.8})
+    assert r["gate"] == "passed" and r["paired_pinball"]["claims"] == 120 and r["paired_pinball"]["difference"] == 0
+    g = json.loads((tmp_path / "gate" / "gate.json").read_text())
+    assert g["adr"] == "ADR-0047" and g["heldout_access_log_lines"]["before"] == g["heldout_access_log_lines"]["after"]
+
+
+def test_gate_fails_a_worse_candidate_a_year_drop_and_too_few_claims(tmp_path):
+    with pytest.raises(steps.GateError, match="pinball difference upper end"):
+        _gate(tmp_path / "a", 1.0, {"2024": 0.8}, {"2024": 0.8})
+    with pytest.raises(steps.GateError, match="2024 coverage 0.7400, more than 0.05 below"):
+        _gate(tmp_path / "b", 0.0, {"2024": 0.74}, {"2024": 0.8})
+    with pytest.raises(steps.GateError, match="fewer than 50"):
+        _gate(tmp_path / "c", 0.0, {"2024": 0.8}, {"2024": 0.8}, n=30)
+    with pytest.raises(steps.GateError, match="outside"):
+        _gate(tmp_path / "d", 0.0, {"2024": 0.8}, {"2024": 0.8}, cov=0.70)
+    assert json.loads((tmp_path / "d" / "gate" / "gate.json").read_text())["gate"] == "failed"
+
+
+def test_gate_boundaries_are_inclusive():
+    m = {"pooled": {"cov": 0.75, "ae": 1.0, "ae_b3": 1.0, "brier": 0.2, "brier_b1": 0.2}, "by_year": {"2024": {"cov": 0.75}}}
+    ref = {"by_year": {"2024": {"cov": 0.80}}}
+    paired = {"claims": 50, "difference [mean, 95% low, high]": [0.0, -0.05, 0.05]}
+    assert steps.gate_checks(m, ref, paired, CFG) == []
+    with pytest.raises(KeyError):
+        steps.gate_checks({"pooled": {"cov": 0.8}, "by_year": {}}, ref, paired, CFG)    # a missing metric is an error, not a pass
+
+
+def test_promote_first_then_gated_then_idempotent(tmp_path):
+    ptr = tmp_path / "pointers"
+    cur = _model_dir(tmp_path / "cur", 0.0, {}, version="m3-04-v0:cur")
+    cand = _model_dir(tmp_path / "cand", 0.0, {}, version="m3-04-v0:cand")
+    t1, t2 = dt.datetime(2026, 11, 23, 20, 0, tzinfo=dt.timezone.utc), dt.datetime(2026, 11, 24, 1, 0, tzinfo=dt.timezone.utc)
+    with pytest.raises(steps.GateError, match="no pointer yet"):
+        steps.promote(cand, ptr, tmp_path / "g", now=t1)
+    first = steps.promote(cur, ptr, first=True, now=t1)
+    assert first.name == "20261123T200000Z_cur.json" and json.loads(first.read_text())["previous"] is None
+    with pytest.raises(steps.GateError, match="already exist"):
+        steps.promote(cand, ptr, first=True, now=t2)
+    (tmp_path / "g").mkdir()
+    (tmp_path / "g" / "gate.json").write_text(json.dumps({"gate": "failed"}))
+    with pytest.raises(steps.GateError, match="did not pass"):
+        steps.promote(cand, ptr, tmp_path / "g", now=t2)
+    (tmp_path / "g" / "gate.json").write_text(json.dumps({"gate": "passed"}))
+    second = steps.promote(cand, ptr, tmp_path / "g", now=t2)
+    rec = json.loads(second.read_text())
+    assert rec["previous"] == first.name and rec["run_id"] == "cand" and rec["gate_sha256"]
+    assert steps.promote(cand, ptr, tmp_path / "g", now=t2 + dt.timedelta(hours=1)) is None      # already in service
+    assert sorted(p.name for p in ptr.iterdir()) == [first.name, second.name]

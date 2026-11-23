@@ -3,15 +3,15 @@ title: ML workflow - automated retraining and a promotion gate so only qualifyin
 plan_id: M5-03
 milestone: 5
 stage: mlops
-status: proposed
-owner: TBD
+status: in-progress
+owner: longtimenos
 reviewers: []
 internal_due: 2026-12-04
 depends_on: [M3-03, M5-02, M5-04]
 course_reqs: [C5.3]
 proposal_refs: ["team proposal MS5: scheduled retraining that ships a new model only if it beats the current one", "skills/4-service-and-deploy.md 4.3: never on the held-out test"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-11-23
 ---
 
 # M5-03 ML workflow: retraining and promotion gates
@@ -83,4 +83,5 @@ The Vertex pipeline from MS3 (prepare, train, evaluate) gains a gate and a promo
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-11-23 | longtimenos (agent session) | modify | longtimenos takes M5-03 (owner was TBD) and starts it: status `in-progress`; the gate's thresholds go to ADR-0047 (proposed) before any automated run. Tasks unchanged. |
 | | | | |
