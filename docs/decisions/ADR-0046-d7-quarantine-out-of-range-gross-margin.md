@@ -1,10 +1,10 @@
 # ADR-0046: Quarantine out-of-range gross-margin periods instead of holding the company (gates D7 and D2.f7)
 
-- Status: proposed by longtimenos (agent session), 2026-11-22; the `src/process` owner (juyuan) confirms
+- Status: accepted 2026-11-23 (proposed by longtimenos (agent session) on 2026-11-22)
 - Date: 2026-11-22
 - Raised by: longtimenos, plan task M4-14.7 (`docs/worklog/longtimenos/1122.md`, "M4-14.7: the 5 companies held by gate D7 come back")
-- Decided by: not yet (proposed). longtimenos chose this option on 2026-11-22 (terminal) and approved the code, a processed run built
-  with it and its create-only upload.
+- Decided by: longtimenos, 2026-11-23 (terminal), after asking the team for its views. longtimenos chose this option on 2026-11-22
+  (terminal) and approved the code, a processed run built with it and its create-only upload.
 - Related: ADR-0017 D2 (held companies), ADR-0030 (the R2 revenue guard), the 2026-11-04 sum-check quarantine
   (`docs/worklog/longtimenos/1104.md`), STATUS data caveat 13 and open decision 4
 

@@ -243,7 +243,8 @@ A local dry build on `proc_20261104_r1` (2026-11-20, the 2026-11-19 inputs plus 
 ## Capex rule (M4-14.2, M4-14.5, ADR-0045): `rule_capex.py`, rule `resolve_v5`
 `label_store.py build --schema label_store_v5 ... --capex-rule` (otherwise the arguments of v5) resolves capex claims with
 `rule_capex.resolve_capex`, from ADR-0044's first-reported capex columns. They exist in processed runs from `proc_20261120_r1` on; the build
-stops on a run without them, and the flag with another schema stops too. The rule (ADR-0045, proposed; same structure as `rule_gm.py`):
+stops on a run without them, and the flag with another schema stops too. The rule (ADR-0045, accepted 2026-11-23; same structure as
+`rule_gm.py`):
 - **Scope**, first failing check = `reason`: forward-looking; family `capex`; basis `GAAP` or `unclear` (`non_gaap_basis`, `basis_unclear`);
   tier 3; no extractor `unscorable_reason`; no segment or division in the sentence (`segment_metric`). The sentence must not name another
   measure than the cash-flow purchases of PP&E: net capex, ", net", "net of", capital or finance leases, software, "including ...

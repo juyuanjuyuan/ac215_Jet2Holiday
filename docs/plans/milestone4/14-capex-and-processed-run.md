@@ -34,9 +34,9 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 ## Current state (as of 2026-11-23)
 
 - Processed run `proc_20261122_r1` (M4-14.7): all 350 companies; the 7 out-of-range gross-margin periods of FF, GNE, MGPI, PDLI and
-  SRNE are quarantined (ADR-0046, proposed). The 345 companies of `proc_20261120_r1` (M4-14.1: ADR-0044's capex columns, ADR-0030's
-  R2 revenue guard) are unchanged.
-- Capex rule ADR-0045 (M4-14.2, proposed; the team confirms): `rule_capex.py`, `label_store.py build --capex-rule` (rule `resolve_v5`);
+  SRNE are quarantined (ADR-0046, accepted 2026-11-23). The 345 companies of `proc_20261120_r1` (M4-14.1: ADR-0044's capex
+  columns, ADR-0030's R2 revenue guard) are unchanged.
+- Capex rule ADR-0045 (M4-14.2, accepted 2026-11-23): `rule_capex.py`, `label_store.py build --capex-rule` (rule `resolve_v5`);
   two-sided since M4-14.5: a range, or a point within 5 % (0.5 point) on either side, is met only when realized lies inside it.
 - Label run `labels_20261120_r7` (M4-14.5): 4,240 development capex rows scored from XBRL, 30.6 % fulfilled. It supersedes
   `labels_20261120_r6` (M4-14.3, one-sided, 43.7 %).
@@ -97,3 +97,4 @@ pending `processed/` decisions bundled into the same run, and a capex rule write
 | 2026-11-22 | longtimenos (agent session) | modify | M4-14.7 added (the 5 held companies back, their bad periods quarantined, ADR-0046) on longtimenos' decision of 2026-11-22; plan status back to `in-progress` until it is done. Owner, dates and dependencies unchanged. |
 | 2026-11-23 | longtimenos (agent session) | modify | M4-14.7 done: `proc_20261122_r1` published create-only (all 350 companies; the 345 companies' tables unchanged). Task M4-14.8 added (the label run with the 5 companies, after their extraction) on longtimenos' decision of 2026-11-22; plan stays `in-progress`. Owner, dates and dependencies unchanged. |
 | 2026-11-23 | longtimenos (agent session) | follow | M4-14.8 done: `labels_20261123_r2` published create-only (r2's rows plus the 5 companies). Every task is done; plan status `done` (index and roadmap rows). Owner, dates and dependencies unchanged. |
+| 2026-11-23 | longtimenos (agent session) | follow | ADR-0045 (capex rule) and ADR-0046 (D7 quarantine) accepted by longtimenos after asking the team; the current-state lines say so. Tasks, status, owner, dates and dependencies unchanged. |

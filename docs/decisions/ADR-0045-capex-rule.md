@@ -1,11 +1,12 @@
 # ADR-0045: Capex rule (rule `resolve_v5`): first-reported capex, a two-sided predicate, `capex_*` quantities
 
-- Status: proposed by longtimenos (agent session), 2026-11-20; predicate made two-sided the same day (M4-14.5), used by
-  `labels_20261120_r7`; the team confirms
+- Status: accepted 2026-11-23 (proposed by longtimenos (agent session) on 2026-11-20; predicate made two-sided the same day, M4-14.5,
+  first used by `labels_20261120_r7`)
 - Date: 2026-11-20
 - Raised by: longtimenos, plan tasks M4-14.2 and M4-14.5 (`docs/worklog/longtimenos/1120.md`, "M4-14.2: the capex rule" and
   "M4-14.5: the capex predicate made two-sided")
-- Decided by: not yet (proposed). Writing and coding it was approved by longtimenos on 2026-11-20, after asking the M4-14 owner (ewu18).
+- Decided by: longtimenos, 2026-11-23 (terminal), after asking the team for its views. Writing and coding it was approved by
+  longtimenos on 2026-11-20, after asking the M4-14 owner (ewu18).
 - Related: ADR-0029 item c (capex third), ADR-0044 (the capex columns), ADR-0012 (rule v0's predicate and tolerances), ADR-0033 (the
   gross-margin rule, same structure), ADR-0027 (directional predicate), ADR-0028 (the predictor models `level` and `yoy_pct` only),
   ADR-0042 (`label_store_v5`), ADR-0022 and ADR-0035 (withdrawals)
