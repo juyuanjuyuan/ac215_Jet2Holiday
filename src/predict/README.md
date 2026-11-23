@@ -262,8 +262,26 @@ object of a live claim in API v2, from one table row per live claim mention:
   2026-11-18, rule R2): the t0 model on the issue date, then the 90-day model until 90 days before the expected release, the 30-day
   model until 30 days, then the 7-day model. The expected release is the period end plus the company's median lag over its last four
   releases of the same kind known by the snapshot (development: median error 3 days). Results: `docs/experiments/m4-11-dynamic-probability.md`.
-- Not built yet: the live table for B2 (snapshots and blocks of live claims, then `Frozen.predict`). Its consensus features would
-  come from the I/B/E/S pull of 2026-11-06, read only after the freeze.
+- The live table is `serve.py dynamic` (below), for B2p: B2's price and consensus inputs for open claims are not on this machine
+  (I/B/E/S after 2024-12-19, CRSP after 2026-09-30), so a B2 bundle is refused there.
+
+### Serving live claims (`serve.py`, M4-11.5 and M5-04.6)
+`serve.py dynamic` gives every live revenue claim of a label run the frozen B2p's probability, at weekly snapshots from t0 to the
+serving date (`--as-of`): live claims and snapshots as `dynamic.py` builds them (`dataset.live_claims`; the held-out split is never
+read), the guidance block (`xguide.block`), then the serving point of rule R2 and `Frozen.load(...).predict`. Expected release: the
+period end plus the company's median lag over its last four earnings releases of the same kind public before the snapshot (pooled
+over companies when it has none). It writes `predictions_dynamic.parquet`, one row per live claim mention with the fields above
+(`p_fulfilled`, `horizon`, `as_of`, `expected_release`, `previous_*`, `changes`, `history`, `model`, `model_version`,
+`label_run_id`; `status` `not_available` without any earnings release of the kind yet), and `run.json` (input hashes, served
+points, the held-out access log). TabPFN predicts every snapshot of every live claim, so the full run belongs on a GCP VM;
+`--sample N` keeps the first N live claims for a smoke test.
+
+```bash
+uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic \
+    --labels ingest_outputs/labels/<label run>/labels.parquet --processed-dir ingest_outputs/processed_local/<processed run> \
+    --records 'ingest_outputs/extractions_gcs/ext_doc_v1*/shard_*.records.jsonl' \
+    --bundle ingest_outputs/predict_local/<frozen B2p bundle> --as-of YYYY-MM-DD --threads 8 --out ingest_outputs/predict_local/<run id>
+```
 
 ## M4-01 group A candidates (M4-01.2, 2026-11-20)
 Protocol: `docs/experiments/ms4-predictor-protocol.md` (owner ewu18; the runs are M4-01.3). `predictor.py` runs every group A candidate
