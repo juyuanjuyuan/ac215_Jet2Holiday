@@ -938,10 +938,16 @@ def _tabpfn_setup(a: argparse.Namespace) -> tuple[object, dict]:
     if not getattr(a, "tabpfn", False):
         return None, {"used": False}
     import importlib.metadata as md
+
+    def version(pkg):
+        try:
+            return md.version(pkg)
+        except md.PackageNotFoundError:                 # the dependency group `research` is not installed (tests use a stub)
+            return None
     TORCH_THREADS = a.threads
     for k, v in TABPFN_ENV.items():
         os.environ.setdefault(k, v)
-    return tabpfn_classifier, {"used": True, "max_rows": TABPFN_MAX_ROWS, "version": md.version("tabpfn"), "torch": md.version("torch"),
+    return tabpfn_classifier, {"used": True, "max_rows": TABPFN_MAX_ROWS, "version": version("tabpfn"), "torch": version("torch"),
                                "weights": "v2", "threads": a.threads, "env": {k: os.environ.get(k) for k in TABPFN_ENV}}
 
 
