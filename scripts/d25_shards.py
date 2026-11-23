@@ -18,6 +18,13 @@ CSV per shard. Refuses to change an existing assignment unless --force. No draw,
 `after_pr97 = recovered`, one shard (`shards.n: 1`), every in-scope filing of theirs that is not in a `--done` shard file (default
 shards_v1.json and shards_d25.json). It stops if an in-scope filing outside those files belongs to any other company: that would be a new or
 changed filing of a published company, which this run does not extract.
+
+    uv run --project src/extract python scripts/d25_shards.py --config src/extract/config/extraction_inc20261123.yaml --new \
+        --done data/extraction/shards_v1.json data/extraction/shards_d25.json data/extraction/shards_d25b.json \
+        data/extraction/shards_d25c.json data/extraction/shards_d25d.json
+
+`--new` (M5-04.5, incremental update): every in-scope filing of the config's processed run that is in no `--done` shard file, any
+company, one shard. Those are the filings accepted after the earlier runs' raw states; the earlier filings keep their records.
 """
 
 import argparse
@@ -58,13 +65,19 @@ def assign_rest(meta: dict, targets: set, done: set) -> tuple[list, list]:
     return todo, outside
 
 
+def new_filings(meta: dict, done: set) -> list:
+    """`--new`: meta: accession -> {cik, ...}; done: accessions of earlier shard files. Returns the sorted accessions not done."""
+    return sorted(acc for acc in meta if acc not in done)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", type=Path, default=ROOT / "src/extract/config/extraction_d25.yaml")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--only", type=Path, help="CSV with cik and after_pr97 columns: extract its `recovered` CIKs only (one shard)")
+    ap.add_argument("--new", action="store_true", help="every in-scope filing in no --done shard file, one shard (M5-04.5)")
     ap.add_argument("--done", type=Path, nargs="+", default=[ROOT / "data/extraction/shards_v1.json", ROOT / "data/extraction/shards_d25.json"],
-                    help="with --only: shard files whose filings are already extracted")
+                    help="with --only or --new: shard files whose filings are already extracted")
     a = ap.parse_args()
     sys.path.insert(0, str(ROOT))
     from src.extract.run import filing_meta, load_config
@@ -76,6 +89,8 @@ def main() -> int:
     no_fy = [{"accession": r.accession, "cik": r.cik, "form": r.form, "t0_date": str(r.t0_date)}
              for r in f[f.in_scope & f.fiscal_year.isna()].sort_values("accession").itertuples()]   # left out by filing_meta
     claims = {r["cik"]: r["handle"] for r in csv.DictReader(open(ROOT / "data/extraction/claims_d25.csv"))}
+    if a.new:
+        return new(a, cfg, meta, no_fy)
     if a.only:
         return only(a, cfg, meta, no_fy, claims)
     fifty = {r["cik"].zfill(10) for r in csv.DictReader(open(ROOT / "data/universe/universe_ingest.csv"))}
@@ -137,6 +152,30 @@ def only(a, cfg: dict, meta: dict, no_fy: list, claims: dict) -> int:
         print(f"--only companies without in-scope filings in {cfg['processed_run']}: {len(absent)}: {absent}")
     if no_fy:
         print(f"in-scope filings of --only companies without a fiscal year, not extracted: {len(no_fy)}")
+    return 0
+
+
+def new(a, cfg: dict, meta: dict, no_fy: list) -> int:
+    if cfg["shards"]["n"] != 1 or len(cfg["shards"]["assignees"]) != 1:
+        sys.exit("STOP: --new builds one shard; the config needs shards.n 1 and one assignee")
+    files = [json.loads(p.read_text()) for p in a.done]
+    done = {acc for d in files for accs in d["shards"].values() for acc in accs}
+    listed = {r["accession"] for d in files for r in d.get("not_extracted_no_fiscal_year", [])}
+    todo = new_filings(meta, done)
+    (k,) = [int(x) for x in cfg["shards"]["assignees"]]
+    shards = {k: todo}
+    no_fy = [r for r in no_fy if r["accession"] not in listed]   # the new ones; earlier runs list theirs
+    res = {"processed_run": cfg["processed_run"], "seed": None, "n": 1, "filings": len(todo),
+           "rule": f"--new: in-scope filings in none of {', '.join(p.name for p in a.done)}, one shard (M5-04.5)",
+           "done_files": [p.name for p in a.done],
+           "counts": {str(k): dict(Counter(meta[acc]["form"] for acc in todo))},
+           "companies": {str(k): len({meta[acc]["cik"] for acc in todo})},
+           "companies_by_cik": dict(sorted(Counter(meta[acc]["cik"] for acc in todo).items())),
+           "not_extracted_no_fiscal_year": no_fy,
+           "shards": {str(k): todo}}
+    write(a, cfg, meta, res, shards)
+    if no_fy:
+        print(f"new in-scope filings without a fiscal year, not extracted: {len(no_fy)}")
     return 0
 
 
