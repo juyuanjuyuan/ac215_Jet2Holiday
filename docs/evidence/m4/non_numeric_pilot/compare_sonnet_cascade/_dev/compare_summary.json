@@ -1,0 +1,38 @@
+{
+  "a": {
+    "run_id": "non_numeric_v2_pilot",
+    "model": "claude-sonnet-5-5",
+    "cost_usd": {
+      "sec": 2.37,
+      "web": 2.26
+    }
+  },
+  "b": {
+    "run_id": "cascade(non_numeric_v2_haiku_pilot -> verify -> non_numeric_v2_pilot)",
+    "model": "claude-haiku-5-5 + verify + claude-sonnet-5-5",
+    "cost_usd": {
+      "first": 2.11,
+      "verify": 0.44,
+      "second_routed": 2.22,
+      "total": 4.77
+    }
+  },
+  "claims": 100,
+  "same_verdict": 96,
+  "same_checkable": 98,
+  "decided_by_a": 53,
+  "decided_by_b": 54,
+  "decided_by_both": 52,
+  "decided_by_both_same": 51,
+  "verdict_pairs": {
+    "fulfilled|fulfilled": 44,
+    "fulfilled|unscorable": 1,
+    "indeterminate|fulfilled": 1,
+    "indeterminate|indeterminate": 16,
+    "not_fulfilled|fulfilled": 1,
+    "not_fulfilled|not_fulfilled": 7,
+    "open|open": 5,
+    "unscorable|fulfilled": 1,
+    "unscorable|unscorable": 24
+  }
+}

@@ -1,0 +1,50 @@
+# M4-13 pilot v2 on a fresh sample (statements ranked 21-30 per stratum); the method of non_numeric_v2.yaml.
+# M4-13 pilot v2: GAAP non-numeric claims verified from later SEC filings, then official sources outside SEC and news (ADR-0032
+# steps 3-4). Author: longtimenos, 2026-11-16. Development claims only. Changes from v1, after reading v1's answers on the first
+# 100 and on the check sample: a claim with no stated date or period is never `not done` for being late (only when cancelled or
+# missed), and its deadline is two years after t0, the SEC search window; a late occurrence of a recurring kind of event
+# (`event_is_specific` false) does not make the claim late; an event date equal to the evidence's own date counts as no date;
+# `short` becomes `missed` (any final result that does not meet the claim; with no stated period, final when reported). Every answer records this file's, the prompts' and
+# the output schemas' sha256 and the code commit; changing any of them is a new run_id.
+run_id: non_numeric_v2_fresh
+answer_format: outcome_v2        # v2 schemas: outcome + event dates + event_is_specific; `decide` gives the verdict
+prompts:
+  sec: src/resolve/prompts/non_numeric_sec_v2.md
+  web: src/resolve/prompts/non_numeric_web_v2.md
+sample:
+  per_stratum: 10                  # 9 event types of the feasibility lexicon + other_event = 100 claims
+  seed: 20261116                   # the per_stratum statements with the smallest sha256(seed:proposition_id)
+  skip_per_stratum: 20             # 0: the v0/v1 sample; 10: v1's check sample; 20: the next 10 per stratum, fresh for v2
+deadline:
+  default_window_days: 730         # a claim with no date or period: done if it happens within two years of t0 (the SEC search window)
+sec:
+  sections: [press_release, press_release_outlook, mdna, body_only]   # safe-harbor boilerplate is not shown
+  window_years_after_target: 1     # later filings accepted up to the end of the year after the target's fiscal year
+  window_days_no_target: 730       # ... or up to two years after t0 when the claim has no target period
+  top_k: 40                        # sentences shown, by BM25 on the claim's words
+  outcome_weight: 0.5              # outcome words (completed, closed, launched, approved, terminated, ...) only add to a match
+  context_sentences: 3             # sentences just before the claim in its own filing, shown to name "the transaction" etc.
+web:
+  max_budget_usd: 1.0              # `claude -p --max-budget-usd` per web call
+  fetch_timeout_s: 30
+  fetch_max_bytes: 5000000
+  user_agent: "claimledger-research/0.1"   # our own fetch of the URL the answer gives; a generic client name, no contact address.
+                                           # sec.gov pages use $SEC_USER_AGENT instead (never written to the repo or an output)
+  min_quote_chars: 20
+  skip_open: true                  # a deadline after as_of with nothing in SEC text is `open`: no web call
+  source_kinds_used: [company, sec_filing, regulator, exchange, news]   # an `other` page (app store, blog, aggregator) gives no verdict
+split:
+  first_test_issue_date: "2025-01-01"   # an outcome public from this date makes a development claim purged (AGENTS.md section 5)
+as_of: "2026-11-16"                # a deadline after this date with nothing stated is `open`, not `indeterminate`
+model:
+  id: claude-sonnet-5-5            # the extraction runs' and the M4-12 pilot's model and effort
+  effort: medium
+runner:
+  sec_flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  web_flags: ["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch", "--strict-mcp-config",
+              "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  sec_timeout_s: 600
+  web_timeout_s: 900
+  max_attempts: 3                  # a retry on a CLI error, an answer that is not valid, or a done / not-done quote not found
+  workers: 3
+  web_workers: 2

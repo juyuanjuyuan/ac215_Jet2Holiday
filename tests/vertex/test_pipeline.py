@@ -1,5 +1,5 @@
 """M3-03 Vertex AI pipeline definition (deploy/vertex/pipeline/pipeline.py), offline: it compiles, the DAG is prepare -> train -> evaluate ->
-export, every step runs src.predict.steps in the given image on CPU, caching is off and export writes under models/<run_id>.
+gate -> export -> promote (M5-03), every step runs src.predict.steps in the given image on CPU, caching is off and export writes under models/<run_id>.
 Run: uv run --project deploy/vertex/pipeline pytest tests/vertex -q"""
 import importlib.util
 import json
@@ -11,13 +11,18 @@ pipeline = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pipeline)
 
 
-def test_compiles_to_the_four_step_dag(tmp_path):
+def test_compiles_to_the_six_step_dag(tmp_path):
     d = json.loads(pipeline.compile_to("example/predict-train:abc", tmp_path / "p.json").read_text())
     tasks = d["root"]["dag"]["tasks"]
-    assert set(tasks) == {"prepare", "train", "evaluate", "export"}
+    assert set(tasks) == {"prepare", "train", "evaluate", "gate", "export", "promote"}
     assert "dependentTasks" not in tasks["prepare"]
     assert tasks["train"]["dependentTasks"] == ["prepare"] and tasks["evaluate"]["dependentTasks"] == ["train"]
-    assert set(tasks["export"]["dependentTasks"]) == {"prepare", "train", "evaluate"}
+    assert set(tasks["gate"]["dependentTasks"]) == {"train", "evaluate"}                 # M5-03: the promotion gate after evaluate
+    assert set(tasks["export"]["dependentTasks"]) == {"prepare", "train", "evaluate", "gate"}   # nothing exported unless the gate passed
+    assert set(tasks["promote"]["dependentTasks"]) == {"train", "gate", "export"}         # the pointer only after the export
+    pointers = tasks["promote"]["inputs"]["parameters"]["pointers"]["runtimeValue"]["constant"]
+    assert pointers == "/gcs/claimledger/models/_pointers/predictor"
+    assert tasks["gate"]["inputs"]["parameters"]["pointers"]["runtimeValue"]["constant"] == pointers
     assert all(t["cachingOptions"].get("enableCache") is not True for t in tasks.values())
     assert "/gcs/claimledger/models/" in tasks["export"]["inputs"]["parameters"]["dest"]["runtimeValue"]["constant"]
     for name, ex in d["deploymentSpec"]["executors"].items():
@@ -66,7 +71,8 @@ def test_submit_passes_every_override_to_vertex(monkeypatch, capsys):
     assert job["pipeline_root"] == "gs://bkt2/runs/vertex_pipelines"
     assert job["parameter_values"] == {"run_id": "pipe_x", "labels": "/gcs/bkt2/labels/labels_new/labels.parquet", "seed": "7",
                                        "processed_dir": "/gcs/bkt2/processed/proc_20261104_r1",
-                                       "records": "/gcs/bkt2/extractions/ext_doc_v1*/shard_*/shard_*.records.jsonl"}
+                                       "records": "/gcs/bkt2/extractions/ext_doc_v1*/shard_*/shard_*.records.jsonl",
+                                       "withdrawn": "reported_value"}
     assert job["labels"]["model"] == "m3-04-v0"
     spec = json.loads(Path(job["template_path"]).read_text())
     assert spec["root"]["dag"]["tasks"]["export"]["inputs"]["parameters"]["dest"]["runtimeValue"]["constant"].startswith("/gcs/bkt2/models/")

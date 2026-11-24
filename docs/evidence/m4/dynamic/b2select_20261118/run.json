@@ -1,0 +1,31 @@
+{
+  "stage": "M4-11.4 choice of B2 (development only)",
+  "rows": 9515,
+  "claims": 2501,
+  "inputs_sha256": {
+    "ingest_outputs/predict_local/points_20261117_sel/points_predictions.parquet": "c85cd68da8bfeaf559d95c48fc6a2e340498e8152c262852bd70ef4a98869a22",
+    "ingest_outputs/predict_local/points_20261117_conf/points_predictions.parquet": "1c0723ea82e4ab543cf64965868420a537d7ec3c835c8f8043adb6c003b4e6a4",
+    "ingest_outputs/predict_local/m411b2_noxg_s0/points_predictions.parquet": "6c66aeddc5370271f5fcd0f60c3ffa6211a4813ffa5e05f9992377b5d988fc68",
+    "ingest_outputs/predict_local/m411b2_xg_s0_a/points_predictions.parquet": "673902af5052ed93a5bf06f061445ac3a8a231ba3356029cf016f65934b1da31",
+    "ingest_outputs/predict_local/m411b2_xg_s0_y2022/points_predictions.parquet": "37afba44acc23a2d335f9c6636fb0e95b8efd26634dd82538e45598a000c0525",
+    "ingest_outputs/predict_local/m411b2_xg_s0_y2023/points_predictions.parquet": "752a34af12f5c13c01ddbfa0d3ab99fcf217c8988c3aedc9c43f9b962f336246",
+    "ingest_outputs/predict_local/m411b2_xg_s0_y2024/points_predictions.parquet": "5878d0e768b2cbdb9eab9bec9e60e57f15d447f798a5fa3f9623e70f58967537",
+    "ingest_outputs/predict_m411/m411_dyn_base_20261117_r3/rolling_dynamic.parquet": "64b40cad16fa173d2dcac88e1ccb8bb5dc846651cbe9fd5446bca204f0514f45",
+    "<RUNS>/outputs/final/pred.parquet": "eb26e4a691cca32a81a5032494b44cee23aa462370b8cc8c3a5c4bd80cb7ad8d",
+    "ingest_outputs/predict_local/m411b2_seed20261104_a/points_predictions.parquet": "76519b7c9530b4f2019e1e84ba9bc09fff9c40432dd76ab48df79f6f0d460eed",
+    "ingest_outputs/predict_local/m411b2_seed20261104_b/points_predictions.parquet": "38a88ea5ee9a45cb6796f0893f692048b58dd30c1faf75b8c854a17f2780f790",
+    "ingest_outputs/predict_local/m411b2_seed20261105_a/points_predictions.parquet": "f7988f1e0119674d98900aacaa16df8cddc35a09dce71ada4563925195a0961d",
+    "ingest_outputs/predict_local/m411b2_seed20261105_b/points_predictions.parquet": "aacf293c8fcc1f6fb7770194b2b89092cf03b69361b38d66a50eb8149fb91d1b",
+    "ingest_outputs/predict_local/m411b2_seed20261106_a/points_predictions.parquet": "43997113ac02df4e67b9f73eee50600e3511ca2f21fe0ed6097486a9355e3bb1",
+    "ingest_outputs/predict_local/m411b2_seed20261106_b/points_predictions.parquet": "7d037688a1c85b2f8f309d560986c8af28139bd096ca59c5b24db1b72081bb94"
+  },
+  "bootstrap": 1000,
+  "bootstrap_seed": 20261104,
+  "code_commit": "cdb088793a8d55283ae81d54c3ef1c956eed3b46",
+  "uncommitted_changes_in_src": false,
+  "heldout_access_log_lines": {
+    "before": 0,
+    "after": 0
+  },
+  "seconds": 0.8
+}

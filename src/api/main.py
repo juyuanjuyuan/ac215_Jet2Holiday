@@ -51,8 +51,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .rows import FLAT_COLUMNS, RESOLVER_COLUMNS, FlatRow, flat_row
 
-API_VERSION = "0.4.0"
-CONTRACT_VERSION = "1.1.0"   # info.version of docs/api/openapi.yaml
+API_VERSION = "0.5.0"
+CONTRACT_VERSION = "1.2.0"   # info.version of docs/api/openapi.yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -317,6 +317,21 @@ def _model_predictions() -> dict[str, dict[str, Any]]:
     return _model_cache["rows"]
 
 
+_table_cache: dict[str, dict[str, Any]] = {}
+
+
+def _bundle_table(name: str) -> dict[str, dict[str, Any]]:
+    """A bundle table keyed by claim id (dynamic.parquet, families.parquet; bundle.py); empty in sample mode or without rows."""
+    bundle = _bundle_dir()
+    rows = _rows(bundle / name) if bundle else None
+    if not rows:
+        return {}
+    cache = _table_cache.setdefault(name, {})
+    if cache.get("source") is not rows:   # _rows returns the same list until the file changes
+        cache.update(source=rows, rows={r["claim_id"]: r for r in rows})
+    return cache["rows"]
+
+
 # ---- response shapes ------------------------------------------------------------------------------------------------
 
 def _iso(v: Any) -> Any:
@@ -462,6 +477,62 @@ def _model_block(r: dict[str, Any]) -> dict[str, Any]:
     return {**out, "reason": reason}
 
 
+WITHHELD_REASON = ("held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final "
+                   "evaluation (M4-02) and not shown before")
+
+
+def _dynamic_block(r: dict[str, Any]) -> dict[str, Any]:
+    """Contract 1.2.0: the frozen B2p's probability of a live claim at its current horizon (M4-11.5), or why there is none."""
+    out = {"status": "not_available", "display": None, "p_fulfilled": None, "horizon": None, "as_of": None, "expected_release": None,
+           "model": None, "model_version": None, "previous": None, "changes": [], "history": [], "label_run_id": None, "reason": None}
+    split = _split(r)
+    if split == "heldout" and _is_scored(r):
+        return {**out, "status": "withheld", "reason": WITHHELD_REASON}
+    d = _bundle_table("dynamic.parquet").get(r["proposition_id"])
+    meta = _bundle_meta().get("dynamic") or {}
+    if d is not None and d["status"] == "available":
+        return {**out, "status": "available", "display": meta.get("display", "shown"), "p_fulfilled": d["p_fulfilled"],
+                "horizon": d["horizon"], "as_of": d["as_of"], "expected_release": d["expected_release"], "model": d["model"],
+                "model_version": d["model_version"], "previous": json.loads(d["previous"]) if d["previous"] else None,
+                "changes": json.loads(d["changes"] or "[]"), "history": json.loads(d["history"] or "[]"),
+                "label_run_id": d["label_run_id"]}
+    if d is not None:
+        reason = d["reason"] or "no dynamic probability for this claim"
+    elif not meta:
+        reason = "no dynamic probability in this deployment"
+    elif split != "live":
+        reason = "the dynamic probability covers open (live) claims only"
+    elif r["metric_family"] != "revenue":
+        reason = "the dynamic probability covers revenue claims only (M4-11)"
+    else:
+        reason = "not predicted by this model version (src/predict/README.md, \"Serving live claims\")"
+    return {**out, "reason": reason}
+
+
+def _family_block(r: dict[str, Any]) -> dict[str, Any]:
+    """Contract 1.2.0: the probability from the claim's metric-family model (M4-15, ADR-0043) with the family's base rate."""
+    out = {"status": "not_available", "display": None, "family": None, "p_fulfilled": None, "base_rate": None, "as_of": None,
+           "model_version": None, "label_run_id": None, "reason": None}
+    split = _split(r)
+    if split == "heldout" and _is_scored(r):
+        return {**out, "status": "withheld", "reason": WITHHELD_REASON}
+    f = _bundle_table("families.parquet").get(r["proposition_id"])
+    if f is not None:
+        # ADR-0043 item 7: the family model's probability only where it beats the family's base rate; else the base rate alone
+        return {**out, "status": "available", "display": "shown" if f["shown"] else "reported_only", "family": f["family"],
+                "p_fulfilled": f["p_fulfilled"] if f["shown"] else None,
+                "base_rate": {"p_fulfilled": f["base_rate"], "n": f["base_rate_n"],
+                              "interval": {"low": f["base_rate_low"], "high": f["base_rate_high"], "level": 0.95, "method": "wilson"}},
+                "as_of": _day(f["as_of"]), "model_version": f["model_version"], "label_run_id": f["label_run_id"]}
+    if not _bundle_meta().get("families"):
+        reason = "no family probabilities in this deployment"
+    elif split != "live":
+        reason = "the family probabilities cover open (live) claims only"
+    else:
+        reason = "not predicted by the family models (M4-15: claims of a scored family with the fields its model reads)"
+    return {**out, "reason": reason}
+
+
 def _status(r: dict[str, Any]) -> str:
     """The claim's status as shown in the item: not_scored (extractor marked it unscorable), a resolver verdict, or not_resolved."""
     if r["unscorable_reason"]:
@@ -519,6 +590,8 @@ def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, d
         "verdict": verdict_block,
         "actual": actual,
         "prediction": prediction,
+        "dynamic": _dynamic_block(r),
+        "family_probability": _family_block(r),
         "resolver_version": r["resolver_version"],
     }
 
@@ -803,7 +876,7 @@ def predict(body: PredictRequest) -> dict:
     out = {**_versions(), "claim_id": body.claim_id, "status": "insufficient_support",
            "target": {"metric_family": r["metric_family"], "target_period": r["target_period"],
                       "horizon": _horizon(r["target_period"]), "t0_date": t0},
-           "threshold": _guidance(r), "prediction": None, "reason": None, "notice": _notice()}
+           "threshold": _guidance(r), "prediction": None, "dynamic": _dynamic_block(r), "reason": None, "notice": _notice()}
     if t0 is not None and t0 >= HELD_OUT_FROM and _is_scored(r):
         out.update(status="withheld", reason=("held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored "
                                               "once in the final evaluation (M4-02) and not served before"))

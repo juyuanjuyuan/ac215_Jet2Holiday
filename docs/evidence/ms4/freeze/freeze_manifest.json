@@ -1,0 +1,349 @@
+{
+ "stage": "M4-01.6 freeze of the M4-01 candidates (development only)",
+ "protocol": "docs/experiments/ms4-predictor-protocol.md (sections 4 and 6; D-2 as changed on 2026-11-21)",
+ "candidates": {
+  "A0": {
+   "role": "group A, the t0 value model (ADR-0028); section 6 kept A0 in the rerun",
+   "run_id": "m401_A0_frozen_20261121_r1",
+   "model_version": "m3-04-v0:m401_A0_frozen_20261121_r1",
+   "location": "gs://claimledger/models/m401_A0_frozen_20261121_r1/",
+   "manifest_sha256": "be7814f371a966943c0ac80d56f92af78f2dc88e0a19005d9e5855d1febcd380",
+   "files": {
+    "predictions.parquet": {
+     "sha256": "688e51d04b95be511996f299fb4293e80567e5bd10f159b3505a3e2367d95953",
+     "bytes": 315942
+    },
+    "metrics.json": {
+     "sha256": "176c0556e904c94048663b71f33a8c5afd0c1f586bc14ab0f48b7bd1abc95336",
+     "bytes": 11037
+    },
+    "run.json": {
+     "sha256": "53c65304aedd22464819892ab2e6df1da673aacddd5efbef39ffd04eddebe323",
+     "bytes": 7820
+    },
+    "model_card.md": {
+     "sha256": "0273eab83fe033dae24876675b1f6998b2146682de7266e43810914038d4275e",
+     "bytes": 3844
+    },
+    "model/calibration.json": {
+     "sha256": "9a30a69f639392cafeb6c66e5e0df94d640fdd360fb8ad92db7df61c3eaa1573",
+     "bytes": 1361
+    },
+    "model/config.json": {
+     "sha256": "cdd847b0ae88530f8ac534c30e60d139f97fff95a0eb96035ae5e56236c548b9",
+     "bytes": 294
+    },
+    "model/prep.json": {
+     "sha256": "eb43386fb4ae614aecc873888178dc019aa378f0f955fe17209368957071703f",
+     "bytes": 1115
+    },
+    "model/q0.05.txt": {
+     "sha256": "b2710e99b11dc036f1dfbe9e4f0316b25463b61ab153c5b3170f20cf5a7463f7",
+     "bytes": 325335
+    },
+    "model/q0.10.txt": {
+     "sha256": "19ea4917761759402a067b32c2625236c72dbbf69c9d209dc43910ae0f88b71f",
+     "bytes": 322906
+    },
+    "model/q0.15.txt": {
+     "sha256": "3071fcba930934224f4171a714833dda714520caacc257a7b7cf5852ccd48efd",
+     "bytes": 321286
+    },
+    "model/q0.20.txt": {
+     "sha256": "bc5aaaa7c591deb39291896b8dadf5210ba54dc7430e1982ca8d1ec86785d0e0",
+     "bytes": 321145
+    },
+    "model/q0.25.txt": {
+     "sha256": "445115de3bf002955e0e3c7814b8010be9455cf8a9cb0855138d8b0a989a12de",
+     "bytes": 320594
+    },
+    "model/q0.30.txt": {
+     "sha256": "9cffc444a41b24b4283c71cf6e167894a120b7beaf86b99c75f0593e6b7afb4b",
+     "bytes": 320396
+    },
+    "model/q0.35.txt": {
+     "sha256": "aee14b6a40dd89ddde128ddfe52abb5197c76acfaf0f7f411da49d5a8e217b86",
+     "bytes": 320155
+    },
+    "model/q0.40.txt": {
+     "sha256": "7b6326bbb9e3347465d6deffb590e671304e51726daa29e06ac895e1155b7887",
+     "bytes": 320070
+    },
+    "model/q0.45.txt": {
+     "sha256": "95e509c7d12dffe4564f1c114e5b7ca832ff499e35d5b8f84965bec6586febf6",
+     "bytes": 319642
+    },
+    "model/q0.50.txt": {
+     "sha256": "b09e8eb88e8b875ac2f9bbdcf159cb8c67c7f74ed6d237fef97d285546e5ad06",
+     "bytes": 320314
+    },
+    "model/q0.55.txt": {
+     "sha256": "5452ac1678477f8df65d68362aaeca847fd692dee21d570f97cbadb31dfe9be7",
+     "bytes": 320001
+    },
+    "model/q0.60.txt": {
+     "sha256": "26f4392ceb69cb0c8ab5757dd63dbb56c998f87d2c28b524bc514880a74ea44f",
+     "bytes": 320070
+    },
+    "model/q0.65.txt": {
+     "sha256": "26d3ed8f6728868991368f4579066892ef5c6e20d697ff7bd11864af427bd26c",
+     "bytes": 319896
+    },
+    "model/q0.70.txt": {
+     "sha256": "77f3438e275c8e02f7a6d6c5d06d98627b5440d98b76e2929a7ef6ed9b98f0e9",
+     "bytes": 320238
+    },
+    "model/q0.75.txt": {
+     "sha256": "d6bb2b66e58b813785822fa51885de6e760ffd6439963507035f219c3a2e61af",
+     "bytes": 321270
+    },
+    "model/q0.80.txt": {
+     "sha256": "2a7a16067b4312ec8f137e8ea5b1544cac6c33da30c07c14e44d4536412c7b7a",
+     "bytes": 321493
+    },
+    "model/q0.85.txt": {
+     "sha256": "acdb508ec067fc9fba51948aee94d0801c9a3bcc7cc4e01982cc20bd5114a4c8",
+     "bytes": 321510
+    },
+    "model/q0.90.txt": {
+     "sha256": "42ad117197f50396bfbacdc18c9cae47442a25c06fc1543fe13ad89d6717f0ea",
+     "bytes": 322608
+    },
+    "model/q0.95.txt": {
+     "sha256": "762431500e5ec79403364588e676f3a3fa28f9f2ddbc028ebd3b43852c0a5159",
+     "bytes": 323672
+    }
+   },
+   "seed": 20261104,
+   "withdrawn": "reported_value",
+   "final_model": {
+    "train": "development claims resolved before 2024-01-01",
+    "calibrate": "development claims resolved in 2024",
+    "n_train": 3465,
+    "n_calibrate": 485,
+    "calibration_groups": {
+     "pooled": true,
+     "level": true,
+     "yoy_pct": true
+    }
+   },
+   "code_commit": "9a81ca657a7ef64045ad60036ca66cc5ce1c67e6"
+  },
+  "B2p": {
+   "role": "group B, the dynamic probability without licensed data (M4-11)",
+   "run_id": "m401_B2p_frozen_20261121_r1",
+   "model": "tpfnt_dyn_xg",
+   "location": "gs://claimledger/models/m401_B2p_frozen_20261121_r1/",
+   "manifest_sha256": "6ccb28f44c2e1ee0e831ab387031835eea8bd7a0a6742d66e9204b4a3c67e9b3",
+   "files": {
+    "bundle.json": {
+     "sha256": "b9b0656c08311d1ff6813e1e5cbef88ce203d298ddb4397a5dd04a57f805f2df",
+     "bytes": 7579
+    },
+    "context.parquet": {
+     "sha256": "96d36ebce24534ab12e618b05e599e91abe5c39f7bb721da9fd595b65880186b",
+     "bytes": 1894504
+    },
+    "run.json": {
+     "sha256": "6e8a7ebcfe9c3fef88b180a236e40be3b24e790bb0aca18ef5b518c3189db9db",
+     "bytes": 3820
+    }
+   },
+   "seed": 20261104,
+   "stable": true,
+   "years": [
+    2025,
+    2026
+   ],
+   "points": [
+    "t0",
+    "90",
+    "30",
+    "7"
+   ],
+   "withdrawn": "not_fulfilled",
+   "tabpfn": {
+    "version": "10.2.0",
+    "torch": "2.15.0",
+    "weights": "v2",
+    "threads": 5,
+    "env": {
+     "TABPFN_MODEL_VERSION": "v2",
+     "TABPFN_NO_BROWSER": "1",
+     "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
+     "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
+     "HF_HUB_DISABLE_TELEMETRY": "1"
+    }
+   },
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  },
+  "B2": {
+   "role": "group B, the declared B2 with price and consensus features (M4-11)",
+   "model": "tpfnt_dyn_xg_px_cons",
+   "location": "local only, ingest_outputs/predict_local/m401w_freeze_B2/ on longtimenos' machine: its context is built from I/B/E/S and CRSP (licensed), so it is never uploaded",
+   "files": {
+    "bundle.json": {
+     "sha256": "9ff42f1012193136e5a3ef355d811e69222987455b666d2cd66b31b2e962fd42",
+     "bytes": 8532
+    },
+    "context.parquet": {
+     "sha256": "17c52b9d5469a51ec172d3de8a6f5cedd024927c7444efe74ff41349b8e3c9ab",
+     "bytes": 3142613
+    },
+    "run.json": {
+     "sha256": "ebf2d1e91f4029f6991f70f15ff0e03245594c0ff75336f7eb4aa3c388568682",
+     "bytes": 4202
+    }
+   },
+   "crsp_last_date": "2026-09-30",
+   "ibes_statpers_max": "2024-12-19",
+   "withdrawn": "not_fulfilled",
+   "tabpfn": {
+    "version": "10.2.0",
+    "torch": "2.15.0",
+    "weights": "v2",
+    "threads": 5,
+    "env": {
+     "TABPFN_MODEL_VERSION": "v2",
+     "TABPFN_NO_BROWSER": "1",
+     "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
+     "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
+     "HF_HUB_DISABLE_TELEMETRY": "1"
+    }
+   },
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  }
+ },
+ "data": {
+  "labels": {
+   "label_run_id": "labels_20261120_r6",
+   "rule_version": [
+    "resolve_v4"
+   ],
+   "sha256": "4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0",
+   "location": "gs://claimledger/labels/labels_20261120_r6/"
+  },
+  "processed": {
+   "run": "proc_20261120_r1",
+   "sha256": {
+    "dim_company.parquet": "e1768ff6c96a4240b1ac7a75b405c04eecbd49791f8da87d126824bf8b6cb747",
+    "fin_periods.parquet": "85e1838897379ddb2522869ecd8e7dbd517aa03fb8e8b752e0f7e25ec6a31843",
+    "filing_context.parquet": "28a2499b5b9f9efb58b9ab40a6bfff2df3ebabcdd7fce03d0200da807ca422ca",
+    "sentences.parquet": "9caa8da2eae6ceb6f676a64622db85c4c3d3c7eee56826862703da687ac37898"
+   }
+  },
+  "extraction_runs": [
+   "ext_doc_v1",
+   "ext_doc_v1_d25",
+   "ext_doc_v1_d25b"
+  ],
+  "records_sha256": {
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+  },
+  "extractors": [
+   {
+    "extractor": {
+     "name": "doc_llm_fewshot+verify",
+     "version": "ext_doc_v1",
+     "model_id": "claude-sonnet-5-5",
+     "model_revision": null,
+     "provider": "anthropic (claude-cli, claude-cli)",
+     "parameters": {
+      "effort": "medium",
+      "chunk_chars": 80000,
+      "overlap_chars": 3000,
+      "config_sha256": "5617e8a9d541e8fc24a9cabf1c0563a13472d0b58c1140c3c560027cea1e6310",
+      "verify_model": "claude-sonnet-5-5",
+      "verify_prompt_sha256": "6988299285da2f022c5e89c949697d871d8a8a42a806f8573e35b7efd6895a29"
+     },
+     "prompt_sha256": "3c84d75ab5a9579c5a337fc1fda91ce02c61bba4489c6a7e1da0c324e5ed7407",
+     "examples_id": "examples_v1",
+     "examples_sha256": "4b8b093199b7bca5d995f80b9863de06a2804915c8b26cc4ad535ccb57b9969a",
+     "schema_sha256": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+    },
+    "record_files": [
+     "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl",
+     "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl",
+     "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl",
+     "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl",
+     "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl"
+    ]
+   },
+   {
+    "extractor": {
+     "name": "doc_llm_fewshot+verify",
+     "version": "ext_doc_v1_d25",
+     "model_id": "claude-sonnet-5-5",
+     "model_revision": null,
+     "provider": "anthropic (claude-cli, claude-cli)",
+     "parameters": {
+      "effort": "medium",
+      "chunk_chars": 80000,
+      "overlap_chars": 3000,
+      "config_sha256": "e6894fc02edb6443e017a92b4d0d0b89933c46e07f0f6d02ba88e55a0b2e8f4d",
+      "verify_model": "claude-sonnet-5-5",
+      "verify_prompt_sha256": "6988299285da2f022c5e89c949697d871d8a8a42a806f8573e35b7efd6895a29"
+     },
+     "prompt_sha256": "3c84d75ab5a9579c5a337fc1fda91ce02c61bba4489c6a7e1da0c324e5ed7407",
+     "examples_id": "examples_v1",
+     "examples_sha256": "4b8b093199b7bca5d995f80b9863de06a2804915c8b26cc4ad535ccb57b9969a",
+     "schema_sha256": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+    },
+    "record_files": [
+     "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl",
+     "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl",
+     "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl",
+     "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl",
+     "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl"
+    ]
+   },
+   {
+    "extractor": {
+     "name": "doc_llm_fewshot+verify",
+     "version": "ext_doc_v1_d25b",
+     "model_id": "claude-sonnet-5-5",
+     "model_revision": null,
+     "provider": "anthropic (claude-cli, claude-cli)",
+     "parameters": {
+      "effort": "medium",
+      "chunk_chars": 80000,
+      "overlap_chars": 3000,
+      "config_sha256": "49fe2ffe952b6bbecbb785e38b82f51f4d97d99fe76715088674e08b7ce33ac4",
+      "verify_model": "claude-sonnet-5-5",
+      "verify_prompt_sha256": "6988299285da2f022c5e89c949697d871d8a8a42a806f8573e35b7efd6895a29"
+     },
+     "prompt_sha256": "3c84d75ab5a9579c5a337fc1fda91ce02c61bba4489c6a7e1da0c324e5ed7407",
+     "examples_id": "examples_v1",
+     "examples_sha256": "4b8b093199b7bca5d995f80b9863de06a2804915c8b26cc4ad535ccb57b9969a",
+     "schema_sha256": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+    },
+    "record_files": [
+     "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl"
+    ]
+   }
+  ]
+ },
+ "llm_outcome_baseline": {
+  "files": {
+   "src/predict/config/llm.yaml": "42538c709694188f9129132ee32a111af7031f48912afb0e6a078294af7ba67a",
+   "src/predict/llm.py": "36cb88faf0d6c83d9127dc1a23a041a0bf419c2c698d60ae8e99ac5e358d6ef8"
+  },
+  "note": "gpt-oss-120b (ADR-0013, ADR-0015), fixed before any held-out access (M2-09); scored once in M4-02 (M4-02.8). Recorded here unchanged."
+ },
+ "code_commit": "333f3a9b3d73c0d787f31b0be35cf577680e16cb",
+ "uncommitted_changes_in_src": false,
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ }
+}

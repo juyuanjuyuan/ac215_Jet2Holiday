@@ -1,0 +1,10 @@
+{
+ "run_id": "m401_A0_frozen_20261123_r1",
+ "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1",
+ "promoted_at": "20261123T193907Z",
+ "first": true,
+ "previous": null,
+ "adr": "ADR-0047",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "gate_sha256": null
+}

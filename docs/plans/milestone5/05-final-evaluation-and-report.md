@@ -70,6 +70,7 @@ The final numbers exist, each with its sample size and interval, computed on dat
 | D13 | prospective set separate; merged | decided 2026-11-12 (team): separate, ADR-0036 | cleaner statement of what each number means |
 | Pooled total | show; hide | show with parts alongside | a pooled number is easy to quote and easy to over-read |
 | Null result prominence | in the abstract; in the body only | in the abstract | the blog and video follow suit |
+| D27 analysts' consensus as the benchmark (ADR-0041, accepted 2026-11-23: the default) | keep the required baselines only; the consensus as a research benchmark | benchmark; I/B/E/S and CRSP features may feed the served model, which shows only its probability | the prospective-set comparison is the headline, against B1 (TabPFN on the consensus features) with B0 also reported, fixed before the set is read; it needs a WRDS pull dated after the cut-off |
 
 ## Risks and fallbacks
 
@@ -85,3 +86,6 @@ The final numbers exist, each with its sample size and interval, computed on dat
 | 2026-10-17 | ewu18 (M2-09 owner; team discussion) | modify | LLM eligibility wording and assumption 4 follow ADR-0013 (proposed). |
 | 2026-10-18 | ewu18 (M2-09 owner; team decision) | modify | Assumption 4: knowledge probe cancelled (ADR-0013 option 4 rejected); the report states that no probe was run. |
 | 2026-11-12 | longtimenos (team decisions; agent session) | follow | D13 decided (ADR-0036): the prospective set stays separate. Tasks, owner, dates and dependencies unchanged. |
+| 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
+| 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |
+| 2026-11-23 | longtimenos (agent session) | follow | D27 decided: ADR-0041 accepted by longtimenos after asking the team; the decision row says so. Tasks, dates and owner unchanged. |

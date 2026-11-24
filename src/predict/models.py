@@ -218,6 +218,28 @@ class LinearQuantileModel:
         return np.column_stack([self.coef[q][0] + Z @ self.coef[q][1] for q in QUANTILES])
 
 
+class EmpiricalQuantileModel:
+    """M4-01 candidate A7 (docs/experiments/ms4-predictor-protocol.md, section 4): no features and no fitting choice. The prediction for a
+    claim is the empirical quantile of the training target at each level of QUANTILES among the training claims of its kind (`group`,
+    the claim kind `quantity`); numpy's default quantile definition (linear interpolation between order statistics). A kind with no
+    training claim gets the quantiles of all training claims. Deterministic: no seed."""
+
+    def __init__(self, group: str = "quantity"):
+        self.group = group
+
+    def fit(self, X: pd.DataFrame, y: np.ndarray) -> "EmpiricalQuantileModel":
+        y, g = np.asarray(y, dtype=float), _text(X[self.group]).to_numpy()
+        if len(y) == 0 or np.isnan(y).any():
+            raise ValueError("the empirical model needs at least one training target and no missing one")
+        self.pooled = np.quantile(y, QUANTILES)
+        self.by_group = {str(k): np.quantile(y[g == k], QUANTILES) for k in np.unique(g)}
+        return self
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        g = _text(X[self.group]).to_numpy()
+        return np.array([self.by_group.get(k, self.pooled) for k in g], dtype=float).reshape(len(g), len(QUANTILES))
+
+
 # M3-04.5: adaptive conformal inference (ACI; Gibbs and Candès 2021, the method the detailed proposal names for regime shifts) on top of
 # the split-conformal calibration above. Evaluation only; v0's calibration is unchanged. Fixed before any result was seen
 # (`docs/worklog/longtimenos/1111.md`): one effective level per quantile level, shared by the claim kinds; it starts at the level itself,

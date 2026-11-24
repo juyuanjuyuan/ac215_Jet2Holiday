@@ -16,6 +16,14 @@ import pyarrow.parquet as pq
 DEV_END = dt.date(2025, 1, 1)          # first held-out issue date (AGENTS.md section 5)
 EVAL_YEARS = tuple(range(2018, 2025))  # evaluation years; 2016-2017 are history only
 SCORED = ("fulfilled", "not_fulfilled")
+WITHDRAWN = "withdrawn"
+# How the predictor treats a withdrawn claim (`dataset.development_claims`, `predictor --withdrawn`): "drop" leaves it out (the M3-04
+# behaviour and the default); "not_fulfilled" keeps it with binary label 0 (ADR-0035 item 2) and no value target (M4-01 decision D-2
+# as first confirmed; group B); "reported_value" also gives it the value target of its reported value (D-2 as changed on 2026-11-21).
+WITHDRAWN_HANDLING = ("drop", "not_fulfilled", "reported_value")
+# label_store_v3+ (ADR-0022): the verdict a withdrawn claim's reported value gives, and the date that value became public. Read when the
+# store has them (`dataset._read`); older stores have no withdrawn verdict.
+WITHDRAWAL_COLUMNS = ["verdict_without_withdrawal", "resolved_at_without_withdrawal"]
 CLAIM_KEY = ["cik", "target_label", "quantity", "op", "guided_low", "guided_high"]  # same key as src/resolve summary
 COLUMNS = [
     "processed_run", "rule_version", "proposition_id", "cik", "accession", "doc_type", "t0_date", "target_label",
@@ -35,16 +43,23 @@ def read_development(path: str | Path) -> pd.DataFrame:
     return df
 
 
-def build_claims(rows: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """One row per claim (first issue), with exclusion counts. `rows` must come from read_development."""
+def build_claims(rows: pd.DataFrame, scored_verdicts: tuple[str, ...] = SCORED) -> tuple[pd.DataFrame, dict]:
+    """One row per claim (first issue), with exclusion counts. `rows` must come from read_development. `scored_verdicts` are the verdicts
+    kept (default fulfilled and not_fulfilled); with `withdrawn` added, a withdrawn claim is kept with `fulfilled` 0 (ADR-0035).
+    kept_rows = scored_rows - scored_rows_without_quantity - purged_rows."""
     end = pd.Timestamp(DEV_END)
     if len(rows) and not (rows["t0_date"] < end).all():
         raise AssertionError("build_claims received a held-out row")
     counts: dict = {"rows_read": int(len(rows))}
     indet = rows[rows["verdict"] == "indeterminate"]
     counts["indeterminate_by_reason"] = dict(sorted(Counter(indet["reason"]).items()))
-    scored = rows[rows["verdict"].isin(SCORED)].copy()
+    scored = rows[rows["verdict"].isin(scored_verdicts)].copy()
     counts["scored_rows"] = int(len(scored))
+    # label_store_v5 (ADR-0042) also scores statements without a quantity (M4-12 company releases, M4-13 filing text and web). They are
+    # left out before claims are built (a row without a quantity cannot share a claim key with a numeric claim) and counted; 0 before v5
+    no_quantity = scored["quantity"].isna()
+    counts["scored_rows_without_quantity"] = int(no_quantity.sum())
+    scored = scored[~no_quantity]
     purged = scored["resolved_at"] >= end
     counts["purged_rows"] = int(purged.sum())
     kept = scored[~purged].copy()

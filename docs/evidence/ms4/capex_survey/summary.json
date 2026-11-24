@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-11-20T20:10:00+00:00",
+  "universe": 350,
+  "with_companyfacts": 350,
+  "missing_companyfacts": [],
+  "with_any_candidate": 341,
+  "with_priority_concept": 338,
+  "with_fy_pick_since_2016": 331,
+  "pick_switches": {
+    "companies_with_any": 26,
+    "total": 35
+  },
+  "ytd_only_companies": 301,
+  "single_quarter_companies": 30,
+  "companies_with_negative_candidate_values": 40,
+  "priority": [
+    "PaymentsToAcquirePropertyPlantAndEquipment",
+    "PaymentsToAcquireProductiveAssets",
+    "PaymentsForCapitalImprovements",
+    "PaymentsToAcquireOtherPropertyPlantAndEquipment"
+  ],
+  "since": "2016-01-01",
+  "fy_pick_counts": {
+    "PaymentsForCapitalImprovements": 69,
+    "PaymentsToAcquireOtherPropertyPlantAndEquipment": 65,
+    "PaymentsToAcquireProductiveAssets": 319,
+    "PaymentsToAcquirePropertyPlantAndEquipment": 2381
+  }
+}

@@ -67,7 +67,8 @@ be relied on. These are **not** withdrawals:
 
 **Metric scope.** A statement that names a metric withdraws only that metric's guidance ("EPS guidance withdrawn" does not withdraw revenue
 guidance). **A statement that names no metric ("our previously issued guidance", "our financial outlook") applies to all of the company's
-guidance** (the team, ADR-0035 item 5).
+guidance** (the team, ADR-0035 item 5). Proposed amendment of 2026-11-20 (ADR-0035 item 5): such a statement does not reach a
+non-numeric event claim of M4-13.
 
 **2. Where it is read.** Sentences of the same processed run the labels are built from (`proc_20261104_r1` for the first run), forms 8-K,
 8-K-earnings, 8-K-guidance, 10-Q and 10-K, same CIK, with the filing's t0 (EDGAR acceptance date, ADR-0019) as the withdrawal date

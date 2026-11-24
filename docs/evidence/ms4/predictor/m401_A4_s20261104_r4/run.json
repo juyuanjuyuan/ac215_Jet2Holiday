@@ -1,0 +1,234 @@
+{
+ "candidate": {
+  "id": "A4",
+  "model": "lightgbm",
+  "features": "base",
+  "calibration": "pooled",
+  "evaluate_only": true,
+  "protocol": "docs/experiments/ms4-predictor-protocol.md, section 4"
+ },
+ "model_version": null,
+ "seed": 20261104,
+ "config": {
+  "num_leaves": 7,
+  "learning_rate": 0.05,
+  "n_estimators": 400,
+  "min_child_samples": 40
+ },
+ "quantiles": [
+  0.05,
+  0.1,
+  0.15,
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.4,
+  0.45,
+  0.5,
+  0.55,
+  0.6,
+  0.65,
+  0.7,
+  0.75,
+  0.8,
+  0.85,
+  0.9,
+  0.95
+ ],
+ "min_calib": 30,
+ "features": {
+  "variant": "base",
+  "categorical": [
+   "quantity",
+   "op",
+   "doc_type",
+   "target_is_fy",
+   "sic2",
+   "conditionality",
+   "universe_source"
+  ],
+  "numeric": [
+   "range_width",
+   "horizon_q",
+   "n_hedge_hits",
+   "hedge_proxy",
+   "is_conditional_heuristic",
+   "last_rev_yoy",
+   "rev_yoy_mean_last4",
+   "rev_yoy_std_last8",
+   "last_gm",
+   "gm_yoy_delta_last",
+   "gm_std_last8",
+   "n_quarters_history",
+   "log_revenue_q",
+   "track_n",
+   "track_mean_surprise",
+   "track_hit_rate"
+  ]
+ },
+ "final_model": null,
+ "inputs": {
+  "labels": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+  "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+  "label_run_id": "labels_20261123_r2",
+  "processed_run": "proc_20261122_r1",
+  "rule_version": [
+   "resolve_v5"
+  ],
+  "processed_dir": "ingest_outputs/processed_local/proc_20261122_r1",
+  "processed_sha256": {
+   "dim_company.parquet": "77006e1f1c1b8908e1f201e7ef8bd179ddebbe8f2416bf2da50948cab60f2ab3",
+   "fin_periods.parquet": "c7b8e06648e46a861659fa17ec75ec7206c3b9aa102f008a5120947b4715977e",
+   "filing_context.parquet": "5372717e8185f6d94030b9289de7ac886bfbcfe36b619b6a1f65b4b633c0ea2c",
+   "sentences.parquet": "db174fb86126b3fd769d243d44ad72c9753f5140cd14e48c0d4a52b795d72ff8"
+  },
+  "extraction_runs": [
+   "ext_doc_v1",
+   "ext_doc_v1_d25",
+   "ext_doc_v1_d25b",
+   "ext_doc_v1_d25c",
+   "ext_doc_v1_d25d"
+  ],
+  "records_sha256": {
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+   "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25c/shard_1.records.jsonl": "c2d60e811f5825dda026009fad04907a8148b23bde3767ee7ec45621ff4c3a19",
+   "ingest_outputs/extractions_gcs/ext_doc_v1_d25d/shard_1.records.jsonl": "96e931dc81eb2e3a7827b9cef7d87891a65cb994aa3f5b8584c1975a5f953a77"
+  },
+  "macro_sha256": null
+ },
+ "code_commit": "6bf10dbca7c861b1ae6ac0d3c853f8bc1e05adea",
+ "uncommitted_changes_in_src": false,
+ "counts": {
+  "development": {
+   "rows_read": 183505,
+   "indeterminate_by_reason": {
+    "actual_not_stated": 1221,
+    "base_fact_missing": 10,
+    "basis_unclear": 41,
+    "capex_concept_changed_within_year": 1,
+    "capex_concept_suspect": 98,
+    "capex_definition_not_supported": 110,
+    "capex_no_concept": 187,
+    "capex_unit_not_supported": 45,
+    "capex_ytd_part_missing": 2,
+    "capex_zero_amount": 2,
+    "company_stopped_reporting": 27,
+    "comparison_not_supported_v0": 6,
+    "computed_not_allowed": 165,
+    "fact_missing": 15,
+    "gaap_figure_only": 852,
+    "gm_unresolvable": 2,
+    "half_year_not_mapped_v0": 55,
+    "no_release_for_target_period": 291,
+    "non_gaap_basis": 2169,
+    "out_of_scope_metric": 127822,
+    "period_mismatch": 72,
+    "reader_ungrounded": 14,
+    "segment_metric": 35,
+    "target_period_ambiguous": 47,
+    "target_period_ended_before_t0": 467,
+    "tier_below_3": 3711,
+    "unit_not_supported_v0": 12,
+    "unit_not_supported_v1": 2,
+    "unscorable_by_extractor": 216,
+    "value_not_in_quote": 187
+   },
+   "scored_rows": 45621,
+   "scored_rows_without_quantity": 33500,
+   "purged_rows": 2458,
+   "kept_rows": 12121,
+   "conflicting_rows": 29,
+   "conflicting_claims": 9,
+   "claims": 6428,
+   "claims_by_quantity": {
+    "capex_level_usd": 1778,
+    "capex_to_revenue_pct": 41,
+    "capex_yoy_pct": 16,
+    "gm_level_pct": 384,
+    "gm_qoq_bps": 3,
+    "gm_yoy_bps": 55,
+    "gp_level_usd": 6,
+    "gp_yoy_pct": 17,
+    "level": 2524,
+    "qoq_pct": 44,
+    "yoy_pct": 1546,
+    "yoy_usd": 14
+   },
+   "claims_by_verdict": {
+    "fulfilled": 4117,
+    "not_fulfilled": 2149,
+    "withdrawn": 162
+   },
+   "purged_rows_not_scored": 170,
+   "purged_by": "read_split",
+   "not_modelled_by_quantity": {
+    "capex_level_usd": 1778,
+    "gm_level_pct": 384,
+    "gm_yoy_bps": 55,
+    "qoq_pct": 44,
+    "capex_to_revenue_pct": 41,
+    "gp_yoy_pct": 17,
+    "capex_yoy_pct": 16,
+    "yoy_usd": 14,
+    "gp_level_usd": 6,
+    "gm_qoq_bps": 3
+   },
+   "op_swapped_by_sign": 5,
+   "implausible_excluded": [
+    "015a03381f0956287697#1",
+    "20689dfa42e988e9123a#1",
+    "5adbbbe32a86352eb307#1",
+    "5f96eeaaa710ee18651f#1",
+    "974082393f2ad14925f9#1",
+    "e2d64b8333728c07df2b#1"
+   ],
+   "modelled_claims": 4064,
+   "modelled_by_verdict": {
+    "fulfilled": 3239,
+    "not_fulfilled": 721,
+    "withdrawn": 104
+   },
+   "withdrawn": {
+    "handling": "reported_value",
+    "development_rows": 630,
+    "purged_rows": 3,
+    "modelled_claims": 104,
+    "modelled_with_reported_value": 95,
+    "tolerance_from_rule": 9,
+    "modelled_with_value_target": 95,
+    "value_target_met_by_reported_value": 35
+   }
+  },
+  "live": null,
+  "predictions": null,
+  "rolling": {
+   "claims": 2607,
+   "insufficient_support": 0,
+   "withdrawn": 91
+  }
+ },
+ "withdrawn": {
+  "handling": "reported_value",
+  "rule": "binary label not fulfilled in B2, the track record and every probability metric (ADR-0035 item 2); value target from the reported value when it exists and became public before 2025-01-01, the claim then resolved on that date: fitted, calibrated and in the value metrics like any claim (M4-01 decision D-2 as changed on 2026-11-21); without such a value as not_fulfilled; predicted"
+ },
+ "bootstrap": {
+  "draws": 1000,
+  "seed": 20261104
+ },
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ },
+ "seconds": 19
+}

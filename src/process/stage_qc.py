@@ -55,6 +55,7 @@ def stage_qc(run: RunDir, gates: Gates, workers: int = 10, compare_with: str | N
     S["D6"] = qc_checks.d6_sentences(run, gates, f, exp)
     S["D7"] = qc_checks.d7_xbrl(run, gates, f, d, fin, ctx, exp)
     S["D9"] = qc_checks.d9_known_gaps(run, gates, f, d, fin, exp, scope)
+    S["CAPEX"] = qc_checks.capex_gates(run, gates, d, fin)  # ADR-0044 G1, G2
     # ADR-0017 D2: stop on any uncontained failure or on too many holds; otherwise the held companies leave the published run
     gates.raise_if_failed(n_companies=len(set(d.cik) | set(gates.held())))
     S["held_companies"] = holds.remove(run, gates, set(auditrun.current().held))

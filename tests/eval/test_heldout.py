@@ -269,10 +269,14 @@ def test_gcs_ledger_errors():
 def test_the_repository_protocol_is_a_draft_with_the_fields_still_to_fill():
     rep = H.check(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")
     assert rep["protocol_id"] == "ms4_heldout_v1" and rep["status"] == "draft" and rep["ready"] is False
-    assert set(H.FREEZE_FIELDS) <= set(rep["missing"]) and "candidates" in rep["missing"]
+    # D-1 is decided (labels_20261123_r2): the label run is filled; the freeze-day fields are not
+    assert set(rep["missing"]) == {"frozen_at", "code.commit", "outcome_cutoff", "candidates"}
     assert rep["ledger"] == "gs://claimledger/runs/heldout/"
     P = H.load_protocol(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")
-    assert (REPO / P["doc"]).is_file() and P["claims"] == {"metric_family": "revenue", "quantities": ["level", "yoy_pct"]}
+    assert (REPO / P["doc"]).is_file() and P["claims"] == {"metric_family": "revenue", "quantities": ["level", "yoy_pct"],
+                                                     "withdrawn_in_value_metrics": True}
+    assert P["labels"] == {"label_run_id": "labels_20261123_r2",
+                           "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"}
 
 
 def test_check_is_ready_on_a_frozen_protocol(frozen):

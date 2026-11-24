@@ -1,0 +1,8 @@
+ticker,cik,period_type,period_start,period_end,fiscal_year,fiscal_quarter,revenue_first_reported,gp_first_reported,gross_margin,revenue_first_filed_date,period_note
+FF,0001337298,Q,2019-10-01,2019-12-31,2019,4,20177000.0,62145000.0,3.0799920701789167,2020-03-13,gross margin 3.080: gross profit above revenue
+GNE,0001528356,Q,2021-10-01,2021-12-31,2021,4,17514000.0,21190000.0,1.2098892314719654,2022-03-16,gross margin 1.210: gross profit above revenue
+MGPI,0000835011,FY,2015-01-01,2015-12-31,2015,4,18772000.0,58533000.0,3.1181014276582144,2016-03-10,gross margin 3.118: gross profit above revenue
+MGPI,0000835011,FY,2016-01-01,2016-12-31,2016,4,22422000.0,65283000.0,2.9115600749264114,2017-03-08,gross margin 2.912: gross profit above revenue
+PDLI,0000882104,Q,2019-04-01,2019-06-30,2019,2,-22526000.0,-34874000.0,1.54816656308266,2019-08-07,gross margin 1.548: gross profit above revenue
+PDLI,0000882104,Q,2019-10-01,2019-12-31,2019,4,-5795000.0,-19223000.0,3.317169974115617,2020-03-11,gross margin 3.317: gross profit above revenue
+SRNE,0000850261,Q,2016-10-01,2016-12-31,2016,4,4019000.0,4280000.0,1.0649415277432197,2017-03-22,gross margin 1.065: gross profit above revenue

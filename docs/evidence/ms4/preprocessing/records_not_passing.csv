@@ -1,0 +1,3 @@
+run,period,doc_type,proposition_id,accession,schema_error,provenance_ok,ground,sent_id_first
+ext_doc_v1_d25b,development,10-Q,11657287023248ab7919#1,0000016160-21-000018,,True,not_found,True
+ext_doc_v1_d25b,heldout_period,10-Q,d9e70f33de85217723b6#1,0001562762-25-000251,,True,not_found,True

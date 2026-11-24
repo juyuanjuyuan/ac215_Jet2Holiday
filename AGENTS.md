@@ -139,9 +139,11 @@ the skipped count and why (on a machine without a local processed run, the data-
   set only through `src.resolve.split.read_split(..., final_evaluation=True)` in the final evaluation, and never from the API, the
   frontend or `out/api_bundle`.
 - Required baselines, for the outcome predictor only: the base rate per metric family; the zero-shot pretrained-LLM outcome
-  prediction (M2-09); for the text-aware predictor, the structured-feature predictor. The extractor is not a learned task and has no
-  model baseline (ADR-0011). Report its automated checks (schema validity, quote grounding, verifier-call counts), and never call any
-  number accuracy unless its sample and check are recorded and reproducible.
+  prediction (M2-09); for the text-aware predictor, the structured-feature predictor. The outcome predictor is also benchmarked
+  against the analysts' consensus (ADR-0041): I/B/E/S stays on members' machines (never in git, the bucket, the API or the frontend),
+  and the API and the frontend show only a model's probability, never a consensus or price value. The extractor is not a learned
+  task and has no model baseline (ADR-0011). Report its automated checks (schema validity, quote grounding, verifier-call counts),
+  and never call any number accuracy unless its sample and check are recorded and reproducible.
 - Every run logs config, seed, data version (processed run id), code commit and metrics. Each layer is evaluated separately.
 - Selection bias is a first-class result: report the naive fulfillment rate next to IPW estimates and assumption-free bounds.
 - Pretrained LLMs may have seen outcomes: evaluate them only on claims resolved after the model's documented pretraining cutoff

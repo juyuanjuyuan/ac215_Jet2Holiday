@@ -27,7 +27,7 @@ No rubric is published for MS4: ask the TF.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-outcome-experiments-and-ablations.md`](01-outcome-experiments-and-ablations.md) | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04 | in-progress |
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-outcome-experiments-and-ablations.md`](01-outcome-experiments-and-ablations.md) | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04, M4-14 | in-progress |
 | M4-02 Held-out outcome evaluation with frozen pipeline versions | [`02-heldout-evaluation.md`](02-heldout-evaluation.md) | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | in-progress |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | [`03-selection-correction.md`](03-selection-correction.md) | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02, M4-12, M4-13 | proposed |
 | M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | [`04-trading-backtest.md`](04-trading-backtest.md) | eval | juyuanjuyuan | 2026-11-28 | M4-02 | in-progress |
@@ -37,10 +37,11 @@ No rubric is published for MS4: ask the TF.
 | M4-08 Application design document (the seven parts the course asks for), verified against the code | [`08-design-document.md`](08-design-document.md) | docs | ewu18 | 2026-11-28 | M4-05, M4-06 | proposed |
 | M4-09 MS4 deployment-readiness check, README, submission and TF presentation | [`09-delivery-and-presentation.md`](09-delivery-and-presentation.md) | docs | team | 2026-11-30 | M4-05, M4-06, M4-07, M4-08 | proposed |
 | M4-10 Explain each predicted probability with a retrieval-augmented LLM, grounded in point-in-time sources and cited | [`10-probability-explanation-rag.md`](10-probability-explanation-rag.md) | predict | paranxia919 | 2026-11-23 | M3-01, M3-02, M3-04 | proposed |
-| M4-11 Dynamic probability - update each open claim's probability as new point-in-time information arrives | [`11-dynamic-probability.md`](11-dynamic-probability.md) | predict | longtimenos | 2026-11-23 | M3-01, M3-04 | proposed |
+| M4-11 Dynamic probability - update each open claim's probability as new point-in-time information arrives | [`11-dynamic-probability.md`](11-dynamic-probability.md) | predict | longtimenos | 2026-11-23 | M3-01, M3-04 | in-progress |
 | M4-12 Non-GAAP claims verified from the company's own earnings release (ADR-0032 steps 1-2) | [`12-nongaap-company-release.md`](12-nongaap-company-release.md) | resolve | paranxia919 | 2026-11-23 | M3-01, M3-02 | in-progress |
-| M4-13 Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4) | [`13-non-numeric-claims.md`](13-non-numeric-claims.md) | resolve | longtimenos | 2026-11-26 | M3-01, M3-02 | proposed |
-| M4-14 Capex as the third scored family, and the bundled processed run it needs | [`14-capex-and-processed-run.md`](14-capex-and-processed-run.md) | resolve | ewu18 | 2026-11-20 | M3-01 | in-progress |
+| M4-13 Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4) | [`13-non-numeric-claims.md`](13-non-numeric-claims.md) | resolve | longtimenos | 2026-11-26 | M3-01, M3-02 | in-progress |
+| M4-14 Capex as the third scored family, and the bundled processed run it needs | [`14-capex-and-processed-run.md`](14-capex-and-processed-run.md) | resolve | ewu18 | 2026-11-20 | M3-01 | done |
+| M4-15 Outcome predictor for every scored metric family (gross margin, capex, non-GAAP, non-numeric, directional) | [`15-multi-family-predictor.md`](15-multi-family-predictor.md) | predict | longtimenos | 2026-11-27 | M4-11, M4-12, M4-13, M4-14 | done |
 
 ## Proposed schedule (19 days after the MS3 deadline; US Thanksgiving is Thu 2026-11-26)
 
@@ -60,7 +61,7 @@ No rubric is published for MS4: ask the TF.
 | Tier | Tasks |
 |---|---|
 | Course minimum | M4-05/06/07/08/09 (app, API, tests, design and readiness) |
-| Project work | M4-01 outcome experiments/freeze; M4-11 dynamic probability; M4-12 non-GAAP verdicts from the company release and M4-13 non-numeric verdicts (ADR-0032); M4-14 capex verdicts and the bundled processed run (ADR-0029, ADR-0030); M4-04 trading test (D12 go, ADR-0031); M4-02 held-out outcome evaluation plus the automated checks of the preprocessing and the resolver; M4-03 selection analysis; calibration/ladder screens; M4-10 cached explanations of every served probability, with automated checks and the development audit (standard goal) |
+| Project work | M4-01 outcome experiments/freeze; M4-11 dynamic probability; M4-12 non-GAAP verdicts from the company release and M4-13 non-numeric verdicts (ADR-0032); M4-14 capex verdicts and the bundled processed run (ADR-0029, ADR-0030); M4-15 the predictor for every scored family, outside the freeze (ADR-0043, accepted 2026-11-23); M4-04 trading test (D12 go, ADR-0031); M4-02 held-out outcome evaluation plus the automated checks of the preprocessing and the resolver; M4-03 selection analysis; calibration/ladder screens; M4-10 cached explanations of every served probability, with automated checks and the development audit (standard goal) |
 | Stretch | additional predeclared outcome variants; mobile polish; M4-10.8 on-request explanations for user-entered claims |
 
 Cut trading and extra variants first, then on-request explanations (cached explanations stay; if the LLM path is late, the template explanation ships for MS4 and LLM + RAG moves to MS5), then expensive selection analysis while retaining descriptive coverage/bounds. No 36/12-run extractor grid or extractor-trained text backbone remains. Held-out is accessed only after freeze, once per frozen candidate through M4-02.

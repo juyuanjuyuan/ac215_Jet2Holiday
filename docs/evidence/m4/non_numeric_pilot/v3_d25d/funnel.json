@@ -1,0 +1,45 @@
+{
+  "development_rows": 1129,
+  "tier0_rows": 629,
+  "gaap_or_unclear_rows": 626,
+  "forward_looking_rows": 626,
+  "statements": 421,
+  "statements_by_stratum": {
+    "capital_return_policy": 22,
+    "deal_closing": 4,
+    "environmental_or_esg": 1,
+    "financing": 10,
+    "investment_or_capacity": 37,
+    "launch_or_opening": 10,
+    "other_event": 314,
+    "regulatory_or_legal": 22,
+    "spin_off_or_divestiture": 1
+  },
+  "sample": 421,
+  "sample_by_stratum": {
+    "capital_return_policy": 22,
+    "deal_closing": 4,
+    "environmental_or_esg": 1,
+    "financing": 10,
+    "investment_or_capacity": 37,
+    "launch_or_opening": 10,
+    "other_event": 314,
+    "regulatory_or_legal": 22,
+    "spin_off_or_divestiture": 1
+  },
+  "labels": "ingest_outputs/non_numeric_pilot/labels_20261123_r1_d25d_pre2025.parquet",
+  "split": "development (split.read_split)",
+  "run_id": "non_numeric_v3_d25d",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "config_sha256": "878ca30940db0bf13daa21452693acd39455cce65e05fb39b4bc50c41b47c04d",
+  "prompt_sha256": {
+    "sec": "ade8ee81249d5cb80c3f9ca1b750abdf8d87efadf00d3428fe6935934e5da88a",
+    "web": "30a04ab34471facb5454a9dae20c5009f7d22544116ceef396875f4faee21043"
+  },
+  "schema_sha256": {
+    "sec": "b70cae8f4940fbe152f5050f8d69a20904d5f420648e7e59d929d9cd15327959",
+    "web": "8e684d97888aeb39741d00a4d2fa10224f59418138434a96d059805444186c81"
+  },
+  "code_commit": "18da00a867f79b8195edb90143241bfc00135fc3"
+}

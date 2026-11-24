@@ -1,0 +1,96 @@
+{
+ "rule": "M4-01 group B rerun: where B2's change at t0 comes from. Post hoc and descriptive (written after the results, decides nothing).",
+ "points": {
+  "t0": {
+   "n_claims": 2525,
+   "n_withdrawn": 84,
+   "B2": {
+    "d_vs_b0_all": -0.027097171520162906,
+    "d_vs_b0_not_withdrawn": -0.022803972357284562,
+    "d_vs_b0_withdrawn": -0.1518554948128537
+   },
+   "B2p": {
+    "d_vs_b0_all": -0.02707031565722955,
+    "d_vs_b0_not_withdrawn": -0.022917547002168033,
+    "d_vs_b0_withdrawn": -0.14774779526443385
+   }
+  },
+  "90": {
+   "n_claims": 1957,
+   "n_withdrawn": 0,
+   "B2": {
+    "d_vs_b0_all": -0.08059760167658982,
+    "d_vs_b0_not_withdrawn": -0.08059760167658982,
+    "d_vs_b0_withdrawn": null
+   },
+   "B2p": {
+    "d_vs_b0_all": -0.07939721686287188,
+    "d_vs_b0_not_withdrawn": -0.07939721686287188,
+    "d_vs_b0_withdrawn": null
+   }
+  },
+  "30": {
+   "n_claims": 2441,
+   "n_withdrawn": 2,
+   "B2": {
+    "d_vs_b0_all": -0.07898785436656809,
+    "d_vs_b0_not_withdrawn": -0.07909636961510032,
+    "d_vs_b0_withdrawn": 0.05334649121849988
+   },
+   "B2p": {
+    "d_vs_b0_all": -0.07066347855577836,
+    "d_vs_b0_not_withdrawn": -0.0708314416562651,
+    "d_vs_b0_withdrawn": 0.1341675224878197
+   }
+  },
+  "7": {
+   "n_claims": 2443,
+   "n_withdrawn": 2,
+   "B2": {
+    "d_vs_b0_all": -0.08107574265600148,
+    "d_vs_b0_not_withdrawn": -0.08096160034302104,
+    "d_vs_b0_withdrawn": -0.22038643564863325
+   },
+   "B2p": {
+    "d_vs_b0_all": -0.07045794964957276,
+    "d_vs_b0_not_withdrawn": -0.07061531251489857,
+    "d_vs_b0_withdrawn": 0.12160342748056141
+   }
+  }
+ },
+ "test_year_2020_t0": {
+  "n_claims": 370,
+  "n_withdrawn": 62,
+  "b0": 0.8294815740162401,
+  "by_kind": {
+   "single_quarter": {
+    "n_claims": 196,
+    "n_withdrawn": 3,
+    "fulfilled_rate": 0.8061224489795918,
+    "mean_p_B2": 0.9134969683934231,
+    "mean_p_B2_withdrawn": 0.9460894068082174
+   },
+   "full_year": {
+    "n_claims": 174,
+    "n_withdrawn": 59,
+    "fulfilled_rate": 0.5632183908045977,
+    "mean_p_B2": 0.7795604707180769,
+    "mean_p_B2_withdrawn": 0.7187408703868672
+   }
+  },
+  "mean_p_B2": {
+   "withdrawn": 0.7297416060201584,
+   "other": 0.8748212601844366
+  },
+  "mean_p_B2p": {
+   "withdrawn": 0.7306522409762105,
+   "other": 0.8805457361332782
+  }
+ },
+ "code_commit": "36cf78218a0e55849d8c06c4748e6c6e9043e406",
+ "uncommitted_changes_in_src": false,
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ }
+}

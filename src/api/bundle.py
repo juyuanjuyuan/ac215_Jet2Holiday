@@ -9,6 +9,8 @@
         [--include-heldout]                              (ADR-0025; deploy/cloudrun/deploy.sh bundle passes it while INCLUDE_HELDOUT=1)
         [--predictions <dir>/models/<run>/predictions.parquet --model-version m3-04-v0:<run> --predictions-sha256 <hex>]
                                                          (the M3-04 predictor's batch predictions, src/predict/README.md)
+        [--dynamic <dir>/predictions_dynamic.parquet --dynamic-sha256 <hex>]   (M4-11.5: src/predict/serve.py dynamic)
+        [--families <dir>/predictions_families.parquet --families-sha256 <hex>] (M4-15.8: the family models' predictions)
 
 Rows come only from `src.resolve.split.read_split`. Without --include-heldout: "development", "purged" and "live" only. The parquet
 reader filters on t0, so a held-out row (t0 from 2025-01-01, with an outcome or no outcome to wait for) is never loaded. With
@@ -25,11 +27,20 @@ unknown: the predictor reads only those two splits, AGENTS.md section 5), its `s
 Only the columns the API shows are kept; the model's fulfilment probability is not (the team's D8 proposal of 2026-11-08: the API
 keeps the development base rate as the probability, because the model's was not better).
 
+--dynamic (contract 1.2.0, M4-11.5): the frozen B2p's probability of each live claim at its current horizon, with the previous
+snapshot, what changed (from SEC filings) and the weekly history. --families (contract 1.2.0, M4-15.8, ADR-0043): each live claim's
+probability from its metric family's model, with the family's development base rate. Both are checked like --predictions: one row
+per served live claim (never held-out, purged or development: ADR-0025, AGENTS.md section 5), the bundle's label run, one model
+version, probabilities in [0, 1], a snapshot not before the claim's t0. `--dynamic-display` (default `shown`, ADR-0041's addendum of
+2026-11-18, accepted 2026-11-23) is what the API reports as `dynamic.display`.
+
 Writes into --out (created; existing files with these names are replaced, nothing else is touched):
   claims.parquet     one flat row per served claim (rows.FLAT_COLUMNS, then `split` and `extraction_run`), sorted by proposition_id
   companies.parquet  the processed run's dim_company columns the API reads, plus ff12 and inclusion_prob, sorted by cik
   filings.parquet    accession, cik, form, filing_date, t0_date of the filings the served claims cite, sorted by accession
   predictions.parquet PREDICTION_COLUMNS of the M3-04 predictions, sorted by claim_id (always written; no rows without --predictions)
+  dynamic.parquet    DYNAMIC_COLUMNS, sorted by claim_id (always written; no rows without --dynamic)
+  families.parquet   FAMILY_COLUMNS, sorted by claim_id (always written; no rows without --families)
   bundle.json        input and output sha256s, counts by split, the data version line, the notice, code commit
 The same inputs and code give byte-identical files (no timestamps; fixed schemas; sorted rows).
 """
@@ -80,6 +91,25 @@ PREDICTIONS_SCHEMA = pa.schema([(c, pa.float64() if c.startswith(("value_", "int
 PREDICTED_SPLITS = ("development", "live")
 MODEL_UNIT = {"usd": "usd", "percent": "pct", "pct": "pct"}   # the API's unit names (rows.REALIZED_UNIT): growth in percent, 10% -> 10
 _FOLD = re.compile(r"fold_(\d{4})")
+
+
+# the dynamic probability of live claims (src/predict/serve.py dynamic, M4-11.5): one row per mention, keyed by claim_id
+DYNAMIC_INPUT = ["claim_id", "status", "reason", "p_fulfilled", "horizon", "as_of", "expected_release", "model", "model_version",
+                 "previous_as_of", "previous_horizon", "previous_p_fulfilled", "changes", "history", "label_run_id"]
+DYNAMIC_COLUMNS = ["claim_id", "status", "p_fulfilled", "horizon", "as_of", "expected_release", "model", "model_version", "previous",
+                   "changes", "history", "label_run_id", "reason"]          # previous, changes and history as JSON text
+DYNAMIC_SCHEMA = pa.schema([(c, pa.float64() if c == "p_fulfilled" else pa.string()) for c in DYNAMIC_COLUMNS])
+HORIZONS = ("t0", "90", "30", "7")
+DYNAMIC_MODELS = ("B2", "B2p")
+DYNAMIC_DISPLAY = ("shown", "reported_only")
+CHANGE_KINDS = ("guidance_reaffirmed", "guidance_updated", "quarter_reported")
+# M4-15's family probabilities of live claims (ADR-0043): one row per mention, keyed by claim_id
+FAMILY_COLUMNS = ["claim_id", "family", "p_fulfilled", "shown", "base_rate", "base_rate_low", "base_rate_high", "base_rate_n", "as_of",
+                  "model_version", "label_run_id"]
+FAMILY_SCHEMA = pa.schema([("claim_id", pa.string()), ("family", pa.string()), ("p_fulfilled", pa.float64()), ("shown", pa.bool_()),
+                           ("base_rate", pa.float64()), ("base_rate_low", pa.float64()), ("base_rate_high", pa.float64()),
+                           ("base_rate_n", pa.int64()), ("as_of", pa.date32()), ("model_version", pa.string()),
+                           ("label_run_id", pa.string())])
 
 
 class BundleError(RuntimeError):
@@ -218,15 +248,143 @@ def load_predictions(path: Path, served: dict[str, dict[str, Any]], model_versio
     return out
 
 
+def _prob(v: Any) -> bool:
+    return v is not None and v == v and 0.0 <= float(v) <= 1.0
+
+
+def _filing_url(cik: str | None, accession: str | None) -> str | None:
+    """The filing's SEC folder (the API's `filing_url`)."""
+    if not cik or not accession:
+        return None
+    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accession.replace('-', '')}/"
+
+
+def _one_version(rows: list[dict[str, Any]], what: str, label_run_id: str) -> str | None:
+    versions = {r["model_version"] for r in rows}
+    if len(versions) > 1:
+        raise BundleError(f"the {what} table has more than one model_version: {sorted(map(str, versions))}")
+    runs = {r["label_run_id"] for r in rows}
+    if rows and runs != {label_run_id}:
+        raise BundleError(f"the {what} table's label_run_id is {sorted(map(str, runs))}, the bundle serves {label_run_id!r}")
+    ids = [r["claim_id"] for r in rows]
+    if len(set(ids)) != len(ids):
+        raise BundleError(f"duplicate claim_id in the {what} table (one row per mention)")
+    return versions.pop() if versions else None
+
+
+def _live_claim(served: dict[str, dict[str, Any]], cid: str, what: str) -> dict[str, Any]:
+    f = served.get(cid)
+    if f is None:
+        raise BundleError(f"{what} for {cid}, which is not a served claim (claim_id must be the label store's proposition_id)")
+    if f["split"] != "live":
+        raise BundleError(f"{what} for the {f['split']} claim {cid}: it covers live claims only (held-out: ADR-0025; development and "
+                          "purged claims are not served this prediction)")
+    return f
+
+
+def load_dynamic(path: Path, served: dict[str, dict[str, Any]], label_run_id: str) -> tuple[list[dict[str, Any]], str | None]:
+    """The dynamic probabilities the API shows (rows in DYNAMIC_COLUMNS) and their model version, checked against the served claims."""
+    names = pq.read_schema(path).names
+    missing = [c for c in DYNAMIC_INPUT if c not in names]
+    if missing:
+        raise BundleError(f"the dynamic table has no column(s) {missing} (src/predict/README.md, M4-11.5)")
+    rows = pq.read_table(path, columns=DYNAMIC_INPUT).to_pylist()
+    version = _one_version(rows, "dynamic", label_run_id)
+    out = []
+    for r in rows:
+        cid = r["claim_id"]
+        f = _live_claim(served, cid, "dynamic probability")
+        if r["status"] not in ("available", "not_available"):
+            raise BundleError(f"{cid}: dynamic status {r['status']!r}")
+        row = {"claim_id": cid, "status": r["status"], "p_fulfilled": None, "horizon": None, "as_of": None, "expected_release": None,
+               "model": None, "model_version": r["model_version"], "previous": None, "changes": "[]", "history": "[]",
+               "label_run_id": r["label_run_id"], "reason": r["reason"]}
+        if r["status"] == "available":
+            if not _prob(r["p_fulfilled"]) or r["horizon"] not in HORIZONS or r["model"] not in DYNAMIC_MODELS or not r["as_of"]:
+                raise BundleError(f"{cid}: an available dynamic probability needs p_fulfilled in [0, 1], a horizon in {HORIZONS}, a model "
+                                  f"in {DYNAMIC_MODELS} and as_of")
+            as_of, t0 = _as_date(r["as_of"]), _as_date(f["t0_date"])
+            if t0 is not None and as_of < t0:
+                raise BundleError(f"{cid}: dynamic as_of {as_of} is before the claim's t0 {t0}")
+            prev = None
+            if r["previous_as_of"]:
+                if not _prob(r["previous_p_fulfilled"]) or r["previous_horizon"] not in HORIZONS:
+                    raise BundleError(f"{cid}: the previous snapshot needs p_fulfilled in [0, 1] and a horizon in {HORIZONS}")
+                prev = {"as_of": str(_as_date(r["previous_as_of"])), "horizon": r["previous_horizon"],
+                        "p_fulfilled": float(r["previous_p_fulfilled"])}
+            history = []
+            for h in json.loads(r["history"] or "[]"):
+                if not _prob(h.get("p_fulfilled")) or h.get("horizon") not in HORIZONS or not h.get("as_of"):
+                    raise BundleError(f"{cid}: a history entry needs as_of, a horizon in {HORIZONS} and p_fulfilled in [0, 1]")
+                history.append({"as_of": str(_as_date(h["as_of"])), "horizon": h["horizon"], "p_fulfilled": float(h["p_fulfilled"])})
+            changes = []
+            for c in json.loads(r["changes"] or "[]"):
+                kind, src = c.get("kind"), str(c.get("source_id"))
+                if kind not in CHANGE_KINDS:
+                    raise BundleError(f"{cid}: change kind {kind!r}")
+                if kind == "quarter_reported":            # source: the accession of the reported quarter's filing
+                    url = _filing_url(f["cik"], src)
+                else:                                      # source: the later mention's claim id
+                    m = served.get(src)
+                    url = _filing_url(m["cik"], m["accession"]) if m is not None else None
+                changes.append({"kind": kind, "source_id": src, "filing_url": url})
+            row.update(p_fulfilled=float(r["p_fulfilled"]), horizon=r["horizon"], as_of=str(as_of), model=r["model"],
+                       expected_release=str(_as_date(r["expected_release"])) if r["expected_release"] else None,
+                       previous=json.dumps(prev) if prev else None, changes=json.dumps(changes), history=json.dumps(history))
+        out.append(row)
+    out.sort(key=lambda r: r["claim_id"])
+    return out, version
+
+
+def load_families(path: Path, served: dict[str, dict[str, Any]], label_run_id: str) -> tuple[list[dict[str, Any]], str | None, int]:
+    """M4-15's family probabilities the API shows (rows in FAMILY_COLUMNS), their model version, and the number of directional rows
+    skipped, checked against the served claims. M4-15 counts a directional claim open by its directional outcome (`dir_split`), which can
+    be open while the claim's row is a held-out row: the API withholds predictions there (ADR-0025), and without `--include-heldout` the
+    row is not served at all, so such a directional row is skipped and counted. Every other row must be a served live claim."""
+    names = pq.read_schema(path).names
+    missing = [c for c in FAMILY_COLUMNS if c not in names]
+    if missing:
+        raise BundleError(f"the families table has no column(s) {missing} (src/predict/README.md, M4-15.8)")
+    rows = pq.read_table(path, columns=FAMILY_COLUMNS).to_pylist()
+    version = _one_version(rows, "families", label_run_id)
+    out, skipped = [], 0
+    for r in rows:
+        cid = r["claim_id"]
+        if r["family"] == "directional" and (served.get(cid) is None or served[cid]["split"] != "live"):
+            skipped += 1
+            continue
+        f = _live_claim(served, cid, "family probability")
+        if not r["family"] or not _prob(r["p_fulfilled"]) or not _prob(r["base_rate"]) or r["shown"] not in (True, False):
+            raise BundleError(f"{cid}: a family probability needs its family, p_fulfilled and base_rate in [0, 1] and a shown flag")
+        if not (_prob(r["base_rate_low"]) and _prob(r["base_rate_high"]) and r["base_rate_low"] <= r["base_rate"] <= r["base_rate_high"]):
+            raise BundleError(f"{cid}: the base rate's interval [{r['base_rate_low']}, {r['base_rate_high']}] does not hold it")
+        if r["base_rate_n"] is None or int(r["base_rate_n"]) < 1:
+            raise BundleError(f"{cid}: base_rate_n must be a positive count")
+        as_of, t0 = _as_date(r["as_of"]), _as_date(f["t0_date"])
+        if as_of is None or (t0 is not None and as_of > t0):
+            raise BundleError(f"{cid}: family as_of {as_of} is missing or after the claim's t0 {t0} (not point in time)")
+        out.append({**r, "p_fulfilled": float(r["p_fulfilled"]), "base_rate": float(r["base_rate"]),
+                    "base_rate_low": float(r["base_rate_low"]), "base_rate_high": float(r["base_rate_high"]),
+                    "base_rate_n": int(r["base_rate_n"]), "as_of": as_of})
+    out.sort(key=lambda r: r["claim_id"])
+    return out, version, skipped
+
+
 def _write(table: pa.Table, path: Path) -> None:
     pq.write_table(table, path, compression="zstd", write_statistics=True)
 
 
 def build(labels: Path, processed: Path, records: list[Path], out: Path, label_manifest: Path | None = None,
           include_heldout: bool = False, predictions: Path | None = None, model_version: str | None = None,
-          predictions_sha256: str | None = None) -> dict[str, Any]:
+          predictions_sha256: str | None = None, dynamic: Path | None = None, dynamic_sha256: str | None = None,
+          dynamic_display: str = "shown", families: Path | None = None, families_sha256: str | None = None) -> dict[str, Any]:
     """Build the bundle into `out` and return bundle.json's content. `include_heldout` adds the held-out claims (ADR-0025);
-    `predictions` (with its `model_version`) adds the M3-04 predictions."""
+    `predictions` (with its `model_version`) adds the M3-04 predictions; `dynamic` and `families` add the contract 1.2.0 blocks."""
+    for path, want, flag in ((dynamic, dynamic_sha256, "--dynamic"), (families, families_sha256, "--families")):
+        if path is not None and want and sha256(path) != want.lower():
+            raise BundleError(f"{path} ({flag}) does not have the published sha256 {want}")
+    if dynamic_display not in DYNAMIC_DISPLAY:
+        raise BundleError(f"--dynamic-display must be one of {DYNAMIC_DISPLAY}")
     if predictions is not None:
         if not model_version:
             raise BundleError("--predictions needs --model-version (the artifact version the API reports as model_version)")
@@ -279,8 +437,10 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     known = {c["cik"] for c in companies}
     if any(f["cik"] not in known for f in flat):
         raise BundleError("a served claim's company is not in dim_company")
-    preds = (load_predictions(predictions, {f["proposition_id"]: f for f in flat}, model_version, label_run_id)
-             if predictions is not None else [])
+    by_pid = {f["proposition_id"]: f for f in flat}
+    preds = load_predictions(predictions, by_pid, model_version, label_run_id) if predictions is not None else []
+    dyn, dyn_version = load_dynamic(dynamic, by_pid, label_run_id) if dynamic is not None else ([], None)
+    fam, fam_version, fam_skipped = load_families(families, by_pid, label_run_id) if families is not None else ([], None, 0)
 
     out.mkdir(parents=True, exist_ok=True)
     _write(pa.Table.from_pylist(flat, schema=CLAIMS_SCHEMA), out / "claims.parquet")
@@ -289,6 +449,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     filing_schema = pq.read_schema(processed / "filings.parquet")
     _write(pa.Table.from_pylist(filings, schema=pa.schema([filing_schema.field(c) for c in FILING_COLUMNS])), out / "filings.parquet")
     _write(pa.Table.from_pylist(preds, schema=PREDICTIONS_SCHEMA), out / "predictions.parquet")
+    _write(pa.Table.from_pylist(dyn, schema=DYNAMIC_SCHEMA), out / "dynamic.parquet")
+    _write(pa.Table.from_pylist(fam, schema=FAMILY_SCHEMA), out / "families.parquet")
 
     by_split = {s: sum(f["split"] == s for f in flat) for s in splits}
     scored = {s: sum(f["split"] == s and f["verdict"] in ("fulfilled", "not_fulfilled") for f in flat) for s in splits}
@@ -296,7 +458,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         published = {s: manifest["split_by_verdict"][s]["total"] for s in splits if s in manifest.get("split_by_verdict", {})}
         if published and published != by_split:
             raise BundleError(f"rows by split {by_split} differ from the label store manifest {published}")
-    outputs = {name: sha256(out / name) for name in ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet")}
+    outputs = {name: sha256(out / name) for name in ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet",
+                                                     "dynamic.parquet", "families.parquet")}
     with_claims = len({f["cik"] for f in flat})
     extraction_runs = sorted({f["extraction_run"] for f in flat})
     commit = (_git("rev-parse", "HEAD") or "unknown").strip()
@@ -315,6 +478,16 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
             "units": sorted({r["unit"] for r in preds}),
             "shown": "value_q50 with the q10-q90 interval; the fulfilment probability stays the development base rate (D8 proposal)",
         }
+    dyn_meta = None if dynamic is None else {
+        "model_version": dyn_version, "input": {"predictions_dynamic.parquet": sha256(dynamic)}, "rows": len(dyn),
+        "rows_available": sum(r["status"] == "available" for r in dyn), "display": dynamic_display,
+        "display_rule": "ADR-0041's addendum of 2026-11-18 (accepted 2026-11-23): the dynamic probability is shown at every horizon",
+        "horizons": {h: sum(r["horizon"] == h for r in dyn) for h in HORIZONS}}
+    fam_meta = None if families is None else {
+        "model_version": fam_version, "input": {"predictions_families.parquet": sha256(families)}, "rows": len(fam),
+        "shown_rows": sum(bool(r["shown"]) for r in fam), "families": sorted({r["family"] for r in fam}),
+        "directional_rows_not_live_skipped": fam_skipped,
+        "display_rule": "ADR-0043 item 7: shown where the family's model beats its base rate, else reported next to it"}
     meta = {
         "bundle_version": BUNDLE_VERSION,
         "label_run_id": label_run_id,
@@ -342,9 +515,13 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         "outputs": outputs,
         "data_version": (f"DATA_VERSION container=api profile=label_store reads=labels:{label_run_id}@{sha256(labels)[:12]},"
                          f"processed:{processed_run},extractions:{'+'.join(extraction_runs)}"
-                         f"{f',predictions:{sha256(predictions)[:12]}' if predictions is not None else ''} writes=- "
+                         f"{f',predictions:{sha256(predictions)[:12]}' if predictions is not None else ''}"
+                         f"{f',dynamic:{sha256(dynamic)[:12]}' if dynamic is not None else ''}"
+                         f"{f',families:{sha256(families)[:12]}' if families is not None else ''} writes=- "
                          f"bundle={BUNDLE_VERSION}@{outputs['claims.parquet'][:12]}"),
         "predictions": model,
+        "dynamic": dyn_meta,
+        "families": fam_meta,
         "notice": (NOTICE_WITH_HELDOUT if include_heldout else NOTICE).format(label_run_id=label_run_id, n_companies=with_claims),
         "code_commit": commit,
         "code_dirty": dirty,
@@ -366,13 +543,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model-version", help="its artifact version, reported as model_version (e.g. m3-04-v0:<run>)")
     ap.add_argument("--predictions-sha256", help="the sha256 the predictor's owner published for the table (its manifest.json); "
                     "required with --predictions, so the image holds exactly the published object")
+    ap.add_argument("--dynamic", type=Path, help="the dynamic probability of live claims (src/predict/serve.py dynamic, M4-11.5)")
+    ap.add_argument("--dynamic-sha256", help="its published sha256 (required with --dynamic)")
+    ap.add_argument("--dynamic-display", default="shown", choices=DYNAMIC_DISPLAY,
+                    help="dynamic.display in the API (default shown: ADR-0041's addendum, accepted 2026-11-23)")
+    ap.add_argument("--families", type=Path, help="M4-15's family probabilities of live claims (predictions_families.parquet)")
+    ap.add_argument("--families-sha256", help="its published sha256 (required with --families)")
     a = ap.parse_args(argv)
     if a.predictions is not None and not a.predictions_sha256:
         ap.error("--predictions needs --predictions-sha256 (the published sha256 of the table; longtimenos, PR #112 review)")
+    for flag, path, sha in (("--dynamic", a.dynamic, a.dynamic_sha256), ("--families", a.families, a.families_sha256)):
+        if path is not None and not sha:
+            ap.error(f"{flag} needs {flag}-sha256 (the published sha256 of the table)")
     meta = build(a.labels, a.processed, a.records, a.out, a.label_manifest, include_heldout=a.include_heldout,
-                 predictions=a.predictions, model_version=a.model_version, predictions_sha256=a.predictions_sha256)
+                 predictions=a.predictions, model_version=a.model_version, predictions_sha256=a.predictions_sha256,
+                 dynamic=a.dynamic, dynamic_sha256=a.dynamic_sha256, dynamic_display=a.dynamic_display,
+                 families=a.families, families_sha256=a.families_sha256)
     print(json.dumps({k: meta[k] for k in ("label_run_id", "served_splits", "rows", "rows_by_split", "companies_with_claims",
-                                           "filings", "predictions", "outputs", "code_dirty")}, indent=1, default=str))
+                                           "filings", "predictions", "dynamic", "families", "outputs", "code_dirty")}, indent=1, default=str))
     return 0
 
 
