@@ -2,13 +2,14 @@ name: ml-workflow
 # M5-03 (ADR-0047; credentials: docs/ci-credentials.md): the outcome predictor's retraining behind the promotion gate.
 #   Pull requests that change src/predict/** or deploy/vertex/** (not drafts, as ci.yml): evaluate-only on the newest label run with
 #     the read-only account gha-eval. The candidate (this commit, A0's specification) is evaluated --evaluate-only and gated against
-#     the model the newest pointer names. Nothing is written to the bucket.
+#     the model the newest pointer names. Nothing is written to the bucket. A draft gets the job when it is marked ready for review.
 #   main (merges that change those paths), Mondays 06:00 UTC and by hand: the account gha-retrain builds and pushes the training
 #     image, then submits the Vertex AI pipeline (train -> evaluate -> gate -> export -> promote). The weekly run submits only when
 #     the newest label run is not the label file the current model was trained on. The newest label run: the largest
 #     labels_<YYYYMMDD>_r<N> with status current in data_versions.yaml (`ci.py newest-labels`).
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
     paths: ["src/predict/**", "deploy/vertex/**", ".github/workflows/ml-workflow.yml"]
   push:
