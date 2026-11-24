@@ -364,6 +364,39 @@ pinball, the difference with its company-clustered 95% interval (bootstrap seed 
 and its sign; then `sign_kept`, the spread over the seeds, and `identical_predictions_across_seeds` for each side. With config c1 that
 last flag is expected to be true, and the spread of the difference zero: the seed check then only confirms one sign.
 
+## Multi-family predictor (M4-15, `families.py`; ADR-0043, accepted 2026-11-23)
+P(fulfilled) at t0 for every scored family (revenue, gross margin, capex, non-GAAP, directional, non-numeric), on development only.
+Plan `docs/plans/milestone4/15-multi-family-predictor.md`; results `docs/experiments/m4-15-multi-family.md`; the specification is the
+module docstring. It does not change the revenue predictor or the M4-01 freeze.
+- `run`: the table from a `label_store_v5` run and the M4-12 / M4-13 evidence files (several files per reader: the full runs and those of
+  the companies that came back later), t0 features (claim fields, track record, SIC2, fiscal horizon, and from `fin_periods` company
+  size and the measure's XBRL history), rolling folds 2019-2024 with b0, per-family and pooled models, raw and Platt. `--tabpfn`: TabPFN
+  v2 (public weights, CPU; dependency group `research`) for fits of at most 10,000 rows, LightGBM otherwise (ADR-0043 item 4).
+- `fit-bundle`: the variant the run's selection keeps (ADR-0043 item 5), fitted on development claims resolved before 2024 and
+  Platt-calibrated on those resolved in 2024 (every development claim is used; the split of a 2025 fold), with each family's base rate
+  and display flag (item 7). The bundle directory holds `run.json` (groups, Platt maps, base rates, display flags, inputs' sha256, code
+  commit, seed), one LightGBM model file or TabPFN training context per fitted group, and `track.parquet` (the development outcomes the
+  live track record counts). No licensed input.
+- `predict`: scores the open claims of a label run at t0 (revenue, gross margin and capex claims `not_yet_reported`, and open
+  directional claims). Non-GAAP and non-numeric claims are not scored: the label store does not mark which of them are open.
+
+Fields of `predict`'s `predictions_families.parquet` (the API's table, M4-05; one row per open claim mention; `run.json` beside it holds
+the bundle, the label run's sha256, the fits per family and the held-out access log lines):
+
+| Field | Meaning |
+|---|---|
+| `claim_id` | the label store's `proposition_id` of the mention |
+| `first_issue_id` | the `proposition_id` of the claim's first issue (earliest t0, then accession) under M4-15's family key, among the open mentions |
+| `cik` | the company |
+| `family` | `revenue`, `gross_margin`, `capex` or `directional` |
+| `p_fulfilled` | P(fulfilled) at t0 from the kept model (Platt-calibrated), in [0, 1]; a family the bundle could not fit gets its base rate |
+| `shown` | ADR-0043 item 7: true only where the kept model's development Brier minus the base rate has a 95% interval below 0; otherwise the app shows the base rate with its interval and n |
+| `base_rate`, `base_rate_low`, `base_rate_high` | the family's share fulfilled over its development claims and its Wilson 95% interval |
+| `base_rate_n` | the number of those development claims |
+| `as_of` | the mention's t0 date (`YYYY-MM-DD`) |
+| `model_version` | `m4-15-families:<bundle id>`, one value per table |
+| `label_run_id` | the label run whose open claims were scored |
+
 ## Inputs and outputs (contract)
 | | What | Where |
 |---|---|---|

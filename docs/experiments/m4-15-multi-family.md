@@ -1,12 +1,15 @@
 # M4-15.2-15.5 (first version): P(fulfilled) at t0 for every scored family, per-family against pooled
 
-> Two reruns follow r1's sections:
+> Three reruns follow r1's sections:
 > - M4-15.7, run `m415_families_20261120_r2`, on the v5 label run `labels_20261120_r6`, with capex as a sixth family
 >   ([section](#m4-157-rerun-on-the-v5-label-run-with-capex-m415_families_20261120_r2));
 > - M4-15.9, run `m415_families_20261121_r3`, on `labels_20261120_r7`, whose capex verdicts are two-sided
->   ([last section](#m4-159-rerun-on-the-two-sided-capex-verdicts-m415_families_20261121_r3)).
+>   ([section](#m4-159-rerun-on-the-two-sided-capex-verdicts-m415_families_20261121_r3));
+> - M4-15.3-15.5 completed and M4-15.8, run `m415_families_20261123_r4`, on the final label run `labels_20261123_r2` (all 350
+>   companies), with company size, the measure's XBRL history and TabPFN, and the serving bundle
+>   ([last section](#m4-153-155-completed-and-m4-158-the-final-label-run-with-the-xbrl-features-and-tabpfn-m415_families_20261123_r4)).
 >
-> r3's numbers are the current ones. r1's and r2's follow unchanged, because every variant tried is reported.
+> r4's numbers are the current ones. r1's, r2's and r3's follow unchanged, because every variant tried is reported.
 
 - **What:** one development table covering five families, with one row per claim: revenue, gross margin, directional, non-GAAP and
   non-numeric. On it: features known at t0, rolling folds 2019-2024, and five models compared on the same claims:
@@ -663,3 +666,254 @@ better):
   - the intervals are not adjusted for multiplicity (6 families x 4 models against B0, plus the pooled comparison);
   - no LLM baseline;
   - development only.
+
+
+## M4-15.3-15.5 completed and M4-15.8: the final label run, with the XBRL features and TabPFN (`m415_families_20261123_r4`)
+
+- **What changed from r3:**
+  - **The label run:** `labels_20261123_r2` (schema `label_store_v5`, rule `resolve_v5`, processed run `proc_20261122_r1`, 216,908
+    rows). It holds all 350 companies, including the 11 that came back on 2026-11-22 and 2026-11-23 (PRs #202-#205). It is read only
+    through `split.read_split(..., "development")`.
+  - **The evidence files:** each evidence argument now takes several files. r4 reads the eight that the label run's manifest lists:
+    the full M4-12 and M4-13 runs, plus the runs of the returned companies (`*_d25c`, `*_d25d`). The merged M4-13 file
+    (`93cf488a…`) is the table of the manifest's `v3_full/verdicts.csv.gz` (`ec4b468d…`): 37,036 rows and 28 columns, every value
+    equal (checked 2026-11-23).
+  - **M4-15.3 (company size and the measure's XBRL history):** four numeric features from first-reported values in
+    `fin_periods` of `proc_20261122_r1`. Each value is known strictly before t0, and only periods with `period_status` `ok` are used:
+    - `size_log_revenue`: log10 of the latest fiscal-year revenue (every family);
+    - `hist_fy_yoy`: the latest fiscal-year change of the claim's XBRL measure: revenue, gross margin or capex (for a directional
+      claim, its metric family's);
+    - `hist_q_yoy`: the same on the latest quarter;
+    - `hist_level`: the latest gross margin, or capex over revenue of the same year.
+    No licensed data is used. `known_xbrl_*` holds the latest known date, and `check_point_in_time` asserts it is before t0.
+  - **M4-15.4:** TabPFN v2 (public weights, CPU, defaults, seed 20261104) for every fit with at most 10,000 training claims, and
+    LightGBM with `models.CONFIG` above that (ADR-0043 item 4). The per-family LightGBM models of r1-r3 are kept as a reported
+    variant (`family_lgbm_*`).
+  - The folds, the Platt step, the metrics, the bootstrap and the selection rule are r3's. The features and the TabPFN rule were
+    written in the entry before the run.
+- **Code:** run r4 at `ed2f8f4`; the bundle and the predictions at `d3ab325`, which renames the bundle record to `run.json` and fixes
+  two docstrings. `src` was clean for all three. `pytest tests/predict` in a new venv (no `research` group, as in CI): 134 passed,
+  0 skipped.
+- **Run:** GCP VM `claimledger-m415r4` (n2-standard-16, no service account, inputs by `gcloud compute scp`, sha256 checked on the
+  VM). r4 took 4,370 s: folds 2019-2024 took 691, 1,458, 615, 915, 300 and 381 s. TabPFN 10.2.0, torch 2.15.0, 15 threads, Python
+  3.13.15, LightGBM 4.7.0. The VM was deleted after the run (cost in the entry).
+  ```bash
+  uv run --project src/predict --group research python -m src.predict.families run --tabpfn --threads 15 \
+      --labels ingest_outputs/labels/labels_20261123_r2/labels.parquet \
+      --non-numeric ingest_outputs/non_numeric_pilot/v3_full_merged/verdicts.csv \
+                    docs/evidence/m4/non_numeric_pilot/v3_d25c/verdicts.csv docs/evidence/m4/non_numeric_pilot/v3_d25d/verdicts.csv \
+      --nongaap-full docs/evidence/m4/nongaap_full/v1/verdicts.csv.gz docs/evidence/m4/nongaap_full/v1_d25c/verdicts.csv \
+                     docs/evidence/m4/nongaap_full/v1_d25d/verdicts.csv \
+      --nongaap-direction docs/evidence/m4/nongaap_direction/v1/verdicts.csv docs/evidence/m4/nongaap_direction/v1_d25c/verdicts.csv \
+      --processed-dir ingest_outputs/processed_local/proc_20261122_r1 --out ingest_outputs/predict_local/m415_families_20261123_r4
+  ```
+- **Inputs** (sha256 in `run.json`):
+  - `labels_20261123_r2/labels.parquet` (`13661d96…`, as in its manifest);
+  - `dim_company` (`77006e1f…`) and `fin_periods` (`c7b8e066…`) of `proc_20261122_r1`;
+  - the three M4-13 files and the five M4-12 files above.
+- **Evidence:** `docs/evidence/m4/multi_family/`:
+  - `m415_families_20261123_r4/`: `metrics.json`, `run.json`, and `tables_r7_vs_r2.json` with the `compare_tables.py` that wrote it;
+  - `m415_bundle_20261123_r1/run.json`: the serving bundle's record;
+  - `m415_live_20261123_r1/run.json`: the record of the live predictions.
+- **Entry:** `docs/worklog/longtimenos/1123.md`, "M4-15 completed".
+- **Held-out access log:** 0 lines before and after r4, the bundle, the predictions and the table comparison.
+- **Cross-machine check:** r4's LightGBM-only per-family probabilities on the VM (Linux, x86_64) equal those of a LightGBM-only run on
+  a Mac (arm64), within 3.3e-16, for all 18,159 evaluated claims.
+
+### The table: r3's claims plus those of the returned companies
+
+`compare_tables.py` builds the development table from r7 (r3's label run) and from r2 with this code, and compares them claim by claim:
+- **r3's 29,142 claims are all in r4**, with the same family, y, t0 and outcome date.
+- **r4 adds 1,182 claims, all from the 11 returned companies:** revenue 106, gross margin 2, capex 20, non-GAAP 427, directional 16
+  and non-numeric 611. No claim is dropped.
+- **Companies with claims:** 334 in r3, 345 in r4. Total claims: 30,324, of which 18,159 are evaluated in 2019-2024 (r3: 17,450).
+- **XBRL features, share of claims with a value:**
+  - size: 98-99 % in every family except non-numeric (91 %);
+  - the measure's history: 98-100 % in revenue, gross margin, capex and directional, and none in non-GAAP and non-numeric (no XBRL
+    measure);
+  - `hist_level`: gross margin and capex only.
+
+### Results: each family against its base rate
+
+"Per-family (item 4)" is ADR-0043 item 4's model: TabPFN, or LightGBM above 10,000 training claims. That is non-numeric in 2023 and
+2024 only; every other per-family fit is TabPFN. The pooled model is TabPFN in 2019 and 2020 and LightGBM from 2021. The interval is
+company-clustered: 1,000 draws, seed 20261104.
+
+| family (n; uncertainty) | model | Brier | Brier - B0 [95% interval] | ECE | reliability | resolution | AUC |
+|---|---|---|---|---|---|---|---|
+| revenue (2,648; 0.1681) | B0 base rate | 0.1704 | - | 0.0482 | 0.0024 | 0.0011 | - |
+|  | per-family (item 4), raw | 0.1699 | -0.0004 [-0.0098, +0.0090] | 0.0630 | 0.0091 | 0.0070 | 0.638 |
+|  | per-family (item 4), Platt | 0.1840 | +0.0137 [+0.0078, +0.0197] | 0.0985 | 0.0185 | 0.0015 | 0.544 |
+|  | per-family LightGBM, raw | 0.1860 | +0.0156 [+0.0023, +0.0291] | 0.1240 | 0.0238 | 0.0057 | 0.612 |
+|  | per-family LightGBM, Platt | 0.1835 | +0.0131 [+0.0082, +0.0185] | 0.1050 | 0.0195 | 0.0036 | 0.543 |
+|  | pooled, raw | 0.1611 | -0.0093 [-0.0189, -0.0000] | 0.0458 | 0.0063 | 0.0125 | 0.692 |
+|  | pooled, Platt | 0.1660 | -0.0043 [-0.0124, +0.0041] | 0.0456 | 0.0063 | 0.0089 | 0.653 |
+| gross margin (268; 0.2266) | B0 base rate | 0.2409 | - | 0.1772 | 0.0340 | 0.0176 | - |
+|  | per-family (item 4), raw | 0.2332 | -0.0076 [-0.0256, +0.0105] | 0.1237 | 0.0217 | 0.0147 | 0.614 |
+|  | per-family (item 4), Platt | 0.2493 | +0.0085 [-0.0123, +0.0318] | 0.1615 | 0.0331 | 0.0106 | 0.517 |
+|  | per-family LightGBM, raw | 0.2821 | +0.0413 [+0.0013, +0.0885] | 0.2188 | 0.0638 | 0.0084 | 0.566 |
+|  | per-family LightGBM, Platt | 0.2594 | +0.0185 [-0.0136, +0.0629] | 0.1631 | 0.0388 | 0.0047 | 0.497 |
+|  | pooled, raw | 0.2179 | -0.0229 [-0.0419, -0.0059] | 0.1060 | 0.0142 | 0.0206 | 0.677 |
+|  | pooled, Platt | 0.2250 | -0.0158 [-0.0322, -0.0002] | 0.1149 | 0.0162 | 0.0188 | 0.649 |
+| capex (1,104; 0.1941) | B0 base rate | 0.1949 | - | 0.0289 | 0.0009 | 0.0002 | - |
+|  | per-family (item 4), raw | 0.1863 | -0.0087 [-0.0154, -0.0019] | 0.0302 | 0.0013 | 0.0094 | 0.636 |
+|  | per-family (item 4), Platt | 0.1876 | -0.0073 [-0.0137, -0.0010] | 0.0456 | 0.0025 | 0.0091 | 0.625 |
+|  | per-family LightGBM, raw | 0.2159 | +0.0210 [+0.0076, +0.0339] | 0.1345 | 0.0260 | 0.0048 | 0.588 |
+|  | per-family LightGBM, Platt | 0.1925 | -0.0024 [-0.0079, +0.0023] | 0.0366 | 0.0028 | 0.0039 | 0.575 |
+|  | pooled, raw | 0.1900 | -0.0049 [-0.0143, +0.0053] | 0.0580 | 0.0065 | 0.0104 | 0.644 |
+|  | pooled, Platt | 0.2054 | +0.0105 [-0.0018, +0.0224] | 0.1393 | 0.0215 | 0.0099 | 0.635 |
+| non-GAAP (4,542; 0.1636) | B0 base rate | 0.1662 | - | 0.0427 | 0.0019 | 0.0006 | - |
+|  | per-family (item 4), raw | 0.1598 | -0.0064 [-0.0173, +0.0045] | 0.0534 | 0.0091 | 0.0128 | 0.692 |
+|  | per-family (item 4), Platt | 0.1709 | +0.0047 [-0.0001, +0.0096] | 0.0691 | 0.0130 | 0.0052 | 0.615 |
+|  | per-family LightGBM, raw | 0.1697 | +0.0036 [-0.0087, +0.0162] | 0.1006 | 0.0167 | 0.0107 | 0.655 |
+|  | per-family LightGBM, Platt | 0.1688 | +0.0027 [-0.0020, +0.0071] | 0.0699 | 0.0092 | 0.0045 | 0.605 |
+|  | pooled, raw | 0.1586 | -0.0076 [-0.0147, +0.0006] | 0.0521 | 0.0068 | 0.0116 | 0.689 |
+|  | pooled, Platt | 0.1634 | -0.0028 [-0.0092, +0.0042] | 0.0577 | 0.0069 | 0.0068 | 0.647 |
+| directional (320; 0.2075) | B0 base rate | 0.2117 | - | 0.0478 | 0.0023 | 0.0000 | - |
+|  | per-family (item 4), raw | 0.1796 | -0.0321 [-0.0447, -0.0194] | 0.0490 | 0.0048 | 0.0326 | 0.743 |
+|  | per-family (item 4), Platt | 0.2158 | +0.0040 [-0.0085, +0.0180] | 0.1146 | 0.0201 | 0.0106 | 0.578 |
+|  | per-family LightGBM, raw | 0.2159 | +0.0042 [-0.0128, +0.0241] | 0.1323 | 0.0247 | 0.0147 | 0.639 |
+|  | per-family LightGBM, Platt | 0.2386 | +0.0268 [+0.0140, +0.0418] | 0.1762 | 0.0329 | 0.0032 | 0.455 |
+|  | pooled, raw | 0.2150 | +0.0033 [-0.0115, +0.0189] | 0.1003 | 0.0173 | 0.0089 | 0.571 |
+|  | pooled, Platt | 0.2207 | +0.0089 [-0.0021, +0.0210] | 0.1131 | 0.0181 | 0.0051 | 0.514 |
+| non-numeric (9,277; 0.1958) | B0 base rate | 0.1965 | - | 0.0203 | 0.0004 | 0.0000 | - |
+|  | per-family (item 4), raw | 0.1830 | -0.0135 [-0.0199, -0.0067] | 0.0652 | 0.0044 | 0.0170 | 0.683 |
+|  | per-family (item 4), Platt | 0.1785 | -0.0180 [-0.0256, -0.0105] | 0.0124 | 0.0003 | 0.0166 | 0.684 |
+|  | per-family LightGBM, raw | 0.1856 | -0.0109 [-0.0185, -0.0039] | 0.0697 | 0.0052 | 0.0151 | 0.671 |
+|  | per-family LightGBM, Platt | 0.1805 | -0.0160 [-0.0231, -0.0088] | 0.0191 | 0.0005 | 0.0148 | 0.673 |
+|  | pooled, raw | 0.1827 | -0.0138 [-0.0229, -0.0043] | 0.0363 | 0.0021 | 0.0148 | 0.676 |
+|  | pooled, Platt | 0.1791 | -0.0174 [-0.0249, -0.0094] | 0.0150 | 0.0004 | 0.0164 | 0.685 |
+| all families (18,159; 0.1990) | B0 base rate | 0.1859 | - | 0.0217 | 0.0008 | 0.0139 | - |
+|  | per-family (item 4), raw | 0.1762 | -0.0098 [-0.0147, -0.0048] | 0.0475 | 0.0026 | 0.0253 | 0.716 |
+|  | per-family (item 4), Platt | 0.1797 | -0.0062 [-0.0105, -0.0019] | 0.0298 | 0.0018 | 0.0204 | 0.683 |
+|  | per-family LightGBM, raw | 0.1855 | -0.0004 [-0.0061, +0.0055] | 0.0806 | 0.0084 | 0.0218 | 0.696 |
+|  | per-family LightGBM, Platt | 0.1809 | -0.0050 [-0.0090, -0.0008] | 0.0391 | 0.0025 | 0.0201 | 0.675 |
+|  | pooled, raw | 0.1750 | -0.0109 [-0.0165, -0.0052] | 0.0355 | 0.0017 | 0.0252 | 0.718 |
+|  | pooled, Platt | 0.1763 | -0.0096 [-0.0148, -0.0047] | 0.0147 | 0.0003 | 0.0227 | 0.706 |
+
+- **Beating B0 with an interval below 0:**
+  - capex: per-family raw and Platt;
+  - directional: per-family raw only, -0.0321 [-0.0447, -0.0194];
+  - non-numeric: every model;
+  - gross margin: pooled raw and Platt;
+  - revenue: pooled raw only, -0.0093 [-0.0189, -0.0000];
+  - non-GAAP: no model;
+  - all families together: every model except per-family LightGBM raw.
+- **Worse than B0 with an interval above 0:**
+  - revenue: per-family Platt, +0.0137 [+0.0078, +0.0197], and both LightGBM variants;
+  - gross margin: LightGBM raw;
+  - capex: LightGBM raw;
+  - directional: LightGBM Platt.
+- **TabPFN against LightGBM (per family, the paired difference in the next table):**
+  - raw: TabPFN is better overall, -0.0093 [-0.0119, -0.0067], and in revenue, gross margin, capex, non-GAAP and directional;
+  - Platt: no difference overall, -0.0013 [-0.0029, +0.0004]; only directional is better, -0.0228 [-0.0329, -0.0118].
+- **The Platt step hurts TabPFN.** In every family except non-numeric, TabPFN's raw p has a lower Brier than its Platt p. The gap is
+  0.011-0.036 in revenue, gross margin, non-GAAP and directional, and 0.001 in capex. The AUC over all folds falls too (directional:
+  0.743 raw, 0.578 Platt), because each fold has its own map: revenue's slope runs from 0.16 (2023) to 1.03 (2024). The rule was fixed
+  before r1 to use the Platt pair, and it is not changed here.
+- **Against r3** (Brier minus B0; r3's per-family model was LightGBM):
+
+  | family | n, r3 / r4 | B0 Brier, r3 / r4 | per-family Platt, r3 (LightGBM) | per-family Platt, r4 (item 4) | pooled Platt, r3 | pooled Platt, r4 |
+  |---|---|---|---|---|---|---|
+  | revenue | 2,569 / 2,648 | 0.1720 / 0.1704 | +0.0181 [+0.0113, +0.0260] | +0.0137 [+0.0078, +0.0197] | -0.0050 [-0.0141, +0.0036] | -0.0043 [-0.0124, +0.0041] |
+  | gross margin | 268 / 268 | 0.2414 / 0.2409 | +0.0011 [-0.0272, +0.0386] | +0.0085 [-0.0123, +0.0318] | -0.0195 [-0.0429, +0.0027] | -0.0158 [-0.0322, -0.0002] |
+  | capex | 1,090 / 1,104 | 0.1956 / 0.1949 | -0.0070 [-0.0109, -0.0030] | -0.0073 [-0.0137, -0.0010] | +0.0174 [+0.0050, +0.0297] | +0.0105 [-0.0018, +0.0224] |
+  | non-GAAP | 4,270 / 4,542 | 0.1683 / 0.1662 | +0.0052 [+0.0007, +0.0101] | +0.0047 [-0.0001, +0.0096] | -0.0045 [-0.0127, +0.0045] | -0.0028 [-0.0092, +0.0042] |
+  | directional | 310 / 320 | 0.2121 / 0.2117 | +0.0229 [+0.0091, +0.0355] | +0.0040 [-0.0085, +0.0180] | +0.0080 [-0.0059, +0.0216] | +0.0089 [-0.0021, +0.0210] |
+  | non-numeric | 8,943 / 9,277 | 0.1962 / 0.1965 | -0.0130 [-0.0196, -0.0055] | -0.0180 [-0.0256, -0.0105] | -0.0125 [-0.0196, -0.0047] | -0.0174 [-0.0249, -0.0094] |
+  | **all families** | 17,450 / 18,159 | 0.1868 / 0.1859 | -0.0027 [-0.0074, +0.0017] | -0.0062 [-0.0105, -0.0019] | -0.0073 [-0.0123, -0.0022] | -0.0096 [-0.0148, -0.0047] |
+
+### Pooled against per-family, and what the rule chooses
+
+The difference is per claim and paired (negative: the first model is better). The last two columns compare item 4's per-family
+models with the LightGBM-only ones.
+
+| group | pooled - per-family, Platt | pooled - per-family, raw | per-family (item 4) - LightGBM-only, Platt | raw |
+|---|---|---|---|---|
+| all families | -0.0034 [-0.0057, -0.0009] | -0.0011 [-0.0042, +0.0021] | -0.0013 [-0.0029, +0.0004] | -0.0093 [-0.0119, -0.0067] |
+| revenue | -0.0180 [-0.0247, -0.0115] | -0.0089 [-0.0143, -0.0041] | +0.0006 [-0.0041, +0.0050] | -0.0161 [-0.0262, -0.0071] |
+| gross margin | -0.0243 [-0.0433, -0.0076] | -0.0153 [-0.0377, +0.0073] | -0.0101 [-0.0435, +0.0163] | -0.0489 [-0.0905, -0.0157] |
+| capex | +0.0178 [+0.0072, +0.0275] | +0.0037 [-0.0025, +0.0105] | -0.0049 [-0.0099, +0.0008] | -0.0296 [-0.0402, -0.0179] |
+| non-GAAP | -0.0075 [-0.0130, -0.0016] | -0.0012 [-0.0073, +0.0051] | +0.0021 [-0.0008, +0.0049] | -0.0100 [-0.0147, -0.0048] |
+| directional | +0.0049 [-0.0086, +0.0190] | +0.0354 [+0.0208, +0.0514] | -0.0228 [-0.0329, -0.0118] | -0.0363 [-0.0559, -0.0197] |
+| non-numeric | +0.0006 [-0.0015, +0.0030] | -0.0003 [-0.0052, +0.0046] | -0.0020 [-0.0041, +0.0002] | -0.0026 [-0.0052, +0.0001] |
+
+- **Decision: the per-family models stay, as in r3.**
+  - On the Platt pair, pooled is lower overall, with an interval below 0: -0.0034 [-0.0057, -0.0009].
+  - But capex is worse under pooled, with an interval above 0: +0.0178 [+0.0072, +0.0275]. So the per-family models are kept.
+- **The raw pair reads the same way this time.** Pooled is not lower overall (-0.0011 [-0.0042, +0.0021]), and directional is worse
+  under it (+0.0354 [+0.0208, +0.0514]). In r3 the raw pair would have picked pooled.
+- **Display (ADR-0043 item 7, accepted 2026-11-23).** The kept model is per-family Platt:
+  - **shown:** capex, -0.0073 [-0.0137, -0.0010], and non-numeric, -0.0180 [-0.0256, -0.0105];
+  - **base rate with its interval and n:** revenue, gross margin, non-GAAP and directional;
+  - revenue's served numbers stay under ADR-0028 and the M4-01 freeze in any case.
+
+### By test year (all families)
+
+| test year | n | B0 | per-family Platt | per-family LightGBM Platt | pooled Platt |
+|---|---|---|---|---|---|
+| 2019 | 3,732 | 0.2004 | 0.1871 | 0.1879 | 0.1824 |
+| 2020 | 3,308 | 0.2106 | 0.1942 | 0.2000 | 0.2001 |
+| 2021 | 3,509 | 0.1628 | 0.1809 | 0.1744 | 0.1634 |
+| 2022 | 3,503 | 0.1918 | 0.1780 | 0.1820 | 0.1802 |
+| 2023 | 3,014 | 0.1780 | 0.1734 | 0.1742 | 0.1703 |
+| 2024 | 1,093 | 0.1390 | 0.1293 | 0.1357 | 0.1285 |
+
+- Per-family Platt is lower than B0 in every test year except 2021 (0.1809 against 0.1628). Point estimates, without intervals.
+
+### Fits
+
+- No family fell back to B0 in any fold.
+- The only Platt fallback is gross margin in 2022 (26 calibration claims), as in r1-r3.
+- Every fold's Platt slope for item 4's models is positive. Among the LightGBM variant's maps, directional in 2020 has a negative
+  slope (-0.31, 62 calibration claims).
+
+### Serving bundle (M4-15.8) and the live predictions
+
+- **Bundle:** `ingest_outputs/predict_local/m415_bundle_20261123_r1/` (local; not uploaded). It holds the variant the rule keeps:
+  per-family Platt. Fitted as a 2025 fold would be: trained on development claims resolved before 2024-01-01, and Platt-calibrated on
+  those resolved in 2024. So every development claim is used, and nothing is calibrated in sample.
+  - **Files:** `run.json` (groups, Platt maps, base rates, display flags, the selection run's sha256, the inputs' sha256, code commit,
+    seed); one TabPFN training context per TabPFN family, which `predict` refits (TabPFN stores no weights); the LightGBM model of
+    non-numeric; `track.parquet` (the development outcomes that a live claim's track record counts).
+  - **No licensed input:** the features come from the label store, `dim_company` and XBRL `fin_periods`. The bundle is publishable.
+  - **Fit:** 270 s on the VM, at `d3ab325`.
+
+| family | model | training claims | calibration claims | Platt slope, intercept | base rate [Wilson 95%] | n | development Brier - B0 of the kept model | shown |
+|---|---|---|---|---|---|---|---|---|
+| revenue | tabpfn | 3,619 | 509 | +0.863, -0.073 | 0.797 [0.784, 0.809] | 4,128 | +0.0137 [+0.0078, +0.0197] | no |
+| gross margin | tabpfn | 409 | 56 | -0.202, +1.624 | 0.695 [0.651, 0.735] | 465 | +0.0085 [-0.0123, +0.0318] | no |
+| capex | tabpfn | 1,616 | 225 | +0.748, -0.022 | 0.274 [0.254, 0.295] | 1,841 | -0.0073 [-0.0137, -0.0010] | **yes** |
+| non-GAAP | tabpfn | 6,222 | 937 | +0.427, +0.759 | 0.803 [0.794, 0.812] | 7,159 | +0.0047 [-0.0001, +0.0096] | no |
+| directional | tabpfn | 467 | 56 | +0.844, -0.174 | 0.736 [0.697, 0.772] | 523 | +0.0040 [-0.0085, +0.0180] | no |
+| non-numeric | lightgbm | 14,673 | 1,535 | +0.829, +0.002 | 0.740 [0.733, 0.746] | 16,208 | -0.0180 [-0.0256, -0.0105] | **yes** |
+
+  - **Gross margin's Platt slope is negative** (-0.202), fitted on 56 claims resolved in 2024. Its `p_fulfilled` therefore reverses
+    the model's ranking. Gross margin is not shown (item 7), so the app shows its base rate. Every fold's slope was positive (above).
+- **Commands:**
+  ```bash
+  uv run --project src/predict --group research python -m src.predict.families fit-bundle --tabpfn --threads 15 <r4's inputs> \
+      --metrics ingest_outputs/predict_local/m415_families_20261123_r4/metrics.json --out ingest_outputs/predict_local/m415_bundle_20261123_r1
+  uv run --project src/predict --group research python -m src.predict.families predict --threads 15 \
+      --bundle ingest_outputs/predict_local/m415_bundle_20261123_r1 \
+      --labels ingest_outputs/labels/labels_20261123_r2/labels.parquet --processed-dir ingest_outputs/processed_local/proc_20261122_r1 \
+      --out ingest_outputs/predict_local/m415_live_20261123_r1
+  ```
+- **Live predictions:** `ingest_outputs/predict_local/m415_live_20261123_r1/predictions_families.parquet` (local; not uploaded), with
+  its `run.json`. The columns are the API's (`src/predict/README.md`).
+  - **Rows:** 1,138 open claim mentions of `labels_20261123_r2` (550 first issues, 151 companies, t0 2025-01-22 to 2026-10-29): revenue
+    544, gross margin 43, capex 492 and directional 59. 102 s on the VM, at `d3ab325`.
+  - **Shown:** 492 rows, all capex (item 7).
+  - **Not scored:** non-GAAP and non-numeric, because the label store does not mark which of their claims are open.
+
+### Caveats (r4)
+
+- **The Platt step:** TabPFN's raw p beats its Platt p in five of six families (above). Using raw would be a new rule, fixed before a
+  new run.
+- **The decision and the display both turn on capex,** whose labels follow ADR-0045 (accepted 2026-11-23).
+- **Live track record:** a live claim's track record counts development outcomes only (before 2025), because held-out outcomes are not
+  used for model work. For development claims it counts every outcome before t0. This is a difference between training and serving.
+- **XBRL features:** non-GAAP and non-numeric get only company size. Revenue has no `hist_level`. SIC2 and the fiscal year end are
+  current values, not values as of t0.
+- **Multiplicity:** the intervals are not adjusted (6 families x 6 models against B0, plus the pooled and the TabPFN comparisons).
+- **Not done here:** no LLM baseline. Development only; the held-out set is not read.

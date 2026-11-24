@@ -1,0 +1,88 @@
+{
+ "label_runs": {
+  "r7": "ingest_outputs/labels/labels_20261120_r7/labels.parquet",
+  "r2": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+  "r7_sha256": "a34f1b9b7ce7370b6bcae512c75f5f96a634114ee38268d2922b1605e065d5e9",
+  "r2_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"
+ },
+ "claims": {
+  "r7": {
+   "revenue": 4022,
+   "gross_margin": 463,
+   "capex": 1821,
+   "nongaap": 6732,
+   "directional": 507,
+   "non_numeric": 15597
+  },
+  "r2": {
+   "revenue": 4128,
+   "gross_margin": 465,
+   "capex": 1841,
+   "nongaap": 7159,
+   "directional": 523,
+   "non_numeric": 16208
+  },
+  "r7_total": 29142,
+  "r2_total": 30324
+ },
+ "returned_companies (cik in the d25c / d25d reader files)": [
+  "0000822663",
+  "0000835011",
+  "0000840489",
+  "0000850261",
+  "0000882104",
+  "0000920522",
+  "0001056696",
+  "0001164863",
+  "0001316517",
+  "0001337298",
+  "0001528356"
+ ],
+ "claims_in_both (same family key)": 29142,
+ "claims_only_in_r2": {
+  "total": 1182,
+  "by_family": {
+   "capex": 20,
+   "directional": 16,
+   "gross_margin": 2,
+   "non_numeric": 611,
+   "nongaap": 427,
+   "revenue": 106
+  },
+  "of_returned_companies": 1182,
+  "of_other_companies": 0,
+  "other_companies_by_family": {}
+ },
+ "claims_only_in_r7": {
+  "total": 0,
+  "by_family": {},
+  "of_returned_companies": 0
+ },
+ "in_both_family_differs": 0,
+ "in_both_y_differs": {
+  "total": 0,
+  "by_family_r2": {}
+ },
+ "in_both_t0_differs": 0,
+ "in_both_outcome_date_differs": 0,
+ "companies": {
+  "r7": 334,
+  "r2": 345,
+  "returned_with_claims_in_r2": 11,
+  "returned_with_claims_in_r7": 0
+ },
+ "label_rows_read": {
+  "r7": {
+   "development_main_verdict": 178440,
+   "development_directional_verdict": 180390
+  },
+  "r2": {
+   "development_main_verdict": 183505,
+   "development_directional_verdict": 185474
+  }
+ },
+ "heldout_access_log": {
+  "lines_before": 0,
+  "lines_after": 0
+ }
+}
