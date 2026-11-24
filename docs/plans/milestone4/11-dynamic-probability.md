@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-04]
 course_reqs: [C4.2]
 proposal_refs: ["detailed proposal: predict open claims with calibrated uncertainty"]
 created: 2026-11-12
-updated: 2026-11-21
+updated: 2026-11-23
 ---
 
 # M4-11 Dynamic probability
@@ -73,7 +73,7 @@ earlier claim the revision is new information, never a replacement of its predic
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Held-out set already used once for this model (research branch, 2026-11-06) | report M4-02 results with that disclosure; exclude the dynamic model from the held-out claims of M4-02 and evaluate it on the prospective set (D13) only | report with the disclosure, as ADR-0015 did for the LLM baseline; protocol D-3, confirmed by the team (relayed by longtimenos, 2026-11-20): eligible with disclosure | decided before M4-02 runs (AGENTS.md section 6 item 6) |
-| Showing the dynamic probability (protocol section 6 item 7, D-4) | every horizon; only at horizons where B2 beats the base rate in Brier and ECE | every horizon, next to the base rate (longtimenos, 2026-11-18; confirmed by the team, relayed by longtimenos on 2026-11-20) | B2 is shown at t0 too. On `labels_20261120_r6`, with withdrawn claims as not fulfilled (M4-01 group B rerun), its Brier is lower than the base rate's at all four points, and at t0 its ECE is 0.044 against the base rate's 0.046 |
+| Showing the dynamic probability (protocol section 6 item 7, D-4) | every horizon; only at horizons where B2 beats the base rate in Brier and ECE | every horizon, next to the base rate (longtimenos, 2026-11-18; confirmed by the team, relayed by longtimenos on 2026-11-20) | B2 is shown at t0 too. On `labels_20261123_r2`, with withdrawn claims as not fulfilled (M4-01 re-freeze), its Brier is lower than the base rate's at all four points, and at t0 its ECE is 0.040 against the base rate's 0.047 |
 | D27 analysts' consensus as the benchmark (ADR-0041, accepted 2026-11-23: the default) | keep the required baselines only; the consensus as a research benchmark | benchmark; I/B/E/S and CRSP features may feed the served model, which shows only its probability | the development comparison adds a consensus-only model and the dynamic model with consensus features; B2 is chosen on development among models with and without consensus and price features (M4-11.4); the headline comparison is fixed by ADR-0041 |
 
 ## Risks and fallbacks
@@ -97,3 +97,4 @@ earlier claim the revision is new information, never a replacement of its predic
 | 2026-11-21 | longtimenos (owner; agent session) | follow | Protocol D-3 and D-4 confirmed by the team (relayed by longtimenos, 2026-11-20); Decisions rows updated. B2 and B2p run as M4-01 group B on `labels_20261120_r6`. The pooled-vs-split re-test keeps the split. The B2 and B2p bundles are frozen, local only (`docs/worklog/longtimenos/1121.md`, PR pending). Tasks, dates and owner unchanged; M4-11.5 is open. |
 | 2026-11-21 | longtimenos (owner; agent session) | follow | M4-01 group B rerun with withdrawn claims as not fulfilled (protocol section 2): B2 and B2p beat the base rate at all four points and the split stays. The B2 and B2p bundles are refitted under this rule (local only). The Decisions row now quotes the rerun's ECE (`docs/worklog/longtimenos/1121.md`, PR pending). Tasks, dates and owner unchanged; M4-11.5 is open. |
 | 2026-11-23 | longtimenos (agent session) | follow | D27 decided: ADR-0041 accepted by longtimenos after asking the team; the decision row says so. Tasks, dates and owner unchanged. |
+| 2026-11-23 | longtimenos (owner; agent session) | follow | M4-01 re-freeze on `labels_20261123_r2`: B2 and B2p beat the base rate at all four points and the split stays; the bundles are refitted, B2p published as `m401_B2p_frozen_20261123_r1` (B2 local). The Decisions row quotes the new ECE (`docs/worklog/longtimenos/1123.md`). Tasks, dates and owner unchanged; M4-11.5 is open. |

@@ -80,3 +80,21 @@ lines before and after every run. Write-ups:
 | `seedcheck_A1_r3/seed_check.json` | `src.predict.seedcheck`, A1 against A0 at the three seeds |
 | `m401b_20261120/` | group B's first run (withdrawn claims left out, a deviation); own README |
 | `m401w_20261121/` | group B's rerun (withdrawn claims as not fulfilled); own README |
+
+## Re-freeze runs of 2026-11-23 on `labels_20261123_r2` (entry "M4-01 re-freeze on `labels_20261123_r2`", `docs/worklog/longtimenos/1123.md`)
+
+longtimenos changed D-1 to the final label run `labels_20261123_r2` (all 350 companies; sha256 `13661d96de17...`, rule `resolve_v5`)
+on 2026-11-23, before any run on it. Everything else as in the reruns of 2026-11-21. Group A ran locally and group B on a GCP VM, at
+code `6bf10db` (src clean); the held-out log has 0 lines before and after every run. Write-ups: `docs/experiments/ms4-predictor.md`
+section 11 (group A) and `docs/experiments/m4-11-dynamic-probability.md` (group B re-freeze). The frozen candidates:
+`../freeze_20261123/`.
+
+| Path | What |
+|---|---|
+| `count_first/labels_20261123_r2/counts.json` | the count-first record on the new label run, before any fit |
+| `runs_r4.tsv` | the 16 group A runs, same columns as `runs.tsv`; all exit 0 |
+| `m401_<id>_s20261104_r4/` | A0-A7 at seed 20261104: `run.json` and `metrics.json` |
+| `m401_{A0,A1,A6,A7}_s2026110{5,6}_r4/` | the seed check's runs: `run.json` and `metrics.json` |
+| `compare_group_a_r4.json` | `compare_group_a.py` on the `_r4` runs (paired on 2,603 claims) |
+| `seedcheck_A1_r4/seed_check.json` | `src.predict.seedcheck`, A1 against A0 at the three seeds |
+| `m401r2_20261123/` | group B on `labels_20261123_r2`; own README |
