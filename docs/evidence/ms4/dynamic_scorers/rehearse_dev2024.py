@@ -57,11 +57,12 @@ def main(argv=None) -> int:
     recs = sorted(p for g in a.records for p in glob.glob(g))
     dev, _, _, _ = dataset.development_claims(a.labels, recs, "not_fulfilled")
     dev = dev[dev.metric_family == dynamic.METRIC_FAMILY].reset_index(drop=True)
-    rows = dataset._read(a.labels, "development")
-    rows = rows[rows.t0_date.dt.year == 2024].copy()
+    allrows = dataset._read(a.labels, "development")
+    rows = allrows[allrows.t0_date.dt.year == 2024].copy()
     rows["eval_group"] = np.where(rows.reason.isna(), "scored", "indeterminate")
     candidates.data = _Guard(candidates.data, "2024-01-01")
-    S = {"inputs": DS.Inputs(Path(a.processed_dir), [Path(r) for r in recs], Path(a.ibes_dir), Path(a.crsp_dir)), "dev": dev, "qn": qn}
+    S = {"inputs": DS.Inputs(Path(a.processed_dir), [Path(r) for r in recs], Path(a.ibes_dir), Path(a.crsp_dir)), "dev": dev, "qn": qn,
+         "mentions": allrows[allrows.t0_date.dt.year < 2024]}                     # as the preflight passes the rows outside the scored set
     Dh, Xh, counts, excluded = DS.snapshot_features(rows, S, heldout_ibes=False)
 
     key = ["proposition_id", "point"]

@@ -18,7 +18,8 @@ Held-out snapshots, with the development definitions (`src/predict/points.develo
              be built is excluded and listed); withdrawn claims count as not fulfilled and are open only before the withdrawal (protocol
              section 4, M4-01 group B's `not_fulfilled`), their snapshots placed against `reported_at` (the reported value's date,
              `resolved_at_without_withdrawal`) as in development;
-  features   `features.build` with the development claims as history, `dynamic.calendar` and `dynamic.build`, `xguide.block`,
+  features   `features.build` with the development claims as history, `dynamic.calendar` and `dynamic.build`, `xguide.block`
+             (guidance mentions: the development and live rows, read in the preflight, and the held-out rows),
              `price.price_block` (NaN after CRSP's last trading day) and `consensus.consensus_block` over both I/B/E/S pulls (the latest
              statistics dated on or before each snapshot); a claim without a release date is excluded and listed; a value dated after
              its snapshot stops the run;
@@ -227,7 +228,8 @@ def _preflight(ctx: heldout.Context, analyst: bool) -> dict:
         cons_record = {**_child(["check", str(cons)]), "code_commit": meta.get("code_commit")}
     log = split.ACCESS_LOG
     before = sum(1 for _ in open(log)) if log.exists() else 0
-    dev, dcounts, drecs, _ = dataset.development_claims(str(ctx.labels), [str(r) for r in inp.records], "not_fulfilled")
+    dev, dcounts, drecs, drows = dataset.development_claims(str(ctx.labels), [str(r) for r in inp.records], "not_fulfilled")
+    mentions = pd.concat([drows, dataset._read(str(ctx.labels), "live")], ignore_index=True)
     if (sum(1 for _ in open(log)) if log.exists() else 0) != before:
         raise AssertionError("the development read wrote to the held-out access log")
     dev = dev[dev.metric_family == dynamic.METRIC_FAMILY].reset_index(drop=True)
@@ -243,7 +245,7 @@ def _preflight(ctx: heldout.Context, analyst: bool) -> dict:
                               "base_rate_by_kind": {("full_year" if k else "single_quarter"): round(v, 6) for k, v in base_kind.items()},
                               "withdrawn": dcounts.get("withdrawn")}}
     return {"record": record, "state": {"inputs": inp, "b2": m_b2, "b2p": m_b2p, "consensus": cons, "dev": dev, "b0": b0,
-                                        "base_kind": base_kind, "qn": list(m_b2.qn)}}
+                                        "base_kind": base_kind, "qn": list(m_b2.qn), "mentions": mentions}}
 
 
 def preflight_dynamic(ctx: heldout.Context) -> dict:
@@ -268,7 +270,9 @@ def group_b_claims(H: pd.DataFrame) -> pd.DataFrame:
 
 def snapshot_features(rows: pd.DataFrame, S: dict, heldout_ibes: bool = True) -> tuple[pd.DataFrame, pd.DataFrame, dict, pd.DataFrame]:
     """(D, X, counts, excluded): the evaluation snapshots of the scored claims in `rows` with every feature block, their claims, the
-    counts and the excluded claims. `S`: `inputs` (Inputs), `dev` (development revenue claims, the track-record history), `qn`.
+    counts and the excluded claims. `S`: `inputs` (Inputs), `dev` (development revenue claims, the track-record history), `qn`, and
+    `mentions` (other label rows whose guidance statements the guidance blocks may count when dated before a snapshot: the development
+    and live rows; `rows` are added to them).
     `heldout_ibes=False` (the rehearsal on development rows) leaves the I/B/E/S held-out pull unread."""
     inp: Inputs = S["inputs"]
     rows = rows.copy()
@@ -287,7 +291,10 @@ def snapshot_features(rows: pd.DataFrame, S: dict, heldout_ibes: bool = True) ->
     gone = pd.DataFrame({"proposition_id": X.loc[miss, "proposition_id"], "reason": "no_release_date"})
     excluded = pd.concat([excluded, gone], ignore_index=True)
     X, cal = X[~miss], cal[~cal.index.isin(X.index[miss])]
-    D = dynamic.build(X, rows, cal, Q, dict(zip(dim.cik, dim.sic2)), S["qn"])
+    known = S.get("mentions")
+    mrows = rows if known is None or not len(known) else pd.concat([known, rows], ignore_index=True)
+    mrows = mrows.drop_duplicates("proposition_id", keep="last")
+    D = dynamic.build(X, mrows, cal, Q, dict(zip(dim.cik, dim.sic2)), S["qn"])
     D = D[D.point.isin(points.POINTS)].copy()          # each block below is computed snapshot by snapshot
     dev_summ, links = consensus.load_ibes(str(inp.ibes_dir))
     summ = pd.concat([dev_summ, load_ibes_heldout(inp.ibes_dir)], ignore_index=True) if heldout_ibes else dev_summ
@@ -295,7 +302,7 @@ def snapshot_features(rows: pd.DataFrame, S: dict, heldout_ibes: bool = True) ->
     if (C.c_known.notna() & (C.c_known > D.tau)).any():
         raise AssertionError("a consensus dated after its snapshot")
     PX = price.price_block(D, X, price.load_returns(inp.crsp_dir))
-    G = xguide.block(D, X, cal, rows, Q, dim, n_verify=XG_VERIFY)
+    G = xguide.block(D, X, cal, mrows, Q, dim, n_verify=XG_VERIFY)
     D = pd.concat([D, C.drop(columns="c_known"), PX.drop(columns="px_known"), G.drop(columns="xguide_known")], axis=1)
     return D, X, counts, excluded
 
