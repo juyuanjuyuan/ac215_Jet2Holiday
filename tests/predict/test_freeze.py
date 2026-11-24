@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.predict import freeze, points, xguide
+from src.predict import consensus, dynamic, freeze, points, xguide
 
 from tests.predict.test_points import QN, Stub, synthetic
 
@@ -109,3 +109,34 @@ def test_check_compares_with_saved_runs(tmp_path):
     out = freeze.check(D, X, QN, "B2p", (2023,), [str(tmp_path / "r")], factory=Stub, log=lambda m: None)
     assert out[2023]["max_abs_diff"] == 0.0 and out[2023]["unmatched"] == 0 and out[2023]["rows"] == len(run)
     assert out[2023]["seed"] == 0 and freeze.Frozen("B2", QN).seed == freeze.SEED == 20261104
+
+
+def test_consensus_only_model_uses_the_2025_fold_and_round_trips(tmp_path):
+    D, X = development()
+    f = freeze.FrozenConsensus(QN).fit(D, X)
+    late = set(X.index[X.resolved_at >= pd.Timestamp(2024, 1, 1)])
+    assert f.year == 2025 and f.nums == consensus.model_features("consensus", QN)
+    for k, m in f.models.items():                                         # train: resolved before 2024; calibration: during 2024
+        assert m.n_train > 0 and m.n_calib > 0 and not set(m.prep.nums) - set(dynamic.TIME + consensus.CONS)
+    meta = f.save(tmp_path / "cons", {"note": "test"})
+    assert set(meta["files_sha256"]) == {f"{k}/{k}_seed{s}.txt" for k in ("fy", "q") for s in dynamic.SEEDS}
+    g = freeze.FrozenConsensus.load(tmp_path / "cons")
+    S = D.head(120)
+    assert np.array_equal(f.predict(S), g.predict(S)) and g.counts() == f.counts() == meta["counts"]
+    assert late and f.counts()["q"]["calib_claims"] == int(((X.resolved_at >= pd.Timestamp(2024, 1, 1))
+                                                            & (X.resolved_at < pd.Timestamp(2025, 1, 1))).sum())
+    (tmp_path / "cons" / "fy" / "fy_seed1.txt").write_text("changed")
+    with pytest.raises(AssertionError, match="changed after the bundle was saved"):
+        freeze.FrozenConsensus.load(tmp_path / "cons")
+
+
+def test_consensus_only_model_refuses_held_out_claims_and_reproduces_points_b0(tmp_path):
+    D, X = development()
+    run = points.run(D, X, QN, years=(2023,), models=("tpfnt_dyn_xg",), factory=Stub, b0=True, log=lambda m: None)
+    (tmp_path / "r").mkdir()
+    run.to_parquet(tmp_path / "r" / "points_predictions.parquet")
+    out = freeze.check_consensus(D, X, QN, (2023,), [str(tmp_path / "r")], log=lambda m: None)
+    assert out[2023] == {"rows": len(run), "unmatched": 0, "max_abs_diff": 0.0, "rows_with_diff_over_1e-9": 0}
+    X.loc[X.index[-1], "t0_date"] = pd.Timestamp(2025, 1, 2)
+    with pytest.raises(AssertionError, match="held-out"):
+        freeze.FrozenConsensus(QN).fit(D, X)
