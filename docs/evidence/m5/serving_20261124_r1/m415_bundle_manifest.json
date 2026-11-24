@@ -1,0 +1,46 @@
+{
+ "run_id": "m415_bundle_20261123_r1",
+ "destination": "gs://claimledger/models/m415_bundle_20261123_r1/",
+ "kind": "M4-15 family bundle for serving (families.py predict)",
+ "model_version": "m4-15-families:m415_bundle_20261123_r1",
+ "label_run_id": "labels_20261123_r2",
+ "processed_run": "proc_20261122_r1",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "selection_run": "m415_families_20261123_r4",
+ "code_commit": "d3ab32535a0f5a0e432eb7eee14ec103daca48c0",
+ "licensed_inputs": false,
+ "files": {
+  "context_capex.parquet": {
+   "sha256": "b8fc2bd16f7eec17571c2f5b1d9ec30c619203b7cf04d595983913a39f9227f3",
+   "bytes": 71696
+  },
+  "context_directional.parquet": {
+   "sha256": "22dddcb112178da3721cf3db4c94cd626a7b58e4e59bf3aa3d120c6b55803aaa",
+   "bytes": 31365
+  },
+  "context_gross_margin.parquet": {
+   "sha256": "5faa4bf138b3ea656a3f3f29500a613617e9607653977bef2b1c2159c82346f4",
+   "bytes": 29278
+  },
+  "context_nongaap.parquet": {
+   "sha256": "c59c9fd24ac7bd316bd1da53f242ce18670969f60f6bd6ef3711335ae1bdee2d",
+   "bytes": 109343
+  },
+  "context_revenue.parquet": {
+   "sha256": "84483ee3d0fa2fcd39178ced5b23d7d48508522a99563ec23a565f7de293a2d3",
+   "bytes": 109333
+  },
+  "model_non_numeric.txt": {
+   "sha256": "92b9bebc4be107f2ca2d870913d0eb1be0cd854c935efb5e9fdd22421552b6d8",
+   "bytes": 371339
+  },
+  "run.json": {
+   "sha256": "c8b2b5e0bf4afb824ac9800c0345eefc867e32b7e3cb27010781d754f0bb17e4",
+   "bytes": 11057
+  },
+  "track.parquet": {
+   "sha256": "ddc32e56b397cd4bec4bfb2ef3cf53176f4a7757f19458937e0eb74aa5bfa17c",
+   "bytes": 102784
+  }
+ }
+}

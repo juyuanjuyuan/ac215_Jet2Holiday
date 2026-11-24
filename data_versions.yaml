@@ -385,6 +385,22 @@ layers:
     hash: 0078ba220158338e7b08eb8340c57950e6278279bb5b138b3111714b3cde508c
     note: "ADR-0041's consensus-only model (B0 of points.run: time and consensus features, LightGBM seeds 1-3, full-year beta and single-quarter Platt calibration) frozen for M4-02's analyst benchmark: python -m src.predict.freeze fit --model consensus --withdrawn not_fulfilled (code 66882a4, src clean) on labels_20261123_r2, I/B/E/S development pull to 2024-12-19. Fold 2025: trained on development claims resolved before 2024-01-01 (single-quarter 3,559, full-year 1,953), calibrated on those resolved in 2024 (497, 280); applied to every held-out claim. The same rule on fold 2024 reproduces the r2 split run's p_consensus within 9.3e-7 (642 rows). docs/evidence/ms4/freeze_20261123/consensus_only.json."
 
+  model_families:
+    id: m415_bundle_20261123_r1
+    status: current                    # published 2026-11-24 (serving, longtimenos): M4-15's family bundle; families.py predict serves it
+    location: gs://claimledger/models/m415_bundle_20261123_r1/ (run.json, context_*.parquet, model_non_numeric.txt, track.parquet, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: ce84f48dd910abed389db5aed577c1b13ca3907af918cb98db83171e7ad001bf
+    note: "M4-15's per-family Platt bundle (ADR-0043): python -m src.predict.families fit-bundle (code d3ab325, src clean) on labels_20261123_r2 on a GCP VM; TabPFN v2 for revenue, gross margin, capex, non-GAAP and directional, LightGBM for non-numeric; trained on development claims resolved before 2024-01-01, calibrated on 2024. Development rows only; no licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/)."
+
+  serving:
+    id: serving_20261124_r1
+    status: current                    # published 2026-11-24 (M4-11.5, M5-04.6, longtimenos): the API's prediction tables for the open claims of labels_20261124_r1; not deployed yet
+    location: gs://claimledger/models/serving_20261124_r1/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: 8b9a403da6cd4d7e59e329ce756eeafb681af581a91fffdcde9c158c68b5901b
+    note: "On labels_20261124_r1 and proc_20261123_r1: serve.py t0 with A0 m401_A0_frozen_20261123_r1 (this Mac; 4,391 development rows equal to the frozen run's, 603 live rows); serve.py dynamic with B2p m401_B2p_frozen_20261123_r1 as of 2026-11-20 (GCP VM, Linux; 328 live revenue claims, 603 rows); families.py predict with m415_bundle_20261123_r1 (same VM; 1,250 rows, 531 shown). Held-out access log 0 -> 0 in every run. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/)."
+
   model_20261121_r1:
     id: m401_A0_frozen_20261121_r1
     status: superseded                 # by m401_A0_frozen_20261123_r1 on 2026-11-23 (re-freeze on labels_20261123_r2); published 2026-11-21 (M4-01.6)
