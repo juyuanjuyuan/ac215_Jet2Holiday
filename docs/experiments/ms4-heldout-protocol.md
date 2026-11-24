@@ -192,9 +192,12 @@ lists those still empty.
 | `claims.withdrawn_in_value_metrics` | M4-01 decision D-2 (proposed `false`, already in the file) |
 | `status: frozen`, `frozen_at` | the freeze commit |
 
-Open before the freeze: M4-01 decisions D-1 to D-4; ADR-0041 (analyst benchmark); the price-data ADR (M4-04.2; prices after
-2026-06-30 need a newer CRSP snapshot); the B2 (M4-11) scorer, which needs `src/predict/freeze.py` (PR #171) on `main`. The
-`quantile_model` scorer for group A, B1-B4 and the early LLM score is built (PR #178).
+Open before the freeze: M4-01 decisions D-1 to D-4; the price-data ADR (M4-04.2; prices after 2026-06-30 need a newer CRSP
+snapshot). Built: the `quantile_model` scorer for group A, B1-B4 and the early LLM score (PR #178); the B2 scorer `dynamic_model` and
+the analyst-benchmark scorer `analyst_benchmark` (ADR-0041, accepted 2026-11-23) in `src/eval/dynamic_scorers.py` (PR #221, written by
+longtimenos' agent at juyuanjuyuan's request). Their candidate directories hold `b2/` and `b2p/` (and `consensus/` for the analyst
+benchmark), and their `inputs` pin the files no training run recorded (the module docstring; `preflight` prints the values). They read
+I/B/E/S and CRSP, so they run on longtimenos' machine.
 
 ## 13. Change log
 
@@ -203,3 +206,4 @@ Open before the freeze: M4-01 decisions D-1 to D-4; ADR-0041 (analyst benchmark)
 | 2026-11-18 | juyuanjuyuan (agent session) | First version (draft), before any MS4 held-out read | M4-02.1, M4-04.3 |
 | 2026-11-18 | juyuanjuyuan (agent session) | Section 10 data source: the stored CRSP and factor snapshots with their end dates, and the rule for a newer snapshot | The owner confirmed the CRSP upload of 2026-10-30 is the delivered price data; no request is pending |
 | 2026-11-19 | juyuanjuyuan (agent session) | Sections 2, 3, 7, 8, 12: B2 is the development base rate of the final fold (as M4-01 and the product, not per claim kind); D-2 recorded as `claims.withdrawn_in_value_metrics`; claims that cannot be built are excluded and listed; the scorer preflight runs before the reservation; the early LLM responses are scored inside the frozen candidate's attempt | M4-02.6/.7/.8 scorers built (PR #178), still before any MS4 held-out read; "per claim kind" disagreed with the M4-01 protocol and `predictor.py` |
+| 2026-11-24 | longtimenos (agent session; juyuanjuyuan's request, longtimenos' assignment) | Section 12: the B2 and analyst-benchmark scorers are built (PR #221); the open list loses them and ADR-0041 | Both must be on `main` before the freeze commit, because `src/eval` and `src/predict` are frozen paths |

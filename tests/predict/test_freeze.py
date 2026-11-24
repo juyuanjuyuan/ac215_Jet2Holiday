@@ -122,7 +122,7 @@ def test_consensus_only_model_uses_the_2025_fold_and_round_trips(tmp_path):
     assert set(meta["files_sha256"]) == {f"{k}/{k}_seed{s}.txt" for k in ("fy", "q") for s in dynamic.SEEDS}
     g = freeze.FrozenConsensus.load(tmp_path / "cons")
     S = D.head(120)
-    assert np.array_equal(f.predict(S), g.predict(S)) and g.counts() == f.counts() == meta["counts"]
+    assert np.array_equal(f.predict(S), g.predict(S)) and g.counts() == f.counts() == meta["fit_claims"]
     assert late and f.counts()["q"]["calib_claims"] == int(((X.resolved_at >= pd.Timestamp(2024, 1, 1))
                                                             & (X.resolved_at < pd.Timestamp(2025, 1, 1))).sum())
     (tmp_path / "cons" / "fy" / "fy_seed1.txt").write_text("changed")

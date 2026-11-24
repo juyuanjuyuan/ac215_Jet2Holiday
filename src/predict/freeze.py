@@ -165,9 +165,9 @@ class FrozenConsensus:
         out.mkdir(parents=True, exist_ok=True)
         kinds = {k: m.save(out / k) for k, m in sorted(self.models.items())}
         files = sorted(f"{k}/{f}" for k, m in kinds.items() for f in m["boosters"])
-        meta = {"model": self.MODEL, "qn": self.qn, "year": self.year, "seeds": list(self.seeds),
+        meta = {**(info or {}), "model": self.MODEL, "qn": self.qn, "year": self.year, "seeds": list(self.seeds),
                 "features": {"fy": self.nums[0], "q": self.nums[1]}, "kinds": kinds,
-                "files_sha256": {f: predictor.sha256(out / f) for f in files}, "counts": self.counts(), **(info or {})}
+                "files_sha256": {f: predictor.sha256(out / f) for f in files}, "fit_claims": self.counts()}
         (out / "bundle.json").write_text(json.dumps(meta, indent=2, default=str))
         return meta
 
