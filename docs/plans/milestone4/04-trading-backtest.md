@@ -32,7 +32,7 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 
 - **Data, all in the bucket** (longtimenos decided on 2026-11-24 that juyuanjuyuan runs the test from there):
   - CRSP daily returns, security info and delistings for all 350 companies, 2015-01-02 to 2026-09-30 (`raw/crsp/`, layer
-    `market-v0.2/2026-11-18`; WRDS `crsp_q_stock`, whose next quarter is not out yet). Licensed: never committed or published.
+    `market-v0.2/2026-11-18`; WRDS `crsp_q_stock`, updated quarterly; it ended on 2026-09-30 at that refresh). Licensed: never committed or published.
   - Ken French daily FF3, FF5 2x3 and momentum factors to 2026-09-30 (`raw/kenfrench/factors-daily/2026-11-24/`, layer
     `market-v0.2/2026-11-24`).
   - So an event window that ends after 2026-09-30 has no prices or factors, and is counted as uncovered (protocol section 10).
