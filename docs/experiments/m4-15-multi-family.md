@@ -1,15 +1,18 @@
 # M4-15.2-15.5 (first version): P(fulfilled) at t0 for every scored family, per-family against pooled
 
-> Three reruns follow r1's sections:
+> Four later sections follow r1's:
 > - M4-15.7, run `m415_families_20261120_r2`, on the v5 label run `labels_20261120_r6`, with capex as a sixth family
 >   ([section](#m4-157-rerun-on-the-v5-label-run-with-capex-m415_families_20261120_r2));
 > - M4-15.9, run `m415_families_20261121_r3`, on `labels_20261120_r7`, whose capex verdicts are two-sided
 >   ([section](#m4-159-rerun-on-the-two-sided-capex-verdicts-m415_families_20261121_r3));
 > - M4-15.3-15.5 completed and M4-15.8, run `m415_families_20261123_r4`, on the final label run `labels_20261123_r2` (all 350
 >   companies), with company size, the measure's XBRL history and TabPFN, and the serving bundle
->   ([last section](#m4-153-155-completed-and-m4-158-the-final-label-run-with-the-xbrl-features-and-tabpfn-m415_families_20261123_r4)).
+>   ([section](#m4-153-155-completed-and-m4-158-the-final-label-run-with-the-xbrl-features-and-tabpfn-m415_families_20261123_r4));
+> - M4-15.10, run `m415_unified_20261124_r1`, on r4's table: one unified model for all families (LightGBM, TabPFN v2, 2.5 and 3.5,
+>   each with four calibrations), chosen by performance; the unified TabPFN 3.5 with one Platt map is kept and served
+>   ([last section](#m4-1510-one-unified-model-for-all-families-chosen-by-performance-m415_unified_20261124_r1)).
 >
-> r4's numbers are the current ones. r1's, r2's and r3's follow unchanged, because every variant tried is reported.
+> M4-15.10's numbers are the current ones. r1's to r4's follow unchanged, because every variant tried is reported.
 
 - **What:** one development table covering five families, with one row per claim: revenue, gross margin, directional, non-GAAP and
   non-numeric. On it: features known at t0, rolling folds 2019-2024, and five models compared on the same claims:
@@ -918,3 +921,169 @@ models with the LightGBM-only ones.
   current values, not values as of t0.
 - **Multiplicity:** the intervals are not adjusted (6 families x 6 models against B0, plus the pooled and the TabPFN comparisons).
 - **Not done here:** no LLM baseline. Development only; the held-out set is not read.
+
+## M4-15.10: one unified model for all families, chosen by performance (`m415_unified_20261124_r1`)
+
+- **What:** four unified models (one model for all six families, with the family as a feature) against r4's per-family and pooled
+  models, on r4's table, features, folds and calibration claims:
+  - `unified_lgbm`: LightGBM (`models.CONFIG`) on all training claims;
+  - `unified_tpfn10k`: TabPFN v2 on at most 10,000 training claims (families under a common cap are kept whole, larger ones are
+    sampled down to it, seed 20261104);
+  - `unified_tpfn25`: TabPFN 2.5 on all training claims (5,382 to 23,675 per fold);
+  - `unified_tpfn35`: TabPFN 3.5 on all training claims.
+
+  Each has four calibrations, fitted on the fold's calibration claims: raw; one Platt map; a shared slope with one intercept per family
+  (L2 penalty C=1, so the family intercepts shrink to the shared one); one Platt map per family.
+- **Rule (ADR-0043 amendment of 2026-11-24):** the variant with the lowest claim-weighted Brier over all families is served, among the
+  20 variants a bundle can serve (per-family and pooled, raw and Platt; 16 unified). longtimenos set this rule after r4's results
+  ("不用考虑事后挑选的问题，统一模型效果好就用统一模型", "按照表现来选择"). Item 7 (display) is unchanged. The held-out set is not read.
+- **Code:** `src/predict/families.py` at `46dd8b4` (`--unified`, `LARGE_TABPFN`, `combine`); `src` clean. `pytest tests/predict` in a
+  new venv without the `research` group: 259 passed, 0 skipped.
+- **Run:** GCP VM `claimledger-m415u` (n2-standard-32, default service account with read-only storage scope), two runs in parallel
+  with 15 threads each, then `combine`:
+  - A, `m415_unified_20261124_a`: r4's command (`--tabpfn`) plus `--unified lgbm tpfn10k`; 8,428 s.
+  - B, `m415_unified_20261124_b`: `--unified tpfn25 tpfn35` with the two checkpoint files, without `--tabpfn`; 10,452 s. Its
+    per-family and pooled columns are LightGBM's and are not used. B's first attempt stopped at its first LightGBM fit, because the
+    Debian image has no `libgomp1` (A gets torch's copy, since its first fit is TabPFN); `libgomp1` was installed and B was rerun.
+  - `combine --runs A B` gives `m415_unified_20261124_r1`: A's b0, per-family and pooled columns and both runs' unified columns
+    (2 s).
+  ```bash
+  PY="uv run --project src/predict --group research python -m src.predict.families"
+  $PY run <r4's inputs> --tabpfn --threads 15 --unified lgbm tpfn10k --out ingest_outputs/predict_local/m415_unified_20261124_a
+  $PY run <r4's inputs> --threads 15 --unified tpfn25 tpfn35 --tabpfn25-checkpoint <dir>/tabpfn-v2.5-classifier-v2.5_default.ckpt \
+      --tabpfn35-checkpoint <dir>/tabpfn-v3.5-20260909.safetensors --out ingest_outputs/predict_local/m415_unified_20261124_b
+  $PY combine --runs ingest_outputs/predict_local/m415_unified_20261124_a ingest_outputs/predict_local/m415_unified_20261124_b \
+      --out ingest_outputs/predict_local/m415_unified_20261124_r1
+  ```
+- **Reproduction of r4:** A's b0, per-family and pooled predictions equal r4's in all 16 columns on every row; the inputs' sha256, the
+  features and the counts are r4's (`run_a_vs_r4.txt`).
+- **Weights:** TabPFN 2.5 `tabpfn-v2.5-classifier-v2.5_default.ckpt` (`5d7170e2…`) and TabPFN 3.5 `tabpfn-v3.5-20260909.safetensors`
+  (`ece4d67e…`); tabpfn 10.2.0, torch 2.15.0, Python 3.13.15. Their licenses allow evaluation and forbid commercial or production use;
+  longtimenos decided that a winning 2.5 or 3.5 model may be served in the public API (ADR-0043 amendment). The files are not in the
+  repository or the bucket.
+- **Evidence:** `docs/evidence/m4/multi_family/m415_unified_20261124_r1/`: the combined run's `metrics.json` and `run.json`;
+  `run_a.json`, `run_b.json`; `run_a_vs_r4.txt` with `check_vs_r4.py`; `pairwise.txt` with `pairwise.py`.
+- **Entry:** `docs/worklog/longtimenos/1124.md`, "M4-15.10".
+- **Held-out access log:** unchanged by both runs.
+
+### Every servable variant, all families
+
+18,159 evaluated claims, 300 companies; B0's Brier is 0.1859. Differences are paired, with company-clustered 95% intervals.
+
+| rank | variant | Brier | Brier - B0 | Brier - per-family Platt | ECE | AUC |
+|---|---|---|---|---|---|---|
+| 1 | **unified TabPFN 3.5, one Platt map (kept)** | 0.1722 | -0.0137 [-0.0185, -0.0089] | -0.0075 [-0.0103, -0.0047] | 0.0150 | 0.723 |
+| 2 | unified TabPFN 3.5, raw | 0.1728 | -0.0131 [-0.0180, -0.0082] | -0.0069 [-0.0104, -0.0035] | 0.0450 | 0.730 |
+| 3 | unified TabPFN 2.5, one Platt map | 0.1737 | -0.0122 [-0.0171, -0.0071] | -0.0060 [-0.0091, -0.0030] | 0.0203 | 0.717 |
+| 4 | unified TabPFN 2.5, raw | 0.1740 | -0.0120 [-0.0173, -0.0063] | -0.0057 [-0.0097, -0.0017] | 0.0450 | 0.724 |
+| 5 | unified TabPFN v2 (10,000 rows), one Platt map | 0.1748 | -0.0111 [-0.0163, -0.0060] | -0.0049 [-0.0076, -0.0019] | 0.0183 | 0.709 |
+| 6 | pooled, raw | 0.1750 | -0.0109 [-0.0165, -0.0052] | -0.0046 [-0.0078, -0.0013] | 0.0355 | 0.718 |
+| 7 | per-family, raw | 0.1762 | -0.0098 [-0.0147, -0.0048] | -0.0035 [-0.0071, -0.0001] | 0.0475 | 0.716 |
+| 8 | pooled, Platt | 0.1763 | -0.0096 [-0.0148, -0.0047] | -0.0034 [-0.0057, -0.0009] | 0.0147 | 0.706 |
+| 9 | unified LightGBM, one Platt map | 0.1766 | -0.0093 [-0.0140, -0.0048] | -0.0031 [-0.0057, -0.0004] | 0.0199 | 0.702 |
+| 10 | unified TabPFN 3.5, shared slope + family intercepts | 0.1773 | -0.0086 [-0.0129, -0.0041] | -0.0023 [-0.0034, -0.0013] | 0.0284 | 0.696 |
+| 11 | unified TabPFN v2 (10,000 rows), raw | 0.1774 | -0.0085 [-0.0156, -0.0015] | -0.0023 [-0.0069, +0.0023] | 0.0577 | 0.719 |
+| 12 | unified TabPFN v2 (10,000 rows), shared slope + family intercepts | 0.1775 | -0.0084 [-0.0127, -0.0040] | -0.0021 [-0.0033, -0.0009] | 0.0299 | 0.700 |
+| 13 | unified TabPFN 3.5, Platt per family | 0.1779 | -0.0080 [-0.0124, -0.0034] | -0.0017 [-0.0028, -0.0007] | 0.0321 | 0.692 |
+| 14 | unified TabPFN v2 (10,000 rows), Platt per family | 0.1783 | -0.0076 [-0.0122, -0.0030] | -0.0014 [-0.0026, -0.0002] | 0.0338 | 0.695 |
+| 15 | unified LightGBM, raw | 0.1788 | -0.0071 [-0.0119, -0.0022] | -0.0009 [-0.0045, +0.0026] | 0.0529 | 0.705 |
+| 16 | unified TabPFN 2.5, shared slope + family intercepts | 0.1789 | -0.0070 [-0.0113, -0.0027] | -0.0008 [-0.0020, +0.0003] | 0.0258 | 0.687 |
+| 17 | unified TabPFN 2.5, Platt per family | 0.1796 | -0.0063 [-0.0106, -0.0019] | -0.0000 [-0.0012, +0.0011] | 0.0270 | 0.683 |
+| 18 | per-family, Platt (r4's kept model) | 0.1797 | -0.0062 [-0.0105, -0.0019] | - | 0.0298 | 0.683 |
+| 19 | unified LightGBM, shared slope + family intercepts | 0.1812 | -0.0047 [-0.0093, -0.0003] | +0.0015 [-0.0002, +0.0031] | 0.0401 | 0.683 |
+| 20 | unified LightGBM, Platt per family | 0.1817 | -0.0042 [-0.0090, +0.0004] | +0.0020 [+0.0003, +0.0037] | 0.0462 | 0.680 |
+
+- TabPFN 3.5 and 2.5, each raw or with one Platt map, rank first to fourth.
+- For every model, both calibrations by family (shared slope with family intercepts, and one Platt map per family) have a higher Brier
+  than one Platt map.
+
+### The kept variant per family
+
+| family (n) | B0 | per-family Platt: Brier, - B0 | kept: Brier, - B0 | kept - per-family Platt | shown (item 7) |
+|---|---|---|---|---|---|
+| revenue (2,648) | 0.1704 | 0.1840, +0.0137 [+0.0078, +0.0197] | 0.1598, -0.0105 [-0.0180, -0.0032] | -0.0242 [-0.0312, -0.0179] | yes |
+| gross margin (268) | 0.2409 | 0.2493, +0.0085 [-0.0123, +0.0318] | 0.2149, -0.0259 [-0.0447, -0.0090] | -0.0344 [-0.0522, -0.0200] | yes |
+| capex (1,104) | 0.1949 | 0.1876, -0.0073 [-0.0137, -0.0010] | 0.1965, +0.0015 [-0.0069, +0.0092] | +0.0088 [+0.0019, +0.0151] | no |
+| non-GAAP (4,542) | 0.1662 | 0.1709, +0.0047 [-0.0001, +0.0096] | 0.1595, -0.0067 [-0.0148, +0.0014] | -0.0114 [-0.0182, -0.0041] | no |
+| directional (320) | 0.2117 | 0.2158, +0.0040 [-0.0085, +0.0180] | 0.1948, -0.0169 [-0.0283, -0.0058] | -0.0210 [-0.0347, -0.0067] | yes |
+| non-numeric (9,277) | 0.1965 | 0.1785, -0.0180 [-0.0256, -0.0105] | 0.1770, -0.0195 [-0.0267, -0.0121] | -0.0015 [-0.0034, +0.0004] | yes |
+
+- **Shown under item 7:** revenue, gross margin, directional and non-numeric. With r4's per-family Platt model only capex and
+  non-numeric were shown.
+- **Capex is worse under the kept variant** than under its per-family model (+0.0088 [+0.0019, +0.0151]) and no better than its base
+  rate, so capex now shows its base rate. Non-GAAP is better than under its per-family model, but its interval against the base rate
+  includes 0, so it also shows its base rate.
+
+### Supplementary comparisons (not part of the rule)
+
+Paired Brier differences on the same claims and bootstrap draws (`pairwise.py`):
+
+| comparison | difference [95%] |
+|---|---|
+| TabPFN 3.5 - TabPFN 2.5 (one Platt map each) | -0.0015 [-0.0029, -0.0002] |
+| TabPFN 3.5 - TabPFN v2, 10,000 rows (one Platt map each) | -0.0026 [-0.0042, -0.0009] |
+| TabPFN 2.5 - TabPFN v2, 10,000 rows (one Platt map each) | -0.0011 [-0.0027, +0.0006] |
+| TabPFN 3.5 - LightGBM (unified, one Platt map each) | -0.0044 [-0.0064, -0.0025] |
+| TabPFN 3.5: one Platt map - raw | -0.0006 [-0.0021, +0.0009] |
+| TabPFN 3.5 one Platt map - pooled raw | -0.0029 [-0.0057, -0.0002] |
+| TabPFN 3.5 one Platt map - per-family raw | -0.0040 [-0.0062, -0.0019] |
+
+### By test year (all families)
+
+| test year | n | B0 | per-family Platt | kept |
+|---|---|---|---|---|
+| 2019 | 3,732 | 0.2004 | 0.1871 | 0.1771 |
+| 2020 | 3,308 | 0.2106 | 0.1942 | 0.1960 |
+| 2021 | 3,509 | 0.1628 | 0.1809 | 0.1602 |
+| 2022 | 3,503 | 0.1918 | 0.1780 | 0.1746 |
+| 2023 | 3,014 | 0.1780 | 0.1734 | 0.1669 |
+| 2024 | 1,093 | 0.1390 | 0.1293 | 0.1288 |
+
+- The kept variant is lower than per-family Platt in every year except 2020. Point estimates, without intervals.
+
+### Run time per fold (seconds, two runs sharing the VM)
+
+| fold | training claims | unified TabPFN v2 (10,000 rows) | unified TabPFN 2.5 | unified TabPFN 3.5 | run A fold | run B fold |
+|---|---|---|---|---|---|---|
+| 2019 | 5,382 | 358 | 307 | 199 | 946 | 510 |
+| 2020 | 9,331 | 714 | 596 | 354 | 2,224 | 952 |
+| 2021 | 13,149 | 799 | 984 | 566 | 1,435 | 1,553 |
+| 2022 | 17,035 | 754 | 1,444 | 799 | 1,688 | 2,246 |
+| 2023 | 20,099 | 749 | 1,900 | 1,045 | 1,065 | 2,949 |
+| 2024 | 23,675 | 666 | 1,448 | 779 | 1,061 | 2,230 |
+
+Each time covers one fit and one prediction call on the fold's test and calibration claims. In 2024 run A had finished, so run B ran
+alone. Unified LightGBM took 1-2 s per fold.
+
+### Serving bundle and the live predictions
+
+- **Bundle:** `m415_bundle_20261124_r1` (`fit-bundle` with the run's performance choice, 943 s on the VM): one unified TabPFN 3.5 group,
+  trained on the 27,006 development claims resolved before 2024-01-01 (revenue 3,619, gross margin 409, capex 1,616, non-GAAP
+  6,222, directional 467, non-numeric 14,673), with one Platt map (slope 0.753, intercept 0.164) fitted on the 3,318 claims resolved
+  in 2024. It stores the training context, the map, each family's base rate and display flag, and `track.parquet`; no TabPFN weights.
+  Published create-only to `gs://claimledger/models/m415_bundle_20261124_r1/` (manifest sha256 `4b56b246…`).
+- **Live predictions:** `predict` on the open claims of `labels_20261124_r1` (`proc_20261123_r1`; 886 s on the VM): 1,250 rows,
+  616 claims, the same rows as `serving_20261124_r1`'s table (revenue 606, gross margin 48, capex 531, directional 65). 719 rows are
+  shown (revenue, gross margin, directional), against 531 (capex) before. Mean `p_fulfilled` by family, before and after: revenue
+  0.636 and 0.712; gross margin 0.826 and 0.604 (the earlier bundle's gross margin map had a negative slope, and gross margin was not
+  shown); capex 0.299 and 0.326; directional 0.648 and 0.668.
+- **Serving tables:** `models/serving_20261124_r2/` (manifest sha256 `c73eb92f…`) holds this families table and `serving_20261124_r1`'s
+  A0 and B2p tables unchanged (same sha256). In the API bundle built from it, only `families.parquet` differs from the bundle of
+  revision `claimledger-api-00009-84g`; 654 family rows are shown (the 65 directional rows belong to held-out claims and are skipped,
+  as before). Evidence: `docs/evidence/m5/serving_20261124_r2/`.
+- **Held-out access log:** 0 lines before and after `fit-bundle` and `predict`.
+
+### Caveats (M4-15.10)
+
+- **The rule came after r4:** 20 variants were compared on the same development folds, and the kept variant's margin over the
+  per-family Platt model includes some selection optimism. The held-out set is not read; M4-02 scores only the 2026-11-23 revenue
+  candidates.
+- **Capex** is worse under the kept variant than under its per-family model, and shows its base rate.
+- **Linux only:** TabPFN on CPU gives different probabilities on macOS arm64 and Linux x86-64; the runs, the bundle and the live
+  predictions were made on Linux, and a rescoring must be too.
+- **The TabPFN 3.5 weights** are under an evaluation license and only longtimenos' machine holds them. The API needs no weights (it
+  serves the precomputed tables), and the automated retraining of M5-03 (A0, LightGBM) does not use TabPFN; refitting this bundle or
+  scoring a new label run needs the checkpoint file. Without it, `m415_bundle_20261123_r1` (TabPFN v2, public weights) is the fallback.
+- **Analyst consensus:** not compared on these claims. The consensus covers revenue only; the existing comparison is M4-11's
+  (`docs/experiments/analyst-benchmark.md`).
+- **Multiplicity:** the intervals are not adjusted.

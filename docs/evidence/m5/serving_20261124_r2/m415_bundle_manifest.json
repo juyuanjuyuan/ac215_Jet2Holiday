@@ -1,0 +1,29 @@
+{
+ "run_id": "m415_bundle_20261124_r1",
+ "destination": "gs://claimledger/models/m415_bundle_20261124_r1/",
+ "kind": "M4-15 family bundle for serving (families.py predict)",
+ "model_version": "m4-15-families:m415_bundle_20261124_r1",
+ "label_run_id": "labels_20261123_r2",
+ "processed_run": "proc_20261122_r1",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "selection_run": "m415_unified_20261124_r1",
+ "kept_model": "unified_tpfn35_platt",
+ "code_commit": "46dd8b45db801458aa2d29daa5520ad3474e1e16",
+ "licensed_inputs": false,
+ "tabpfn_weights": "v3.5, tabpfn-v3.5-20260909.safetensors (sha256 ece4d67eadfea42eb0e610df5189bea60cb7f31073d81e9c7a019b76eacf0be3); not included (Prior Labs' tabpfn-3-5-license-v1.0); predict needs the file",
+ "platform": "Linux x86-64 (GCP n2-standard-32)",
+ "files": {
+  "context_pooled.parquet": {
+   "sha256": "bb0a5f8b9717242c7dea2e7f10f2f13a0b64a5ff4635280d207224071c61bd4a",
+   "bytes": 460342
+  },
+  "run.json": {
+   "sha256": "67982c00669fa7fc62a45b4aa37c1c214b5a8df8eaf2d674b0c9fb538fccb8c4",
+   "bytes": 6986
+  },
+  "track.parquet": {
+   "sha256": "ddc32e56b397cd4bec4bfb2ef3cf53176f4a7757f19458937e0eb74aa5bfa17c",
+   "bytes": 102784
+  }
+ }
+}

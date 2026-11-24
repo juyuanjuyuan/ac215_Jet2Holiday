@@ -62,3 +62,19 @@ Options 2 and 3 are both built, and a rule fixed before any result chooses betwe
 ## Rollback plan
 The predictor stays revenue-only (ADR-0028). Nothing served changes until M4-05 adds the fields, so dropping this costs only the
 development work.
+
+## Amendments
+- 2026-11-24 (longtimenos, terminal, after run r4's results; plan task M4-15.10, work log `docs/worklog/longtimenos/1124.md`, entry
+  "M4-15.10"):
+  - **Item 4:** one unified model for all families (the family is a feature) is added in four variants: LightGBM; TabPFN v2 on at
+    most 10,000 training claims; TabPFN 2.5 and TabPFN 3.5 on all training claims. Each is scored with four calibrations fitted on
+    the fold's calibration claims: raw; one Platt map; a shared slope with one intercept per family; one Platt map per family.
+  - **Item 5:** the served variant is the one with the lowest claim-weighted Brier over all families, among the per-family, pooled
+    and unified variants a bundle can serve. Each family's paired difference from the per-family Platt model is reported. This rule
+    was set after r4's results were known; longtimenos accepted that ("不用考虑事后挑选的问题，统一模型效果好就用统一模型",
+    "按照表现来选择"). The held-out set is still not read (item 8).
+  - **Licenses:** the TabPFN 2.5 and 3.5 weights are under Prior Labs' `tabpfn-2.5-license-v1.1` and `tabpfn-3-5-license-v1.0`. Both
+    allow testing and evaluation and forbid commercial or production use of the model and its outputs. longtimenos accepted them
+    and decided that a winning 2.5 or 3.5 model may be served in the public API ("如果胜出，可以放进公开的API"). The weights stay on
+    longtimenos' machine and are copied to a run's VM as files; they are not put in the repository or the bucket.
+  - Item 7 (display) is unchanged.

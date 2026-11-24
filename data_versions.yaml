@@ -386,16 +386,32 @@ layers:
     note: "ADR-0041's consensus-only model (B0 of points.run: time and consensus features, LightGBM seeds 1-3, full-year beta and single-quarter Platt calibration) frozen for M4-02's analyst benchmark: python -m src.predict.freeze fit --model consensus --withdrawn not_fulfilled (code 66882a4, src clean) on labels_20261123_r2, I/B/E/S development pull to 2024-12-19. Fold 2025: trained on development claims resolved before 2024-01-01 (single-quarter 3,559, full-year 1,953), calibrated on those resolved in 2024 (497, 280); applied to every held-out claim. The same rule on fold 2024 reproduces the r2 split run's p_consensus within 9.3e-7 (642 rows). docs/evidence/ms4/freeze_20261123/consensus_only.json."
 
   model_families:
+    id: m415_bundle_20261124_r1
+    status: current                    # published 2026-11-24 (M4-15.10, longtimenos); the API serves it after a redeploy (longtimenos' decision); until then revision claimledger-api-00009-84g serves model_families_20261123_r1
+    location: gs://claimledger/models/m415_bundle_20261124_r1/ (run.json, context_pooled.parquet, track.parquet, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: 4b56b246075f42d1a3620d373ca7b7ee1cac9ceb2be2a64de2e8f11d0dc2bd99
+    note: "M4-15.10's unified bundle (ADR-0043 amendment of 2026-11-24): python -m src.predict.families fit-bundle (code 46dd8b4, src clean) on labels_20261123_r2 on a GCP VM, the variant kept by run m415_unified_20261124_r1 (lowest claim-weighted Brier): one TabPFN 3.5 model for all families, trained on the 27,006 development claims resolved before 2024-01-01, one Platt map fitted on the 3,318 resolved in 2024. Holds the training context, not the TabPFN 3.5 weights (Prior Labs' evaluation license; predict needs the checkpoint file). No licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r2/)."
+
+  model_families_20261123_r1:
     id: m415_bundle_20261123_r1
-    status: current                    # published 2026-11-24 (serving, longtimenos): M4-15's family bundle; families.py predict serves it
+    status: superseded                 # by m415_bundle_20261124_r1 (M4-15.10); still served by revision claimledger-api-00009-84g until a redeploy
     location: gs://claimledger/models/m415_bundle_20261123_r1/ (run.json, context_*.parquet, model_non_numeric.txt, track.parquet, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: ce84f48dd910abed389db5aed577c1b13ca3907af918cb98db83171e7ad001bf
-    note: "M4-15's per-family Platt bundle (ADR-0043): python -m src.predict.families fit-bundle (code d3ab325, src clean) on labels_20261123_r2 on a GCP VM; TabPFN v2 for revenue, gross margin, capex, non-GAAP and directional, LightGBM for non-numeric; trained on development claims resolved before 2024-01-01, calibrated on 2024. Development rows only; no licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/)."
+    note: "M4-15's per-family Platt bundle (ADR-0043): python -m src.predict.families fit-bundle (code d3ab325, src clean) on labels_20261123_r2 on a GCP VM; TabPFN v2 for revenue, gross margin, capex, non-GAAP and directional, LightGBM for non-numeric; trained on development claims resolved before 2024-01-01, calibrated on 2024. Development rows only; no licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/). The fallback if the TabPFN 3.5 weights are unavailable (public TabPFN v2 weights)."
 
   serving:
+    id: serving_20261124_r2
+    status: current                    # published 2026-11-24 (M4-15.10, longtimenos): serving_20261124_r1 with the families table of m415_bundle_20261124_r1; the API serves it after a redeploy (longtimenos' decision)
+    location: gs://claimledger/models/serving_20261124_r2/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: c73eb92fdc0e50128e9225f1eeeb107c4d0c6966da432bd25d86721dfba72d7b
+    note: "On labels_20261124_r1 and proc_20261123_r1: the A0 and B2p tables of serving_20261124_r1, unchanged (same sha256); families.py predict with m415_bundle_20261124_r1 (GCP VM, Linux; 1,250 rows, the same rows as serving_20261124_r1's table, 719 shown). Held-out access log 0 -> 0. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r2/)."
+
+  serving_20261124_r1:
     id: serving_20261124_r1
-    status: current                    # published 2026-11-24 (M4-11.5, M5-04.6, longtimenos): the API's prediction tables for the open claims of labels_20261124_r1; served by revision claimledger-api-00009-84g since 2026-11-24
+    status: superseded                 # by serving_20261124_r2 (M4-15.10); served by revision claimledger-api-00009-84g since 2026-11-24, until a redeploy
     location: gs://claimledger/models/serving_20261124_r1/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: 8b9a403da6cd4d7e59e329ce756eeafb681af581a91fffdcde9c158c68b5901b
