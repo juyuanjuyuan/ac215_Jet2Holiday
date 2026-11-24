@@ -1,0 +1,78 @@
+"""serve.py (M4-11.5): expected release, serving point and the live table. Offline, synthetic rows only."""
+import json
+
+import numpy as np
+import pandas as pd
+
+from src.predict import serve
+
+DIM = pd.DataFrame({"cik": ["A", "B"], "fye_month": [12, 12]})
+
+
+def ts(s):
+    return pd.Timestamp(s)
+
+
+def test_release_history_lags_and_order():
+    rel = {("A", 2025, 1): ts("2025-04-30"), ("A", 2025, 4): ts("2026-02-10"), ("B", 2025, 2): ts("2025-08-05"),
+           ("A", 2025, 2): ts("2025-06-15"),        # before its period end (2025-06-30): not a release of that period
+           ("Z", 2025, 1): ts("2025-05-01")}        # no fiscal year end: left out
+    h = serve.release_history(rel, DIM)
+    assert list(zip(h.cik, h.fq)) == [("A", 1), ("B", 2), ("A", 4)]          # sorted by release
+    assert h.period_end.tolist() == [ts("2025-03-31"), ts("2025-06-30"), ts("2025-12-31")]
+    assert h.lag.tolist() == [30.0, 36.0, 41.0]
+
+
+def test_company_median_of_last_four_before_the_snapshot_then_pooled():
+    rows = [("A", 2024, q, ts(e), ts(r)) for q, e, r in [(1, "2024-03-31", "2024-04-20"), (2, "2024-06-30", "2024-07-20"),
+                                                         (3, "2024-09-30", "2024-10-30"), (4, "2024-12-31", "2025-02-14")]]
+    rows += [("A", 2025, 1, ts("2025-03-31"), ts("2025-05-10")), ("B", 2025, 1, ts("2025-03-31"), ts("2025-04-15"))]
+    h = pd.DataFrame(rows, columns=["cik", "fy", "fq", "period_end", "release"]).sort_values("release").reset_index(drop=True)
+    h["lag"] = (h.release - h.period_end).dt.days.astype(float)
+    r = serve.Releases(h)
+    # A's quarters before 2025-05-10 (that day's release is not yet public): lags 20, 20, 30, 45 -> median 25
+    assert r.lag("A", False, ts("2025-05-10")) == 25.0
+    # the day after: the last four are 20, 30, 45, 40 -> 35
+    assert r.lag("A", False, ts("2025-05-11")) == 35.0
+    # full year: only fourth-quarter releases (A 2024 Q4, lag 45)
+    assert r.lag("A", True, ts("2025-06-01")) == 45.0
+    # B has no full-year release yet: the pooled median over every company's fourth quarters public by then (45)
+    assert r.lag("B", True, ts("2025-06-01")) == 45.0
+    # nothing public yet
+    assert np.isnan(r.lag("A", False, ts("2024-01-01")))
+
+
+def test_serving_point_rule_r2():
+    assert serve.serving_point(True, float("nan")) == "t0"
+    assert [serve.serving_point(False, d) for d in (200, 90, 89, 30, 29, 7, 0, -5)] == ["90", "90", "30", "30", "7", "7", "7", "7"]
+    assert serve.serving_point(False, float("nan")) is None
+
+
+def test_serve_points_from_the_period_end_and_the_lag():
+    h = pd.DataFrame({"cik": ["A"], "fy": [2024], "fq": [4], "period_end": [ts("2024-12-31")], "release": [ts("2025-02-09")]})
+    h["lag"] = 40.0
+    D = pd.DataFrame({"i": [0, 0, 0], "cik": ["A"] * 3, "target_is_fy": [True] * 3, "is_t0": [True, False, False],
+                      "tau": [ts("2025-03-01"), ts("2025-10-01"), ts("2026-01-20")]})
+    cal = pd.DataFrame({"period_end": [ts("2025-12-31")]}, index=[0])
+    out = serve.serve_points(D, cal, serve.Releases(h))
+    assert out.expected_release.tolist() == [ts("2026-02-09")] * 3
+    assert out.days_to_expected_release.tolist() == [345.0, 131.0, 20.0]
+    assert out.point.tolist() == ["t0", "90", "7"]
+
+
+def test_table_latest_previous_history_and_not_available():
+    X = pd.DataFrame({"proposition_id": ["p0", "p1"], "cik": ["A", "A"], "target_is_fy": [True, False], "label_run_id": ["L", "L"],
+                      "t0_date": [ts("2026-01-05"), ts("2026-02-01")], "target_label": ["FY2026", "Q1 FY2026"],
+                      "quantity": ["level", "level"], "op": ["between", "between"], "guided_low": [1.0, 1.0],
+                      "guided_high": [2.0, 2.0]}, index=[0, 1])
+    D = pd.DataFrame({"i": [0, 0, 1], "tau": [ts("2026-01-05"), ts("2026-01-12"), ts("2026-02-01")], "point": ["t0", "90", None],
+                      "p": [0.8, 0.7, np.nan], "expected_release": [ts("2027-02-09")] * 3})
+    M = pd.DataFrame(columns=["proposition_id", "cik", "target_label", "quantity", "op", "guided_low", "guided_high", "mid", "known"])
+    Q = pd.DataFrame({"cik": ["A"], "known": [ts("2026-01-10")], "accession": ["acc1"]})
+    L = serve.table(D, X, M, Q, "B2p", "m4-11-b2p:bundle", released=pd.Series([pd.NaT, pd.NaT], index=[0, 1]))
+    a, b = L.set_index("first_issue_id").loc["p0"], L.set_index("first_issue_id").loc["p1"]
+    assert a.status == "available" and a.p_fulfilled == 0.7 and a.horizon == "90" and a.as_of == "2026-01-12"
+    assert a.previous_p_fulfilled == 0.8 and a.previous_horizon == "t0" and a.expected_release == "2027-02-09"
+    assert json.loads(a.changes) == [{"date": "2026-01-10", "kind": "quarter_reported", "source_id": "acc1"}]
+    assert [h["horizon"] for h in json.loads(a.history)] == ["t0", "90"]
+    assert b.status == "not_available" and a.kind == "full_year" and b.kind == "single_quarter"

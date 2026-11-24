@@ -1,0 +1,16 @@
+# M4-13 pilot: a verifier reads the evidence of one decided verdict and confirms or rejects it (cascade test: a cheap first reader,
+# this verifier, the better reader for rejected and indeterminate claims). Author: longtimenos, 2026-11-16; approved by longtimenos.
+# Every answer records this file's, the prompt's and the output schema's sha256 and the code commit.
+run_id: non_numeric_verify_v1_pilot
+prompts:
+  verify: src/resolve/prompts/non_numeric_verify_v1.md
+verify:
+  page_window_chars: 1500          # web evidence: the locally kept page text on each side of the quote
+model:
+  id: claude-sonnet-5-5
+  effort: medium
+runner:
+  verify_flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  verify_timeout_s: 300
+  max_attempts: 3
+  workers: 3

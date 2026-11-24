@@ -1,0 +1,24 @@
+{
+ "adr_0030_gate_2": {
+  "periods_with_revenue_change": 0,
+  "companies_with_revenue_change": [],
+  "hold_status_changes": {
+   "new_only": [
+    "MGPI",
+    "SRNE",
+    "PDLI",
+    "FF",
+    "GNE"
+   ],
+   "old_only": []
+  }
+ },
+ "adr_0044_g3": {
+  "ok": true,
+  "violating_companies": []
+ },
+ "rows_only_in_new": 0,
+ "rows_only_in_old": 0,
+ "changed_cells_by_column": {},
+ "columns_compared": 47
+}

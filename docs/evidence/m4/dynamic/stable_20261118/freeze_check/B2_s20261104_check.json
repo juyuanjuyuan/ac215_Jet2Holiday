@@ -1,0 +1,14 @@
+{
+  "check": {
+    "2024": {
+      "seed": 20261104,
+      "rows": 654,
+      "unmatched": 0,
+      "max_abs_diff": 4.76837158203125e-07,
+      "rows_with_diff_over_1e-9": 23
+    }
+  },
+  "runs": {
+    "ingest_outputs/predict_local/m411b2_stable_s20261104_y2024": "5149c6c6de550b7209ac0664605aa6de8d5ea2c06d2b98d204056127c5ee4a8c"
+  }
+}

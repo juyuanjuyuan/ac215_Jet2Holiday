@@ -1,0 +1,268 @@
+{
+  "claims": 37036,
+  "verdict": {
+    "fulfilled": 12123,
+    "indeterminate": 9204,
+    "not_fulfilled": 4349,
+    "open": 344,
+    "unscorable": 11016
+  },
+  "reason": {
+    "deadline_after_as_of": 344,
+    "no_source_states_outcome": 1224,
+    "not_checkable": 11016,
+    "sec": 15086,
+    "sec_answer_invalid": 1,
+    "web": 1386,
+    "web_after_default_window": 9,
+    "web_date_not_verified": 33,
+    "web_dated_before_claim": 10,
+    "web_invalid": 8,
+    "web_late_occurrence_of_a_recurring_kind": 2,
+    "web_missed_before_deadline": 4,
+    "web_no_stated_deadline": 21,
+    "web_not_run_stratum": 7441,
+    "web_not_shown_by_deadline": 146,
+    "web_pending_by_deadline": 2,
+    "web_revised": 58,
+    "web_source_kind_not_used": 122,
+    "web_source_not_after_t0": 10,
+    "web_ungrounded": 113
+  },
+  "not_checkable_reason": {
+    "financial_metric": 5546,
+    "vague_or_no_observable_outcome": 4237,
+    "ongoing_policy": 724,
+    "already_happened": 177,
+    "other": 175,
+    "conditional": 157
+  },
+  "scored_by_source_kind": {
+    "company|fulfilled": 210,
+    "company|not_fulfilled": 27,
+    "news|fulfilled": 401,
+    "news|not_fulfilled": 105,
+    "regulator|fulfilled": 30,
+    "regulator|not_fulfilled": 10,
+    "sec_filing|fulfilled": 11482,
+    "sec_filing|not_fulfilled": 4207
+  },
+  "scored_purged": 875,
+  "scored_by_deadline_basis": {
+    "default_window|fulfilled": 2368,
+    "default_window|not_fulfilled": 165,
+    "stated_date|fulfilled": 1243,
+    "stated_date|not_fulfilled": 449,
+    "stated_period|fulfilled": 7792,
+    "stated_period|not_fulfilled": 3516,
+    "target_period|fulfilled": 720,
+    "target_period|not_fulfilled": 219
+  },
+  "outcome": {
+    "cancelled": 266,
+    "delayed": 2405,
+    "happened": 14274,
+    "missed": 625,
+    "none": 17394,
+    "pending": 1160,
+    "revised": 912
+  },
+  "rule": {
+    "after_default_window": 10,
+    "cancelled": 266,
+    "dated_after_deadline": 965,
+    "dated_before_claim": 106,
+    "dated_by_deadline": 6170,
+    "delayed": 2356,
+    "late_occurrence_of_a_recurring_kind": 2,
+    "missed": 603,
+    "missed_before_deadline": 24,
+    "no_stated_deadline": 60,
+    "not_shown_by_deadline": 1157,
+    "pending_after_deadline": 159,
+    "pending_by_deadline": 978,
+    "reported_by_deadline": 5953,
+    "revised": 906,
+    "sec_nothing_stated": 6299,
+    "sec_ungrounded": 5
+  },
+  "weighted_by_stratum_size": {
+    "checkable": 0.703,
+    "scored": 0.445,
+    "scored_by_sec_step": 0.407,
+    "scored_by_web_step": 0.037,
+    "open": 0.009,
+    "indeterminate": 0.249,
+    "unscorable": 0.297
+  },
+  "by_stratum": {
+    "capital_return_policy": {
+      "unscorable": 398,
+      "fulfilled": 362,
+      "indeterminate": 54,
+      "not_fulfilled": 37,
+      "open": 1
+    },
+    "deal_closing": {
+      "fulfilled": 915,
+      "not_fulfilled": 273,
+      "indeterminate": 120,
+      "unscorable": 25
+    },
+    "environmental_or_esg": {
+      "open": 121,
+      "fulfilled": 48,
+      "indeterminate": 36,
+      "unscorable": 23,
+      "not_fulfilled": 17
+    },
+    "financing": {
+      "fulfilled": 488,
+      "unscorable": 278,
+      "indeterminate": 103,
+      "not_fulfilled": 64,
+      "open": 1
+    },
+    "investment_or_capacity": {
+      "unscorable": 855,
+      "fulfilled": 803,
+      "indeterminate": 546,
+      "not_fulfilled": 398,
+      "open": 32
+    },
+    "launch_or_opening": {
+      "fulfilled": 809,
+      "indeterminate": 316,
+      "not_fulfilled": 237,
+      "unscorable": 212,
+      "open": 7
+    },
+    "other_event": {
+      "unscorable": 8730,
+      "indeterminate": 7441,
+      "fulfilled": 7354,
+      "not_fulfilled": 2879,
+      "open": 173
+    },
+    "regulatory_or_legal": {
+      "fulfilled": 1010,
+      "not_fulfilled": 370,
+      "indeterminate": 287,
+      "unscorable": 117,
+      "open": 6
+    },
+    "restructuring_or_cost_program": {
+      "unscorable": 343,
+      "indeterminate": 284,
+      "fulfilled": 220,
+      "not_fulfilled": 38,
+      "open": 2
+    },
+    "spin_off_or_divestiture": {
+      "fulfilled": 114,
+      "not_fulfilled": 36,
+      "unscorable": 35,
+      "indeterminate": 17,
+      "open": 1
+    }
+  },
+  "by_event_type": {
+    "capital_return_policy": {
+      "unscorable": 671,
+      "fulfilled": 499,
+      "indeterminate": 107,
+      "not_fulfilled": 37,
+      "open": 3
+    },
+    "deal_closing": {
+      "fulfilled": 1288,
+      "indeterminate": 611,
+      "not_fulfilled": 397,
+      "unscorable": 21,
+      "open": 4
+    },
+    "environmental_or_esg": {
+      "open": 161,
+      "indeterminate": 55,
+      "fulfilled": 44,
+      "not_fulfilled": 20,
+      "unscorable": 17
+    },
+    "financing": {
+      "fulfilled": 676,
+      "indeterminate": 279,
+      "unscorable": 124,
+      "not_fulfilled": 92,
+      "open": 3
+    },
+    "investment_or_capacity": {
+      "indeterminate": 1457,
+      "fulfilled": 1067,
+      "not_fulfilled": 861,
+      "unscorable": 598,
+      "open": 96
+    },
+    "launch_or_opening": {
+      "fulfilled": 2993,
+      "indeterminate": 2193,
+      "not_fulfilled": 1295,
+      "unscorable": 140,
+      "open": 33
+    },
+    "other_event": {
+      "unscorable": 8507,
+      "fulfilled": 2523,
+      "indeterminate": 2405,
+      "not_fulfilled": 688,
+      "open": 32
+    },
+    "regulatory_or_legal": {
+      "fulfilled": 1774,
+      "indeterminate": 937,
+      "not_fulfilled": 662,
+      "unscorable": 69,
+      "open": 7
+    },
+    "restructuring_or_cost_program": {
+      "indeterminate": 998,
+      "fulfilled": 847,
+      "unscorable": 829,
+      "not_fulfilled": 140,
+      "open": 4
+    },
+    "spin_off_or_divestiture": {
+      "fulfilled": 412,
+      "indeterminate": 162,
+      "not_fulfilled": 157,
+      "unscorable": 40,
+      "open": 1
+    }
+  },
+  "sec_status": {
+    "ok": 37027,
+    "invalid": 1,
+    "ungrounded": 8
+  },
+  "web_status": {
+    "ok": 3027,
+    "ungrounded": 113,
+    "invalid": 8
+  },
+  "cost_usd": {
+    "sec": 896.48,
+    "web": 242.44
+  },
+  "run_id": "non_numeric_v3_full",
+  "model": "claude-sonnet-5-5",
+  "effort": "medium",
+  "config_sha256": "aeebb5fc51b57dd67f5fb78dca8ca8c11e2a301c9e9f3cf6d19406e22e26e276",
+  "prompt_sha256": {
+    "sec": "ade8ee81249d5cb80c3f9ca1b750abdf8d87efadf00d3428fe6935934e5da88a",
+    "web": "30a04ab34471facb5454a9dae20c5009f7d22544116ceef396875f4faee21043"
+  },
+  "schema_sha256": {
+    "sec": "b70cae8f4940fbe152f5050f8d69a20904d5f420648e7e59d929d9cd15327959",
+    "web": "8e684d97888aeb39741d00a4d2fa10224f59418138434a96d059805444186c81"
+  },
+  "code_commit": "96592646e928f6044d75e9cb96ece8a82e95d412"
+}

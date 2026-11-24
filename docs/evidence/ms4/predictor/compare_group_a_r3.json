@@ -1,0 +1,543 @@
+{
+ "protocol": "docs/experiments/ms4-predictor-protocol.md, sections 5 and 6",
+ "seed": 20261104,
+ "bootstrap": {
+  "draws": 1000,
+  "seed": 20261104
+ },
+ "runs": {
+  "A0": {
+   "dir": "ingest_outputs/predict_m401/m401_A0_s20261104_r3",
+   "rolling_sha256": "7308794fbe206897514e6c26e57382c69f0d165ed62dd5612f297c9f05a33e1c",
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  },
+  "A1": {
+   "dir": "ingest_outputs/predict_m401/m401_A1_s20261104_r3",
+   "rolling_sha256": "90cb79f9cf09502d48bd31497ea3cb1d391938000fa7043ed18deacec0f15906",
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  },
+  "A2": {
+   "dir": "ingest_outputs/predict_m401/m401_A2_s20261104_r3",
+   "rolling_sha256": "760f4875e7aeec958c9ee65c41c7b80f1f7381e80d5bc7cb9e6fe7a4d770cc4e",
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  },
+  "A3": {
+   "dir": "ingest_outputs/predict_m401/m401_A3_s20261104_r3",
+   "rolling_sha256": "64861b2671f314bff1c7df4b664add401e237ea95a8c111f90a99e526efdb503",
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  },
+  "A4": {
+   "dir": "ingest_outputs/predict_m401/m401_A4_s20261104_r3",
+   "rolling_sha256": "9d1589f6ee708ff64018c0a2512d885ec2acdfd6f42e082793c1d6eb27355783",
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  },
+  "A5": {
+   "dir": "ingest_outputs/predict_m401/m401_A5_s20261104_r3",
+   "rolling_sha256": "52b786e7ef02ce3d2d08389eda78de1952c1a09df0200e14d8084ee1e540607f",
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  },
+  "A6": {
+   "dir": "ingest_outputs/predict_m401/m401_A6_s20261104_r3",
+   "rolling_sha256": "2d6666332f1a8b9e36dabc97001d2c998406bfcb7fca60184338368b776878f2",
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  },
+  "A7": {
+   "dir": "ingest_outputs/predict_m401/m401_A7_s20261104_r3",
+   "rolling_sha256": "58cf80fe18174c72a938f89e7a0d38e18b70f98bf52f34373e02e8041a7964b0",
+   "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3"
+  }
+ },
+ "labels_sha256": "4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0",
+ "candidates": {
+  "A1": {
+   "eligible": true,
+   "pooled_pinball": 1.7973,
+   "paired_vs_a0": {
+    "pinball": {
+     "claims": 2525,
+     "companies": 132,
+     "only_candidate": 0,
+     "only_reference": 0,
+     "candidate_pinball": 1.797266,
+     "reference_pinball": 1.853121,
+     "difference": -0.055855,
+     "difference [mean, 95% low, high]": [
+      -0.0559,
+      -0.08,
+      -0.0336
+     ],
+     "difference [mean, 95% low, high], bootstrap seed = this seed": [
+      -0.0559,
+      -0.08,
+      -0.0336
+     ],
+     "sign": -1
+    },
+    "mae": {
+     "claims": 2525,
+     "difference [mean, 95% low, high]": [
+      -0.1138,
+      -0.1745,
+      -0.0512
+     ]
+    },
+    "brier": {
+     "claims": 2529,
+     "withdrawn": 88,
+     "difference [mean, 95% low, high]": [
+      0.0008,
+      -0.0039,
+      0.0054
+     ]
+    }
+   },
+   "gates": {
+    "better": {
+     "pinball_minus_a0": [
+      -0.0559,
+      -0.08,
+      -0.0336
+     ],
+     "pass": true
+    },
+    "coverage": {
+     "pooled": 0.7956,
+     "pooled_in_range": true,
+     "by_year": {
+      "2019": {
+       "cov": 0.7955,
+       "a0_cov": 0.8078,
+       "drop": 0.0123
+      },
+      "2020": {
+       "cov": 0.5,
+       "a0_cov": 0.5081,
+       "drop": 0.0081
+      },
+      "2021": {
+       "cov": 0.8364,
+       "a0_cov": 0.8202,
+       "drop": -0.0162
+      },
+      "2022": {
+       "cov": 0.8471,
+       "a0_cov": 0.9275,
+       "drop": 0.0804
+      },
+      "2023": {
+       "cov": 0.9008,
+       "a0_cov": 0.843,
+       "drop": -0.0578
+      },
+      "2024": {
+       "cov": 0.8644,
+       "a0_cov": 0.8531,
+       "drop": -0.0113
+      }
+     },
+     "years_more_than_0.05_below_a0": [
+      "2022"
+     ],
+     "pass": false
+    },
+    "numeric_baseline": {
+     "mae_minus_b3": [
+      -0.3551,
+      -0.5205,
+      -0.1983
+     ],
+     "pass": true
+    },
+    "seeds": "seedcheck.py (protocol section 3)",
+    "passes_first_three": false
+   }
+  },
+  "A2": {
+   "eligible": false,
+   "pooled_pinball": 1.8773,
+   "paired_vs_a0": {
+    "pinball": {
+     "claims": 2525,
+     "companies": 132,
+     "only_candidate": 0,
+     "only_reference": 0,
+     "candidate_pinball": 1.877253,
+     "reference_pinball": 1.853121,
+     "difference": 0.024132,
+     "difference [mean, 95% low, high]": [
+      0.0241,
+      0.0013,
+      0.0461
+     ],
+     "difference [mean, 95% low, high], bootstrap seed = this seed": [
+      0.0241,
+      0.0013,
+      0.0461
+     ],
+     "sign": 1
+    },
+    "mae": {
+     "claims": 2525,
+     "difference [mean, 95% low, high]": [
+      0.0451,
+      -0.0153,
+      0.1074
+     ]
+    },
+    "brier": {
+     "claims": 2529,
+     "withdrawn": 88,
+     "difference [mean, 95% low, high]": [
+      -0.0006,
+      -0.0042,
+      0.0026
+     ]
+    }
+   }
+  },
+  "A3": {
+   "eligible": false,
+   "pooled_pinball": 1.854,
+   "paired_vs_a0": {
+    "pinball": {
+     "claims": 2525,
+     "companies": 132,
+     "only_candidate": 0,
+     "only_reference": 0,
+     "candidate_pinball": 1.853988,
+     "reference_pinball": 1.853121,
+     "difference": 0.000867,
+     "difference [mean, 95% low, high]": [
+      0.0009,
+      -0.016,
+      0.0201
+     ],
+     "difference [mean, 95% low, high], bootstrap seed = this seed": [
+      0.0009,
+      -0.016,
+      0.0201
+     ],
+     "sign": 1
+    },
+    "mae": {
+     "claims": 2525,
+     "difference [mean, 95% low, high]": [
+      0.0381,
+      -0.0152,
+      0.0923
+     ]
+    },
+    "brier": {
+     "claims": 2529,
+     "withdrawn": 88,
+     "difference [mean, 95% low, high]": [
+      -0.0035,
+      -0.0061,
+      -0.0009
+     ]
+    }
+   }
+  },
+  "A4": {
+   "eligible": false,
+   "pooled_pinball": 1.8526,
+   "paired_vs_a0": {
+    "pinball": {
+     "claims": 2525,
+     "companies": 132,
+     "only_candidate": 0,
+     "only_reference": 0,
+     "candidate_pinball": 1.852592,
+     "reference_pinball": 1.853121,
+     "difference": -0.000529,
+     "difference [mean, 95% low, high]": [
+      -0.0005,
+      -0.0041,
+      0.0033
+     ],
+     "difference [mean, 95% low, high], bootstrap seed = this seed": [
+      -0.0005,
+      -0.0041,
+      0.0033
+     ],
+     "sign": -1
+    },
+    "mae": {
+     "claims": 2525,
+     "difference [mean, 95% low, high]": [
+      -0.014,
+      -0.0232,
+      -0.0051
+     ]
+    },
+    "brier": {
+     "claims": 2529,
+     "withdrawn": 88,
+     "difference [mean, 95% low, high]": [
+      -0.0002,
+      -0.0013,
+      0.001
+     ]
+    }
+   }
+  },
+  "A5": {
+   "eligible": false,
+   "pooled_pinball": 1.8407,
+   "paired_vs_a0": {
+    "pinball": {
+     "claims": 2525,
+     "companies": 132,
+     "only_candidate": 0,
+     "only_reference": 0,
+     "candidate_pinball": 1.840665,
+     "reference_pinball": 1.853121,
+     "difference": -0.012456,
+     "difference [mean, 95% low, high]": [
+      -0.0125,
+      -0.0314,
+      0.0104
+     ],
+     "difference [mean, 95% low, high], bootstrap seed = this seed": [
+      -0.0125,
+      -0.0314,
+      0.0104
+     ],
+     "sign": -1
+    },
+    "mae": {
+     "claims": 2525,
+     "difference [mean, 95% low, high]": [
+      -0.0633,
+      -0.0952,
+      -0.0287
+     ]
+    },
+    "brier": {
+     "claims": 2529,
+     "withdrawn": 88,
+     "difference [mean, 95% low, high]": [
+      0.0006,
+      -0.004,
+      0.0055
+     ]
+    }
+   }
+  },
+  "A6": {
+   "eligible": true,
+   "pooled_pinball": 3.0276,
+   "paired_vs_a0": {
+    "pinball": {
+     "claims": 2525,
+     "companies": 132,
+     "only_candidate": 0,
+     "only_reference": 0,
+     "candidate_pinball": 3.027578,
+     "reference_pinball": 1.853121,
+     "difference": 1.174457,
+     "difference [mean, 95% low, high]": [
+      1.1745,
+      0.0352,
+      3.7374
+     ],
+     "difference [mean, 95% low, high], bootstrap seed = this seed": [
+      1.1745,
+      0.0352,
+      3.7374
+     ],
+     "sign": 1
+    },
+    "mae": {
+     "claims": 2525,
+     "difference [mean, 95% low, high]": [
+      3.07,
+      0.1064,
+      9.7911
+     ]
+    },
+    "brier": {
+     "claims": 2529,
+     "withdrawn": 88,
+     "difference [mean, 95% low, high]": [
+      0.0052,
+      -0.0016,
+      0.0122
+     ]
+    }
+   },
+   "gates": {
+    "better": {
+     "pinball_minus_a0": [
+      1.1745,
+      0.0352,
+      3.7374
+     ],
+     "pass": false
+    },
+    "coverage": {
+     "pooled": 0.8067,
+     "pooled_in_range": true,
+     "by_year": {
+      "2019": {
+       "cov": 0.7628,
+       "a0_cov": 0.8078,
+       "drop": 0.045
+      },
+      "2020": {
+       "cov": 0.5784,
+       "a0_cov": 0.5081,
+       "drop": -0.0703
+      },
+      "2021": {
+       "cov": 0.8384,
+       "a0_cov": 0.8202,
+       "drop": -0.0182
+      },
+      "2022": {
+       "cov": 0.9255,
+       "a0_cov": 0.9275,
+       "drop": 0.002
+      },
+      "2023": {
+       "cov": 0.8657,
+       "a0_cov": 0.843,
+       "drop": -0.0227
+      },
+      "2024": {
+       "cov": 0.8136,
+       "a0_cov": 0.8531,
+       "drop": 0.0395
+      }
+     },
+     "years_more_than_0.05_below_a0": [],
+     "pass": true
+    },
+    "numeric_baseline": {
+     "mae_minus_b3": [
+      2.8287,
+      -0.2171,
+      9.4333
+     ],
+     "pass": false
+    },
+    "seeds": "seedcheck.py (protocol section 3)",
+    "passes_first_three": false
+   }
+  },
+  "A7": {
+   "eligible": true,
+   "pooled_pinball": 1.9488,
+   "paired_vs_a0": {
+    "pinball": {
+     "claims": 2525,
+     "companies": 132,
+     "only_candidate": 0,
+     "only_reference": 0,
+     "candidate_pinball": 1.948783,
+     "reference_pinball": 1.853121,
+     "difference": 0.095662,
+     "difference [mean, 95% low, high]": [
+      0.0957,
+      0.06,
+      0.1399
+     ],
+     "difference [mean, 95% low, high], bootstrap seed = this seed": [
+      0.0957,
+      0.06,
+      0.1399
+     ],
+     "sign": 1
+    },
+    "mae": {
+     "claims": 2525,
+     "difference [mean, 95% low, high]": [
+      0.1751,
+      0.0901,
+      0.2837
+     ]
+    },
+    "brier": {
+     "claims": 2529,
+     "withdrawn": 88,
+     "difference [mean, 95% low, high]": [
+      0.0103,
+      0.0049,
+      0.0166
+     ]
+    }
+   },
+   "gates": {
+    "better": {
+     "pinball_minus_a0": [
+      0.0957,
+      0.06,
+      0.1399
+     ],
+     "pass": false
+    },
+    "coverage": {
+     "pooled": 0.7818,
+     "pooled_in_range": true,
+     "by_year": {
+      "2019": {
+       "cov": 0.7301,
+       "a0_cov": 0.8078,
+       "drop": 0.0777
+      },
+      "2020": {
+       "cov": 0.4973,
+       "a0_cov": 0.5081,
+       "drop": 0.0108
+      },
+      "2021": {
+       "cov": 0.8364,
+       "a0_cov": 0.8202,
+       "drop": -0.0162
+      },
+      "2022": {
+       "cov": 0.9157,
+       "a0_cov": 0.9275,
+       "drop": 0.0118
+      },
+      "2023": {
+       "cov": 0.7996,
+       "a0_cov": 0.843,
+       "drop": 0.0434
+      },
+      "2024": {
+       "cov": 0.9322,
+       "a0_cov": 0.8531,
+       "drop": -0.0791
+      }
+     },
+     "years_more_than_0.05_below_a0": [
+      "2019"
+     ],
+     "pass": false
+    },
+    "numeric_baseline": {
+     "mae_minus_b3": [
+      -0.0662,
+      -0.2043,
+      0.0709
+     ],
+     "pass": false
+    },
+    "seeds": "seedcheck.py (protocol section 3)",
+    "passes_first_three": false
+   }
+  }
+ },
+ "pass_first_three_gates": [],
+ "selection_before_seed_check": {
+  "selected": "A0",
+  "rule": "section 6, item 3: none passes, A0 stays"
+ },
+ "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3",
+ "uncommitted_changes_in_src": false,
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ }
+}

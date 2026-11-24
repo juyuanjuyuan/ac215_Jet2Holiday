@@ -54,12 +54,21 @@ def classify_duration(start: dt.date, end: dt.date) -> str | None:
     return None
 
 
+_CF_LAST: dict[str, dict] = {}  # the last company read: stage C reads it twice in a row (revenue rows, then capex.attach)
+
+
 def load_companyfacts(cik: str) -> dict:
+    """The newest cached companyfacts snapshot of `cik` (read-only; the last one read is kept, so stage C parses each file once)."""
+    if cik in _CF_LAST:
+        return _CF_LAST[cik]
     d = CACHE / "raw" / "edgar-xbrl" / "companyfacts" / cik
     files = sorted(d.glob("*.json"))
     if not files:
         raise FileNotFoundError(f"no companyfacts for {cik}")
-    return json.loads(files[-1].read_text())
+    data = json.loads(files[-1].read_text())
+    _CF_LAST.clear()
+    _CF_LAST[cik] = data
+    return data
 
 
 def facts_frame(cf: dict) -> pd.DataFrame:
@@ -297,6 +306,7 @@ def build_company(cik: str, fye_m: int | None, ticker: str | None = None,
 
 
 SUM_CHECK_FAILED = "sum_check_failed"  # period_status of the Q / YTD rows of a fiscal year whose quarters disagree with its YTD
+GM_OUT_OF_RANGE = "gross_margin_out_of_range"  # period_status of a period whose gross profit is above revenue, or revenue <= 0 (ADR-0046)
 
 
 def sum_check_rows(ok: pd.DataFrame, tol: float) -> list[dict]:
@@ -334,6 +344,25 @@ def quarantine_sum_check_years(fp: pd.DataFrame, tol: float) -> pd.DataFrame:
     hit = (fp.period_status == "ok") & fp.period_type.isin(["Q", "H1_YTD", "M9_YTD"]) & fp.fiscal_year.isin(list(bad))
     fp.loc[hit, "period_note"] = [f"FY{int(y)}: " + "; ".join(bad[int(y)]) for y in fp.loc[hit, "fiscal_year"]]
     fp.loc[hit, "period_status"] = SUM_CHECK_FAILED
+    return fp
+
+
+def quarantine_gross_margin_periods(fp: pd.DataFrame) -> pd.DataFrame:
+    """2026-11-22 (ADR-0046): a period first reported from 2016 whose gross margin is above 1 (gross profit above revenue), or below -1
+    with revenue at or below 0, gets period_status GM_OUT_OF_RANGE, so `as_of`, the resolvers and the growth rates skip it. These are
+    the rows gate D7 fails on; before, it held the whole company (FF, GNE, MGPI, PDLI, SRNE in proc_20261120_r1). A gross loss larger
+    than revenue (gm < -1 on positive revenue) is a real number and stays `ok` (evidence, 2026-11-04). Run after
+    `quarantine_sum_check_years`, before `add_derived_measures`."""
+    ok = fp.period_status == "ok"
+    in_window = pd.Series([d is not None and not pd.isna(d) and d >= WINDOW_START for d in fp.revenue_first_filed_date], index=fp.index)
+    gm, rev = fp.gross_margin, fp.revenue_first_reported
+    bad = ok & in_window & ((gm > 1) | ((gm < -1) & ~(rev > 0)))
+    if not bad.any():
+        return fp
+    fp = fp.copy()
+    fp.loc[bad, "period_note"] = [f"gross margin {g:.3f}: " + ("gross profit above revenue" if g > 1 else "revenue at or below 0")
+                                  for g in fp.loc[bad, "gross_margin"]]
+    fp.loc[bad, "period_status"] = GM_OUT_OF_RANGE
     return fp
 
 
@@ -418,13 +447,18 @@ FIELD_GROUPS = {
     "known_date_gm": ["gp_first_reported", "gross_margin", "gm_source", "gm_concept", "gm_first_accn", "gm_first_filed_date"],
     "known_date_gm_yoy": ["gm_yoy_delta"],
     "known_date_gm_qoq": ["gm_qoq_delta"],
+    # ADR-0044 (capex); absent in runs built before it, then skipped
+    "known_date_capex": ["capex_first_reported", "capex_concept", "capex_first_accn", "capex_first_filed_date", "capex_source"],
+    "known_date_capex_yoy": ["capex_yoy"],
 }
+CAPEX_SUSPECT_BLANKED = FIELD_GROUPS["known_date_capex"] + FIELD_GROUPS["known_date_capex_yoy"] + ["known_date_capex", "known_date_capex_yoy"]
 
 
 def as_of(fin: pd.DataFrame, cik: str, t0_date: dt.date, period_types: tuple = ("Q",)) -> pd.DataFrame:
     """Rows of `fin` for `cik` that were public on t0_date (known date <= t0_date), as a copy.
 
-    Rows whose revenue concept is suspect (the priority rule chose a partial concept) are never returned.
+    Rows whose revenue concept is suspect (the priority rule chose a partial concept) are never returned. The capex fields of a
+    row whose capex concept is suspect (ADR-0044) are blanked; the row itself stays, since rows are keyed by revenue.
     A row is returned only if its revenue was first reported on or before t0_date. Every derived field is blanked
     when its own known date is later than t0_date. Columns that use later information (`revenue_latest`,
     `restated_flag`, ...) are removed. The result can therefore never contain a number a reader on t0_date could not
@@ -435,10 +469,17 @@ def as_of(fin: pd.DataFrame, cik: str, t0_date: dt.date, period_types: tuple = (
     g = g.loc[known].copy()  # (a boolean ndarray: an empty python list would select zero columns)
     g = g.drop(columns=[c for c in FUTURE_COLS if c in g.columns])
     for kd, cols in FIELD_GROUPS.items():
+        if kd not in g.columns:  # a run built before the group existed (capex: ADR-0044)
+            continue
         late = np.array([(d is None or pd.isna(d) or d > t0_date) for d in g[kd]], dtype=bool) if len(g) else np.array([], dtype=bool)
         for c in cols:
             if c in g.columns and late.any():
                 g.loc[late, c] = np.nan if g[c].dtype.kind in "fi" else None
         if late.any():
             g.loc[late, kd] = None
+    if "capex_concept_suspect" in g.columns and len(g):
+        sus = g.capex_concept_suspect.astype(bool).to_numpy()
+        for c in CAPEX_SUSPECT_BLANKED:
+            if c in g.columns and sus.any():
+                g.loc[sus, c] = np.nan if g[c].dtype.kind in "fi" else None
     return g.sort_values("period_end").reset_index(drop=True)

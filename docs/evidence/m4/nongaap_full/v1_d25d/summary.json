@@ -1,0 +1,73 @@
+{
+ "actual_grounded": 27,
+ "by_measure": {
+  "ebitda": {
+   "fulfilled": 12,
+   "indeterminate": 1
+  },
+  "eps": {
+   "fulfilled": 12
+  },
+  "operating_income": {
+   "fulfilled": 2,
+   "indeterminate": 2
+  },
+  "revenue": {
+   "fulfilled": 1,
+   "indeterminate": 1
+  }
+ },
+ "funnel": {
+  "claims": 38,
+  "claims_after_purge": 31,
+  "claims_by_measure": {
+   "ebitda": 13,
+   "eps": 12,
+   "operating_income": 4,
+   "revenue": 2
+  },
+  "claims_kind": "magnitude",
+  "code_commit": "18da00a867f79b8195edb90143241bfc00135fc3",
+  "development_records": 1143,
+  "eligible_rows": 55,
+  "first_test_issue_date": "2025-01-01",
+  "left_out": {
+   "measure_not_read": 7,
+   "not_non_gaap": 1073,
+   "not_tier3_fls": 7,
+   "quantity_not_read": 1
+  },
+  "purged_release_after_split": 7,
+  "records_sha256": "96e931dc81eb2e3a7827b9cef7d87891a65cb994aa3f5b8584c1975a5f953a77",
+  "release_choose": "longest",
+  "release_found": 38,
+  "run_id": "nongaap_actual_v1_full",
+  "sample": 31,
+  "sample_method": "hash",
+  "sample_seed": 20261113,
+  "sample_with_several_releases": 5,
+  "sentences_sha256": "db174fb86126b3fd769d243d44ad72c9753f5140cd14e48c0d4a52b795d72ff8"
+ },
+ "indeterminate_reasons": {
+  "actual_not_stated": 1,
+  "gaap_figure_only": 3
+ },
+ "max_claim_t0": "2024-10-17",
+ "max_release_t0": "2024-10-31",
+ "reader": {
+  "config_sha256": "0f657a7702dcb4ca55ed794885d01ad1a58cfacadf8a42c34e3020530dbbf2b8",
+  "effort": "medium",
+  "model": "claude-sonnet-5-5",
+  "prompt_sha256": "b50e961dcf56542e50b90c18e8dd9d114118c8632230e3cd106bbcd35bbbd6a5",
+  "run_id": "nongaap_actual_v1_full",
+  "schema_sha256": "6afeb57bd87986e390021a6869f88ea608af0c4f5c29ed06a42d5507810f0754"
+ },
+ "reader_cost_usd": 1.88,
+ "release_found": 31,
+ "sample": 31,
+ "share_fulfilled_of_decided": 1.0,
+ "verdicts": {
+  "fulfilled": 27,
+  "indeterminate": 4
+ }
+}

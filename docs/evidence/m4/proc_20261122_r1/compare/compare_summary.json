@@ -1,0 +1,182 @@
+{
+ "old": "proc_20261120_r1",
+ "new": "proc_20261122_r1",
+ "method": "pyarrow, matched by key, every column exact (NaN equals NaN)",
+ "companies": {
+  "old": 345,
+  "new": 350,
+  "added": [
+   "MGPI",
+   "SRNE",
+   "PDLI",
+   "FF",
+   "GNE"
+  ],
+  "removed": []
+ },
+ "tables": {
+  "dim_company": {
+   "rows_old": 345,
+   "rows_new": 350,
+   "rows_new_of_old_companies": 345,
+   "keys_equal": true,
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "rows_by_added_company": {
+    "FF": 1,
+    "GNE": 1,
+    "MGPI": 1,
+    "PDLI": 1,
+    "SRNE": 1
+   },
+   "columns_differing": {},
+   "old_companies_unchanged": true
+  },
+  "filings": {
+   "rows_old": 24620,
+   "rows_new": 24964,
+   "rows_new_of_old_companies": 24620,
+   "keys_equal": true,
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "rows_by_added_company": {
+    "FF": 86,
+    "GNE": 86,
+    "MGPI": 93,
+    "PDLI": 42,
+    "SRNE": 37
+   },
+   "columns_differing": {},
+   "old_companies_unchanged": true
+  },
+  "filing_context": {
+   "rows_old": 24620,
+   "rows_new": 24964,
+   "rows_new_of_old_companies": 24620,
+   "keys_equal": true,
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "rows_by_added_company": {
+    "FF": 86,
+    "GNE": 86,
+    "MGPI": 93,
+    "PDLI": 42,
+    "SRNE": 37
+   },
+   "columns_differing": {},
+   "old_companies_unchanged": true
+  },
+  "sentences": {
+   "rows_old": 11064503,
+   "rows_new": 11178391,
+   "rows_new_of_old_companies": 11064503,
+   "keys_equal": true,
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "rows_by_added_company": {
+    "FF": 24842,
+    "GNE": 34890,
+    "MGPI": 29458,
+    "PDLI": 16077,
+    "SRNE": 8621
+   },
+   "columns_differing": {},
+   "old_companies_unchanged": true
+  },
+  "fin_periods": {
+   "rows_old": 30848,
+   "rows_new": 31359,
+   "rows_new_of_old_companies": 30848,
+   "keys_equal": true,
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "rows_by_added_company": {
+    "FF": 115,
+    "GNE": 112,
+    "MGPI": 111,
+    "PDLI": 80,
+    "SRNE": 93
+   },
+   "columns_differing": {},
+   "old_companies_unchanged": true
+  }
+ },
+ "quarantined_periods": {
+  "rows": 7,
+  "companies": [
+   "FF",
+   "GNE",
+   "MGPI",
+   "PDLI",
+   "SRNE"
+  ]
+ },
+ "period_status_new": {
+  "ok": 31016,
+  "ambiguous": 206,
+  "sum_check_failed": 130,
+  "gross_margin_out_of_range": 7
+ },
+ "gates": {
+  "contained": [],
+  "failed": [],
+  "passed": 38,
+  "total": 38
+ },
+ "held_companies": [],
+ "gate_records": [
+  {
+   "gate": "C1.gross_margin_periods_quarantined",
+   "ok": true,
+   "expected": "evidence",
+   "actual": "7 periods of 5 companies",
+   "detail": "MGPI FY 2015-12-31; MGPI FY 2016-12-31; SRNE Q 2016-12-31; PDLI Q 2019-06-30; PDLI Q 2019-12-31; FF Q 2019-12-31; GNE Q 2021-12-31",
+   "kind": "evidence"
+  },
+  {
+   "gate": "C1.sum_check_years_quarantined",
+   "ok": true,
+   "expected": "evidence",
+   "actual": "22 fiscal years, 130 rows",
+   "detail": "HES FY2020; AVP FY2020; MRO FY2020; MRO FY2022; UTL FY2017; HIG FY2026; FTK FY2021; SRE FY2019; SRE FY2020; SRE FY2021; SRE FY2022; NHC FY2020; NHC FY2021; DVN FY2020; ZIOP FY2024; AR FY2018; AR FY2019; AR FY2020; AR FY2026; TBNK FY2021; VAC FY2020; ASH FY2016",
+   "kind": "evidence"
+  },
+  {
+   "gate": "D2.f7_every_periodic_doc_had_one",
+   "ok": true,
+   "expected": 11978,
+   "actual": 11978,
+   "detail": "the audit found exactly one injected script in each of the 1,968 10-K/10-Q; a cleaned document with none is evidence (ADR-0046)",
+   "kind": "gate"
+  },
+  {
+   "gate": "D2.f7_periodic_docs_without_the_script",
+   "ok": true,
+   "expected": "evidence",
+   "actual": 1,
+   "detail": "0001337298 0001437749-16-036891",
+   "kind": "evidence"
+  },
+  {
+   "gate": "D7.gross_loss_larger_than_revenue_in_window",
+   "ok": true,
+   "expected": "evidence",
+   "actual": 35,
+   "detail": "ACTG; ATRI; FCEL; FCSC; FTK; IMDZ; LIND; PDVW; TRXC",
+   "kind": "evidence"
+  },
+  {
+   "gate": "D7.gross_margin_in_range_in_window",
+   "ok": true,
+   "expected": 0,
+   "actual": 0,
+   "detail": "67 out-of-range row(s) in total, 35 in-window gross losses larger than revenue (evidence); pre-2016 ones listed in d7_gross_margin_out_of_range.csv",
+   "kind": "gate"
+  }
+ ]
+}

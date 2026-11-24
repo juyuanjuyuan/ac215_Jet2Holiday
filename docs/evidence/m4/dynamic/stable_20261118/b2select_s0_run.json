@@ -1,0 +1,23 @@
+{
+  "stage": "M4-11.4 choice of B2 (development only)",
+  "rows": 9515,
+  "claims": 2501,
+  "inputs_sha256": {
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2019/points_predictions.parquet": "39f322be7da291fd54e357e3c439265184c272f0da3bf61430ef661a13475cb1",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2020/points_predictions.parquet": "37f71d62dbaa0724e54ce09c7dc08761694fcfbba9ae0bc4d6eed6b1e87b2320",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2021/points_predictions.parquet": "3a068df5cfb5152d7217410d68bc99179284e60a49b1601163eb96d79fe617b4",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2022/points_predictions.parquet": "16540d22dfd78300822a2f4d728d2f38d24ff51205853abbc101df173978b0a4",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2023/points_predictions.parquet": "f980ac303af2751c70dba9f690ee40ae10ebcd94983f6e73d47f7f70531806d6",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2024/points_predictions.parquet": "4d7675a2fe66a708bd03bb179c315f5ee880d1640bc99f9683e7c44455e428bb",
+    "ingest_outputs/predict_m411/m411_dyn_base_20261117_r3/rolling_dynamic.parquet": "64b40cad16fa173d2dcac88e1ccb8bb5dc846651cbe9fd5446bca204f0514f45"
+  },
+  "bootstrap": 1000,
+  "bootstrap_seed": 20261104,
+  "code_commit": "a0e6d41870c346c1e8db13f3280b0966f02c056c",
+  "uncommitted_changes_in_src": false,
+  "heldout_access_log_lines": {
+    "before": 0,
+    "after": 0
+  },
+  "seconds": 0.7
+}

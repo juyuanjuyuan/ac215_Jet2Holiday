@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-CODE_VERSION = "process-0.3.0"
+CODE_VERSION = "process-0.5.0"  # 0.5.0: out-of-range gross-margin periods quarantined, D2.f7 evidence (ADR-0046); 0.4.0: capex columns (ADR-0044)
 SEED = 20261002  # the only source of randomness: stratified sampling of the annotation seed set
 
 REPO = Path(__file__).resolve().parents[2]

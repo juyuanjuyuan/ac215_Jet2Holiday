@@ -1,0 +1,231 @@
+{
+ "gate": "passed",
+ "problems": [],
+ "adr": "ADR-0047",
+ "thresholds": {
+  "adr": "ADR-0047",
+  "min_paired_claims": 2000,
+  "pinball_noninferiority_margin": 0.05,
+  "coverage_band": [
+   0.75,
+   0.85
+  ],
+  "coverage_year_drop": 0.05,
+  "bootstrap_draws": 1000
+ },
+ "candidate": {
+  "dir": "model",
+  "model_version": "m3-04-v0:m503_demo_A0_r2",
+  "pooled": {
+   "n": 2607,
+   "companies": 136,
+   "share_fulfilled": 0.7863,
+   "pinball": 1.8803,
+   "ae": 4.4559,
+   "ae_b3": 4.7227,
+   "cov": 0.7964,
+   "width": 13.3805,
+   "brier": 0.1646,
+   "brier_b1": 0.2137,
+   "brier_b2": 0.1693,
+   "mae_minus_b3 [mean, 95% low, high]": [
+    -0.2668,
+    -0.4589,
+    -0.0898
+   ],
+   "brier_minus_b2 [mean, 95% low, high]": [
+    -0.0047,
+    -0.0109,
+    0.0012
+   ],
+   "ae_b4": 4.7633,
+   "b4_fallback_share": 0.0715,
+   "rmse": 8.2897,
+   "rmse_b3": 8.5851,
+   "rmse_b4": 8.4195,
+   "ece": 0.0353,
+   "ece_b1": 0.2137,
+   "ece_b2": 0.0225,
+   "mae_minus_b4 [mean, 95% low, high]": [
+    -0.3074,
+    -0.4544,
+    -0.1643
+   ],
+   "n_value": 2603,
+   "n_withdrawn": 91,
+   "murphy": {
+    "brier": 0.164624,
+    "reliability": 0.002608,
+    "resolution": 0.005363,
+    "uncertainty": 0.168007,
+    "within_bin": -0.000628
+   },
+   "murphy_b2": {
+    "brier": 0.169301,
+    "reliability": 0.000641,
+    "resolution": 0.000309,
+    "uncertainty": 0.168007,
+    "within_bin": 0.000962
+   }
+  }
+ },
+ "current": {
+  "dir": "m401_A0_frozen_20261123_r1",
+  "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1",
+  "rerun_pooled": {
+   "n": 2607,
+   "companies": 136,
+   "share_fulfilled": 0.7863,
+   "pinball": 1.8803,
+   "ae": 4.4559,
+   "ae_b3": 4.7227,
+   "cov": 0.7964,
+   "width": 13.3805,
+   "brier": 0.1646,
+   "brier_b1": 0.2137,
+   "brier_b2": 0.1693,
+   "mae_minus_b3 [mean, 95% low, high]": [
+    -0.2668,
+    -0.4589,
+    -0.0898
+   ],
+   "brier_minus_b2 [mean, 95% low, high]": [
+    -0.0047,
+    -0.0109,
+    0.0012
+   ],
+   "ae_b4": 4.7633,
+   "b4_fallback_share": 0.0715,
+   "rmse": 8.2897,
+   "rmse_b3": 8.5851,
+   "rmse_b4": 8.4195,
+   "ece": 0.0353,
+   "ece_b1": 0.2137,
+   "ece_b2": 0.0225,
+   "mae_minus_b4 [mean, 95% low, high]": [
+    -0.3074,
+    -0.4544,
+    -0.1643
+   ],
+   "n_value": 2603,
+   "n_withdrawn": 91,
+   "murphy": {
+    "brier": 0.164624,
+    "reliability": 0.002608,
+    "resolution": 0.005363,
+    "uncertainty": 0.168007,
+    "within_bin": -0.000628
+   },
+   "murphy_b2": {
+    "brier": 0.169301,
+    "reliability": 0.000641,
+    "resolution": 0.000309,
+    "uncertainty": 0.168007,
+    "within_bin": 0.000962
+   }
+  },
+  "stored_pooled": {
+   "n": 2607,
+   "companies": 136,
+   "share_fulfilled": 0.7863,
+   "pinball": 1.8803,
+   "ae": 4.4559,
+   "ae_b3": 4.7227,
+   "cov": 0.7964,
+   "width": 13.3805,
+   "brier": 0.1646,
+   "brier_b1": 0.2137,
+   "brier_b2": 0.1693,
+   "mae_minus_b3 [mean, 95% low, high]": [
+    -0.2668,
+    -0.4589,
+    -0.0898
+   ],
+   "brier_minus_b2 [mean, 95% low, high]": [
+    -0.0047,
+    -0.0109,
+    0.0012
+   ],
+   "ae_b4": 4.7633,
+   "b4_fallback_share": 0.0715,
+   "rmse": 8.2897,
+   "rmse_b3": 8.5851,
+   "rmse_b4": 8.4195,
+   "ece": 0.0353,
+   "ece_b1": 0.2137,
+   "ece_b2": 0.0225,
+   "mae_minus_b4 [mean, 95% low, high]": [
+    -0.3074,
+    -0.4544,
+    -0.1643
+   ],
+   "n_value": 2603,
+   "n_withdrawn": 91,
+   "murphy": {
+    "brier": 0.164624,
+    "reliability": 0.002608,
+    "resolution": 0.005363,
+    "uncertainty": 0.168007,
+    "within_bin": -0.000628
+   },
+   "murphy_b2": {
+    "brier": 0.169301,
+    "reliability": 0.000641,
+    "resolution": 0.000309,
+    "uncertainty": 0.168007,
+    "within_bin": 0.000962
+   }
+  }
+ },
+ "paired_pinball": {
+  "claims": 2603,
+  "companies": 136,
+  "only_candidate": 0,
+  "only_reference": 0,
+  "candidate_pinball": 1.880291,
+  "reference_pinball": 1.880291,
+  "difference": 0.0,
+  "difference [mean, 95% low, high]": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "difference [mean, 95% low, high], bootstrap seed = this seed": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "sign": 0
+ },
+ "coverage_by_year": {
+  "2019": {
+   "candidate": 0.7864,
+   "current": 0.7864
+  },
+  "2020": {
+   "candidate": 0.4921,
+   "current": 0.4921
+  },
+  "2021": {
+   "candidate": 0.8236,
+   "current": 0.8236
+  },
+  "2022": {
+   "candidate": 0.9184,
+   "current": 0.9184
+  },
+  "2023": {
+   "candidate": 0.86,
+   "current": 0.86
+  },
+  "2024": {
+   "candidate": 0.8588,
+   "current": 0.8588
+  }
+ },
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ }
+}

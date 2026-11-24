@@ -1,0 +1,13 @@
+{
+  "check": {
+    "2024": {
+      "rows": 654,
+      "unmatched": 0,
+      "max_abs_diff": 9.5367431640625e-07,
+      "rows_with_diff_over_1e-9": 24
+    }
+  },
+  "runs": {
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2024": "4d7675a2fe66a708bd03bb179c315f5ee880d1640bc99f9683e7c44455e428bb"
+  }
+}

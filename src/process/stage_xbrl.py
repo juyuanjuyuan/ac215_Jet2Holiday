@@ -6,7 +6,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from . import xbrl
+from . import capex, xbrl
 from .common import RunDir, jdump, write_parquet
 from .gates import Gates, by_cik
 
@@ -24,15 +24,18 @@ FIN_COLS = [
 
 
 def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None, errors: dict | None = None,
-                      sum_tol: float | None = None) -> tuple[pd.DataFrame, dict]:
+                      sum_tol: float | None = None, gm_quarantine: bool = False) -> tuple[pd.DataFrame, dict]:
     """errors: when given, a company whose facts make the build raise is recorded there ({cik: error}) and left out (ADR-0017 D2);
     otherwise the error propagates. sum_tol: when given, fiscal years whose quarters disagree with their YTD by more than it are
-    quarantined (xbrl.quarantine_sum_check_years; stage C passes the audit's `sum_check_tolerance`)."""
+    quarantined (xbrl.quarantine_sum_check_years; stage C passes the audit's `sum_check_tolerance`). gm_quarantine: periods whose
+    gross margin gate D7 rejects are quarantined (xbrl.quarantine_gross_margin_periods, ADR-0046; stage C passes True)."""
     frames, diags = [], {}
     for r in dim.itertuples():
         fye_m = None if pd.isna(r.fye_month) else int(r.fye_month)
         try:
             fp, diag = xbrl.build_company(r.cik, fye_m, r.ticker_2015, revenue_rule)
+            if not fp.empty:
+                fp = capex.attach(fp, xbrl.load_companyfacts(r.cik))  # ADR-0044; leaves every existing column as it is
         except Exception as e:  # noqa: BLE001 - recorded as a gate failure that holds the company
             if errors is None:
                 raise
@@ -43,17 +46,21 @@ def build_fin_periods(dim: pd.DataFrame, log=print, revenue_rule=None, errors: d
             continue
         if sum_tol is not None:
             fp = xbrl.quarantine_sum_check_years(fp, sum_tol)
+        if gm_quarantine:
+            fp = xbrl.quarantine_gross_margin_periods(fp)
         fp = xbrl.add_derived_measures(fp)
+        fp = capex.finalize(fp)
         fp = xbrl.classify_gm(fp, diag)
         frames.append(fp)
         diags[r.cik] = {k: v for k, v in diag.items() if k != "filed_of"}
     fin = pd.concat(frames, ignore_index=True)
     fin["fiscal_year"] = pd.array(fin.fiscal_year.astype("float").round(), dtype="Int64")
     fin["fiscal_quarter"] = pd.array(fin.fiscal_quarter.astype("float").round(), dtype="Int64")
-    for c in ("derived", "restated_flag", "revenue_concept_suspect"):
-        fin[c] = fin[c].astype(bool)
+    for c in ("derived", "restated_flag", "revenue_concept_suspect", "capex_concept_suspect"):
+        if c in fin.columns:
+            fin[c] = fin[c].astype(bool)
     fin = fin.sort_values(["cik", "period_end", "period_type", "period_start"]).reset_index(drop=True)
-    return fin[FIN_COLS], diags
+    return fin[FIN_COLS + capex.CAPEX_COLS], diags
 
 
 def gm_summary(fin: pd.DataFrame, dim: pd.DataFrame) -> pd.DataFrame:
@@ -114,13 +121,17 @@ def stage_xbrl(run: RunDir, gates: Gates) -> None:
     dim = pd.read_parquet(run.table("dim_company"))
     errors: dict[str, str] = {}
     from .qc_checks import expectations
-    fin, diags = build_fin_periods(dim, errors=errors, sum_tol=expectations()["sum_check_tolerance"])
+    fin, diags = build_fin_periods(dim, errors=errors, sum_tol=expectations()["sum_check_tolerance"], gm_quarantine=True)
     gates.record("C1.xbrl_company_built", not errors, f"{len(dim)} of {len(dim)}", f"{len(dim) - len(errors)} of {len(dim)}",
                  detail="; ".join(f"{c}: {e}" for c, e in list(errors.items())[:5]), held=by_cik(errors.items()))
     q = fin[fin.period_status == xbrl.SUM_CHECK_FAILED]
     tick = dict(zip(dim.cik, dim.ticker_2015))
     gates.record("C1.sum_check_years_quarantined", True, "evidence", f"{q.groupby(['cik', 'fiscal_year']).ngroups} fiscal years, {len(q)} rows",
                  detail="; ".join(f"{tick.get(c)} FY{int(y)}" for c, y in sorted(set(zip(q.cik, q.fiscal_year)))), kind="evidence")
+    g = fin[fin.period_status == xbrl.GM_OUT_OF_RANGE]
+    gates.record("C1.gross_margin_periods_quarantined", True, "evidence", f"{len(g)} periods of {g.cik.nunique()} companies",
+                 detail="; ".join(f"{tick.get(c)} {t} {e}" for c, t, e in sorted(zip(g.cik, g.period_type, g.period_end.astype(str)))),
+                 kind="evidence")
     write_parquet(fin, run.table("fin_periods"))
     ctx = build_context(fin, filings, dim)
     write_parquet(ctx, run.table("filing_context"))

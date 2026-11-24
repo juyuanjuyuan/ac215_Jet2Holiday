@@ -1,0 +1,25 @@
+{
+ "run_id": "m401_B2p_frozen_20261121_r1",
+ "destination": "gs://claimledger/models/m401_B2p_frozen_20261121_r1/",
+ "kind": "frozen dynamic-probability bundle",
+ "model": "tpfnt_dyn_xg",
+ "label_run_id": "labels_20261120_r6",
+ "processed_run": "proc_20261120_r1",
+ "labels_sha256": "4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0",
+ "withdrawn": "not_fulfilled",
+ "code_commit": "dc1a5385dff26b7bd2d3f331d881eb1514aec1a3",
+ "files": {
+  "bundle.json": {
+   "sha256": "b9b0656c08311d1ff6813e1e5cbef88ce203d298ddb4397a5dd04a57f805f2df",
+   "bytes": 7579
+  },
+  "context.parquet": {
+   "sha256": "96d36ebce24534ab12e618b05e599e91abe5c39f7bb721da9fd595b65880186b",
+   "bytes": 1894504
+  },
+  "run.json": {
+   "sha256": "6e8a7ebcfe9c3fef88b180a236e40be3b24e790bb0aca18ef5b518c3189db9db",
+   "bytes": 3820
+  }
+ }
+}
