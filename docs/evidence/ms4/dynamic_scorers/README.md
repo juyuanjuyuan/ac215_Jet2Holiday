@@ -8,6 +8,7 @@ and after.
 |---|---|
 | `rehearse_dev2024.py` | the development claims issued in 2024 go through `dynamic_scorers.snapshot_features` as if they were held-out rows (only the date of the held-out guards is moved, inside this script); their snapshot features are compared column by column with `points.development_tables`' for the same claims and points; then the consensus-only model of fold 2024 is applied through the scorer's child process and compared with the r2 split run's `p_consensus` |
 | `rehearsal_dev2024.json` | the result at `4657088` |
+| `preflight_dynamic_model.json`, `preflight_analyst_benchmark.json` | `python -m src.eval.heldout preflight` (under `src/predict`'s environment) for a `dynamic_model` and an `analyst_benchmark` candidate built from the frozen bundles, with a protocol copy that lists them (local, not committed): both pass; the held-out access log stays at 0 lines. They hold the `artifacts` hashes (`candidate_dir_sha256`) and `inputs_to_pin`, the values to copy into `src/eval/config/ms4_heldout.yaml` at the freeze |
 
 Result:
 - All 642 development snapshots of 2024 (four points) are matched; the held-out path builds 36 more, from later mentions that are a
