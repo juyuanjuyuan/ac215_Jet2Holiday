@@ -48,6 +48,7 @@ import argparse
 import glob
 import json
 import math
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -176,12 +177,24 @@ def base_rates(dev: pd.DataFrame, tables: dict, years) -> tuple[dict, dict]:
     return rates, record
 
 
+def one_openmp_thread() -> str | None:
+    """LightGBM (B1) and torch (TabPFN) each load their own OpenMP runtime (libomp) on macOS. In one process with more than one OpenMP
+    thread, torch then deadlocks after LightGBM ran, and the process crashes when LightGBM runs after torch (probed on 2026-11-23,
+    docs/worklog/juyuanjuyuan/1123.md); with one thread both run. Set before either runtime starts (the scorer's preflight is the first
+    to use them). Returns the previous value."""
+    prev = os.environ.get("OMP_NUM_THREADS")
+    os.environ["OMP_NUM_THREADS"] = "1"
+    return prev
+
+
 def preflight(ctx: heldout.Context) -> dict:
     """Everything that needs no held-out row: the bundle and its inputs, the reference (B1), group B's development claims (history and
     B0) and the development mentions, and the frozen model loaded (TabPFN refitted on the context), so a missing library or weight file
     is refused before the attempt is reserved."""
     B = frozen_bundle(ctx)
-    ref = candidates.frozen_model(ctx, "reference/") if (ctx.candidate_dir / "reference").exists() else None
+    has_ref = ctx.candidate_dir is not None and (ctx.candidate_dir / "reference").exists()
+    omp_before = one_openmp_thread() if has_ref else os.environ.get("OMP_NUM_THREADS")
+    ref = candidates.frozen_model(ctx, "reference/") if has_ref else None
     if ref is not None and (ref.processed_dir.resolve(), sorted(p.resolve() for p in ref.records)) != \
             (B.processed_dir.resolve(), sorted(p.resolve() for p in B.records)):
         raise heldout.Refused("reference/ was trained on other inputs than the bundle: they are not compared on the same claims")
@@ -203,7 +216,9 @@ def preflight(ctx: heldout.Context) -> dict:
               "development": {"withdrawn_handling": WITHDRAWN, "revenue_claims": int(len(dev_b)),
                               "withdrawn_claims": int(dev_b.withdrawn.sum()), "mention_rows": int(len(drows)), "counts": dcounts},
               "b0": b0_record, "context_fits": frozen.counts(), "load_seconds": round(time.time() - t, 1),
-              "verify_snapshots": VERIFY}
+              "verify_snapshots": VERIFY,
+              "openmp": {"OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS"), "before": omp_before,
+                         "why": "one thread when LightGBM (B1) and torch (TabPFN) share the process (one_openmp_thread)"}}
     state = {"bundle": B, "reference": ref, "frozen": frozen, "dev_b": dev_b, "dev_a": dev_a,
              "dev_mentions": drows[MENTION_COLUMNS].copy(), "tables": tables, "b0": b0}
     return {"record": record, "state": state}

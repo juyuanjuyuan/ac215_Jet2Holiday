@@ -1,0 +1,2921 @@
+{
+ "what": "development claims issued in 2024 through src/eval/dynamic_candidate.snapshot_table, compared with points.development_tables; predicted by the bundle's 2025 context; B0 of the year's fold",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "bundle": {
+  "model": "tpfnt_dyn_xg",
+  "context_sha256": "feddb0d4fade753f287678bec2e44d6536bffdb9072d69a2a4976e5b3f9fd45a"
+ },
+ "counts": {
+  "claims": 177,
+  "withdrawn_without_release": 4,
+  "snapshots": 3200,
+  "release_basis": {
+   "release": 116,
+   "xbrl": 61
+  },
+  "development_path_snapshots_of_these_claims": 3200
+ },
+ "same_snapshot_rows": true,
+ "columns_compared": 73,
+ "columns_differing": {},
+ "b0": {
+  "left_out_without_release": 8,
+  "2024": {
+   "full_year": 0.742448,
+   "single_quarter": 0.877335,
+   "n": 3559
+  }
+ },
+ "points": {
+  "t0": {
+   "pooled": {
+    "n": 177,
+    "n_value": 0,
+    "companies": 48,
+    "fulfilled": 152,
+    "withdrawn": 4,
+    "weighted": false,
+    "value_sparse": true,
+    "b0.brier": [
+     0.1176,
+     0.0628,
+     0.1776
+    ],
+    "b0.reliability": [
+     0.0003,
+     0.0001,
+     0.0168
+    ],
+    "b0.resolution": [
+     0.004,
+     0.0,
+     0.0264
+    ],
+    "b0.uncertainty": [
+     0.1213,
+     0.058,
+     0.1762
+    ],
+    "b0.within_bin": [
+     -0.0,
+     -0.0,
+     0.0
+    ],
+    "b0.ece": [
+     0.0111,
+     0.0062,
+     0.1005
+    ],
+    "b2p.brier": [
+     0.1059,
+     0.0484,
+     0.1709
+    ],
+    "b2p.reliability": [
+     0.0117,
+     0.0045,
+     0.0407
+    ],
+    "b2p.resolution": [
+     0.0272,
+     0.0061,
+     0.0665
+    ],
+    "b2p.uncertainty": [
+     0.1213,
+     0.058,
+     0.1762
+    ],
+    "b2p.within_bin": [
+     0.0001,
+     -0.0023,
+     0.0028
+    ],
+    "b2p.ece": [
+     0.0571,
+     0.0289,
+     0.1368
+    ],
+    "b2p-b0.brier": [
+     -0.0117,
+     -0.0329,
+     0.0128
+    ]
+   },
+   "by_quantity": {
+    "level": {
+     "n": 120,
+     "n_value": 0,
+     "companies": 41,
+     "fulfilled": 105,
+     "withdrawn": 2,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1064,
+      0.0548,
+      0.1675
+     ],
+     "b0.reliability": [
+      0.0004,
+      0.0001,
+      0.0158
+     ],
+     "b0.resolution": [
+      0.0034,
+      0.0,
+      0.025
+     ],
+     "b0.uncertainty": [
+      0.1094,
+      0.0471,
+      0.1677
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.02,
+      0.0079,
+      0.0947
+     ],
+     "b2p.brier": [
+      0.0965,
+      0.0453,
+      0.1598
+     ],
+     "b2p.reliability": [
+      0.0104,
+      0.0027,
+      0.0399
+     ],
+     "b2p.resolution": [
+      0.0233,
+      0.0013,
+      0.0655
+     ],
+     "b2p.uncertainty": [
+      0.1094,
+      0.0471,
+      0.1677
+     ],
+     "b2p.within_bin": [
+      0.0001,
+      -0.0021,
+      0.0031
+     ],
+     "b2p.ece": [
+      0.0527,
+      0.0216,
+      0.1322
+     ],
+     "b2p-b0.brier": [
+      -0.0099,
+      -0.0298,
+      0.0136
+     ]
+    },
+    "yoy_pct": {
+     "n": 57,
+     "n_value": 0,
+     "companies": 21,
+     "fulfilled": 47,
+     "withdrawn": 2,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1413,
+      0.0439,
+      0.2808
+     ],
+     "b0.reliability": [
+      0.0014,
+      0.0004,
+      0.0583
+     ],
+     "b0.resolution": [
+      0.0047,
+      0.0,
+      0.0464
+     ],
+     "b0.uncertainty": [
+      0.1447,
+      0.0344,
+      0.2319
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0315,
+      0.0125,
+      0.2219
+     ],
+     "b2p.brier": [
+      0.1256,
+      0.0365,
+      0.2487
+     ],
+     "b2p.reliability": [
+      0.0301,
+      0.0082,
+      0.1192
+     ],
+     "b2p.resolution": [
+      0.0502,
+      0.0019,
+      0.1319
+     ],
+     "b2p.uncertainty": [
+      0.1447,
+      0.0344,
+      0.2319
+     ],
+     "b2p.within_bin": [
+      0.0011,
+      -0.005,
+      0.0068
+     ],
+     "b2p.ece": [
+      0.0811,
+      0.0435,
+      0.2558
+     ],
+     "b2p-b0.brier": [
+      -0.0157,
+      -0.0551,
+      0.035
+     ]
+    }
+   },
+   "by_year": {
+    "2024": {
+     "n": 177,
+     "n_value": 0,
+     "companies": 48,
+     "fulfilled": 152,
+     "withdrawn": 4,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1176,
+      0.0628,
+      0.1776
+     ],
+     "b0.reliability": [
+      0.0003,
+      0.0001,
+      0.0168
+     ],
+     "b0.resolution": [
+      0.004,
+      0.0,
+      0.0264
+     ],
+     "b0.uncertainty": [
+      0.1213,
+      0.058,
+      0.1762
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0111,
+      0.0062,
+      0.1005
+     ],
+     "b2p.brier": [
+      0.1059,
+      0.0484,
+      0.1709
+     ],
+     "b2p.reliability": [
+      0.0117,
+      0.0045,
+      0.0407
+     ],
+     "b2p.resolution": [
+      0.0272,
+      0.0061,
+      0.0665
+     ],
+     "b2p.uncertainty": [
+      0.1213,
+      0.058,
+      0.1762
+     ],
+     "b2p.within_bin": [
+      0.0001,
+      -0.0023,
+      0.0028
+     ],
+     "b2p.ece": [
+      0.0571,
+      0.0289,
+      0.1368
+     ],
+     "b2p-b0.brier": [
+      -0.0117,
+      -0.0329,
+      0.0128
+     ]
+    }
+   },
+   "by_company_group": {
+    "original_50": {
+     "n": 62,
+     "n_value": 0,
+     "companies": 15,
+     "fulfilled": 62,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.0192,
+      0.015,
+      0.0237
+     ],
+     "b0.reliability": [
+      0.0192,
+      0.015,
+      0.0237
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.uncertainty": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.1335,
+      0.1227,
+      0.1455
+     ],
+     "b2p.brier": [
+      0.0048,
+      0.0015,
+      0.0099
+     ],
+     "b2p.reliability": [
+      0.0045,
+      0.0013,
+      0.0096
+     ],
+     "b2p.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b2p.uncertainty": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b2p.within_bin": [
+      0.0003,
+      0.0002,
+      0.0004
+     ],
+     "b2p.ece": [
+      0.048,
+      0.0334,
+      0.0648
+     ],
+     "b2p-b0.brier": [
+      -0.0144,
+      -0.0164,
+      -0.0122
+     ]
+    },
+    "added_300_weighted": {
+     "n": 115,
+     "n_value": 0,
+     "companies": 33,
+     "fulfilled": 90,
+     "withdrawn": 4,
+     "weighted": true,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1385,
+      0.0693,
+      0.2239
+     ],
+     "b0.reliability": [
+      0.0036,
+      0.0003,
+      0.0455
+     ],
+     "b0.resolution": [
+      0.0096,
+      0.0,
+      0.0487
+     ],
+     "b0.uncertainty": [
+      0.1445,
+      0.0656,
+      0.2125
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0328,
+      0.0112,
+      0.1549
+     ],
+     "b2p.brier": [
+      0.1318,
+      0.0564,
+      0.2343
+     ],
+     "b2p.reliability": [
+      0.0149,
+      0.0045,
+      0.0595
+     ],
+     "b2p.resolution": [
+      0.029,
+      0.0055,
+      0.0784
+     ],
+     "b2p.uncertainty": [
+      0.1445,
+      0.0656,
+      0.2125
+     ],
+     "b2p.within_bin": [
+      0.0014,
+      -0.0024,
+      0.0063
+     ],
+     "b2p.ece": [
+      0.0789,
+      0.0338,
+      0.2004
+     ],
+     "b2p-b0.brier": [
+      -0.0067,
+      -0.0392,
+      0.0345
+     ]
+    },
+    "all_350_unweighted": {
+     "n": 177,
+     "n_value": 0,
+     "companies": 48,
+     "fulfilled": 152,
+     "withdrawn": 4,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1176,
+      0.0628,
+      0.1776
+     ],
+     "b0.reliability": [
+      0.0003,
+      0.0001,
+      0.0168
+     ],
+     "b0.resolution": [
+      0.004,
+      0.0,
+      0.0264
+     ],
+     "b0.uncertainty": [
+      0.1213,
+      0.058,
+      0.1762
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0111,
+      0.0062,
+      0.1005
+     ],
+     "b2p.brier": [
+      0.1059,
+      0.0484,
+      0.1709
+     ],
+     "b2p.reliability": [
+      0.0117,
+      0.0045,
+      0.0407
+     ],
+     "b2p.resolution": [
+      0.0272,
+      0.0061,
+      0.0665
+     ],
+     "b2p.uncertainty": [
+      0.1213,
+      0.058,
+      0.1762
+     ],
+     "b2p.within_bin": [
+      0.0001,
+      -0.0023,
+      0.0028
+     ],
+     "b2p.ece": [
+      0.0571,
+      0.0289,
+      0.1368
+     ],
+     "b2p-b0.brier": [
+      -0.0117,
+      -0.0329,
+      0.0128
+     ]
+    }
+   },
+   "other_company_group_claims": 0,
+   "reliability": {
+    "b0": [
+     {
+      "bin": [
+       0.7,
+       0.8
+      ],
+      "n": 23,
+      "mean_p": 0.7424,
+      "share_fulfilled": 0.6957
+     },
+     {
+      "bin": [
+       0.8,
+       0.9
+      ],
+      "n": 154,
+      "mean_p": 0.8773,
+      "share_fulfilled": 0.8831
+     }
+    ],
+    "b2p": [
+     {
+      "bin": [
+       0.3,
+       0.4
+      ],
+      "n": 1,
+      "mean_p": 0.3753,
+      "share_fulfilled": 1.0
+     },
+     {
+      "bin": [
+       0.4,
+       0.5
+      ],
+      "n": 1,
+      "mean_p": 0.4691,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.5,
+       0.6
+      ],
+      "n": 1,
+      "mean_p": 0.5513,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.6,
+       0.7
+      ],
+      "n": 5,
+      "mean_p": 0.6518,
+      "share_fulfilled": 0.4
+     },
+     {
+      "bin": [
+       0.7,
+       0.8
+      ],
+      "n": 12,
+      "mean_p": 0.7563,
+      "share_fulfilled": 0.5833
+     },
+     {
+      "bin": [
+       0.8,
+       0.9
+      ],
+      "n": 31,
+      "mean_p": 0.8641,
+      "share_fulfilled": 0.7419
+     },
+     {
+      "bin": [
+       0.9,
+       1.0
+      ],
+      "n": 126,
+      "mean_p": 0.9551,
+      "share_fulfilled": 0.9444
+     }
+    ]
+   },
+   "settings": {
+    "bootstrap_draws": 1000,
+    "seed": 20261104,
+    "min_cell": 30,
+    "bins": 10,
+    "interval": "95% percentile",
+    "cluster": "cik",
+    "pairs": [
+     "b2p-b0.brier"
+    ]
+   },
+   "by_claim_kind": {
+    "full_year": {
+     "n": 23,
+     "n_value": 0,
+     "companies": 11,
+     "fulfilled": 16,
+     "withdrawn": 4,
+     "weighted": false,
+     "sparse": true
+    },
+    "single_quarter": {
+     "n": 154,
+     "n_value": 0,
+     "companies": 44,
+     "fulfilled": 136,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1033,
+      0.0485,
+      0.17
+     ],
+     "b0.reliability": [
+      0.0,
+      0.0,
+      0.0084
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.uncertainty": [
+      0.1032,
+      0.0423,
+      0.1632
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0058,
+      0.0015,
+      0.0916
+     ],
+     "b2p.brier": [
+      0.0846,
+      0.0347,
+      0.1421
+     ],
+     "b2p.reliability": [
+      0.0143,
+      0.0019,
+      0.0432
+     ],
+     "b2p.resolution": [
+      0.0313,
+      0.0033,
+      0.0684
+     ],
+     "b2p.uncertainty": [
+      0.1032,
+      0.0423,
+      0.1632
+     ],
+     "b2p.within_bin": [
+      -0.0017,
+      -0.0033,
+      -0.0
+     ],
+     "b2p.ece": [
+      0.0635,
+      0.0231,
+      0.1266
+     ],
+     "b2p-b0.brier": [
+      -0.0187,
+      -0.0322,
+      -0.0063
+     ]
+    }
+   }
+  },
+  "90": {
+   "pooled": {
+    "n": 119,
+    "n_value": 0,
+    "companies": 44,
+    "fulfilled": 103,
+    "withdrawn": 0,
+    "weighted": false,
+    "value_sparse": true,
+    "b0.brier": [
+     0.1175,
+     0.0564,
+     0.1859
+    ],
+    "b0.reliability": [
+     0.0013,
+     0.0002,
+     0.0151
+    ],
+    "b0.resolution": [
+     0.0002,
+     0.0,
+     0.007
+    ],
+    "b0.uncertainty": [
+     0.1164,
+     0.0468,
+     0.176
+    ],
+    "b0.within_bin": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "b0.ece": [
+     0.0189,
+     0.0093,
+     0.113
+    ],
+    "b2p.brier": [
+     0.0936,
+     0.0413,
+     0.1607
+    ],
+    "b2p.reliability": [
+     0.0246,
+     0.0073,
+     0.0596
+    ],
+    "b2p.resolution": [
+     0.0463,
+     0.0046,
+     0.1011
+    ],
+    "b2p.uncertainty": [
+     0.1164,
+     0.0468,
+     0.176
+    ],
+    "b2p.within_bin": [
+     -0.0011,
+     -0.0037,
+     0.0014
+    ],
+    "b2p.ece": [
+     0.055,
+     0.0307,
+     0.143
+    ],
+    "b2p-b0.brier": [
+     -0.0238,
+     -0.0537,
+     0.0025
+    ]
+   },
+   "by_quantity": {
+    "level": {
+     "n": 86,
+     "n_value": 0,
+     "companies": 38,
+     "fulfilled": 75,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1125,
+      0.0476,
+      0.1852
+     ],
+     "b0.reliability": [
+      0.0012,
+      0.0002,
+      0.0159
+     ],
+     "b0.resolution": [
+      0.0002,
+      0.0,
+      0.0082
+     ],
+     "b0.uncertainty": [
+      0.1115,
+      0.0333,
+      0.1785
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0136,
+      0.0091,
+      0.1151
+     ],
+     "b2p.brier": [
+      0.0907,
+      0.0342,
+      0.1581
+     ],
+     "b2p.reliability": [
+      0.021,
+      0.0034,
+      0.051
+     ],
+     "b2p.resolution": [
+      0.041,
+      0.0003,
+      0.104
+     ],
+     "b2p.uncertainty": [
+      0.1115,
+      0.0333,
+      0.1785
+     ],
+     "b2p.within_bin": [
+      -0.0008,
+      -0.0041,
+      0.0017
+     ],
+     "b2p.ece": [
+      0.0587,
+      0.024,
+      0.1376
+     ],
+     "b2p-b0.brier": [
+      -0.0218,
+      -0.0564,
+      0.0051
+     ]
+    },
+    "yoy_pct": {
+     "n": 33,
+     "n_value": 0,
+     "companies": 18,
+     "fulfilled": 28,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1305,
+      0.0236,
+      0.2797
+     ],
+     "b0.reliability": [
+      0.002,
+      0.0006,
+      0.0619
+     ],
+     "b0.resolution": [
+      0.0001,
+      0.0,
+      0.0177
+     ],
+     "b0.uncertainty": [
+      0.1286,
+      0.0,
+      0.2289
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0374,
+      0.0186,
+      0.2415
+     ],
+     "b2p.brier": [
+      0.1013,
+      0.0213,
+      0.2185
+     ],
+     "b2p.reliability": [
+      0.0424,
+      0.0128,
+      0.1511
+     ],
+     "b2p.resolution": [
+      0.0663,
+      0.0,
+      0.1718
+     ],
+     "b2p.uncertainty": [
+      0.1286,
+      0.0,
+      0.2289
+     ],
+     "b2p.within_bin": [
+      -0.0033,
+      -0.007,
+      0.0005
+     ],
+     "b2p.ece": [
+      0.1264,
+      0.0816,
+      0.2886
+     ],
+     "b2p-b0.brier": [
+      -0.0292,
+      -0.082,
+      0.0187
+     ]
+    }
+   },
+   "by_year": {
+    "2024": {
+     "n": 119,
+     "n_value": 0,
+     "companies": 44,
+     "fulfilled": 103,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1175,
+      0.0564,
+      0.1859
+     ],
+     "b0.reliability": [
+      0.0013,
+      0.0002,
+      0.0151
+     ],
+     "b0.resolution": [
+      0.0002,
+      0.0,
+      0.007
+     ],
+     "b0.uncertainty": [
+      0.1164,
+      0.0468,
+      0.176
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0189,
+      0.0093,
+      0.113
+     ],
+     "b2p.brier": [
+      0.0936,
+      0.0413,
+      0.1607
+     ],
+     "b2p.reliability": [
+      0.0246,
+      0.0073,
+      0.0596
+     ],
+     "b2p.resolution": [
+      0.0463,
+      0.0046,
+      0.1011
+     ],
+     "b2p.uncertainty": [
+      0.1164,
+      0.0468,
+      0.176
+     ],
+     "b2p.within_bin": [
+      -0.0011,
+      -0.0037,
+      0.0014
+     ],
+     "b2p.ece": [
+      0.055,
+      0.0307,
+      0.143
+     ],
+     "b2p-b0.brier": [
+      -0.0238,
+      -0.0537,
+      0.0025
+     ]
+    }
+   },
+   "by_company_group": {
+    "original_50": {
+     "n": 49,
+     "n_value": 0,
+     "companies": 15,
+     "fulfilled": 49,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.0203,
+      0.015,
+      0.0251
+     ],
+     "b0.reliability": [
+      0.0203,
+      0.015,
+      0.0251
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.uncertainty": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.1364,
+      0.1227,
+      0.1491
+     ],
+     "b2p.brier": [
+      0.0047,
+      0.0027,
+      0.0062
+     ],
+     "b2p.reliability": [
+      0.0039,
+      0.002,
+      0.0056
+     ],
+     "b2p.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b2p.uncertainty": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b2p.within_bin": [
+      0.0007,
+      0.0005,
+      0.0009
+     ],
+     "b2p.ece": [
+      0.0578,
+      0.0413,
+      0.0706
+     ],
+     "b2p-b0.brier": [
+      -0.0156,
+      -0.0199,
+      -0.0112
+     ]
+    },
+    "added_300_weighted": {
+     "n": 70,
+     "n_value": 0,
+     "companies": 29,
+     "fulfilled": 54,
+     "withdrawn": 0,
+     "weighted": true,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1443,
+      0.0681,
+      0.2406
+     ],
+     "b0.reliability": [
+      0.0013,
+      0.0003,
+      0.035
+     ],
+     "b0.resolution": [
+      0.0008,
+      0.0,
+      0.0138
+     ],
+     "b0.uncertainty": [
+      0.1439,
+      0.0597,
+      0.2152
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0353,
+      0.0118,
+      0.175
+     ],
+     "b2p.brier": [
+      0.1225,
+      0.0575,
+      0.2159
+     ],
+     "b2p.reliability": [
+      0.0409,
+      0.0094,
+      0.0989
+     ],
+     "b2p.resolution": [
+      0.062,
+      0.0089,
+      0.1386
+     ],
+     "b2p.uncertainty": [
+      0.1439,
+      0.0597,
+      0.2152
+     ],
+     "b2p.within_bin": [
+      -0.0003,
+      -0.0031,
+      0.003
+     ],
+     "b2p.ece": [
+      0.0909,
+      0.0452,
+      0.2168
+     ],
+     "b2p-b0.brier": [
+      -0.0218,
+      -0.0713,
+      0.0289
+     ]
+    },
+    "all_350_unweighted": {
+     "n": 119,
+     "n_value": 0,
+     "companies": 44,
+     "fulfilled": 103,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1175,
+      0.0564,
+      0.1859
+     ],
+     "b0.reliability": [
+      0.0013,
+      0.0002,
+      0.0151
+     ],
+     "b0.resolution": [
+      0.0002,
+      0.0,
+      0.007
+     ],
+     "b0.uncertainty": [
+      0.1164,
+      0.0468,
+      0.176
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0189,
+      0.0093,
+      0.113
+     ],
+     "b2p.brier": [
+      0.0936,
+      0.0413,
+      0.1607
+     ],
+     "b2p.reliability": [
+      0.0246,
+      0.0073,
+      0.0596
+     ],
+     "b2p.resolution": [
+      0.0463,
+      0.0046,
+      0.1011
+     ],
+     "b2p.uncertainty": [
+      0.1164,
+      0.0468,
+      0.176
+     ],
+     "b2p.within_bin": [
+      -0.0011,
+      -0.0037,
+      0.0014
+     ],
+     "b2p.ece": [
+      0.055,
+      0.0307,
+      0.143
+     ],
+     "b2p-b0.brier": [
+      -0.0238,
+      -0.0537,
+      0.0025
+     ]
+    }
+   },
+   "other_company_group_claims": 0,
+   "reliability": {
+    "b0": [
+     {
+      "bin": [
+       0.7,
+       0.8
+      ],
+      "n": 18,
+      "mean_p": 0.7424,
+      "share_fulfilled": 0.8333
+     },
+     {
+      "bin": [
+       0.8,
+       0.9
+      ],
+      "n": 101,
+      "mean_p": 0.8773,
+      "share_fulfilled": 0.8713
+     }
+    ],
+    "b2p": [
+     {
+      "bin": [
+       0.0,
+       0.1
+      ],
+      "n": 1,
+      "mean_p": 0.0101,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.1,
+       0.2
+      ],
+      "n": 2,
+      "mean_p": 0.115,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.3,
+       0.4
+      ],
+      "n": 1,
+      "mean_p": 0.3392,
+      "share_fulfilled": 1.0
+     },
+     {
+      "bin": [
+       0.4,
+       0.5
+      ],
+      "n": 1,
+      "mean_p": 0.4066,
+      "share_fulfilled": 1.0
+     },
+     {
+      "bin": [
+       0.5,
+       0.6
+      ],
+      "n": 1,
+      "mean_p": 0.5796,
+      "share_fulfilled": 1.0
+     },
+     {
+      "bin": [
+       0.6,
+       0.7
+      ],
+      "n": 3,
+      "mean_p": 0.6401,
+      "share_fulfilled": 0.6667
+     },
+     {
+      "bin": [
+       0.7,
+       0.8
+      ],
+      "n": 3,
+      "mean_p": 0.7636,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.8,
+       0.9
+      ],
+      "n": 22,
+      "mean_p": 0.8646,
+      "share_fulfilled": 0.7727
+     },
+     {
+      "bin": [
+       0.9,
+       1.0
+      ],
+      "n": 85,
+      "mean_p": 0.9502,
+      "share_fulfilled": 0.9529
+     }
+    ]
+   },
+   "settings": {
+    "bootstrap_draws": 1000,
+    "seed": 20261104,
+    "min_cell": 30,
+    "bins": 10,
+    "interval": "95% percentile",
+    "cluster": "cik",
+    "pairs": [
+     "b2p-b0.brier"
+    ]
+   },
+   "by_claim_kind": {
+    "full_year": {
+     "n": 18,
+     "n_value": 0,
+     "companies": 9,
+     "fulfilled": 15,
+     "withdrawn": 0,
+     "weighted": false,
+     "sparse": true
+    },
+    "single_quarter": {
+     "n": 101,
+     "n_value": 0,
+     "companies": 41,
+     "fulfilled": 88,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1122,
+      0.0405,
+      0.1912
+     ],
+     "b0.reliability": [
+      0.0,
+      0.0,
+      0.0128
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.uncertainty": [
+      0.1121,
+      0.0325,
+      0.1789
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.006,
+      0.0023,
+      0.1134
+     ],
+     "b2p.brier": [
+      0.098,
+      0.0304,
+      0.1733
+     ],
+     "b2p.reliability": [
+      0.0231,
+      0.0007,
+      0.0648
+     ],
+     "b2p.resolution": [
+      0.0369,
+      0.0002,
+      0.0847
+     ],
+     "b2p.uncertainty": [
+      0.1121,
+      0.0325,
+      0.1789
+     ],
+     "b2p.within_bin": [
+      -0.0003,
+      -0.0028,
+      0.0026
+     ],
+     "b2p.ece": [
+      0.0503,
+      0.0194,
+      0.1491
+     ],
+     "b2p-b0.brier": [
+      -0.0142,
+      -0.0311,
+      0.0003
+     ]
+    }
+   }
+  },
+  "30": {
+   "pooled": {
+    "n": 173,
+    "n_value": 0,
+    "companies": 47,
+    "fulfilled": 152,
+    "withdrawn": 0,
+    "weighted": false,
+    "value_sparse": true,
+    "b0.brier": [
+     0.1076,
+     0.0544,
+     0.1759
+    ],
+    "b0.reliability": [
+     0.0011,
+     0.0001,
+     0.0116
+    ],
+    "b0.resolution": [
+     0.0002,
+     0.0,
+     0.0046
+    ],
+    "b0.uncertainty": [
+     0.1067,
+     0.0469,
+     0.1666
+    ],
+    "b0.within_bin": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "b0.ece": [
+     0.0161,
+     0.0077,
+     0.103
+    ],
+    "b2p.brier": [
+     0.0777,
+     0.0341,
+     0.1352
+    ],
+    "b2p.reliability": [
+     0.017,
+     0.0048,
+     0.0494
+    ],
+    "b2p.resolution": [
+     0.0446,
+     0.0092,
+     0.0912
+    ],
+    "b2p.uncertainty": [
+     0.1067,
+     0.0469,
+     0.1666
+    ],
+    "b2p.within_bin": [
+     -0.0014,
+     -0.0039,
+     0.0009
+    ],
+    "b2p.ece": [
+     0.0656,
+     0.0301,
+     0.1325
+    ],
+    "b2p-b0.brier": [
+     -0.03,
+     -0.0563,
+     -0.0109
+    ]
+   },
+   "by_quantity": {
+    "level": {
+     "n": 118,
+     "n_value": 0,
+     "companies": 40,
+     "fulfilled": 105,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.0988,
+      0.0451,
+      0.1546
+     ],
+     "b0.reliability": [
+      0.0012,
+      0.0001,
+      0.0124
+     ],
+     "b0.resolution": [
+      0.0004,
+      0.0,
+      0.0077
+     ],
+     "b0.uncertainty": [
+      0.098,
+      0.0338,
+      0.154
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0262,
+      0.0073,
+      0.0989
+     ],
+     "b2p.brier": [
+      0.0727,
+      0.0304,
+      0.1238
+     ],
+     "b2p.reliability": [
+      0.0114,
+      0.0022,
+      0.0332
+     ],
+     "b2p.resolution": [
+      0.0359,
+      0.003,
+      0.0875
+     ],
+     "b2p.uncertainty": [
+      0.098,
+      0.0338,
+      0.154
+     ],
+     "b2p.within_bin": [
+      -0.0008,
+      -0.0039,
+      0.0018
+     ],
+     "b2p.ece": [
+      0.0436,
+      0.0252,
+      0.1052
+     ],
+     "b2p-b0.brier": [
+      -0.0261,
+      -0.0561,
+      -0.0042
+     ]
+    },
+    "yoy_pct": {
+     "n": 55,
+     "n_value": 0,
+     "companies": 20,
+     "fulfilled": 47,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1264,
+      0.0346,
+      0.2598
+     ],
+     "b0.reliability": [
+      0.0021,
+      0.0002,
+      0.0469
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0095
+     ],
+     "b0.uncertainty": [
+      0.1243,
+      0.0196,
+      0.2181
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0348,
+      0.0111,
+      0.2157
+     ],
+     "b2p.brier": [
+      0.0882,
+      0.0125,
+      0.1954
+     ],
+     "b2p.reliability": [
+      0.0304,
+      0.0044,
+      0.1133
+     ],
+     "b2p.resolution": [
+      0.0637,
+      0.0054,
+      0.1415
+     ],
+     "b2p.uncertainty": [
+      0.1243,
+      0.0196,
+      0.2181
+     ],
+     "b2p.within_bin": [
+      -0.0028,
+      -0.0058,
+      0.0004
+     ],
+     "b2p.ece": [
+      0.1127,
+      0.053,
+      0.2504
+     ],
+     "b2p-b0.brier": [
+      -0.0382,
+      -0.0775,
+      -0.007
+     ]
+    }
+   },
+   "by_year": {
+    "2024": {
+     "n": 173,
+     "n_value": 0,
+     "companies": 47,
+     "fulfilled": 152,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1076,
+      0.0544,
+      0.1759
+     ],
+     "b0.reliability": [
+      0.0011,
+      0.0001,
+      0.0116
+     ],
+     "b0.resolution": [
+      0.0002,
+      0.0,
+      0.0046
+     ],
+     "b0.uncertainty": [
+      0.1067,
+      0.0469,
+      0.1666
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0161,
+      0.0077,
+      0.103
+     ],
+     "b2p.brier": [
+      0.0777,
+      0.0341,
+      0.1352
+     ],
+     "b2p.reliability": [
+      0.017,
+      0.0048,
+      0.0494
+     ],
+     "b2p.resolution": [
+      0.0446,
+      0.0092,
+      0.0912
+     ],
+     "b2p.uncertainty": [
+      0.1067,
+      0.0469,
+      0.1666
+     ],
+     "b2p.within_bin": [
+      -0.0014,
+      -0.0039,
+      0.0009
+     ],
+     "b2p.ece": [
+      0.0656,
+      0.0301,
+      0.1325
+     ],
+     "b2p-b0.brier": [
+      -0.03,
+      -0.0563,
+      -0.0109
+     ]
+    }
+   },
+   "by_company_group": {
+    "original_50": {
+     "n": 62,
+     "n_value": 0,
+     "companies": 15,
+     "fulfilled": 62,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.0192,
+      0.015,
+      0.0237
+     ],
+     "b0.reliability": [
+      0.0192,
+      0.015,
+      0.0237
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.uncertainty": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.1335,
+      0.1227,
+      0.1455
+     ],
+     "b2p.brier": [
+      0.0023,
+      0.0014,
+      0.0033
+     ],
+     "b2p.reliability": [
+      0.0019,
+      0.0012,
+      0.0027
+     ],
+     "b2p.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b2p.uncertainty": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b2p.within_bin": [
+      0.0004,
+      0.0002,
+      0.0007
+     ],
+     "b2p.ece": [
+      0.0409,
+      0.0333,
+      0.0487
+     ],
+     "b2p-b0.brier": [
+      -0.0169,
+      -0.0205,
+      -0.0136
+     ]
+    },
+    "added_300_weighted": {
+     "n": 111,
+     "n_value": 0,
+     "companies": 32,
+     "fulfilled": 90,
+     "withdrawn": 0,
+     "weighted": true,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1231,
+      0.0589,
+      0.1994
+     ],
+     "b0.reliability": [
+      0.0003,
+      0.0001,
+      0.0157
+     ],
+     "b0.resolution": [
+      0.0007,
+      0.0,
+      0.009
+     ],
+     "b0.uncertainty": [
+      0.1235,
+      0.0528,
+      0.1885
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0149,
+      0.0073,
+      0.1224
+     ],
+     "b2p.brier": [
+      0.0937,
+      0.0431,
+      0.1561
+     ],
+     "b2p.reliability": [
+      0.0219,
+      0.0055,
+      0.054
+     ],
+     "b2p.resolution": [
+      0.0508,
+      0.0085,
+      0.1057
+     ],
+     "b2p.uncertainty": [
+      0.1235,
+      0.0528,
+      0.1885
+     ],
+     "b2p.within_bin": [
+      -0.0009,
+      -0.0038,
+      0.0021
+     ],
+     "b2p.ece": [
+      0.0718,
+      0.0358,
+      0.1483
+     ],
+     "b2p-b0.brier": [
+      -0.0294,
+      -0.0652,
+      0.001
+     ]
+    },
+    "all_350_unweighted": {
+     "n": 173,
+     "n_value": 0,
+     "companies": 47,
+     "fulfilled": 152,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1076,
+      0.0544,
+      0.1759
+     ],
+     "b0.reliability": [
+      0.0011,
+      0.0001,
+      0.0116
+     ],
+     "b0.resolution": [
+      0.0002,
+      0.0,
+      0.0046
+     ],
+     "b0.uncertainty": [
+      0.1067,
+      0.0469,
+      0.1666
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0161,
+      0.0077,
+      0.103
+     ],
+     "b2p.brier": [
+      0.0777,
+      0.0341,
+      0.1352
+     ],
+     "b2p.reliability": [
+      0.017,
+      0.0048,
+      0.0494
+     ],
+     "b2p.resolution": [
+      0.0446,
+      0.0092,
+      0.0912
+     ],
+     "b2p.uncertainty": [
+      0.1067,
+      0.0469,
+      0.1666
+     ],
+     "b2p.within_bin": [
+      -0.0014,
+      -0.0039,
+      0.0009
+     ],
+     "b2p.ece": [
+      0.0656,
+      0.0301,
+      0.1325
+     ],
+     "b2p-b0.brier": [
+      -0.03,
+      -0.0563,
+      -0.0109
+     ]
+    }
+   },
+   "other_company_group_claims": 0,
+   "reliability": {
+    "b0": [
+     {
+      "bin": [
+       0.7,
+       0.8
+      ],
+      "n": 19,
+      "mean_p": 0.7424,
+      "share_fulfilled": 0.8421
+     },
+     {
+      "bin": [
+       0.8,
+       0.9
+      ],
+      "n": 154,
+      "mean_p": 0.8773,
+      "share_fulfilled": 0.8831
+     }
+    ],
+    "b2p": [
+     {
+      "bin": [
+       0.0,
+       0.1
+      ],
+      "n": 1,
+      "mean_p": 0.0104,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.1,
+       0.2
+      ],
+      "n": 2,
+      "mean_p": 0.1424,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.4,
+       0.5
+      ],
+      "n": 1,
+      "mean_p": 0.4541,
+      "share_fulfilled": 1.0
+     },
+     {
+      "bin": [
+       0.5,
+       0.6
+      ],
+      "n": 1,
+      "mean_p": 0.5465,
+      "share_fulfilled": 1.0
+     },
+     {
+      "bin": [
+       0.6,
+       0.7
+      ],
+      "n": 4,
+      "mean_p": 0.645,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.7,
+       0.8
+      ],
+      "n": 11,
+      "mean_p": 0.7639,
+      "share_fulfilled": 0.7273
+     },
+     {
+      "bin": [
+       0.8,
+       0.9
+      ],
+      "n": 27,
+      "mean_p": 0.8584,
+      "share_fulfilled": 0.7037
+     },
+     {
+      "bin": [
+       0.9,
+       1.0
+      ],
+      "n": 126,
+      "mean_p": 0.9533,
+      "share_fulfilled": 0.9762
+     }
+    ]
+   },
+   "settings": {
+    "bootstrap_draws": 1000,
+    "seed": 20261104,
+    "min_cell": 30,
+    "bins": 10,
+    "interval": "95% percentile",
+    "cluster": "cik",
+    "pairs": [
+     "b2p-b0.brier"
+    ]
+   },
+   "by_claim_kind": {
+    "full_year": {
+     "n": 19,
+     "n_value": 0,
+     "companies": 10,
+     "fulfilled": 16,
+     "withdrawn": 0,
+     "weighted": false,
+     "sparse": true
+    },
+    "single_quarter": {
+     "n": 154,
+     "n_value": 0,
+     "companies": 44,
+     "fulfilled": 136,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1033,
+      0.0485,
+      0.17
+     ],
+     "b0.reliability": [
+      0.0,
+      0.0,
+      0.0084
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.uncertainty": [
+      0.1032,
+      0.0423,
+      0.1632
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0058,
+      0.0015,
+      0.0916
+     ],
+     "b2p.brier": [
+      0.0827,
+      0.035,
+      0.1371
+     ],
+     "b2p.reliability": [
+      0.0164,
+      0.0019,
+      0.0506
+     ],
+     "b2p.resolution": [
+      0.0353,
+      0.0036,
+      0.0784
+     ],
+     "b2p.uncertainty": [
+      0.1032,
+      0.0423,
+      0.1632
+     ],
+     "b2p.within_bin": [
+      -0.0016,
+      -0.0038,
+      0.0009
+     ],
+     "b2p.ece": [
+      0.0669,
+      0.0256,
+      0.135
+     ],
+     "b2p-b0.brier": [
+      -0.0205,
+      -0.0372,
+      -0.0059
+     ]
+    }
+   }
+  },
+  "7": {
+   "pooled": {
+    "n": 173,
+    "n_value": 0,
+    "companies": 47,
+    "fulfilled": 152,
+    "withdrawn": 0,
+    "weighted": false,
+    "value_sparse": true,
+    "b0.brier": [
+     0.1076,
+     0.0544,
+     0.1759
+    ],
+    "b0.reliability": [
+     0.0011,
+     0.0001,
+     0.0116
+    ],
+    "b0.resolution": [
+     0.0002,
+     0.0,
+     0.0046
+    ],
+    "b0.uncertainty": [
+     0.1067,
+     0.0469,
+     0.1666
+    ],
+    "b0.within_bin": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "b0.ece": [
+     0.0161,
+     0.0077,
+     0.103
+    ],
+    "b2p.brier": [
+     0.0775,
+     0.0356,
+     0.1344
+    ],
+    "b2p.reliability": [
+     0.0127,
+     0.0022,
+     0.0429
+    ],
+    "b2p.resolution": [
+     0.0395,
+     0.0093,
+     0.0842
+    ],
+    "b2p.uncertainty": [
+     0.1067,
+     0.0469,
+     0.1666
+    ],
+    "b2p.within_bin": [
+     -0.0023,
+     -0.0058,
+     0.001
+    ],
+    "b2p.ece": [
+     0.0588,
+     0.0266,
+     0.1226
+    ],
+    "b2p-b0.brier": [
+     -0.0301,
+     -0.0551,
+     -0.0109
+    ]
+   },
+   "by_quantity": {
+    "level": {
+     "n": 118,
+     "n_value": 0,
+     "companies": 40,
+     "fulfilled": 105,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.0988,
+      0.0451,
+      0.1546
+     ],
+     "b0.reliability": [
+      0.0012,
+      0.0001,
+      0.0124
+     ],
+     "b0.resolution": [
+      0.0004,
+      0.0,
+      0.0077
+     ],
+     "b0.uncertainty": [
+      0.098,
+      0.0338,
+      0.154
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0262,
+      0.0073,
+      0.0989
+     ],
+     "b2p.brier": [
+      0.0744,
+      0.0301,
+      0.1254
+     ],
+     "b2p.reliability": [
+      0.0062,
+      0.0012,
+      0.024
+     ],
+     "b2p.resolution": [
+      0.0283,
+      0.0031,
+      0.0682
+     ],
+     "b2p.uncertainty": [
+      0.098,
+      0.0338,
+      0.154
+     ],
+     "b2p.within_bin": [
+      -0.0016,
+      -0.0044,
+      0.0013
+     ],
+     "b2p.ece": [
+      0.04,
+      0.0201,
+      0.0918
+     ],
+     "b2p-b0.brier": [
+      -0.0244,
+      -0.0481,
+      -0.0061
+     ]
+    },
+    "yoy_pct": {
+     "n": 55,
+     "n_value": 0,
+     "companies": 20,
+     "fulfilled": 47,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1264,
+      0.0346,
+      0.2598
+     ],
+     "b0.reliability": [
+      0.0021,
+      0.0002,
+      0.0469
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0095
+     ],
+     "b0.uncertainty": [
+      0.1243,
+      0.0196,
+      0.2181
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0348,
+      0.0111,
+      0.2157
+     ],
+     "b2p.brier": [
+      0.0842,
+      0.0143,
+      0.1887
+     ],
+     "b2p.reliability": [
+      0.0275,
+      0.004,
+      0.1042
+     ],
+     "b2p.resolution": [
+      0.0633,
+      0.0078,
+      0.1508
+     ],
+     "b2p.uncertainty": [
+      0.1243,
+      0.0196,
+      0.2181
+     ],
+     "b2p.within_bin": [
+      -0.0043,
+      -0.011,
+      0.0011
+     ],
+     "b2p.ece": [
+      0.099,
+      0.0522,
+      0.2315
+     ],
+     "b2p-b0.brier": [
+      -0.0422,
+      -0.0906,
+      -0.0059
+     ]
+    }
+   },
+   "by_year": {
+    "2024": {
+     "n": 173,
+     "n_value": 0,
+     "companies": 47,
+     "fulfilled": 152,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1076,
+      0.0544,
+      0.1759
+     ],
+     "b0.reliability": [
+      0.0011,
+      0.0001,
+      0.0116
+     ],
+     "b0.resolution": [
+      0.0002,
+      0.0,
+      0.0046
+     ],
+     "b0.uncertainty": [
+      0.1067,
+      0.0469,
+      0.1666
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0161,
+      0.0077,
+      0.103
+     ],
+     "b2p.brier": [
+      0.0775,
+      0.0356,
+      0.1344
+     ],
+     "b2p.reliability": [
+      0.0127,
+      0.0022,
+      0.0429
+     ],
+     "b2p.resolution": [
+      0.0395,
+      0.0093,
+      0.0842
+     ],
+     "b2p.uncertainty": [
+      0.1067,
+      0.0469,
+      0.1666
+     ],
+     "b2p.within_bin": [
+      -0.0023,
+      -0.0058,
+      0.001
+     ],
+     "b2p.ece": [
+      0.0588,
+      0.0266,
+      0.1226
+     ],
+     "b2p-b0.brier": [
+      -0.0301,
+      -0.0551,
+      -0.0109
+     ]
+    }
+   },
+   "by_company_group": {
+    "original_50": {
+     "n": 62,
+     "n_value": 0,
+     "companies": 15,
+     "fulfilled": 62,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.0192,
+      0.015,
+      0.0237
+     ],
+     "b0.reliability": [
+      0.0192,
+      0.015,
+      0.0237
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.uncertainty": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.1335,
+      0.1227,
+      0.1455
+     ],
+     "b2p.brier": [
+      0.0026,
+      0.0013,
+      0.0039
+     ],
+     "b2p.reliability": [
+      0.0023,
+      0.0011,
+      0.0035
+     ],
+     "b2p.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b2p.uncertainty": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b2p.within_bin": [
+      0.0003,
+      0.0001,
+      0.0006
+     ],
+     "b2p.ece": [
+      0.0413,
+      0.0315,
+      0.0502
+     ],
+     "b2p-b0.brier": [
+      -0.0166,
+      -0.0197,
+      -0.0138
+     ]
+    },
+    "added_300_weighted": {
+     "n": 111,
+     "n_value": 0,
+     "companies": 32,
+     "fulfilled": 90,
+     "withdrawn": 0,
+     "weighted": true,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1231,
+      0.0589,
+      0.1994
+     ],
+     "b0.reliability": [
+      0.0003,
+      0.0001,
+      0.0157
+     ],
+     "b0.resolution": [
+      0.0007,
+      0.0,
+      0.009
+     ],
+     "b0.uncertainty": [
+      0.1235,
+      0.0528,
+      0.1885
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0149,
+      0.0073,
+      0.1224
+     ],
+     "b2p.brier": [
+      0.0948,
+      0.0454,
+      0.156
+     ],
+     "b2p.reliability": [
+      0.0154,
+      0.0017,
+      0.0503
+     ],
+     "b2p.resolution": [
+      0.0418,
+      0.0082,
+      0.0857
+     ],
+     "b2p.uncertainty": [
+      0.1235,
+      0.0528,
+      0.1885
+     ],
+     "b2p.within_bin": [
+      -0.0023,
+      -0.006,
+      0.0012
+     ],
+     "b2p.ece": [
+      0.0645,
+      0.0277,
+      0.1414
+     ],
+     "b2p-b0.brier": [
+      -0.0283,
+      -0.0617,
+      0.0008
+     ]
+    },
+    "all_350_unweighted": {
+     "n": 173,
+     "n_value": 0,
+     "companies": 47,
+     "fulfilled": 152,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1076,
+      0.0544,
+      0.1759
+     ],
+     "b0.reliability": [
+      0.0011,
+      0.0001,
+      0.0116
+     ],
+     "b0.resolution": [
+      0.0002,
+      0.0,
+      0.0046
+     ],
+     "b0.uncertainty": [
+      0.1067,
+      0.0469,
+      0.1666
+     ],
+     "b0.within_bin": [
+      0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0161,
+      0.0077,
+      0.103
+     ],
+     "b2p.brier": [
+      0.0775,
+      0.0356,
+      0.1344
+     ],
+     "b2p.reliability": [
+      0.0127,
+      0.0022,
+      0.0429
+     ],
+     "b2p.resolution": [
+      0.0395,
+      0.0093,
+      0.0842
+     ],
+     "b2p.uncertainty": [
+      0.1067,
+      0.0469,
+      0.1666
+     ],
+     "b2p.within_bin": [
+      -0.0023,
+      -0.0058,
+      0.001
+     ],
+     "b2p.ece": [
+      0.0588,
+      0.0266,
+      0.1226
+     ],
+     "b2p-b0.brier": [
+      -0.0301,
+      -0.0551,
+      -0.0109
+     ]
+    }
+   },
+   "other_company_group_claims": 0,
+   "reliability": {
+    "b0": [
+     {
+      "bin": [
+       0.7,
+       0.8
+      ],
+      "n": 19,
+      "mean_p": 0.7424,
+      "share_fulfilled": 0.8421
+     },
+     {
+      "bin": [
+       0.8,
+       0.9
+      ],
+      "n": 154,
+      "mean_p": 0.8773,
+      "share_fulfilled": 0.8831
+     }
+    ],
+    "b2p": [
+     {
+      "bin": [
+       0.0,
+       0.1
+      ],
+      "n": 3,
+      "mean_p": 0.0546,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.3,
+       0.4
+      ],
+      "n": 1,
+      "mean_p": 0.3971,
+      "share_fulfilled": 1.0
+     },
+     {
+      "bin": [
+       0.4,
+       0.5
+      ],
+      "n": 1,
+      "mean_p": 0.4965,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.5,
+       0.6
+      ],
+      "n": 1,
+      "mean_p": 0.502,
+      "share_fulfilled": 1.0
+     },
+     {
+      "bin": [
+       0.6,
+       0.7
+      ],
+      "n": 1,
+      "mean_p": 0.6707,
+      "share_fulfilled": 0.0
+     },
+     {
+      "bin": [
+       0.7,
+       0.8
+      ],
+      "n": 13,
+      "mean_p": 0.7606,
+      "share_fulfilled": 0.5385
+     },
+     {
+      "bin": [
+       0.8,
+       0.9
+      ],
+      "n": 32,
+      "mean_p": 0.8577,
+      "share_fulfilled": 0.7812
+     },
+     {
+      "bin": [
+       0.9,
+       1.0
+      ],
+      "n": 121,
+      "mean_p": 0.9554,
+      "share_fulfilled": 0.9752
+     }
+    ]
+   },
+   "settings": {
+    "bootstrap_draws": 1000,
+    "seed": 20261104,
+    "min_cell": 30,
+    "bins": 10,
+    "interval": "95% percentile",
+    "cluster": "cik",
+    "pairs": [
+     "b2p-b0.brier"
+    ]
+   },
+   "by_claim_kind": {
+    "full_year": {
+     "n": 19,
+     "n_value": 0,
+     "companies": 10,
+     "fulfilled": 16,
+     "withdrawn": 0,
+     "weighted": false,
+     "sparse": true
+    },
+    "single_quarter": {
+     "n": 154,
+     "n_value": 0,
+     "companies": 44,
+     "fulfilled": 136,
+     "withdrawn": 0,
+     "weighted": false,
+     "value_sparse": true,
+     "b0.brier": [
+      0.1033,
+      0.0485,
+      0.17
+     ],
+     "b0.reliability": [
+      0.0,
+      0.0,
+      0.0084
+     ],
+     "b0.resolution": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "b0.uncertainty": [
+      0.1032,
+      0.0423,
+      0.1632
+     ],
+     "b0.within_bin": [
+      -0.0,
+      -0.0,
+      0.0
+     ],
+     "b0.ece": [
+      0.0058,
+      0.0015,
+      0.0916
+     ],
+     "b2p.brier": [
+      0.0825,
+      0.0357,
+      0.1359
+     ],
+     "b2p.reliability": [
+      0.0114,
+      0.0012,
+      0.0441
+     ],
+     "b2p.resolution": [
+      0.0296,
+      0.0038,
+      0.0749
+     ],
+     "b2p.uncertainty": [
+      0.1032,
+      0.0423,
+      0.1632
+     ],
+     "b2p.within_bin": [
+      -0.0025,
+      -0.0064,
+      0.0014
+     ],
+     "b2p.ece": [
+      0.0578,
+      0.0233,
+      0.1216
+     ],
+     "b2p-b0.brier": [
+      -0.0207,
+      -0.0401,
+      -0.0069
+     ]
+    }
+   }
+  }
+ },
+ "mean_brier_over_points": {
+  "b2p": 0.0887,
+  "b0": 0.1126
+ },
+ "seconds": {
+  "development_tables": 65.2,
+  "held-out builder": 3.1
+ },
+ "code_commit": "48deaf303df9d70b701df6da0ed8d669abc7d953",
+ "uncommitted_changes_in_src": false,
+ "heldout_access_log_lines": {
+  "before": 2,
+  "after": 2
+ }
+}

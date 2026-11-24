@@ -222,6 +222,7 @@ def _run(repo, tmp_path, world, cand_dir, out="out"):
 
 def test_the_frozen_dynamic_probability_is_scored_at_each_point_against_b0_and_b1(world, cand, tmp_path, monkeypatch):
     _reference(world, cand["dir"], tmp_path, monkeypatch)
+    monkeypatch.setenv("OMP_NUM_THREADS", "4")                  # restored after the test
     real_log = split.ACCESS_LOG.read_text() if split.ACCESS_LOG.exists() else None
     repo = _repo(tmp_path, world["labels"], cand["dir"])          # filing_context and sentences: from reference/run.json
     rec = _run(repo, tmp_path, world, cand["dir"])
@@ -231,6 +232,8 @@ def test_the_frozen_dynamic_probability_is_scored_at_each_point_against_b0_and_b
     pre = rec["preflight"]
     assert pre["bundle"]["model"] == "tpfnt_dyn_xg" and pre["bundle"]["protocol_id"] == "B2p"
     assert pre["reference"]["withdrawn_handling"] == "reported_value"
+    # LightGBM (B1) and torch share the process: one OpenMP thread, set before either runtime starts, and recorded
+    assert pre["openmp"]["OMP_NUM_THREADS"] == "1" and pre["openmp"]["before"] == "4"
     m, c = rec["metrics"], rec["metrics"]["counts"]
     assert c["excluded_by_reason"] == {"no_extraction_record": 1}
     assert rec["counts"]["by_group"]["after_cutoff"] == 1 and rec["counts"]["by_group"]["out_of_scope"] == 1
