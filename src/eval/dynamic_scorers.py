@@ -98,6 +98,14 @@ def load_ibes_heldout(ibes_dir: str | Path) -> pd.DataFrame:
     return summ
 
 
+def _rel(repo: Path, p: Path) -> str:
+    """`p` relative to the repository when it is inside it (run records carry no machine-specific path), else as given."""
+    try:
+        return Path(p).resolve().relative_to(Path(repo).resolve()).as_posix()
+    except ValueError:
+        return str(p)
+
+
 @dataclass
 class Inputs:
     processed_dir: Path
@@ -144,8 +152,8 @@ def verify_inputs(ctx: heldout.Context, run: dict) -> Inputs:
     got = crsp_digest(crsp)
     if got != over["crsp_digest"]:
         raise heldout.Refused(f"the CRSP daily files have digest {got}, the protocol pins {over['crsp_digest']}")
-    record = {"processed_dir": str(pdir), "records": [str(p) for p in found], "ibes_dir": str(ibes), "crsp_dir": str(crsp),
-              "crsp_digest": got}
+    record = {"processed_dir": _rel(repo, pdir), "records": [_rel(repo, p) for p in found], "ibes_dir": _rel(repo, ibes),
+              "crsp_dir": _rel(repo, crsp), "crsp_digest": got}
     return Inputs(pdir, found, ibes, crsp, record)
 
 
@@ -234,6 +242,12 @@ def _preflight(ctx: heldout.Context, analyst: bool) -> dict:
         raise AssertionError("the development read wrote to the held-out access log")
     dev = dev[dev.metric_family == dynamic.METRIC_FAMILY].reset_index(drop=True)
     Xd = features.build(dev, drecs, str(inp.processed_dir), None)
+    # B0 and the base rate by kind over group B's development claims: `points.development_tables` leaves out the withdrawn claims
+    # without a release date before the folds
+    P = inp.processed_dir
+    filings = pd.read_parquet(P / "filings.parquet", columns=["cik", "source_type", "fiscal_year", "fiscal_quarter", "period_basis", "t0_date"])
+    cal_d = dynamic.calendar(Xd, pd.read_parquet(P / "dim_company.parquet"), dynamic.release_dates(filings))
+    Xd, _, n_no_release = dynamic.drop_without_release(Xd, cal_d)
     f = dataset.folds(Xd, years=(2025,))[2025]
     known = Xd[f["train"] | f["calib"]]
     b0 = float(known.fulfilled.mean())
@@ -241,7 +255,8 @@ def _preflight(ctx: heldout.Context, analyst: bool) -> dict:
     record = {"b2": {"model": B2, "code_commit": b2_run.get("code_commit"), "context_rows": m_b2.counts()},
               "b2p": {"model": B2P, "code_commit": b2p_run.get("code_commit"), "context_rows": m_b2p.counts()},
               "consensus": cons_record, "inputs": inp.record, "inputs_to_pin": pin,
-              "development": {"revenue_claims": int(len(dev)), "b0": round(b0, 6), "b0_n": int(len(known)),
+              "development": {"revenue_claims": int(len(dev)), "withdrawn_without_release": int(n_no_release), "b0": round(b0, 6),
+                              "b0_n": int(len(known)),
                               "base_rate_by_kind": {("full_year" if k else "single_quarter"): round(v, 6) for k, v in base_kind.items()},
                               "withdrawn": dcounts.get("withdrawn")}}
     return {"record": record, "state": {"inputs": inp, "b2": m_b2, "b2p": m_b2p, "consensus": cons, "dev": dev, "b0": b0,
