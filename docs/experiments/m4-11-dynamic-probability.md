@@ -497,6 +497,62 @@ run's bundles for M4-01.6, frozen on 2026-11-21 (`docs/evidence/ms4/freeze/`):
 - The held-out set was not read: the access log has 0 lines in every run.
 - Not investment advice; a miss is not an accusation of bad faith.
 
+## M4-01 group B re-freeze on `labels_20261123_r2` (2026-11-23)
+longtimenos decided on 2026-11-23 to re-freeze on the final label run (all 350 companies). The protocol's D-1 became
+`labels_20261123_r2` before any run on it. Everything else is as in the rerun above: withdrawn claims as not fulfilled, models, seeds,
+folds and rules. Development only. Evidence: `docs/evidence/ms4/predictor/m401r2_20261123/`. Work log:
+`docs/worklog/longtimenos/1123.md`, entry "M4-01 re-freeze on `labels_20261123_r2`".
+
+**Claims:** 4,056 development revenue claims (96 withdrawn) and 120,898 snapshots; 8 withdrawn claims without a release date are left
+out. Test claims at t0 / 90 / 30 / 7 days: 2,603 / 2,029 / 2,516 / 2,518. Of these, 87 / 0 / 2 / 2 are withdrawn. The 87 at t0 by year:
+2019 14, 2020 63, 2023 6, 2024 4.
+
+**B2 and B2p against B0** (company-clustered 95% intervals, 1,000 resamples, seed 20261104):
+
+| Point | n | B0 Brier | B0 ECE | B2 Brier | B2 - B0 | B2 ECE | B2p Brier | B2p - B0 | B2p ECE | B2 - B0, 2026-11-21 rerun |
+|---|---|---|---|---|---|---|---|---|---|---|
+| t0 | 2,603 | 0.1697 | 0.047 | 0.1425 | -0.0272 [-0.0345, -0.0199] | 0.040 | 0.1432 | -0.0264 [-0.0344, -0.0193] | 0.052 | -0.0271 |
+| 90 | 2,029 | 0.1617 | 0.025 | 0.0801 | -0.0816 [-0.0962, -0.0680] | 0.027 | 0.0822 | -0.0795 [-0.0942, -0.0654] | 0.026 | -0.0806 |
+| 30 | 2,516 | 0.1526 | 0.021 | 0.0727 | -0.0798 [-0.0944, -0.0681] | 0.022 | 0.0811 | -0.0714 [-0.0843, -0.0603] | 0.029 | -0.0790 |
+| 7 | 2,518 | 0.1525 | 0.021 | 0.0707 | -0.0818 [-0.0962, -0.0695] | 0.021 | 0.0804 | -0.0721 [-0.0859, -0.0612] | 0.027 | -0.0811 |
+
+Mean Brier over the four points: B2 0.0915, B2p 0.0968, B0 0.1591.
+
+**B1 at t0** (A0 of the group A re-freeze runs, `m401_A0_s20261104_r4`; `docs/experiments/ms4-predictor.md`, section 11):
+- **Coverage:** B1 covers all 2,603 of B2's t0 claims. Its other 4 claims are withdrawn claims without a release date.
+- **B1:** Brier 0.1640, minus B0 -0.0057 [-0.0120, +0.0002], ECE 0.036.
+- **Against B1:** B2 -0.0215 [-0.0301, -0.0139], B2p -0.0207 [-0.0293, -0.0130].
+
+**Seed check:** stable for both models; every difference to B0 keeps its sign under seeds 20261104-06, with its interval below zero.
+Mean Brier by seed: B2 0.0915 / 0.0916 / 0.0915, B2p 0.0968 / 0.0972 / 0.0971. The largest spread of a point's Brier is 0.0005 for B2
+and 0.0010 for B2p (both at 7 days).
+
+**Pooled vs split:** **the split stays.** Pooled minus split, mean of the four points: B2 +0.0017 [-0.0001, +0.0038], B2p +0.0012
+[-0.0014, +0.0041]. At t0: B2 +0.0045 [+0.0005, +0.0090], B2p +0.0038 [-0.0000, +0.0080].
+
+**Breakdowns** (`groupb_metrics.json`): every interval is below zero except test year 2024 at t0 (177 claims): B2 -0.0154 [-0.0304,
++0.0041], B2p -0.0150 [-0.0310, +0.0042].
+
+**B0 sensitivity** (the declared script, unchanged): without the withdrawn claims no longer open, the fold base rates rise by up to
+0.032, and B0's Brier at 90, 30 and 7 days changes by at most 0.0005. No conclusion changes.
+
+**Withdrawn claims at t0** (the descriptive script, unchanged): B2 - B0 is -0.162 on the 87 withdrawn claims and -0.0225 on the other
+2,516.
+
+**Frozen bundles** (`freeze fit`, seed 20261104, `stable`, context years 2025 and 2026). They replace the bundles of 2026-11-21:
+- B2p is published create-only at `gs://claimledger/models/m401_B2p_frozen_20261123_r1/` (a copy of `m401r2_freeze_B2p`).
+- B2 stays local only, in `ingest_outputs/predict_local/m401r2_freeze_B2/` (licensed data).
+- **sha256:** B2 `context.parquet` `f311ff6d27ca...`, `bundle.json` `96996e062cf6...`; B2p `context.parquet` `feddb0d4fade...`,
+  `bundle.json` `dcc498e6390f...`.
+- **`freeze check`** on fold 2024 against the split run with seed 20261104: 642 rows, 0 unmatched. B2p: largest difference 6.0e-8.
+  **B2: largest difference 1.9e-4 on 6 rows**, above the 1e-5 the work log entry set (2026-11-21: 1.2e-7). The cause was not
+  investigated; B2 is not served.
+
+**Compute:** one GCP VM, n2-standard-32, 13:37 to 17:55 EST on 2026-11-23 (4.3 h), about USD 6.7. Deleted with its disk.
+
+**Reading:** on the final labels (all 350 companies), the conclusions of the 2026-11-21 rerun hold: B2 and B2p beat B0 at all four
+points, B1 shows no demonstrated gain over B0, and the split models stay. The limits of the rerun above apply.
+
 ## Live predictions (default run)
 - `as_of` is 2026-10-29, the processed run's last acceptance date.
 - 276 open claims (222 full-year, 54 single-quarter), in 531 mentions.
