@@ -1,0 +1,365 @@
+{
+ "inputs": {
+  "labels_a": "ingest_outputs/labels/labels_20261120_r6/labels.parquet",
+  "labels_b": "ingest_outputs/labels/labels_20261120_r7/labels.parquet",
+  "non_numeric": "ingest_outputs/non_numeric_pilot/v3_full_merged/verdicts.csv",
+  "dim_company": "ingest_outputs/processed_local/proc_20261120_r1/dim_company.parquet"
+ },
+ "inputs_sha256": {
+  "labels_a": "4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0",
+  "labels_b": "a34f1b9b7ce7370b6bcae512c75f5f96a634114ee38268d2922b1605e065d5e9",
+  "non_numeric": "93cf488a34504f5495d69c38df1b91e541975429a19bfcd6d07f8c7abc64470d",
+  "dim_company": "e1768ff6c96a4240b1ac7a75b405c04eecbd49791f8da87d126824bf8b6cb747"
+ },
+ "label_run_id": [
+  [
+   "labels_20261120_r6"
+  ],
+  [
+   "labels_20261120_r7"
+  ]
+ ],
+ "rule_version": [
+  [
+   "resolve_v4"
+  ],
+  [
+   "resolve_v5"
+  ]
+ ],
+ "label_rows_read": [
+  {
+   "development_main_verdict": 178440,
+   "development_directional_verdict": 180390
+  },
+  {
+   "development_main_verdict": 178440,
+   "development_directional_verdict": 180390
+  }
+ ],
+ "claims_total": [
+  29142,
+  29142
+ ],
+ "same_conflicting_keys": true,
+ "same_mentions_collapsed": true,
+ "same_evidence_vs_label_run": true,
+ "verdicts_of_decided_and_undecided_rows": [
+  {
+   "revenue": {
+    "fulfilled": 5274,
+    "indeterminate": 3160,
+    "not_fulfilled": 1353,
+    "withdrawn": 195
+   },
+   "gross_margin": {
+    "fulfilled": 521,
+    "indeterminate": 1238,
+    "not_fulfilled": 193,
+    "withdrawn": 20
+   },
+   "capex": {
+    "fulfilled": 1852,
+    "indeterminate": 2712,
+    "not_fulfilled": 2388,
+    "withdrawn": 92
+   },
+   "directional": {
+    "fulfilled": 6107,
+    "indeterminate": 172966,
+    "not_fulfilled": 704,
+    "withdrawn": 167
+   },
+   "nongaap": {
+    "fulfilled": 5375,
+    "indeterminate": 1565,
+    "not_fulfilled": 1191,
+    "withdrawn": 166
+   },
+   "non_numeric": {
+    "fulfilled": 11550,
+    "not_fulfilled": 4045,
+    "withdrawn": 2
+   }
+  },
+  {
+   "revenue": {
+    "fulfilled": 5274,
+    "indeterminate": 3160,
+    "not_fulfilled": 1353,
+    "withdrawn": 195
+   },
+   "gross_margin": {
+    "fulfilled": 521,
+    "indeterminate": 1238,
+    "not_fulfilled": 193,
+    "withdrawn": 20
+   },
+   "capex": {
+    "fulfilled": 1297,
+    "indeterminate": 2712,
+    "not_fulfilled": 2943,
+    "withdrawn": 92
+   },
+   "directional": {
+    "fulfilled": 6107,
+    "indeterminate": 172966,
+    "not_fulfilled": 704,
+    "withdrawn": 167
+   },
+   "nongaap": {
+    "fulfilled": 5375,
+    "indeterminate": 1565,
+    "not_fulfilled": 1191,
+    "withdrawn": 166
+   },
+   "non_numeric": {
+    "fulfilled": 11550,
+    "not_fulfilled": 4045,
+    "withdrawn": 2
+   }
+  }
+ ],
+ "by_family": {
+  "revenue": {
+   "claims": [
+    4022,
+    4022
+   ],
+   "only_in_a": 0,
+   "only_in_b": 0,
+   "in_both": 4022,
+   "y_changed": {},
+   "verdict_changed": {},
+   "t0_or_outcome_date_changed": 0,
+   "key_changed": 0,
+   "claims_by_verdict": [
+    {
+     "fulfilled": 3200,
+     "not_fulfilled": 721,
+     "withdrawn": 101
+    },
+    {
+     "fulfilled": 3200,
+     "not_fulfilled": 721,
+     "withdrawn": 101
+    }
+   ],
+   "share_fulfilled": [
+    0.795624,
+    0.795624
+   ],
+   "claims_whose_feature_changed": {
+    "track_n_all": 0,
+    "track_share_all": 957,
+    "track_n_family": 0,
+    "track_share_family": 0,
+    "range_width": 0,
+    "horizon_q": 0,
+    "sic2": 0,
+    "target_kind": 0
+   }
+  },
+  "gross_margin": {
+   "claims": [
+    463,
+    463
+   ],
+   "only_in_a": 0,
+   "only_in_b": 0,
+   "in_both": 463,
+   "y_changed": {},
+   "verdict_changed": {},
+   "t0_or_outcome_date_changed": 0,
+   "key_changed": 0,
+   "claims_by_verdict": [
+    {
+     "fulfilled": 322,
+     "not_fulfilled": 126,
+     "withdrawn": 15
+    },
+    {
+     "fulfilled": 322,
+     "not_fulfilled": 126,
+     "withdrawn": 15
+    }
+   ],
+   "share_fulfilled": [
+    0.695464,
+    0.695464
+   ],
+   "claims_whose_feature_changed": {
+    "track_n_all": 0,
+    "track_share_all": 96,
+    "track_n_family": 0,
+    "track_share_family": 0,
+    "range_width": 0,
+    "horizon_q": 0,
+    "sic2": 0,
+    "target_kind": 0
+   }
+  },
+  "capex": {
+   "claims": [
+    1821,
+    1821
+   ],
+   "only_in_a": 0,
+   "only_in_b": 0,
+   "in_both": 1821,
+   "y_changed": {
+    "0 -> 1": 123,
+    "1 -> 0": 358
+   },
+   "verdict_changed": {
+    "fulfilled -> not_fulfilled": 358,
+    "not_fulfilled -> fulfilled": 123
+   },
+   "t0_or_outcome_date_changed": 0,
+   "key_changed": 0,
+   "claims_by_verdict": [
+    {
+     "fulfilled": 735,
+     "not_fulfilled": 1037,
+     "withdrawn": 49
+    },
+    {
+     "fulfilled": 500,
+     "not_fulfilled": 1272,
+     "withdrawn": 49
+    }
+   ],
+   "share_fulfilled": [
+    0.403624,
+    0.274574
+   ],
+   "claims_whose_feature_changed": {
+    "track_n_all": 0,
+    "track_share_all": 855,
+    "track_n_family": 0,
+    "track_share_family": 855,
+    "range_width": 0,
+    "horizon_q": 0,
+    "sic2": 0,
+    "target_kind": 0
+   }
+  },
+  "nongaap": {
+   "claims": [
+    6732,
+    6732
+   ],
+   "only_in_a": 0,
+   "only_in_b": 0,
+   "in_both": 6732,
+   "y_changed": {},
+   "verdict_changed": {},
+   "t0_or_outcome_date_changed": 0,
+   "key_changed": 0,
+   "claims_by_verdict": [
+    {
+     "fulfilled": 5375,
+     "not_fulfilled": 1191,
+     "withdrawn": 166
+    },
+    {
+     "fulfilled": 5375,
+     "not_fulfilled": 1191,
+     "withdrawn": 166
+    }
+   ],
+   "share_fulfilled": [
+    0.798425,
+    0.798425
+   ],
+   "claims_whose_feature_changed": {
+    "track_n_all": 0,
+    "track_share_all": 2059,
+    "track_n_family": 0,
+    "track_share_family": 0,
+    "range_width": 0,
+    "horizon_q": 0,
+    "sic2": 0,
+    "target_kind": 0
+   }
+  },
+  "directional": {
+   "claims": [
+    507,
+    507
+   ],
+   "only_in_a": 0,
+   "only_in_b": 0,
+   "in_both": 507,
+   "y_changed": {},
+   "verdict_changed": {},
+   "t0_or_outcome_date_changed": 0,
+   "key_changed": 0,
+   "claims_by_verdict": [
+    {
+     "fulfilled": 374,
+     "not_fulfilled": 121,
+     "withdrawn": 12
+    },
+    {
+     "fulfilled": 374,
+     "not_fulfilled": 121,
+     "withdrawn": 12
+    }
+   ],
+   "share_fulfilled": [
+    0.737673,
+    0.737673
+   ],
+   "claims_whose_feature_changed": {
+    "track_n_all": 0,
+    "track_share_all": 130,
+    "track_n_family": 0,
+    "track_share_family": 0,
+    "range_width": 0,
+    "horizon_q": 0,
+    "sic2": 0,
+    "target_kind": 0
+   }
+  },
+  "non_numeric": {
+   "claims": [
+    15597,
+    15597
+   ],
+   "only_in_a": 0,
+   "only_in_b": 0,
+   "in_both": 15597,
+   "y_changed": {},
+   "verdict_changed": {},
+   "t0_or_outcome_date_changed": 0,
+   "key_changed": 0,
+   "claims_by_verdict": [
+    {
+     "fulfilled": 11550,
+     "not_fulfilled": 4045,
+     "withdrawn": 2
+    },
+    {
+     "fulfilled": 11550,
+     "not_fulfilled": 4045,
+     "withdrawn": 2
+    }
+   ],
+   "share_fulfilled": [
+    0.740527,
+    0.740527
+   ],
+   "claims_whose_feature_changed": {
+    "track_n_all": 0,
+    "track_share_all": 3932,
+    "track_n_family": 0,
+    "track_share_family": 0,
+    "range_width": 0,
+    "horizon_q": 0,
+    "sic2": 0,
+    "target_kind": 0
+   }
+  }
+ }
+}
