@@ -143,7 +143,8 @@ claim's metric-family model, with the family's development base rate, its 95% Wi
 only: the builder refuses any other row, another label run, two model versions, a probability outside [0, 1] or a snapshot
 before the claim's t0. In the API a held-out claim with a verdict gets `withheld` (ADR-0025), any other claim `not_available` with
 the reason. `dynamic.display` is `--dynamic-display` (default `shown`, ADR-0041's addendum, accepted 2026-11-23); a family's
-`display` follows ADR-0043 item 7 (`shown` only where its model beats the family's base rate). Tests:
+`display` follows ADR-0043 item 7 (`shown` only where its model beats the family's base rate; where it is `reported_only`,
+`p_fulfilled` is null and the base rate is the claim's probability). Tests:
 `tests/api/test_dynamic_families.py`.
 
 ## Inputs in sample mode: what is read from where
