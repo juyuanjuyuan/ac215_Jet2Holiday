@@ -40,6 +40,17 @@ def test_conflicting_duplicates_are_dropped_and_counted(tmp_path):
     assert "0000000003" not in set(claims["cik"])
 
 
+def test_scored_rows_without_a_quantity_are_counted_and_left_out(tmp_path):
+    """label_store_v5 scores non-numeric statements too (no quantity, no bounds): counted, never a claim, no failure."""
+    nn = dict(quantity=None, op=None, lo=None, hi=None)
+    rows = base_rows() + [row("n1", "0000000001", "A-19-3", D(2019, 7, 1), "FY2019", "fulfilled", None, D(2020, 2, 1), **nn),
+                          row("n2", "0000000001", "A-19-4", D(2019, 8, 1), "FY2020", "not_fulfilled", None, D(2020, 3, 1), **nn)]
+    claims, counts = data.build_claims(data.read_development(write(rows, tmp_path / "r.parquet")))
+    assert counts["scored_rows"] == 12 and counts["scored_rows_without_quantity"] == 2
+    assert counts["purged_rows"] == 1 and counts["kept_rows"] == 9 and counts["claims"] == 7 and counts["conflicting_rows"] == 0
+    assert not claims["proposition_id"].isin(["n1", "n2"]).any() and claims["quantity"].notna().all()
+
+
 def test_build_claims_refuses_held_out_rows(resolved):
     rows = data.read_development(resolved)
     bad = pd.concat([rows, rows.iloc[[0]].assign(t0_date=pd.Timestamp(2025, 2, 1))])

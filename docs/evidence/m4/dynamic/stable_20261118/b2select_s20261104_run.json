@@ -1,0 +1,29 @@
+{
+  "stage": "M4-11.4 choice of B2 (development only)",
+  "rows": 9515,
+  "claims": 2501,
+  "inputs_sha256": {
+    "ingest_outputs/predict_local/m411b2_stable_s20261104_y2019/points_predictions.parquet": "fd75a31d00d54a5ca5577c8d52f7e836f6f2a2320965eb311dff66cc287fd0dd",
+    "ingest_outputs/predict_local/m411b2_stable_s20261104_y2020/points_predictions.parquet": "758d1832befbdca0a16c5573b09fcf437a2fb69b8a21537aae5aa72282b02b58",
+    "ingest_outputs/predict_local/m411b2_stable_s20261104_y2021/points_predictions.parquet": "c751c61690cdbaab9f9cc366227b3d2e116bc003b930540f4f6c0b0fc9a4baf4",
+    "ingest_outputs/predict_local/m411b2_stable_s20261104_y2022/points_predictions.parquet": "1451b69554b51498dbb329e6a89f9ec27e086e0f8c033d234b2e82e43a3724bd",
+    "ingest_outputs/predict_local/m411b2_stable_s20261104_y2023/points_predictions.parquet": "6dcfb9298061818deea8cc3ff7ba853e19b70e9480a6e13d78602a142b54e615",
+    "ingest_outputs/predict_local/m411b2_stable_s20261104_y2024/points_predictions.parquet": "5149c6c6de550b7209ac0664605aa6de8d5ea2c06d2b98d204056127c5ee4a8c",
+    "ingest_outputs/predict_m411/m411_dyn_base_20261117_r3/rolling_dynamic.parquet": "64b40cad16fa173d2dcac88e1ccb8bb5dc846651cbe9fd5446bca204f0514f45",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2019/points_predictions.parquet": "39f322be7da291fd54e357e3c439265184c272f0da3bf61430ef661a13475cb1",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2020/points_predictions.parquet": "37f71d62dbaa0724e54ce09c7dc08761694fcfbba9ae0bc4d6eed6b1e87b2320",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2021/points_predictions.parquet": "3a068df5cfb5152d7217410d68bc99179284e60a49b1601163eb96d79fe617b4",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2022/points_predictions.parquet": "16540d22dfd78300822a2f4d728d2f38d24ff51205853abbc101df173978b0a4",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2023/points_predictions.parquet": "f980ac303af2751c70dba9f690ee40ae10ebcd94983f6e73d47f7f70531806d6",
+    "ingest_outputs/predict_local/m411b2_stable_s0_y2024/points_predictions.parquet": "4d7675a2fe66a708bd03bb179c315f5ee880d1640bc99f9683e7c44455e428bb"
+  },
+  "bootstrap": 1000,
+  "bootstrap_seed": 20261104,
+  "code_commit": "543a19b6769a42ac111d89103b3624838a4d1357",
+  "uncommitted_changes_in_src": false,
+  "heldout_access_log_lines": {
+    "before": 0,
+    "after": 0
+  },
+  "seconds": 0.6
+}

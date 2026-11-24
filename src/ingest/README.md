@@ -146,9 +146,9 @@ Run every command from the repository root. Each one writes a `run_report_market
 | Command | Reads | Writes | State (2026-10-09) |
 |---|---|---|---|
 | `kenfrench --bucket claimledger [--dry-run]` | `mba.tuck.dartmouth.edu/.../ftp/{file}` | `raw/kenfrench/siccodes/` (Siccodes12/48/49) and `raw/kenfrench/factors-daily/` (FF3, FF5 2x3, momentum, daily) | **run 2026-10-09**: 6 objects, 433,764 bytes; factors end 2026-08-31 (CRSP 202608 vintage) |
-| `crsp-probe [--wrds-user U] [--out f.json]` | WRDS `information_schema`, the CRSP daily table | nothing (read-only) | **run 2026-10-14** (user brianfan_fbl): all five tables and configured columns readable; daily ends 2025-12-31 in `crsp`, 2026-06-30 in `crsp_q_stock`, `crsp_m_stock` not subscribed |
+| `crsp-probe [--wrds-user U] [--out f.json]` | WRDS `information_schema`, the CRSP daily table | nothing (read-only) | **run 2026-10-14** (user brianfan_fbl): all five tables and configured columns readable; daily ends 2025-12-31 in `crsp`, 2026-06-30 in `crsp_q_stock`, `crsp_m_stock` not subscribed. **Run 2026-11-18:** `crsp_q_stock` ends 2026-09-30; `crsp_m_stock` still not subscribed |
 | `crsp-link [--wrds-user U]` | `comp.company` (CIK) + `crsp.ccmxpf_lnkhist` (gvkey -> PERMNO, `LU`/`LC` links) + CRSP security-info history | `src/ingest/config/crsp_links.csv` (in git; identifiers only, no prices) | **run 2026-10-14**: 55 rows, 50 companies; reviewed 53 yes, 2 no (YHOO Altaba, CMCSK) |
-| `crsp-fetch --bucket claimledger [--wrds-user U] [--dry-run]` | the reviewed links, CRSP CIZ daily / security-info / delisting tables | `raw/crsp/{cik10}/{date}/*.csv`, `raw/crsp/_links/{date}/crsp_links.csv` | **run 2026-10-14**: 151 objects created, 0 failures, daily to 2026-06-30 (`crsp_q_stock`) |
+| `crsp-fetch --bucket claimledger [--wrds-user U] [--dry-run]` | the reviewed links, CRSP CIZ daily / security-info / delisting tables | `raw/crsp/{cik10}/{date}/*.csv`, `raw/crsp/_links/{date}/crsp_links.csv` | **run 2026-10-14**: 151 objects created, 0 failures, daily to 2026-06-30 (`crsp_q_stock`). **Run 2026-11-18** (the 50, then the 300): 83 + 354 created, 68 + 547 unchanged, 0 failures, daily to 2026-09-30 |
 
 Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ...`. Tests (offline: fake GCS, fake WRDS, no network): `uv run --project src/ingest pytest tests/ingest -q`.
 
@@ -199,6 +199,8 @@ Run `uv run --project src/ingest python src/ingest/ingest_market.py <command> ..
   PERMNO is added by hand. Other share classes of the same permco are `yes` (MKC).
 - **HTZ** (CIK 0001657853, the new Hertz Global of the 2016-07-01 spin-off): PERMNO 91575 to 2016-06-30 (it then became Herc Holdings) and
   16086 from 2016-07-01. Both files hold full histories, so join by the link dates.
+- **Refresh 2026-11-18:** both sets fetched again from the 2026-09-30 vintage; only changed files are stored (`{cik10}/2026-11-18/`). Returns, prices and
+  dates to 2026-06-30 equal the earlier snapshots (311 market-cap values revised), so the price features of earlier snapshots do not change.
 - **Result:** 300 companies, 901 objects created (300 x daily/secinfo/delist + the links file), 0 failures, 689,776 daily rows to 2026-06-30;
   123 of the 300 have a delisting record (kept).
 

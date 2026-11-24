@@ -1,0 +1,13 @@
+{
+ "snapshots": 119129,
+ "same_rows_as_hillclimb_cache": true,
+ "nan_pattern_identical": true,
+ "max_abs_diff": 0.0,
+ "known_identical": true,
+ "verify_truncated": 500,
+ "heldout_log": [
+  0,
+  0
+ ],
+ "seconds": 76
+}

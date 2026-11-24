@@ -86,3 +86,34 @@ def test_a_read_back_that_differs_stops_the_publication(tmp_path, monkeypatch):
     monkeypatch.setattr(publish, "gcloud", Corrupting())
     with pytest.raises(SystemExit, match="read-back"):
         publish.publish(run_dir(tmp_path), execute=True)
+
+
+def bundle_dir(tmp_path: Path, model: str = "tpfnt_dyn_xg", **run) -> Path:
+    d = tmp_path / "m401_B2p_frozen_test_r1"
+    d.mkdir()
+    (d / "bundle.json").write_text(json.dumps({"model": model}))
+    (d / "context.parquet").write_text("development context rows")
+    (d / "run.json").write_text(json.dumps({"model": model, "code_commit": "abc", "withdrawn": "not_fulfilled",
+                                            "crsp_last_date": None, "ibes_statpers_max": None,
+                                            "inputs": {"labels": "ingest_outputs/labels/labels_x/labels.parquet", "processed_dir": "p/proc_x"},
+                                            "inputs_sha256": {"labels": "f" * 64}, **run}))
+    return d
+
+
+def test_a_bundle_is_published_with_its_three_files(tmp_path, monkeypatch):
+    fake = FakeBucket()
+    monkeypatch.setattr(publish, "gcloud", fake)
+    out = publish.publish(bundle_dir(tmp_path), execute=True)
+    assert set(out["files"]) == {"bundle.json", "context.parquet", "run.json"}
+    assert (out["label_run_id"], out["processed_run"], out["model"]) == ("labels_x", "proc_x", "tpfnt_dyn_xg")
+    assert set(fake.objects) == {out["destination"] + r for r in [*out["files"], "manifest.json"]}
+
+
+@pytest.mark.parametrize("model,run", [("tpfnt_dyn_xg_px_cons", {}), ("tpfnt_dyn_xg", {"crsp_last_date": "2026-09-30"}),
+                                       ("tpfnt_dyn_xg", {"ibes_statpers_max": "2024-12-19"})])
+def test_a_bundle_built_from_licensed_data_is_never_uploaded(tmp_path, monkeypatch, model, run):
+    fake = FakeBucket()
+    monkeypatch.setattr(publish, "gcloud", fake)
+    with pytest.raises(SystemExit, match="licensed data"):
+        publish.publish(bundle_dir(tmp_path, model, **run), execute=True)
+    assert fake.calls == [] and not (tmp_path / "m401_B2p_frozen_test_r1" / "manifest.json").exists()

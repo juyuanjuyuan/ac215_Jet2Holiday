@@ -70,6 +70,7 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 |---|---|---|---|
 | D13 | prospective separate; merge into held-out | decided 2026-11-12 (team): separate, ADR-0036 | avoids changing final-test meaning |
 | Sparse cells | show counts only; pool declared groups | counts/support first | no unsupported performance claims |
+| D27 analysts' consensus as the benchmark (ADR-0041, accepted 2026-11-23: the default) | keep the required baselines only; the consensus as a research benchmark | benchmark; I/B/E/S and CRSP features may feed the served model, which shows only its probability | the held-out report adds the consensus comparison, disclosing that this model family's held-out set was read before (research branch, 2026-11-06) |
 
 ## Risks and fallbacks
 
@@ -88,8 +89,11 @@ Evaluate frozen outcome predictors and baselines once on claims issued from 2025
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to paranxia919 by the team's MS4 split of 2026-11-12 (was TBD). |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to juyuanjuyuan (was paranxia919) by the team's MS4 split v8. |
 | 2026-11-12 | longtimenos (team decisions; agent session) | modify | No human checks in the data part (team decision): M4-02.4 automated checks only, M4-02.5 cut, Goal and a risk reworded. D13 decided (ADR-0036). Owner, dates and dependencies unchanged. |
+| 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
+| 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |
 | 2026-11-18 | juyuanjuyuan (owner; agent session) | modify | Status `in-progress`: M4-02.1 drafted (protocol `proposed`, freeze fields empty) and M4-02.3 built without scorers (PR #170); M4-02.2's scorer built. Current state updated. Owner, dates and dependencies unchanged. |
 | 2026-11-19 | juyuanjuyuan (owner; agent session) | modify | M4-02.6/.7/.8 `in-progress`: the `quantile_model` scorer and the metrics built before the freeze (PR #178); the LLM rerun of M4-02.8 waits for the owner's go. Current state updated. Owner, dates and dependencies unchanged. |
 | 2026-11-19 | juyuanjuyuan (owner; agent session) | modify | M4-02.4 `in-progress`: the automated preprocessing checks built and run on the local records (PR #179); verifier-call counts of the shards run elsewhere wait for a bucket read. |
 | 2026-11-20 | juyuanjuyuan (owner; agent session) | modify | M4-02.6 row: the scorer rehearsed on A0's real artifacts (no held-out read; PR #178). Status, owner, dates and dependencies unchanged. |
+| 2026-11-23 | longtimenos (agent session) | follow | D27 decided: ADR-0041 accepted by longtimenos after asking the team; the decision row says so. Tasks, dates and owner unchanged. |
 | 2026-11-20 | juyuanjuyuan (owner; agent session) | modify | M4-02.4 `done`: call counts from every shard's run logs (bucket read), which cover every filing with records (PR #179). Plan status, owner, dates and dependencies unchanged. |

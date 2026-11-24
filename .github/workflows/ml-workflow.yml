@@ -1,0 +1,97 @@
+name: ml-workflow
+# M5-03 (ADR-0047; credentials: docs/ci-credentials.md): the outcome predictor's retraining behind the promotion gate.
+#   Pull requests that change src/predict/** or deploy/vertex/** (not drafts, as ci.yml): evaluate-only on the newest label run with
+#     the read-only account gha-eval. The candidate (this commit, A0's specification) is evaluated --evaluate-only and gated against
+#     the model the newest pointer names. Nothing is written to the bucket.
+#   main (merges that change those paths), Mondays 06:00 UTC and by hand: the account gha-retrain builds and pushes the training
+#     image, then submits the Vertex AI pipeline (train -> evaluate -> gate -> export -> promote). The weekly run submits only when
+#     the newest label run is not the label file the current model was trained on. The newest label run: the largest
+#     labels_<YYYYMMDD>_r<N> with status current in data_versions.yaml (`ci.py newest-labels`).
+on:
+  pull_request:
+    branches: [main]
+    paths: ["src/predict/**", "deploy/vertex/**", ".github/workflows/ml-workflow.yml"]
+  push:
+    branches: [main]
+    paths: ["src/predict/**", "deploy/vertex/**"]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ml-workflow-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  UV_VERSION: "0.12.5"
+  WIF_PROVIDER: projects/663206877183/locations/global/workloadIdentityPools/github/providers/claimledger-repo
+  IMAGE: us-central1-docker.pkg.dev/ac215-508218/claimledger/predict-train
+  JOB_SA: 663206877183-compute@developer.gserviceaccount.com
+
+jobs:
+  evaluate:
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: gha-eval@ac215-508218.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: python -m pip install --quiet "uv==$UV_VERSION"
+      - name: the newest label run's inputs and the model in service
+        run: |
+          RUN=$(uv run --project src/predict --frozen python -m src.predict.ci newest-labels)
+          uv run --project src/predict --frozen python -m src.predict.ci inputs --labels-run "$RUN" --dest ci_in
+          uv run --project src/predict --frozen python -m src.predict.ci current --dest ci_current
+      - name: the candidate --evaluate-only and the promotion gate (ADR-0047)
+        run: uv run --project src/predict --frozen python -m src.predict.ci evaluate --inputs ci_in --current ci_current --out ci_out
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: promotion-gate
+          path: ci_out/gate/gate.json
+          if-no-files-found: ignore
+
+  retrain:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: gha-retrain@ac215-508218.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - run: python -m pip install --quiet "uv==$UV_VERSION"
+      - name: is a retrain due?
+        id: due
+        run: |
+          RUN=$(uv run --project src/predict --frozen python -m src.predict.ci newest-labels)
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "due=$(uv run --project src/predict --frozen python -m src.predict.ci should-retrain --labels-run "$RUN")" >> "$GITHUB_OUTPUT"
+          else
+            echo "due=retrain" >> "$GITHUB_OUTPUT"
+          fi
+      - name: build and push the training image
+        if: steps.due.outputs.due == 'retrain'
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+          docker build --platform linux/amd64 -f src/predict/Dockerfile.train --build-arg GIT_COMMIT="$GITHUB_SHA" -t "$IMAGE:${GITHUB_SHA::12}" .
+          docker push "$IMAGE:${GITHUB_SHA::12}"
+      - name: submit the Vertex AI pipeline
+        if: steps.due.outputs.due == 'retrain'
+        run: |
+          RUN="${{ steps.due.outputs.run }}"
+          PROC=$(gcloud storage cat "gs://claimledger/labels/$RUN/manifest.json" | python3 -c "import json, sys; print(json.load(sys.stdin)['processed_run'])")
+          uv run --project deploy/vertex/pipeline --frozen python deploy/vertex/pipeline/pipeline.py submit --image "$IMAGE:${GITHUB_SHA::12}" \
+            --run-id "m503_ci_$(date -u +%Y%m%d)_${GITHUB_RUN_ID}" --seed 20261104 --labels "/gcs/claimledger/labels/$RUN/labels.parquet" \
+            --processed-dir "/gcs/claimledger/processed/$PROC" --service-account "$JOB_SA"

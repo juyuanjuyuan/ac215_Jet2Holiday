@@ -16,3 +16,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8"]
+research = [
+    "tabpfn==10.2.0",
+    "torch==2.15.0",
+]
