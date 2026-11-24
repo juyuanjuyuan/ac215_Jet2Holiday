@@ -336,17 +336,23 @@ def load_dynamic(path: Path, served: dict[str, dict[str, Any]], label_run_id: st
     return out, version
 
 
-def load_families(path: Path, served: dict[str, dict[str, Any]], label_run_id: str) -> tuple[list[dict[str, Any]], str | None]:
-    """M4-15's family probabilities the API shows (rows in FAMILY_COLUMNS) and their model version, checked against the served claims."""
+def load_families(path: Path, served: dict[str, dict[str, Any]], label_run_id: str) -> tuple[list[dict[str, Any]], str | None, int]:
+    """M4-15's family probabilities the API shows (rows in FAMILY_COLUMNS), their model version, and the number of directional rows
+    skipped, checked against the served claims. M4-15 counts a directional claim open by its directional outcome (`dir_split`), which can
+    be open while the claim's row is a held-out row: the API withholds predictions there (ADR-0025), and without `--include-heldout` the
+    row is not served at all, so such a directional row is skipped and counted. Every other row must be a served live claim."""
     names = pq.read_schema(path).names
     missing = [c for c in FAMILY_COLUMNS if c not in names]
     if missing:
         raise BundleError(f"the families table has no column(s) {missing} (src/predict/README.md, M4-15.8)")
     rows = pq.read_table(path, columns=FAMILY_COLUMNS).to_pylist()
     version = _one_version(rows, "families", label_run_id)
-    out = []
+    out, skipped = [], 0
     for r in rows:
         cid = r["claim_id"]
+        if r["family"] == "directional" and (served.get(cid) is None or served[cid]["split"] != "live"):
+            skipped += 1
+            continue
         f = _live_claim(served, cid, "family probability")
         if not r["family"] or not _prob(r["p_fulfilled"]) or not _prob(r["base_rate"]) or r["shown"] not in (True, False):
             raise BundleError(f"{cid}: a family probability needs its family, p_fulfilled and base_rate in [0, 1] and a shown flag")
@@ -361,7 +367,7 @@ def load_families(path: Path, served: dict[str, dict[str, Any]], label_run_id: s
                     "base_rate_low": float(r["base_rate_low"]), "base_rate_high": float(r["base_rate_high"]),
                     "base_rate_n": int(r["base_rate_n"]), "as_of": as_of})
     out.sort(key=lambda r: r["claim_id"])
-    return out, version
+    return out, version, skipped
 
 
 def _write(table: pa.Table, path: Path) -> None:
@@ -434,7 +440,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     by_pid = {f["proposition_id"]: f for f in flat}
     preds = load_predictions(predictions, by_pid, model_version, label_run_id) if predictions is not None else []
     dyn, dyn_version = load_dynamic(dynamic, by_pid, label_run_id) if dynamic is not None else ([], None)
-    fam, fam_version = load_families(families, by_pid, label_run_id) if families is not None else ([], None)
+    fam, fam_version, fam_skipped = load_families(families, by_pid, label_run_id) if families is not None else ([], None, 0)
 
     out.mkdir(parents=True, exist_ok=True)
     _write(pa.Table.from_pylist(flat, schema=CLAIMS_SCHEMA), out / "claims.parquet")
@@ -480,6 +486,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     fam_meta = None if families is None else {
         "model_version": fam_version, "input": {"predictions_families.parquet": sha256(families)}, "rows": len(fam),
         "shown_rows": sum(bool(r["shown"]) for r in fam), "families": sorted({r["family"] for r in fam}),
+        "directional_rows_not_live_skipped": fam_skipped,
         "display_rule": "ADR-0043 item 7: shown where the family's model beats its base rate, else reported next to it"}
     meta = {
         "bundle_version": BUNDLE_VERSION,

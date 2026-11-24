@@ -190,3 +190,17 @@ def test_builder_checks_the_published_sha256(tmp_path, monkeypatch):
         _build(tmp_path, dynamic_rows(), dynamic_sha256="0" * 64)
     with pytest.raises(SystemExit):
         bundle.main(["--labels", "x", "--processed", "y", "--records", "z", "--dynamic", "d.parquet"])   # --dynamic-sha256 missing
+
+
+def test_a_directional_row_of_a_held_out_claim_is_skipped_and_counted(tmp_path, monkeypatch):
+    """M4-15 counts a directional claim open by its directional outcome, which can be open while the claim's row is held-out; the API
+    withholds predictions there (ADR-0025), so the builder skips such a directional row and counts it. A revenue row is still refused."""
+    monkeypatch.setattr(splitmod, "ACCESS_LOG", tmp_path / "log.jsonl")
+    held = {**family_rows()[0], "claim_id": "a_heldout", "family": "directional"}
+    meta = _build(tmp_path, fam=family_rows() + [held])
+    assert meta["families"]["rows"] == 1 and meta["families"]["directional_rows_not_live_skipped"] == 1
+    gone = {**held, "claim_id": "not_in_the_store"}                      # not served (e.g. a bundle built without held-out rows)
+    meta = _build(tmp_path / "2", fam=family_rows() + [gone])
+    assert meta["families"]["directional_rows_not_live_skipped"] == 1
+    with pytest.raises(bundle.BundleError, match="covers live claims only"):
+        _build(tmp_path / "3", fam=family_rows() + [{**held, "family": "revenue"}])
