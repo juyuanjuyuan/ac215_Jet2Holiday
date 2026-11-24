@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02]
 course_reqs: []
 proposal_refs: ["ADR-0032 (D26): order of work, steps 3 and 4"]
 created: 2026-11-12
-updated: 2026-11-20
+updated: 2026-11-24
 ---
 
 # M4-13 Non-numeric claims from later SEC filings and web sources
@@ -57,7 +57,7 @@ evidence, in the same new label run as M4-12.
 | M4-13.2 | Label-store schema v2, agreed with M4-12 (`verdict_source`, evidence, `resolved_at`) | shared with M4-12.2 | none | done: ADR-0042's columns (`label_store_v5`, M4-12.2, PR #181) plus the builder input `--non-numeric <run dir>` (`source_verdicts.load_non_numeric` / `apply_non_numeric`): decided verdicts only, `verdict_source` `sec_filing_text` or `web`, on the statement and its other mentions; local dry build 20,228 rows, `check.py` 0 errors ([1120](../../worklog/longtimenos/1120.md), PR #188, branch `longtimenos/resolve-m4-13-label-input`) |
 | M4-13.3 | SEC filing text: find the later filings that state the event; an LLM step (model, prompt, parameters fixed and logged) returns done / not done / not stated with the quoted sentence | code + tests + verdicts | **[SIDE EFFECT]** LLM calls (approved by the team, 2026-11-12) | done for the 37,036 development statements: 15,086 verdicts from the SEC step (`docs/experiments/m4-13-non-numeric-full.md`, [1119](../../worklog/longtimenos/1119.md), PR #182) |
 | M4-13.4 | Web sources for claims the filings cannot reach: store URL, retrieval time, content hash and the extracted fact only; absence of evidence is `indeterminate` | code + verdicts | **[SIDE EFFECT]** web requests | done for the development statements of the nine event strata: 3,148 asked, 1,386 verdicts (`docs/experiments/m4-13-non-numeric-full.md`, [1119](../../worklog/longtimenos/1119.md), PR #182) |
-| M4-13.5 | Coverage per source and event type, and a hand-checked sample recorded with its sample and checks | `docs/evidence/` file | none | in-progress: the full run's coverage per source, stratum and event type is in `docs/evidence/m4/non_numeric_pilot/v3_full/summary.json`; no hand-checked sample yet |
+| M4-13.5 | Coverage per source and event type, and a hand-checked sample recorded with its sample and checks | `docs/evidence/` file | none | cut for MS4: the hand-checked sample is deferred (longtimenos, 2026-11-24: "人工抽样先不做"), so assumptions 1 and 2 stay unchecked and no accuracy is claimed; the full run's coverage per source, stratum and event type is in `docs/evidence/m4/non_numeric_pilot/v3_full/summary.json` ([entry](../../worklog/longtimenos/1124.md) "M4-04 market data") |
 | M4-13.6 | Verdicts into the new label run with M4-12 | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r5`, one v5 run with M4-12.6 ([entry](../../worklog/longtimenos/1120.md), PR #190). Counts per `verdict_source` are in its manifest and `counts.md`; counts per event type stay in the run's `summary.json` (the label store has no event-type column) |
 
 ## Acceptance
@@ -98,3 +98,4 @@ evidence, in the same new label run as M4-12.
 | 2026-11-20 | longtimenos (owner; agent session) | modify | Decision: a withdrawal that names no metric does not reach a non-numeric claim (ADR-0035 item 5 amendment, proposed; `withdrawn.reaches`). Status, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (owner; agent session) | modify | M4-13.6 `done`: `labels_20261120_r5`, one v5 run with M4-12 (M4-12.6); current state updated. Status, dates and dependencies unchanged. |
 | 2026-11-23 | longtimenos (owner; agent session) | follow | The ADR-0035 item 5 amendment (a withdrawal that names no metric does not reach a non-numeric claim) accepted by longtimenos after asking the team; the decision row says so. Status, dates and dependencies unchanged. |
+| 2026-11-24 | longtimenos (owner; agent session) | modify | M4-13.5's hand-checked sample deferred by the owner (cut for MS4; coverage done); assumptions 1 and 2 stay unchecked. Plan status stays `in-progress` (M4-13.1 open); dates and dependencies unchanged. |

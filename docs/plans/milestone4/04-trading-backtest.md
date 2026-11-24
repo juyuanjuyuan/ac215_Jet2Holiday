@@ -11,7 +11,7 @@ depends_on: [M4-02]
 course_reqs: []
 proposal_refs: ["detailed proposal: Trading-strategy test (Test 1 reaction at resolution, Test 2 long-short portfolio) - core, MS4", "team proposal: Objective 6 and also an Extension Goal"]
 created: 2026-10-08
-updated: 2026-11-18
+updated: 2026-11-24
 ---
 
 # M4-04 Trading-strategy test (decision D12: go, ADR-0031)
@@ -28,18 +28,25 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 - Detailed proposal rules: entry no earlier than the trading day after the filing's acceptance time; probabilities strictly point-in-time; only claims issued from 2025 count as out-of-sample evidence; every strategy variant tried is reported; costs and factor-adjusted alpha reported; confidence intervals because the number of events is small.
 - AGENTS.md section 6 item 1: adding a data source (prices, factors) is ask-first (the licensing item was removed by PR #145).
 
-## Current state (as of 2026-10-08)
+## Current state (as of 2026-11-24)
 
-- No price or factor data in the repo or the bucket; the proposals say daily returns and Fama-French factors are added "in MS4". Nothing about their license or source is recorded.
-- Update 2026-10-09: ADR-0003 (proposed) records the sources and licenses. Fama-French daily factors (to 2026-08-31) are in `raw/kenfrench/`. CRSP daily prices are not fetched yet (WRDS account pending); `src/ingest/ingest_market.py` has the fetch. Probe of the free Yahoo API: no data for 9 delisted companies, wrong security for FOXA and PCLN.
-- Event count: on the order of 100-190 tier-3 revenue sentences issued from 2025 before de-duplication and before requiring an outcome; with 50 firms the test can detect only a large effect (the detailed proposal says the same).
+- **Data, all in the bucket** (longtimenos decided on 2026-11-24 that juyuanjuyuan runs the test from there):
+  - CRSP daily returns, security info and delistings for all 350 companies, 2015-01-02 to 2026-09-30 (`raw/crsp/`, layer
+    `market-v0.2/2026-11-18`; WRDS `crsp_q_stock`, whose next quarter is not out yet). Licensed: never committed or published.
+  - Ken French daily FF3, FF5 2x3 and momentum factors to 2026-09-30 (`raw/kenfrench/factors-daily/2026-11-24/`, layer
+    `market-v0.2/2026-11-24`).
+  - So an event window that ends after 2026-09-30 has no prices or factors, and is counted as uncovered (protocol section 10).
+- **Pre-registration:** section 10 of `docs/experiments/ms4-heldout-protocol.md` (M4-04.3). Its data line names the earlier snapshots;
+  by its own rule a newer snapshot stored before M4-04.4 builds the event table is used, and the run records the layer versions.
+- **Event count:** on the order of 100-190 tier-3 revenue sentences issued from 2025 before de-duplication and before requiring an
+  outcome; only a large effect is detectable.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
 | M4-04.1 | Go / no-go note on 2026-11-17: go only if M4-01 outcome experiments and candidate freeze are on schedule, M4-02's protocol is committed, a price source with acceptable terms is identified, and an owner has 4 working days. Default if any is missing: no-go, and the roadmap row is marked `dropped` with the reason | decision in the roadmap register + ADR | none | done 2026-11-12: the team decided go (ADR-0031) |
-| M4-04.2 | Data source decision (ask first): factors from the free Ken French data library; daily returns from a source whose terms allow our use, or a licensed source the university provides. The result must not republish third-party price data; publish derived statistics only. Record source, license, access date, version | `docs/decisions/ADR-NNNN-price-data.md` | download of third-party data (state size and source before downloading) | in progress 2026-10-09: [ADR-0003](../../decisions/ADR-0003-market-and-industry-data-sources.md) (proposed: CRSP via WRDS, Ken French factors); daily FF3/FF5/momentum factors in `raw/kenfrench/factors-daily/2026-10-09/` (433,764 bytes with the industry maps); CRSP daily, security-info and delisting files for all 350 companies are in `raw/crsp/` since 2026-10-30 (longtimenos; `docs/STATUS.md` market row) ([`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md)); 2026-11-18: confirmed as the delivered price data ([`docs/worklog/juyuanjuyuan/1118.md`](../../worklog/juyuanjuyuan/1118.md)); CRSP daily ends 2026-06-30 and the factors 2026-08-31, so resolving releases after 2026-06-30 (the Q2 and Q3 2026 reports) have no prices unless a newer snapshot is stored (open); the ADR is still proposed |
+| M4-04.2 | Data source decision (ask first): factors from the free Ken French data library; daily returns from a source whose terms allow our use, or a licensed source the university provides. The result must not republish third-party price data; publish derived statistics only. Record source, license, access date, version | `docs/decisions/ADR-NNNN-price-data.md` | download of third-party data (state size and source before downloading) | in progress 2026-10-09: [ADR-0003](../../decisions/ADR-0003-market-and-industry-data-sources.md) (proposed: CRSP via WRDS, Ken French factors); daily FF3/FF5/momentum factors in `raw/kenfrench/factors-daily/2026-10-09/` (433,764 bytes with the industry maps); CRSP daily, security-info and delisting files for all 350 companies are in `raw/crsp/` since 2026-10-30 (longtimenos; `docs/STATUS.md` market row) ([`docs/worklog/longtimenos/1009.md`](../../worklog/longtimenos/1009.md)); 2026-11-18: confirmed as the delivered price data ([`docs/worklog/juyuanjuyuan/1118.md`](../../worklog/juyuanjuyuan/1118.md)); CRSP daily ends 2026-06-30 and the factors 2026-08-31, so resolving releases after 2026-06-30 (the Q2 and Q3 2026 reports) have no prices unless a newer snapshot is stored (open); the ADR is still proposed 2026-11-24: CRSP for all 350 companies to 2026-09-30 and the factors to 2026-09-30 are in the bucket; juyuanjuyuan runs the test from there (longtimenos' decision; [entry](../../worklog/longtimenos/1124.md) "M4-04 market data") |
 | M4-04.3 | Pre-register the variants before the held-out probabilities are joined to returns, inside the M4-02.1 protocol: the event window, controls Z, the sort rule (terciles), holding rule, cost model; any later variant is added to the list, not substituted | section in `docs/experiments/ms4-heldout-protocol.md` | none | in-progress 2026-11-18: drafted as section 10 of `docs/experiments/ms4-heldout-protocol.md` (events, day 0, Test 1 and 2 specifications, variants V1-V4, delistings); frozen with the protocol before any held-out probability is joined to returns ([`docs/worklog/juyuanjuyuan/1118.md`](../../worklog/juyuanjuyuan/1118.md), PR #170) |
 | M4-04.4 | Event table: for each held-out claim with a resolving release, the acceptance time, the first tradable day after it, the three-day window, the model probability computed with information up to the claim's `t0` only; exchange calendar handled explicitly | `events.parquet` (derived, no third-party prices stored in git) | none | todo |
 | M4-04.5 | Test 1: regress the three-day abnormal return on the probability with controls (guidance direction and size, firm characteristics); company-clustered errors | table | none | todo |
@@ -85,3 +92,4 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 | 2026-11-12 | longtimenos (team decisions; agent session) | follow | Requirement trace follows AGENTS.md since PR #145: section 6 item 1 only, no licensing item. Tasks, owner, status, dates and dependencies unchanged. |
 | 2026-11-18 | juyuanjuyuan (owner; agent session) | modify | Status `in-progress`: M4-04.3 drafted inside the M4-02 protocol (PR #170); M4-04.2 notes the CRSP end date and the pending data request. Owner, dates and dependencies unchanged. |
 | 2026-11-18 | juyuanjuyuan (owner; agent session) | modify | M4-04.2: the CRSP upload of 2026-10-30 is the delivered price data (owner's confirmation), so no data request is pending; prices after 2026-06-30 are open. Status, owner, dates and dependencies unchanged. |
+| 2026-11-24 | longtimenos (agent session; data for the M4-04 owner) | follow | Current state rewritten: every input of protocol section 10 is in the bucket (CRSP to 2026-09-30 since 2026-11-18, factors to 2026-09-30 since 2026-11-24), and longtimenos decided that juyuanjuyuan runs the test from there; M4-04.2 row notes it. Tasks, owner, status, dates and dependencies unchanged. |
