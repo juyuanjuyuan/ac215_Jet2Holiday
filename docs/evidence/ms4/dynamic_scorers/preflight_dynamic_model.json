@@ -1,0 +1,116 @@
+{
+ "candidate": "b2",
+ "kind": "dynamic_model",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "artifacts_checked": [
+  "b2/bundle.json",
+  "b2/context.parquet",
+  "b2/run.json",
+  "b2p/bundle.json",
+  "b2p/context.parquet",
+  "b2p/run.json"
+ ],
+ "candidate_dir_sha256": {
+  "b2/bundle.json": "96996e062cf6992fc6470963aa9b5128941e65bc997b16d5a20b9ef39f20aa68",
+  "b2/context.parquet": "f311ff6d27ca401497f35677eb04a37c102737ccb8a41a942eab7a1c37b65c62",
+  "b2/run.json": "e3bf12733ef28a4ef904b8439e3c2a7063cc5e8e43a451bf78b385f957d55348",
+  "b2p/bundle.json": "dcc498e6390fd2cc08e445351932e46a1d08c8ccbf36961291a68046ce51d99c",
+  "b2p/context.parquet": "feddb0d4fade753f287678bec2e44d6536bffdb9072d69a2a4976e5b3f9fd45a",
+  "b2p/run.json": "b8d87fe5370d474c900835e3f4f38d2e65ecfa74204f88587e663d8cd662ed7d"
+ },
+ "preflight": {
+  "b2": {
+   "model": "tpfnt_dyn_xg_px_cons",
+   "code_commit": "6bf10dbca7c861b1ae6ac0d3c853f8bc1e05adea",
+   "context_rows": {
+    "2025/30/fy": 1868,
+    "2025/30/q": 3469,
+    "2025/7/fy": 1868,
+    "2025/7/q": 3472,
+    "2025/90/fy": 1806,
+    "2025/90/q": 2802,
+    "2025/t0/fy": 1953,
+    "2025/t0/q": 3559,
+    "2026/30/fy": 2142,
+    "2026/30/q": 3960,
+    "2026/7/fy": 2142,
+    "2026/7/q": 3963,
+    "2026/90/fy": 2072,
+    "2026/90/q": 3223,
+    "2026/t0/fy": 2233,
+    "2026/t0/q": 4056
+   }
+  },
+  "b2p": {
+   "model": "tpfnt_dyn_xg",
+   "code_commit": "6bf10dbca7c861b1ae6ac0d3c853f8bc1e05adea",
+   "context_rows": {
+    "2025/30/fy": 1868,
+    "2025/30/q": 3469,
+    "2025/7/fy": 1868,
+    "2025/7/q": 3472,
+    "2025/90/fy": 1806,
+    "2025/90/q": 2802,
+    "2025/t0/fy": 1953,
+    "2025/t0/q": 3559,
+    "2026/30/fy": 2142,
+    "2026/30/q": 3960,
+    "2026/7/fy": 2142,
+    "2026/7/q": 3963,
+    "2026/90/fy": 2072,
+    "2026/90/q": 3223,
+    "2026/t0/fy": 2233,
+    "2026/t0/q": 4056
+   }
+  },
+  "consensus": null,
+  "inputs": {
+   "processed_dir": "ingest_outputs/processed_local/proc_20261122_r1",
+   "records": [
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25c/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25d/shard_1.records.jsonl"
+   ],
+   "ibes_dir": "ingest_outputs/ibes_local",
+   "crsp_dir": "ingest_outputs/crsp_local/raw/crsp",
+   "crsp_digest": "f3125324ca987986a5492aaa7f00e9fb132916f4e329b64f541172832d771d13"
+  },
+  "inputs_to_pin": {
+   "processed_sha256": {
+    "filing_context.parquet": "5372717e8185f6d94030b9289de7ac886bfbcfe36b619b6a1f65b4b633c0ea2c",
+    "sentences.parquet": "db174fb86126b3fd769d243d44ad72c9753f5140cd14e48c0d4a52b795d72ff8"
+   },
+   "ibes_heldout_sha256": "2072e7658beccead39b790a97ef153399d82c10ffb8fc19ac65d04159981e08c",
+   "ibes_links_sha256": "e1b5529d9fd1506daf0c12a316e52ccbc3950b8ca46817cc8cb943774db02d63",
+   "crsp_digest": "f3125324ca987986a5492aaa7f00e9fb132916f4e329b64f541172832d771d13"
+  },
+  "development": {
+   "revenue_claims": 4064,
+   "withdrawn_without_release": 8,
+   "b0": 0.79857,
+   "b0_n": 4056,
+   "base_rate_by_kind": {
+    "single_quarter": 0.874383,
+    "full_year": 0.736677
+   },
+   "withdrawn": {
+    "handling": "not_fulfilled",
+    "development_rows": 630,
+    "purged_rows": 3,
+    "modelled_claims": 104,
+    "modelled_with_reported_value": 95,
+    "tolerance_from_rule": 9
+   }
+  }
+ }
+}

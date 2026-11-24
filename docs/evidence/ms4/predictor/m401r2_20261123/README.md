@@ -25,6 +25,7 @@ Every run read development data only; the held-out access log has 0 lines before
 | `dynamic_run.json`, `dynamic_metrics.json` | `python -m src.predict.dynamic --withdrawn not_fulfilled`. B0, the fold's base rate, is taken from it. |
 | `freeze/{B2,B2p}_{bundle,run}.json` | `python -m src.predict.freeze fit --model <B2/B2p> --withdrawn not_fulfilled`. `context.parquet` stays local. |
 | `freeze_check/{B2,B2p}_{check,run}.json` | `python -m src.predict.freeze check --model <B2/B2p> --years 2024 --runs m401r2_split_s20261104_y2024 --withdrawn not_fulfilled`. B2p: largest difference 6.0e-8. B2: 1.9e-4 on 6 of 642 rows, above the 1e-5 the work log entry set; cause not investigated. |
+| `freeze/consensus_{bundle,run}.json`, `freeze_check/consensus_{check,run}.json` | `python -m src.predict.freeze fit --model consensus --withdrawn not_fulfilled` and `check --model consensus --years 2024 --runs m401r2_split_s20261104_y2024`, locally at `66882a4` (2026-11-24): ADR-0041's consensus-only model for M4-02; fold 2024 reproduced within 9.3e-7 (642 rows). |
 | `b0_sensitivity.json` | `../m401w_20261121/b0_sensitivity.py`, unchanged: B0 at 90, 30 and 7 days without the withdrawn claims no longer open at that point. Not deciding. |
 | `withdrawn_t0.json` | `../m401w_20261121/withdrawn_t0.py`, unchanged: B2 - B0 at t0 on withdrawn claims and on the others. Descriptive. |
 | `vm_status.txt` | Each VM job with its start and end time (UTC). All 29 jobs ok on the first attempt. |

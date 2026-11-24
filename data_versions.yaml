@@ -347,6 +347,14 @@ layers:
     hash: 96996e062cf6992fc6470963aa9b5128941e65bc997b16d5a20b9ef39f20aa68
     note: "B2 (tpfnt_dyn_xg_px_cons) of the M4-01 protocol's group B: python -m src.predict.freeze fit --model B2 --withdrawn not_fulfilled (code 6bf10db, src clean) on labels_20261123_r2; CRSP to 2026-09-30, I/B/E/S statistics to 2024-12-19; context.parquet sha256 f311ff6d27ca.... Freeze check on fold 2024: largest difference 1.9e-4 on 6 of 642 rows. publish.py refuses it (licensed data)."
 
+  model_cons:
+    id: m401r2_freeze_cons
+    status: local-only                 # LightGBM fitted on I/B/E/S features (licensed): never uploaded or committed
+    location: "ingest_outputs/predict_local/m401r2_freeze_cons/ on longtimenos' machine (bundle.json, fy/, q/, run.json)"
+    hash_of: sha256 of bundle.json (it holds every model file's sha256)
+    hash: 0078ba220158338e7b08eb8340c57950e6278279bb5b138b3111714b3cde508c
+    note: "ADR-0041's consensus-only model (B0 of points.run: time and consensus features, LightGBM seeds 1-3, full-year beta and single-quarter Platt calibration) frozen for M4-02's analyst benchmark: python -m src.predict.freeze fit --model consensus --withdrawn not_fulfilled (code 66882a4, src clean) on labels_20261123_r2, I/B/E/S development pull to 2024-12-19. Fold 2025: trained on development claims resolved before 2024-01-01 (single-quarter 3,559, full-year 1,953), calibrated on those resolved in 2024 (497, 280); applied to every held-out claim. The same rule on fold 2024 reproduces the r2 split run's p_consensus within 9.3e-7 (642 rows). docs/evidence/ms4/freeze_20261123/consensus_only.json."
+
   model_20261121_r1:
     id: m401_A0_frozen_20261121_r1
     status: superseded                 # by m401_A0_frozen_20261123_r1 on 2026-11-23 (re-freeze on labels_20261123_r2); published 2026-11-21 (M4-01.6)
