@@ -46,6 +46,7 @@ what is computed.
 | reads | the frozen label run's `labels.parquet` (`--labels`) | held-out rows only, once per attempt, logged |
 | reads | the candidate's artifacts (`--candidate-dir`) | checked by sha256 |
 | reads | `quantile_model`: the training run's processed tables, extraction records (and macro workbooks for `base+macro`), at the paths its `run.json` records or the candidate's `inputs` | checked against `run.json`'s sha256; the development split for history, B2 and B4 (not logged: not held-out) |
+| reads | `dynamic_model`: the processed tables and extraction records the bundle's `run.json` names (filing_context and sentences checked against `reference/run.json` or `inputs.processed_sha256`) | the development split for history, B0 and mentions (not logged) |
 | writes | `--out` (an empty directory; the protocol puts it in `docs/evidence/ms4/heldout/<candidate>/`) | `run.json`, `<table>.parquet` |
 | writes | the ledger: `gs://claimledger/runs/heldout/<protocol_id>/<candidate>/` (YAML `ledger`) | **[SIDE EFFECT]** create-only (`gcloud storage cp --if-generation-match=0`); approval: the team's confirmation of the frozen protocol |
 | writes | `ingest_outputs/heldout_access.jsonl` (local, gitignored) | through `read_split`; the run record copies the line |
@@ -58,7 +59,8 @@ what is computed.
 |---|---|---|---|
 | `manifest` | M4-02.2: the held-out manifest | identity, dates, group, reason; **no verdict, no realized value** | `manifest.parquet` |
 | `quantile_model` (`candidates.py`) | M4-02.6, .7, .8: a frozen t0 value model of M4-01 group A (the frozen candidate; A0), with B1-B4 and the early gpt-oss-120b score on the same claims | the label columns of `src/predict/dataset.py`; the candidate directory: `run.json`, `model/`, optional `reference/` (A0 when the candidate is not A0) and `llm/` (the ADR-0015 responses) | `claims.parquet` (per claim: target, threshold, quantiles q10/q50/q90, p, baselines, LLM), `excluded.parquet` (claims that could not be built, with the reason); metrics in `run.json` |
-| B2 of M4-11 (dynamic probability) | M4-02.6 | not built: needs `src/predict/freeze.py` (PR #171) on `main`, before the freeze | |
+| `dynamic_model` (`dynamic_candidate.py`) | M4-02.6, .7: the frozen dynamic probability of M4-01 group B (B2p, `tpfnt_dyn_xg`) at t0, 90, 30 and 7 days before the release, with B0 (the development base rate by claim kind) and B1 (the frozen group A candidate, at t0) on the same snapshots | the label columns above plus the withdrawal columns; the candidate directory: `bundle/` (`bundle.json`, `context.parquet`, `run.json` as `src/predict/freeze.py fit` writes them) and optional `reference/` (B1); the processed run and records the bundle's `run.json` names | `snapshots.parquet` (per claim and point: tau, days to release, p, B0, B1 at t0), `excluded.parquet`; metrics in `run.json` |
+| B2 of M4-11 (`tpfnt_dyn_xg_px_cons`, licensed) | M4-02.6 | refused by `dynamic_model`: its held-out snapshots need I/B/E/S statistics from 2025 on and CRSP after 2026-09-30, and no loader for either exists (protocol section 12) | |
 
 `quantile_model` metrics (`scoring.py`, protocol sections 5-6, definitions as `src/predict/predictor.py`): pinball over the 19 levels,
 MAE and RMSE of the median, 80% coverage and width, the insufficient-support share; Brier with the Murphy decomposition, ECE and the
@@ -68,7 +70,21 @@ ADR-0020 columns (the 50; the 300 weighted by 1 / `inclusion_prob`; the 350 unwe
 LLM is reported on its common set with the candidate and on its full set, separately (section 8). The product rule (Brier minus B2 below
 zero) is reported, not applied. Withdrawn claims count as not fulfilled in probability metrics and follow
 `claims.withdrawn_in_value_metrics` (M4-01 D-2) in value metrics. A held-out claim that cannot be built is excluded and listed, not
-raised; a feature dated after t0 stops the run (the attempt counts as failed).
+raised; a feature dated after t0 stops the run (the attempt counts as failed). The development claims used as history, B2 and B4 are
+built with the training run's withdrawn handling (`run.json` `withdrawn.handling`; A0 of M4-01: `reported_value`).
+
+`dynamic_model` (protocol sections 3 and 5, as `src/predict/groupb.py` on development): the scored claims of `quantile_model`, their
+snapshots built by the development path's functions (`features.build` with group B's development claims as history, `dynamic.calendar`,
+`dynamic.build`, `xguide.block` with 200 snapshots recomputed from truncated data), guidance mentions from the development and held-out
+rows (identity, bounds, acceptance date only), the bundle's TabPFN contexts (issue year 2025: claims resolved before 2024-01-01; 2026:
+every development claim). Per point, on the claims still open: `scoring.evaluate` (Brier with the Murphy decomposition, ECE,
+reliability, B2p minus B0 and at t0 minus B1, intervals and breakdowns as above) plus claim kind, and the mean Brier over the four
+points. It needs TabPFN: `uv run --project src/eval --group research python -m src.eval.heldout ...` (same versions as
+`src/predict`'s `research` group); the offline tests use a stub classifier.
+
+Rehearsal without a held-out read: `uv run --project src/eval --group research python -m src.eval.dynamic_candidate rehearse --labels
+<labels.parquet> --bundle <bundle dir> --processed-dir <dir> --records '<globs>' --year 2024 --out <dir>` runs development claims of one
+year through the same builder, compares every snapshot with `points.development_tables` and scores them with the bundle's 2025 context.
 
 ## Preprocessing checks (`preprocessing.py`, M4-02.4)
 

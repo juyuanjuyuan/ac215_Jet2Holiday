@@ -22,6 +22,9 @@ Scoring, in the order of protocol sections 3-6:
              a data problem cannot end the one attempt without a result.
   features   `features.build` of the frozen code with the development claims as the track-record history, so no held-out outcome enters
              a feature; every `known_*` date must be on or before t0 (a violation stops the run: no number from a leaking feature).
+             The development claims are built with the training run's withdrawn handling (run.json `withdrawn.handling`; A0 of
+             M4-01: `reported_value`, decision D-2 as changed), so the track record counts withdrawn claims as it did in training;
+             B2 and B4 use the same claims (B4: the claims with a value target).
   model      the frozen model and calibration from the candidate directory (no refit); p read off at the threshold.
   baselines  B1 always fulfilled; B2 the development base rate the final fold may use (`dataset.folds(..., years=(2025,))`, as the
              base rate the product shows); B3 the guidance midpoint; B4 the prior surprise from development claims of the company and
@@ -29,7 +32,7 @@ Scoring, in the order of protocol sections 3-6:
   LLM        the responses of `llm/`, matched to the claim of the mention they answered; reported on the common set with the candidate
              and on its full set (every scored claim it answered), separately (protocol section 8).
   withdrawn  counts as not fulfilled in every probability metric (ADR-0035 item 2); in the value metrics only if the protocol's
-             `claims.withdrawn_in_value_metrics` is true (M4-01 decision D-2; proposed false).
+             `claims.withdrawn_in_value_metrics` is true (M4-01 decision D-2: true since it changed on 2026-11-21).
 """
 from __future__ import annotations
 
@@ -96,6 +99,33 @@ def _verify(files: dict[Path, str], what: str) -> None:
             raise heldout.Refused(f"{what}: {f} has sha256 {got}, the training run recorded {want}")
 
 
+def verified_records(repo: Path, over: dict, rec_want: dict[str, str], what: str) -> list[Path]:
+    """The extraction record files a training run recorded (`rec_want`: path -> sha256), at their recorded paths or, when the protocol's
+    candidate `inputs.records` lists globs, at the files those match; refused unless the sha256 set is the training run's."""
+    if not rec_want:
+        raise heldout.Refused(f"{what} lists no extraction records")
+    if over.get("records"):
+        found = sorted({Path(p) for g in over["records"] for p in glob.glob(str(_path(repo, g)))})
+        got = sorted(heldout.sha256(p) for p in found)
+        if got != sorted(rec_want.values()):
+            raise heldout.Refused(f"the records under inputs.records ({len(found)} files) do not have the sha256 set of {what} "
+                                  f"({len(rec_want)} files)")
+        return found
+    records = [_path(repo, p) for p in rec_want]
+    _verify(dict(zip(records, rec_want.values())), "extraction records")
+    return records
+
+
+def withdrawn_handling(run: dict) -> str:
+    """How the training run treated withdrawn claims (`predictor --withdrawn`; runs before M4-01.2 record none: `drop`). The held-out
+    features' track-record history, B2 and B4 use the development claims built the same way, so a feature means what it meant in
+    training (`features.track` counts a withdrawn claim only when the claims hold it)."""
+    h = (run.get("withdrawn") or {}).get("handling", "drop")
+    if h not in data.WITHDRAWN_HANDLING:
+        raise heldout.Refused(f"run.json: unknown withdrawn handling {h!r}")
+    return h
+
+
 def frozen_model(ctx: heldout.Context, prefix: str = "") -> Frozen:
     """Load and verify the model under `prefix` of the candidate directory, its run record and its inputs."""
     if ctx.candidate_dir is None:
@@ -118,19 +148,7 @@ def frozen_model(ctx: heldout.Context, prefix: str = "") -> Frozen:
     if set(want) != set(PROCESSED_FILES):
         raise heldout.Refused(f"{prefix}run.json lists processed tables {sorted(want)}, expected {list(PROCESSED_FILES)}")
     _verify({pdir / n: h for n, h in want.items()}, "processed run")
-    rec_want = inp.get("records_sha256") or {}
-    if not rec_want:
-        raise heldout.Refused(f"{prefix}run.json lists no extraction records")
-    if over.get("records"):
-        found = sorted({Path(p) for g in over["records"] for p in glob.glob(str(_path(repo, g)))})
-        got = sorted(heldout.sha256(p) for p in found)
-        if got != sorted(rec_want.values()):
-            raise heldout.Refused(f"the records under inputs.records ({len(found)} files) do not have the sha256 set of {prefix}run.json "
-                                  f"({len(rec_want)} files)")
-        records = found
-    else:
-        records = [_path(repo, p) for p in rec_want]
-        _verify(dict(zip(records, rec_want.values())), "extraction records")
+    records = verified_records(repo, over, inp.get("records_sha256") or {}, f"{prefix}run.json")
     variant = (run.get("features") or {}).get("variant", "base")
     if variant not in features.VARIANTS:
         raise heldout.Refused(f"{prefix}run.json: unknown feature variant {variant!r}")
@@ -143,6 +161,7 @@ def frozen_model(ctx: heldout.Context, prefix: str = "") -> Frozen:
     if not set(m.prep.nums) <= set(features.VARIANTS[variant]) or not set(m.prep.cats) <= set(features.CATEGORICAL):
         raise heldout.Refused(f"{prefix}model/prep.json uses features outside the {variant!r} variant")
     record = {"model_version": run.get("model_version"), "code_commit": run.get("code_commit"), "variant": variant,
+              "withdrawn_handling": withdrawn_handling(run),
               "label_run_id": inp.get("label_run_id"), "processed_dir": str(pdir), "records": [str(r) for r in records],
               "macro_dir": str(macro_dir) if macro_dir else None, "calibration_groups": {g: s is not None for g, s in cal.items()}}
     return Frozen(prefix, run, m, cal, pdir, records, variant, macro_dir, record)
@@ -179,7 +198,11 @@ def preflight(ctx: heldout.Context) -> dict:
     llm = load_llm(ctx)
     log = split.ACCESS_LOG
     before = sum(1 for _ in open(log)) if log.exists() else 0
-    dev, dcounts, _, _ = dataset.development_claims(str(ctx.labels), [str(r) for r in cand.records])
+    handling = cand.record["withdrawn_handling"]
+    dev, dcounts, _, _ = dataset.development_claims(str(ctx.labels), [str(r) for r in cand.records], handling)
+    ref_dev = dev
+    if ref is not None and ref.record["withdrawn_handling"] != handling:
+        ref_dev = dataset.development_claims(str(ctx.labels), [str(r) for r in ref.records], ref.record["withdrawn_handling"])[0]
     if (sum(1 for _ in open(log)) if log.exists() else 0) != before:
         raise AssertionError("the development read wrote to the held-out access log")
     f = dataset.folds(dev, years=(2025,))[2025]
@@ -188,10 +211,10 @@ def preflight(ctx: heldout.Context) -> dict:
               "llm_responses": {"files": len(llm), "valid": int(sum(r["valid"] for r in llm.values())),
                                 "models": sorted({str(r["model"]) for r in llm.values()}),
                                 "prompt_hashes": sorted({str(r["prompt_hash"]) for r in llm.values()})},
-              "development": {"modelled_claims": int(len(dev)), "b2_base_rate": round(b2, 6),
+              "development": {"withdrawn_handling": handling, "modelled_claims": int(len(dev)), "b2_base_rate": round(b2, 6),
                               "b2_n": int((f["train"] | f["calib"]).sum()), "counts": dcounts},
               "withdrawn_in_value_metrics": bool((ctx.protocol.get("claims") or {}).get("withdrawn_in_value_metrics", False))}
-    return {"record": record, "state": {"candidate": cand, "reference": ref, "llm": llm, "dev": dev, "b2": b2}}
+    return {"record": record, "state": {"candidate": cand, "reference": ref, "llm": llm, "dev": dev, "ref_dev": ref_dev, "b2": b2}}
 
 
 # ---- held-out claims ---------------------------------------------------------------------------------------------------------------
@@ -299,7 +322,7 @@ def b4_prediction(claims: pd.DataFrame, dev: pd.DataFrame) -> tuple[np.ndarray, 
         h = hist.get((c, q))
         if h is None:
             continue
-        prev = h.target[h.resolved_at < t]
+        prev = h.target[h.resolved_at < t].dropna()       # a withdrawn claim without a value target is no surprise
         if len(prev) >= baselines.MIN_HISTORY:
             pred[i], fb[i] = float(prev.mean()), False
     return pred, fb
@@ -376,7 +399,11 @@ def score(rows: pd.DataFrame, ctx: heldout.Context, *, n_boot: int = scoring.N_B
     d = base.copy()
     _add_quantile(d, "candidate", q, p, y)
     if ref is not None:
-        rq, rsrc, rp = _predict(ref, X)
+        Xr = X
+        if S["ref_dev"] is not dev:                       # the reference was trained with another withdrawn handling
+            Xr = features.build(H, recs, str(cand.processed_dir), str(macro_dir) if macro_dir else None, history=S["ref_dev"])
+            check_point_in_time(Xr)
+        rq, rsrc, rp = _predict(ref, Xr)
         _add_quantile(d, "reference", rq, rp, y)
     d["b1.p"] = 1.0
     d["b2.p"] = S["b2"]
