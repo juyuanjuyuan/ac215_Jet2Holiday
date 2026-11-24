@@ -463,6 +463,20 @@ class KindModel:
                 "boosters": files, "calibration": self.calibration, "monotone": self.mono, "lgbm": LGBM,
                 "n_train_claims": self.n_train, "n_calib_claims": self.n_calib}
 
+    @classmethod
+    def load(cls, out: Path, meta: dict) -> "KindModel":
+        """The model `save(out)` wrote, from its directory and the dict `save` returned. Stops if the categoricals or the LightGBM
+        settings differ from this code's."""
+        import lightgbm as lgb
+        if list(meta["cats"]) != list(CATS) or meta["lgbm"] != LGBM:
+            raise AssertionError("the saved model's categoricals or LightGBM settings differ from this code's")
+        m = cls(meta["kind"], meta["nums"])
+        m.prep = models.Prep.from_dict(meta["prep"])
+        m.boosters = [lgb.Booster(model_file=str(Path(out) / f)) for f in meta["boosters"]]
+        m.seeds, m.calibration = list(meta["seeds"]), dict(meta["calibration"])
+        m.n_train, m.n_calib = int(meta["n_train_claims"]), int(meta["n_calib_claims"])
+        return m
+
 
 def fit_pair(D: pd.DataFrame, X: pd.DataFrame, train: pd.Series, calib: pd.Series, qn: list[str], seeds=SEEDS) -> dict:
     """The full-year and single-quarter models fitted on the snapshots of the claims in `train`, calibrated on those in `calib`."""

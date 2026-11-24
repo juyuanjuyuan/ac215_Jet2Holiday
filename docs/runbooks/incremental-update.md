@@ -47,9 +47,15 @@ uv run --project src/extract --frozen python scripts/d25_shards.py --config src/
     --done data/extraction/shards_v1.json data/extraction/shards_d25.json data/extraction/shards_d25b.json \
     data/extraction/shards_d25c.json data/extraction/shards_d25d.json
 ```
-Then `preflight`, `run --shard 1`, `status`, `pack`, `upload` as in `docs/extraction/d25_runbook.md` (section `ext_doc_v1_d25b`).
+Then `preflight --allow-user-claude-md` (the runner's `--setting-sources project` keeps the user CLAUDE.md out), `run --shard 1`,
+`status`, `pack`, `upload` as in `docs/extraction/d25_runbook.md` (section `ext_doc_v1_d25b`). On 2026-11-24: 237 filings, USD 54.84 at
+list price, one wait for the Claude usage window (the runner resumes by itself); keep the Mac awake (`caffeinate -i -s`).
 
 ## 5-6. Readers and the label run
+Match new withdrawal candidates to the earlier scan by `accession` and `sent_id`: `candidate_id` is a running number and shifts. Give
+the new ones a prefixed id (`inc<date>_w...`) and append their answers to a copy of the last answers file. Before the new label run,
+rebuild the last label run with its own inputs (it must reproduce its sha256), then build the same inputs on the new processed run
+(the processed run's effect alone), then the full new run. On 2026-11-24 the new processed run changed no development or purged row.
 Withdrawal scan of the new processed run; candidates already classified must match the earlier scan; new ones are classified with the
 frozen `withdrawal_classify_v1` configuration and appended to a copy of the last answers. M4-12 and M4-13 read development and purged
 rows only: their `select` on the new rows decides whether they have anything to read. Then `label_store build --schema label_store_v5`

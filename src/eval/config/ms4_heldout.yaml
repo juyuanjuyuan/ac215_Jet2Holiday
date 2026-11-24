@@ -30,8 +30,8 @@ ledger: gs://claimledger/runs/heldout/   # create-only attempt records; <ledger>
 candidates: {}                 # filled at the freeze: <id>: {kind: <scorer>, role: <text>, artifacts: {<path in --candidate-dir>: <sha256>}}
                                # kind quantile_model (src/eval/candidates.py): run.json, model/*, optional reference/* and llm/*; optional
                                # inputs: {processed_dir, records: [globs], macro_dir} when the training run's input paths differ here.
-                               # kind dynamic_model (src/eval/dynamic_candidate.py, B2p): bundle/{bundle.json,context.parquet,run.json} and
-                               # reference/ (the frozen group A candidate, B1); optional inputs: {processed_dir, records, processed_sha256}.
+                               # kinds dynamic_model and analyst_benchmark (src/eval/dynamic_scorers.py, B2 and B2p): b2/ and b2p/
+                               # ({bundle.json,context.parquet,run.json}), analyst_benchmark also consensus/; inputs as its docstring.
                                # `python -m src.eval.heldout preflight ...` prints the artifacts block and checks the directory.
 
 reruns: {}                     # <id>: [{reason: ..., approved_by: ..., ref: ...}] - each entry allows one more attempt; committed before it

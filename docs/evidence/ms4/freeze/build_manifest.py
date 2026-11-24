@@ -4,6 +4,10 @@
         --a0 ingest_outputs/predict_m401/m401_A0_frozen_20261121_r1 --b2p ingest_outputs/predict_local/m401_B2p_frozen_20261121_r1 \\
         --b2 ingest_outputs/predict_local/m401w_freeze_B2 --out docs/evidence/ms4/freeze/freeze_manifest.json
 
+The re-freeze on labels_20261123_r2 (2026-11-23) adds `--protocol` (the D-1 change) and names its own directories:
+    ... --a0 ingest_outputs/predict_m401/m401_A0_frozen_20261123_r1 --b2p ingest_outputs/predict_local/m401_B2p_frozen_20261123_r1 \\
+        --b2 ingest_outputs/predict_local/m401r2_freeze_B2 --protocol '<text>' --out docs/evidence/ms4/freeze_20261123/freeze_manifest.json
+
 Reads the three run directories, the first line of each extraction record file (its `extractor` block) and the LLM outcome baseline's
 configuration. It reads no label row. It stops if the candidates were built from different label or record files.
 """
@@ -47,6 +51,7 @@ def main(argv=None) -> int:
     ap.add_argument("--b2p", type=Path, required=True)
     ap.add_argument("--b2", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--protocol", default="docs/experiments/ms4-predictor-protocol.md (sections 4 and 6; D-2 as changed on 2026-11-21)")
     a = ap.parse_args(argv)
     before = predictor.heldout_log_lines()
     a0, a0m = load(a.a0 / "run.json"), load(a.a0 / "manifest.json")
@@ -58,7 +63,7 @@ def main(argv=None) -> int:
     bundle = load(a.b2p / "bundle.json")
     out = {
         "stage": "M4-01.6 freeze of the M4-01 candidates (development only)",
-        "protocol": "docs/experiments/ms4-predictor-protocol.md (sections 4 and 6; D-2 as changed on 2026-11-21)",
+        "protocol": a.protocol,
         "candidates": {
             "A0": {"role": "group A, the t0 value model (ADR-0028); section 6 kept A0 in the rerun",
                    "run_id": a0m["run_id"], "model_version": a0["model_version"], "location": a0m["destination"],
@@ -69,7 +74,7 @@ def main(argv=None) -> int:
                     "files": b2pm["files"], "seed": bundle["seed"], "stable": bundle["stable"], "years": bundle["years"],
                     "points": bundle["points"], "withdrawn": b2p["withdrawn"], "tabpfn": b2p["tabpfn"], "code_commit": b2p["code_commit"]},
             "B2": {"role": "group B, the declared B2 with price and consensus features (M4-11)", "model": b2["model"],
-                   "location": "local only, ingest_outputs/predict_local/m401w_freeze_B2/ on longtimenos' machine: its context is built "
+                   "location": f"local only, {a.b2.as_posix()}/ on longtimenos' machine: its context is built "
                                "from I/B/E/S and CRSP (licensed), so it is never uploaded",
                    "files": files(a.b2, ["bundle.json", "context.parquet", "run.json"]), "crsp_last_date": b2["crsp_last_date"],
                    "ibes_statpers_max": b2["ibes_statpers_max"], "withdrawn": b2["withdrawn"], "tabpfn": b2["tabpfn"],

@@ -1,0 +1,789 @@
+{
+ "old": "proc_20261122_r1",
+ "new": "proc_20261123_r1",
+ "method": "pyarrow, matched by key, every column exact (NaN equals NaN)",
+ "allowed_to_change": "columns ending in _latest (M5-04.3)",
+ "tables": {
+  "dim_company": {
+   "rows_old": 350,
+   "rows_new": 350,
+   "rows_added": 0,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "columns_differing": {
+    "name_sec_now": {
+     "rows": 1,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000835011",
+       1
+      ]
+     ]
+    },
+    "fiscal_year_end": {
+     "rows": 2,
+     "companies": 2,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000320193",
+       1
+      ],
+      [
+       "0000050863",
+       1
+      ]
+     ]
+    },
+    "former_names": {
+     "rows": 74,
+     "companies": 74,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000320193",
+       1
+      ],
+      [
+       "0001326801",
+       1
+      ],
+      [
+       "0000882095",
+       1
+      ],
+      [
+       "0000858877",
+       1
+      ],
+      [
+       "0001637459",
+       1
+      ]
+     ]
+    },
+    "exchanges": {
+     "rows": 3,
+     "companies": 3,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0001326801",
+       1
+      ],
+      [
+       "0000835011",
+       1
+      ],
+      [
+       "0000075252",
+       1
+      ]
+     ]
+    },
+    "tickers_now": {
+     "rows": 4,
+     "companies": 4,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0001326801",
+       1
+      ],
+      [
+       "0000835011",
+       1
+      ],
+      [
+       "0001657853",
+       1
+      ],
+      [
+       "0000075252",
+       1
+      ]
+     ]
+    },
+    "n_10k": {
+     "rows": 9,
+     "companies": 9,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000320193",
+       1
+      ],
+      [
+       "0000829224",
+       1
+      ],
+      [
+       "0000804328",
+       1
+      ],
+      [
+       "0000879407",
+       1
+      ],
+      [
+       "0000108312",
+       1
+      ]
+     ]
+    },
+    "n_10q": {
+     "rows": 119,
+     "companies": 119,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0001018724",
+       1
+      ],
+      [
+       "0000050863",
+       1
+      ],
+      [
+       "0000882095",
+       1
+      ],
+      [
+       "0000858877",
+       1
+      ],
+      [
+       "0000318154",
+       1
+      ]
+     ]
+    },
+    "n_8k": {
+     "rows": 107,
+     "companies": 107,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000320193",
+       1
+      ],
+      [
+       "0000858877",
+       1
+      ],
+      [
+       "0000318154",
+       1
+      ],
+      [
+       "0001637459",
+       1
+      ],
+      [
+       "0000804328",
+       1
+      ]
+     ]
+    },
+    "last_filing_date": {
+     "rows": 136,
+     "companies": 136,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000320193",
+       1
+      ],
+      [
+       "0001018724",
+       1
+      ],
+      [
+       "0000050863",
+       1
+      ],
+      [
+       "0000882095",
+       1
+      ],
+      [
+       "0000858877",
+       1
+      ]
+     ]
+    },
+    "n_out_of_scope": {
+     "rows": 1,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0001011006",
+       1
+      ]
+     ]
+    },
+    "gm_n_quarters": {
+     "rows": 119,
+     "companies": 119,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000320193",
+       1
+      ],
+      [
+       "0001018724",
+       1
+      ],
+      [
+       "0000050863",
+       1
+      ],
+      [
+       "0000882095",
+       1
+      ],
+      [
+       "0000858877",
+       1
+      ]
+     ]
+    },
+    "gm_n_resolved": {
+     "rows": 76,
+     "companies": 76,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000320193",
+       1
+      ],
+      [
+       "0001018724",
+       1
+      ],
+      [
+       "0000050863",
+       1
+      ],
+      [
+       "0000882095",
+       1
+      ],
+      [
+       "0000858877",
+       1
+      ]
+     ]
+    },
+    "gm_resolvable": {
+     "rows": 25,
+     "companies": 25,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000882095",
+       1
+      ],
+      [
+       "0000318154",
+       1
+      ],
+      [
+       "0000829224",
+       1
+      ],
+      [
+       "0001075531",
+       1
+      ],
+      [
+       "0000008670",
+       1
+      ]
+     ]
+    },
+    "gm_unresolvable_reasons": {
+     "rows": 44,
+     "companies": 44,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000829224",
+       1
+      ],
+      [
+       "0001075531",
+       1
+      ],
+      [
+       "0000872589",
+       1
+      ],
+      [
+       "0000006201",
+       1
+      ],
+      [
+       "0000896878",
+       1
+      ]
+     ]
+    }
+   },
+   "old_rows_unchanged": false
+  },
+  "filings": {
+   "rows_old": 24964,
+   "rows_new": 25202,
+   "rows_added": 238,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "columns_differing": {
+    "period_end": {
+     "rows": 4,
+     "companies": 4,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000050863",
+       1
+      ],
+      [
+       "0000076605",
+       1
+      ],
+      [
+       "0000829224",
+       1
+      ],
+      [
+       "0001110803",
+       1
+      ]
+     ]
+    },
+    "period_basis": {
+     "rows": 29,
+     "companies": 29,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000008670",
+       1
+      ],
+      [
+       "0000037808",
+       1
+      ],
+      [
+       "0000050863",
+       1
+      ],
+      [
+       "0000056047",
+       1
+      ],
+      [
+       "0000070858",
+       1
+      ]
+     ]
+    }
+   },
+   "old_rows_unchanged": false
+  },
+  "filing_context": {
+   "rows_old": 24964,
+   "rows_new": 25202,
+   "rows_added": 238,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "columns_differing": {
+    "last_rev_yoy": {
+     "rows": 4,
+     "companies": 2,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000006201",
+       2
+      ],
+      [
+       "0001520697",
+       2
+      ]
+     ]
+    },
+    "rev_yoy_mean_last4": {
+     "rows": 4,
+     "companies": 2,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000006201",
+       2
+      ],
+      [
+       "0001520697",
+       2
+      ]
+     ]
+    },
+    "rev_yoy_std_last8": {
+     "rows": 4,
+     "companies": 2,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000006201",
+       2
+      ],
+      [
+       "0001520697",
+       2
+      ]
+     ]
+    },
+    "n_quarters_history": {
+     "rows": 4,
+     "companies": 2,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000006201",
+       2
+      ],
+      [
+       "0001520697",
+       2
+      ]
+     ]
+    },
+    "last_period_end": {
+     "rows": 4,
+     "companies": 2,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000006201",
+       2
+      ],
+      [
+       "0001520697",
+       2
+      ]
+     ]
+    },
+    "asof_max_known_date": {
+     "rows": 4,
+     "companies": 2,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000006201",
+       2
+      ],
+      [
+       "0001520697",
+       2
+      ]
+     ]
+    }
+   },
+   "old_rows_unchanged": false
+  },
+  "sentences": {
+   "rows_old": 11178391,
+   "rows_new": 11287700,
+   "rows_added": 109309,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "columns_differing": {},
+   "old_rows_unchanged": true
+  },
+  "fin_periods": {
+   "rows_old": 31359,
+   "rows_new": 31588,
+   "rows_added": 229,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_added": [],
+   "columns_removed": [],
+   "types_changed": {},
+   "columns_differing": {
+    "revenue_latest": {
+     "rows": 11,
+     "companies": 5,
+     "allowed": true,
+     "top_ciks": [
+      [
+       "0000070858",
+       3
+      ],
+      [
+       "0001123360",
+       3
+      ],
+      [
+       "0000108385",
+       2
+      ],
+      [
+       "0000837465",
+       2
+      ],
+      [
+       "0001116132",
+       1
+      ]
+     ]
+    },
+    "revenue_latest_filed_date": {
+     "rows": 345,
+     "companies": 120,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000944695",
+       5
+      ],
+      [
+       "0001520697",
+       5
+      ],
+      [
+       "0000100493",
+       4
+      ],
+      [
+       "0000108312",
+       4
+      ],
+      [
+       "0000320193",
+       4
+      ]
+     ]
+    },
+    "revenue_n_reports": {
+     "rows": 233,
+     "companies": 120,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000944695",
+       4
+      ],
+      [
+       "0001520697",
+       4
+      ],
+      [
+       "0000006201",
+       2
+      ],
+      [
+       "0000030305",
+       2
+      ],
+      [
+       "0000031791",
+       2
+      ]
+     ]
+    },
+    "restated_flag": {
+     "rows": 8,
+     "companies": 3,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000070858",
+       3
+      ],
+      [
+       "0001123360",
+       3
+      ],
+      [
+       "0000837465",
+       2
+      ]
+     ]
+    },
+    "gp_first_reported": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "gm_source": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "gm_concept": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "gm_first_accn": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "gm_first_filed_date": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "gross_margin": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "gm_status": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "gm_reason": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "gm_qoq_delta": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "known_date_gm": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    },
+    "known_date_gm_qoq": {
+     "rows": 3,
+     "companies": 1,
+     "allowed": false,
+     "top_ciks": [
+      [
+       "0000837465",
+       3
+      ]
+     ]
+    }
+   },
+   "old_rows_unchanged": false
+  }
+ },
+ "new_filings": {
+  "rows": 238,
+  "by_source_type": {
+   "8-K-2.02": 108,
+   "10-Q": 119,
+   "10-K": 9,
+   "8-K-guidance": 1,
+   "8-K-earnings": 1
+  },
+  "filing_date_min": "2026-10-30",
+  "filing_date_max": "2026-11-20"
+ },
+ "gates": {
+  "contained": [],
+  "failed": [],
+  "passed": 38,
+  "total": 38
+ },
+ "held_companies": []
+}

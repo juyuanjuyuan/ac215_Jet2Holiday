@@ -18,9 +18,3 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8"]
-# The frozen dynamic probability (B2p, src/eval/dynamic_candidate.py) refits TabPFN on its saved context: the versions of src/predict's
-# `research` group. Only the held-out run and the rehearsal need it (`uv run --project src/eval --group research ...`); tests use a stub.
-research = [
-    "tabpfn==10.2.0",
-    "torch==2.15.0",
-]

@@ -19,8 +19,7 @@ The command takes no option that changes what is computed: everything comes from
 
 Scorers are registered by `kind` (`all_scorers()`). `manifest` (M4-02.2) writes the held-out rows' identity, dates and group, never a
 verdict or a realized value. `quantile_model` (`src/eval/candidates.py`, M4-02.6/.7/.8) scores a frozen t0 value model with the
-baselines B1-B4 and the early LLM score on the same claims; `dynamic_model` (`src/eval/dynamic_candidate.py`) scores a frozen dynamic
-probability (group B's B2p) at t0, 90, 30 and 7 days before the release against B0 and B1. A scorer's `preflight` runs after the hash checks and before the
+baselines B1-B4 and the early LLM score on the same claims. A scorer's `preflight` runs after the hash checks and before the
 reservation, so an input that is missing or differs from the training run's is refused without spending the attempt.
 
     uv run --project src/eval python -m src.eval.heldout preflight --protocol src/eval/config/ms4_heldout.yaml --candidate <id> \\
@@ -316,10 +315,10 @@ SCORERS: dict[str, Scorer] = {
 
 
 def all_scorers() -> dict[str, Scorer]:
-    """SCORERS plus the candidate scorers of `src/eval/candidates.py` (M4-02.6/.7/.8) and `src/eval/dynamic_candidate.py` (group B),
-    imported here to avoid an import cycle."""
-    from . import candidates, dynamic_candidate
-    return {**SCORERS, **candidates.SCORERS, **dynamic_candidate.SCORERS}
+    """SCORERS plus the candidate scorers of `src/eval/candidates.py` (M4-02.6/.7/.8) and `src/eval/dynamic_scorers.py` (protocol row B2,
+    ADR-0041), imported here to avoid an import cycle."""
+    from . import candidates, dynamic_scorers
+    return {**SCORERS, **candidates.SCORERS, **dynamic_scorers.SCORERS}
 
 
 # ---- run ---------------------------------------------------------------------------------------------------------------------------
