@@ -1,0 +1,44 @@
+{
+ "answer": {
+  "p_fulfilled": 0.78,
+  "predicted_value": 290000000.0
+ },
+ "backend": "openai",
+ "claim_id": "32e025791df780d81293#1",
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "error": null,
+ "final": "{\n  \"predicted_value\": 290000000.0,\n  \"p_fulfilled\": 0.78\n}",
+ "final_marker": true,
+ "finish": "stop",
+ "http_attempts": 1,
+ "model": "gpt-oss-120b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompt_version": "llm_v1",
+ "raw": "{\n  \"predicted_value\": 290000000.0,\n  \"p_fulfilled\": 0.78\n}",
+ "reasoning": "We need to forecast whether FY2026Q2 revenue will be between 287M and 293M. Use historical data and pattern. Let's compute growth.\n\nRevenue Q1 2024: 226.31M\nQ2 2024: 198.139M (down)\nQ3 2024: 200.945M (slight up)\nQ4 2024: 206.124M (up)\n\n2025 Q1: 220.242M (+6.85% YoY from Q1 2024)\n2025 Q2: 241.882M (+22% YoY)\n2025 Q3: 265.437M (+32% YoY)\n2025 Q4: 272.449M (+32% YoY)\n\nTrend: strong growth in 2025 Q2-4.\n\nNow we need FY2026 Q2 (which corresponds to calendar Q2 of fiscal year ending 2026). The period is March 29 - June 27 2026. This is similar quarter as FY2025 Q2 (Mar 30 - Jun 28 2025). So we can look at growth pattern.\n\nFrom FY2025 Q2 to FY2025 Q3: increase 265.437/241.882 = 1.097 (\u22489.7% quarter-over-quarter). Q3 to Q4: 272.449/265.437 = 1.026 (2.6% QoQ).\n\nFrom FY2025 Q1 to Q2: increase 241.882/220.242 = 1.098 (9.8%). Q1 to Q2 growth ~10%.\n\nThus typical QoQ growth around 5-10% in 2025.\n\nIf we project similar to Q2 2025, maybe 10% increase: 241.882 * 1.10 = 266.07M. However guidance is 287-293M, which is ~19% higher than that. That suggests they expect higher growth.\n\nLook at year-over-year growth: Q2 2025 vs Q2 2024: 241.882/198.139 = 1.221 (22.1% YoY). Q3 YoY: 265.437/200.945 = 1.321 (32.1% YoY). Q4 YoY: 272.449/206.124 = 1.321 (32.2% YoY). So YoY growth increased sharply, maybe leveling.\n\nIf we expect FY2026 Q2 YoY growth maybe similar to Q3/Q4 2025 YoY (around 32%). So 2025 Q2 241.882 * 1.32 = 319.28M, which exceeds guidance upper bound 293M. But guidance is lower than that.\n\nThus perhaps they are moderating growth: maybe expect ~20% YoY growth: 241.882 * 1.20 = 290.258M, within guidance.\n\nThus predicted value maybe around 290M.\n\nWe need to give probability that guidance met (i.e., real revenue >= 287M). Considering guidance ranges, company historically met all earlier claims, sometimes exceeding high end. But guidance is somewhat lower than predicted growth maybe. Could be high probability, maybe 0.75.\n\nLet's set predicted_value 290,000,000. p_fulfilled 0.78.\n\nProvide JSON.",
+ "request": {
+  "max_tokens": 4096,
+  "messages": [
+   {
+    "content": "Current date: 2026-04-21\n\nYou forecast whether a company's revenue guidance will be met.\nUse only the information in the user message; it is everything that was public on 2026-04-21. Treat 2026-04-21 as today and do not use any knowledge of later events.\nAnswer with one JSON object and nothing else:\n{\"predicted_value\": <number>, \"p_fulfilled\": <number from 0 to 1>}\n- predicted_value: your forecast of the realized revenue for the target period, in US dollars.\n- p_fulfilled: your probability that the guidance is met. The guidance is met if the realized value is at least the low end of the range, 287,000,000 US dollars (the range is 287,000,000 US dollars to 293,000,000 US dollars).",
+    "role": "system"
+   },
+   {
+    "content": "Information public on 2026-04-21:\n{\n \"company\": {\n  \"name\": \"CALIX INC\",\n  \"ticker\": \"CALX\",\n  \"fiscal_year_end_mmdd\": \"1231\"\n },\n \"claim\": {\n  \"issued_on\": \"2026-04-21\",\n  \"source_document\": \"8-K\",\n  \"target_period\": \"FY2026Q2\",\n  \"period_type\": \"Q\",\n  \"period_start\": \"2026-03-29\",\n  \"period_end\": \"2026-06-27\",\n  \"quantity\": \"level\",\n  \"unit\": \"US dollars\",\n  \"op\": \"between\",\n  \"guided_low\": 287000000.0,\n  \"guided_high\": 293000000.0,\n  \"tolerance\": 0.0,\n  \"conditionality\": \"unconditional\"\n },\n \"revenue_history\": [\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2024-01-01\",\n   \"period_end\": \"2024-03-30\",\n   \"revenue_usd\": 226310000.0,\n   \"yoy_growth_pct\": -9.479,\n   \"public_on\": \"2024-04-23\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2024-03-31\",\n   \"period_end\": \"2024-06-29\",\n   \"revenue_usd\": 198139000.0,\n   \"yoy_growth_pct\": -24.089,\n   \"public_on\": \"2024-07-23\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2024-06-30\",\n   \"period_end\": \"2024-09-28\",\n   \"revenue_usd\": 200945000.0,\n   \"yoy_growth_pct\": -23.837,\n   \"public_on\": \"2024-10-29\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2024-09-29\",\n   \"period_end\": \"2024-12-31\",\n   \"revenue_usd\": 206124000.0,\n   \"yoy_growth_pct\": -22.139,\n   \"public_on\": \"2025-02-21\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2025-01-01\",\n   \"period_end\": \"2025-03-29\",\n   \"revenue_usd\": 220242000.0,\n   \"yoy_growth_pct\": -2.681,\n   \"public_on\": \"2025-04-22\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2025-03-30\",\n   \"period_end\": \"2025-06-28\",\n   \"revenue_usd\": 241882000.0,\n   \"yoy_growth_pct\": 22.077,\n   \"public_on\": \"2025-07-22\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2025-06-29\",\n   \"period_end\": \"2025-09-27\",\n   \"revenue_usd\": 265437000.0,\n   \"yoy_growth_pct\": 32.094,\n   \"public_on\": \"2025-10-30\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2025-09-28\",\n   \"period_end\": \"2025-12-31\",\n   \"revenue_usd\": 272449000.0,\n   \"yoy_growth_pct\": 32.177,\n   \"public_on\": \"2026-02-20\"\n  }\n ],\n \"earlier_claims\": [\n  {\n   \"target_period\": \"FY2024Q1\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 225000000.0,\n   \"guided_high\": 231000000.0,\n   \"issued_on\": \"2024-01-29\",\n   \"result_public_on\": \"2024-04-23\",\n   \"realized\": 226310000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024Q2\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 197000000.0,\n   \"guided_high\": 203000000.0,\n   \"issued_on\": \"2024-04-22\",\n   \"result_public_on\": \"2024-07-23\",\n   \"realized\": 198139000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024Q3\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 198000000.0,\n   \"guided_high\": 204000000.0,\n   \"issued_on\": \"2024-07-22\",\n   \"result_public_on\": \"2024-10-29\",\n   \"realized\": 200945000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024Q4\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 201000000.0,\n   \"guided_high\": 207000000.0,\n   \"issued_on\": \"2024-10-28\",\n   \"result_public_on\": \"2025-02-21\",\n   \"realized\": 206124000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2025Q1\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 204000000.0,\n   \"guided_high\": 210000000.0,\n   \"issued_on\": \"2025-01-29\",\n   \"result_public_on\": \"2025-04-22\",\n   \"realized\": 220242000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2025Q2\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 221000000.0,\n   \"guided_high\": 227000000.0,\n   \"issued_on\": \"2025-04-21\",\n   \"result_public_on\": \"2025-07-22\",\n   \"realized\": 241882000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2025Q3\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 243000000.0,\n   \"guided_high\": 249000000.0,\n   \"issued_on\": \"2025-07-21\",\n   \"result_public_on\": \"2025-10-30\",\n   \"realized\": 265437000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2025Q4\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 267000000.0,\n   \"guided_high\": 273000000.0,\n   \"issued_on\": \"2025-10-29\",\n   \"result_public_on\": \"2026-02-20\",\n   \"realized\": 272449000.0,\n   \"met\": true\n  }\n ]\n}\n\nGive the JSON answer.",
+    "role": "user"
+   }
+  ],
+  "model": "openai/gpt-oss-120b-maas",
+  "reasoning_effort": "medium",
+  "seed": 20261017,
+  "temperature": 1.0,
+  "top_p": 1.0
+ },
+ "request_model": "openai/gpt-oss-120b-maas",
+ "requested_at": "2026-11-24T18:48:14.566289+00:00",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "serving_info": {},
+ "t0": "2026-04-21",
+ "tokens_in": 1963,
+ "tokens_out": 746
+}

@@ -266,17 +266,22 @@ def test_gcs_ledger_errors():
 
 # ---- the repository's protocol and the CLI -----------------------------------------------------------------------------------------
 
-def test_the_repository_protocol_is_a_draft_with_the_fields_still_to_fill():
+def test_the_repository_protocol_is_frozen_and_its_code_unchanged():
+    """M4-02.1: frozen on 2026-11-24. Until every candidate has run, a change to `src/eval`, `src/predict` or `src/resolve/split.py`
+    (or an uncommitted one) fails here, as `heldout.py run` would refuse it; once the runs are done, replace this with the post-run state."""
     rep = H.check(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")
-    assert rep["protocol_id"] == "ms4_heldout_v1" and rep["status"] == "draft" and rep["ready"] is False
-    # D-1 is decided (labels_20261123_r2): the label run is filled; the freeze-day fields are not
-    assert set(rep["missing"]) == {"frozen_at", "code.commit", "outcome_cutoff", "candidates"}
+    assert rep["protocol_id"] == "ms4_heldout_v1" and rep["status"] == "frozen" and rep["missing"] == [] and rep["unknown_kinds"] == []
+    assert rep["candidates"] == {"a0": "quantile_model", "b2": "dynamic_model", "analyst": "analyst_benchmark"}
     assert rep["ledger"] == "gs://claimledger/runs/heldout/"
+    assert rep["ready"] is True, rep["git"]
     P = H.load_protocol(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")
+    assert P["code"]["commit"] == "bba1dea22a50a1486268bf0029203593b79a3a43" and str(P["frozen_at"]) == "2026-11-24"
+    assert str(P["outcome_cutoff"]) == "2026-10-29"
     assert (REPO / P["doc"]).is_file() and P["claims"] == {"metric_family": "revenue", "quantities": ["level", "yoy_pct"],
                                                      "withdrawn_in_value_metrics": True}
     assert P["labels"] == {"label_run_id": "labels_20261123_r2",
                            "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"}
+    assert len(P["candidates"]["a0"]["artifacts"]) == 580 and sum(k.startswith("llm/") for k in P["candidates"]["a0"]["artifacts"]) == 557
 
 
 def test_check_is_ready_on_a_frozen_protocol(frozen):
@@ -290,8 +295,8 @@ def test_check_is_ready_on_a_frozen_protocol(frozen):
 
 
 def test_cli(frozen, tmp_path, capsys):
-    assert H.main(["check", "--protocol", str(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")]) == 1
-    assert json.loads(capsys.readouterr().out)["status"] == "draft"
+    assert H.main(["check", "--protocol", str(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")]) == 0     # frozen 2026-11-24
+    assert json.loads(capsys.readouterr().out)["status"] == "frozen"
     assert H.main(["run", "--protocol", str(frozen.yaml), "--candidate", "nope", "--labels", str(tmp_path / "labels.parquet"),
                    "--out", str(tmp_path / "out")]) == 2
     assert "refused, nothing read" in capsys.readouterr().err
