@@ -60,8 +60,10 @@ The served label run is `labels_20261124_r1` (schema `label_store_v5`): revision
 
 Answered since 2026-11-19 (by what was merged, not on this PR):
 - **Question 2 (longtimenos, the `dynamic` fields):** settled by contract 1.2.0 on `main` (#210, #217), which follows the M4-11.5 table
-  with `previous` grouped and a `display` flag. The M4-05 owner's agreement to these fields closes M4-11.5
-  (`docs/worklog/longtimenos/1124.md`).
+  with `previous` grouped and a `display` flag; `changes[].filing_url` is filled by the bundle, and `B2` / `B2p` and the four
+  horizons are the final enums. The M4-05 owner agreed to these fields and to `family_probability` (M4-15.8) on 2026-11-24
+  ([comment on PR #176](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/pull/176#issuecomment-7143945190)), which closes M4-11.5 from
+  the M4-05 side (`docs/worklog/longtimenos/1124.md`).
 - **Question 6 (juyuanjuyuan, the served label run):** the deployed API serves `labels_20261124_r1` (revision `00009-84g`, PR #224), which has every column above.
 
 Open:
