@@ -135,6 +135,9 @@ jobs:
       GATE: ${{ matrix.gate }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # eval: tests/eval/test_heldout.py checks the frozen protocol's code commit against HEAD, so it needs the git history
+          fetch-depth: ${{ matrix.stage == 'eval' && '0' || '1' }}
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
