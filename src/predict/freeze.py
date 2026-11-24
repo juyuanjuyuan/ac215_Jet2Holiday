@@ -265,10 +265,11 @@ def main(argv=None) -> int:
     for k, v in points.TABPFN_ENV.items():                        # before TabPFN is imported, so run.json records what it ran with
         os.environ.setdefault(k, v)
     points.STABLE = not a.keep_constant_columns
-    import torch
-    torch.set_num_threads(a.threads)
     model = SERVED.get(a.model, a.model)
     blocks = ("cons",) if model == FrozenConsensus.MODEL else points.M411[model]
+    if model != FrozenConsensus.MODEL:          # torch only for TabPFN: with LightGBM in one process its OpenMP runtime crashes on macOS
+        import torch
+        torch.set_num_threads(a.threads)
     tb = points.development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir if "cons" in blocks else None,
                                    a.crsp_dir if "px" in blocks else None, xg="xg" in blocks, withdrawn=a.withdrawn)
     D, X, qn = tb["D"], tb["X"], tb["qn"]
