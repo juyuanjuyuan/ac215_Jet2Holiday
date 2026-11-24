@@ -1,0 +1,121 @@
+[
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": 0,
+  "gate": "raw_objects_usable",
+  "passed": true
+ },
+ {
+  "actual": "37659 of 37659",
+  "detail": "",
+  "expected": "37659 of 37659",
+  "gate": "sha256_matches_metadata",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": 0,
+  "gate": "no_sec_error_pages",
+  "passed": true
+ },
+ {
+  "actual": "13095 of 13095",
+  "detail": "",
+  "expected": "13095 of 13095",
+  "gate": "8k_sgml_header_parsed",
+  "passed": true
+ },
+ {
+  "actual": "25202 of 25202",
+  "detail": "",
+  "expected": "25202 of 25202",
+  "gate": "referee_present_every_filing",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": 0,
+  "gate": "referee_filing_date_equals_stored",
+  "passed": true
+ },
+ {
+  "actual": "13095 of 13095",
+  "detail": "",
+  "expected": "13095 of 13095",
+  "gate": "8k_header_is_eastern_per_referee",
+  "passed": true
+ },
+ {
+  "actual": "12107 of 12107",
+  "detail": "",
+  "expected": "12107 of 12107",
+  "gate": "stored_filing_index_matches_referee",
+  "passed": true
+ },
+ {
+  "actual": "12107 of 12107",
+  "detail": "",
+  "expected": "listed",
+  "gate": "periodic_filings_with_stored_filing_index",
+  "kind": "evidence",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": "listed",
+  "gate": "filing_index_pages_without_periodic_filing",
+  "kind": "evidence",
+  "passed": true
+ },
+ {
+  "actual": 2,
+  "detail": "REGN 0001104659-26-113895 8-K-2.02 (c) other; COST 0000909832-26-000093 10-K (c) other",
+  "expected": "listed",
+  "gate": "every_filing_class_a_or_b",
+  "kind": "evidence",
+  "passed": true
+ },
+ {
+  "actual": 4,
+  "detail": "CELG 0000816284; REGN 0000872589; SIRI 0000908937; COST 0000909832",
+  "expected": "listed",
+  "gate": "no_company_with_mixed_classes",
+  "kind": "evidence",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": 0,
+  "gate": "accession_unique",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": "listed",
+  "gate": "companyfacts_snapshot_per_company",
+  "kind": "evidence",
+  "passed": true
+ },
+ {
+  "actual": 0,
+  "detail": "",
+  "expected": "listed",
+  "gate": "ciks_without_filings",
+  "kind": "evidence",
+  "passed": true
+ },
+ {
+  "actual": 4,
+  "detail": "raw/edgar/0001005731/0001493152-21-013897/form10-q.htm; raw/edgar/0001005731/0001493152-21-031110/form10-q.htm; raw/edgar/0001005731/0001493152-23-044374/form10-q.htm; raw/edgar/0001337298/0001437749-16-036891/ff20160722b_10q.htm",
+  "expected": "listed",
+  "gate": "periodic_ends_with_html",
+  "kind": "evidence",
+  "passed": true
+ }
+]
