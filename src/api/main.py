@@ -518,8 +518,9 @@ def _family_block(r: dict[str, Any]) -> dict[str, Any]:
         return {**out, "status": "withheld", "reason": WITHHELD_REASON}
     f = _bundle_table("families.parquet").get(r["proposition_id"])
     if f is not None:
+        # ADR-0043 item 7: the family model's probability only where it beats the family's base rate; else the base rate alone
         return {**out, "status": "available", "display": "shown" if f["shown"] else "reported_only", "family": f["family"],
-                "p_fulfilled": f["p_fulfilled"],
+                "p_fulfilled": f["p_fulfilled"] if f["shown"] else None,
                 "base_rate": {"p_fulfilled": f["base_rate"], "n": f["base_rate_n"],
                               "interval": {"low": f["base_rate_low"], "high": f["base_rate_high"], "level": 0.95, "method": "wilson"}},
                 "as_of": _day(f["as_of"]), "model_version": f["model_version"], "label_run_id": f["label_run_id"]}

@@ -127,6 +127,8 @@ def test_display_follows_the_bundle_and_the_family_flag(tmp_path, monkeypatch):
     monkeypatch.setenv("PREDICTIONS_PATH", str(tmp_path / "none.parquet"))
     item = TestClient(main.app).get(f"/v1/claims/{LIVE}").json()["item"]
     assert item["dynamic"]["display"] == "reported_only" and item["family_probability"]["display"] == "reported_only"
+    # ADR-0043 item 7: a family model that does not beat its base rate gives no probability, only the base rate
+    assert item["family_probability"]["p_fulfilled"] is None and item["family_probability"]["base_rate"]["p_fulfilled"] is not None
 
 
 def test_without_the_tables_the_blocks_say_so(tmp_path, monkeypatch):

@@ -421,9 +421,9 @@ components:
       description: >-
         Added in 1.2.0 (M4-15.8, ADR-0043). The probability that the guidance is met, from the model of the claim's metric family,
         known at the claim's t0, with the family's development base rate and its 95% Wilson interval. `display` is `shown` where
-        the family's model beats its base rate on development (ADR-0043 item 7), else `reported_only` (the base rate is the
-        claim's probability and this one is reported next to it). Open (live) claims only; `withheld` for held-out claims with a
-        verdict (ADR-0025).
+        the family's model beats its base rate on development (ADR-0043 item 7), else `reported_only`: `p_fulfilled` is null and
+        the base rate is the claim's probability. Open (live) claims only; `withheld` for held-out claims with a verdict
+        (ADR-0025).
       required: [status, display, family, p_fulfilled, base_rate, as_of, model_version, label_run_id, reason]
       additionalProperties: false
       properties:
