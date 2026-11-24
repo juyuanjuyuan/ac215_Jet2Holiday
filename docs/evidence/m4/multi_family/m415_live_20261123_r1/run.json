@@ -1,0 +1,55 @@
+{
+ "module": "src.predict.families predict",
+ "plan_tasks": [
+  "M4-15.8"
+ ],
+ "bundle": "m415_bundle_20261123_r1",
+ "bundle_run_json_sha256": "c8b2b5e0bf4afb824ac9800c0345eefc867e32b7e3cb27010781d754f0bb17e4",
+ "model_version": "m4-15-families:m415_bundle_20261123_r1",
+ "labels": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "label_run_id": "labels_20261123_r2",
+ "dim_company_sha256": "77006e1f1c1b8908e1f201e7ef8bd179ddebbe8f2416bf2da50948cab60f2ab3",
+ "fin_periods_sha256": "c7b8e06648e46a861659fa17ec75ec7206c3b9aa102f008a5120947b4715977e",
+ "split": "live only (split.read_split 'live'); the held-out split is never requested",
+ "columns": [
+  "claim_id",
+  "first_issue_id",
+  "cik",
+  "family",
+  "p_fulfilled",
+  "shown",
+  "base_rate",
+  "base_rate_low",
+  "base_rate_high",
+  "base_rate_n",
+  "as_of",
+  "model_version",
+  "label_run_id"
+ ],
+ "rows": 1138,
+ "claims": 550,
+ "by_family": {
+  "revenue": 544,
+  "gross_margin": 43,
+  "capex": 492,
+  "directional": 59
+ },
+ "fit_by_family": {
+  "revenue": "tabpfn",
+  "gross_margin": "tabpfn",
+  "capex": "tabpfn",
+  "directional": "tabpfn"
+ },
+ "shown_rows": 492,
+ "as_of": "the mention's t0 date (the probability is P(fulfilled) at t0)",
+ "not_scored": "nongaap and non_numeric: the label store does not mark which of their claims are open",
+ "code_commit": "d3ab32535a0f5a0e432eb7eee14ec103daca48c0",
+ "uncommitted_changes_in_src": false,
+ "heldout_access_log": {
+  "path": "ingest_outputs/heldout_access.jsonl",
+  "lines_before": 0,
+  "lines_after": 0
+ },
+ "seconds": 102
+}
