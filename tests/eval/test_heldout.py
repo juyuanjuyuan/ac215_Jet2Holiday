@@ -295,8 +295,8 @@ def test_check_is_ready_on_a_frozen_protocol(frozen):
 
 
 def test_cli(frozen, tmp_path, capsys):
-    assert H.main(["check", "--protocol", str(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")]) == 1
-    assert json.loads(capsys.readouterr().out)["status"] == "draft"
+    assert H.main(["check", "--protocol", str(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")]) == 0     # frozen 2026-11-24
+    assert json.loads(capsys.readouterr().out)["status"] == "frozen"
     assert H.main(["run", "--protocol", str(frozen.yaml), "--candidate", "nope", "--labels", str(tmp_path / "labels.parquet"),
                    "--out", str(tmp_path / "out")]) == 2
     assert "refused, nothing read" in capsys.readouterr().err
