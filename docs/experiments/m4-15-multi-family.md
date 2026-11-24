@@ -910,7 +910,7 @@ models with the LightGBM-only ones.
 
 - **The Platt step:** TabPFN's raw p beats its Platt p in five of six families (above). Using raw would be a new rule, fixed before a
   new run.
-- **The decision and the display both turn on capex,** whose labels follow ADR-0045 (proposed).
+- **The decision and the display both turn on capex,** whose labels follow ADR-0045 (accepted 2026-11-23).
 - **Live track record:** a live claim's track record counts development outcomes only (before 2025), because held-out outcomes are not
   used for model work. For development claims it counts every outcome before t0. This is a difference between training and serving.
 - **XBRL features:** non-GAAP and non-numeric get only company size. Revenue has no `hist_level`. SIC2 and the fiscal year end are
