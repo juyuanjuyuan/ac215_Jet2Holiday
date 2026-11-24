@@ -1,0 +1,12 @@
+{
+ "rows": 17920,
+ "matched": 17920,
+ "max_diff_stack_x": 0.0,
+ "max_diff_consensus": 0.0,
+ "max_diff_dx_xg": 0.0,
+ "heldout_log": [
+  0,
+  0
+ ],
+ "seconds": 348
+}

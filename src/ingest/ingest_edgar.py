@@ -409,6 +409,15 @@ def ingest_company(sec: SecClient, store: RawStore, ticker: str, cik10: str, sta
 
 
 # --------------------------------------------------------------------------- main
+def report_args(args: argparse.Namespace) -> dict:
+    """The run's arguments as its report records them. The SEC contact (`--user-agent` or `$SEC_USER_AGENT`) is left out, so it is
+    not stored in the local report or in `runs/` (ADR-0001: the contact comes from the command line or the environment)."""
+    rec = dict(vars(args))
+    if rec.get("user_agent"):
+        rec["user_agent"] = "<not recorded>"
+    return rec
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Claim Ledger raw-layer ingest: EDGAR -> GCS")
     ap.add_argument("--bucket", required=True, help="bucket name (with or without gs://)")
@@ -470,7 +479,7 @@ def main() -> None:
         print(f"   expected: {dict(expected[t.upper()])}  running stats: {dict(store.stats)}")
 
     report = {"run_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-              "fetcher": FETCHER_VERSION, "args": vars(args), "sec_requests": sec.n_requests,
+              "fetcher": FETCHER_VERSION, "args": report_args(args), "sec_requests": sec.n_requests,
               "stats": dict(store.stats), "expected": {k: dict(v) for k, v in expected.items()},
               "failures": failures, "release_rule": None if scan is None else releases.RULE_VERSION,
               "release_scan": scan}

@@ -134,6 +134,19 @@ from 2019; it leaves out quarter-over-quarter and dollar-growth claims, later me
 claims it judged implausible (its `run.json` counts them). In `m304_v0_base_20261108_r1` that reason applies to 62 scored development
 mentions issued from 2019 and the 4 open quarter-over-quarter mentions.
 
+### Dynamic and family probabilities in the bundle (contract 1.2.0)
+`bundle.py --dynamic <predictions_dynamic.parquet> --dynamic-sha256 <hex>` (from `src/predict/serve.py dynamic`, M4-11.5) and
+`--families <predictions_families.parquet> --families-sha256 <hex>` (M4-15.8) add two blocks to every claim item, and `dynamic`
+to `POST /v1/predict`: `dynamic` (the frozen B2p's probability at the claim's current horizon, the previous snapshot, what became
+public since from SEC filings with each filing's URL, the weekly history) and `family_probability` (the probability from the
+claim's metric-family model, with the family's development base rate, its 95% Wilson interval and n). Both cover live claims
+only: the builder refuses any other row, another label run, two model versions, a probability outside [0, 1] or a snapshot
+before the claim's t0. In the API a held-out claim with a verdict gets `withheld` (ADR-0025), any other claim `not_available` with
+the reason. `dynamic.display` is `--dynamic-display` (default `shown`, ADR-0041's addendum, accepted 2026-11-23); a family's
+`display` follows ADR-0043 item 7 (`shown` only where its model beats the family's base rate; where it is `reported_only`,
+`p_fulfilled` is null and the base rate is the claim's probability). Tests:
+`tests/api/test_dynamic_families.py`.
+
 ## Inputs in sample mode: what is read from where
 
 - `resolved_v0.parquet` (M2-06, real columns, `src/resolve/README.md`): `proposition_id`, `cik`, `accession`, `t0_date`, `comparison_type`, `unit`, `op`, `conditionality`, `verdict`, `reason`, `quantity`, `guided_low`, `guided_high`, `realized`, `base_revenue`, `fact_accession`, `resolved_at`, `rule_version`. These give the verdict, the reason and the realized number. The unit of `realized` follows `quantity` (`level`, `yoy_usd` in usd; `yoy_pct`, `qoq_pct` in percent).

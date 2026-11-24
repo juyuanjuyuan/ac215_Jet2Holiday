@@ -1,0 +1,64 @@
+{
+  "stage": "M4-11 checks A and B (development only)",
+  "years": [
+    2021,
+    2022
+  ],
+  "models": [
+    "tpfnt_dyn_xg_px_cons",
+    "tpfnt_dyn_xg"
+  ],
+  "seed": 0,
+  "stable": true,
+  "threads": 8,
+  "release_estimate_error": {
+    "claims": 3926,
+    "with_history": 3322,
+    "all": {
+      "n": 3322,
+      "median_abs_days": 3.0,
+      "within_7_days": 0.8007224563515954,
+      "within_14_days": 0.8916315472606864
+    },
+    "full_year": {
+      "n": 1676,
+      "median_abs_days": 3.0,
+      "within_7_days": 0.815035799522673,
+      "within_14_days": 0.8937947494033412
+    },
+    "single_quarter": {
+      "n": 1646,
+      "median_abs_days": 3.0,
+      "within_7_days": 0.7861482381530984,
+      "within_14_days": 0.8894289185905225
+    }
+  },
+  "inputs_sha256": {
+    "labels": "d95536c6b68bd447ffc7ef7a4a8a9f04e08bb7c261dcbfcacfa12d5c18caf32e",
+    "ibes_summary": "2198d24f63652ffd19154d31d3b39260ef6f16b67c15a744e3028295fd4e0b75",
+    "records": {
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl": "f2126f22e8e73fd4e4704c1bc8b53e532badf410bde10156e722a34ab89b4a1c",
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl": "6c4729dd631bb579aedce7c9959c5a2813914522fd7e14ecd20ad77bfb3a0a85",
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl": "dac874c9f7972e474e5e548f425be551ab0fb08088a42192ae3d69e5c947e5ec",
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl": "dbf8bd01482df63b6a24b1ecfeffc06aad1395809fc1f58e3c48ec7a73e62669",
+      "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl": "be30ace2f62bd4ac5975b37a1999897d64d093103e536175846b5de8fd0a39a2",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl": "99b078cc77a11b44efe07628a00721c99533a722cc63748829552950229abba7",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl": "18ac5bd7b05f18b72d8e8c6c2ce23c410edc62370fd0cc787327ee5c881e45ee",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl": "fb8b360302c4b51ad9d29864ca20a1540620144683073a7005edf71a62c91615",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl": "e67751ce30f1cd8eea1fec4647669d7e5160fff4d2d4135973c1f5d8e832f4be",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl": "58a5b09c3c71afdb1c5fe0eb4e3c0250dbcedc0094d1d16b8a3a4e9c0e48b52f",
+      "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl": "8fd5f2373b745464a6798583b8ff43245628c0cb8c4b381062ab273af0718d6f"
+    }
+  },
+  "code_commit": "eadb3ff703d913fecef752306fe66f452107a633",
+  "uncommitted_changes_in_src": null,
+  "git_at_end": {
+    "code_commit": "eadb3ff703d913fecef752306fe66f452107a633",
+    "uncommitted_changes_in_src": null
+  },
+  "seconds": 2977.9,
+  "heldout_access_log_lines": {
+    "before": 0,
+    "after": 0
+  }
+}

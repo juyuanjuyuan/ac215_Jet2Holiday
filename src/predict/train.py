@@ -227,7 +227,7 @@ def train_predictor(args: argparse.Namespace, run_id: str, started: float) -> in
     from src.predict import models, predictor   # LightGBM is imported only for the predictor
 
     cli = ["--labels", str(args.labels), "--processed-dir", str(args.processed_dir), "--records", *args.records,
-           "--features", args.features, "--out", str(args.out), "--run-id", run_id]
+           "--features", args.features, "--withdrawn", args.withdrawn, "--out", str(args.out), "--run-id", run_id]
     if predictor.main(cli) != 0:
         return 1
     run = json.loads((args.out / "run.json").read_text())
@@ -235,7 +235,7 @@ def train_predictor(args: argparse.Namespace, run_id: str, started: float) -> in
     record = {
         "run_id": run_id, "placeholder": False, "model": PREDICTOR_NAME, "model_version": run["model_version"],
         "seed": models.SEED, "seed_requested": args.seed,
-        "config": {"features": run["features"]["variant"], "lightgbm": run["config"], "quantiles": run["quantiles"],
+        "config": {"features": run["features"]["variant"], "withdrawn": args.withdrawn, "lightgbm": run["config"], "quantiles": run["quantiles"],
                    "min_calib": run["min_calib"], "final_model": run["final_model"]},
         "data": {"labels_path": str(args.labels), "labels_sha256": run["inputs"]["labels_sha256"], **label_manifest(args.labels),
                  "split": "development and live (read_split)", "counts": run["counts"],
@@ -266,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--processed-dir", default=None, help="the label store's processed run: trains the M3-04 predictor (with --records)")
     ap.add_argument("--records", nargs="+", default=None, help="extraction record files (globs), for the M3-04 predictor")
     ap.add_argument("--features", default="base", help="the M3-04 predictor's feature variant (default base)")
+    ap.add_argument("--withdrawn", default="drop", choices=("drop", "not_fulfilled", "reported_value"),
+                    help="the predictor's withdrawn handling (default drop, M3-04; the frozen A0 of 2026-11-23: reported_value)")
     args = ap.parse_args(argv)
     if (args.processed_dir is None) != (args.records is None):
         ap.error("--processed-dir and --records go together (they select the M3-04 predictor)")

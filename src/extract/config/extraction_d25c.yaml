@@ -1,0 +1,64 @@
+# D25c extraction run (M3-02.10): the first extraction of the 6 D25 companies that proc_20261030_r2 still held and the M4-14.1 processed
+# run proc_20261120_r1 brought back (D7's R2 guard, ADR-0030): ESS, FCFS, IPAR, KNDI, MANH, NPO
+# (docs/evidence/d25_run/proc_20261120_r1_returned.csv). extraction_d25b.yaml with only the run id, the processed run, the shards, the
+# assignee and the upload changed, plus one runner flag (`--setting-sources project`, see runner.flags): the same frozen model, prompts,
+# examples, verifier and other runner settings (ext_doc_v1's).
+# Change it only through a PR, with a new run_id. Runbook: docs/extraction/d25_runbook.md, section "ext_doc_v1_d25b" (same steps).
+
+run_id: ext_doc_v1_d25c                # the upload prefix and the extractor.version of every record
+status: frozen                         # frozen at creation (2026-11-21, longtimenos): ext_doc_v1's frozen model, prompts and examples, unchanged (ADR-0017 A2)
+processed_run: proc_20261120_r1
+cache_dir: ingest_outputs/extract_cache/proc_20261120_r1   # sentences.parquet, filings.parquet, dim_company.parquet (read-only copies)
+out_dir: ingest_outputs/extractions    # per-filing outputs: <out_dir>/<run_id>[-pilot]/shard_<k>/<accession>.json (gitignored)
+
+model:
+  id: claude-sonnet-5-5                # the same for every teammate; `preflight` and every call check it
+  effort: medium
+runner:
+  kind: claude-cli                     # `claude -p` with the teammate's own Claude Code login; `anthropic-api` reserved for the later workflow
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json", "--setting-sources", "project"]
+  # --setting-sources project: the one runner change from ext_doc_v1 (2026-11-21). No user settings, so no user hook (this Mac's
+  # WeChat bridge, installed 2026-11-18) and no ~/.claude/CLAUDE.md enter a call; the cwd is an empty temporary directory, so no
+  # project settings either. The earlier runs met the same isolation by renaming ~/.claude/CLAUDE.md (runbook).
+  timeout_s: 900
+  max_attempts: 3                      # per chunk: a retry on a CLI error, invalid JSON or zero grounded quotes out of a non-empty answer
+  workers: 1                           # ADR-0020 item 5: stays 1 (the 5-hour usage window, not the call rate, limits a claimant)
+
+input:
+  # 8-K: the whole release text. 10-K / 10-Q: the text processed/ keeps (MD&A and safe harbor), in chunks.
+  chunk_chars: 80000
+  overlap_chars: 3000
+
+prompt:                                # system prompt = task + shared rules + examples (the verifier uses the same rules and examples)
+  task: src/extract/prompts/extract_task_v1.md
+  rules: src/extract/prompts/rules_v1.md
+  examples_header: src/extract/prompts/examples_header_v1.md
+
+verify:                                # second agent: reviews every chunk's propositions (keep / fix / drop) and adds missed ones
+  enabled: true
+  required: true                       # a filing is `ok` only when every chunk was verified; otherwise it is retried on the next `run`
+  model: claude-sonnet-5-5
+  task: src/extract/prompts/verify_task_v1.md
+
+examples:
+  file: data/annotation/examples_v1.jsonl         # frozen 2026-10-15, sha256 cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c
+  status: frozen                                 # agent self-check + longtimenos' decisions (guideline 7 C1-C8, N1-N6); see docs/annotation/examples.md section 6
+  ids: [ex_v1_001, ex_v1_003, ex_v1_004, ex_v1_006, ex_v1_008, ex_v1_010, ex_v1_015, ex_v1_018, ex_v1_020, ex_v1_021, ex_v1_022, ex_v1_023, ex_v1_027]
+
+shards:
+  file: data/extraction/shards_d25c.json        # built by scripts/d25_shards.py --only (never by `run shards`); list in data/extraction/shards_d25c/
+  n: 1
+  seed: null                                    # no draw: every in-scope filing of the 6 not in shards_v1.json, shards_d25.json or shards_d25b.json
+  assignees:                                    # one runner (longtimenos, 2026-11-21)
+    1: longtimenos
+
+limits:                                         # Claude plan usage windows (e.g. the 5-hour limit)
+  auto_resume: true                             # on a usage-limit answer: wait, then continue by itself (no attempt is used up)
+  margin_minutes: 3                             # wait this long past the announced reset time
+  poll_minutes: 15                              # if no reset time is given: try a tiny call every N minutes
+  max_wait_hours: 30                            # give up after this (e.g. a weekly limit); rerun later, the run is resumable
+
+upload:
+  bucket: claimledger
+  prefix: extractions/ext_doc_v1_d25c/  # ADR-0017 C1; create-only
+  approved_by: "longtimenos, 2026-11-21 (terminal), M3-02.10"

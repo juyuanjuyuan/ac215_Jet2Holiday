@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-11-12
+updated: 2026-11-24
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -29,12 +29,12 @@ layers:
     status: current
     location: gs://claimledger/raw/edgar/, raw/edgar-index/, raw/edgar-xbrl/
     hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/)
-    hash: e4523131c2cd43e97f4f972434ff47c8dd156703de7d38a317a380153abb2862
-    objects: 37883
-    bytes: 60981808106
-    fetcher: edgar-v0.3 (4,195 objects), edgar-v0.4 (61), edgar-v0.5 (33,627)
-    generation_range: [1790640101709292, 1793350337156583]
-    note: "Recomputed from the bucket on 2026-10-30 UTC after the ingest of the 350 companies of ADR-0020 (as amended by PR #84) exited (docs/worklog/juyuanjuyuan/1030.md, docs/evidence/d25_ingest/raw_digest.log). The 2026-10-29 state (6,236 objects, digest 70fd9a284900...: raw_edgar_r2 plus 3 filings of 2026-10-10, 61 release-scan 8-Ks of edgar-v0.4, ADR-0018, and 1,980 filing-index pages, ADR-0019; history in docs/evidence/adr0019/raw_digest.log) plus 31,647 objects stored create-only by edgar-v0.5 on 2026-10-30 between 02:41 and 08:52 UTC (2,706 by the first run, stopped at 03:32 UTC because of the list correction of PR #84, and 28,941 by the resumed run, report runs/run_report_2026-10-30T085217Z_d84df4.json, 0 failures): 2,548 10-K, 7,462 10-Q, 10,340 8-K Item 2.02, 214 8-K-earnings and 277 8-K-guidance (the release scan, 552 kept of 20,366 read), 9,999 filing-index pages, 350 companyfacts and 457 submissions snapshots. Now 350 CIKs, every one of universe_ingest_all.csv; every stored 10-K/10-Q has its filing-index page (11,979). The 6,236 earlier objects alone still give digest 70fd9a284900... HTZ and ASH are listed under their 2016 successor CIK, so their 2016 filings under the predecessor CIK are not in raw/ by design (STATUS data caveat 12). Read by audit run audit_20261030_r1 and processed runs proc_20261030_r2 (2026-10-30) and proc_20261104_r1 (2026-11-04)."
+    hash: d8a63aa7a3d17f325166b1170f48d1cd0c351fa7d57287abc897a3870963d81e
+    objects: 38949
+    bytes: 62691706076
+    fetcher: edgar-v0.3 (4,195 objects), edgar-v0.4 (61), edgar-v0.5 (34,693)
+    generation_range: [1790640101709292, 1795460617145756]
+    note: "M5-04 (longtimenos, 2026-11-23): the 2026-10-30 state (37,883 objects, digest e4523131c2cd..., read by audit_20261030_r1 and proc_20261030_r2 to proc_20261122_r1) plus 1,066 objects stored create-only by edgar-v0.5 on 2026-11-23 (13:53-14:03 EST, --start 2026-10-29 --release-scan-since 2026-10-29, 0 failures; run report runs/run_report_2026-11-23T190337Z_964a88.json): 142 10-Q, 131 8-K Item 2.02, 9 10-K, 1 8-K-earnings, 1 8-K-guidance, 151 filing-index pages, and the companies' new submissions and companyfacts snapshots. Listed on 2026-11-24 for the audit and the processed run (digest d8a63aa7a3d1..., the same in audit_20261123_r1 and proc_20261123_r1). History of the earlier states: this layer's previous note, in git."
 
   raw_edgar_r2:
     id: edgar-v0.3
@@ -61,16 +61,16 @@ layers:
     note: ADR-0003. Run reports runs/run_report_market_2026-10-09T155422Z_bd104d.json and ..._155434Z_4f10eb.json. Not read by any processed run yet.
 
   raw_crsp:
-    id: market-v0.2/2026-10-30
+    id: market-v0.2/2026-11-18
     status: current
-    location: gs://claimledger/raw/crsp/{cik10}/2026-10-14/ (the 50) and {cik10}/2026-10-30/ (the 300 of ADR-0020); daily, secinfo, delist per company; raw/crsp/_links/2026-10-14/crsp_links.csv, raw/crsp/_links/2026-10-30/crsp_links_d25.csv
+    location: gs://claimledger/raw/crsp/{cik10}/2026-10-14/ (the 50) and {cik10}/2026-10-30/ (the 300 of ADR-0020), and {cik10}/2026-11-18/ for every file that changed in the 2026-09-30 vintage; daily, secinfo, delist per company; raw/crsp/_links/2026-10-14/crsp_links.csv, raw/crsp/_links/2026-10-30/crsp_links_d25.csv (unchanged on 2026-11-18)
     hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/crsp/)
-    hash: f3cf2533a15320bbf1ce4cc3ba2e2517f4ce4056be53c9c452de062382657562
-    objects: 1052
-    bytes: 285796283
+    hash: e23b79229dacf17db257db15707b76017b55a074afd7a68dd42a9b553f51bf48
+    objects: 1489
+    bytes: 511707725
     fetcher: market-v0.2
-    generation_range: [1792001141838240, 1793333052610717]
-    note: 2026-10-30 (ADR-0020 item 7) the 300 added companies, 901 objects created (300 x 3 + the links file), links src/ingest/config/crsp_links_d25.csv (reviewed; HTZ has two PERMNOs across its 2016 spin-off, use the link dates), run report run_report_market_2026-10-30T040412Z_af4ce5.json (local), docs/worklog/longtimenos/1030.md; the 50's 151 objects unchanged. Before it market-v0.2/2026-10-14, hash e1b171a1ce06f070d72aff962cb1be949e5747dfc388e46299e55cfce34a5ef9, 151 objects, 49,239,399 bytes. ADR-0003. WRDS schema crsp_q_stock (quarterly vintage), CRSP daily max date 2026-06-30; links src/ingest/config/crsp_links.csv (53 reviewed yes, 2 no). Run report runs/run_report_market_2026-10-14T180635Z_69bc86.json. Fetched by longtimenos, write approved by longtimenos on behalf of the team (docs/worklog/longtimenos/1014.md). Licensed data, never in git, images or the app. Not read by any processed run yet.
+    generation_range: [1792001141838240, 1795030518560733]
+    note: 2026-11-18 refresh (docs/worklog/longtimenos/1118.md) from `crsp_q_stock`, now ending 2026-09-30 (`crsp_m_stock` not subscribed); 437 objects created (83 for the 50, 354 for the 300), the rest unchanged and not stored again; run reports run_report_market_2026-11-18T193138Z_e6d566.json and _2026-11-18T193518Z_5159c1.json (local); returns, prices and dates to 2026-06-30 equal the earlier snapshots, 311 market-cap values revised. 2026-10-30 (ADR-0020 item 7) the 300 added companies, 901 objects created (300 x 3 + the links file), links src/ingest/config/crsp_links_d25.csv (reviewed; HTZ has two PERMNOs across its 2016 spin-off, use the link dates), run report run_report_market_2026-10-30T040412Z_af4ce5.json (local), docs/worklog/longtimenos/1030.md; the 50's 151 objects unchanged. Before it market-v0.2/2026-10-14, hash e1b171a1ce06f070d72aff962cb1be949e5747dfc388e46299e55cfce34a5ef9, 151 objects, 49,239,399 bytes. ADR-0003. WRDS schema crsp_q_stock (quarterly vintage), CRSP daily max date 2026-06-30; links src/ingest/config/crsp_links.csv (53 reviewed yes, 2 no). Run report runs/run_report_market_2026-10-14T180635Z_69bc86.json. Fetched by longtimenos, write approved by longtimenos on behalf of the team (docs/worklog/longtimenos/1014.md). Licensed data, never in git, images or the app. Not read by any processed run yet.
 
   raw_macro:
     id: macro-v0.1/macro_20261015_r1
@@ -117,8 +117,18 @@ layers:
     note: Tracked in git since PR 4 (after r2 was built); the r2 manifest does not record their hashes, so equality with what r2 read is not provable.
 
   audit:
-    id: audit_20261030_r1
+    id: audit_20261123_r1
     status: current
+    location: gs://claimledger/audit/audit_20261123_r1/ (the six tables and manifest.json); its small files in ingest_outputs/audit/runs/audit_20261123_r1/ (git)
+    hash_of: sha256 of manifest.json (also its sha256 in upload.json)
+    hash: 7643dc8bb3b064b0b38215705d8c3d56da20f1826752e573b4f4b81a556e38d8
+    uploaded_at_utc: "2026-11-24T05:20:40+00:00"
+    code: audit-0.3.0, commit a27cdb0b (src/audit clean; built on GCP VM claimledger-inc1123)
+    reads: [raw_edgar]
+    note: "M5-04 (longtimenos, docs/worklog/longtimenos/1123.md and 1124.md): the audit run of raw_edgar d8a63aa7a3d1 (350 CIKs, 25,202 filings): 0 gates failed, no company held; 238 SEC requests for the new filings' acceptance times (rows added to ingest_outputs/audit/sec_cache/edgar_index_accepted.csv). Uploaded create-only (7 objects, upload.json), each read back with the local sha256. The run before it: audit_20261030_r1."
+  audit_20261030_r1:
+    id: audit_20261030_r1
+    status: superseded                 # by audit_20261123_r1 on 2026-11-24 (M5-04); still the audit of proc_20261030_r2 to proc_20261122_r1
     location: gs://claimledger/audit/audit_20261030_r1/ (the six tables and manifest.json); its small files in ingest_outputs/audit/runs/audit_20261030_r1/ (git)
     hash_of: sha256 of manifest.json (also its sha256 in upload.json)
     hash: 610b74487daec4c4c1930b4067c3873e417760a8a3c8f52f8f9ca3737aecee48
@@ -128,8 +138,43 @@ layers:
     note: "ADR-0019, ADR-0017 D2. The audit run of raw_edgar e4523131c2cd (350 CIKs, 24,964 filings): all 16 gates pass (6 evidence only), no company held; 20,841 SEC requests for acceptance times (rows added to ingest_outputs/audit/sec_cache/edgar_index_accepted.csv). Uploaded create-only (7 objects created, upload.json), read back (docs/evidence/d25_run/audit_upload_readback.log). The run before it: audit_20261029_r1 (raw 70fd9a284900, gs://claimledger/audit/audit_20261029_r1/). docs/worklog/juyuanjuyuan/1030.md."
 
   processed:
-    id: proc_20261104_r1
+    id: proc_20261123_r1
     status: current
+    location: gs://claimledger/processed/proc_20261123_r1/
+    hash_of: sha256 of manifest.json (also the object's sha256 metadata)
+    hash: d0c0f030e2d75786bfe29a2a11c951d590b61bc670779d3bc76dc9a081cb61f8
+    created_at_utc: "2026-11-24T04:20:37+00:00"
+    code: process-0.5.0, commit a27cdb0b (main; src clean; built on GCP VM claimledger-inc1123)
+    reads: [raw_edgar, pilot, universe, audit]
+    superseded: [proc_20261122_r1]
+    note: "M5-04 (longtimenos): the first incremental processed run, over raw_edgar d8a63aa7a3d1 and audit_20261123_r1; uploaded from the Mac with --stage upload: 25,936 objects created, none missing; manifest read back. All 350 companies, none held; 25,202 filings (+238, filed 2026-10-30 to 2026-11-20), 11,287,700 sentences (+109,309), 31,588 fin_periods (+229); 38 of 38 gates passed; pytest tests/process with the run: 205 passed. Against proc_20261122_r1 (docs/evidence/m5/proc_20261123_r1/): no old row missing, sentences unchanged; 29 earnings 8-Ks of 2026-10-14 to 10-29 get period_basis periodic_match once their 10-Q arrived (4 of them the actual period end), 4 filing_context rows hold the quarter their own filing reported, Callaway's three 2025 gross-profit gaps are filled by facts first reported on 2026-11-05; no first-reported value that existed changed; whole-history and latest-value columns move as the data grew."
+  processed_20261122_r1:
+    id: proc_20261122_r1
+    status: superseded                 # by proc_20261123_r1 on 2026-11-24 (M5-04); still the input of labels_20261123_r2, the M4-01 freeze and ext_doc_v1_d25d
+    location: gs://claimledger/processed/proc_20261122_r1/
+    hash_of: sha256 of manifest.json (also the object's sha256 metadata)
+    hash: e28947a7d50b113de46a1f58789ed354cdfb9001259bb01592af52d46df45a2b
+    created_at_utc: "2026-11-23T02:21:01+00:00"
+    code: process-0.5.0, src_process_tree_sha256 a50bf04c084b8ed7c73a96ed39f162f16b2321a4a2cd176dbc6613fd0a606d1c (53 files; commit d39cd3e on longtimenos/process-m4-14-d7-quarantine, clean; the manifest's git_branch HEAD is the build clone's detached checkout)
+    reads: [raw_edgar, pilot, universe, audit]
+    superseded: [proc_20261120_r1]
+    note: "M4-14.7 (longtimenos): ADR-0046 (accepted 2026-11-23): a period first reported from 2016 with gross profit above revenue, or revenue at or below 0, gets period_status gross_margin_out_of_range instead of holding the company, and a 10-K/10-Q cleaned with no injected script is evidence. Built on a GCP VM (read-only storage scope, raw cache of raw/edgar, raw/edgar-index, raw/edgar-xbrl only; audit_20261030_r1, raw digest e4523131c2cd) and uploaded from the Mac with --stage upload: 25,698 objects created plus qc/upload_report.json, none missing. All 350 companies, none held (FF, GNE, MGPI, PDLI, SRNE come back; their 7 periods are quarantined), 24,964 filings, 11,178,391 sentences, 31,359 fin_periods, 24,964 text files. Gates: 38 of 38 passed; capex G1 308 of 320 companies (96.25 %), G2 118 of 17,670 periods (0.67 %). Against proc_20261120_r1: the 345 common companies' rows identical in all five tables; qc_fin_diff: no change. Checks: docs/evidence/m4/proc_20261122_r1/checks.md."
+
+  processed_20261120_r1:
+    id: proc_20261120_r1
+    status: superseded                 # by proc_20261122_r1 on 2026-11-23 (M4-14.7); still the input of labels_20261120_r6, labels_20261120_r7, labels_20261122_r2 and ext_doc_v1_d25c
+    location: gs://claimledger/processed/proc_20261120_r1/
+    hash_of: sha256 of manifest.json (also the object's sha256 metadata)
+    hash: 60173060398e125b351f36f9b8ed80f2ed7ee7a6ce678ed7abdbf5ee79b0ace5
+    created_at_utc: "2026-11-21T00:34:00+00:00"
+    code: process-0.4.0, src_process_tree_sha256 06865be4f4fe95eee8ecb4084916bfcd278c746f4aea5a3b7decd48459e488f4 (53 files; commit 135419a = PR #189's head, clean; the manifest's git_branch tmp/m414-build is the name of the build clone's branch)
+    reads: [raw_edgar, pilot, universe, audit]
+    superseded: [proc_20261104_r1]
+    note: "M4-14.1 (longtimenos, on the src/process owner's agreement): ADR-0044's capex columns in fin_periods and ADR-0030's R2 revenue guard; STATUS open decisions 2-5 keep the code's literal rules. Built on a GCP VM (read-only storage scope, raw cache of raw/edgar, raw/edgar-index, raw/edgar-xbrl only; audit_20261030_r1, raw digest e4523131c2cd) and uploaded from the Mac with --stage upload at 135419a: 25,354 objects created plus qc/upload_report.json, none missing. 345 companies (5 held: FF, GNE, MGPI, PDLI, SRNE; the R2 guard brings back ESS, FCFS, IPAR, KNDI, MANH, NPO), 24,620 filings, 11,064,503 sentences, 30,848 fin_periods, 24,620 text files. Gates: none failed; capex G1 308 of 320 companies (96.25 %), G2 119 of 17,677 periods (0.67 %). Against proc_20261104_r1 on the 339 common companies: filings and sentences identical; first-reported revenue changes in 607 periods of 36 companies, all from the R2 guard (ADR-0030's simulation on the 50 expected CHTR's 8); dim_company and filing_context change only in columns built from fin_periods, for those companies. Checks: docs/evidence/m4/proc_20261120_r1/checks.md."
+
+  processed_20261104_r1:
+    id: proc_20261104_r1
+    status: superseded                 # by proc_20261120_r1 on 2026-11-20 (M4-14.1); still the input of labels_20261106_r1 to labels_20261120_r5 and ext_doc_v1_d25b
     location: gs://claimledger/processed/proc_20261104_r1/
     hash_of: sha256 of manifest.json (also the object's sha256 metadata)
     hash: dc4151341538db1d80186d85a615d649b69ec6cb1805a39c99fd5e574cf172d6
@@ -241,6 +286,64 @@ layers:
     reads: [processed, extractions]
     note: "Label store schema label_store_v4 (ADR-0027 amendment of 2026-11-12), rule resolve_v2 plus the directional verdict of ADR-0027 (tiers.py, direction_v1, window 4 quarters, flat band 2 points), built by python -m src.resolve.label_store build --schema label_store_v4 (code f9253f1, src clean) from the inputs of labels_20261112_r2, with the same withdrawal_cls_v1 answers (docs/evidence/ms3/withdrawal_cls_v1/answers.jsonl, sha256 0f62dd48b0cf...). Main columns and verdicts equal labels_20261112_r2's. Development directional verdicts without withdrawals equal the tier ladder (docs/experiments/ms3-tier-ladder.md): tier 3 5,614 of 6,213 fulfilled, tier 2 374 of 497, tier 1 134 of 180. Withdrawals on dir_verdict: 168 rows outside held-out, in development tier 3 147, tier 2 16, tier 1 2. dir_split (from dir_resolved_at): development 180,390, purged 623, heldout 29,307, live 515; 455 rows differ from split. Create-only upload with read-back sha256 2026-11-12. Counts: docs/evidence/ms3/labels_20261112_r3/."
 
+  labels_20261120_r5:
+    id: labels_20261120_r5
+    status: current                    # published 2026-11-20 (M4-12.6 + M4-13.6, longtimenos); no consumer reads it yet: the predictor and the API read layer labels
+    location: gs://claimledger/labels/labels_20261120_r5/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 335eb3999a110e0663fd1afcb2bc678fb4966cb3c17b88a817262057d2f56ea2
+    records: 210835
+    reads: [processed, extractions]
+    note: "First label store schema label_store_v5 run (ADR-0042), rule resolve_v3, built by python -m src.resolve.label_store build --schema label_store_v5 (code e8dfee4, src clean) from the inputs of labels_20261112_r3 (same sha256: proc_20261104_r1, ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b, withdrawal_cls_v1 answers) plus --company-release docs/evidence/m4/nongaap_full/v1 and docs/evidence/m4/nongaap_direction/v1 (M4-12) and --non-numeric docs/evidence/m4/non_numeric_pilot/v3_full (M4-13). Against r3: 33,358 rows that r3 left indeterminate get a verdict, 13,130 from the company release (294 of them then withdrawn) and 20,228 from M4-13 (19,295 later SEC filing text, 933 web; 2 then withdrawn); no verdict r3 decided changes; 1,186 rows move from development to purged (M4-13 evidence dated 2025 or later). Withdrawals reach M4-13 rows only when they name the metric family (ADR-0035 item 5 amendment, proposed). Splits: development 179,102, purged 1,911, heldout 29,256 (verdict counts not published), live 566. check.py labels: 0 errors, 1 warning (the same 78 rows as r3). r1-r4 of this date were local dry builds of PR #188, never published. Create-only upload with read-back sha256 2026-11-20. Counts and check: docs/evidence/m4/labels_20261120_r5/."
+
+  labels_20261120_r6:
+    id: labels_20261120_r6
+    status: superseded                 # by labels_20261120_r7 (M4-14.5, two-sided capex predicate); published 2026-11-20 (M4-14.3, longtimenos); no consumer reads it yet: the predictor and the API read layer labels
+    location: gs://claimledger/labels/labels_20261120_r6/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 4637b69719341978f7186561dd275a4170aec47f915bc0c5f5737a7b313486a0
+    records: 210835
+    reads: [processed, extractions]
+    note: "M4-14.3: label_store_v5, rule resolve_v4 (the capex rule of ADR-0045, --capex-rule), code b8cd485 (src clean), on proc_20261120_r1 with the other inputs of labels_20261120_r5 (same sha256). Against r5 (check.py labels --previous): no row that r5 decided changes verdict or realized value. Capex: 4,240 development rows scored from XBRL (1,852 fulfilled, 2,388 not fulfilled; capex_level_usd 4,114, capex_to_revenue_pct 103, capex_yoy_pct 23), 92 withdrawn, 2,712 indeterminate with a capex reason. 55 revenue rows that r5 left revenue_concept_suspect get a verdict (the R2 guard). 662 rows move from development to purged and 481 from held-out to live (capex claims of 2025-26 not yet reported). Splits: development 178,440, purged 2,573, heldout 28,775 (verdict counts not published), live 1,047. check.py: 0 errors, 1 warning (r5's 78 rows). Create-only upload with read-back sha256 2026-11-20. Counts and check: docs/evidence/m4/labels_20261120_r6/."
+  labels_20261120_r7:
+    id: labels_20261120_r7
+    status: superseded                 # by labels_20261122_r2 on 2026-11-22 (M4-14.6): the same rows plus the 6 companies proc_20261120_r1 brought back
+    location: gs://claimledger/labels/labels_20261120_r7/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: a34f1b9b7ce7370b6bcae512c75f5f96a634114ee38268d2922b1605e065d5e9
+    records: 210835
+    reads: [processed, extractions]
+    note: "M4-14.5: labels_20261120_r6 with ADR-0045's two-sided capex predicate (rule resolve_v5), code db7113a (src clean); every input as r6 (same sha256). Against r6 (check.py labels --previous): only capex verdicts change; development 876 fulfilled -> not fulfilled (above the guided range, or more than 5 % above a point) and 321 not fulfilled -> fulfilled (a point 1-5 % below), purged 140 and 20. Capex development XBRL rows: 1,297 fulfilled, 2,943 not fulfilled (30.6 %). Outside held-out every other row is equal except rule_version and label_run_id. check.py: 0 errors, 3 warnings (r6's 78 rows; the capex fulfilled share shift on development and purged). Create-only upload with read-back sha256 2026-11-20. Counts and check: docs/evidence/m4/labels_20261120_r7/."
+
+  labels_20261122_r2:
+    id: labels_20261122_r2
+    status: superseded                 # by labels_20261123_r2 on 2026-11-23 (M4-14.8): the same rows plus the 5 companies proc_20261122_r1 brought back
+    location: gs://claimledger/labels/labels_20261122_r2/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 30d44caee5d8d9d9ca5e6757b19bbac175f9a7e353fbf5ab1d6dc5c25559768c
+    records: 215606
+    reads: [processed, extractions]
+    note: "M4-14.6: labels_20261120_r7's inputs plus the 6 companies proc_20261120_r1 brought back (ESS, FCFS, IPAR, KNDI, MANH, NPO): extraction ext_doc_v1_d25c (4,771 records), withdrawal answers withdrawal_cls_v1 + 14 (docs/evidence/m4/withdrawal_cls_v1_d25c/), company_release runs nongaap_actual_v1_full and nongaap_direction_v1 on their claims (v1_d25c), M4-13 run non_numeric_v3_d25c (v3_full's method). Code d37cb45 (src clean), rule resolve_v5, 345 of 350 companies. Against r7 (check.py labels --previous): 182,060 common visible rows unchanged, 3,994 added (all of the 6 companies), none removed; check.py 0 errors. Counts: docs/evidence/m4/labels_20261122_r2/."
+
+  labels_20261124_r1:
+    id: labels_20261124_r1
+    status: current                    # published 2026-11-24 (M5-04, longtimenos); the newest label run (ci.py newest-labels)
+    location: gs://claimledger/labels/labels_20261124_r1/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 5be82a3003e8c6742c588099d0cbd565b56fa464221d70be901a84cbdc58fc03
+    records: 219041
+    reads: [processed, extractions]
+    note: "M5-04: labels_20261123_r2's inputs on proc_20261123_r1 plus the new filings' extraction ext_doc_v1_inc20261123 (2,133 records) and the withdrawal answers with its 3 new candidates (all 'no'; docs/evidence/m4/withdrawal_cls_v1_inc20261123/); M4-12 and M4-13 have nothing to read in the new filings (development and purged rows only). Built at 7e94730f (src clean); a second build is byte-identical; r2 rebuilt with its own inputs at the same code reproduces r2's sha256. Visible rows (read_split): development 183,505 and purged 2,628 unchanged; live 1,079 -> 1,185 (104 resolved by the new filings, 210 new); held-out rows counted, not loaded: 29,696 -> 31,723. check.py: 0 errors, 1 warning (82 plausibility rows, as r2). Evidence docs/evidence/m5/labels_20261124_r1/."
+  labels_20261123_r2:
+    id: labels_20261123_r2
+    status: superseded                 # by labels_20261124_r1 on 2026-11-24 (M5-04): the same development rows, live rows resolved or added; still the label run of the M4-01 freeze and the M4-02 protocol (D-1)
+    location: gs://claimledger/labels/labels_20261123_r2/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476
+    records: 216908
+    reads: [processed, extractions]
+    note: "M4-14.8: labels_20261122_r2's inputs on proc_20261122_r1 (instead of proc_20261120_r1; on r2's rows that changes only processed_run) plus the 5 companies it brought back (FF, GNE, MGPI, PDLI, SRNE): extraction ext_doc_v1_d25d (1,302 records), withdrawal answers withdrawal_cls_v1_d25c + 1 (docs/evidence/m4/withdrawal_cls_v1_d25d/), company_release run nongaap_actual_v1_full on their claims (v1_d25d; nongaap_direction_v1 has none of theirs), M4-13 run non_numeric_v3_d25d (v3_full's method). Code 84fabe3 (src clean), rule resolve_v5, 350 of 350 companies. Against labels_20261122_r2 (check.py labels --previous): 186,054 common visible rows unchanged (every column but label_run_id and processed_run), 1,158 added (all of the 5 companies), none removed; check.py 0 errors. Rebuilt byte-identical. Counts: docs/evidence/m4/labels_20261123_r2/."
+
   baselines:
     id: m2_09_numeric_v1
     status: local-only                 # written to out/predict (sample) or ingest_outputs/predict/ (full run on a teammate's host); not published
@@ -251,11 +354,76 @@ layers:
     note: "M2-09 numeric outcome baselines on development (protocol docs/experiments/ms2-outcome-baseline.md): B1 always fulfilled, B2 base rate, B3 guidance midpoint, B4 prior surprise. Full development run 2026-10-17 at code ba0dd6e over verdicts resolve_v0@8a6317e9b399: 1,128 claims, 864 evaluated; rerun byte-identical (metrics.json sha256 5af31d5a...); report docs/evidence/ms2/outcome_baselines_dev.md. Held-out rows are never read. The LLM outcome baseline is scored only in M4-02 and is not part of this layer."
 
   model:
-    id: none
-    status: planned
-    location: decided by D17
-    hash_of: outcome predictor artifact sha256 + target/features + training/calibration data versions (M3-03/M3-04; ADR-0005)
-    hash: null
+    id: m401_A0_frozen_20261123_r1
+    status: current                    # published 2026-11-23 (M4-01 re-freeze on labels_20261123_r2, longtimenos): M4-02's group A candidate
+    location: gs://claimledger/models/m401_A0_frozen_20261123_r1/ (model/, predictions.parquet, metrics.json, run.json, model_card.md, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: 5cdeff883779e4aa71e957545d25d47cdd8f20f73d48740aa09b5f2a2bf32f07
+    note: "A0 of the M4-01 protocol (ADR-0028: quantile LightGBM, config c1, seed 20261104, split-conformal per claim kind), kept by section 6 in run r4 of 2026-11-23, fitted by python -m src.predict.predictor --candidate A0 --withdrawn reported_value --seed 20261104 (code 6bf10db, src clean) on labels_20261123_r2 (sha256 13661d96de17...; rule resolve_v5), processed proc_20261122_r1 and the 13 extraction record files of ext_doc_v1, _d25, _d25b, _d25c, _d25d. Withdrawn claims as decision D-2 (changed on 2026-11-21). Final model trained on development claims resolved before 2024-01-01 (3,554) and calibrated on 2024 (501); 287 live claims. Its rolling metrics equal run m401_A0_s20261104_r4's. Create-only upload with read-back sha256. Freeze manifest: docs/evidence/ms4/freeze_20261123/."
+
+  model_b2p:
+    id: m401_B2p_frozen_20261123_r1
+    status: current                    # published 2026-11-23 (M4-01 re-freeze, longtimenos): M4-02's group B candidate without licensed data; serve.py dynamic serves it
+    location: gs://claimledger/models/m401_B2p_frozen_20261123_r1/ (bundle.json, context.parquet, run.json, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: d446908f440e39b50a015537c33e2fc6775b5d315ca0762ed04ce2a4a077592d
+    note: "B2p (tpfnt_dyn_xg) of the M4-01 protocol's group B: python -m src.predict.freeze fit --model B2p --withdrawn not_fulfilled (code 6bf10db, src clean; run m401r2_freeze_B2p, a byte-identical copy) on labels_20261123_r2; TabPFN 10.2.0, v2 weights, seed 20261104, stable; context years 2025 and 2026. Built without CRSP or I/B/E/S. Freeze check on fold 2024: largest difference 6.0e-8. Create-only upload with read-back sha256."
+
+  model_b2:
+    id: m401r2_freeze_B2
+    status: local-only                 # built from I/B/E/S and CRSP (licensed): never uploaded or committed
+    location: "ingest_outputs/predict_local/m401r2_freeze_B2/ on longtimenos' machine (bundle.json, context.parquet, run.json)"
+    hash_of: sha256 of bundle.json (it holds context.parquet's sha256)
+    hash: 96996e062cf6992fc6470963aa9b5128941e65bc997b16d5a20b9ef39f20aa68
+    note: "B2 (tpfnt_dyn_xg_px_cons) of the M4-01 protocol's group B: python -m src.predict.freeze fit --model B2 --withdrawn not_fulfilled (code 6bf10db, src clean) on labels_20261123_r2; CRSP to 2026-09-30, I/B/E/S statistics to 2024-12-19; context.parquet sha256 f311ff6d27ca.... Freeze check on fold 2024: largest difference 1.9e-4 on 6 of 642 rows. publish.py refuses it (licensed data)."
+
+  model_cons:
+    id: m401r2_freeze_cons
+    status: local-only                 # LightGBM fitted on I/B/E/S features (licensed): never uploaded or committed
+    location: "ingest_outputs/predict_local/m401r2_freeze_cons/ on longtimenos' machine (bundle.json, fy/, q/, run.json)"
+    hash_of: sha256 of bundle.json (it holds every model file's sha256)
+    hash: 0078ba220158338e7b08eb8340c57950e6278279bb5b138b3111714b3cde508c
+    note: "ADR-0041's consensus-only model (B0 of points.run: time and consensus features, LightGBM seeds 1-3, full-year beta and single-quarter Platt calibration) frozen for M4-02's analyst benchmark: python -m src.predict.freeze fit --model consensus --withdrawn not_fulfilled (code 66882a4, src clean) on labels_20261123_r2, I/B/E/S development pull to 2024-12-19. Fold 2025: trained on development claims resolved before 2024-01-01 (single-quarter 3,559, full-year 1,953), calibrated on those resolved in 2024 (497, 280); applied to every held-out claim. The same rule on fold 2024 reproduces the r2 split run's p_consensus within 9.3e-7 (642 rows). docs/evidence/ms4/freeze_20261123/consensus_only.json."
+
+  model_families:
+    id: m415_bundle_20261123_r1
+    status: current                    # published 2026-11-24 (serving, longtimenos): M4-15's family bundle; families.py predict serves it
+    location: gs://claimledger/models/m415_bundle_20261123_r1/ (run.json, context_*.parquet, model_non_numeric.txt, track.parquet, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: ce84f48dd910abed389db5aed577c1b13ca3907af918cb98db83171e7ad001bf
+    note: "M4-15's per-family Platt bundle (ADR-0043): python -m src.predict.families fit-bundle (code d3ab325, src clean) on labels_20261123_r2 on a GCP VM; TabPFN v2 for revenue, gross margin, capex, non-GAAP and directional, LightGBM for non-numeric; trained on development claims resolved before 2024-01-01, calibrated on 2024. Development rows only; no licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/)."
+
+  serving:
+    id: serving_20261124_r1
+    status: current                    # published 2026-11-24 (M4-11.5, M5-04.6, longtimenos): the API's prediction tables for the open claims of labels_20261124_r1; not deployed yet
+    location: gs://claimledger/models/serving_20261124_r1/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: 8b9a403da6cd4d7e59e329ce756eeafb681af581a91fffdcde9c158c68b5901b
+    note: "On labels_20261124_r1 and proc_20261123_r1: serve.py t0 with A0 m401_A0_frozen_20261123_r1 (this Mac; 4,391 development rows equal to the frozen run's, 603 live rows); serve.py dynamic with B2p m401_B2p_frozen_20261123_r1 as of 2026-11-20 (GCP VM, Linux; 328 live revenue claims, 603 rows); families.py predict with m415_bundle_20261123_r1 (same VM; 1,250 rows, 531 shown). Held-out access log 0 -> 0 in every run. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/)."
+
+  model_20261121_r1:
+    id: m401_A0_frozen_20261121_r1
+    status: superseded                 # by m401_A0_frozen_20261123_r1 on 2026-11-23 (re-freeze on labels_20261123_r2); published 2026-11-21 (M4-01.6)
+    location: gs://claimledger/models/m401_A0_frozen_20261121_r1/ (model/, predictions.parquet, metrics.json, run.json, model_card.md, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: be7814f371a966943c0ac80d56f92af78f2dc88e0a19005d9e5855d1febcd380
+    note: "A0 of the M4-01 protocol (ADR-0028: quantile LightGBM, config c1, seed 20261104, split-conformal per claim kind), kept by section 6 in the rerun of 2026-11-21, fitted by python -m src.predict.predictor --candidate A0 --withdrawn reported_value (code 9a81ca6, src clean) on labels_20261120_r6 (sha256 4637b6971934...; rule resolve_v4), processed proc_20261120_r1 and the 11 extraction record files. Withdrawn claims: label not fulfilled; in fitting and the value metrics with their reported value (decision D-2 as changed on 2026-11-21). Final model trained on development claims resolved before 2024-01-01 and calibrated on 2024. Its rolling metrics equal run m401_A0_s20261104_r3's. Create-only upload with read-back sha256. Freeze manifest: docs/evidence/ms4/freeze/."
+
+  model_b2p_20261121_r1:
+    id: m401_B2p_frozen_20261121_r1
+    status: superseded                 # by m401_B2p_frozen_20261123_r1 on 2026-11-23 (re-freeze on labels_20261123_r2); published 2026-11-21 (M4-01.6)
+    location: gs://claimledger/models/m401_B2p_frozen_20261121_r1/ (bundle.json, context.parquet, run.json, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: 6ccb28f44c2e1ee0e831ab387031835eea8bd7a0a6742d66e9204b4a3c67e9b3
+    note: "B2p (tpfnt_dyn_xg) of the M4-01 protocol's group B: python -m src.predict.freeze fit --model B2p --withdrawn not_fulfilled (code dc1a538, src clean; run m401w_freeze_B2p, a byte-identical copy) on labels_20261120_r6; TabPFN 10.2.0, v2 weights, seed 20261104, stable; context years 2025 and 2026. Built without CRSP or I/B/E/S. Create-only upload with read-back sha256."
+
+  model_b2_20261121:
+    id: m401w_freeze_B2
+    status: local-only                 # superseded by m401r2_freeze_B2 on 2026-11-23; built from I/B/E/S and CRSP (licensed): never uploaded or committed
+    location: "ingest_outputs/predict_local/m401w_freeze_B2/ on longtimenos' machine (bundle.json, context.parquet, run.json)"
+    hash_of: sha256 of bundle.json (it holds context.parquet's sha256)
+    hash: 9ff42f1012193136e5a3ef355d811e69222987455b666d2cd66b31b2e962fd42
+    note: "B2 (tpfnt_dyn_xg_px_cons) of the M4-01 protocol's group B: python -m src.predict.freeze fit --model B2 --withdrawn not_fulfilled (code dc1a538, src clean) on labels_20261120_r6; CRSP to 2026-09-30, I/B/E/S statistics to 2024-12-19; context.parquet sha256 17c52b9d5469.... publish.py refuses it (licensed data)."
 
 # Per container: image (Dockerfile path), status of the image, and the layers it reads and writes per compose profile.
 # Profiles follow M2-01: `sample` (default, no credentials, no network) and `full` (mounted ADC and the raw cache).

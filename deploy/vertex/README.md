@@ -45,9 +45,19 @@ entity `emilyliu-harvard-university`, project `claimledger`, host `forge.corewea
 3. **evaluate: quality gate.** On the predictor's pooled development folds: claims scored; median absolute error no worse than B3 (the
    guidance midpoint); 80% interval coverage in [0.75, 0.85]; Brier no worse than B1 (always fulfilled). Brier against B2 is reported,
    not gated. (The placeholder: same claims as the baselines and Brier no worse than B1.) Writes `evaluation.json`.
-4. **export.** Copies the run to `models/<RUN_ID>/`: for the predictor the files `src.predict.publish` publishes (`model/`,
+4. **gate: promotion gate (M5-03, ADR-0047).** The model the newest pointer under `models/_pointers/predictor/` names is
+   rerun from its own specification on the candidate's label file; both models' development predictions are paired by claim. Passes
+   only with at least 2,000 paired claims, a paired pinball difference whose 95% interval ends at most +0.05 above zero, pooled
+   coverage in [0.75, 0.85], no test year's coverage more than 0.05 below the current model's, and the evaluate gate's checks
+   (`src/predict/config/promotion.yaml`). Writes `gate.json`; a failure stops the pipeline before the export.
+5. **export.** Copies the run to `models/<RUN_ID>/`: for the predictor the files `src.predict.publish` publishes (`model/`,
    `predictions.parquet`, `metrics.json`, `run.json`, `model_card.md`; not `rolling.parquet`, which holds development outcomes) and
    `run_record.json`, `prepare.json`, `evaluation.json`, the W&B directory. Refuses a non-empty destination and a failed evaluation.
+6. **promote.** Writes one pointer object `<UTC time>_<RUN_ID>.json` under `models/_pointers/predictor/`, create-only, naming the run,
+   its label file and gate file hashes and the pointer it replaces. The newest pointer names the model in service; a rollback is a
+   new pointer naming an earlier run. The first pointer is written by hand with `steps promote --first`. The train step passes
+   `--withdrawn` (default `reported_value`, the frozen A0's). Local demonstration on `labels_20261123_r2`:
+   `docs/evidence/m5/m503_demo/` (one promotion, one rejection).
 
 `train.sh`'s `PROJECT`, `REGION`, `BUCKET`, `JOB_SA`, `LABEL_RUN`, `SEED`, `PROCESSED_RUN` and `RECORDS` reach both the custom job and the pipeline
 (`pipeline.py submit --project --region --bucket --service-account --labels --seed`, which refuses a label path outside

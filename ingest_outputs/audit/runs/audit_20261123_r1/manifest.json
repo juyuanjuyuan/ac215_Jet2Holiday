@@ -1,0 +1,431 @@
+{
+ "acquisition": {
+  "downloaded": {
+   "bytes": 0,
+   "objects": 0
+  },
+  "referee_missing": [],
+  "referee_rows_added": 238,
+  "sec_requests": 238
+ },
+ "code_sha256": "d824f253002764fc2bf84c9f6471130c65823696aa19e52aa84dc10ecded4493",
+ "code_version": "audit-0.3.0",
+ "compared_with": "ingest_outputs/audit/runs/audit_20261030_r1",
+ "counts": {
+  "filings_by_form": {
+   "10-K": 3056,
+   "10-Q": 9051,
+   "8-K": 13095
+  },
+  "filings_total": 25202,
+  "mdna_regression_by_ticker": {
+   "ABTL": 12,
+   "ARWR": 9,
+   "ATRC": 20,
+   "ATRI": 2,
+   "BAC": 3,
+   "BKS": 4,
+   "CALM": 6,
+   "CHTR": 3,
+   "CINF": 11,
+   "CMCSA": 1,
+   "COLL": 1,
+   "CREE": 3,
+   "CRVL": 15,
+   "CSBK": 2,
+   "CYTR": 28,
+   "DDD": 6,
+   "DISH": 7,
+   "DVN": 11,
+   "EBSB": 5,
+   "EL": 4,
+   "ELRC": 1,
+   "ES": 33,
+   "ETH": 4,
+   "EXP": 26,
+   "FARO": 1,
+   "FCFS": 9,
+   "FF": 4,
+   "FTK": 1,
+   "GNE": 16,
+   "GPN": 4,
+   "GTY": 1,
+   "HEES": 28,
+   "HES": 10,
+   "IDT": 4,
+   "ILMN": 28,
+   "IMMU": 1,
+   "INTC": 36,
+   "IPAR": 7,
+   "IRC": 1,
+   "ISTR": 3,
+   "KEX": 1,
+   "LMAT": 1,
+   "LNC": 8,
+   "LOCO": 1,
+   "MANH": 44,
+   "MDLZ": 1,
+   "MJN": 5,
+   "MKC": 1,
+   "MLNK": 5,
+   "MNST": 2,
+   "MON": 1,
+   "MPC": 6,
+   "MRIN": 7,
+   "MSFT": 1,
+   "MTW": 1,
+   "MX": 3,
+   "NBIX": 1,
+   "NC": 33,
+   "NDSN": 10,
+   "NR": 1,
+   "NSM": 8,
+   "NTRS": 33,
+   "NWPX": 1,
+   "ORC": 1,
+   "PCO": 1,
+   "PDVW": 25,
+   "PGR": 11,
+   "PGRE": 5,
+   "PNC": 31,
+   "POR": 1,
+   "PRO": 14,
+   "PTEN": 5,
+   "REFR": 12,
+   "RES": 5,
+   "RLH": 2,
+   "RPM": 4,
+   "RSPP": 8,
+   "SAAS": 3,
+   "SEB": 5,
+   "SFBS": 1,
+   "SLGN": 11,
+   "SPLS": 2,
+   "SRCL": 2,
+   "SRDX": 1,
+   "SRE": 2,
+   "SRNE": 6,
+   "TASR": 10,
+   "TCB": 11,
+   "TCON": 2,
+   "TIME": 2,
+   "TISI": 4,
+   "TITN": 12,
+   "TRNO": 1,
+   "TSLA": 17,
+   "TWIN": 32,
+   "TXN": 3,
+   "TXT": 11,
+   "UTL": 12,
+   "VNDA": 1,
+   "VZ": 5,
+   "WU": 33,
+   "WWD": 1,
+   "ZAGG": 1,
+   "ZBH": 16,
+   "ZIOP": 8
+  },
+  "mdna_regression_total": 886,
+  "n_companies": 350,
+  "periodic_total": 12107,
+  "sgml_shell_docs": 4687,
+  "source_used": {
+   "body_only": 107,
+   "ex1": 5,
+   "ex99": 12983
+  }
+ },
+ "expectations_changed": {
+  "filings_by_form": [
+   {
+    "10-K": 498,
+    "10-Q": 1470,
+    "8-K": 2091
+   },
+   {
+    "10-K": 3056,
+    "10-Q": 9051,
+    "8-K": 13095
+   }
+  ],
+  "filings_total": [
+   4059,
+   25202
+  ],
+  "mdna_regression_by_ticker": [
+   {
+    "CHTR": 3,
+    "CMCSA": 1,
+    "DISH": 7,
+    "ILMN": 27,
+    "INTC": 35,
+    "MDLZ": 1,
+    "MNST": 2,
+    "MSFT": 1,
+    "TSLA": 17,
+    "TXN": 3
+   },
+   {
+    "ABTL": 12,
+    "ARWR": 9,
+    "ATRC": 20,
+    "ATRI": 2,
+    "BAC": 3,
+    "BKS": 4,
+    "CALM": 6,
+    "CHTR": 3,
+    "CINF": 11,
+    "CMCSA": 1,
+    "COLL": 1,
+    "CREE": 3,
+    "CRVL": 15,
+    "CSBK": 2,
+    "CYTR": 28,
+    "DDD": 6,
+    "DISH": 7,
+    "DVN": 11,
+    "EBSB": 5,
+    "EL": 4,
+    "ELRC": 1,
+    "ES": 33,
+    "ETH": 4,
+    "EXP": 26,
+    "FARO": 1,
+    "FCFS": 9,
+    "FF": 4,
+    "FTK": 1,
+    "GNE": 16,
+    "GPN": 4,
+    "GTY": 1,
+    "HEES": 28,
+    "HES": 10,
+    "IDT": 4,
+    "ILMN": 28,
+    "IMMU": 1,
+    "INTC": 36,
+    "IPAR": 7,
+    "IRC": 1,
+    "ISTR": 3,
+    "KEX": 1,
+    "LMAT": 1,
+    "LNC": 8,
+    "LOCO": 1,
+    "MANH": 44,
+    "MDLZ": 1,
+    "MJN": 5,
+    "MKC": 1,
+    "MLNK": 5,
+    "MNST": 2,
+    "MON": 1,
+    "MPC": 6,
+    "MRIN": 7,
+    "MSFT": 1,
+    "MTW": 1,
+    "MX": 3,
+    "NBIX": 1,
+    "NC": 33,
+    "NDSN": 10,
+    "NR": 1,
+    "NSM": 8,
+    "NTRS": 33,
+    "NWPX": 1,
+    "ORC": 1,
+    "PCO": 1,
+    "PDVW": 25,
+    "PGR": 11,
+    "PGRE": 5,
+    "PNC": 31,
+    "POR": 1,
+    "PRO": 14,
+    "PTEN": 5,
+    "REFR": 12,
+    "RES": 5,
+    "RLH": 2,
+    "RPM": 4,
+    "RSPP": 8,
+    "SAAS": 3,
+    "SEB": 5,
+    "SFBS": 1,
+    "SLGN": 11,
+    "SPLS": 2,
+    "SRCL": 2,
+    "SRDX": 1,
+    "SRE": 2,
+    "SRNE": 6,
+    "TASR": 10,
+    "TCB": 11,
+    "TCON": 2,
+    "TIME": 2,
+    "TISI": 4,
+    "TITN": 12,
+    "TRNO": 1,
+    "TSLA": 17,
+    "TWIN": 32,
+    "TXN": 3,
+    "TXT": 11,
+    "UTL": 12,
+    "VNDA": 1,
+    "VZ": 5,
+    "WU": 33,
+    "WWD": 1,
+    "ZAGG": 1,
+    "ZBH": 16,
+    "ZIOP": 8
+   }
+  ],
+  "mdna_regression_total": [
+   97,
+   886
+  ],
+  "n_companies": [
+   50,
+   350
+  ],
+  "periodic_total": [
+   1968,
+   12107
+  ],
+  "sgml_shell_docs": [
+   667,
+   4687
+  ],
+  "source_used": [
+   {
+    "body_only": 24,
+    "ex1": 3,
+    "ex99": 2064
+   },
+   {
+    "body_only": 107,
+    "ex1": 5,
+    "ex99": 12983
+   }
+  ]
+ },
+ "filing_index_pages": {
+  "periodic": 12107,
+  "periodic_with_page": 12107,
+  "stored": 12107
+ },
+ "filings_by_source_type": {
+  "10-K": 3056,
+  "10-Q": 9051,
+  "8-K-2.02": 12541,
+  "8-K-earnings": 225,
+  "8-K-guidance": 329
+ },
+ "gates_failed": [],
+ "git": {
+  "commit": "a27cdb0b9f252e5b9dcf7ff1849213e187c24c67",
+  "src_audit_dirty": false
+ },
+ "held_ciks": {},
+ "inputs": {
+  "carried": {
+   "f2_sweep_results.csv": {
+    "from": "ingest_outputs/audit/f2_sweep_results.csv",
+    "sha256": "2671b41429f5f9e973c5b57b3cdbe0271c4be2a4ba1e94a17494346de0a7093f"
+   }
+  },
+  "ciks": {
+   "n": 350,
+   "sha256": "6bf9279d5240c5bd68416ca10f369db3d74a8872a1641214a57acdc96a2841b1",
+   "spec": "all"
+  },
+  "expectations_template": {
+   "path": "src/process/config/expectations.yaml",
+   "sha256": "36e2a0cf6fa51a2f4e46d965056a636a2d3d2000ba1658da23417d19116de0a0"
+  },
+  "inventory": {
+   "source": "saved inventory ingest_outputs/raw_cache/_inventory_raw.jsonl"
+  },
+  "raw": {
+   "bytes": 62691706076,
+   "digest_sha256_of_name_generation_sha256_size": "d8a63aa7a3d17f325166b1170f48d1cd0c351fa7d57287abc897a3870963d81e",
+   "fetchers": {
+    "edgar-v0.3": 4195,
+    "edgar-v0.4": 61,
+    "edgar-v0.5": 34693
+   },
+   "objects": 38949
+  },
+  "referee_cache": {
+   "path": "ingest_outputs/audit/sec_cache/edgar_index_accepted.csv",
+   "rows_after": 25202,
+   "rows_before": 24964
+  }
+ },
+ "outputs": {
+  "8k_exhibits.csv": {
+   "rows": 13095,
+   "sha256": "84bf65cc0eed3bd27d97a33eaf59ca51a67f008f57d855f92ee8339c19e59e8c"
+  },
+  "audit_report.md": {
+   "sha256": "4e13f367f7d69bfd4fd75d6d2071acf8acfc88b26b34a722c40a39d777e1362e"
+  },
+  "c2_published_at_classification.csv": {
+   "rows": 25202,
+   "sha256": "4c1c76f02cf0a0cc8e71be9404b91e54976630b0f84c65e6f06554788651a6ae"
+  },
+  "companyfacts_per_filing.csv": {
+   "rows": 12107,
+   "sha256": "8632f1545fe20ea69bb00f075950fdbed9cca62dd62ca3e3b773e4da8a676bbc"
+  },
+  "d1_outliers_perdoc.csv": {
+   "rows": 886,
+   "sha256": "fb448c1f06866ed19e5f2609b372f11de8a04e066ead3440ae63ebff3a043ee2"
+  },
+  "expectations.yaml": {
+   "sha256": "6cbc10d15fc58a68530bdb7756c8798872075f1c275dd2a55ca5e22cabd4591b"
+  },
+  "f2_sweep_results.csv": {
+   "rows": 644,
+   "sha256": "2671b41429f5f9e973c5b57b3cdbe0271c4be2a4ba1e94a17494346de0a7093f"
+  },
+  "t0_acceptance.csv": {
+   "rows": 25202,
+   "sha256": "21cc148032aa8b67f03fa54909f128ca8db2176073c547522eb1fa5ae2bc1fbb"
+  }
+ },
+ "run_id": "audit_20261123_r1",
+ "t0_classes": {
+  "by_class": {
+   "(a) correct UTC": 24743,
+   "(b) ET wall-clock labelled Z": 457,
+   "(c) other": 2
+  },
+  "ciks_class_b": [
+   "0000718877",
+   "0000804753",
+   "0000816284",
+   "0000899866",
+   "0000908937",
+   "0001001082",
+   "0001308161",
+   "0001532063",
+   "0001618921"
+  ],
+  "ciks_mixed": [
+   "0000816284",
+   "0000872589",
+   "0000908937",
+   "0000909832"
+  ],
+  "not_a_or_b": [
+   {
+    "accession": "0001104659-26-113895",
+    "cik": "0000872589",
+    "class": "(c) other",
+    "source_type": "8-K-2.02",
+    "ticker": "REGN"
+   },
+   {
+    "accession": "0000909832-26-000093",
+    "cik": "0000909832",
+    "class": "(c) other",
+    "source_type": "10-K",
+    "ticker": "COST"
+   }
+  ]
+ }
+}

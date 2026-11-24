@@ -1,0 +1,63 @@
+{
+ "rule": "development claims issued in 2024 through the held-out data path, compared with the development tables",
+ "claims": {
+  "rows": 798,
+  "rows_by_verdict": {
+   "fulfilled": 669,
+   "not_fulfilled": 101,
+   "withdrawn": 28
+  },
+  "conflicting_rows": 252,
+  "conflicting_claims": 54,
+  "claims": 363,
+  "claims_by_quantity": {
+   "capex_level_usd": 34,
+   "capex_to_revenue_pct": 2,
+   "gm_level_pct": 21,
+   "level": 125,
+   "qoq_pct": 4,
+   "yoy_pct": 65,
+   "yoy_usd": 1
+  },
+  "not_modelled_by_quantity": {
+   "capex_level_usd": 34,
+   "capex_to_revenue_pct": 2,
+   "gm_level_pct": 21,
+   "qoq_pct": 4,
+   "yoy_usd": 1
+  },
+  "op_swapped_by_sign": 0,
+  "tolerance_from_rule": 4,
+  "excluded_by_reason": {},
+  "modelled_claims": 190,
+  "modelled_by_verdict": {
+   "fulfilled": 160,
+   "not_fulfilled": 22,
+   "withdrawn": 8
+  }
+ },
+ "excluded_by_reason": {
+  "no_release_date": 4
+ },
+ "snapshots": {
+  "development": 642,
+  "heldout_path": 678,
+  "matched": 642,
+  "only_development": 0,
+  "only_heldout_path": 36
+ },
+ "columns_compared": 84,
+ "columns_differing": {},
+ "consensus_only_fold_2024": {
+  "matched": 642,
+  "max_abs_diff": 9.332126510441796e-07,
+  "rows_with_diff_over_1e-9": 77
+ },
+ "code_commit": "46570880ba25072d346ee4c64b3f3ffb756fbdb1",
+ "uncommitted_changes_in_src": false,
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ },
+ "seconds": 163.2
+}
