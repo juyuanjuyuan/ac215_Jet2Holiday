@@ -37,8 +37,8 @@ COMPOSE = Path("docker-compose.yml")
 PROJECTS = ["src/ingest", "src/audit", "src/process", "src/extract", "src/resolve", "src/predict", "src/eval", "src/api",
             "deploy/vertex/pipeline"]
 # the libraries the stack table names when a project locks them
-KEY_PACKAGES = ["fastapi", "uvicorn", "pydantic", "pandas", "pyarrow", "numpy", "lightgbm", "scikit-learn", "jsonschema", "lxml",
-                "google-cloud-storage", "wandb", "kfp", "google-cloud-aiplatform"]
+KEY_PACKAGES = ["fastapi", "uvicorn", "pydantic", "pandas", "pyarrow", "numpy", "lightgbm", "tabpfn", "torch", "scikit-learn", "jsonschema",
+                "lxml", "google-cloud-storage", "wandb", "kfp", "google-cloud-aiplatform"]
 METHODS = ("get", "post", "put", "patch", "delete")
 
 
