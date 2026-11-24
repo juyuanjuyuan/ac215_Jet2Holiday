@@ -127,6 +127,87 @@ class Frozen:
         return f._fit_models()
 
 
+class FrozenConsensus:
+    """ADR-0041's consensus-only model, B0 of `points.run` (`consensus.fit_models` with the `consensus` features: time and the
+    consensus block; LightGBM, seeds 1-3, full-year beta and single-quarter Platt calibration), frozen for M4-02's analyst benchmark.
+    One fold: issue year 2025's (trained on the development claims resolved before 2024-01-01, calibrated on those resolved in 2024),
+    applied to every held-out claim, because a later fold would have no calibration year inside the development data. The model files
+    are fitted on I/B/E/S features, so the bundle stays on the member's machine, like B2's."""
+
+    MODEL = "consensus"
+    YEAR = 2025
+
+    def __init__(self, qn: list[str], year: int = YEAR, seeds=dynamic.SEEDS):
+        self.qn, self.year, self.seeds = list(qn), int(year), tuple(int(s) for s in seeds)
+        self.nums = consensus.model_features(self.MODEL, self.qn)
+
+    def fit(self, D: pd.DataFrame, X: pd.DataFrame) -> "FrozenConsensus":
+        """Fitted from development claims only (X the claims, index = D.i; D their snapshots with the consensus block)."""
+        if not (pd.to_datetime(X.t0_date) < pd.Timestamp(dataset.data.DEV_END)).all():
+            raise AssertionError("a claim issued from the held-out start reached the consensus-only model")
+        f = dataset.folds(X, years=(self.year,))[self.year]
+        if not f["train"].any() or not f["calib"].any():
+            raise ValueError(f"fold {self.year} has no training or no calibration claims")
+        if not (X.loc[f["train"] | f["calib"], "resolved_at"] < pd.Timestamp(self.year, 1, 1)).all():
+            raise AssertionError(f"fold {self.year}: a label was not public before the issue year")
+        self.models = consensus.fit_models(D, X, f["train"], f["calib"], *self.nums, seeds=self.seeds)
+        return self
+
+    def predict(self, S: pd.DataFrame) -> np.ndarray:
+        """P(fulfilled) of snapshots S (columns `target_is_fy`, the time and consensus features, the categoricals)."""
+        return dynamic.predict_pair(self.models, S)
+
+    def counts(self) -> dict:
+        return {k: {"train_claims": m.n_train, "calib_claims": m.n_calib} for k, m in sorted(self.models.items())}
+
+    def save(self, out: str | Path, info: dict | None = None) -> dict:
+        out = Path(out)
+        out.mkdir(parents=True, exist_ok=True)
+        kinds = {k: m.save(out / k) for k, m in sorted(self.models.items())}
+        files = sorted(f"{k}/{f}" for k, m in kinds.items() for f in m["boosters"])
+        meta = {**(info or {}), "model": self.MODEL, "qn": self.qn, "year": self.year, "seeds": list(self.seeds),
+                "features": {"fy": self.nums[0], "q": self.nums[1]}, "kinds": kinds,
+                "files_sha256": {f: predictor.sha256(out / f) for f in files}, "fit_claims": self.counts()}
+        (out / "bundle.json").write_text(json.dumps(meta, indent=2, default=str))
+        return meta
+
+    @classmethod
+    def load(cls, path: str | Path) -> "FrozenConsensus":
+        p = Path(path)
+        meta = json.loads((p / "bundle.json").read_text())
+        if meta.get("model") != cls.MODEL:
+            raise AssertionError(f"{p} is not a consensus-only bundle")
+        for f, h in meta["files_sha256"].items():
+            if predictor.sha256(p / f) != h:
+                raise AssertionError(f"{f} changed after the bundle was saved")
+        c = cls(meta["qn"], meta["year"], meta["seeds"])
+        if [c.nums[0], c.nums[1]] != [meta["features"]["fy"], meta["features"]["q"]]:
+            raise AssertionError("the bundle's feature lists differ from this code's")
+        c.models = {k: dynamic.KindModel.load(p / k, m) for k, m in meta["kinds"].items()}
+        return c
+
+
+def check_consensus(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], years, runs: list[str], log=print) -> dict:
+    """For each development year: the consensus-only model of that year's fold predicts the year's evaluation snapshots, compared with
+    `p_consensus` of the `points.run` predictions in `runs` (B0 there)."""
+    R = pd.concat([pd.read_parquet(Path(r) / "points_predictions.parquet") for r in runs], ignore_index=True)
+    if "p_consensus" not in R:
+        raise ValueError("p_consensus is not in the runs")
+    out = {}
+    for y in years:
+        t = time.time()
+        te = D[D.i.isin(X.index[X.year == y]) & D.point.isin(points.POINTS)]
+        p = FrozenConsensus(qn, year=y).fit(D, X).predict(te)
+        ref = R[R.fold == y].set_index(["i", "point"]).p_consensus.rename("run")
+        mine = pd.Series(p, index=pd.MultiIndex.from_arrays([te.i.to_numpy(), te.point.to_numpy()], names=["i", "point"]), name="frozen")
+        J = pd.concat([ref, mine], axis=1)
+        d = (J.run - J.frozen).abs()
+        out[int(y)] = {"rows": int(len(J)), "unmatched": int(J.isna().any(axis=1).sum()), "max_abs_diff": float(d.max()),
+                       "rows_with_diff_over_1e-9": int((d > 1e-9).sum())}
+        log(f"check {y}: {out[int(y)]} ({time.time() - t:.0f} s)")
+    return out
+
+
 def check(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], model: str, years, runs: list[str], factory=None, log=print,
           seed: int | None = None) -> dict:
     """For each development year: the frozen model with that year's context predicts the year's snapshots, compared with the
@@ -160,13 +241,15 @@ def check(D: pd.DataFrame, X: pd.DataFrame, qn: list[str], model: str, years, ru
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="src.predict.freeze")
     ap.add_argument("command", choices=("fit", "check"))
-    ap.add_argument("--model", required=True, help="B2, B2p or an M4-11.4 candidate name")
+    ap.add_argument("--model", required=True, help="B2, B2p, an M4-11.4 candidate name, or consensus (ADR-0041's consensus-only model, "
+                                                   "FrozenConsensus)")
     ap.add_argument("--labels", required=True)
     ap.add_argument("--processed-dir", required=True)
     ap.add_argument("--records", nargs="+", required=True)
     ap.add_argument("--ibes-dir", default="ingest_outputs/ibes_local", help="local I/B/E/S (licensed; never committed)")
     ap.add_argument("--crsp-dir", default=price.CRSP_DIR, help="local CRSP daily files (licensed; never committed)")
-    ap.add_argument("--years", nargs="+", type=int, default=None, help="fit: context years (default 2025 2026); check: development years")
+    ap.add_argument("--years", nargs="+", type=int, default=None,
+                    help="fit: context years (default 2025 2026; consensus: its one fold year, default 2025); check: development years")
     ap.add_argument("--runs", nargs="*", default=[], help="check: points runs holding points_predictions.parquet")
     ap.add_argument("--threads", type=int, default=4, help="torch threads")
     ap.add_argument("--seed", type=int, default=None, help="fit: TabPFN random_state (default SEED, the protocol's); check: the runs' seed")
@@ -182,10 +265,11 @@ def main(argv=None) -> int:
     for k, v in points.TABPFN_ENV.items():                        # before TabPFN is imported, so run.json records what it ran with
         os.environ.setdefault(k, v)
     points.STABLE = not a.keep_constant_columns
-    import torch
-    torch.set_num_threads(a.threads)
     model = SERVED.get(a.model, a.model)
-    blocks = points.M411[model]
+    blocks = ("cons",) if model == FrozenConsensus.MODEL else points.M411[model]
+    if model != FrozenConsensus.MODEL:          # torch only for TabPFN: with LightGBM in one process its OpenMP runtime crashes on macOS
+        import torch
+        torch.set_num_threads(a.threads)
     tb = points.development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir if "cons" in blocks else None,
                                    a.crsp_dir if "px" in blocks else None, xg="xg" in blocks, withdrawn=a.withdrawn)
     D, X, qn = tb["D"], tb["X"], tb["qn"]
@@ -205,7 +289,16 @@ def main(argv=None) -> int:
             "withdrawn": a.withdrawn,
             "counts": {"claims": int(len(X)), "snapshots": int(len(D)), "withdrawn_claims": int(X.withdrawn.sum()),
                        "withdrawn_without_release": tb["n_withdrawn_without_release"]}, **git0}
-    if a.command == "fit":
+    if model == FrozenConsensus.MODEL:
+        info["lightgbm"] = md.version("lightgbm")
+    if a.command == "fit" and model == FrozenConsensus.MODEL:
+        if a.years and len(a.years) != 1:
+            ap.error("the consensus-only model has one fold year")
+        f = FrozenConsensus(qn, year=a.years[0] if a.years else FrozenConsensus.YEAR).fit(D, X)
+        info["fit_claims"] = f.counts()
+        result = {"bundle": str(out)}
+        save_info = info
+    elif a.command == "fit":
         f = Frozen(model, qn, years=a.years or YEARS, seed=SEED if a.seed is None else a.seed).fit(D, X)
         info["context_rows"] = f.counts()
         result = {"bundle": str(out)}
@@ -213,8 +306,10 @@ def main(argv=None) -> int:
     else:
         if not a.years or not a.runs:
             ap.error("check needs --years and --runs")
-        result = {"check": check(D, X, qn, model, a.years, a.runs, log=lambda m: print(m, flush=True), seed=a.seed),
-                  "runs": {r: predictor.sha256(Path(r) / "points_predictions.parquet") for r in a.runs}}
+        log = lambda m: print(m, flush=True)                                     # noqa: E731
+        res = (check_consensus(D, X, qn, a.years, a.runs, log=log) if model == FrozenConsensus.MODEL
+               else check(D, X, qn, model, a.years, a.runs, log=log, seed=a.seed))
+        result = {"check": res, "runs": {r: predictor.sha256(Path(r) / "points_predictions.parquet") for r in a.runs}}
         (out / "check.json").write_text(json.dumps(result, indent=2))
     info.update({"git_at_end": predictor.git_state(), "seconds": round(time.time() - t_start, 1),
                  "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()}})

@@ -1,0 +1,72 @@
+{
+ "stage": "the frozen consensus-only model of ADR-0041 (B0 of points.run), for M4-02's analyst benchmark (development only)",
+ "location": "local only, ingest_outputs/predict_local/m401r2_freeze_cons/ on longtimenos' machine: LightGBM models fitted on I/B/E/S features, never uploaded",
+ "built_by": "python -m src.predict.freeze fit --model consensus --withdrawn not_fulfilled",
+ "bundle_json_sha256": "0078ba220158338e7b08eb8340c57950e6278279bb5b138b3111714b3cde508c",
+ "files_sha256": {
+  "fy/fy_seed1.txt": "8a18ce95d022db80abac318665a86b112de6701935e93924c67e9f6ad0510cc3",
+  "fy/fy_seed2.txt": "43dde76e102390cb78e22b6350b1e8b181117045fc12457fa748380fac3db50f",
+  "fy/fy_seed3.txt": "72efe056a17b176a7f6f72fc6400a38257758e59dc8cfca930744f88b333ec5f",
+  "q/q_seed1.txt": "e22d6d0d213e10962e9f24bcb8393f0b96e49a86e7d18e77d125c28821e5c077",
+  "q/q_seed2.txt": "f7fcb302935d9b5f417f288a2cf3c102a32196d71356b7fa2877d5df0081581d",
+  "q/q_seed3.txt": "cee2e06d19754e9d25132e58409f9a9e9afa31340d9187f947951a49564dfb5b"
+ },
+ "fold_year": 2025,
+ "seeds": [
+  1,
+  2,
+  3
+ ],
+ "fit_claims": {
+  "fy": {
+   "train_claims": 1953,
+   "calib_claims": 280
+  },
+  "q": {
+   "train_claims": 3559,
+   "calib_claims": 497
+  }
+ },
+ "features": {
+  "fy": [
+   "days_since_t0",
+   "days_to_period_end",
+   "frac_elapsed",
+   "c_rel",
+   "c_vs_guide",
+   "c_disp",
+   "c_numest",
+   "c_net_rev",
+   "c_chg_1m",
+   "c_age_days"
+  ],
+  "q": [
+   "days_since_t0",
+   "days_to_period_end",
+   "frac_elapsed",
+   "c_rel",
+   "c_vs_guide",
+   "c_disp",
+   "c_numest",
+   "c_net_rev",
+   "c_chg_1m",
+   "c_age_days"
+  ]
+ },
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "ibes_summary_sha256": "2198d24f63652ffd19154d31d3b39260ef6f16b67c15a744e3028295fd4e0b75",
+ "ibes_statpers_max": "2024-12-19",
+ "withdrawn": "not_fulfilled",
+ "code_commit": "66882a4de6a64a56fa57b87d313c164069e394b9",
+ "lightgbm": "4.7.0",
+ "check_fold_2024": {
+  "rows": 642,
+  "unmatched": 0,
+  "max_abs_diff": 9.332126510441796e-07,
+  "rows_with_diff_over_1e-9": 77
+ },
+ "heldout_access_log_lines": {
+  "before": 0,
+  "after": 0
+ }
+}

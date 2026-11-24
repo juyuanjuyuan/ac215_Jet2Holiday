@@ -58,7 +58,8 @@ what is computed.
 |---|---|---|---|
 | `manifest` | M4-02.2: the held-out manifest | identity, dates, group, reason; **no verdict, no realized value** | `manifest.parquet` |
 | `quantile_model` (`candidates.py`) | M4-02.6, .7, .8: a frozen t0 value model of M4-01 group A (the frozen candidate; A0), with B1-B4 and the early gpt-oss-120b score on the same claims | the label columns of `src/predict/dataset.py`; the candidate directory: `run.json`, `model/`, optional `reference/` (A0 when the candidate is not A0) and `llm/` (the ADR-0015 responses) | `claims.parquet` (per claim: target, threshold, quantiles q10/q50/q90, p, baselines, LLM), `excluded.parquet` (claims that could not be built, with the reason); metrics in `run.json` |
-| B2 of M4-11 (dynamic probability) | M4-02.6 | not built: needs `src/predict/freeze.py` (PR #171) on `main`, before the freeze | |
+| `dynamic_model` (`dynamic_scorers.py`) | protocol row B2: the frozen B2 and B2p (M4-11) at t0 and 90, 30 and 7 days before the release, against B0 | the label columns and the withdrawal columns; the candidate directory: `b2/` and `b2p/` (`bundle.json`, `context.parquet`, `run.json` of `freeze.py fit`); I/B/E/S (both pulls) and CRSP on the member's machine | `snapshots.parquet` (per evaluation snapshot: ids, point, outcome, B2, B2p and B0 probabilities; no licensed value), `excluded.parquet`; metrics in `run.json` |
+| `analyst_benchmark` (`dynamic_scorers.py`) | ADR-0041 item 4: B2 and B2p against the consensus-only model on claims with a consensus (headline 30 days) | as `dynamic_model`, plus `consensus/` (`freeze.py fit --model consensus`) | as `dynamic_model` (the consensus-only model's probabilities are not written) |
 
 `quantile_model` metrics (`scoring.py`, protocol sections 5-6, definitions as `src/predict/predictor.py`): pinball over the 19 levels,
 MAE and RMSE of the median, 80% coverage and width, the insufficient-support share; Brier with the Murphy decomposition, ECE and the
@@ -69,6 +70,22 @@ LLM is reported on its common set with the candidate and on its full set, separa
 zero) is reported, not applied. Withdrawn claims count as not fulfilled in probability metrics and follow
 `claims.withdrawn_in_value_metrics` (M4-01 D-2) in value metrics. A held-out claim that cannot be built is excluded and listed, not
 raised; a feature dated after t0 stops the run (the attempt counts as failed).
+
+`dynamic_model` and `analyst_benchmark` (`dynamic_scorers.py`; its docstring has the full rule):
+- **Snapshots:** the development definitions of M4-01 group B (`points.development_tables`) applied to the scored held-out revenue claims:
+  `candidates.heldout_claims`, withdrawn claims as not fulfilled and open only before the withdrawal, `features.build` with the
+  development claims as history, `dynamic.build`, `xguide.block`, `price.price_block` (NaN after CRSP's last day) and
+  `consensus.consensus_block` over the I/B/E/S development and held-out pulls. A claim without a release date is excluded and listed.
+- **Metrics:** `dynamic_model` uses `groupb.evaluate`, `breakdowns` and `counts` (B0: the 2025 fold's development base rate).
+  `analyst_benchmark` uses `points.metrics` on claims with a consensus, then reports the ADR-0041 headline (30 days: B2 and B2p minus
+  the consensus-only model, company-clustered 95% intervals), claims without a consensus against the base rate, and the share with a
+  consensus at each point.
+- **Run it** on the member's machine that holds I/B/E/S and CRSP, under `src/predict`'s environment, because B2 and B2p need TabPFN:
+  `uv run --project src/predict --group research --frozen python -m src.eval.heldout run ...`. The consensus-only model (LightGBM) is
+  applied in a child process: on macOS one process with LightGBM and torch crashes or hangs.
+- **Protocol:** each candidate's `inputs` pins `processed_sha256` (`filing_context.parquet`, `sentences.parquet`), `ibes_heldout_sha256`,
+  `ibes_links_sha256` and `crsp_digest`; `preflight` prints them under `inputs_to_pin`. The rest is checked against `b2/run.json`.
+- **Rehearsal on development rows:** `docs/evidence/ms4/dynamic_scorers/` (no held-out row and no row of the I/B/E/S held-out pull read).
 
 ## Preprocessing checks (`preprocessing.py`, M4-02.4)
 
