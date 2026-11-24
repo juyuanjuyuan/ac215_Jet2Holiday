@@ -100,10 +100,12 @@ def load_ibes_heldout(ibes_dir: str | Path) -> pd.DataFrame:
 
 def _rel(repo: Path, p: Path) -> str:
     """`p` relative to the repository when it is inside it (run records carry no machine-specific path), else as given."""
-    try:
-        return Path(p).resolve().relative_to(Path(repo).resolve()).as_posix()
-    except ValueError:
-        return str(p)
+    for a, b in ((Path(p), Path(repo)), (Path(p).resolve(), Path(repo).resolve())):
+        try:
+            return a.relative_to(b).as_posix()
+        except ValueError:
+            pass
+    return str(p)
 
 
 @dataclass
