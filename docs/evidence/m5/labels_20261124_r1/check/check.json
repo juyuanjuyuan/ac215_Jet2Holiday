@@ -1,0 +1,162 @@
+{
+ "check_version": "label_check_v1",
+ "labels": "ingest_outputs/labels/labels_20261124_r1/labels.parquet",
+ "rows_checked": 187318,
+ "heldout_rows_not_loaded": 31723,
+ "rows_by_split": {
+  "development": 183505,
+  "purged": 2628,
+  "live": 1185
+ },
+ "plausibility_not_checked": {
+  "(none)": 13415,
+  "capex_level_usd": 4693,
+  "capex_to_revenue_pct": 114,
+  "capex_yoy_pct": 31
+ },
+ "findings": [
+  {
+   "level": "warning",
+   "check": "realized_near_guidance",
+   "message": "realized value far from the guidance midpoint (usd levels outside 0.5x-2.0x; percent quantities more than 25 points; bps more than 1000; usd changes more than 25% of the base period): check the fact, period, unit and extracted number (yoy_pct 62, level 17, yoy_usd 2, qoq_pct 1)",
+   "n": 82,
+   "examples": [
+    {
+     "proposition_id": "015a03381f0956287697#1",
+     "cik": "0001136869",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "fulfilled",
+     "t0_date": "2022-02-07",
+     "resolved_at": "2023-02-24"
+    },
+    {
+     "proposition_id": "028e30469a1a4dc6493a#1",
+     "cik": "0000078239",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-04-01",
+     "resolved_at": "2021-03-31"
+    },
+    {
+     "proposition_id": "02ee1ee11c478ddb5816#1",
+     "cik": "0001018840",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-03-05",
+     "resolved_at": "2020-06-10"
+    },
+    {
+     "proposition_id": "0492bd7aab8b01a10d07#1",
+     "cik": "0000934549",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2019-08-05",
+     "resolved_at": "2020-03-16"
+    },
+    {
+     "proposition_id": "0754daa9eba72aab8784#2",
+     "cik": "0001674862",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2019-07-30",
+     "resolved_at": "2019-11-25"
+    },
+    {
+     "proposition_id": "0b50ce630a67cff4f0fb#1",
+     "cik": "0000078239",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2020-06-11",
+     "resolved_at": "2021-03-31"
+    },
+    {
+     "proposition_id": "0e67020e5d84c6151b8c#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-11-07",
+     "resolved_at": "2023-02-13"
+    },
+    {
+     "proposition_id": "15c9540e6bb0a6bf1bee#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-11-07",
+     "resolved_at": "2023-02-13"
+    },
+    {
+     "proposition_id": "1a2f787cce5c9b8bae62#1",
+     "cik": "0000061986",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2016-08-08",
+     "resolved_at": "2017-02-28"
+    },
+    {
+     "proposition_id": "1a9a7bfcaf61fe288533#1",
+     "cik": "0001320695",
+     "split": "development",
+     "metric_family": "revenue",
+     "verdict": "not_fulfilled",
+     "t0_date": "2022-08-08",
+     "resolved_at": "2023-02-13"
+    }
+   ]
+  }
+ ],
+ "previous": "/Users/brianfan/Desktop/Harvard/AC215/ac215_Jet2Holidy/.claude/worktrees/m401-r2/ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+ "heldout_rows_not_loaded_previous": 29696,
+ "diff": {
+  "compared_columns": [
+   "split",
+   "verdict",
+   "reason",
+   "realized",
+   "fact_accession",
+   "resolved_at",
+   "withdrawn_at",
+   "dir_verdict",
+   "dir_split"
+  ],
+  "common_rows": 187108,
+  "added_rows": 210,
+  "removed_rows": 104,
+  "added_examples": [
+   "0158693182f537f8b801#1",
+   "035935486a046cc94f16#1",
+   "035935486a046cc94f16#2",
+   "035935486a046cc94f16#6",
+   "049a851e48391ce26b80#1",
+   "04aa3845d9c668333d9c#1",
+   "06c7042393708241fcf7#1",
+   "0799247072eb33a992ec#1",
+   "0b53a2b7cc4e5a90cfdd#1",
+   "0d8f254aa7102b47267b#1"
+  ],
+  "removed_examples": [
+   "01dc764213af47b2263b#1",
+   "01dc764213af47b2263b#2",
+   "02aa86801906d305730e#1",
+   "05b7892f6dac32dc61a9#5",
+   "05b7892f6dac32dc61a9#9",
+   "066334f32b7194fe0dc0#1",
+   "0a019ca70d0a8f86b660#1",
+   "0a019ca70d0a8f86b660#2",
+   "0afb858d82a40e5966ae#1",
+   "0dc28576e3f489c2485c#1"
+  ],
+  "changes": []
+ },
+ "errors": 0,
+ "warnings": 1
+}
