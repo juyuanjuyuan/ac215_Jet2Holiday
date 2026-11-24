@@ -870,7 +870,8 @@ models with the LightGBM-only ones.
 
 ### Serving bundle (M4-15.8) and the live predictions
 
-- **Bundle:** `ingest_outputs/predict_local/m415_bundle_20261123_r1/` (local; not uploaded). It holds the variant the rule keeps:
+- **Bundle:** `m415_bundle_20261123_r1`, published create-only on 2026-11-24 to `gs://claimledger/models/m415_bundle_20261123_r1/`
+  (`docs/evidence/m5/serving_20261124_r1/`). It holds the variant the rule keeps:
   per-family Platt. Fitted as a 2025 fold would be: trained on development claims resolved before 2024-01-01, and Platt-calibrated on
   those resolved in 2024. So every development claim is used, and nothing is calibrated in sample.
   - **Files:** `run.json` (groups, Platt maps, base rates, display flags, the selection run's sha256, the inputs' sha256, code commit,
