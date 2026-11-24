@@ -93,5 +93,5 @@ jobs:
           RUN="${{ steps.due.outputs.run }}"
           PROC=$(gcloud storage cat "gs://claimledger/labels/$RUN/manifest.json" | python3 -c "import json, sys; print(json.load(sys.stdin)['processed_run'])")
           uv run --project deploy/vertex/pipeline --frozen python deploy/vertex/pipeline/pipeline.py submit --image "$IMAGE:${GITHUB_SHA::12}" \
-            --run-id "m503_ci_$(date -u +%Y%m%d)_${GITHUB_RUN_ID}" --labels "/gcs/claimledger/labels/$RUN/labels.parquet" \
+            --run-id "m503_ci_$(date -u +%Y%m%d)_${GITHUB_RUN_ID}" --seed 20261104 --labels "/gcs/claimledger/labels/$RUN/labels.parquet" \
             --processed-dir "/gcs/claimledger/processed/$PROC" --service-account "$JOB_SA"
