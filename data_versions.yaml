@@ -6,7 +6,7 @@
 # The start-up log line of a container: `python scripts/data_version_line.py <container> --profile <sample|full>`.
 
 schema: 1
-updated: 2026-11-23
+updated: 2026-11-24
 
 # status: current | superseded | stale | local-only | not-built | not-fetched | planned
 # hash: the one value that identifies the version (`hash_of` says what was hashed); null when there is nothing to hash yet.
@@ -29,12 +29,12 @@ layers:
     status: current
     location: gs://claimledger/raw/edgar/, raw/edgar-index/, raw/edgar-xbrl/
     hash_of: digest sha256 of name|generation|sha256|size over every object (scripts/raw_digest.py raw/edgar/ raw/edgar-index/ raw/edgar-xbrl/)
-    hash: e4523131c2cd43e97f4f972434ff47c8dd156703de7d38a317a380153abb2862
-    objects: 37883
-    bytes: 60981808106
-    fetcher: edgar-v0.3 (4,195 objects), edgar-v0.4 (61), edgar-v0.5 (33,627)
-    generation_range: [1790640101709292, 1793350337156583]
-    note: "Recomputed from the bucket on 2026-10-30 UTC after the ingest of the 350 companies of ADR-0020 (as amended by PR #84) exited (docs/worklog/juyuanjuyuan/1030.md, docs/evidence/d25_ingest/raw_digest.log). The 2026-10-29 state (6,236 objects, digest 70fd9a284900...: raw_edgar_r2 plus 3 filings of 2026-10-10, 61 release-scan 8-Ks of edgar-v0.4, ADR-0018, and 1,980 filing-index pages, ADR-0019; history in docs/evidence/adr0019/raw_digest.log) plus 31,647 objects stored create-only by edgar-v0.5 on 2026-10-30 between 02:41 and 08:52 UTC (2,706 by the first run, stopped at 03:32 UTC because of the list correction of PR #84, and 28,941 by the resumed run, report runs/run_report_2026-10-30T085217Z_d84df4.json, 0 failures): 2,548 10-K, 7,462 10-Q, 10,340 8-K Item 2.02, 214 8-K-earnings and 277 8-K-guidance (the release scan, 552 kept of 20,366 read), 9,999 filing-index pages, 350 companyfacts and 457 submissions snapshots. Now 350 CIKs, every one of universe_ingest_all.csv; every stored 10-K/10-Q has its filing-index page (11,979). The 6,236 earlier objects alone still give digest 70fd9a284900... HTZ and ASH are listed under their 2016 successor CIK, so their 2016 filings under the predecessor CIK are not in raw/ by design (STATUS data caveat 12). Read by audit run audit_20261030_r1 and processed runs proc_20261030_r2 (2026-10-30) and proc_20261104_r1 (2026-11-04)."
+    hash: d8a63aa7a3d17f325166b1170f48d1cd0c351fa7d57287abc897a3870963d81e
+    objects: 38949
+    bytes: 62691706076
+    fetcher: edgar-v0.3 (4,195 objects), edgar-v0.4 (61), edgar-v0.5 (34,693)
+    generation_range: [1790640101709292, 1795460617145756]
+    note: "M5-04 (longtimenos, 2026-11-23): the 2026-10-30 state (37,883 objects, digest e4523131c2cd..., read by audit_20261030_r1 and proc_20261030_r2 to proc_20261122_r1) plus 1,066 objects stored create-only by edgar-v0.5 on 2026-11-23 (13:53-14:03 EST, --start 2026-10-29 --release-scan-since 2026-10-29, 0 failures; run report runs/run_report_2026-11-23T190337Z_964a88.json): 142 10-Q, 131 8-K Item 2.02, 9 10-K, 1 8-K-earnings, 1 8-K-guidance, 151 filing-index pages, and the companies' new submissions and companyfacts snapshots. Listed on 2026-11-24 for the audit and the processed run (digest d8a63aa7a3d1..., the same in audit_20261123_r1 and proc_20261123_r1). History of the earlier states: this layer's previous note, in git."
 
   raw_edgar_r2:
     id: edgar-v0.3
@@ -117,8 +117,18 @@ layers:
     note: Tracked in git since PR 4 (after r2 was built); the r2 manifest does not record their hashes, so equality with what r2 read is not provable.
 
   audit:
-    id: audit_20261030_r1
+    id: audit_20261123_r1
     status: current
+    location: gs://claimledger/audit/audit_20261123_r1/ (the six tables and manifest.json); its small files in ingest_outputs/audit/runs/audit_20261123_r1/ (git)
+    hash_of: sha256 of manifest.json (also its sha256 in upload.json)
+    hash: 7643dc8bb3b064b0b38215705d8c3d56da20f1826752e573b4f4b81a556e38d8
+    uploaded_at_utc: "2026-11-24T05:20:40+00:00"
+    code: audit-0.3.0, commit a27cdb0b (src/audit clean; built on GCP VM claimledger-inc1123)
+    reads: [raw_edgar]
+    note: "M5-04 (longtimenos, docs/worklog/longtimenos/1123.md and 1124.md): the audit run of raw_edgar d8a63aa7a3d1 (350 CIKs, 25,202 filings): 0 gates failed, no company held; 238 SEC requests for the new filings' acceptance times (rows added to ingest_outputs/audit/sec_cache/edgar_index_accepted.csv). Uploaded create-only (7 objects, upload.json), each read back with the local sha256. The run before it: audit_20261030_r1."
+  audit_20261030_r1:
+    id: audit_20261030_r1
+    status: superseded                 # by audit_20261123_r1 on 2026-11-24 (M5-04); still the audit of proc_20261030_r2 to proc_20261122_r1
     location: gs://claimledger/audit/audit_20261030_r1/ (the six tables and manifest.json); its small files in ingest_outputs/audit/runs/audit_20261030_r1/ (git)
     hash_of: sha256 of manifest.json (also its sha256 in upload.json)
     hash: 610b74487daec4c4c1930b4067c3873e417760a8a3c8f52f8f9ca3737aecee48
@@ -128,8 +138,19 @@ layers:
     note: "ADR-0019, ADR-0017 D2. The audit run of raw_edgar e4523131c2cd (350 CIKs, 24,964 filings): all 16 gates pass (6 evidence only), no company held; 20,841 SEC requests for acceptance times (rows added to ingest_outputs/audit/sec_cache/edgar_index_accepted.csv). Uploaded create-only (7 objects created, upload.json), read back (docs/evidence/d25_run/audit_upload_readback.log). The run before it: audit_20261029_r1 (raw 70fd9a284900, gs://claimledger/audit/audit_20261029_r1/). docs/worklog/juyuanjuyuan/1030.md."
 
   processed:
-    id: proc_20261122_r1
+    id: proc_20261123_r1
     status: current
+    location: gs://claimledger/processed/proc_20261123_r1/
+    hash_of: sha256 of manifest.json (also the object's sha256 metadata)
+    hash: d0c0f030e2d75786bfe29a2a11c951d590b61bc670779d3bc76dc9a081cb61f8
+    created_at_utc: "2026-11-24T04:20:37+00:00"
+    code: process-0.5.0, commit a27cdb0b (main; src clean; built on GCP VM claimledger-inc1123)
+    reads: [raw_edgar, pilot, universe, audit]
+    superseded: [proc_20261122_r1]
+    note: "M5-04 (longtimenos): the first incremental processed run, over raw_edgar d8a63aa7a3d1 and audit_20261123_r1; uploaded from the Mac with --stage upload: 25,936 objects created, none missing; manifest read back. All 350 companies, none held; 25,202 filings (+238, filed 2026-10-30 to 2026-11-20), 11,287,700 sentences (+109,309), 31,588 fin_periods (+229); 38 of 38 gates passed; pytest tests/process with the run: 205 passed. Against proc_20261122_r1 (docs/evidence/m5/proc_20261123_r1/): no old row missing, sentences unchanged; 29 earnings 8-Ks of 2026-10-14 to 10-29 get period_basis periodic_match once their 10-Q arrived (4 of them the actual period end), 4 filing_context rows hold the quarter their own filing reported, Callaway's three 2025 gross-profit gaps are filled by facts first reported on 2026-11-05; no first-reported value that existed changed; whole-history and latest-value columns move as the data grew."
+  processed_20261122_r1:
+    id: proc_20261122_r1
+    status: superseded                 # by proc_20261123_r1 on 2026-11-24 (M5-04); still the input of labels_20261123_r2, the M4-01 freeze and ext_doc_v1_d25d
     location: gs://claimledger/processed/proc_20261122_r1/
     hash_of: sha256 of manifest.json (also the object's sha256 metadata)
     hash: e28947a7d50b113de46a1f58789ed354cdfb9001259bb01592af52d46df45a2b
@@ -304,9 +325,18 @@ layers:
     reads: [processed, extractions]
     note: "M4-14.6: labels_20261120_r7's inputs plus the 6 companies proc_20261120_r1 brought back (ESS, FCFS, IPAR, KNDI, MANH, NPO): extraction ext_doc_v1_d25c (4,771 records), withdrawal answers withdrawal_cls_v1 + 14 (docs/evidence/m4/withdrawal_cls_v1_d25c/), company_release runs nongaap_actual_v1_full and nongaap_direction_v1 on their claims (v1_d25c), M4-13 run non_numeric_v3_d25c (v3_full's method). Code d37cb45 (src clean), rule resolve_v5, 345 of 350 companies. Against r7 (check.py labels --previous): 182,060 common visible rows unchanged, 3,994 added (all of the 6 companies), none removed; check.py 0 errors. Counts: docs/evidence/m4/labels_20261122_r2/."
 
+  labels_20261124_r1:
+    id: labels_20261124_r1
+    status: current                    # published 2026-11-24 (M5-04, longtimenos); the newest label run (ci.py newest-labels)
+    location: gs://claimledger/labels/labels_20261124_r1/ (labels.parquet, manifest.json, counts.md)
+    hash_of: sha256 of labels.parquet (also manifest.json outputs)
+    hash: 5be82a3003e8c6742c588099d0cbd565b56fa464221d70be901a84cbdc58fc03
+    records: 219041
+    reads: [processed, extractions]
+    note: "M5-04: labels_20261123_r2's inputs on proc_20261123_r1 plus the new filings' extraction ext_doc_v1_inc20261123 (2,133 records) and the withdrawal answers with its 3 new candidates (all 'no'; docs/evidence/m4/withdrawal_cls_v1_inc20261123/); M4-12 and M4-13 have nothing to read in the new filings (development and purged rows only). Built at 7e94730f (src clean); a second build is byte-identical; r2 rebuilt with its own inputs at the same code reproduces r2's sha256. Visible rows (read_split): development 183,505 and purged 2,628 unchanged; live 1,079 -> 1,185 (104 resolved by the new filings, 210 new); held-out rows counted, not loaded: 29,696 -> 31,723. check.py: 0 errors, 1 warning (82 plausibility rows, as r2). Evidence docs/evidence/m5/labels_20261124_r1/."
   labels_20261123_r2:
     id: labels_20261123_r2
-    status: current                    # published 2026-11-23 (M4-14.8, longtimenos); no consumer reads it yet
+    status: superseded                 # by labels_20261124_r1 on 2026-11-24 (M5-04): the same development rows, live rows resolved or added; still the label run of the M4-01 freeze and the M4-02 protocol (D-1)
     location: gs://claimledger/labels/labels_20261123_r2/ (labels.parquet, manifest.json, counts.md)
     hash_of: sha256 of labels.parquet (also manifest.json outputs)
     hash: 13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476
