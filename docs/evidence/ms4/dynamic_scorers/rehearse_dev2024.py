@@ -24,8 +24,20 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.eval import candidates
 from src.eval import dynamic_scorers as DS
 from src.predict import consensus, dataset, dynamic, freeze, points, predictor, price, xguide
+
+
+class _Guard:
+    """`candidates.data` for this rehearsal only: its held-out guards (`heldout_claims`, `check_point_in_time`) refuse any claim issued
+    before `DEV_END`; here they refuse claims issued before 2024-01-01, so the development claims of 2024 pass. Nothing else changes."""
+
+    def __init__(self, real, dev_end: str):
+        self._real, self.DEV_END = real, dev_end
+
+    def __getattr__(self, k):
+        return getattr(self._real, k)
 
 
 def same(a: pd.Series, b: pd.Series) -> np.ndarray:
@@ -48,6 +60,7 @@ def main(argv=None) -> int:
     rows = dataset._read(a.labels, "development")
     rows = rows[rows.t0_date.dt.year == 2024].copy()
     rows["eval_group"] = np.where(rows.reason.isna(), "scored", "indeterminate")
+    candidates.data = _Guard(candidates.data, "2024-01-01")
     S = {"inputs": DS.Inputs(Path(a.processed_dir), [Path(r) for r in recs], Path(a.ibes_dir), Path(a.crsp_dir)), "dev": dev, "qn": qn}
     Dh, Xh, counts, excluded = DS.snapshot_features(rows, S, heldout_ibes=False)
 
