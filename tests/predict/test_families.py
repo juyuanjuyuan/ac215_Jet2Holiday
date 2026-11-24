@@ -28,7 +28,7 @@ LSCHEMA = pa.schema([
     ("dir_direction", pa.string()), ("dir_window", pa.string()), ("dir_realized", pa.float64()), ("dir_resolved_at", pa.date32()),
     ("source_run", pa.string()), ("verdict_xbrl", pa.string()), ("reason_xbrl", pa.string()), ("evidence_accession", pa.string()),
     ("evidence_url", pa.string()), ("evidence_quote", pa.string()), ("evidence_period", pa.string()), ("evidence_computed", pa.bool_()),
-    ("dir_verdict_source", pa.string()),
+    ("dir_verdict_source", pa.string()), ("claim_id", pa.string()),
 ])
 NG_COLUMNS = ["proposition_id", "cik", "t0_date", "target", "measure", "quantity", "op", "low", "high", "release_accession", "release_t0",
               "raw_span", "verdict", "reason", "realized", "within_range", "actual_period", "actual_basis", "computed", "quote", "note"]
@@ -61,7 +61,7 @@ def lab(pid, cik, t0, *, fam="revenue", verdict="indeterminate", resolved=None, 
             "verdict_xbrl": "indeterminate" if run else None, "reason_xbrl": "non_gaap_basis" if run else None,
             "evidence_accession": "ev-1" if run and decided else None, "evidence_url": None,
             "evidence_quote": "q" if run and decided else None, "evidence_period": "FY2019" if run and decided else None,
-            "evidence_computed": False if run and decided else None, "dir_verdict_source": dir_src}
+            "evidence_computed": False if run and decided else None, "dir_verdict_source": dir_src, "claim_id": f"claim-{pid}"}
 
 
 def withdrawn(row, before):
@@ -199,7 +199,7 @@ def test_build_table_families_from_the_label_run(tmp_path):
     y = dict(zip(T.proposition_id, T.y))
     assert [y[p] for p in ("r1", "r2", "g1", "k1", "k2", "k3", "n1", "n2", "n5", "n6", "d1", "x1", "x5", "k4")] == \
         [1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1]                      # withdrawn counts as not fulfilled (ADR-0035)
-    assert counts["source_runs"] == {"nongaap_full": NG_RUN, "nongaap_direction": ND_RUN, "non_numeric": NN_RUN}
+    assert counts["source_runs"] == {"nongaap_full": [NG_RUN], "nongaap_direction": [ND_RUN], "non_numeric": [NN_RUN]}
     assert not T.proposition_id.duplicated().any()
     assert counts["overlaps"]["by_families"] == {"revenue + directional": 1}
     assert counts["conflicting_keys"]["revenue"] == 1 and counts["mentions_collapsed"]["revenue"] == 1
@@ -580,3 +580,217 @@ def test_cli_run_end_to_end(tmp_path, monkeypatch):
     X = fm.features(fm.build_table(paths["labels"], paths["nn"], paths["ng_full"], paths["ng_dir"])[0],
                     pd.read_parquet(tmp_path / "proc" / "dim_company.parquet"))
     assert X.loc[X.target_label == "FY2019Q2", "horizon_q"].notna().all() and X.loc[X.target_label.isna(), "horizon_q"].isna().all()
+
+
+# ---- 2026-11-23: evidence from several reader runs, M4-15.3 XBRL features, M4-15.4 TabPFN, M4-15.8 bundle and live predictions -----
+class StubTabPFN:
+    """Stands in for TabPFN (offline): a logistic regression on the design matrix, NaN as 0."""
+
+    def __init__(self, cat_idx, seed):
+        self.cat_idx, self.seed = cat_idx, seed
+
+    def fit(self, X, y):
+        from sklearn.linear_model import LogisticRegression
+        self.m = LogisticRegression(max_iter=500).fit(np.nan_to_num(np.asarray(X, float)), y)
+        self.classes_ = self.m.classes_
+        return self
+
+    def predict_proba(self, X):
+        return self.m.predict_proba(np.nan_to_num(np.asarray(X, float)))
+
+
+def test_evidence_from_several_reader_runs(tmp_path):
+    """A second M4-13 run (the companies that came back later) in its own file and run id: both files are read, both runs map to
+    non_numeric; a proposition in two files, or more run ids than files, stops."""
+    extra = [nnlab("y1", B, D(2019, 3, 3), "fulfilled", D(2019, 10, 1)) | {"source_run": "non_numeric_fixture_b"}]
+    paths = table_case(tmp_path, extra=extra)
+    second = tmp_path / "nn_b.csv"
+    pd.DataFrame([nnrow("y1", "2019-03-03", "fulfilled", "2019-10-01", cik=B)], columns=NN_COLUMNS).to_csv(second, index=False)
+    T, counts = fm.build_table(paths["labels"], [paths["nn"], second], paths["ng_full"], paths["ng_dir"])
+    assert counts["source_runs"]["non_numeric"] == sorted([NN_RUN, "non_numeric_fixture_b"])
+    assert "y1" in set(T[T.family == "non_numeric"].proposition_id) and counts["evidence_rows"]["non_numeric"] == 7
+    with pytest.raises(SystemExit, match="source runs"):                       # two run ids, one file
+        fm.build_table(paths["labels"], paths["nn"].parent / "nn_both.csv" if False else _merged(tmp_path, paths["nn"], second),
+                       paths["ng_full"], paths["ng_dir"])
+    with pytest.raises(SystemExit, match="repeats a proposition_id"):
+        fm.build_table(paths["labels"], [paths["nn"], paths["nn"]], paths["ng_full"], paths["ng_dir"])
+
+
+def _merged(tmp_path, a, b):
+    p = tmp_path / "nn_merged.csv"
+    pd.concat([pd.read_csv(a, dtype=str), pd.read_csv(b, dtype=str)]).to_csv(p, index=False)
+    return p
+
+
+def fin_rows(cik, rows):
+    """fin_periods rows: (period_type, period_end, known date, revenue, revenue_yoy, gross_margin, gm_yoy_delta, capex, capex_yoy, status)."""
+    out = []
+    for pt, end, known, rev, ryoy, gm, gyoy, cx, cyoy, status in rows:
+        out.append({"cik": cik, "period_type": pt, "period_end": end, "period_status": status, "revenue_first_reported": rev,
+                    "revenue_concept_suspect": False, "revenue_yoy": ryoy, "known_date_revenue": known, "known_date_yoy": known,
+                    "gross_margin": gm, "gm_yoy_delta": gyoy, "gm_status": "resolved" if gm is not None else "unresolvable",
+                    "known_date_gm": known, "known_date_gm_yoy": known, "capex_first_reported": cx, "capex_yoy": cyoy,
+                    "capex_status": "resolved" if cx is not None else "unresolvable", "capex_concept_suspect": False,
+                    "known_date_capex": known, "known_date_capex_yoy": known})
+    return out
+
+
+def test_xbrl_block_uses_only_values_known_before_t0():
+    fin = pd.DataFrame(fin_rows("1", [
+        ("FY", D(2017, 12, 31), D(2018, 2, 20), 1e9, 0.10, 0.40, 0.01, 1e8, 0.2, "ok"),
+        ("FY", D(2018, 12, 31), D(2019, 2, 20), 2e9, 1.00, 0.45, 0.05, 3e8, 2.0, "ok"),
+        ("FY", D(2019, 12, 31), D(2020, 2, 20), 9e9, 9.00, 0.90, 0.45, 9e8, 9.0, "sum_check_failed"),   # quarantined: never used
+        ("Q", D(2019, 3, 31), D(2019, 5, 1), 5e8, 0.30, 0.50, 0.02, 7e7, 0.5, "ok"),
+    ]) + fin_rows("2", [("FY", D(2018, 12, 31), D(2019, 1, 10), 1e6, 0.0, None, None, None, None, "ok")]))
+    ts = pd.Timestamp
+    T = pd.DataFrame({"proposition_id": ["a", "b", "c", "d", "e", "f"], "cik": ["1", "1", "1", "1", "1", "2"],
+                      "family": ["revenue", "revenue", "gross_margin", "capex", "nongaap", "directional"],
+                      "metric_family": ["revenue", "revenue", "gross_margin", "capex", "revenue", "gross_margin"],
+                      "t0_date": [ts(2019, 2, 20), ts(2019, 6, 1), ts(2020, 3, 1), ts(2019, 6, 1), ts(2019, 6, 1), ts(2019, 6, 1)]})
+    X = fm.xbrl_block(T, fin).set_index(T.proposition_id)
+    # a: t0 on the day FY2018 became known -> FY2017 (strictly before t0)
+    assert X.loc["a", "size_log_revenue"] == pytest.approx(9.0) and X.loc["a", "hist_fy_yoy"] == pytest.approx(0.10)
+    assert X.loc["a", "known_xbrl_size"] == ts(2018, 2, 20) and np.isnan(X.loc["a", "hist_q_yoy"])
+    # b: FY2018 and the Q1 2019 quarter are known
+    assert X.loc["b", "size_log_revenue"] == pytest.approx(np.log10(2e9)) and X.loc["b", "hist_fy_yoy"] == pytest.approx(1.0)
+    assert X.loc["b", "hist_q_yoy"] == pytest.approx(0.30) and np.isnan(X.loc["b", "hist_level"])
+    # c: the quarantined FY2019 is skipped: gross margin of FY2018
+    assert X.loc["c", "hist_level"] == pytest.approx(0.45) and X.loc["c", "hist_fy_yoy"] == pytest.approx(0.05)
+    # d: capex over revenue of the same year; e: a non-GAAP claim has no XBRL measure (size only)
+    assert X.loc["d", "hist_level"] == pytest.approx(3e8 / 2e9) and X.loc["d", "hist_fy_yoy"] == pytest.approx(2.0)
+    assert np.isnan(X.loc["e", "hist_fy_yoy"]) and X.loc["e", "size_log_revenue"] == pytest.approx(np.log10(2e9))
+    # f: a directional claim takes its metric family's measure; company 2 has no gross margin
+    assert np.isnan(X.loc["f", "hist_level"]) and X.loc["f", "size_log_revenue"] == pytest.approx(6.0)
+    for c in ("known_xbrl_size", "known_xbrl_hist"):
+        k = pd.to_datetime(X[c])
+        assert (k.isna() | (k < T.set_index("proposition_id").t0_date)).all()
+
+
+def test_tabpfn_binary_settles_constant_columns_and_codes_categoricals(monkeypatch):
+    rng = np.random.default_rng(0)
+    n = 200
+    X = pd.DataFrame({"a": rng.normal(size=n), "const": 1.0, "allnan": np.nan, "half": np.where(rng.uniform(size=n) < 0.5, 2.0, np.nan),
+                      "cat": rng.choice(["x", "y"], n), "one": "z"})
+    y = (X.a + rng.normal(scale=0.5, size=n) > 0).astype(int)
+    m = fm.TabPFNBinary(["cat", "one"], ["a", "const", "allnan", "half"], factory=StubTabPFN).fit(X, y)
+    assert m.dropped == ["const", "allnan", "one"] and m.indicators == ["half"] and m.nums == ["a", "half"] and m.cats == ["cat"]
+    assert m.clf.cat_idx == [2] and m.clf.seed == fm.models.SEED
+    new = X.head(3).assign(cat=["x", "unseen", "y"])
+    assert np.isnan(m._design(new)[1, 2]) and m.predict(new).shape == (3,)
+    assert list(m.context().columns) == ["cat", "one", "a", "const", "allnan", "half", "y"]
+    monkeypatch.setattr(fm, "TABPFN_MAX_ROWS", 150)
+    tr = X.assign(y=y)
+    assert fm.fit_binary(tr, ["cat"], ["a"], StubTabPFN)[1] == "lightgbm"      # 200 rows > 150
+    assert fm.fit_binary(tr.head(150), ["cat"], ["a"], StubTabPFN)[1] == "tabpfn"
+    assert fm.fit_binary(tr.head(150), ["cat"], ["a"], None)[1] == "lightgbm"
+
+
+def test_rolling_with_tabpfn_keeps_the_lightgbm_variant(monkeypatch):
+    X = synthetic_X(seed=2)
+    monkeypatch.setattr(fm, "TABPFN_MAX_ROWS", 400)
+    P, info = fm.rolling(X, list(fm.CATS), list(fm.NUMS), tabpfn=StubTabPFN)
+    P0, _ = fm.rolling(X, list(fm.CATS), list(fm.NUMS))
+    fam = X.loc[P.index, "family"]
+    kinds = {(y, f): e["fit"] for y, fold in info.items() for f, e in fold["families"].items()}
+    assert kinds[(2024, "revenue")] == "lightgbm" and kinds[(2024, "gross_margin")] == "tabpfn"     # > 400 / <= 400 training claims
+    assert info[2024]["pooled"]["fit"] == "lightgbm"
+    # the LightGBM variant equals the run without TabPFN, claim by claim
+    np.testing.assert_allclose(P.p_fam_lgbm_platt, P0.p_fam_platt)
+    np.testing.assert_allclose(P0.p_fam_lgbm_raw, P0.p_fam_raw)
+    gm = (fam == "gross_margin") & (P.fold == 2024)
+    assert not np.allclose(P.loc[gm, "p_fam_raw"], P0.loc[gm, "p_fam_raw"])
+    M = fm.evaluate(X, P, n_boot=40, seed=3)
+    assert "family_minus_family_lgbm [mean, 95% low, high]" in M["by_family"]["gross_margin"]
+
+
+def live_and_fin(tmp_path, n_companies=24):
+    """Live rows (t0 from 2025, not yet reported) for the label store of `synthetic_inputs`, and a fin_periods table."""
+    rows, fin = [], []
+    for ci in range(n_companies):
+        cik = f"{ci + 1:010d}"
+        rows.append(lab(f"L{ci}", cik, D(2026, 2, 1), reason="not_yet_reported", label="FY2026", lo=100.0, hi=104.0,
+                        dir_reason="not_yet_reported", dir_quantity="yoy_pct", dir_direction="increase", dir_window="FY2026"))
+        rows.append(lab(f"LG{ci}", cik, D(2026, 3, 1), fam="gross_margin", reason="not_yet_reported", label="FY2026Q2",
+                        quantity="gm_level_pct", lo=40.0, hi=42.0))
+        rows.append(lab(f"LD{ci}", cik, D(2026, 3, 2), tier=2, quantity=None, op=None, lo=None, hi=None, label=None,
+                        reason="tier_below_3", dir_reason="not_yet_reported", dir_quantity="window_4q_yoy_pct",
+                        dir_direction="increase", dir_window=f"WL{ci}"))
+        rows.append(nglab(f"LN{ci}", cik, D(2026, 3, 3), "indeterminate", None))          # non-GAAP: not scored
+        for year in range(2015, 2026):
+            fin += fin_rows(cik, [("FY", D(year, 12, 31), D(year + 1, 2, 15), 1e9 * (1 + ci / 10) * 1.05 ** (year - 2015), 0.05,
+                                   0.4, 0.0, 1e8, 0.1, "ok")])
+    return rows, pd.DataFrame(fin)
+
+
+def test_fit_bundle_and_predict_live_claims(tmp_path, monkeypatch):
+    paths = synthetic_inputs(tmp_path)
+    live, fin = live_and_fin(tmp_path)
+    t = pq.read_table(paths["labels"]).to_pylist()
+    write_labels(paths["labels"], t + live)
+    fin.to_parquet(tmp_path / "proc" / "fin_periods.parquet")
+    log = tmp_path / "heldout_access.jsonl"
+    log.write_text("")
+    monkeypatch.setattr(split, "ACCESS_LOG", log)
+    monkeypatch.setattr(fm, "tabpfn_classifier", StubTabPFN)
+    monkeypatch.setattr(fm, "TABPFN_MAX_ROWS", 300)
+    common = ["--labels", str(paths["labels"]), "--non-numeric", str(paths["nn"]), "--nongaap-full", str(paths["ng_full"]),
+              "--nongaap-direction", str(paths["ng_dir"]), "--processed-dir", str(tmp_path / "proc"), "--tabpfn"]
+    run_dir, bdir = tmp_path / "m415_test_r4", tmp_path / "m415_bundle_test"
+    assert fm.main(["run", *common, "--out", str(run_dir), "--bootstrap", "40"]) == 0
+    run = json.loads((run_dir / "run.json").read_text())
+    assert run["features"]["xbrl_features"] and set(fm.XBRL_NUMS) <= set(run["features"]["numeric"])
+    assert run["tabpfn"]["used"] and run["inputs_sha256"]["non_numeric"] and "fin_periods_sha256" in run
+    assert fm.main(["fit-bundle", *common, "--metrics", str(run_dir / "metrics.json"), "--out", str(bdir)]) == 0
+    B = json.loads((bdir / "run.json").read_text())
+    assert not (bdir / "bundle.json").exists() and (bdir / "track.parquet").exists()
+    M = json.loads((run_dir / "metrics.json").read_text())
+    assert B["selection_run"]["decision"] == M["selection"]["decision"] and not B["licensed_inputs"]
+    assert {v["kind"] for v in B["groups"].values()} <= {"tabpfn", "lightgbm", "b0"}
+    kept = B["selection_run"]["kept_model"]
+    for f, v in B["families"].items():                  # item 7: shown only where the kept model beats b0 with an interval below 0
+        assert v["shown"] == (M["by_family"][f]["models"][kept]["brier_minus_b0 [mean, 95% low, high]"][2] < 0)
+        assert v["base_rate_95"][0] <= v["base_rate"] <= v["base_rate_95"][1]
+    out = tmp_path / "pred"
+    assert fm.main(["predict", "--bundle", str(bdir), "--labels", str(paths["labels"]), "--processed-dir", str(tmp_path / "proc"),
+                    "--out", str(out)]) == 0
+    p = pd.read_parquet(out / "predictions_families.parquet")
+    assert list(p.columns) == fm.PREDICT_COLUMNS
+    assert sorted(p.family.unique()) == ["directional", "gross_margin", "revenue"]
+    assert not p.claim_id.str.startswith("LN").any() and not p.claim_id.duplicated().any()
+    assert set(p[p.family == "revenue"].claim_id) == {f"L{ci}" for ci in range(24)}       # revenue + directional: once
+    assert (p.first_issue_id == p.claim_id).all()                                          # one mention per claim here
+    assert (p.as_of >= "2025-01-01").all() and p.as_of.str.fullmatch(r"\d{4}-\d{2}-\d{2}").all()
+    assert p.p_fulfilled.between(0, 1).all() and p.shown.dtype == bool and p.base_rate_n.dtype == "int64"
+    assert (p.model_version == B["model_version"]).all() and B["model_version"].startswith("m4-15-families:")
+    assert (p.label_run_id == "labels_fixture_r6").all()
+    for f, v in B["families"].items():
+        g = p[p.family == f]
+        assert g.empty or (g.base_rate_n == v["n"]).all() and (g.shown == v["shown"]).all()
+    rec = json.loads((out / "run.json").read_text())
+    assert rec["heldout_access_log"]["lines_before"] == rec["heldout_access_log"]["lines_after"] == 0
+    assert rec["rows"] == len(p) and rec["columns"] == fm.PREDICT_COLUMNS
+    # deterministic: a second prediction is identical
+    out2 = tmp_path / "pred2"
+    fm.main(["predict", "--bundle", str(bdir), "--labels", str(paths["labels"]), "--processed-dir", str(tmp_path / "proc"),
+             "--out", str(out2)])
+    pd.testing.assert_frame_equal(p, pd.read_parquet(out2 / "predictions_families.parquet"))
+
+
+def test_first_issues_by_family_key():
+    ts = pd.Timestamp
+    L = pd.DataFrame({"proposition_id": ["b", "a", "c", "d"], "accession": ["2", "1", "3", "4"], "family": ["revenue"] * 3 + ["directional"],
+                      "cik": ["1"] * 4, "target_label": ["FY2026"] * 3 + [None], "quantity": ["level"] * 3 + ["yoy_pct"],
+                      "op": ["between"] * 3 + [None], "low": [1.0, 1.0, 2.0, np.nan], "high": [2.0, 2.0, 3.0, np.nan],
+                      "dir_window": [None] * 3 + ["FY2026"], "dir_direction": [None] * 3 + ["increase"],
+                      "t0_date": [ts(2026, 2, 1), ts(2026, 1, 1), ts(2026, 1, 1), ts(2026, 3, 1)]})
+    assert list(fm.first_issues(L)) == ["a", "a", "c", "d"]
+
+
+def test_live_claims_track_record_counts_development_only(tmp_path):
+    ts = pd.Timestamp
+    hist = pd.DataFrame({"cik": ["1", "1", "2"], "family": ["revenue", "capex", "revenue"],
+                         "resolved_at": [ts(2019, 1, 1), ts(2024, 6, 1), ts(2020, 1, 1)], "y": [1, 0, 1]})
+    L = pd.DataFrame({"cik": ["1", "3"], "family": ["revenue", "revenue"], "t0_date": [ts(2026, 1, 5), ts(2026, 1, 5)]})
+    R = fm.track_record(L, hist)
+    assert (R.loc[0, "track_n_all"], R.loc[0, "track_share_all"], R.loc[0, "track_n_family"]) == (2, 0.5, 1)
+    assert R.loc[1, "track_n_all"] == 0 and np.isnan(R.loc[1, "track_share_all"])
