@@ -11,7 +11,7 @@ depends_on: [M3-05, M3-04, M4-10, M4-11, M4-12, M4-13]
 course_reqs: [C4.2]
 proposal_refs: ["detailed proposal: five screens", "skills/4-service-and-deploy.md 4.1", "ADR-0008 (proposed): explanation of each probability"]
 created: 2026-10-08
-updated: 2026-11-19
+updated: 2026-11-24
 ---
 
 # M4-05 API v2 and contract
@@ -27,9 +27,14 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 - C4.2 "extend or refine the MS3 API as needed"; C4.1 needs an API contract summary; C4.4 needs tests with coverage on API code.
 - `skills/4-service-and-deploy.md` 4.1 (read-only, versions in every response, links to source filing and sentence, no single company score, open-claim fields, unscorable claims returned with reasons, uniform shapes and errors, `/health`).
 
-## Current state (as of 2026-10-08)
+## Current state (as of 2026-11-24)
 
-- MS3 plans define API v1 (`/v1/...`: companies, claims, ledger, predictions, version) and the OpenAPI file (`docs/api/openapi.yaml`). Nothing exists yet. MS2 creates the skeleton.
+- Served: contract 1.2.0 in `docs/api/openapi.yaml` (M3-05's 1.1.0 plus `dynamic` and `family_probability`, PRs #210 and #217); the
+  deployed API (revision `00009-84g`, from PR #224's branch) serves `labels_20261124_r1` and the serving tables `models/serving_20261124_r1/`. `tests/api/test_contract.py` checks
+  every `/v1` response against the file.
+- Draft: the remaining additions for the five screens in `docs/api/openapi_1.3_draft.yaml` with the review note
+  `docs/api/contract-1.3-draft.md` (PR #176, not frozen). The 11-17 freeze date of M4-05.2 has passed; the freeze follows the owners'
+  answers.
 - Screens and the data they need (to be turned into endpoints in M4-05.1):
 
 | Screen | Question | Data |
@@ -44,9 +49,9 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-05.1 | Map screens to endpoints; add `GET /v1/calibration`, `GET /v1/ladder`, `GET /v1/companies/{cik}/peers`, claim search and filters; extend `POST /v1/predict`; version bump to v2 only if v1 clients break (otherwise additive) | `docs/api/openapi.yaml` v2 | none | todo |
+| M4-05.1 | Map screens to endpoints; add `GET /v1/calibration`, `GET /v1/ladder`, `GET /v1/companies/{cik}/peers`, claim search and filters; extend `POST /v1/predict`; version bump to v2 only if v1 clients break (otherwise additive) | `docs/api/openapi.yaml` v2 | none | in-progress |
 | M4-05.2 | **Freeze the contract on Tue 2026-11-17** (ADR); after the freeze, changes are additive and announced in the PR to the frontend owner | ADR + tag `api-contract-v2` | none | todo |
-| M4-05.3 | Implement the new endpoints from the serving snapshot (labels, predictions, calibration and ladder tables precomputed by the pipeline); pagination, filters, caching headers only where static; input validation; rate limiting at the service level; CORS from config | `src/api/` | none | todo |
+| M4-05.3 | Implement the new endpoints from the serving snapshot (labels, predictions, calibration and ladder tables precomputed by the pipeline); pagination, filters, caching headers only where static; input validation; rate limiting at the service level; CORS from config | `src/api/` | none | in-progress |
 | M4-05.4 | Precompute calibration and ladder tables in the pipeline (M3-03) and read them in the API; do not compute statistics at request time | pipeline step + files in the serving snapshot | none | todo |
 | M4-05.5 | Contract tests: every response in the examples validates against the OpenAPI file; every endpoint in the file is covered by at least one test; a test fails if a response lacks `data_version` / `model_version` | `tests/api/test_contract.py` | none | todo |
 | M4-05.6 | Unit and integration tests for the new logic; coverage target for `src/api` stated in M4-07 (>= 50% is what the MS4 course page requires; the 70% target belongs to MS5, M5-02.2) | `tests/api/` | none | todo |
@@ -96,3 +101,4 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 | 2026-11-12 | paranxia919 (agent session) | follow | Depends on M4-12 and M4-13: the contract serves `verdict_source` and evidence for the new sources (ADR-0032). |
 | 2026-11-19 | ewu18 (owner; agent session) | follow | Plan `in-progress`: M4-05.1 started with a draft contract 1.2.0 for review (`docs/api/openapi_1.2_draft.yaml`, `docs/api/contract-1.2-draft.md`, PR #176). The 11-17 freeze date of M4-05.2 has passed; the freeze follows the owners' answers on PR #176. Tasks, owner, dates and dependencies unchanged. |
 | 2026-11-23 | longtimenos (agent session) | modify | longtimenos implements two blocks of the 1.2.0 draft now, on longtimenos' decision of 2026-11-23 (owner ewu18 named in the PR): `dynamic` (M4-11.5) and a new `family_probability` (M4-15.8) on claim items, `dynamic` on `POST /v1/predict`, bundle inputs `--dynamic` and `--families`; `openapi.yaml` 1.2.0 holds only these additions. The rest of the draft (PR #176) stays for the freeze. Task statuses, dates and dependencies unchanged. |
+| 2026-11-24 | ewu18 (owner; agent session) | follow | Draft rebased on `main`'s 1.2.0 as `openapi_1.3_draft.yaml` (PR #176): the two blocks now on `main` are taken as they are, the rest stays a draft. M4-05.1 and M4-05.3 `in-progress` (1.2.0 implements part of both). "Current state" rewritten. Plan status, owner, dates and dependencies unchanged. |

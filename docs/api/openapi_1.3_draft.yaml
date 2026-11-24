@@ -1,6 +1,7 @@
 openapi: 3.1.0
-# DRAFT of contract 1.2.0 (M4-05.1, ewu18, 2026-11-19). NOT FROZEN, NOT SERVED. Read docs/api/contract-1.2-draft.md first.
-# It is docs/api/openapi.yaml (1.1.0) plus additive paths, schemas and properties only: no 1.1.0 path, schema, property or enum value
+# DRAFT of contract 1.3.0 (M4-05.1, ewu18; first draft 2026-11-19 as 1.2.0, rebased on main's 1.2.0 on 2026-11-24). NOT FROZEN, NOT
+# SERVED. Read docs/api/contract-1.3-draft.md first.
+# It is docs/api/openapi.yaml (1.2.0) plus additive paths, schemas and properties only: no 1.2.0 path, schema, property or enum value
 # is removed, renamed or changed (ADR-0021 decision 7), so v1 clients keep working and no contract version 2 is needed.
 # Everything added is marked `x-draft: true` and names its producer in `x-producer`. At the freeze (M4-05.2, an ADR) this file
 # replaces openapi.yaml together with the routes (M4-05.3); routes whose producer does not exist yet answer the typed `unavailable`
@@ -9,7 +10,7 @@ openapi: 3.1.0
 # Changing a field the frontend reads (x-frontend: true) is a breaking change: new contract version, ADR, frontend owner tagged.
 info:
   title: Claim Ledger API
-  version: 1.2.0-draft
+  version: 1.3.0-draft
   description: |
     Read-only API over the published Claim Ledger results: companies, claims extracted from SEC filings, their verdicts against
     first-reported XBRL facts, a per-company ledger (company x metric family x horizon, next to the peer base rate) and a prediction
@@ -21,10 +22,14 @@ info:
     (ADR-0021 decision 7), the predictor's estimate of the realized value and its 80% interval are in `prediction.outcome`, and in
     the claim item's `prediction.model`. Held-out claims with a verdict are shown, and their predictions are `withheld` (ADR-0025).
 
-    1.2.0 (draft, M4-05) adds what the five MS4 screens need, as precomputed tables in the serving bundle (the API computes no
-    statistic at request time): `GET /v1/claims` (search across companies), `GET /v1/companies/{cik}/peers`, `GET /v1/calibration`,
-    `GET /v1/ladder`, `GET /v1/claims/{claim_id}/explanation`; on the claim item the verdict's source and evidence (ADR-0032), the
-    resolvability tier and the directional verdict (ADR-0027), the dynamic probability (M4-11) and a pointer to the explanation (M4-10);
+    Since 1.2.0 (additive; the two blocks of the 1.2.0 draft, PR #176, that their producers deliver now), every claim item has `dynamic`
+    (the frozen B2p's probability of a live claim at its current horizon, M4-11.5) and `family_probability` (M4-15's probability from
+    the claim's metric-family model, with the family's base rate), and `POST /v1/predict` has `dynamic`.
+
+    1.3.0 (draft, M4-05) adds the rest of what the five MS4 screens need, as precomputed tables in the serving bundle (the API
+    computes no statistic at request time): `GET /v1/claims` (search across companies), `GET /v1/companies/{cik}/peers`,
+    `GET /v1/calibration`, `GET /v1/ladder`, `GET /v1/claims/{claim_id}/explanation`; on the claim item the verdict's source and
+    evidence (ADR-0032), the resolvability tier, the directional verdict (ADR-0027) and a pointer to the explanation (M4-10);
     per-source counts in the ledger; and a structured claim as an alternative body of `POST /v1/predict` (the Live claim screen). Every
     new block has a `status`, so a block whose producer has not run yet is `unavailable` with a reason, never a made-up number.
     Which probability the app shows is carried by the data (`dynamic.display`), not by the contract, so the contract does not depend
@@ -149,7 +154,7 @@ paths:
           application/json:
             schema:
               description: >-
-                1.1.0's body (a served claim's id) or, added in 1.2.0, a structured claim the user enters on the Live claim screen
+                1.1.0's body (a served claim's id) or, added in 1.3.0, a structured claim the user enters on the Live claim screen
                 (M4-06.4). A 1.1.0 body is still valid.
               oneOf:
                 - {$ref: "#/components/schemas/PredictRequest"}
@@ -497,10 +502,106 @@ components:
           $ref: "#/components/schemas/NullableString"
         first_issue_id: {$ref: "#/components/schemas/NullableString"}
         reason: {$ref: "#/components/schemas/NullableString"}
+    Horizon4:
+      type: string
+      enum: [t0, "90", "30", "7"]
+      description: The evaluation point whose model gave the probability (days before the expected release)
+    DynamicProbability:
+      type: object
+      x-frontend: true
+      description: >-
+        Added in 1.2.0 (M4-11.5; the draft of PR #176). The probability that the guidance is met, as of the claim's latest weekly
+        snapshot, from information public by `as_of` only, given by the frozen B2p model of the claim's next evaluation point.
+        `display` comes from the serving bundle: `shown` (the app shows it as the claim's probability, ADR-0041's addendum of
+        2026-11-18, accepted 2026-11-23) or `reported_only` (shown beside the base rate). No licensed value (price, consensus) is in
+        this object (ADR-0041). Open (live) claims only; `withheld` for held-out claims with a verdict (ADR-0025).
+      required: [status, display, p_fulfilled, horizon, as_of, expected_release, model, model_version, previous, changes, history,
+                 label_run_id, reason]
+      additionalProperties: false
+      properties:
+        status: {type: string, enum: [available, not_available, withheld]}
+        display: {type: [string, "null"], enum: [shown, reported_only, null]}
+        p_fulfilled: {type: [number, "null"], minimum: 0, maximum: 1}
+        horizon:
+          oneOf:
+            - {$ref: "#/components/schemas/Horizon4"}
+            - {type: "null"}
+        as_of: {$ref: "#/components/schemas/NullableString"}
+        expected_release:
+          description: The day the horizon counts from (the period end plus the company's median release lag)
+          $ref: "#/components/schemas/NullableString"
+        model: {type: [string, "null"], enum: [B2, B2p, null]}
+        model_version: {$ref: "#/components/schemas/NullableString"}
+        previous:
+          description: The snapshot before this one, or null
+          oneOf:
+            - type: object
+              required: [as_of, horizon, p_fulfilled]
+              additionalProperties: false
+              properties:
+                as_of: {type: string}
+                horizon: {$ref: "#/components/schemas/Horizon4"}
+                p_fulfilled: {type: number, minimum: 0, maximum: 1}
+            - {type: "null"}
+        changes:
+          description: What became public between the previous snapshot and this one, from SEC filings only
+          type: array
+          items:
+            type: object
+            required: [kind, source_id, filing_url]
+            additionalProperties: false
+            properties:
+              kind: {type: string, enum: [guidance_reaffirmed, guidance_updated, quarter_reported]}
+              source_id: {type: string, description: "a claim id for a guidance change, an accession for a reported quarter"}
+              filing_url: {$ref: "#/components/schemas/NullableString"}
+        history:
+          description: Every weekly snapshot since t0, oldest first
+          type: array
+          items:
+            type: object
+            required: [as_of, horizon, p_fulfilled]
+            additionalProperties: false
+            properties:
+              as_of: {type: string}
+              horizon: {$ref: "#/components/schemas/Horizon4"}
+              p_fulfilled: {type: number, minimum: 0, maximum: 1}
+        label_run_id: {$ref: "#/components/schemas/NullableString"}
+        reason: {$ref: "#/components/schemas/NullableString"}
+    FamilyProbability:
+      type: object
+      x-frontend: true
+      description: >-
+        Added in 1.2.0 (M4-15.8, ADR-0043). The probability that the guidance is met, from the model of the claim's metric family,
+        known at the claim's t0, with the family's development base rate and its 95% Wilson interval. `display` is `shown` where
+        the family's model beats its base rate on development (ADR-0043 item 7), else `reported_only`: `p_fulfilled` is null and
+        the base rate is the claim's probability. Open (live) claims only; `withheld` for held-out claims with a verdict
+        (ADR-0025).
+      required: [status, display, family, p_fulfilled, base_rate, as_of, model_version, label_run_id, reason]
+      additionalProperties: false
+      properties:
+        status: {type: string, enum: [available, not_available, withheld]}
+        display: {type: [string, "null"], enum: [shown, reported_only, null]}
+        family: {$ref: "#/components/schemas/NullableString"}
+        p_fulfilled: {type: [number, "null"], minimum: 0, maximum: 1}
+        base_rate:
+          oneOf:
+            - type: object
+              required: [p_fulfilled, n, interval]
+              additionalProperties: false
+              properties:
+                p_fulfilled: {type: number, minimum: 0, maximum: 1}
+                n: {type: integer, minimum: 1}
+                interval: {$ref: "#/components/schemas/Interval"}
+            - {type: "null"}
+        as_of: {$ref: "#/components/schemas/NullableString"}
+        model_version: {$ref: "#/components/schemas/NullableString"}
+        label_run_id: {$ref: "#/components/schemas/NullableString"}
+        reason: {$ref: "#/components/schemas/NullableString"}
     Claim:
       type: object
       description: One claim. The prediction and the actual are kept in separate blocks and never mixed.
-      required: [claim_id, cik, ticker, claim, source, scorable, verdict, actual, prediction, resolver_version, dynamic, explanation]
+      required: [claim_id, cik, ticker, claim, source, scorable, verdict, actual, prediction, dynamic, family_probability,
+                 resolver_version, explanation]
       additionalProperties: false
       properties:
         claim_id: {type: string, x-frontend: true}
@@ -529,7 +630,7 @@ components:
             resolvability_tier:
               x-draft: true
               x-producer: "label store `extractor_tier` (exists)"
-              description: "Added in 1.2.0. The extractor's resolvability tier: 3 a magnitude and a period, 2 a direction, 1 a direction without a period, 0 nothing checkable"
+              description: "Added in 1.3.0. The extractor's resolvability tier: 3 a magnitude and a period, 2 a direction, 1 a direction without a period, 0 nothing checkable"
               type: [integer, "null"]
               minimum: 0
               maximum: 3
@@ -557,24 +658,24 @@ components:
             source:
               x-draft: true
               x-producer: "label store `verdict_source` (exists: `xbrl`, and `sec_filing_text` for withdrawals; M4-12 and M4-13 add the others)"
-              description: Added in 1.2.0. Where the verdict's evidence comes from (ADR-0032); null without a verdict
+              description: Added in 1.3.0. Where the verdict's evidence comes from (ADR-0032); null without a verdict
               oneOf:
                 - {$ref: "#/components/schemas/VerdictSource"}
                 - {type: "null"}
             evidence:
               x-draft: true
-              description: Added in 1.2.0. The evidence the verdict rests on, one entry per document; empty without a verdict
+              description: Added in 1.3.0. The evidence the verdict rests on, one entry per document; empty without a verdict
               type: array
               items: {$ref: "#/components/schemas/Evidence"}
             resolved_at:
               x-draft: true
-              description: Added in 1.2.0. The date the evidence became public (YYYY-MM-DD); null without a verdict
+              description: Added in 1.3.0. The date the evidence became public (YYYY-MM-DD); null without a verdict
               $ref: "#/components/schemas/NullableString"
             directional:
               x-draft: true
               x-producer: "label store `dir_verdict`, `dir_reason`, `dir_direction` (ADR-0027, exists since labels_20261112_r3)"
               description: >-
-                Added in 1.2.0. "Did the metric move in the stated direction", the common predicate the ladder compares tiers on.
+                Added in 1.3.0. "Did the metric move in the stated direction", the common predicate the ladder compares tiers on.
                 Shown next to the main verdict, never instead of it.
               type: object
               required: [status, reason, direction]
@@ -612,7 +713,12 @@ components:
             reason: {$ref: "#/components/schemas/NullableString"}
             model: {$ref: "#/components/schemas/ModelEstimate"}
         resolver_version: {$ref: "#/components/schemas/NullableString", x-frontend: true}
-        dynamic: {$ref: "#/components/schemas/DynamicProbability"}
+        dynamic:
+          description: Added in 1.2.0
+          $ref: "#/components/schemas/DynamicProbability"
+        family_probability:
+          description: Added in 1.2.0
+          $ref: "#/components/schemas/FamilyProbability"
         explanation: {$ref: "#/components/schemas/ExplanationRef"}
     ClaimList:
       type: object
@@ -689,7 +795,7 @@ components:
           x-draft: true
           x-producer: "label store `verdict_source` (exists)"
           description: >-
-            Added in 1.2.0. The same counts split by the verdict's source, because ADR-0032 reports rates per source and never pooled
+            Added in 1.3.0. The same counts split by the verdict's source, because ADR-0032 reports rates per source and never pooled
             without them. The row's own counts above stay the sum over sources.
           type: array
           items: {$ref: "#/components/schemas/SourceRate"}
@@ -761,22 +867,21 @@ components:
         input:
           x-draft: true
           description: >-
-            Added in 1.2.0. The structured claim as the API normalised it, when the request was a PredictClaimInput; null for a
+            Added in 1.3.0. The structured claim as the API normalised it, when the request was a PredictClaimInput; null for a
             claim_id request. `claim_id` is then `input:<12 hex>`, a hash of this object, so the same input gives the same id.
           oneOf:
             - {$ref: "#/components/schemas/PredictClaimInput"}
             - {type: "null"}
         dynamic:
-          x-draft: true
-          description: Added in 1.2.0. As the claim item's `dynamic`; `not_available` for a structured input
+          description: Added in 1.2.0, as the claim item's `dynamic`; `not_available` for a structured input (1.3.0 draft)
           $ref: "#/components/schemas/DynamicProbability"
         explanation:
           x-draft: true
-          description: Added in 1.2.0. As the claim item's `explanation`
+          description: Added in 1.3.0. As the claim item's `explanation`
           $ref: "#/components/schemas/ExplanationRef"
 
     # ---------------------------------------------------------------------------------------------------------------------------
-    # Added in 1.2.0 (draft). Every schema below is new; nothing above this line was removed or changed except the additive
+    # Added in 1.3.0 (draft). Every schema below is new; nothing above this line was removed or changed except the additive
     # properties marked `x-draft: true`.
     # ---------------------------------------------------------------------------------------------------------------------------
     VerdictStatus:
@@ -843,74 +948,11 @@ components:
         filing_url: {$ref: "#/components/schemas/NullableString"}
         retrieved_at: {$ref: "#/components/schemas/NullableString"}
         content_hash: {$ref: "#/components/schemas/NullableString"}
-    DynamicProbability:
-      x-draft: true
-      x-frontend: true
-      x-producer: "M4-11 (longtimenos): the live table of the frozen B2/B2p (fields as proposed in M4-11.5 on PR #171); not built yet"
-      description: >-
-        Added in 1.2.0. The probability that the guidance is met, as of the latest weekly snapshot, from information public by
-        `as_of` only. `display` says whether the app shows it as the claim's probability or only reports it next to the base rate:
-        it comes from the serving bundle, set by the team's decision on ADR-0028 (base rate shown) vs protocol D-4 / ADR-0041 (the
-        dynamic probability shown at every horizon). No licensed value (price, consensus) is ever in this object (ADR-0041).
-        `withheld` follows ADR-0025 for held-out claims with a verdict.
-      type: object
-      required: [status, display, p_fulfilled, horizon, as_of, expected_release, model, model_version, previous, changes, history,
-                 label_run_id, reason]
-      additionalProperties: false
-      properties:
-        status: {type: string, enum: [available, not_available, withheld]}
-        display:
-          type: [string, "null"]
-          enum: [shown, reported_only, null]
-          description: "shown = the app shows p_fulfilled as the claim's probability; reported_only = it is shown beside the base rate, labelled"
-        p_fulfilled: {type: [number, "null"], minimum: 0, maximum: 1}
-        horizon:
-          description: The evaluation point whose model gave p (days before the expected release)
-          type: [string, "null"]
-          enum: [t0, "90", "30", "7", null]
-        as_of: {$ref: "#/components/schemas/NullableString"}
-        expected_release: {$ref: "#/components/schemas/NullableString"}
-        model: {type: [string, "null"], enum: [B2, B2p, null]}
-        model_version: {$ref: "#/components/schemas/NullableString"}
-        previous:
-          description: The snapshot before this one, or null
-          oneOf:
-            - type: object
-              required: [as_of, horizon, p_fulfilled]
-              additionalProperties: false
-              properties:
-                as_of: {type: string}
-                horizon: {type: string, enum: [t0, "90", "30", "7"]}
-                p_fulfilled: {type: number, minimum: 0, maximum: 1}
-            - {type: "null"}
-        changes:
-          description: What became public between the previous snapshot and this one, from SEC filings only
-          type: array
-          items:
-            type: object
-            required: [kind, source_id, filing_url]
-            additionalProperties: false
-            properties:
-              kind: {type: string, enum: [guidance_reaffirmed, guidance_updated, quarter_reported]}
-              source_id: {type: string, description: "a claim id for guidance changes, an accession for a reported quarter"}
-              filing_url: {$ref: "#/components/schemas/NullableString"}
-        history:
-          type: array
-          items:
-            type: object
-            required: [as_of, horizon, p_fulfilled]
-            additionalProperties: false
-            properties:
-              as_of: {type: string}
-              horizon: {type: string, enum: [t0, "90", "30", "7"]}
-              p_fulfilled: {type: number, minimum: 0, maximum: 1}
-        label_run_id: {$ref: "#/components/schemas/NullableString"}
-        reason: {$ref: "#/components/schemas/NullableString"}
     ExplanationRef:
       x-draft: true
       x-frontend: true
       description: >-
-        Added in 1.2.0. Whether an explanation exists for the probability shown, and where to get it. The full object is only in
+        Added in 1.3.0. Whether an explanation exists for the probability shown, and where to get it. The full object is only in
         `GET /v1/claims/{claim_id}/explanation`, so a list of claims stays small and keeps one item shape.
       type: object
       required: [status, kind, href]

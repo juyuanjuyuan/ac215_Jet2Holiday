@@ -1,9 +1,9 @@
-"""Checks of the draft contract docs/api/openapi_1.2_draft.yaml (M4-05.1). Temporary: at the freeze (M4-05.2) the draft replaces
+"""Checks of the draft contract docs/api/openapi_1.3_draft.yaml (M4-05.1). Temporary: at the freeze (M4-05.2) the draft replaces
 openapi.yaml, tests/api/test_contract.py takes over, and this file is deleted.
 
 1. Every component schema is a valid JSON Schema (Draft 2020-12), the check test_contract.py uses.
 2. Every $ref in the draft resolves to a component.
-3. The draft is additive over openapi.yaml (1.1.0): every path, operation, parameter, response, schema and property of 1.1.0 is in the
+3. The draft is additive over openapi.yaml (1.2.0): every path, operation, parameter, response, schema and property of 1.2.0 is in the
    draft unchanged. Allowed differences: `required` lists and `properties` maps may only grow, and the descriptive keys below may
    change. Any other difference is printed and makes the exit code 1, except the ones listed in EXPECTED, which are printed as such.
 4. Each example in EXAMPLES validates against its schema in the draft.
@@ -20,13 +20,13 @@ from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[2]
 OLD = yaml.safe_load((ROOT / "docs/api/openapi.yaml").read_text())
-NEW = yaml.safe_load((ROOT / "docs/api/openapi_1.2_draft.yaml").read_text())
+NEW = yaml.safe_load((ROOT / "docs/api/openapi_1.3_draft.yaml").read_text())
 
 DESCRIPTIVE = {"description", "summary"}
-# differences that are additive for clients but not a plain superset of keys; each is explained in docs/api/contract-1.2-draft.md
+# differences that are additive for clients but not a plain superset of keys; each is explained in docs/api/contract-1.3-draft.md
 EXPECTED = {
     "paths./v1/predict.post.requestBody.content.application/json.schema":
-        "the request body widens from PredictRequest to oneOf [PredictRequest, PredictClaimInput]; a 1.1.0 body is still valid",
+        "the request body widens from PredictRequest to oneOf [PredictRequest, PredictClaimInput]; a 1.2.0 body is still valid",
 }
 
 
@@ -176,7 +176,7 @@ def main() -> int:
     added_paths = sorted(set(NEW["paths"]) - set(OLD["paths"]))
     added_schemas = sorted(set(NEW["components"]["schemas"]) - set(OLD["components"]["schemas"]))
     print(f"schemas: {len(NEW['components']['schemas'])} valid-checked; $refs: {len(set(found))} distinct")
-    print(f"1.1.0 -> draft: paths {len(OLD['paths'])} -> {len(NEW['paths'])} (added {added_paths})")
+    print(f"{OLD['info']['version']} -> draft: paths {len(OLD['paths'])} -> {len(NEW['paths'])} (added {added_paths})")
     print(f"schemas {len(OLD['components']['schemas'])} -> {len(NEW['components']['schemas'])} (added {len(added_schemas)})")
     for k, why in EXPECTED.items():
         print(f"expected difference: {k}: {why}")
