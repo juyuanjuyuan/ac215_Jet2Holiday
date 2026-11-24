@@ -393,6 +393,14 @@ layers:
     hash: ce84f48dd910abed389db5aed577c1b13ca3907af918cb98db83171e7ad001bf
     note: "M4-15's per-family Platt bundle (ADR-0043): python -m src.predict.families fit-bundle (code d3ab325, src clean) on labels_20261123_r2 on a GCP VM; TabPFN v2 for revenue, gross margin, capex, non-GAAP and directional, LightGBM for non-numeric; trained on development claims resolved before 2024-01-01, calibrated on 2024. Development rows only; no licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/)."
 
+  serving:
+    id: serving_20261124_r1
+    status: current                    # published 2026-11-24 (M4-11.5, M5-04.6, longtimenos): the API's prediction tables for the open claims of labels_20261124_r1; not deployed yet
+    location: gs://claimledger/models/serving_20261124_r1/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: 8b9a403da6cd4d7e59e329ce756eeafb681af581a91fffdcde9c158c68b5901b
+    note: "On labels_20261124_r1 and proc_20261123_r1: serve.py t0 with A0 m401_A0_frozen_20261123_r1 (this Mac; 4,391 development rows equal to the frozen run's, 603 live rows); serve.py dynamic with B2p m401_B2p_frozen_20261123_r1 as of 2026-11-20 (GCP VM, Linux; 328 live revenue claims, 603 rows); families.py predict with m415_bundle_20261123_r1 (same VM; 1,250 rows, 531 shown). Held-out access log 0 -> 0 in every run. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/)."
+
   model_20261121_r1:
     id: m401_A0_frozen_20261121_r1
     status: superseded                 # by m401_A0_frozen_20261123_r1 on 2026-11-23 (re-freeze on labels_20261123_r2); published 2026-11-21 (M4-01.6)
