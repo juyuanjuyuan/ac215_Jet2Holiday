@@ -81,7 +81,7 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| Freeze date | 11-17; later | 11-17 | later freeze delays the frontend and tests |
+| Freeze date | 11-17; later | 11-17 | later freeze delays the frontend and tests. 11-17 passed without a freeze; ADR-0048 (`proposed`, 2026-11-24) proposes two steps: 1.3.0 now with the fields whose producers exist, the rest as 1.4.0 later |
 | Additive vs `/v2` | additive under `/v1` unless breaking | additive | simpler for clients |
 | Where statistics are computed | precomputed in the pipeline; at request time | precomputed | reproducible and testable; the API stays read-only |
 | Streaming for the live claim | no; yes | no (no chat UI) | the course's streaming example is for LLM chat teams |
@@ -102,3 +102,4 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 | 2026-11-19 | ewu18 (owner; agent session) | follow | Plan `in-progress`: M4-05.1 started with a draft contract 1.2.0 for review (`docs/api/openapi_1.2_draft.yaml`, `docs/api/contract-1.2-draft.md`, PR #176). The 11-17 freeze date of M4-05.2 has passed; the freeze follows the owners' answers on PR #176. Tasks, owner, dates and dependencies unchanged. |
 | 2026-11-23 | longtimenos (agent session) | modify | longtimenos implements two blocks of the 1.2.0 draft now, on longtimenos' decision of 2026-11-23 (owner ewu18 named in the PR): `dynamic` (M4-11.5) and a new `family_probability` (M4-15.8) on claim items, `dynamic` on `POST /v1/predict`, bundle inputs `--dynamic` and `--families`; `openapi.yaml` 1.2.0 holds only these additions. The rest of the draft (PR #176) stays for the freeze. Task statuses, dates and dependencies unchanged. |
 | 2026-11-24 | ewu18 (owner; agent session) | follow | Draft rebased on `main`'s 1.2.0 as `openapi_1.3_draft.yaml` (PR #176): the two blocks now on `main` are taken as they are, the rest stays a draft. M4-05.1 and M4-05.3 `in-progress` (1.2.0 implements part of both). "Current state" rewritten. Plan status, owner, dates and dependencies unchanged. |
+| 2026-11-24 | ewu18 (owner; agent session) | follow | ADR-0048 (`proposed`) for M4-05.2: freeze in two steps; the consumers emilyyyliuu and juyuanjuyuan decide. "Decisions for the auditor" row on the freeze date updated. Task statuses, owner, dates and dependencies unchanged. |
