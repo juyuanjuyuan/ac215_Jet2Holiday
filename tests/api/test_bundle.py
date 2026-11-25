@@ -20,7 +20,7 @@ from src.resolve import split as splitmod
 
 HELD_OUT_IDS = {"a_heldout", "a_heldout_ind"}
 FILES = ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet", "dynamic.parquet", "families.parquet",
-         "bundle.json")
+         "analyst.parquet", "combined.parquet", "bundle.json")
 
 
 def bundle_specs() -> list[dict]:
@@ -90,7 +90,8 @@ def bundle_client(built, monkeypatch):
 
 def test_cloud_run_image_copies_every_bundle_file(built):
     """deploy/cloudrun/Dockerfile copies every file the builder writes; a missing one makes the API serve that block as not available
-    (revision claimledger-api-00008-grw of 2026-11-24 lacked dynamic.parquet and families.parquet)."""
+    (revision claimledger-api-00008-grw of 2026-11-24 lacked dynamic.parquet and families.parquet; M4-11.6 adds analyst.parquet and
+    combined.parquet)."""
     dockerfile = (Path(__file__).resolve().parents[2] / "deploy" / "cloudrun" / "Dockerfile").read_text()
     copy = " ".join(re.findall(r"(?ms)^COPY [^\n]*out/api_bundle/.*?/srv/data/bundle/", dockerfile))
     written = {p.name for p in built["out"].iterdir()}
@@ -135,7 +136,7 @@ def test_rebuild_is_byte_identical(built, tmp_path):
 def test_bundle_tables_and_manifest(built):
     meta, out = built["meta"], built["out"]
     assert meta["label_run_id"] == "labels_test_r1" and meta["processed_run"] == "proc_test"
-    assert meta["outputs"] == {f: _sha(out / f) for f in FILES[:6]}
+    assert meta["outputs"] == {f: _sha(out / f) for f in FILES[:-1]}
     assert meta["inputs"]["records"] == {"ext_test/shard_1.records.jsonl": _sha(built["inputs"]["records"][0])}
     assert "labels:labels_test_r1@" in meta["data_version"] and f"bundle={bundle.BUNDLE_VERSION}@" in meta["data_version"]
     assert "held out" in meta["notice"]

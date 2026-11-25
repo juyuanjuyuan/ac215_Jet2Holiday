@@ -34,7 +34,8 @@ LABEL_RUN="${LABEL_RUN:-labels_20261106_r1}"   # the label store the image serve
 PREDICT_RUN="${PREDICT_RUN:-}"                  # the M3-04 predictions run under gs://claimledger/models/ (empty: no model, model_version baseline)
 PREDICTIONS_SHA256="${PREDICTIONS_SHA256:-}"    # the sha256 its owner published for predictions.parquet (required with PREDICT_RUN; checked by the builder)
 SERVING_RUN="${SERVING_RUN:-}"                  # instead of PREDICT_RUN: the serving tables under gs://claimledger/models/ (serving_<date>_r<N>:
-                                                # A0's predictions, B2p's dynamic probability, M4-15's families; docs/runbooks/serving-predictions.md)
+                                                # A0's predictions, B2p's dynamic probability, M4-15's families; docs/runbooks/serving-predictions.md;
+                                                # since M4-11.6 also the analyst and combined probabilities, when the run has them)
 SERVING_MANIFEST_SHA256="${SERVING_MANIFEST_SHA256:-}"   # the sha256 of its manifest.json (required with SERVING_RUN; data_versions.yaml layer serving)
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into the image (git-ignored; rebuilt from GCS by `bundle`)
 BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
@@ -170,7 +171,8 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
   local model_flags=()
   if [ -n "$SERVING_RUN" ]; then
     echo "reading the prediction tables of gs://claimledger/models/${SERVING_RUN}/ (read-only)"
-    for t in predictions predictions_dynamic predictions_families; do
+    # M4-11.6: predictions_analyst and predictions_combined map to --analyst and --combined like the dynamic table
+    for t in predictions predictions_dynamic predictions_analyst predictions_combined predictions_families; do
       sha="$(manifest_get "$man" files "$t.parquet" sha256)"
       [ -n "$sha" ] || { echo "no $t.parquet in $SERVING_RUN: the bundle has no ${t#predictions_} block"; continue; }
       gcloud storage cp --no-clobber "gs://claimledger/models/${SERVING_RUN}/$t.parquet" "$sdir/"
