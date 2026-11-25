@@ -12,7 +12,8 @@ B=gs://claimledger
 DAY=$(date -u +%F); RELEASE=1
 while [ $# -gt 0 ]; do case "$1" in --date) DAY=$2; shift 2 ;; --no-release) RELEASE=0; shift ;; *) echo "unknown arg $1"; exit 2 ;; esac; done
 W=/work; mkdir -p $W/logs
-PYS="uv run --no-project --with pyyaml python scripts/weekly_refresh.py"
+PYY="uv run -q --no-project --with pyyaml python"            # the image's system python3 has no PyYAML
+PYS="$PYY scripts/weekly_refresh.py"
 export GOOGLE_CLOUD_PROJECT=ac215-508218 CLOUDSDK_CORE_PROJECT=ac215-508218
 
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a $W/logs/refresh.log; }
@@ -45,7 +46,7 @@ for p in audit processed labels models extractions runs/refresh; do gcloud stora
   | sed -E 's#/$##; s#.*/##' > $W/existing.txt
 $PYS plan --date "$DAY" --existing $W/existing.txt > $W/ids.json
 id() { python3 -c "import json,sys; print(json.load(open('/work/ids.json'))[sys.argv[1]])" "$1"; }
-st() { python3 -c "import sys,yaml; v=yaml.safe_load(open('/work/state_in.yaml'))[sys.argv[1]]; print(' '.join(v) if isinstance(v,list) else v)" "$1"; }
+st() { $PYY -c "import sys,yaml; v=yaml.safe_load(open('/work/state_in.yaml'))[sys.argv[1]]; print(' '.join(v) if isinstance(v,list) else v)" "$1"; }
 RID=$(id refresh); AUD=$(id audit); PROC=$(id processed); LAB=$(id labels); SRV=$(id serving); EXT=$(id extraction)
 RUNS=$B/runs/refresh/$RID
 python3 -c "import json,sys; print(json.dumps({'run_id': sys.argv[1], 'started': sys.argv[2], 'image_commit': sys.argv[3],
@@ -58,6 +59,7 @@ HELD0=$( [ -f ingest_outputs/heldout_access.jsonl ] && wc -l < ingest_outputs/he
 
 # ---- 1. new filings ----------------------------------------------------------------------------------------------------------------
 SINCE=$(st ingest_since)
+[[ "$SINCE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { log "STOP: ingest_since is '$SINCE', not a date"; finish "stopped: no valid ingest_since"; exit 1; }
 step ingest uv run --project src/ingest --frozen python src/ingest/ingest_edgar.py --bucket claimledger \
   --universe-csv data/universe/universe_ingest_all.csv --start "$SINCE" --release-scan-since "$SINCE" --max-rps 8 \
   --user-agent "$SEC_USER_AGENT"
@@ -79,7 +81,7 @@ outcome processed "{\"audit_run\": \"$AUD\", \"processed_run\": \"$PROC\"}"
 
 # ---- 4. extraction of the new filings (Claude on Vertex AI; skipped until the quota and the A2 comparison allow it) ---------------
 CFG=$W/extraction_$EXT.yaml
-python3 - "$(st extraction_config)" "$CFG" "$EXT" "$PROC" <<'EOF'
+$PYY - "$(st extraction_config)" "$CFG" "$EXT" "$PROC" <<'EOF'
 import sys, yaml
 src, dst, run, proc = sys.argv[1:]
 c = yaml.safe_load(open(src))
@@ -143,9 +145,9 @@ step label_publish uv run --project src/resolve --frozen python -m src.resolve.l
 outcome labels "{\"label_run\": \"$LAB\"}"
 
 # ---- 7. rescoring --------------------------------------------------------------------------------------------------------------------
-A0=$(python3 -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['a0'])")
-B2P=$(python3 -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['b2p'])")
-FAM=$(python3 -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['families'])")
+A0=$($PYY -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['a0'])")
+B2P=$($PYY -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['b2p'])")
+FAM=$($PYY -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['families'])")
 mkdir -p ingest_outputs/predict_m401/$A0 ingest_outputs/predict_local/$B2P ingest_outputs/predict_local/$FAM $W/ckpt
 gcloud storage cp -r "$B/models/$A0/*" ingest_outputs/predict_m401/$A0/ > /dev/null
 gcloud storage cp -r "$B/models/$B2P/*" ingest_outputs/predict_local/$B2P/ > /dev/null
