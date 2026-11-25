@@ -11,8 +11,9 @@ IMAGE=$(md instance/attributes/refresh-image); ARGS=$(md instance/attributes/ref
 UA=$(curl -sf -H "Authorization: Bearer $TOKEN" \
   "https://secretmanager.googleapis.com/v1/projects/$PROJECT/secrets/sec-user-agent/versions/latest:access" \
   | sed -E 's/.*"data": *"([^"]+)".*/\1/' | base64 -d)
-mkdir -p /mnt/stateful_partition/work
-docker-credential-gcr configure-docker --registries=us-central1-docker.pkg.dev > /dev/null 2>&1
+mkdir -p /mnt/stateful_partition/work /mnt/stateful_partition/home
+export HOME=/mnt/stateful_partition/home              # COS: /root is read-only, so docker's credentials need a writable home
+echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin https://us-central1-docker.pkg.dev
 echo "refresh: pulling $IMAGE"
 docker pull "$IMAGE" && timeout 8h docker run --rm --network host -e SEC_USER_AGENT="$UA" \
   -v /var/run/docker.sock:/var/run/docker.sock -v /mnt/stateful_partition/work:/work "$IMAGE" $ARGS
