@@ -76,3 +76,29 @@ def test_table_latest_previous_history_and_not_available():
     assert json.loads(a.changes) == [{"date": "2026-01-10", "kind": "quarter_reported", "source_id": "acc1"}]
     assert [h["horizon"] for h in json.loads(a.history)] == ["t0", "90"]
     assert b.status == "not_available" and a.kind == "full_year" and b.kind == "single_quarter"
+
+
+def test_a_stale_latest_consensus_makes_the_claim_not_available():
+    """M4-11.6 freshness gate: the latest scored snapshot's consensus is too old, so the claim is not available with the gate's
+    reason, even though an earlier snapshot had a fresh consensus and a probability."""
+    X = pd.DataFrame({"proposition_id": ["c1"], "cik": ["0000000001"], "target_is_fy": [False], "label_run_id": ["labels_x"],
+                      "t0_date": [pd.Timestamp("2026-06-01")]}, index=[0])
+    D = pd.DataFrame({"i": [0, 0], "tau": pd.to_datetime(["2026-08-01", "2026-11-20"]), "point": ["90", "30"],
+                      "p": [0.7, np.nan], "expected_release": pd.to_datetime(["2026-12-15", "2026-12-15"]),
+                      "gate": [None, "analyst consensus older than 45 days (latest I/B/E/S statistics 2026-08-20)"]})
+    T = serve.table(D, X, None, None, "consensus", "m4-11-consensus:x")
+    assert T.status.tolist() == ["not_available"] and T.reason.iloc[0].startswith("analyst consensus older than 45 days")
+
+
+def test_serving_loader_joins_pulls_and_opens_the_table_end(tmp_path):
+    from src.predict import consensus
+    base = {"fiscalp": "QTR", "fpedats": "2026-09-30", "medest": 10.0, "stdev": 1.0, "numest": 5, "numup": 0, "numdown": 0,
+            "actual": None, "anndats_act": None}
+    pd.DataFrame([{"ticker": "AAA", "statpers": "2024-12-19", **base}]).to_parquet(tmp_path / consensus.DEV_FILE)
+    pd.DataFrame([{"ticker": "AAA", "statpers": "2026-08-20", **base}, {"ticker": "AAA", "statpers": "2024-12-19", **base}]
+                 ).to_parquet(tmp_path / "ibes_sal_summary_live.parquet")
+    pd.DataFrame({"ticker": ["AAA", "BBB"], "cik10": ["1", "2"], "score": [1, 1], "sdate": ["2010-01-01", "2010-01-01"],
+                  "edate": ["2025-12-31", "2020-06-30"]}).to_parquet(tmp_path / consensus.LINKS_FILE)
+    summ, links = consensus.load_ibes_serving(str(tmp_path))
+    assert sorted(summ.statpers.dt.date.astype(str)) == ["2024-12-19", "2026-08-20"]            # one row per statistics date
+    assert links.set_index("ticker").edate.dt.year.to_dict() == {"AAA": 2099, "BBB": 2020}       # only the table-end link is opened

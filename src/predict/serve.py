@@ -42,10 +42,10 @@ import pandas as pd
 
 from src.resolve.rule import Target, expected_period_end
 
-from . import data, dataset, dynamic, features, freeze, models, predictor, xguide
+from . import consensus, data, dataset, dynamic, features, freeze, models, predictor, price, xguide
 
 N_LAST = 4                     # releases in the company's median lag
-SERVED_NAMES = {v: k for k, v in freeze.SERVED.items()}
+SERVED_NAMES = {v: k for k, v in freeze.SERVED.items()} | {"consensus": "consensus", "tpfnt_dyn_xg_px": "B2px"}
 
 
 # ---- expected release and serving point -----------------------------------------------------------------------------------------
@@ -126,6 +126,10 @@ def table(D: pd.DataFrame, X: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, mo
         base = {"first_issue_id": r.proposition_id, "cik": r.cik,
                 "kind": "full_year" if bool(r.target_is_fy) else "single_quarter", "model": model, "model_version": model_version,
                 "released_on": _date(released.get(i)) if released is not None else None, "label_run_id": r.label_run_id}
+        gp = g[g.point.notna()] if "point" in g else g
+        if "gate" in g and len(gp) and isinstance(gp.gate.iloc[-1], str):   # M4-11.6: the latest snapshot's consensus is too old
+            rows.append({**base, "status": "not_available", "reason": gp.gate.iloc[-1]})
+            continue
         g = g[g.p.notna()]
         if g.empty:
             rows.append({**base, "status": "not_available", "reason": "no expected release (no earnings release of the kind yet)"})
@@ -145,14 +149,36 @@ def table(D: pd.DataFrame, X: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, mo
 
 
 # ---- run ------------------------------------------------------------------------------------------------------------------------
+def consensus_probabilities(bundle_dir: Path, D: pd.DataFrame) -> np.ndarray:
+    """The consensus-only model's P(fulfilled) of the snapshots D, in a child process that never imports torch (LightGBM and torch in
+    one process can crash on macOS), as src/eval/dynamic_scorers.py does for the held-out benchmark."""
+    import subprocess
+    import sys
+    import tempfile
+    nums = freeze.FrozenConsensus(["_"]).nums
+    cols = list(dict.fromkeys(["target_is_fy", *dynamic.CATS, *nums[0], *nums[1]]))
+    with tempfile.TemporaryDirectory(prefix="claimledger-consensus-") as tmp:
+        fin, fout = Path(tmp) / "snapshots.parquet", Path(tmp) / "p.npy"
+        D[cols].reset_index(drop=True).to_parquet(fin, index=False)
+        r = subprocess.run([sys.executable, "-m", "src.predict.serve", "_consensus_predict", str(bundle_dir), str(fin), str(fout)],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError(f"consensus child failed ({r.returncode}): {r.stderr.strip()[-600:]}")
+        return np.load(fout)
+
+
 def dynamic_main(a: argparse.Namespace) -> int:
     t_start = time.time()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     bundle_dir = Path(a.bundle)
     meta = json.loads((bundle_dir / "bundle.json").read_text())
-    if "_px" in meta["model"] or "_cons" in meta["model"]:
-        raise SystemExit(f"STOP: {meta['model']} needs price or consensus features, which serve.py does not build (B2p only)")
+    is_cons = meta["model"] == "consensus"                     # M4-11.6: ADR-0041's consensus-only model (LightGBM)
+    needs_cons, needs_px = is_cons or "_cons" in meta["model"], "_px" in meta["model"]
+    if needs_cons and not a.ibes_dir:
+        raise SystemExit(f"STOP: {meta['model']} needs consensus features: pass --ibes-dir")
+    if needs_px and not a.price_dir:
+        raise SystemExit(f"STOP: {meta['model']} needs price features: pass --price-dir (Compustat or CRSP daily, price.py layout)")
     name = SERVED_NAMES.get(meta["model"], meta["model"])
     model_version = f"m4-11-{name.lower()}:{bundle_dir.name}"
     log_before = predictor.heldout_log_lines()
@@ -178,16 +204,42 @@ def dynamic_main(a: argparse.Namespace) -> int:
     D = dynamic.build(Xl, lrows, cal, Q, dict(zip(dim.cik, dim.sic2)), list(meta["qn"]), as_of=as_of)
     G = xguide.block(D, Xl, cal, lrows, Q, dim, n_verify=a.verify)
     D = pd.concat([D, G.drop(columns="xguide_known")], axis=1)
+    ibes_info, price_info = None, None
+    if needs_cons:
+        summ, links = consensus.load_ibes_serving(a.ibes_dir)
+        C = consensus.consensus_block(D, Xl, cal, summ, links)
+        if (C.c_known.notna() & (C.c_known > D.tau)).any():
+            raise AssertionError("a consensus dated after its snapshot")
+        D = pd.concat([D, C.drop(columns="c_known")], axis=1)
+        last = summ.statpers.max()
+        ibes_info = {"latest_statistics": last.date().isoformat(), "max_age_days": a.consensus_max_age_days,
+                     "files_sha256": {q.name: predictor.sha256(q) for q in sorted(Path(a.ibes_dir).glob("ibes_*.parquet"))}}
+        stale = D.c_age_days.isna() | (D.c_age_days > a.consensus_max_age_days)
+        D["gate"] = np.where(D.c_age_days.isna(), "no analyst consensus for this claim's period",
+                             f"analyst consensus older than {a.consensus_max_age_days} days (latest I/B/E/S statistics {last.date()})")
+        D.loc[~stale, "gate"] = None
+    if needs_px:
+        R = price.load_returns(a.price_dir)
+        D = pd.concat([D, price.price_block(D, Xl, R).drop(columns="px_known")], axis=1)
+        price_info = {"last_trading_day": R.date.max().date().isoformat(), "dir": a.price_dir}
     D = serve_points(D, cal, Releases(release_history(rel, dim)))
 
-    import torch
-    torch.set_num_threads(a.threads)
-    frozen = freeze.Frozen.load(bundle_dir)
     ok = D.point.notna().to_numpy()
-    year = np.maximum(D.year.astype(int).to_numpy(), min(frozen.years))
+    if "gate" in D:
+        ok &= D.gate.isna().to_numpy()
     D["p"] = np.nan
-    if ok.any():
-        D.loc[ok, "p"] = frozen.predict(D[ok].assign(year=year[ok]))
+    if is_cons:
+        years = [int(meta["year"])]
+        if ok.any():
+            D.loc[ok, "p"] = consensus_probabilities(bundle_dir, D[ok])
+    else:
+        import torch
+        torch.set_num_threads(a.threads)
+        frozen = freeze.Frozen.load(bundle_dir)
+        years = list(frozen.years)
+        year = np.maximum(D.year.astype(int).to_numpy(), min(years))
+        if ok.any():
+            D.loc[ok, "p"] = frozen.predict(D[ok].assign(year=year[ok]))
     L = table(D, Xl, dynamic.mention_table(lrows), Q, name, model_version, released=cal.release)
     if len(L):
         L = L.merge(dataset.mentions(lrows, Xl), on="first_issue_id", how="left")
@@ -196,11 +248,13 @@ def dynamic_main(a: argparse.Namespace) -> int:
     inputs = {"labels": predictor.sha256(a.labels), **{f: predictor.sha256(P / f) for f in
               ("filings.parquet", "fin_periods.parquet", "dim_company.parquet", "filing_context.parquet", "sentences.parquet")},
               "records": {p: predictor.sha256(p) for p in recs_paths},
-              "bundle.json": predictor.sha256(bundle_dir / "bundle.json"), "context.parquet": meta["context_sha256"]}
+              "bundle.json": predictor.sha256(bundle_dir / "bundle.json"),
+              **({"context.parquet": meta["context_sha256"]} if "context_sha256" in meta else {"model_files": meta.get("files_sha256")})}
     served = D[ok]
     run = {"run_id": out.name, "stage": "serving: M4-11.5 dynamic probability of live claims", "model": name,
            "sample": a.sample, "threads": a.threads,
            "model_version": model_version, "bundle": bundle_dir.name, "as_of": as_of.date().isoformat(),
+           "consensus": ibes_info, "prices": price_info,
            "rule": {"serving": "R2 (between.py, 2026-11-18)", "expected_release": f"median lag of the last {N_LAST} releases of the kind",
                     "step_days": dynamic.STEP_DAYS},
            "label_run_ids": sorted(set(Xl.label_run_id.dropna())), "processed_dir": str(P), "input_sha256": inputs,
@@ -208,7 +262,8 @@ def dynamic_main(a: argparse.Namespace) -> int:
            "counts": {**counts, "live_claims": int(len(Xl)), "live_snapshots": int(len(D)), "scored_snapshots": int(ok.sum()),
                       "snapshots_without_expected_release": int((~ok).sum()),
                       "served_points": served.point.value_counts().to_dict(),
-                      "claims_issued_before_2025": int((Xl.year.astype(int) < min(frozen.years)).sum()),
+                      "claims_issued_before_2025": int((Xl.year.astype(int) < min(years)).sum()),
+                      "snapshots_gated_stale_consensus": int(D.gate.notna().sum()) if "gate" in D else 0,
                       "live_claims_released": int(cal.release.notna().sum()),
                       "claims_available": int((L.status == "available").sum()) if len(L) else 0,
                       "rows": int(len(L))},
@@ -292,7 +347,15 @@ def main(argv=None) -> int:
     d.add_argument("--verify", type=int, default=20, help="snapshots whose guidance block is recomputed from truncated data")
     d.add_argument("--threads", type=int, default=4, help="torch threads")
     d.add_argument("--sample", type=int, default=0, help="smoke tests: only the first N live claims (0 = all)")
+    d.add_argument("--ibes-dir", default=None, help="M4-11.6: I/B/E/S pulls (ibes_sal_summary*.parquet, ibes_links.parquet), for B2 and the consensus-only model")
+    d.add_argument("--price-dir", default=None, help="M4-11.6: daily prices in price.py's layout (Compustat: src/predict/compustat.py), for B2")
+    d.add_argument("--consensus-max-age-days", type=int, default=45,
+                   help="M4-11.6 freshness gate: a claim whose latest snapshot's consensus is older is not available")
     d.add_argument("--out", required=True, help="a local directory under ingest_outputs/")
+    c = sub.add_parser("_consensus_predict", help=argparse.SUPPRESS)        # the child process of consensus_probabilities
+    c.add_argument("bundle")
+    c.add_argument("snapshots")
+    c.add_argument("out")
     s = sub.add_parser("t0", help="the frozen group A model (A0) on a label run, for the API serving bundle")
     s.add_argument("--labels", required=True)
     s.add_argument("--processed-dir", required=True)
@@ -300,6 +363,9 @@ def main(argv=None) -> int:
     s.add_argument("--model-run", required=True, help="the frozen run directory (run.json, model/, predictions.parquet)")
     s.add_argument("--out", required=True, help="a local directory under ingest_outputs/")
     a = ap.parse_args(argv)
+    if a.cmd == "_consensus_predict":
+        np.save(a.out, freeze.FrozenConsensus.load(a.bundle).predict(pd.read_parquet(a.snapshots)))
+        return 0
     return dynamic_main(a) if a.cmd == "dynamic" else t0_main(a)
 
 

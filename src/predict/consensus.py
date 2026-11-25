@@ -51,6 +51,23 @@ def load_ibes(ibes_dir: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     return summ, links
 
 
+def load_ibes_serving(ibes_dir: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """M4-11.6, serving only (no model is fitted on it): every summary pull in `ibes_dir` (the development pull and every later pull,
+    `ibes_sal_summary*.parquet`), one row per ticker, statistics date, period type and period end; the links with an open end where
+    a link ends on the link table's last date (the table is cut there, the link is not), as the research branch's `open_links` did."""
+    files = sorted(Path(ibes_dir).glob("ibes_sal_summary*.parquet"))
+    if not files:
+        raise FileNotFoundError(f"no I/B/E/S summary pull in {ibes_dir}")
+    summ = pd.concat([pd.read_parquet(p) for p in files], ignore_index=True)
+    for col in ("statpers", "fpedats", "anndats_act"):
+        summ[col] = pd.to_datetime(summ[col])
+    summ = summ.drop_duplicates(["ticker", "statpers", "fiscalp", "fpedats"], keep="last")
+    links = pd.read_parquet(Path(ibes_dir) / LINKS_FILE)
+    links = links[links.score <= 2].assign(sdate=lambda d: pd.to_datetime(d.sdate), edate=lambda d: pd.to_datetime(d.edate))
+    links.loc[links.edate >= links.edate.max(), "edate"] = pd.Timestamp("2099-12-31")
+    return summ, links
+
+
 def consensus_block(S: pd.DataFrame, X: pd.DataFrame, cal: pd.DataFrame, summ: pd.DataFrame, links: pd.DataFrame,
                     lag_days: int = 0) -> pd.DataFrame:
     """The consensus features of each snapshot (NaN when the company has no link or no consensus for the period). `c_known` is the
