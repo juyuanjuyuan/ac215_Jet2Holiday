@@ -1070,7 +1070,7 @@ alone. Unified LightGBM took 1-2 s per fold.
 - **Serving tables:** `models/serving_20261124_r2/` (manifest sha256 `c73eb92f…`) holds this families table and `serving_20261124_r1`'s
   A0 and B2p tables unchanged (same sha256). In the API bundle built from it, only `families.parquet` differs from the bundle of
   revision `claimledger-api-00009-84g`; 654 family rows are shown (the 65 directional rows belong to held-out claims and are skipped,
-  as before). Evidence: `docs/evidence/m5/serving_20261124_r2/`.
+  as before). Served by revision `claimledger-api-00010-54l` since 2026-11-25 00:11 UTC (smoke test 11 of 11). Evidence: `docs/evidence/m5/serving_20261124_r2/`.
 - **Held-out access log:** 0 lines before and after `fit-bundle` and `predict`.
 
 ### Caveats (M4-15.10)

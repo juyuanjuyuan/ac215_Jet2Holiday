@@ -30,4 +30,8 @@ Both were uploaded with `docs/evidence/m5/serving_20261124_r1/publish_dir.py`: i
   `api_check.txt`: a live revenue claim now shows the family probability (0.723, next to the base rate 0.797); a live capex claim
   shows its base rate only (`display: reported_only`).
 
-Files: `serving_manifest.json`, `m415_bundle_manifest.json`, `families_diff.txt`, `api_check.txt`.
+- **Deployed** on 2026-11-24 (19:11 EST; 00:11 UTC on 11-25) with longtimenos' yes: `deploy.sh bundle` with `SERVING_RUN`, then
+  `make deploy-cloudrun` from the `deploy-serving` worktree; revision `claimledger-api-00010-54l` (image `api:15474778bab1`, API code as `00009-84g`),
+  smoke test 11 of 11; the public URL gives the same two claim pages as `api_check.txt` (`deploy_20261124_r2.txt`).
+
+Files: `serving_manifest.json`, `m415_bundle_manifest.json`, `families_diff.txt`, `api_check.txt`, `deploy_20261124_r2.txt`.

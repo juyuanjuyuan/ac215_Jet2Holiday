@@ -387,7 +387,7 @@ layers:
 
   model_families:
     id: m415_bundle_20261124_r1
-    status: current                    # published 2026-11-24 (M4-15.10, longtimenos); the API serves it after a redeploy (longtimenos' decision); until then revision claimledger-api-00009-84g serves model_families_20261123_r1
+    status: current                    # published 2026-11-24 (M4-15.10, longtimenos); served by revision claimledger-api-00010-54l since 2026-11-25 00:11 UTC
     location: gs://claimledger/models/m415_bundle_20261124_r1/ (run.json, context_pooled.parquet, track.parquet, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: 4b56b246075f42d1a3620d373ca7b7ee1cac9ceb2be2a64de2e8f11d0dc2bd99
@@ -395,7 +395,7 @@ layers:
 
   model_families_20261123_r1:
     id: m415_bundle_20261123_r1
-    status: superseded                 # by m415_bundle_20261124_r1 (M4-15.10); still served by revision claimledger-api-00009-84g until a redeploy
+    status: superseded                 # by m415_bundle_20261124_r1 (M4-15.10); served by revision claimledger-api-00009-84g until 2026-11-25 00:11 UTC
     location: gs://claimledger/models/m415_bundle_20261123_r1/ (run.json, context_*.parquet, model_non_numeric.txt, track.parquet, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: ce84f48dd910abed389db5aed577c1b13ca3907af918cb98db83171e7ad001bf
@@ -411,7 +411,7 @@ layers:
 
   serving:
     id: serving_20261124_r2
-    status: current                    # published 2026-11-24 (M4-15.10, longtimenos): serving_20261124_r1 with the families table of m415_bundle_20261124_r1; the API serves it after a redeploy (longtimenos' decision)
+    status: current                    # published 2026-11-24 (M4-15.10, longtimenos): serving_20261124_r1 with the families table of m415_bundle_20261124_r1; served by revision claimledger-api-00010-54l since 2026-11-25 00:11 UTC
     location: gs://claimledger/models/serving_20261124_r2/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: c73eb92fdc0e50128e9225f1eeeb107c4d0c6966da432bd25d86721dfba72d7b
@@ -419,7 +419,7 @@ layers:
 
   serving_20261124_r1:
     id: serving_20261124_r1
-    status: superseded                 # by serving_20261124_r2 (M4-15.10); served by revision claimledger-api-00009-84g since 2026-11-24, until a redeploy
+    status: superseded                 # by serving_20261124_r2 (M4-15.10); served by revision claimledger-api-00009-84g from 2026-11-24 to 2026-11-25 00:11 UTC
     location: gs://claimledger/models/serving_20261124_r1/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: 8b9a403da6cd4d7e59e329ce756eeafb681af581a91fffdcde9c158c68b5901b
