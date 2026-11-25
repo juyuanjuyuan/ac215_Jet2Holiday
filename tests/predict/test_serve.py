@@ -102,3 +102,12 @@ def test_serving_loader_joins_pulls_and_opens_the_table_end(tmp_path):
     summ, links = consensus.load_ibes_serving(str(tmp_path))
     assert sorted(summ.statpers.dt.date.astype(str)) == ["2024-12-19", "2026-08-20"]            # one row per statistics date
     assert links.set_index("ticker").edate.dt.year.to_dict() == {"AAA": 2099, "BBB": 2020}       # only the table-end link is opened
+
+
+def test_horizon_gate_hides_t0_and_far_snapshots():
+    D = pd.DataFrame({"point": ["t0", "90", "90", "30", "7"], "days_to_expected_release": [200.0, 120.0, 90.0, 40.0, 5.0],
+                      "gate": [None, None, None, "analyst consensus older than 120 days", None]})
+    g = serve.horizon_gate(D, 90).gate
+    assert g.iloc[0].startswith("shown only within 90 days") and g.iloc[1].startswith("shown only within 90 days")
+    assert pd.isna(g.iloc[2]) and pd.isna(g.iloc[4])                     # 90 days out and nearer: shown
+    assert g.iloc[3] == "analyst consensus older than 120 days"          # the freshness reason is kept

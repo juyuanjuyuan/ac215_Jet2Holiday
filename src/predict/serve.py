@@ -111,6 +111,18 @@ def serve_points(D: pd.DataFrame, cal: pd.DataFrame, rel: Releases) -> pd.DataFr
     return D.assign(expected_release=exp, days_to_expected_release=days, point=pts)
 
 
+def horizon_gate(D: pd.DataFrame, max_days: int) -> pd.DataFrame:
+    """M4-11.6, the consensus-only model: snapshots at t0 or more than `max_days` before the expected release get a gate reason (the
+    model did not beat the base rate there; docs/evidence/m4/analyst_serving/staleness.json). An earlier gate reason is kept."""
+    D = D.copy()
+    if "gate" not in D:
+        D["gate"] = None
+    far = (D.point == "t0") | (D.days_to_expected_release > max_days)
+    D.loc[far & D.gate.isna(), "gate"] = (f"shown only within {max_days} days of the expected release (further out the analyst-only "
+                                          "model did not beat the base rate)")
+    return D
+
+
 # ---- table ----------------------------------------------------------------------------------------------------------------------
 def _date(x) -> str | None:
     return None if x is None or pd.isna(x) else pd.Timestamp(x).date().isoformat()
@@ -223,6 +235,8 @@ def dynamic_main(a: argparse.Namespace) -> int:
         D = pd.concat([D, price.price_block(D, Xl, R).drop(columns="px_known")], axis=1)
         price_info = {"last_trading_day": R.date.max().date().isoformat(), "dir": a.price_dir}
     D = serve_points(D, cal, Releases(release_history(rel, dim)))
+    if a.max_days_to_release is not None:
+        D = horizon_gate(D, a.max_days_to_release)
 
     ok = D.point.notna().to_numpy()
     if "gate" in D:
@@ -254,7 +268,7 @@ def dynamic_main(a: argparse.Namespace) -> int:
     run = {"run_id": out.name, "stage": "serving: M4-11.5 dynamic probability of live claims", "model": name,
            "sample": a.sample, "threads": a.threads,
            "model_version": model_version, "bundle": bundle_dir.name, "as_of": as_of.date().isoformat(),
-           "consensus": ibes_info, "prices": price_info,
+           "consensus": ibes_info, "prices": price_info, "max_days_to_release": a.max_days_to_release,
            "rule": {"serving": "R2 (between.py, 2026-11-18)", "expected_release": f"median lag of the last {N_LAST} releases of the kind",
                     "step_days": dynamic.STEP_DAYS},
            "label_run_ids": sorted(set(Xl.label_run_id.dropna())), "processed_dir": str(P), "input_sha256": inputs,
@@ -263,7 +277,7 @@ def dynamic_main(a: argparse.Namespace) -> int:
                       "snapshots_without_expected_release": int((~ok).sum()),
                       "served_points": served.point.value_counts().to_dict(),
                       "claims_issued_before_2025": int((Xl.year.astype(int) < min(years)).sum()),
-                      "snapshots_gated_stale_consensus": int(D.gate.notna().sum()) if "gate" in D else 0,
+                      "snapshots_gated": int(D.gate.notna().sum()) if "gate" in D else 0,
                       "live_claims_released": int(cal.release.notna().sum()),
                       "claims_available": int((L.status == "available").sum()) if len(L) else 0,
                       "rows": int(len(L))},
@@ -351,6 +365,9 @@ def main(argv=None) -> int:
     d.add_argument("--price-dir", default=None, help="M4-11.6: daily prices in price.py's layout (Compustat: src/predict/compustat.py), for B2")
     d.add_argument("--consensus-max-age-days", type=int, default=45,
                    help="M4-11.6 freshness gate: a claim whose latest snapshot's consensus is older is not available")
+    d.add_argument("--max-days-to-release", type=int, default=None,
+                   help="M4-11.6, the consensus-only model: a claim whose latest snapshot is t0 or further from its expected release "
+                        "is not available")
     d.add_argument("--out", required=True, help="a local directory under ingest_outputs/")
     c = sub.add_parser("_consensus_predict", help=argparse.SUPPRESS)        # the child process of consensus_probabilities
     c.add_argument("bundle")

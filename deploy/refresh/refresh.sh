@@ -168,7 +168,7 @@ step serve_families uv run --project src/predict --group research --frozen pytho
 # ---- 7b. analyst and combined probabilities (M4-11.6; skipped without a WRDS login or without the analyst models in the state) -----
 md() { $PYY -c "import sys,yaml; print((yaml.safe_load(open('/work/state_in.yaml')).get('models') or {}).get(sys.argv[1]) or '')" "$1"; }
 sv() { $PYY -c "import sys,yaml; print(yaml.safe_load(open('/work/state_in.yaml')).get(sys.argv[1]) or '')" "$1"; }
-ANA=$(md analyst); CMB=$(md combined); CMB_FB=$(md combined_fallback); AGATE=$(sv analyst_gate_days); CGATE=$(sv combined_gate_days)
+ANA=$(md analyst); CMB=$(md combined); AGATE=$(sv analyst_gate_days); AHOR=$(sv analyst_max_days_to_release); CGATE=$(sv combined_gate_days)
 ANALYST_DONE=0
 if [ -n "${PGPASSWORD:-}" ] && [ -n "$ANA" ]; then
   mkdir -p $W/crsp_links $W/compustat
@@ -180,21 +180,17 @@ if [ -n "${PGPASSWORD:-}" ] && [ -n "$ANA" ]; then
   # licensed pulls in the private bucket, create-only (longtimenos' decision of 2026-11-24, ADR-0041 amendment)
   gcloud storage cp --no-clobber $W/ibes/* "$B/raw/ibes/$DAY/" > /dev/null
   tar -C $W/compustat -czf $W/compustat_daily.tgz raw && put $W/compustat_daily.tgz "$B/raw/compustat/$DAY/compustat_daily.tgz"
-  for m in $ANA $CMB $CMB_FB; do mkdir -p $O/$m && gcloud storage cp -r "$B/models/$m/*" $O/$m/ > /dev/null; done
+  for m in $ANA $CMB; do mkdir -p $O/$m && gcloud storage cp -r "$B/models/$m/*" $O/$m/ > /dev/null; done
   step serve_analyst uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
-    --records "$REC" --bundle $O/$ANA --ibes-dir $W/ibes --consensus-max-age-days "$AGATE" --as-of "$ASOF" --threads 30 --out $O/serve_analyst_$SRV
-  # combined: B2 while its consensus is within CGATE days; otherwise the fallback model (B2px) if the state names one, else not available
+    --records "$REC" --bundle $O/$ANA --ibes-dir $W/ibes --consensus-max-age-days "$AGATE" --max-days-to-release "$AHOR" --as-of "$ASOF" --threads 30 --out $O/serve_analyst_$SRV
+  # combined: B2 while its consensus is within CGATE days, else not available (staleness.json, 2026-11-25: neither B2 with an old
+  # consensus nor B2 without it beat B2p)
+  step serve_combined uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
+    --records "$REC" --bundle $O/$CMB --ibes-dir $W/ibes --price-dir $W/compustat/raw/compustat --consensus-max-age-days "$CGATE" \
+    --as-of "$ASOF" --threads 30 --out $O/serve_combined_$SRV
   LATEST_STAT=$(uv run --project src/predict --frozen python -c "import pandas as pd; print(pd.read_parquet('$W/ibes/ibes_sal_summary_live.parquet').statpers.max())" | tail -1 | cut -c1-10)
   AGE=$(( ( $(date -d "$ASOF" +%s) - $(date -d "$LATEST_STAT" +%s) ) / 86400 ))
-  if [ "$AGE" -gt "$CGATE" ] && [ -n "$CMB_FB" ]; then
-    step serve_combined uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
-      --records "$REC" --bundle $O/$CMB_FB --price-dir $W/compustat/raw/compustat --as-of "$ASOF" --threads 30 --out $O/serve_combined_$SRV
-  else
-    step serve_combined uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
-      --records "$REC" --bundle $O/$CMB --ibes-dir $W/ibes --price-dir $W/compustat/raw/compustat --consensus-max-age-days "$CGATE" \
-      --as-of "$ASOF" --threads 30 --out $O/serve_combined_$SRV
-  fi
-  outcome analyst "{\"latest_ibes_statistics\": \"$LATEST_STAT\", \"consensus_age_days\": $AGE, \"analyst_gate_days\": \"$AGATE\", \"combined_gate_days\": \"$CGATE\", \"combined_model\": \"$( [ "$AGE" -gt "$CGATE" ] && [ -n "$CMB_FB" ] && echo "$CMB_FB" || echo "$CMB" )\"}"
+  outcome analyst "{\"latest_ibes_statistics\": \"$LATEST_STAT\", \"consensus_age_days\": $AGE, \"analyst_gate_days\": \"$AGATE\", \"analyst_max_days_to_release\": \"$AHOR\", \"combined_gate_days\": \"$CGATE\"}"
   ANALYST_DONE=1
 else
   outcome analyst '{"skipped": "no WRDS login or no analyst models in the state"}'
