@@ -116,6 +116,25 @@
 - Item 2's condition is met: the team discussed the licence and confirmed that licensed data may be used, including for the
   probability the app shows (relayed by longtimenos, 2026-11-23). Raw licensed values still never leave members' machines.
 
+## Addendum, 2026-11-24: licensed data in the cloud run, three probabilities (proposed; needs a teammate's review)
+longtimenos' decisions (terminal, 2026-11-24; plan task M4-11.6, work log `docs/worklog/longtimenos/1124.md`, entry "M4-11.6"):
+- **Where the data lives.** The whole chain runs in the cloud ("全上云"). The I/B/E/S pulls, Compustat daily prices, CRSP (already
+  there, ADR-0003) and the models fitted on them may be stored in the private bucket `gs://claimledger` (create-only, readable only by
+  the team's accounts and the weekly run's service account `claimledger-refresh`), as ADR-0003 already does for CRSP. They stay out of
+  git, images, public artifacts, the API and the frontend. The WRDS login of the weekly run is in Secret Manager, typed in by
+  longtimenos; no person's credential is on a VM.
+- **What the API shows.** For each live revenue claim, three probabilities side by side: B2p (no licensed data), the consensus-only
+  model's probability (the analysts' implied view), and the combined model. Still never a consensus or price value. The analyst
+  probability is a model output, not the consensus itself; it is "not available" when the consensus is older than a threshold set on
+  development (the freshness gate; WRDS's I/B/E/S ended at 2026-08-20 when checked on 2026-11-24).
+- **Prices.** B2's price features come from Compustat daily (`comp.secd`), which is current; CRSP's quarterly file ends
+  2026-09-30. On 821,837 company-days both give the same daily returns within 1e-4 on 99.9% of days.
+- **Combined model while the consensus is stale.** Chosen on development by a rule fixed before the result
+  (`docs/evidence/m4/analyst_serving/staleness.py`): B2 with an old consensus, B2 without the consensus (prices only), or "not
+  available".
+- AGENTS.md section 5 changes with this addendum (I/B/E/S no longer "stays on members' machines"); a teammate other than the author
+  reviews both before merge (AGENTS.md section 9).
+
 ## Rollback plan
 Mark this ADR rejected or superseded; the required baselines do not change. If the team rejects the use of I/B/E/S, members delete
 their local copies. If the team rejects serving licensed features, the served dynamic probability is the best model without them

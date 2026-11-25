@@ -140,8 +140,9 @@ the skipped count and why (on a machine without a local processed run, the data-
   frontend or `out/api_bundle`.
 - Required baselines, for the outcome predictor only: the base rate per metric family; the zero-shot pretrained-LLM outcome
   prediction (M2-09); for the text-aware predictor, the structured-feature predictor. The outcome predictor is also benchmarked
-  against the analysts' consensus (ADR-0041): I/B/E/S stays on members' machines (never in git, the bucket, the API or the frontend),
-  and the API and the frontend show only a model's probability, never a consensus or price value. The extractor is not a learned
+  against the analysts' consensus (ADR-0041): I/B/E/S and the models fitted on it may be in the private bucket and the weekly cloud
+  run (addendum of 2026-11-24), never in git, an image, the API or the frontend, and the API and the frontend show only a model's
+  probability, never a consensus or price value. The extractor is not a learned
   task and has no model baseline (ADR-0011). Report its automated checks (schema validity, quote grounding, verifier-call counts),
   and never call any number accuracy unless its sample and check are recorded and reproducible.
 - Every run logs config, seed, data version (processed run id), code commit and metrics. Each layer is evaluated separately.
