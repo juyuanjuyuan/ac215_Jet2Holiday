@@ -75,6 +75,7 @@ development work.
     "按照表现来选择"). The held-out set is still not read (item 8).
   - **Licenses:** the TabPFN 2.5 and 3.5 weights are under Prior Labs' `tabpfn-2.5-license-v1.1` and `tabpfn-3-5-license-v1.0`. Both
     allow testing and evaluation and forbid commercial or production use of the model and its outputs. longtimenos accepted them
-    and decided that a winning 2.5 or 3.5 model may be served in the public API ("如果胜出，可以放进公开的API"). The weights stay on
-    longtimenos' machine and are copied to a run's VM as files; they are not put in the repository or the bucket.
+    and decided that a winning 2.5 or 3.5 model may be served in the public API ("如果胜出，可以放进公开的API"). Later the same day
+    longtimenos decided to put the TabPFN 3.5 file in the shared bucket, so that the whole chain can run in the cloud
+    (`gs://claimledger/models/tabpfn_weights/`, original file name, create-only). It is not in the repository.
   - Item 7 (display) is unchanged.

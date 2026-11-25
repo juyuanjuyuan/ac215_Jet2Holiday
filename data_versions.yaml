@@ -391,7 +391,7 @@ layers:
     location: gs://claimledger/models/m415_bundle_20261124_r1/ (run.json, context_pooled.parquet, track.parquet, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: 4b56b246075f42d1a3620d373ca7b7ee1cac9ceb2be2a64de2e8f11d0dc2bd99
-    note: "M4-15.10's unified bundle (ADR-0043 amendment of 2026-11-24): python -m src.predict.families fit-bundle (code 46dd8b4, src clean) on labels_20261123_r2 on a GCP VM, the variant kept by run m415_unified_20261124_r1 (lowest claim-weighted Brier): one TabPFN 3.5 model for all families, trained on the 27,006 development claims resolved before 2024-01-01, one Platt map fitted on the 3,318 resolved in 2024. Holds the training context, not the TabPFN 3.5 weights (Prior Labs' evaluation license; predict needs the checkpoint file). No licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r2/)."
+    note: "M4-15.10's unified bundle (ADR-0043 amendment of 2026-11-24): python -m src.predict.families fit-bundle (code 46dd8b4, src clean) on labels_20261123_r2 on a GCP VM, the variant kept by run m415_unified_20261124_r1 (lowest claim-weighted Brier): one TabPFN 3.5 model for all families, trained on the 27,006 development claims resolved before 2024-01-01, one Platt map fitted on the 3,318 resolved in 2024. Holds the training context, not the TabPFN 3.5 weights (Prior Labs' evaluation license; predict needs the checkpoint file, layer tabpfn35_weights). No licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r2/)."
 
   model_families_20261123_r1:
     id: m415_bundle_20261123_r1
@@ -400,6 +400,14 @@ layers:
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: ce84f48dd910abed389db5aed577c1b13ca3907af918cb98db83171e7ad001bf
     note: "M4-15's per-family Platt bundle (ADR-0043): python -m src.predict.families fit-bundle (code d3ab325, src clean) on labels_20261123_r2 on a GCP VM; TabPFN v2 for revenue, gross margin, capex, non-GAAP and directional, LightGBM for non-numeric; trained on development claims resolved before 2024-01-01, calibrated on 2024. Development rows only; no licensed input. Create-only upload with read-back sha256 (docs/evidence/m5/serving_20261124_r1/). The fallback if the TabPFN 3.5 weights are unavailable (public TabPFN v2 weights)."
+
+  tabpfn35_weights:
+    id: tabpfn-v3.5-20260909
+    status: current                    # uploaded 2026-11-24 on longtimenos' decision (M4-15.10): needed to refit or rescore m415_bundle_20261124_r1 in the cloud
+    location: gs://claimledger/models/tabpfn_weights/tabpfn-v3.5-20260909.safetensors
+    hash_of: sha256 of the file
+    hash: ece4d67eadfea42eb0e610df5189bea60cb7f31073d81e9c7a019b76eacf0be3
+    note: "Prior Labs' TabPFN 3.5 checkpoint (tabpfn-3-5-license-v1.0: testing and evaluation allowed, commercial or production use not), downloaded by longtimenos after accepting the license; uploaded create-only with read-back sha256, file name kept (TabPFN reads the version from it). Not in the repository."
 
   serving:
     id: serving_20261124_r2

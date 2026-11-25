@@ -39,9 +39,9 @@ Notes:
 - **On macOS, one Python process must not use both LightGBM and torch** (it crashes or hangs).
 - **A fresh Debian VM needs `libgomp1`** (`sudo apt-get install -y libgomp1`): LightGBM loads `libgomp.so.1`, which the image lacks. A
   run whose first fit is TabPFN works without it only because torch loads its own copy first.
-- **TabPFN 3.5 weights** (the unified bundle `m415_bundle_20261124_r1`, M4-15.10): Prior Labs' evaluation license; download the file
-  after accepting the license in a browser, and copy it to the VM by `scp` under its original name (TabPFN reads the version from the
-  file name). Never upload it to the bucket. Without the file, score with `m415_bundle_20261123_r1` (TabPFN v2, public weights).
+- **TabPFN 3.5 weights** (the unified bundle `m415_bundle_20261124_r1`, M4-15.10; Prior Labs' evaluation license): copy
+  `gs://claimledger/models/tabpfn_weights/tabpfn-v3.5-20260909.safetensors` (sha256 `ece4d67e…`) to the VM and pass it as `--tabpfn35-checkpoint`, keeping the file name (TabPFN reads the version from
+  it). Without the file, score with `m415_bundle_20261123_r1` (TabPFN v2, public weights).
 - **Publish layout** (`models/serving_<date>_r<N>/`): `predictions.parquet` and `run.json` from step 1, under the names
   `deploy/cloudrun/deploy.sh` reads with `PREDICT_RUN`; `predictions_dynamic.parquet` and `run_dynamic.json` from step 2;
   `predictions_families.parquet` and `run_families.json` from step 3; `manifest.json` with every file's sha256 and size. The script

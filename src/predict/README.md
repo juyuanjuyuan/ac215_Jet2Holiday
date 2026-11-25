@@ -390,8 +390,8 @@ module docstring. It does not change the revenue predictor or the M4-01 freeze.
   with a TabPFN 2.5 or 3.5 group needs its checkpoint option.
 - **TabPFN 2.5 and 3.5 weights** (Prior Labs' `tabpfn-2.5-license-v1.1` and `tabpfn-3-5-license-v1.0`: evaluation allowed, commercial or
   production use not) are downloaded once after accepting the license in a browser. A run reads only the local file (no account or
-  token), under its original name, from which TabPFN reads the version. The files are never committed or uploaded to the bucket; a VM
-  gets them by `scp`.
+  token), under its original name, from which TabPFN reads the version. The files are never committed. The 3.5 file is in the shared bucket on
+  longtimenos' decision (`gs://claimledger/models/tabpfn_weights/tabpfn-v3.5-20260909.safetensors`); a VM copies it from there.
 
 Fields of `predict`'s `predictions_families.parquet` (the API's table, M4-05; one row per open claim mention; `run.json` beside it holds
 the bundle, the label run's sha256, the fits per family and the held-out access log lines):

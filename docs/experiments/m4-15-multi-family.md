@@ -1081,9 +1081,10 @@ alone. Unified LightGBM took 1-2 s per fold.
 - **Capex** is worse under the kept variant than under its per-family model, and shows its base rate.
 - **Linux only:** TabPFN on CPU gives different probabilities on macOS arm64 and Linux x86-64; the runs, the bundle and the live
   predictions were made on Linux, and a rescoring must be too.
-- **The TabPFN 3.5 weights** are under an evaluation license and only longtimenos' machine holds them. The API needs no weights (it
-  serves the precomputed tables), and the automated retraining of M5-03 (A0, LightGBM) does not use TabPFN; refitting this bundle or
-  scoring a new label run needs the checkpoint file. Without it, `m415_bundle_20261123_r1` (TabPFN v2, public weights) is the fallback.
+- **The TabPFN 3.5 weights** are under an evaluation license. The API needs no weights (it serves the precomputed tables), and the
+  automated retraining of M5-03 (A0, LightGBM) does not use TabPFN; refitting this bundle or scoring a new label run needs the
+  checkpoint file, which longtimenos decided to put in the shared bucket (`gs://claimledger/models/tabpfn_weights/tabpfn-v3.5-20260909.safetensors`). Fallback:
+  `m415_bundle_20261123_r1` (TabPFN v2, public weights).
 - **Analyst consensus:** not compared on these claims. The consensus covers revenue only; the existing comparison is M4-11's
   (`docs/experiments/analyst-benchmark.md`).
 - **Multiplicity:** the intervals are not adjusted.
