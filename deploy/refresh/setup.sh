@@ -27,16 +27,27 @@ case "${1:-}" in
     gcloud secrets add-iam-policy-binding sec-user-agent --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor > /dev/null
     echo "stored (not shown)" ;;
   build)
-    C=$(git rev-parse "${2:?commit}")
+    # A builder VM, not Cloud Build: on 2026-11-24 `gcloud builds submit` was refused in this project even for a one-line image
+    # (PERMISSION_DENIED on serviceusage.services.use for the project owner). The VM builds from `git archive <commit>`, pushes and
+    # deletes itself; the archive goes to gs://claimledger/runs/refresh/src/ (create-only).
+    C=$(git rev-parse "${2:?commit}"); SRC=gs://claimledger/runs/refresh/src/${C:0:12}.tgz
     git archive --format=tar.gz "$C" > /tmp/refresh_src.tgz
-    gcloud builds submit /tmp/refresh_src.tgz --region=$REGION --machine-type=e2-highcpu-8 --timeout=3600s \
-      --config=/dev/stdin <<EOF
-steps:
-- name: gcr.io/cloud-builders/docker
-  args: [build, -f, deploy/refresh/Dockerfile, --build-arg, GIT_COMMIT=$C, -t, $(img "$C"), .]
-images: [$(img "$C")]
-EOF
-    ;;
+    gcloud storage cp --no-clobber /tmp/refresh_src.tgz "$SRC"
+    cat > /tmp/refresh_build_startup.sh <<STARTUP
+#!/bin/bash
+exec > /var/log/refresh_build.log 2>&1
+apt-get update -qq && apt-get install -y -qq docker.io > /dev/null
+mkdir -p /src && gcloud storage cp $SRC /tmp/src.tgz && tar -xzf /tmp/src.tgz -C /src
+gcloud auth configure-docker ${REGION}-docker.pkg.dev --quiet
+cd /src && docker build -f deploy/refresh/Dockerfile --build-arg GIT_COMMIT=$C -t $(img "$C") . && docker push $(img "$C") \
+  && echo ok > /tmp/built && gcloud storage cp --no-clobber /tmp/built gs://claimledger/runs/refresh/src/${C:0:12}.built \
+  || gcloud storage cp --no-clobber /var/log/refresh_build.log gs://claimledger/runs/refresh/src/${C:0:12}.failed.log
+gcloud compute instances delete \$(hostname) --zone=$ZONE --quiet
+STARTUP
+    gcloud compute instances create "claimledger-refresh-build" --zone=$ZONE --machine-type=n2-standard-8 \
+      --image-family=debian-12 --image-project=debian-cloud --boot-disk-size=100GB --boot-disk-type=pd-balanced \
+      --service-account="$SA" --scopes=cloud-platform --metadata-from-file=startup-script=/tmp/refresh_build_startup.sh
+    echo "building $(img "$C"); done when gs://claimledger/runs/refresh/src/${C:0:12}.built (or .failed.log) appears" ;;
   template)
     C=$(git rev-parse "${2:?commit}"); ARGS=${3:-}
     gcloud compute instance-templates create "$(tpl "$C")$( [ -n "$ARGS" ] && echo -test )" --machine-type=n2-standard-32 \

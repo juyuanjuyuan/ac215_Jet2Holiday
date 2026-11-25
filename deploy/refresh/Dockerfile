@@ -1,7 +1,7 @@
 # M5-04.9: the weekly refresh image (deploy/refresh/refresh.sh). One image holds every stage's environment, the Claude Code CLI (used
 # through Vertex AI: CLAUDE_CODE_USE_VERTEX), gcloud and the Docker CLI (it builds the API image through the VM's Docker socket).
 # Build it from a git archive of a commit, never from a working tree with local data (deploy/refresh/setup.sh build):
-#   git archive <commit> | gcloud builds submit --tag us-central1-docker.pkg.dev/ac215-508218/claimledger/refresh:<commit12> -
+#   deploy/refresh/setup.sh build <commit>   (a builder VM: Cloud Build is refused in this project)
 # No credential is in the image: the VM's service account authenticates gcloud, the bucket and Vertex AI; the SEC contact comes from
 # Secret Manager at start (ADR-0017 as amended 2026-11-24).
 FROM python:3.13-slim-bookworm
