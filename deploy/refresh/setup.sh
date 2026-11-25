@@ -3,6 +3,7 @@
 # project's Owner role. Every command but `status` changes something in the cloud ([SIDE EFFECT]).
 #   deploy/refresh/setup.sh apis             enable Cloud Scheduler, Secret Manager, Cloud Build and Compute Engine
 #   deploy/refresh/setup.sh secret           store the SEC contact (ADR-0017 B2): typed in, never echoed, never in the repository
+#   deploy/refresh/setup.sh wrds-secret      store the WRDS password (M4-11.6: I/B/E/S and Compustat pulls): typed in, never echoed
 #   deploy/refresh/setup.sh build <commit>   build the refresh image from `git archive <commit>` with Cloud Build
 #   [IMAGE_COMMIT=<c>] deploy/refresh/setup.sh template <commit> [args]   an instance template (startup script of <commit>) that runs
 #                                            the image of IMAGE_COMMIT (default <commit>); args: e.g. "--no-release"
@@ -26,6 +27,13 @@ case "${1:-}" in
     gcloud secrets describe sec-user-agent > /dev/null 2>&1 || gcloud secrets create sec-user-agent --replication-policy=user-managed --locations=$REGION   # org policy gcp.resourceLocations: no global
     printf '%s' "$UA" | gcloud secrets versions add sec-user-agent --data-file=- > /dev/null
     gcloud secrets add-iam-policy-binding sec-user-agent --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor > /dev/null
+    echo "stored (not shown)" ;;
+  wrds-secret)
+    read -r -s -p "WRDS password (for the WRDS user in deploy/refresh/vm_startup.sh): " PW; echo
+    [ -n "$PW" ] || { echo "empty"; exit 1; }
+    gcloud secrets describe wrds-password > /dev/null 2>&1 || gcloud secrets create wrds-password --replication-policy=user-managed --locations=$REGION
+    printf '%s' "$PW" | gcloud secrets versions add wrds-password --data-file=- > /dev/null
+    gcloud secrets add-iam-policy-binding wrds-password --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor > /dev/null
     echo "stored (not shown)" ;;
   build)
     # A builder VM, not Cloud Build: on 2026-11-24 `gcloud builds submit` was refused in this project even for a one-line image
