@@ -141,6 +141,8 @@ mapfile -t LARGS < <(python3 -c "import json; print('\n'.join(json.load(open('/w
 step label_build uv run --project src/resolve --frozen python -m src.resolve.label_store "${LARGS[@]}"
 step label_check uv run --project src/resolve --frozen python -m src.resolve.check labels --labels ingest_outputs/labels/$LAB/labels.parquet \
   --previous $W/prev_labels/labels.parquet --out-dir $W/label_check
+step label_gate uv run --project src/resolve --frozen python deploy/refresh/label_gate.py ingest_outputs/labels/$LAB/labels.parquet \
+  $W/prev_labels/labels.parquet                                          # development and purged rows must come back unchanged
 step label_publish uv run --project src/resolve --frozen python -m src.resolve.label_store publish --dir ingest_outputs/labels/$LAB
 outcome labels "{\"label_run\": \"$LAB\"}"
 
