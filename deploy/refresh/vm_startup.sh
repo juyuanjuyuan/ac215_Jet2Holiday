@@ -1,0 +1,22 @@
+#!/bin/bash
+# M5-04.9: startup script of the weekly refresh VM (Container-Optimized OS; service account claimledger-refresh, no key file).
+# Reads the image name from the VM's metadata and the SEC contact from Secret Manager, runs the refresh image with the host's Docker
+# socket (it builds the API image), then deletes this VM. A run longer than 8 hours is stopped. Logs go to the serial console and to
+# gs://claimledger/runs/refresh/<run id>/logs/.
+MD=http://metadata.google.internal/computeMetadata/v1
+md() { curl -sf -H "Metadata-Flavor: Google" "$MD/$1"; }
+TOKEN=$(md instance/service-accounts/default/token | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+PROJECT=$(md project/project-id); ZONE=$(md instance/zone | sed 's#.*/##'); NAME=$(md instance/name)
+IMAGE=$(md instance/attributes/refresh-image); ARGS=$(md instance/attributes/refresh-args || true)
+UA=$(curl -sf -H "Authorization: Bearer $TOKEN" \
+  "https://secretmanager.googleapis.com/v1/projects/$PROJECT/secrets/sec-user-agent/versions/latest:access" \
+  | sed -E 's/.*"data": *"([^"]+)".*/\1/' | base64 -d)
+mkdir -p /mnt/stateful_partition/work
+docker-credential-gcr configure-docker --registries=us-central1-docker.pkg.dev > /dev/null 2>&1
+echo "refresh: pulling $IMAGE"
+docker pull "$IMAGE" && timeout 8h docker run --rm --network host -e SEC_USER_AGENT="$UA" \
+  -v /var/run/docker.sock:/var/run/docker.sock -v /mnt/stateful_partition/work:/work "$IMAGE" $ARGS
+echo "refresh: exit $?; deleting $NAME"
+TOKEN=$(md instance/service-accounts/default/token | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
+curl -sf -X DELETE -H "Authorization: Bearer $TOKEN" \
+  "https://compute.googleapis.com/compute/v1/projects/$PROJECT/zones/$ZONE/instances/$NAME" > /dev/null

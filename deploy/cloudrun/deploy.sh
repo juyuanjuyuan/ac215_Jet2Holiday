@@ -15,6 +15,8 @@
 #   deploy/cloudrun/deploy.sh url | revisions       read-only
 #   deploy/cloudrun/deploy.sh rollback <revision>   [SIDE EFFECT] send all traffic to that revision (pinned)
 #   deploy/cloudrun/deploy.sh latest                [SIDE EFFECT] send all traffic to the newest revision and follow later deploys
+#   CANDIDATE_TAG=<tag> deploy/cloudrun/deploy.sh candidate   [SIDE EFFECT] deploy a revision with no traffic, print its tag URL (M5-04.9)
+#   CANDIDATE_TAG=<tag> deploy/cloudrun/deploy.sh promote     [SIDE EFFECT] send all traffic to that revision (M5-04.9)
 #   deploy/cloudrun/deploy.sh logs [n] | errors [n] read-only: the last n request lines / warning-or-error lines from Cloud Logging
 # Settings come from the environment (defaults below). Nothing here deletes anything; deleting the service is a human's call.
 set -euo pipefail
@@ -38,11 +40,16 @@ API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into t
 BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
 INCLUDE_HELDOUT="${INCLUDE_HELDOUT:-1}"        # 1: the API shows the held-out claims, predictions withheld (ADR-0025); 0: not served
 
-COMMIT="$(git rev-parse HEAD)"
-TAG="${TAG:-$(git rev-parse --short=12 HEAD)}"
-if ! git diff --quiet HEAD -- src/api docs/api deploy data/sample; then
-  TAG="${TAG}-dirty"
+if [ -n "${GIT_COMMIT:-}" ]; then            # M5-04.9: the weekly refresh image has no .git; its build arg names the commit
+  COMMIT="$GIT_COMMIT"; TAG="${TAG:-${GIT_COMMIT:0:12}}"
+else
+  COMMIT="$(git rev-parse HEAD)"
+  TAG="${TAG:-$(git rev-parse --short=12 HEAD)}"
+  if ! git diff --quiet HEAD -- src/api docs/api deploy data/sample; then
+    TAG="${TAG}-dirty"
+  fi
 fi
+CANDIDATE_TAG="${CANDIDATE_TAG:-}"             # M5-04.9: `candidate` deploys a revision with no traffic under this tag; `promote` moves traffic
 IMAGE="${REGION}-docker.pkg.dev/${PROJECT}/${REPO}/api:${TAG}"
 LOCAL_IMAGE="claimledger-api-cloudrun:local"
 SA_EMAIL="${SA_NAME}@${PROJECT}.iam.gserviceaccount.com"
@@ -233,6 +240,29 @@ cmd_deploy() {
   cmd_url
 }
 
+cmd_candidate() {
+  # M5-04.9: a revision that takes no traffic, reachable at its tag URL for the smoke test; the serving revision keeps all traffic
+  need gcloud; logged_in
+  [ -n "$CANDIDATE_TAG" ] || die "candidate needs CANDIDATE_TAG (letters, digits and dashes)"
+  echo "[SIDE EFFECT] deploying $IMAGE as a candidate revision of $SERVICE with no traffic (tag $CANDIDATE_TAG)"
+  gcloud run deploy "$SERVICE" --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
+    --port 8080 --cpu 1 --memory "$MEMORY" --concurrency 20 --timeout 30 \
+    --min-instances "$MIN_INSTANCES" --max-instances "$MAX_INSTANCES" \
+    --service-account "$SA_EMAIL" \
+    --set-env-vars "GOOGLE_CLOUD_PROJECT=${PROJECT}" \
+    --labels "app=claimledger,component=api,commit=${TAG}" \
+    --no-traffic --tag "$CANDIDATE_TAG" --quiet           # the service's public access covers every revision (no IAM change)
+  gcloud run services describe "$SERVICE" --project "$PROJECT" --region "$REGION" \
+    --format="value(status.traffic[].url)" | tr ';' '\n' | grep -- "//${CANDIDATE_TAG}---" | head -1
+}
+
+cmd_promote() {
+  need gcloud; logged_in
+  [ -n "$CANDIDATE_TAG" ] || die "promote needs CANDIDATE_TAG"
+  echo "[SIDE EFFECT] sending 100% of traffic of $SERVICE to the revision tagged $CANDIDATE_TAG"
+  gcloud run services update-traffic "$SERVICE" --project "$PROJECT" --region "$REGION" --to-tags "${CANDIDATE_TAG}=100" --quiet
+}
+
 cmd_latest() {
   need gcloud; logged_in
   echo "[SIDE EFFECT] sending 100% of traffic of $SERVICE to its newest revision (later deploys get the traffic too)"
@@ -282,6 +312,8 @@ case "${1:-}" in
   revisions) cmd_revisions ;;
   rollback) cmd_rollback "${2:-}" ;;
   latest) cmd_latest ;;
+  candidate) cmd_candidate ;;
+  promote) cmd_promote ;;
   logs) cmd_logs "${2:-20}" ;;
   errors) cmd_logs "${2:-20}" 'AND severity>=WARNING' ;;
   *) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
