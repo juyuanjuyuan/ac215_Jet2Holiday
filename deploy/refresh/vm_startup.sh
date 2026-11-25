@@ -10,7 +10,8 @@ PROJECT=$(md project/project-id); ZONE=$(md instance/zone | sed 's#.*/##'); NAME
 IMAGE=$(md instance/attributes/refresh-image); ARGS=$(md instance/attributes/refresh-args || true)
 UA=$(curl -sf -H "Authorization: Bearer $TOKEN" \
   "https://secretmanager.googleapis.com/v1/projects/$PROJECT/secrets/sec-user-agent/versions/latest:access" \
-  | sed -E 's/.*"data": *"([^"]+)".*/\1/' | base64 -d)
+  | sed -nE 's/.*"data": *"([^"]+)".*/\1/p' | base64 -d)          # the response is indented JSON over several lines
+[ -n "$UA" ] || echo "refresh: WARNING: the SEC contact secret is empty or unreadable"
 mkdir -p /mnt/stateful_partition/work /mnt/stateful_partition/home
 export HOME=/mnt/stateful_partition/home              # COS: /root is read-only, so docker's credentials need a writable home
 echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin https://us-central1-docker.pkg.dev
