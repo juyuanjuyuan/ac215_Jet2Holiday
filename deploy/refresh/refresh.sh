@@ -164,6 +164,41 @@ step serve_dynamic uv run --project src/predict --group research --frozen python
   --records "$REC" --bundle $O/$B2P --as-of "$ASOF" --threads 30 --out $O/serve_dynamic_$SRV
 step serve_families uv run --project src/predict --group research --frozen python -m src.predict.families predict --bundle $O/$FAM \
   --labels $L --processed-dir $P --threads 15 --tabpfn35-checkpoint $W/ckpt/tabpfn-v3.5-20260909.safetensors --out $O/serve_families_$SRV
+
+# ---- 7b. analyst and combined probabilities (M4-11.6; skipped without a WRDS login or without the analyst models in the state) -----
+md() { $PYY -c "import sys,yaml; print((yaml.safe_load(open('/work/state_in.yaml')).get('models') or {}).get(sys.argv[1]) or '')" "$1"; }
+sv() { $PYY -c "import sys,yaml; print(yaml.safe_load(open('/work/state_in.yaml')).get(sys.argv[1]) or '')" "$1"; }
+ANA=$(md analyst); CMB=$(md combined); CMB_FB=$(md combined_fallback); AGATE=$(sv analyst_gate_days); CGATE=$(sv combined_gate_days)
+ANALYST_DONE=0
+if [ -n "${PGPASSWORD:-}" ] && [ -n "$ANA" ]; then
+  mkdir -p $W/crsp_links $W/compustat
+  gcloud storage cp -r "$B/raw/crsp/_links" $W/crsp_links/ > /dev/null
+  step ibes_pull uv run --project src/predict --frozen --with "psycopg[binary]" python -m src.predict.ibes_pull live \
+    --crsp-links "$W/crsp_links/_links/*/crsp_links*.csv" --out $W/ibes
+  step compustat_pull uv run --project src/predict --frozen --with "psycopg[binary]" python -m src.predict.compustat fetch \
+    --out $W/compustat/raw/compustat
+  # licensed pulls in the private bucket, create-only (longtimenos' decision of 2026-11-24, ADR-0041 amendment)
+  gcloud storage cp --no-clobber $W/ibes/* "$B/raw/ibes/$DAY/" > /dev/null
+  tar -C $W/compustat -czf $W/compustat_daily.tgz raw && put $W/compustat_daily.tgz "$B/raw/compustat/$DAY/compustat_daily.tgz"
+  for m in $ANA $CMB $CMB_FB; do mkdir -p $O/$m && gcloud storage cp -r "$B/models/$m/*" $O/$m/ > /dev/null; done
+  step serve_analyst uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
+    --records "$REC" --bundle $O/$ANA --ibes-dir $W/ibes --consensus-max-age-days "$AGATE" --as-of "$ASOF" --threads 30 --out $O/serve_analyst_$SRV
+  # combined: B2 while its consensus is within CGATE days; otherwise the fallback model (B2px) if the state names one, else not available
+  LATEST_STAT=$(uv run --project src/predict --frozen python -c "import pandas as pd; print(pd.read_parquet('$W/ibes/ibes_sal_summary_live.parquet').statpers.max())" | tail -1 | cut -c1-10)
+  AGE=$(( ( $(date -d "$ASOF" +%s) - $(date -d "$LATEST_STAT" +%s) ) / 86400 ))
+  if [ "$AGE" -gt "$CGATE" ] && [ -n "$CMB_FB" ]; then
+    step serve_combined uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
+      --records "$REC" --bundle $O/$CMB_FB --price-dir $W/compustat/raw/compustat --as-of "$ASOF" --threads 30 --out $O/serve_combined_$SRV
+  else
+    step serve_combined uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
+      --records "$REC" --bundle $O/$CMB --ibes-dir $W/ibes --price-dir $W/compustat/raw/compustat --consensus-max-age-days "$CGATE" \
+      --as-of "$ASOF" --threads 30 --out $O/serve_combined_$SRV
+  fi
+  outcome analyst "{\"latest_ibes_statistics\": \"$LATEST_STAT\", \"consensus_age_days\": $AGE, \"analyst_gate_days\": \"$AGATE\", \"combined_gate_days\": \"$CGATE\", \"combined_model\": \"$( [ "$AGE" -gt "$CGATE" ] && [ -n "$CMB_FB" ] && echo "$CMB_FB" || echo "$CMB" )\"}"
+  ANALYST_DONE=1
+else
+  outcome analyst '{"skipped": "no WRDS login or no analyst models in the state"}'
+fi
 HELD1=$( [ -f ingest_outputs/heldout_access.jsonl ] && wc -l < ingest_outputs/heldout_access.jsonl || echo 0 )
 
 # ---- 8. serving run (create-only, read back) -------------------------------------------------------------------------------------------
@@ -171,10 +206,15 @@ S=$O/publish/$SRV; mkdir -p $S
 cp $O/serve_t0_$SRV/predictions.parquet $O/serve_t0_$SRV/run.json $S/
 cp $O/serve_dynamic_$SRV/predictions_dynamic.parquet $S/; cp $O/serve_dynamic_$SRV/run.json $S/run_dynamic.json
 cp $O/serve_families_$SRV/predictions_families.parquet $S/; cp $O/serve_families_$SRV/run.json $S/run_families.json
+if [ $ANALYST_DONE = 1 ]; then
+  cp $O/serve_analyst_$SRV/predictions_dynamic.parquet $S/predictions_analyst.parquet; cp $O/serve_analyst_$SRV/run.json $S/run_analyst.json
+  cp $O/serve_combined_$SRV/predictions_dynamic.parquet $S/predictions_combined.parquet; cp $O/serve_combined_$SRV/run.json $S/run_combined.json
+fi
 python3 - "$LAB" "$PROC" "$RID" "$ASOF" "$A0" "$B2P" "$FAM" "$S" > $W/meta_serving.json <<'EOF'
 import json, sys, pyarrow.parquet as pq
 lab, proc, rid, asof, a0, b2p, fam, s = sys.argv[1:]
-rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet")}
+import os
+rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet", "predictions_analyst.parquet", "predictions_combined.parquet") if os.path.exists(f"{s}/{t}")}
 print(json.dumps({"kind": "serving tables of the live claims (weekly refresh, M5-04.9)", "label_run_id": lab, "processed_run": proc,
                   "refresh_run": rid, "as_of": asof, "models": {"a0": a0, "b2p": b2p, "families": fam},
                   "tables": {t: {"rows": n} for t, n in rows.items()}, "heldout_rows_read": 0}))
@@ -196,7 +236,8 @@ SMOKE_FAILED=$(grep -c '^FAIL' $W/logs/smoke.log); SMOKE_TOTAL=$(grep -cE '^(PAS
 python3 - "$HELD0" "$HELD1" "$SMOKE_FAILED" "$SMOKE_TOTAL" "$S" <<'EOF' > $W/checks.json
 import json, sys, pyarrow.parquet as pq
 h0, h1, sf, stt, s = sys.argv[1:]
-rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet")}
+import os
+rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet", "predictions_analyst.parquet", "predictions_combined.parquet") if os.path.exists(f"{s}/{t}")}
 print(json.dumps({"heldout_lines_before": int(h0), "heldout_lines_after": int(h1),
                   "sha256_ok": True,   # every step that reads a manifest stops on a sha256 mismatch; publish_dir.py read every object back "smoke_failed": int(sf),
                   "smoke_total": int(stt), "rows": rows}))
