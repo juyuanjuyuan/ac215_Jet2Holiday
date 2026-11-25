@@ -51,9 +51,13 @@ def load_ibes(ibes_dir: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     return summ, links
 
 
-def consensus_block(S: pd.DataFrame, X: pd.DataFrame, cal: pd.DataFrame, summ: pd.DataFrame, links: pd.DataFrame) -> pd.DataFrame:
+def consensus_block(S: pd.DataFrame, X: pd.DataFrame, cal: pd.DataFrame, summ: pd.DataFrame, links: pd.DataFrame,
+                    lag_days: int = 0) -> pd.DataFrame:
     """The consensus features of each snapshot (NaN when the company has no link or no consensus for the period). `c_known` is the
-    statistics date used; a prior actual counts only from its announcement date."""
+    statistics date used; a prior actual counts only from its announcement date. `lag_days` (M4-11.6, the staleness test): only
+    statistics dated at least that many days before the snapshot are used, as if the consensus had stopped updating then; the
+    consensus age `c_age_days` grows accordingly."""
+    lag = pd.Timedelta(days=int(lag_days))
     by_tk = {k: g.sort_values("statpers", kind="mergesort") for k, g in summ.groupby("ticker")}
     lk_by = {c: g for c, g in links.groupby("cik10")}
     out = np.full((len(S), len(CONS)), np.nan)
@@ -70,7 +74,7 @@ def consensus_block(S: pd.DataFrame, X: pd.DataFrame, cal: pd.DataFrame, summ: p
             if lt.empty or lt.ticker.iat[0] not in by_tk:
                 continue
             tk = by_tk[lt.ticker.iat[0]]
-            g = tk[(tk.fiscalp == fiscalp) & ((tk.fpedats - E).abs() <= PERIOD_TOL) & (tk.statpers <= tau)]
+            g = tk[(tk.fiscalp == fiscalp) & ((tk.fpedats - E).abs() <= PERIOD_TOL) & (tk.statpers <= tau - lag)]
             if g.empty:
                 continue
             last = g.iloc[-1]
