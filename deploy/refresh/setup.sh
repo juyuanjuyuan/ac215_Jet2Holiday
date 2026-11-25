@@ -22,7 +22,7 @@ case "${1:-}" in
   secret)
     read -r -s -p "SEC User-Agent (name and contact e-mail): " UA; echo
     [ -n "$UA" ] || { echo "empty"; exit 1; }
-    gcloud secrets describe sec-user-agent > /dev/null 2>&1 || gcloud secrets create sec-user-agent --replication-policy=automatic
+    gcloud secrets describe sec-user-agent > /dev/null 2>&1 || gcloud secrets create sec-user-agent --replication-policy=user-managed --locations=$REGION   # org policy gcp.resourceLocations: no global
     printf '%s' "$UA" | gcloud secrets versions add sec-user-agent --data-file=- > /dev/null
     gcloud secrets add-iam-policy-binding sec-user-agent --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor > /dev/null
     echo "stored (not shown)" ;;
