@@ -128,6 +128,11 @@ def _date(x) -> str | None:
     return None if x is None or pd.isna(x) else pd.Timestamp(x).date().isoformat()
 
 
+TABLE_COLUMNS = ["first_issue_id", "cik", "kind", "model", "model_version", "released_on", "label_run_id", "status", "reason",
+                 "p_fulfilled", "horizon", "as_of", "expected_release", "previous_as_of", "previous_horizon", "previous_p_fulfilled",
+                 "changes", "history"]
+
+
 def table(D: pd.DataFrame, X: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, model: str, model_version: str,
           released: pd.Series | None = None) -> pd.DataFrame:
     """One row per live claim (first issue): the probability at its latest scored snapshot, its horizon and expected release, the
@@ -157,7 +162,9 @@ def table(D: pd.DataFrame, X: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, mo
                      "changes": json.dumps(dynamic.events(X, M, Q, i, start, last.tau)),
                      "history": json.dumps([{"as_of": _date(t), "horizon": str(pt), "p_fulfilled": round(float(p), 6)}
                                             for t, pt, p in zip(g.tau, g.point, g.p)])})
-    return pd.DataFrame(rows)
+    # fixed columns: when no claim is available (e.g. every consensus too old) the table still has every column (test run 9)
+    T = pd.DataFrame(rows, columns=TABLE_COLUMNS)
+    return T.astype({"p_fulfilled": float, "previous_p_fulfilled": float})
 
 
 # ---- run ------------------------------------------------------------------------------------------------------------------------

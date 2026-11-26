@@ -88,6 +88,9 @@ def test_a_stale_latest_consensus_makes_the_claim_not_available():
                       "gate": [None, "analyst consensus older than 45 days (latest I/B/E/S statistics 2026-08-20)"]})
     T = serve.table(D, X, None, None, "consensus", "m4-11-consensus:x")
     assert T.status.tolist() == ["not_available"] and T.reason.iloc[0].startswith("analyst consensus older than 45 days")
+    # every column even when no claim is available (test run 9: the combined table had only the base columns, and the API bundle
+    # builder refused it)
+    assert T.columns.tolist() == serve.TABLE_COLUMNS and T.p_fulfilled.dtype == float and T.p_fulfilled.isna().all()
 
 
 def test_serving_loader_joins_pulls_and_opens_the_table_end(tmp_path):
