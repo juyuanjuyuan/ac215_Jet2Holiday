@@ -165,21 +165,19 @@ step serve_dynamic uv run --project src/predict --group research --frozen python
 step serve_families uv run --project src/predict --group research --frozen python -m src.predict.families predict --bundle $O/$FAM \
   --labels $L --processed-dir $P --threads 15 --tabpfn35-checkpoint $W/ckpt/tabpfn-v3.5-20260909.safetensors --out $O/serve_families_$SRV
 
-# ---- 7b. analyst and combined probabilities (M4-11.6; skipped without a WRDS login or without the analyst models in the state) -----
+# ---- 7b. analyst and combined probabilities (M4-11.6) --------------------------------------------------------------------------------
+# The cloud run does not log in to WRDS: WRDS asks for a Duo approval per IP (2026-11-26 an unattended run locked the account). A member
+# pulls I/B/E/S and Compustat on their own machine (deploy/refresh/wrds_pull_local.sh) into gs://claimledger/raw/{ibes,compustat}/<day>/;
+# this run reads the newest pull. An old pull needs no check here: the consensus age gates below make the numbers "not available".
 md() { $PYY -c "import sys,yaml; print((yaml.safe_load(open('/work/state_in.yaml')).get('models') or {}).get(sys.argv[1]) or '')" "$1"; }
 sv() { $PYY -c "import sys,yaml; print(yaml.safe_load(open('/work/state_in.yaml')).get(sys.argv[1]) or '')" "$1"; }
 ANA=$(md analyst); CMB=$(md combined); AGATE=$(sv analyst_gate_days); AHOR=$(sv analyst_max_days_to_release); CGATE=$(sv combined_gate_days)
+newest() { gcloud storage ls "$B/raw/$1/" 2>/dev/null | grep -E '/[0-9]{4}-[0-9]{2}-[0-9]{2}/$' | sort | tail -1; }
+IBD=$(newest ibes); CPD=$(newest compustat)
 ANALYST_DONE=0
-if [ -n "${PGPASSWORD:-}" ] && [ -n "$ANA" ]; then
-  mkdir -p $W/crsp_links $W/compustat
-  gcloud storage cp -r "$B/raw/crsp/_links" $W/crsp_links/ > /dev/null
-  step ibes_pull uv run --project src/predict --frozen --with "psycopg[binary]" python -m src.predict.ibes_pull live \
-    --crsp-links "$W/crsp_links/_links/*/crsp_links*.csv" --out $W/ibes
-  step compustat_pull uv run --project src/predict --frozen --with "psycopg[binary]" python -m src.predict.compustat fetch \
-    --out $W/compustat/raw/compustat
-  # licensed pulls in the private bucket, create-only (longtimenos' decision of 2026-11-24, ADR-0041 amendment)
-  gcloud storage cp --no-clobber $W/ibes/* "$B/raw/ibes/$DAY/" > /dev/null
-  tar -C $W/compustat -czf $W/compustat_daily.tgz raw && put $W/compustat_daily.tgz "$B/raw/compustat/$DAY/compustat_daily.tgz"
+if [ -n "$ANA" ] && [ -n "$IBD" ] && [ -n "$CPD" ]; then
+  mkdir -p $W/ibes $W/compustat
+  step analyst_inputs bash -c "gcloud storage cp '${IBD}*' $W/ibes/ && gcloud storage cp '${CPD}compustat_daily.tgz' $W/ && tar -C $W/compustat -xzf $W/compustat_daily.tgz"
   for m in $ANA $CMB; do mkdir -p $O/$m && gcloud storage cp -r "$B/models/$m/*" $O/$m/ > /dev/null; done
   step serve_analyst uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
     --records "$REC" --bundle $O/$ANA --ibes-dir $W/ibes --consensus-max-age-days "$AGATE" --max-days-to-release "$AHOR" --as-of "$ASOF" --threads 30 --out $O/serve_analyst_$SRV
@@ -190,10 +188,10 @@ if [ -n "${PGPASSWORD:-}" ] && [ -n "$ANA" ]; then
     --as-of "$ASOF" --threads 30 --out $O/serve_combined_$SRV
   LATEST_STAT=$(uv run --project src/predict --frozen python -c "import pandas as pd; print(pd.read_parquet('$W/ibes/ibes_sal_summary_live.parquet').statpers.max())" | tail -1 | cut -c1-10)
   AGE=$(( ( $(date -d "$ASOF" +%s) - $(date -d "$LATEST_STAT" +%s) ) / 86400 ))
-  outcome analyst "{\"latest_ibes_statistics\": \"$LATEST_STAT\", \"consensus_age_days\": $AGE, \"analyst_gate_days\": \"$AGATE\", \"analyst_max_days_to_release\": \"$AHOR\", \"combined_gate_days\": \"$CGATE\"}"
+  outcome analyst "{\"ibes_pull\": \"$(basename $IBD)\", \"compustat_pull\": \"$(basename $CPD)\", \"latest_ibes_statistics\": \"$LATEST_STAT\", \"consensus_age_days\": $AGE, \"analyst_gate_days\": \"$AGATE\", \"analyst_max_days_to_release\": \"$AHOR\", \"combined_gate_days\": \"$CGATE\"}"
   ANALYST_DONE=1
 else
-  outcome analyst '{"skipped": "no WRDS login or no analyst models in the state"}'
+  outcome analyst '{"skipped": "no I/B/E/S or Compustat pull in the bucket (deploy/refresh/wrds_pull_local.sh) or no analyst models in the state"}'
 fi
 HELD1=$( [ -f ingest_outputs/heldout_access.jsonl ] && wc -l < ingest_outputs/heldout_access.jsonl || echo 0 )
 

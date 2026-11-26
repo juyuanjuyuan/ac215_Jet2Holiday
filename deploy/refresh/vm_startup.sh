@@ -12,15 +12,11 @@ UA=$(curl -sf -H "Authorization: Bearer $TOKEN" \
   "https://secretmanager.googleapis.com/v1/projects/$PROJECT/secrets/sec-user-agent/versions/latest:access" \
   | sed -nE 's/.*"data": *"([^"]+)".*/\1/p' | base64 -d)          # the response is indented JSON over several lines
 [ -n "$UA" ] || echo "refresh: WARNING: the SEC contact secret is empty or unreadable"
-secret() { curl -sf -H "Authorization: Bearer $TOKEN" "https://secretmanager.googleapis.com/v1/projects/$PROJECT/secrets/$1/versions/latest:access" \
-  | sed -nE 's/.*"data": *"([^"]+)".*/\1/p' | base64 -d; }
-PGPW=$(secret wrds-password || true)                  # M4-11.6: WRDS login for the I/B/E/S and Compustat pulls (empty: those steps are skipped)
 mkdir -p /mnt/stateful_partition/work /mnt/stateful_partition/home
 export HOME=/mnt/stateful_partition/home              # COS: /root is read-only, so docker's credentials need a writable home
 echo "$TOKEN" | docker login -u oauth2accesstoken --password-stdin https://us-central1-docker.pkg.dev
 echo "refresh: pulling $IMAGE"
 docker pull "$IMAGE" && timeout 8h docker run --rm --network host -e SEC_USER_AGENT="$UA" \
-  -e PGPASSWORD="$PGPW" -e WRDS_USERNAME=brianfan_fbl \
   -v /var/run/docker.sock:/var/run/docker.sock -v /mnt/stateful_partition/work:/work "$IMAGE" $ARGS
 echo "refresh: exit $?; deleting $NAME"
 TOKEN=$(md instance/service-accounts/default/token | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
