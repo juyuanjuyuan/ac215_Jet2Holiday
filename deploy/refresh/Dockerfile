@@ -27,7 +27,9 @@ RUN uv python install 3.13.15
 WORKDIR /app
 COPY . /app
 # one environment per stage, as each stage's own lock file says (TabPFN in predict's research group)
-RUN for p in src/ingest src/audit src/process src/extract src/resolve src/api; do uv sync -q --project $p --frozen --no-dev --python 3.13.15 || exit 1; done \
+# src/api with its dev group: the bundle builder (deploy.sh bundle) imports src.resolve.split, which needs pandas (test run 9)
+RUN for p in src/ingest src/audit src/process src/extract src/resolve; do uv sync -q --project $p --frozen --no-dev --python 3.13.15 || exit 1; done \
+ && uv sync -q --project src/api --frozen --python 3.13.15 \
  && uv sync -q --project src/predict --frozen --no-dev --group research --python 3.13.15 \
  && uv run --no-project --with pyyaml python -c "import yaml" \
  && git config --global --add safe.directory /app
