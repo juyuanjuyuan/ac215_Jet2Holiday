@@ -1,4 +1,5 @@
-"""M4-11.6: pull I/B/E/S revenue (measure SAL) consensus from WRDS for serving the live claims (the weekly cloud run, M5-04.9).
+"""M4-11.6: pull I/B/E/S revenue (measure SAL) consensus from WRDS for serving the live claims. Run on a member's
+machine by deploy/refresh/wrds_pull_local.sh (WRDS asks for a Duo approval per IP, so the weekly cloud run reads the pull from the bucket).
 Licensed (Harvard WRDS subscription); since 2026-11-24 longtimenos' decision puts the pulls in the private bucket (ADR-0041 amendment),
 never in git, an image or a public artifact; the API shows only model probabilities.
 
@@ -8,8 +9,8 @@ never in git, an image or a public artifact; the API shows only model probabilit
 
     uv run --project src/predict --with "psycopg[binary]" python -m src.predict.ibes_pull live --crsp-links '<dir>/_links/*/crsp_links*.csv' \\
         --since 2024-01-01 --out ingest_outputs/ibes_live
-WRDS user from $WRDS_USERNAME or --wrds-user; the password from libpq's own sources ($PGPASSWORD in the cloud, set from Secret Manager;
-the member's ~/.pgpass locally, which this module never reads itself). The research pulls of 2026-11-04/06 (development and held-out
+WRDS user from $WRDS_USERNAME or --wrds-user; the password from libpq's own sources ($PGPASSWORD or
+the member's ~/.pgpass, which this module never reads itself). The research pulls of 2026-11-04/06 (development and held-out
 files) were made by the same queries on the research branch (`longtimenos/predict-asof-research`, commit 08c89ff6).
 """
 from __future__ import annotations
