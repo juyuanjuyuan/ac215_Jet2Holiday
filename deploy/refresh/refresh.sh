@@ -210,9 +210,12 @@ import json, sys, pyarrow.parquet as pq
 lab, proc, rid, asof, a0, b2p, fam, s = sys.argv[1:]
 import os
 rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet", "predictions_analyst.parquet", "predictions_combined.parquet") if os.path.exists(f"{s}/{t}")}
+def tab(t, n):   # deploy.sh bundle reads predictions.parquet's model_version here; each table's run record has it
+    rec = "run.json" if t == "predictions.parquet" else "run_" + t[len("predictions_"):-len(".parquet")] + ".json"
+    return {"record": rec, "model_version": json.load(open(f"{s}/{rec}"))["model_version"], "rows": n}
 print(json.dumps({"kind": "serving tables of the live claims (weekly refresh, M5-04.9)", "label_run_id": lab, "processed_run": proc,
                   "refresh_run": rid, "as_of": asof, "models": {"a0": a0, "b2p": b2p, "families": fam},
-                  "tables": {t: {"rows": n} for t, n in rows.items()}, "heldout_rows_read": 0}))
+                  "tables": {t: tab(t, n) for t, n in rows.items()}, "heldout_rows_read": 0}))
 EOF
 step publish python3 docs/evidence/m5/serving_20261124_r1/publish_dir.py $S $W/meta_serving.json --execute
 SMAN=$(sha256sum $S/manifest.json | cut -c1-64)
