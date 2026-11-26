@@ -14,6 +14,7 @@ while [ $# -gt 0 ]; do case "$1" in --date) DAY=$2; shift 2 ;; --no-release) REL
 W=/work; mkdir -p $W/logs
 PYY="uv run -q --no-project --with pyyaml python"            # the image's system python3 has no PyYAML
 PYS="$PYY scripts/weekly_refresh.py"
+PYA="uv run -q --no-project --with pyarrow python"         # nor pyarrow (row counts of the serving tables)
 export GOOGLE_CLOUD_PROJECT=ac215-508218 CLOUDSDK_CORE_PROJECT=ac215-508218
 
 log() { echo "$(date -u +%FT%TZ) $*" | tee -a $W/logs/refresh.log; }
@@ -171,7 +172,7 @@ S=$O/publish/$SRV; mkdir -p $S
 cp $O/serve_t0_$SRV/predictions.parquet $O/serve_t0_$SRV/run.json $S/
 cp $O/serve_dynamic_$SRV/predictions_dynamic.parquet $S/; cp $O/serve_dynamic_$SRV/run.json $S/run_dynamic.json
 cp $O/serve_families_$SRV/predictions_families.parquet $S/; cp $O/serve_families_$SRV/run.json $S/run_families.json
-python3 - "$LAB" "$PROC" "$RID" "$ASOF" "$A0" "$B2P" "$FAM" "$S" > $W/meta_serving.json <<'EOF'
+$PYA - "$LAB" "$PROC" "$RID" "$ASOF" "$A0" "$B2P" "$FAM" "$S" > $W/meta_serving.json <<'EOF'
 import json, sys, pyarrow.parquet as pq
 lab, proc, rid, asof, a0, b2p, fam, s = sys.argv[1:]
 rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet")}
@@ -193,7 +194,7 @@ step api_candidate bash -c "deploy/cloudrun/deploy.sh candidate | tail -1 > $W/c
 CURL=$(cat $W/candidate_url.txt)
 python3 scripts/smoke_cloudrun.py "$CURL" --expect-commit "$GIT_COMMIT" > $W/logs/smoke.log 2>&1
 SMOKE_FAILED=$(grep -c '^FAIL' $W/logs/smoke.log); SMOKE_TOTAL=$(grep -cE '^(PASS|FAIL)' $W/logs/smoke.log)
-python3 - "$HELD0" "$HELD1" "$SMOKE_FAILED" "$SMOKE_TOTAL" "$S" <<'EOF' > $W/checks.json
+$PYA - "$HELD0" "$HELD1" "$SMOKE_FAILED" "$SMOKE_TOTAL" "$S" <<'EOF' > $W/checks.json
 import json, sys, pyarrow.parquet as pq
 h0, h1, sf, stt, s = sys.argv[1:]
 rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet")}
