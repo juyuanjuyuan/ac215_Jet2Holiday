@@ -233,8 +233,8 @@ h0, h1, sf, stt, s = sys.argv[1:]
 import os
 rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet", "predictions_analyst.parquet", "predictions_combined.parquet") if os.path.exists(f"{s}/{t}")}
 print(json.dumps({"heldout_lines_before": int(h0), "heldout_lines_after": int(h1),
-                  "sha256_ok": True,   # every step that reads a manifest stops on a sha256 mismatch; publish_dir.py read every object back "smoke_failed": int(sf),
-                  "smoke_total": int(stt), "rows": rows}))
+                  "sha256_ok": True,   # every step that reads a manifest stops on a sha256 mismatch; publish_dir.py read every object back
+                  "smoke_failed": int(sf), "smoke_total": int(stt), "rows": rows}))
 EOF
 PSRV=$(st serving_run); mkdir -p $W/prev_srv && gcloud storage cp "$B/models/$PSRV/manifest.json" $W/prev_srv/ > /dev/null
 python3 -c "import json; m=json.load(open('/work/prev_srv/manifest.json')); t=m.get('tables',{}); print(json.dumps({k: (sum(v['rows'].values()) if isinstance(v.get('rows'),dict) else v.get('rows')) for k,v in t.items() if v.get('rows') is not None}))" > $W/prev_rows.json

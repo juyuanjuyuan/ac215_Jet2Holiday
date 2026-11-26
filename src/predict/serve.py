@@ -240,7 +240,7 @@ def dynamic_main(a: argparse.Namespace) -> int:
 
     ok = D.point.notna().to_numpy()
     if "gate" in D:
-        ok &= D.gate.isna().to_numpy()
+        ok = ok & D.gate.isna().to_numpy()             # not `&=`: under pandas copy-on-write to_numpy() can return a read-only view
     D["p"] = np.nan
     if is_cons:
         years = [int(meta["year"])]
