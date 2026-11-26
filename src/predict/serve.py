@@ -290,6 +290,30 @@ def dynamic_main(a: argparse.Namespace) -> int:
     return 0
 
 
+# M5-04.9: A0 was frozen on macOS arm64; the weekly run refits its development folds on Linux x86-64, where LightGBM's value
+# quantiles differ in the last digits (CI's Linux refit of 2026-11-24: at most 4e-13 relative). Value quantiles must agree within
+# VALUE_RTOL; every other column, p_fulfilled included, must be equal.
+VALUE_COLS = ("value_q10", "value_q50", "value_q90")
+VALUE_RTOL = 1e-9
+
+
+def development_differences(a: pd.DataFrame, f: pd.DataFrame) -> tuple[list[str], dict]:
+    """Columns of the rescored development rows `a` that differ from the frozen run's `f` (same index), and the largest relative
+    gap of each value quantile."""
+    differ, gaps = [], {}
+    for c in (c for c in predictor.PRED_COLUMNS if c not in ("claim_id", "label_run_id")):
+        if c in VALUE_COLS:
+            x, y = a[c].to_numpy(float), f[c].to_numpy(float)
+            both = ~np.isnan(x) & ~np.isnan(y)
+            rel = np.abs(x[both] - y[both]) / np.maximum(np.abs(y[both]), 1e-12)
+            gaps[c] = float(rel.max()) if rel.size else 0.0
+            if (np.isnan(x) != np.isnan(y)).any() or gaps[c] > VALUE_RTOL:
+                differ.append(c)
+        elif not a[c].equals(f[c]):
+            differ.append(c)
+    return differ, gaps
+
+
 def t0_main(a: argparse.Namespace) -> int:
     t_start = time.time()
     out, mdir = Path(a.out), Path(a.model_run)
@@ -324,12 +348,11 @@ def t0_main(a: argparse.Namespace) -> int:
     T.to_parquet(out / "predictions.parquet", index=False)
 
     F = pd.read_parquet(mdir / "predictions.parquet")                # development rows must equal the frozen run's
-    cols = [c for c in predictor.PRED_COLUMNS if c not in ("label_run_id",)]
     a_dev, f_dev = T[T.split == "development"].set_index("claim_id"), F[F.split == "development"].set_index("claim_id")
     common = a_dev.index.intersection(f_dev.index)
-    differ = [c for c in cols if c != "claim_id" and not a_dev.loc[common, c].equals(f_dev.loc[common, c])]
+    differ, value_gaps = development_differences(a_dev.loc[common], f_dev.loc[common])
     if differ:
-        raise AssertionError(f"development rows differ from the frozen run's in {differ}")
+        raise AssertionError(f"development rows differ from the frozen run's in {differ} (value gaps {value_gaps})")
     run = {"run_id": out.name, "stage": "serving: the frozen t0 predictor (group A) on a label run", "candidate": cand,
            "model_version": model_version, "model_run": mdir.name,
            "model_files_sha256": {f.name: predictor.sha256(f) for f in sorted((mdir / "model").iterdir()) if f.is_file()},
@@ -338,6 +361,7 @@ def t0_main(a: argparse.Namespace) -> int:
            "counts": {"development": dcounts, "live": lcounts, "development_claims": int(len(R)), "live_claims": int(len(L)),
                       "rows": int(len(T)), "rows_by_split": T.split.value_counts().to_dict(),
                       "development_rows_compared_with_the_frozen_run": int(len(common)),
+                      "development_value_max_relative_gap": value_gaps, "value_rtol": VALUE_RTOL,
                       "development_rows_only_here": int(len(a_dev.index.difference(f_dev.index))),
                       "development_rows_only_in_the_frozen_run": int(len(f_dev.index.difference(a_dev.index)))},
            "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()},

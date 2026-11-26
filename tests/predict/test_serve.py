@@ -111,3 +111,18 @@ def test_horizon_gate_hides_t0_and_far_snapshots():
     assert g.iloc[0].startswith("shown only within 90 days") and g.iloc[1].startswith("shown only within 90 days")
     assert pd.isna(g.iloc[2]) and pd.isna(g.iloc[4])                     # 90 days out and nearer: shown
     assert g.iloc[3] == "analyst consensus older than 120 days"          # the freshness reason is kept
+
+
+def test_development_differences_allow_only_tiny_value_gaps():
+    from src.predict import predictor
+    f = pd.DataFrame({c: ["x"] * 3 for c in predictor.PRED_COLUMNS})
+    for c in serve.VALUE_COLS + ("p_fulfilled",):
+        f[c] = [1.0, 2.0, np.nan]
+    a = f.copy()
+    a["value_q50"] = [1.0 + 4e-13, 2.0, np.nan]                     # last digits, as between macOS and Linux
+    differ, gaps = serve.development_differences(a, f)
+    assert differ == [] and 0 < gaps["value_q50"] < 1e-12
+    a["value_q90"] = [1.0, 2.0 * (1 + 1e-6), np.nan]               # a real change in a value quantile
+    a["p_fulfilled"] = [1.0 + 4e-13, 2.0, np.nan]                  # p must stay exactly equal
+    a["cik"] = ["x", "y", "x"]
+    assert serve.development_differences(a, f)[0] == ["cik", "value_q90", "p_fulfilled"]
