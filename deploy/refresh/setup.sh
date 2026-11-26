@@ -57,7 +57,7 @@ STARTUP
       --metadata-from-file=startup-script=deploy/refresh/vm_startup.sh \
       --metadata=refresh-image="$(img "$(git rev-parse "${IMAGE_COMMIT:-$C}")")",refresh-args="$ARGS" ;;
   schedule|run-now)
-    C=$(git rev-parse "${2:?commit}"); T=$(tpl "$C")$( [ "${3:-}" = test ] && echo -test )
+    C=$(git rev-parse "${2:?commit}"); T=$(tpl "$C")$( [ "${3:-}" = test ] && echo -test || true )   # without `|| true` the failed test ends the script under set -e
     URL="https://compute.googleapis.com/compute/v1/projects/$PROJECT/zones/$ZONE/instances?sourceInstanceTemplate=global/instanceTemplates/$T"
     if [ "$1" = schedule ]; then
       gcloud scheduler jobs describe claimledger-refresh --location=$REGION > /dev/null 2>&1 && J=update || J=create
