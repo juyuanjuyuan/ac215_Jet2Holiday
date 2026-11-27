@@ -1,5 +1,5 @@
 # M5-04.9: the weekly refresh image (deploy/refresh/refresh.sh). One image holds every stage's environment, the Claude Code CLI (used
-# through Vertex AI: CLAUDE_CODE_USE_VERTEX), gcloud and the Docker CLI (it builds the API image through the VM's Docker socket).
+# with an Anthropic API key passed at run time, never in the image), gcloud and the Docker CLI (it builds the API image through the VM's Docker socket).
 # Build it from a git archive of a commit, never from a working tree with local data (deploy/refresh/setup.sh build):
 #   deploy/refresh/setup.sh build <commit>   (a builder VM: Cloud Build is refused in this project)
 # No credential is in the image: the VM's service account authenticates gcloud, the bucket and Vertex AI; the SEC contact comes from

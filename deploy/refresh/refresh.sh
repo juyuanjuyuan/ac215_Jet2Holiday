@@ -4,7 +4,7 @@
 # filings -> withdrawal readers -> label run -> rescoring (A0, B2p, unified TabPFN 3.5) -> create-only serving run -> Cloud Run
 # candidate with no traffic -> smoke test -> traffic only if every check passes. Decisions: scripts/weekly_refresh.py.
 # Every bucket write is create-only (--no-clobber or the stage's own create-only upload); the run record is written first (E1).
-#   env: SEC_USER_AGENT (from Secret Manager, set by the VM's startup script), GIT_COMMIT (the image's build arg)
+#   env: SEC_USER_AGENT and ANTHROPIC_API_KEY (from Secret Manager, set by the VM's startup script), GIT_COMMIT (the image's build arg)
 #   args: [--date YYYY-MM-DD] [--no-release]   (default: today, UTC; --no-release stops after the candidate's smoke test)
 set -uo pipefail
 cd /app
@@ -80,14 +80,14 @@ step process_upload uv run --project src/process --frozen python -m src.process.
 P=ingest_outputs/processed_local/$PROC
 outcome processed "{\"audit_run\": \"$AUD\", \"processed_run\": \"$PROC\"}"
 
-# ---- 4. extraction of the new filings (Claude on Vertex AI; skipped until the quota and the A2 comparison allow it) ---------------
+# ---- 4. extraction of the new filings (Anthropic API key, ADR-0017 amendment of 2026-11-27; skipped without the key or the A2 gate) --
 CFG=$W/extraction_$EXT.yaml
 $PYY - "$(st extraction_config)" "$CFG" "$EXT" "$PROC" <<'EOF'
 import sys, yaml
 src, dst, run, proc = sys.argv[1:]
 c = yaml.safe_load(open(src))
 c.update(run_id=run, processed_run=proc, cache_dir=f"ingest_outputs/extract_cache/{proc}")
-c["runner"]["kind"] = "claude-cli-vertex"          # ADR-0017 A2: the Vertex AI runner, a new run id
+c["runner"]["kind"] = "claude-cli-apikey"          # ADR-0017 A2: the CLI with an Anthropic API key, a new run id
 c["shards"].update(file=f"/work/shards_{run}.json", assignees={1: "refresh-bot"})
 c["upload"].update(prefix=f"extractions/{run}/", approved_by="longtimenos, 2026-11-24 (terminal): weekly refresh, ADR-0017 amendment")
 yaml.safe_dump(c, open(dst, "w"), sort_keys=False)
@@ -95,14 +95,14 @@ EOF
 mkdir -p ingest_outputs/extract_cache/$PROC && cp $P/{sentences,filings,dim_company}.parquet $P/manifest.json ingest_outputs/extract_cache/$PROC/
 DONE=(); for f in $(st shard_files); do case $f in gs://*) gcloud storage cp "$f" $W/ > /dev/null; DONE+=("$W/$(basename $f)") ;; *) DONE+=("$f") ;; esac; done
 step shards uv run --project src/extract --frozen python scripts/d25_shards.py --config $CFG --new --done "${DONE[@]}"
-QUOTA=$(gcloud storage cat "$B/runs/refresh/_gates/vertex_quota_granted.json" > /dev/null 2>&1 && echo yes || echo no)
+KEY=$([ -n "${ANTHROPIC_API_KEY:-}" ] && echo yes || echo no)   # set by vm_startup.sh from Secret Manager; never logged
 COMPARE=$(gcloud storage cat "$B/runs/refresh/_gates/a2_comparison_passed.json" > /dev/null 2>&1 && echo yes || echo no)
-$PYS extraction --shard-csv "$W/shards_$EXT/shard_1.csv" --state $W/state_in.yaml --quota-granted $QUOTA --comparison-passed $COMPARE > $W/extraction.json
+$PYS extraction --shard-csv "$W/shards_$EXT/shard_1.csv" --state $W/state_in.yaml --key-present $KEY --comparison-passed $COMPARE > $W/extraction.json
 outcome extraction "$(cat $W/extraction.json)"
 ACTION=$(python3 -c "import json; print(json.load(open('/work/extraction.json'))['action'])")
 if [ "$ACTION" = stop ]; then finish "stopped before extraction: over the cap (a person decides)"; exit 0; fi
 if [ "$ACTION" = extract ]; then
-  export CLAUDE_CODE_USE_VERTEX=1 ANTHROPIC_VERTEX_PROJECT_ID=ac215-508218 CLOUD_ML_REGION=global DISABLE_AUTOUPDATER=1
+  unset CLAUDE_CODE_USE_VERTEX CLAUDE_CODE_OAUTH_TOKEN; export DISABLE_AUTOUPDATER=1   # the CLI uses ANTHROPIC_API_KEY
   step extract_preflight uv run --project src/extract python -m src.extract.run --config $CFG preflight
   step extract_run uv run --project src/extract python -m src.extract.run --config $CFG run --shard 1 --handle refresh-bot
   step extract_pack uv run --project src/extract python -m src.extract.run --config $CFG pack --shard 1
