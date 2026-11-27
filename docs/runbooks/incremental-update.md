@@ -69,13 +69,13 @@ horizon, on a GCP VM), and M4-15's family models; then the API's serving bundle 
 ## Automated weekly run (M5-04.9, ADR-0017 amendment of 2026-11-24)
 Steps 1-7 plus the API release run unattended in one image on a VM (`deploy/refresh/refresh.sh`; the VM deletes itself). Cloud
 Scheduler job `claimledger-refresh` starts it on Mondays 08:00 UTC (enabled 2026-11-27 on image `6b649a78152d`, after test run 10,
-`refresh_20261126_r5`, released). Each run starts from the newest `gs://claimledger/runs/refresh/*/state.json` and writes its
+`refresh_20261126_r5`, released; since 2026-11-27 image `c75b3eb7d860`, template `claimledger-refresh-c75b3eb7d860`). Each run starts from the newest `gs://claimledger/runs/refresh/*/state.json` and writes its
 record to `runs/refresh/<run id>/` (`final.json`, `logs/`). A run releases only if every step and the gate (`scripts/weekly_refresh.py
 gate`) pass; otherwise Cloud Run traffic stays where it was. Extraction runs the Claude Code CLI under longtimenos' Claude
 subscription (token from `claude setup-token` in Secret Manager `claude-code-oauth-token`, passed to the container by name; ADR-0017
 amendment of 2026-11-27, after Vertex AI refused the quota). A usage-limit wait longer than 2 hours fails the run. Extraction
-is skipped when the token is missing or until the A2 comparison has passed (gate object `runs/refresh/_gates/a2_comparison_passed.json`).
-The new code takes effect only after `setup.sh build` and `setup.sh template` on a commit that has it.
+is skipped when the token is missing or until the A2 comparison has passed (gate object `runs/refresh/_gates/a2_comparison_passed.json`). The A2 comparison passed on 2026-11-27
+(work log `docs/worklog/longtimenos/1127.md`).
 
 ```bash
 deploy/refresh/setup.sh status                 # scheduler job, a running VM, newest run records
