@@ -17,6 +17,18 @@ was written in the work log before the first real-data run (`docs/worklog/longti
     ... families fit-bundle (the same inputs) --metrics <run>/metrics.json --out ingest_outputs/predict_local/<bundle_id>
     ... families predict --bundle <bundle dir> --labels <label run> --processed-dir <its processed run> --out <file>.parquet
 
+M4-15.10 (longtimenos' decision of 2026-11-24, after run r4): `run ... --unified lgbm tpfn10k tpfn25 tpfn35` (with
+`--tabpfn25-checkpoint`, `--tabpfn35-checkpoint`) adds one unified model for every family (`family` among the categoricals), each with
+four calibrations (UNIFIED_CALIBRATIONS: raw p; one Platt map; a shared slope with an intercept per family, `fint`; one Platt map per
+family, `fplatt`):
+  unified_lgbm     LightGBM on all training claims
+  unified_tpfn10k  TabPFN v2 on at most UNIFIED_TPFN_ROWS training claims (`pooled_subsample`: families under a common cap whole)
+  unified_tpfn25   TabPFN 2.5 on all training claims, from a local checkpoint (LARGE_TABPFN)
+  unified_tpfn35   TabPFN 3.5 on all training claims, from a local checkpoint (LARGE_TABPFN)
+`combine` evaluates several runs of the same table together (runs with different unified variants, in parallel on one machine).
+`selection_by_performance` keeps the variant with the lowest claim-weighted Brier over all families (PERFORMANCE_RULE), and
+`fit-bundle` bundles it by default (`--variant` overrides); `predict` applies a unified bundle's calibration.
+
 Table (M4-15.2, `build_table`): one row per claim, development only, from a `label_store_v5` run (ADR-0042), which holds every
 family's verdict with its source.
   revenue, gross_margin, capex  `verdict` by `metric_family` on rows whose verdict is the XBRL rule's (capex: rule `resolve_v4`,
@@ -153,8 +165,8 @@ EVIDENCE = {   # evidence table: (label-store verdict it filled, its outcome-dat
 }
 WITHDRAWAL_SOURCE = "sec_filing_text"                            # the source of a `withdrawn` verdict (ADR-0022, ADR-0042 item 4)
 MISSING = "(missing)"                                            # how counts show a missing value (e.g. no quantity)
-PLAN_TASKS = ("M4-15.2", "M4-15.3", "M4-15.4", "M4-15.5")
-BUNDLE_TASKS = ("M4-15.8",)
+PLAN_TASKS = ("M4-15.2", "M4-15.3", "M4-15.4", "M4-15.5", "M4-15.10")
+BUNDLE_TASKS = ("M4-15.8", "M4-15.10")
 SIDE_FIELDS = ["measure", "stratum", "ng_target", "ng_direction", "dir_window", "dir_direction"]   # claim side, set by some families only
 KEYS = {                                                         # first-issue keys; `low`/`high` are the claim's (signed) bounds
     "revenue": ["cik", "target_label", "quantity", "op", "low", "high"],          # the label store's claim key (data.CLAIM_KEY)
@@ -173,6 +185,14 @@ XBRL_NUMS = ["size_log_revenue", "hist_fy_yoy", "hist_q_yoy", "hist_level"]
 TABPFN_MAX_ROWS = 10_000                                           # ADR-0043 item 4: TabPFN for fits with at most this many rows
 TABPFN_ENV = {"TABPFN_MODEL_VERSION": "v2", "TABPFN_NO_BROWSER": "1", "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
               "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1", "HF_HUB_DISABLE_TELEMETRY": "1"}   # as src/predict/points.py on the M4-01 line
+UNIFIED_VARIANTS = ("lgbm", "tpfn10k", "tpfn25", "tpfn35")        # M4-15.10: one model for every family
+UNIFIED_TPFN_ROWS = 10_000                                         # tpfn10k: TabPFN v2 on at most this many training claims
+LARGE_TABPFN = {                                                   # M4-15.10: unified variants on newer TabPFN weights; max_rows is the
+    "tpfn25": {"kind": "tabpfn25", "weights": "v2.5", "model_version": "V2_5", "max_rows": 50_000,   # weights' inference config
+               "license": "tabpfn-2.5-license-v1.1", "option": "--tabpfn25-checkpoint"},
+    "tpfn35": {"kind": "tabpfn35", "weights": "v3.5", "model_version": "V3_5", "max_rows": 1_000_000,
+               "license": "tabpfn-3-5-license-v1.0", "option": "--tabpfn35-checkpoint"}}
+LARGE_KINDS = {spec["kind"]: v for v, spec in LARGE_TABPFN.items()}   # bundle kind -> variant
 BUNDLE_TRAIN_END, BUNDLE_CALIB_END = pd.Timestamp(2024, 1, 1), pd.Timestamp(2025, 1, 1)   # the bundle's fit: a 2025 fold's split
 OUTCOME_SIDE = frozenset({                                       # columns of the inputs that are never features (`features` asserts it)
     "y", "verdict", "reason", "resolved_at", "realized", "within_range", "above_high", "tolerance", "target_revenue", "base_revenue",
@@ -196,6 +216,19 @@ BINS = predictor.REL_BINS
 SELECTION_RULE = ("The per-family models are the default. The pooled model replaces them only if its claim-weighted Brier is lower with "
                   "a paired, company-clustered 95% interval below 0, and no family's Brier is worse with an interval above 0 "
                   "(ADR-0043 item 5). Applied to the Platt pair; the raw pair is a secondary reading.")
+UNIFIED_CALIBRATIONS = ("raw", "platt", "fint", "fplatt")          # M4-15.10: how a unified model's p is calibrated (`calibration_fit`)
+UNIFIED_MODELS = {f"unified_{v}_{c}": f"p_uni_{v}_{c}" for v in UNIFIED_VARIANTS for c in UNIFIED_CALIBRATIONS}
+PERFORMANCE_RULE = ("M4-15.10, longtimenos' decision of 2026-11-24 (made after run r4): the variant with the lowest claim-weighted Brier "
+                    "over all families is kept, among the run's per-family, pooled and unified variants a bundle can serve "
+                    "(BUNDLE_VARIANTS; not the LightGBM-only per-family variant kept for comparison); each family's paired "
+                    "difference from the per-family Platt model is reported. ADR-0043 item 7 still decides, per family, whether the "
+                    "kept variant's probability is shown.")
+BUNDLE_VARIANTS = ("family_platt", "family_raw", "pooled_platt", "pooled_raw", *UNIFIED_MODELS)
+
+
+def models_of(P: pd.DataFrame) -> dict[str, str]:
+    """MODELS plus the unified variants (M4-15.10) whose columns the rolling run wrote."""
+    return {**MODELS, **{m: c for m, c in UNIFIED_MODELS.items() if c in P.columns}}
 
 
 # ---- table (M4-15.2) -------------------------------------------------------------------------------------------------------------
@@ -661,6 +694,28 @@ def tabpfn_classifier(cat_idx: list[int], seed: int):
                                                        random_state=seed, n_estimators="auto", n_preprocessing_jobs=1)
 
 
+TABPFN_CHECKPOINTS: dict[str, str] = {}                           # LARGE_TABPFN variant -> local checkpoint, set by its option
+
+
+def large_tabpfn_classifier(variant: str, cat_idx: list[int], seed: int):
+    """TabPFN 2.5 or 3.5 (LARGE_TABPFN[variant]) on CPU from its local checkpoint, defaults (M4-15.10). Each checkpoint was downloaded
+    once, after longtimenos accepted Prior Labs' license; a run reads only the file, with no account, browser or token."""
+    spec = LARGE_TABPFN[variant]
+    for k, v in TABPFN_ENV.items():
+        os.environ.setdefault(k, v)
+    path = TABPFN_CHECKPOINTS.get(variant)
+    if not path or not Path(path).is_file():
+        raise SystemExit(f"STOP: {spec['option']} must name the downloaded TabPFN {spec['weights']} checkpoint")
+    import torch
+    if TORCH_THREADS:
+        torch.set_num_threads(TORCH_THREADS)
+    from tabpfn import TabPFNClassifier
+    from tabpfn.constants import ModelVersion
+    return TabPFNClassifier.create_default_for_version(getattr(ModelVersion, spec["model_version"]), model_path=path, device="cpu",
+                                                       categorical_features_indices=cat_idx, random_state=seed, n_estimators="auto",
+                                                       n_preprocessing_jobs=1)
+
+
 class TabPFNBinary:
     """TabPFN on the columns `Binary` uses: numerics as float (NaN kept), then categoricals ordinal-coded with the training levels (an
     unseen level is NaN) and declared categorical. A column without variation in the training context is settled from the context alone,
@@ -717,6 +772,98 @@ def fit_binary(tr: pd.DataFrame, cats: list[str], nums: list[str], tabpfn=None) 
     return Binary(cats, nums).fit(tr, tr.y), "lightgbm"
 
 
+def pooled_subsample(tr: pd.DataFrame, max_rows: int, seed: int = models.SEED) -> pd.DataFrame:
+    """At most `max_rows` of `tr` (M4-15.10's tpfn10k): every family gets min(its size, c) rows, with c the largest common cap that fits,
+    so the smaller families are kept whole and the larger ones are sampled down to c (seeded, original order kept)."""
+    if len(tr) <= max_rows:
+        return tr
+    sizes = tr.family.value_counts()
+    lo, hi = 0, int(sizes.max())
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if int(sizes.clip(upper=mid).sum()) <= max_rows:
+            lo = mid
+        else:
+            hi = mid - 1
+    parts = [g if len(g) <= lo else g.sample(n=lo, random_state=seed) for _, g in tr.groupby("family", sort=True)]
+    return pd.concat(parts).sort_index()
+
+
+def fit_unified(variant: str, tr: pd.DataFrame, cats: list[str], nums: list[str], tabpfn=None, large=None) -> tuple[object, str]:
+    """M4-15.10's unified model on `tr` (every family; `cats` include `family`): LightGBM ('lgbm'), TabPFN v2 on at most
+    UNIFIED_TPFN_ROWS rows ('tpfn10k', `tabpfn` is its factory) or TabPFN 2.5 / 3.5 ('tpfn25', 'tpfn35'; `large` maps them to
+    their factories)."""
+    if variant == "lgbm":
+        return Binary(cats, nums).fit(tr, tr.y), "lightgbm"
+    if variant == "tpfn10k":
+        if tabpfn is None:
+            raise SystemExit("STOP: the unified TabPFN v2 variant needs --tabpfn")
+        if len(tr) > UNIFIED_TPFN_ROWS:
+            raise AssertionError(f"tpfn10k got {len(tr)} rows; pooled_subsample caps them at {UNIFIED_TPFN_ROWS}")
+        return TabPFNBinary(cats, nums, factory=tabpfn).fit(tr, tr.y), "tabpfn"
+    if variant in LARGE_TABPFN:
+        spec, factory = LARGE_TABPFN[variant], (large or {}).get(variant)
+        if factory is None:
+            raise SystemExit(f"STOP: the unified TabPFN {spec['weights']} variant needs {spec['option']}")
+        if len(tr) > spec["max_rows"]:
+            raise AssertionError(f"{variant} got {len(tr)} rows, above TabPFN {spec['weights']}'s range of {spec['max_rows']}")
+        return TabPFNBinary(cats, nums, factory=factory).fit(tr, tr.y), spec["kind"]
+    raise ValueError(f"unknown unified variant {variant!r}")
+
+
+FINT_C = 1.0                                                       # fint: L2 penalty (C) on the slope and the family intercepts
+
+
+def calibration_fit(kind: str, raw_ca: np.ndarray, ca: pd.DataFrame):
+    """A unified model's calibration (UNIFIED_CALIBRATIONS), fitted on its raw p of the calibration claims `ca`:
+      raw     none
+      platt   one Platt map for every family (`platt_fit`)
+      fint    one logistic regression of y on logit p and one indicator per family (L2 penalty C=FINT_C on the slope and the indicators,
+              the shared intercept unpenalised): a shared slope, and family intercepts that shrink to the shared one when a family has
+              few calibration claims (with thousands of calibration claims the slope's penalty is negligible)
+      fplatt  one Platt map per family, on that family's calibration claims (raw p kept for a family under MIN_FIT claims)
+    None means the raw p is kept."""
+    y = ca.y.to_numpy(int)
+    if kind == "raw":
+        return None
+    if kind == "platt":
+        return platt_fit(raw_ca, y)
+    if kind == "fplatt":
+        return {fam: (platt_fit(raw_ca[m], y[m]) if m.any() else None) for fam in FAMILIES
+                for m in [(ca.family == fam).to_numpy()]}
+    if kind == "fint":
+        if len(y) < MIN_FIT or len(np.unique(y)) < 2:
+            return None
+        from sklearn.linear_model import LogisticRegression
+        fam = ca.family.to_numpy()
+        Z = np.column_stack([_logit(raw_ca)] + [(fam == f).astype(float) for f in FAMILIES])
+        lr = LogisticRegression(C=FINT_C, max_iter=5000).fit(Z, y)
+        w = lr.coef_[0]
+        return {"coef": float(w[0]), "intercept": float(lr.intercept_[0]), "family": {f: float(w[i + 1]) for i, f in enumerate(FAMILIES)},
+                "penalty_C": FINT_C}
+    raise ValueError(f"unknown calibration {kind!r}")
+
+
+def calibration_apply(kind: str, raw: np.ndarray, family: pd.Series, cal) -> np.ndarray:
+    raw = np.asarray(raw, dtype=float)
+    if kind == "raw" or cal is None:
+        return raw.copy()
+    if kind == "platt":
+        return platt_apply(raw, cal)
+    fam = family.to_numpy()
+    if kind == "fplatt":
+        out = raw.copy()
+        for f, c in cal.items():
+            m = fam == f
+            if m.any():
+                out[m] = platt_apply(out[m], c)
+        return out
+    if kind == "fint":
+        off = np.array([cal["family"].get(f, 0.0) for f in fam], dtype=float)
+        return 1.0 / (1.0 + np.exp(-(cal["coef"] * _logit(raw) + cal["intercept"] + off)))
+    raise ValueError(f"unknown calibration {kind!r}")
+
+
 def _logit(p) -> np.ndarray:
     p = np.clip(np.asarray(p, dtype=float), 1e-4, 1 - 1e-4)
     return np.log(p / (1 - p))
@@ -742,9 +889,10 @@ def _fittable(d: pd.DataFrame) -> bool:
 
 
 def rolling(X: pd.DataFrame, cats: list[str], nums: list[str], years=dataset.FOLD_YEARS, tabpfn=None,
-            log=None) -> tuple[pd.DataFrame, dict]:
+            log=None, unified: tuple[str, ...] = (), large=None) -> tuple[pd.DataFrame, dict]:
     """Out-of-sample probabilities of every claim issued in a fold year, from every model, with each fold's fits and sizes. `tabpfn`:
-    the TabPFN factory (ADR-0043 item 4) or None for LightGBM only; `log(str)` reports progress."""
+    the TabPFN factory (ADR-0043 item 4) or None for LightGBM only; `unified`: M4-15.10's unified variants to add (UNIFIED_VARIANTS;
+    `large` maps 'tpfn25' and 'tpfn35' to their factories); `log(str)` reports progress."""
     parts, info = [], {}
     for y, f in dataset.folds(X, years).items():
         t_fold = time.time()
@@ -764,6 +912,24 @@ def rolling(X: pd.DataFrame, cats: list[str], nums: list[str], years=dataset.FOL
         else:
             P["p_pool_raw"] = P["p_pool_platt"] = P.p_b0
             fold["pooled"] = {"fit": "b0", "calibration": "b0", "platt": None}
+        fold["unified"] = {}
+        for v in unified:                                   # M4-15.10: one model for every family, with its calibrations
+            t_u = time.time()
+            tr_u = pooled_subsample(tr, UNIFIED_TPFN_ROWS) if v == "tpfn10k" else tr
+            if not _fittable(tr_u):
+                for k in UNIFIED_CALIBRATIONS:
+                    P[f"p_uni_{v}_{k}"] = P.p_b0
+                fold["unified"][v] = {"fit": "b0", "n_train": int(len(tr_u)), "calibration": {}}
+                continue
+            mu, kind = fit_unified(v, tr_u, cats + ["family"], nums, tabpfn, large)
+            both = np.asarray(mu.predict(pd.concat([te, ca])), dtype=float)   # one call: TabPFN reads its training rows once
+            raw_te, raw_ca = both[:len(te)], both[len(te):]
+            cals = {k: (calibration_fit(k, raw_ca, ca) if len(ca) else None) for k in UNIFIED_CALIBRATIONS}
+            for k in UNIFIED_CALIBRATIONS:
+                P[f"p_uni_{v}_{k}"] = calibration_apply(k, raw_te, te.family, cals[k])
+            fold["unified"][v] = {"fit": kind, "n_train": int(len(tr_u)),
+                                  "n_train_by_family": {f: int((tr_u.family == f).sum()) for f in FAMILIES},
+                                  "calibration": {k: c for k, c in cals.items() if k != "raw"}, "seconds": round(time.time() - t_u)}
         for c in ("p_fam_raw", "p_fam_platt", "p_fam_lgbm_raw", "p_fam_lgbm_platt"):
             P[c] = np.nan
         P["fam_fit"], P["fam_calibration"] = None, None
@@ -799,7 +965,8 @@ def rolling(X: pd.DataFrame, cats: list[str], nums: list[str], years=dataset.FOL
         parts.append(P)
         if log:
             log(f"fold {y}: train {len(tr)}, test {len(te)}, pooled {fold['pooled']['fit']}, families "
-                f"{ {k: v['fit'] for k, v in fold['families'].items()} } ({time.time() - t_fold:.0f} s)")
+                f"{ {k: v['fit'] for k, v in fold['families'].items()} }, unified "
+                f"{ {k: (v['fit'], v.get('seconds')) for k, v in fold['unified'].items()} } ({time.time() - t_fold:.0f} s)")
     return pd.concat(parts), info
 
 
@@ -848,15 +1015,17 @@ def _r(x, k: int = 6):
 def block(P: pd.DataFrame, n_boot: int = N_BOOT, seed: int = BOOT_SEED) -> dict:
     """Metrics of one set of claims (a family, or all families pooled with every claim weighted equally)."""
     y = P.y.to_numpy(float)
-    br = {m: (P[c].to_numpy(float) - y) ** 2 for m, c in MODELS.items()}
-    diffs = {f"{m}_minus_b0": br[m] - br["b0"] for m in MODELS if m != "b0"}
+    mods = models_of(P)
+    br = {m: (P[c].to_numpy(float) - y) ** 2 for m, c in mods.items()}
+    diffs = {f"{m}_minus_b0": br[m] - br["b0"] for m in mods if m != "b0"}
+    diffs.update({f"{m}_minus_family_platt": br[m] - br["family_platt"] for m in mods if m not in ("b0", "family_platt")})
     diffs.update({"pooled_minus_family_raw": br["pooled_raw"] - br["family_raw"],
                   "pooled_minus_family_platt": br["pooled_platt"] - br["family_platt"],
                   "family_minus_family_lgbm_raw": br["family_raw"] - br["family_lgbm_raw"],
                   "family_minus_family_lgbm_platt": br["family_platt"] - br["family_lgbm_platt"]})
     ci = cluster_cis(P.cik.to_numpy(), diffs, n_boot, seed)
     out = {"n": int(len(P)), "companies": int(P.cik.nunique()), "share_fulfilled": float(y.mean()), "models": {}, "reliability": {}}
-    for m, c in MODELS.items():
+    for m, c in mods.items():
         p = P[c].to_numpy(float)
         ece, rows = predictor.reliability(p, y, BINS)
         out["models"][m] = {"brier": float(br[m].mean()), "ece": ece, "auc": auc(y.astype(int), p), "murphy": murphy(p, y)}
@@ -866,7 +1035,25 @@ def block(P: pd.DataFrame, n_boot: int = N_BOOT, seed: int = BOOT_SEED) -> dict:
     out["pooled_minus_family [mean, 95% low, high]"] = {"raw": ci["pooled_minus_family_raw"], "platt": ci["pooled_minus_family_platt"]}
     out["family_minus_family_lgbm [mean, 95% low, high]"] = {"raw": ci["family_minus_family_lgbm_raw"],
                                                            "platt": ci["family_minus_family_lgbm_platt"]}
+    out["minus_family_platt [mean, 95% low, high]"] = {m: ci[f"{m}_minus_family_platt"] for m in mods
+                                                       if m not in ("b0", "family_platt")}
     return _r(out)
+
+
+def selection_by_performance(M: dict, mods: dict[str, str]) -> dict:
+    """PERFORMANCE_RULE (M4-15.10): the variant with the lowest claim-weighted Brier over all families, with its paired difference from
+    the per-family Platt model overall and per family."""
+    briers = {m: M["all_families"]["models"][m]["brier"] for m in mods if m in BUNDLE_VARIANTS}     # the variants a bundle can serve
+    best = min(sorted(briers), key=lambda m: briers[m])
+    key = "minus_family_platt [mean, 95% low, high]"
+
+    def vs(b):
+        return None if best == "family_platt" else b[key][best]
+    by = {f: vs(b) for f, b in M["by_family"].items()}
+    return {"rule": PERFORMANCE_RULE, "brier_all_families": dict(sorted(briers.items(), key=lambda kv: (kv[1], kv[0]))), "best": best,
+            "best_minus_family_platt": {"all_families": vs(M["all_families"]), "by_family": by},
+            "families_worse_than_family_platt_with_interval_above_0": sorted(f for f, d in by.items() if d and d[1] > 0),
+            "families_better_than_family_platt_with_interval_below_0": sorted(f for f, d in by.items() if d and d[2] < 0)}
 
 
 def selection(M: dict, variant: str) -> dict:
@@ -889,18 +1076,20 @@ def evaluate(X: pd.DataFrame, P: pd.DataFrame, n_boot: int = N_BOOT, seed: int =
                               "by_family": {f: int((no_b0 & (X.loc[P.index, "family"] == f)).sum()) for f in FAMILIES}}}
     M["all_families"] = block(D, n_boot, seed)
     M["by_family"] = {f: block(D[D.family == f], n_boot, seed) for f in FAMILIES if (D.family == f).any()}
+    mods = models_of(D)
     M["by_year"] = {int(y): {"n": int(len(g)), "n_by_family": {f: int((g.family == f).sum()) for f in FAMILIES},
-                             "brier": {m: round(float(((g[c] - g.y) ** 2).mean()), 6) for m, c in MODELS.items()}}
+                             "brier": {m: round(float(((g[c] - g.y) ** 2).mean()), 6) for m, c in mods.items()}}
                     for y, g in D.groupby("fold")}
-    M["by_family_year"] = {f: {int(y): {"n": int(len(g)), "brier": {m: round(float(((g[c] - g.y) ** 2).mean()), 6) for m, c in MODELS.items()}}
+    M["by_family_year"] = {f: {int(y): {"n": int(len(g)), "brier": {m: round(float(((g[c] - g.y) ** 2).mean()), 6) for m, c in mods.items()}}
                                for y, g in D[D.family == f].groupby("fold")} for f in FAMILIES if (D.family == f).any()}
     M["fits"] = {f: {k: int(v) for k, v in D[D.family == f].fam_fit.value_counts().sort_index().items()} for f in FAMILIES
                  if (D.family == f).any()}
     sel = {"rule": SELECTION_RULE, "primary_platt": selection(M, "platt"), "secondary_raw": selection(M, "raw")}
     sel["decision"] = "pooled" if sel["primary_platt"]["pooled_replaces_per_family"] else "per_family"
     M["selection"] = sel
+    M["selection_by_performance"] = selection_by_performance(M, mods)
     key = "brier_minus_b0 [mean, 95% low, high]"
-    M["beats_b0_with_interval_below_0"] = {g: {m: bool(b["models"][m][key][2] < 0) for m in MODELS if m != "b0"}
+    M["beats_b0_with_interval_below_0"] = {g: {m: bool(b["models"][m][key][2] < 0) for m in mods if m != "b0"}
                                            for g, b in [("all_families", M["all_families"]), *M["by_family"].items()]}
     return M
 
@@ -954,6 +1143,34 @@ def _tabpfn_setup(a: argparse.Namespace) -> tuple[object, dict]:
                                "weights": "v2", "threads": a.threads, "env": {k: os.environ.get(k) for k in TABPFN_ENV}}
 
 
+def _large_setup(a: argparse.Namespace) -> tuple[dict, dict]:
+    """The factories of the LARGE_TABPFN variants whose checkpoint option is given, and their records for run.json."""
+    global TORCH_THREADS
+    import functools
+    import importlib.metadata as md
+    factories, info = {}, {}
+    for v, spec in LARGE_TABPFN.items():
+        path = getattr(a, spec["option"][2:].replace("-", "_"), None)
+        if not path:
+            continue
+        if not Path(path).is_file():
+            raise SystemExit(f"STOP: no TabPFN {spec['weights']} checkpoint at {path}")
+        TABPFN_CHECKPOINTS[v] = str(path)
+        if getattr(a, "threads", None):
+            TORCH_THREADS = a.threads
+        for k, val in TABPFN_ENV.items():
+            os.environ.setdefault(k, val)
+        try:
+            ver = md.version("tabpfn")
+        except md.PackageNotFoundError:
+            ver = None
+        factories[v] = functools.partial(large_tabpfn_classifier, v)
+        info[v] = {"weights": spec["weights"], "max_rows": spec["max_rows"], "checkpoint": Path(path).name,
+                   "checkpoint_sha256": predictor.sha256(path), "version": ver,
+                   "license": f"Prior Labs' {spec['license']}, accepted by longtimenos on 2026-11-24"}
+    return factories, info
+
+
 def _versions() -> dict:
     import lightgbm
     import sklearn
@@ -966,13 +1183,20 @@ def run(a: argparse.Namespace) -> int:
     out.mkdir(parents=True, exist_ok=True)
     log_before = predictor.heldout_log_lines()
     tabpfn, tabpfn_info = _tabpfn_setup(a)
+    large, large_info = _large_setup(a)
+    unified = tuple(a.unified or ())
+    if "tpfn10k" in unified and tabpfn is None:
+        raise SystemExit("STOP: the unified TabPFN v2 variant needs --tabpfn")
+    for v in unified:
+        if v in LARGE_TABPFN and v not in large:
+            raise SystemExit(f"STOP: the unified TabPFN {LARGE_TABPFN[v]['weights']} variant needs {LARGE_TABPFN[v]['option']}")
     T, counts = build_table(a.labels, a.non_numeric, a.nongaap_full, a.nongaap_direction)
     dim, fin = _processed(a)
     cats, nums = feature_lists(dim is not None, fin is not None)
     X = features(T, dim, fin)
-    print(f"table: {counts['claims']}; XBRL features: {fin is not None}; TabPFN: {tabpfn is not None} ({time.time() - t_start:.0f} s)",
-          flush=True)
-    P, fold_info = rolling(X, cats, nums, tabpfn=tabpfn, log=lambda s: print(s, flush=True))
+    print(f"table: {counts['claims']}; XBRL features: {fin is not None}; TabPFN: {tabpfn is not None}; unified: {list(unified)} "
+          f"({time.time() - t_start:.0f} s)", flush=True)
+    P, fold_info = rolling(X, cats, nums, tabpfn=tabpfn, log=lambda s: print(s, flush=True), unified=unified, large=large)
     M = evaluate(X, P, a.bootstrap, BOOT_SEED)
     M["folds"] = fold_info
     keep = ["proposition_id", "family", "cik", "t0_date", "resolved_at", "y"]
@@ -991,6 +1215,8 @@ def run(a: argparse.Namespace) -> int:
         "features": {"categorical": cats, "numeric": nums, "pooled_adds": ["family"], "processed_dir": a.processed_dir,
                      "xbrl_features": fin is not None, "xbrl_non_missing_share": xbrl_cov},
         "tabpfn": tabpfn_info,
+        "unified": {"variants": list(unified), "tpfn10k_max_rows": UNIFIED_TPFN_ROWS, "large_tabpfn": large_info,
+                    "calibrations": list(UNIFIED_CALIBRATIONS), "fint_penalty_C": FINT_C},
         "not_used": {"quarters_ahead": "empty in the label store", "period_type": "filled by the resolver from the outcome's XBRL fact",
                      "outcome_side": sorted(OUTCOME_SIDE)},
         "inputs": inputs,
@@ -1007,9 +1233,64 @@ def run(a: argparse.Namespace) -> int:
         "seconds": round(time.time() - t_start)}
     (out / "metrics.json").write_text(json.dumps(M, indent=1) + "\n")
     (out / "run.json").write_text(json.dumps(run_rec, indent=1, default=str) + "\n")
-    sel = M["selection"]
+    sel, perf = M["selection"], M["selection_by_performance"]
     print(f"done in {run_rec['seconds']} s -> {out}; decision: {sel['decision']} "
-          f"(Platt pair: pooled - per-family {sel['primary_platt']['pooled_minus_family [mean, 95% low, high]']})")
+          f"(Platt pair: pooled - per-family {sel['primary_platt']['pooled_minus_family [mean, 95% low, high]']}); "
+          f"by performance: {perf['best']} (minus family_platt {perf['best_minus_family_platt']['all_families']})")
+    return 0
+
+
+COMBINE_SAME = ("code_commit", "inputs_sha256", "dim_company_sha256", "fin_periods_sha256", "features", "fold_years", "seed")
+
+
+def combine(a: argparse.Namespace) -> int:
+    """M4-15.10: one evaluation of several `run`s of the same table (runs with different unified variants, in parallel on one machine).
+    The first run gives every column that is not a unified model's (b0, per-family, pooled); each run adds its unified columns. The runs
+    must share COMBINE_SAME and the claims, folds, outcomes and b0, and no unified variant may be in two runs."""
+    t_start, out = time.time(), Path(a.out)
+    runs = [Path(r) for r in a.runs]
+    recs = [json.loads((r / "run.json").read_text()) for r in runs]
+    preds = [pd.read_parquet(r / "predictions.parquet") for r in runs]
+    folds = json.loads((runs[0] / "metrics.json").read_text())["folds"]
+    ident = ["proposition_id", "family", "cik", "fold", "y", "p_b0"]
+    P = preds[0][[c for c in preds[0].columns if not c.startswith("p_uni_")]].copy()
+    owner: dict[str, Path] = {}
+    for r, rec, Q in zip(runs, recs, preds):
+        diff = [k for k in COMBINE_SAME if rec.get(k) != recs[0].get(k)]
+        if diff:
+            raise SystemExit(f"STOP: {r} differs from {runs[0]} in {diff}")
+        if len(Q) != len(P) or not Q[ident].equals(P[ident]):
+            raise SystemExit(f"STOP: {r} has other claims, folds, outcomes or b0 than {runs[0]}")
+        for c in [c for c in Q.columns if c.startswith("p_uni_")]:
+            if c in owner:
+                raise SystemExit(f"STOP: {c} is in both {owner[c]} and {r}")
+            owner[c], P[c] = r, Q[c].to_numpy()
+        if r != runs[0]:
+            for y, f in json.loads((r / "metrics.json").read_text())["folds"].items():
+                folds[y]["unified"].update(f["unified"])
+    claim_cols = ["proposition_id", "family", "cik", "t0_date", "resolved_at", "y"]
+    M = evaluate(P[["proposition_id", "family", "cik", "y"]], P.drop(columns=claim_cols), a.bootstrap, BOOT_SEED)
+    M["folds"] = folds
+    out.mkdir(parents=True, exist_ok=True)
+    P.to_parquet(out / "predictions.parquet", index=False)
+    rec = {"run_id": a.run_id or out.name, "module": "src.predict.families combine", "plan_tasks": list(PLAN_TASKS), "adr": "ADR-0043",
+           "split": "development only: the runs' development predictions (no label store is read)",
+           "runs": [{"path": _rel(r), "run_id": q["run_id"], "run_json_sha256": predictor.sha256(r / "run.json"),
+                     "predictions_sha256": predictor.sha256(r / "predictions.parquet"), "unified": q["unified"]["variants"],
+                     "tabpfn": bool(q["tabpfn"].get("used")), "seconds": q.get("seconds")} for r, q in zip(runs, recs)],
+           "non_unified_columns_from": recs[0]["run_id"],
+           "unified": {"variants": [v for q in recs for v in q["unified"]["variants"]], "tpfn10k_max_rows": UNIFIED_TPFN_ROWS,
+                       "large_tabpfn": {k: v for q in recs for k, v in q["unified"].get("large_tabpfn", {}).items()},
+                       "calibrations": list(UNIFIED_CALIBRATIONS), "fint_penalty_C": FINT_C},
+           "bootstrap": {"draws": a.bootstrap, "seed": BOOT_SEED},
+           **{k: recs[0][k] for k in ("seed", "fold_years", "families", "features", "inputs", "inputs_sha256", "dim_company_sha256",
+                                      "fin_periods_sha256", "counts") if k in recs[0]},
+           **predictor.git_state(), "versions": _versions(), "seconds": round(time.time() - t_start)}
+    (out / "metrics.json").write_text(json.dumps(M, indent=1) + "\n")
+    (out / "run.json").write_text(json.dumps(rec, indent=1, default=str) + "\n")
+    perf = M["selection_by_performance"]
+    print(f"combined {len(runs)} runs -> {out}; by performance: {perf['best']} "
+          f"(minus family_platt {perf['best_minus_family_platt']['all_families']})")
     return 0
 
 
@@ -1024,12 +1305,29 @@ def wilson(k: int, n: int, z: float = 1.959964) -> list[float]:
     return [float(mid - half), float(mid + half)]
 
 
-def bundle_fit(X: pd.DataFrame, cats: list[str], nums: list[str], decision: str, tabpfn=None) -> dict:
-    """The kept variant's final models: trained on claims resolved before BUNDLE_TRAIN_END, Platt maps fitted on those resolved before
-    BUNDLE_CALIB_END (a 2025 fold's split), per family or one pooled model. Returns {group: {"model", "kind", "platt", "n_train",
-    "n_calib"}} with group a family or 'pooled'; a family without enough training claims gets kind 'b0'."""
+def bundle_fit(X: pd.DataFrame, cats: list[str], nums: list[str], variant: str, tabpfn=None, large=None) -> dict:
+    """The kept variant's final models (BUNDLE_VARIANTS): trained on claims resolved before BUNDLE_TRAIN_END, Platt maps fitted on those
+    resolved before BUNDLE_CALIB_END (a 2025 fold's split). Per family, one pooled model (one Platt map), or one unified model with a
+    calibration (M4-15.10, `calibration_fit`). Returns {group: {"model", "kind", "platt", "n_train", "n_calib", "cats"}, plus
+    "calibration" and "calibration_map" for a unified group} with
+    group a family or 'pooled'; a group without enough training claims gets kind 'b0'. A `_raw` variant keeps the raw p."""
+    if variant not in BUNDLE_VARIANTS:
+        raise SystemExit(f"STOP: no bundle for variant {variant!r} (one of {BUNDLE_VARIANTS})")
     tr, ca = X[X.resolved_at < BUNDLE_TRAIN_END], X[(X.resolved_at >= BUNDLE_TRAIN_END) & (X.resolved_at < BUNDLE_CALIB_END)]
-    groups = {"pooled": (tr, ca, cats + ["family"])} if decision == "pooled" else \
+    if variant.startswith("unified_"):
+        v = variant.split("_")[1]
+        t = pooled_subsample(tr, UNIFIED_TPFN_ROWS) if v == "tpfn10k" else tr
+        cs = cats + ["family"]
+        ck = variant.rsplit("_", 1)[1]                 # raw, platt, fint or fplatt
+        base = {"n_train": int(len(t)), "n_calib": int(len(ca)), "cats": cs, "platt": None, "calibration": ck,
+                "n_train_by_family": {f: int((t.family == f).sum()) for f in FAMILIES}}
+        if not _fittable(t):
+            return {"pooled": {"model": None, "kind": "b0", "calibration_map": None, **base}}
+        m, kind = fit_unified(v, t, cs, nums, tabpfn, large)
+        cal = calibration_fit(ck, np.asarray(m.predict(ca), dtype=float), ca) if len(ca) else None
+        return {"pooled": {"model": m, "kind": kind, "calibration_map": cal, **base}}
+    calibrate = not variant.endswith("_raw")
+    groups = {"pooled": (tr, ca, cats + ["family"])} if variant.startswith("pooled_") else \
         {f: (tr[tr.family == f], ca[ca.family == f], cats) for f in FAMILIES}
     out = {}
     for g, (t, c, cs) in groups.items():
@@ -1037,8 +1335,8 @@ def bundle_fit(X: pd.DataFrame, cats: list[str], nums: list[str], decision: str,
             out[g] = {"model": None, "kind": "b0", "platt": None, "n_train": int(len(t)), "n_calib": int(len(c)), "cats": cs}
             continue
         m, kind = fit_binary(t, cs, nums, tabpfn)
-        out[g] = {"model": m, "kind": kind, "platt": platt_fit(m.predict(c), c.y) if len(c) else None, "n_train": int(len(t)),
-                  "n_calib": int(len(c)), "cats": cs}
+        out[g] = {"model": m, "kind": kind, "platt": platt_fit(m.predict(c), c.y) if calibrate and len(c) else None,
+                  "n_train": int(len(t)), "n_calib": int(len(c)), "cats": cs}
     return out
 
 
@@ -1047,14 +1345,16 @@ def fit_bundle(a: argparse.Namespace) -> int:
     out.mkdir(parents=True, exist_ok=True)
     log_before = predictor.heldout_log_lines()
     tabpfn, tabpfn_info = _tabpfn_setup(a)
+    large, large_info = _large_setup(a)
     M = json.loads(Path(a.metrics).read_text())
-    decision = M["selection"]["decision"]
-    kept = "pooled_platt" if decision == "pooled" else "family_platt"
+    legacy = "pooled_platt" if M["selection"]["decision"] == "pooled" else "family_platt"
+    kept = a.variant or (M.get("selection_by_performance") or {}).get("best") or legacy
+    decision = "unified" if kept.startswith("unified_") else ("pooled" if kept.startswith("pooled_") else "per_family")
     T, counts = build_table(a.labels, a.non_numeric, a.nongaap_full, a.nongaap_direction)
     dim, fin = _processed(a)
     cats, nums = feature_lists(dim is not None, fin is not None)
     X = features(T, dim, fin)
-    fits = bundle_fit(X, cats, nums, decision, tabpfn)
+    fits = bundle_fit(X, cats, nums, kept, tabpfn, large)
     key = "brier_minus_b0 [mean, 95% low, high]"
     fams = {}
     for f in FAMILIES:
@@ -1067,13 +1367,18 @@ def fit_bundle(a: argparse.Namespace) -> int:
     groups = {}
     for g, fit in fits.items():
         entry = {k: fit[k] for k in ("kind", "platt", "n_train", "n_calib")}
+        if "calibration" in fit:                        # M4-15.10's unified group: its calibration and map
+            entry.update(calibration=fit["calibration"], calibration_map=fit["calibration_map"])
+        if "n_train_by_family" in fit:
+            entry["n_train_by_family"] = fit["n_train_by_family"]
         entry["categorical"] = fit["cats"]
         if fit["kind"] == "lightgbm":
             (out / f"model_{g}.txt").write_text(fit["model"].booster.model_to_string())
             entry.update(file=f"model_{g}.txt", prep=fit["model"].prep.to_dict())
-        elif fit["kind"] == "tabpfn":
+        elif fit["kind"] == "tabpfn" or fit["kind"] in LARGE_KINDS:
             fit["model"].context().to_parquet(out / f"context_{g}.parquet", index=False)
-            entry.update(file=f"context_{g}.parquet")
+            entry.update(file=f"context_{g}.parquet", tabpfn_weights=LARGE_TABPFN[LARGE_KINDS[fit["kind"]]]["weights"]
+                         if fit["kind"] in LARGE_KINDS else "v2")
         groups[g] = entry
     X[["cik", "family", "resolved_at", "y"]].reset_index(drop=True).to_parquet(out / "track.parquet", index=False)
     log_after = predictor.heldout_log_lines()
@@ -1084,11 +1389,14 @@ def fit_bundle(a: argparse.Namespace) -> int:
     bundle = {
         "bundle_id": run_id, "model_version": f"m4-15-families:{run_id}", "module": "src.predict.families", "plan_tasks": list(BUNDLE_TASKS),
         "adr": "ADR-0043", "selection_run": {"metrics": _rel(Path(a.metrics)), "metrics_sha256": predictor.sha256(a.metrics),
-                                             "decision": decision, "kept_model": kept},
+                                             "decision": decision, "kept_model": kept,
+                                             "chosen_by": "--variant" if a.variant else ("selection_by_performance (M4-15.10)"
+                                                                                         if M.get("selection_by_performance")
+                                                                                         else "selection (ADR-0043 item 5)")},
         "fit": {"train": f"development claims resolved before {BUNDLE_TRAIN_END.date()}",
                 "calibration": f"development claims resolved from {BUNDLE_TRAIN_END.date()} to before {BUNDLE_CALIB_END.date()} (Platt)"},
         "groups": groups, "families": fams, "features": {"categorical": cats, "numeric": nums, "xbrl_features": fin is not None},
-        "seed": models.SEED, "lightgbm_config": models.CONFIG, "min_fit": MIN_FIT, "tabpfn": tabpfn_info,
+        "seed": models.SEED, "lightgbm_config": models.CONFIG, "min_fit": MIN_FIT, "tabpfn": tabpfn_info, "large_tabpfn": large_info,
         "display_rule": "ADR-0043 item 7: a family's probability is shown only where the kept model's development Brier minus b0 has a "
                         "95% interval below 0; otherwise the base rate with its interval and n",
         "inputs": inputs, "inputs_sha256": {k: [predictor.sha256(p) for p in v] for k, v in inputs.items()}, **_processed_sha(a),
@@ -1142,17 +1450,22 @@ def live_claims(labels: str | Path) -> pd.DataFrame:
     return L.sort_values(["t0_date", "cik", "proposition_id"], kind="mergesort").reset_index(drop=True)
 
 
-def load_group(bundle_dir: Path, g: dict, nums: list[str], factory=None):
-    """A bundle group's model: the LightGBM booster, or TabPFN refitted on its stored context."""
+def load_group(bundle_dir: Path, g: dict, nums: list[str], factory=None, large=None):
+    """A bundle group's model: the LightGBM booster, or TabPFN (v2; 2.5 or 3.5 for the kinds in LARGE_KINDS, `large` maps their
+    variants to factories) refitted on its stored context."""
     if g["kind"] == "lightgbm":
         import lightgbm as lgb
         m = Binary(g["prep"]["cats"], g["prep"]["nums"])
         m.prep = models.Prep.from_dict(g["prep"])
         m.booster = lgb.Booster(model_str=(bundle_dir / g["file"]).read_text())
         return m
-    if g["kind"] == "tabpfn":
+    if g["kind"] == "tabpfn" or g["kind"] in LARGE_KINDS:
         ctx = pd.read_parquet(bundle_dir / g["file"])
-        return TabPFNBinary(g["categorical"], nums, factory=factory).fit(ctx, ctx.y)
+        v = LARGE_KINDS.get(g["kind"])
+        f = (large or {}).get(v) if v else factory
+        if f is None:
+            raise SystemExit(f"STOP: the bundle's {g['kind']} group needs " + (LARGE_TABPFN[v]["option"] if v else "TabPFN"))
+        return TabPFNBinary(g["categorical"], nums, factory=f).fit(ctx, ctx.y)
     return None
 
 
@@ -1163,6 +1476,11 @@ def predict_live(a: argparse.Namespace) -> int:
     factory = None
     if any(g["kind"] == "tabpfn" for g in B["groups"].values()):
         factory, _ = _tabpfn_setup(argparse.Namespace(tabpfn=True, threads=a.threads))
+    large, _ = _large_setup(a)
+    for g in B["groups"].values():
+        v = LARGE_KINDS.get(g["kind"])
+        if v and v not in large:
+            raise SystemExit(f"STOP: the bundle uses TabPFN {LARGE_TABPFN[v]['weights']}: pass {LARGE_TABPFN[v]['option']}")
     L = live_claims(a.labels)
     dim, fin = _processed(a)
     if B["features"]["xbrl_features"] and fin is None:
@@ -1177,11 +1495,15 @@ def predict_live(a: argparse.Namespace) -> int:
         rows = X.index if g == "pooled" else X.index[X.family == g]
         if not len(rows):
             continue
-        m = load_group(bdir, entry, nums, factory)
+        m = load_group(bdir, entry, nums, factory, large)
         if m is None:
             continue
         X.loc[rows, "p_raw"] = platt_apply(m.predict(X.loc[rows]), None)
-        X.loc[rows, "p_fulfilled"] = platt_apply(X.loc[rows, "p_raw"].to_numpy(float), entry["platt"])
+        if "calibration" in entry:                      # M4-15.10: one unified model and its calibration
+            X.loc[rows, "p_fulfilled"] = calibration_apply(entry["calibration"], X.loc[rows, "p_raw"].to_numpy(float),
+                                                           X.loc[rows, "family"], entry["calibration_map"])
+        else:
+            X.loc[rows, "p_fulfilled"] = platt_apply(X.loc[rows, "p_raw"].to_numpy(float), entry["platt"])
         X.loc[rows, "fit"] = entry["kind"]
     fam = B["families"]
     base = X.family.map({f: v["base_rate"] for f, v in fam.items()}).astype(float)
@@ -1231,6 +1553,8 @@ def _inputs_args(p: argparse.ArgumentParser) -> None:
                                                          "M4-15.3's XBRL features)")
     p.add_argument("--tabpfn", action="store_true", help="ADR-0043 item 4: TabPFN v2 for fits with at most 10,000 rows")
     p.add_argument("--threads", type=int, default=None, help="torch threads for TabPFN")
+    p.add_argument("--tabpfn25-checkpoint", default=None, help="M4-15.10: the local TabPFN 2.5 classifier checkpoint (unified tpfn25)")
+    p.add_argument("--tabpfn35-checkpoint", default=None, help="M4-15.10: the local TabPFN 3.5 checkpoint (unified tpfn35)")
     p.add_argument("--out", required=True)
     p.add_argument("--run-id", default=None, help="default: the name of --out")
 
@@ -1241,17 +1565,28 @@ def main(argv=None) -> int:
     r = sub.add_parser("run", help="build the table and features, fit the rolling folds, write metrics.json, run.json, predictions.parquet")
     _inputs_args(r)
     r.add_argument("--bootstrap", type=int, default=N_BOOT)
+    r.add_argument("--unified", nargs="*", choices=UNIFIED_VARIANTS, default=[],
+                   help="M4-15.10: unified variants to add (lgbm; tpfn10k needs --tabpfn; tpfn25 and tpfn35 need their checkpoints)")
+    c = sub.add_parser("combine", help="M4-15.10: evaluate several runs of the same table together (unified variants run in parallel)")
+    c.add_argument("--runs", nargs="+", required=True, help="run directories; the first gives the b0, per-family and pooled columns")
+    c.add_argument("--bootstrap", type=int, default=N_BOOT)
+    c.add_argument("--out", required=True)
+    c.add_argument("--run-id", default=None, help="default: the name of --out")
     b = sub.add_parser("fit-bundle", help="fit the variant a run kept on all development claims and write the serving bundle")
     _inputs_args(b)
     b.add_argument("--metrics", required=True, help="the selection run's metrics.json (decision, display check)")
+    b.add_argument("--variant", default=None, choices=BUNDLE_VARIANTS,
+                   help="the variant to bundle; default: the run's selection_by_performance, else ADR-0043 item 5's decision")
     p = sub.add_parser("predict", help="score the open claims of a label run at t0 with a bundle")
     p.add_argument("--bundle", required=True)
     p.add_argument("--labels", required=True, help="label_store_v5 labels.parquet (only split 'live' is read)")
     p.add_argument("--processed-dir", default=None)
     p.add_argument("--threads", type=int, default=None)
+    p.add_argument("--tabpfn25-checkpoint", default=None, help="needed when the bundle's model is TabPFN 2.5")
+    p.add_argument("--tabpfn35-checkpoint", default=None, help="needed when the bundle's model is TabPFN 3.5")
     p.add_argument("--out", required=True, help="a directory: predictions_families.parquet and run.json are written in it")
     a = ap.parse_args(argv)
-    return {"run": run, "fit-bundle": fit_bundle, "predict": predict_live}[a.cmd](a)
+    return {"run": run, "combine": combine, "fit-bundle": fit_bundle, "predict": predict_live}[a.cmd](a)
 
 
 if __name__ == "__main__":

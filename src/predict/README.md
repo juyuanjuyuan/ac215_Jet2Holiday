@@ -372,13 +372,26 @@ module docstring. It does not change the revenue predictor or the M4-01 freeze.
   the companies that came back later), t0 features (claim fields, track record, SIC2, fiscal horizon, and from `fin_periods` company
   size and the measure's XBRL history), rolling folds 2019-2024 with b0, per-family and pooled models, raw and Platt. `--tabpfn`: TabPFN
   v2 (public weights, CPU; dependency group `research`) for fits of at most 10,000 rows, LightGBM otherwise (ADR-0043 item 4).
-- `fit-bundle`: the variant the run's selection keeps (ADR-0043 item 5), fitted on development claims resolved before 2024 and
-  Platt-calibrated on those resolved in 2024 (every development claim is used; the split of a 2025 fold), with each family's base rate
-  and display flag (item 7). The bundle directory holds `run.json` (groups, Platt maps, base rates, display flags, inputs' sha256, code
-  commit, seed), one LightGBM model file or TabPFN training context per fitted group, and `track.parquet` (the development outcomes the
-  live track record counts). No licensed input.
+  `--unified` (M4-15.10, ADR-0043 amendment of 2026-11-24) adds one model for all families: `lgbm`, `tpfn10k` (TabPFN v2 on at most
+  10,000 training claims; needs `--tabpfn`), `tpfn25` and `tpfn35` (TabPFN 2.5 and 3.5 on all training claims; need
+  `--tabpfn25-checkpoint` and `--tabpfn35-checkpoint`). Each is scored raw, with one Platt map, with a shared slope and one intercept per
+  family (`fint`), and with one Platt map per family (`fplatt`). `selection_by_performance` in `metrics.json` names the variant with the
+  lowest claim-weighted Brier over all families.
+- `combine --runs <A> <B> ...`: one evaluation of runs of the same table that hold different unified variants (run in parallel on one
+  machine). The first run gives the b0, per-family and pooled columns; the runs must share their commit, inputs, features, claims,
+  folds, outcomes and b0.
+- `fit-bundle`: by default the variant of `selection_by_performance` (`--variant` overrides; a run without it falls back to ADR-0043
+  item 5), fitted on development claims resolved before 2024 and calibrated on those resolved in 2024 (every development claim is used;
+  the split of a 2025 fold), with each family's base rate and display flag (item 7). The bundle directory holds `run.json` (groups,
+  calibration maps, base rates, display flags, inputs' sha256, code commit, seed), one LightGBM model file or TabPFN training context per
+  fitted group, and `track.parquet` (the development outcomes the live track record counts). No licensed input.
 - `predict`: scores the open claims of a label run at t0 (revenue, gross margin and capex claims `not_yet_reported`, and open
-  directional claims). Non-GAAP and non-numeric claims are not scored: the label store does not mark which of them are open.
+  directional claims). Non-GAAP and non-numeric claims are not scored: the label store does not mark which of them are open. A bundle
+  with a TabPFN 2.5 or 3.5 group needs its checkpoint option.
+- **TabPFN 2.5 and 3.5 weights** (Prior Labs' `tabpfn-2.5-license-v1.1` and `tabpfn-3-5-license-v1.0`: evaluation allowed, commercial or
+  production use not) are downloaded once after accepting the license in a browser. A run reads only the local file (no account or
+  token), under its original name, from which TabPFN reads the version. The files are never committed. The 3.5 file is in the shared bucket on
+  longtimenos' decision (`gs://claimledger/models/tabpfn_weights/tabpfn-v3.5-20260909.safetensors`); a VM copies it from there.
 
 Fields of `predict`'s `predictions_families.parquet` (the API's table, M4-05; one row per open claim mention; `run.json` beside it holds
 the bundle, the label run's sha256, the fits per family and the held-out access log lines):
@@ -389,7 +402,7 @@ the bundle, the label run's sha256, the fits per family and the held-out access 
 | `first_issue_id` | the `proposition_id` of the claim's first issue (earliest t0, then accession) under M4-15's family key, among the open mentions |
 | `cik` | the company |
 | `family` | `revenue`, `gross_margin`, `capex` or `directional` |
-| `p_fulfilled` | P(fulfilled) at t0 from the kept model (Platt-calibrated), in [0, 1]; a family the bundle could not fit gets its base rate |
+| `p_fulfilled` | P(fulfilled) at t0 from the kept model with its calibration, in [0, 1]; a family the bundle could not fit gets its base rate |
 | `shown` | ADR-0043 item 7: true only where the kept model's development Brier minus the base rate has a 95% interval below 0; otherwise the app shows the base rate with its interval and n |
 | `base_rate`, `base_rate_low`, `base_rate_high` | the family's share fulfilled over its development claims and its Wilson 95% interval |
 | `base_rate_n` | the number of those development claims |
