@@ -84,7 +84,7 @@ An ADR records the agreed contract. In the same PR the draft replaces `openapi.y
 (M4-05.3), answering `unavailable` / `not_available` where the producer has not run, so `tests/api/test_contract.py` keeps holding.
 `check_draft.py` and this note are then deleted. After the freeze, changes are additive and announced to the frontend owner.
 
-Owner's proposal (2026-11-24, not a team decision; written up as [ADR-0048](../decisions/ADR-0048-api-contract-1-3-freeze-in-two-steps.md), `proposed`): freeze in two steps, so the frontend is not blocked by the blocks whose producers
+Owner's proposal (2026-11-24, not a team decision; written up as [ADR-0048](../decisions/ADR-0048-api-contract-freeze-in-two-steps.md), `proposed`): freeze in two steps, so the frontend is not blocked by the blocks whose producers
 have not run. Step 1 freezes and serves what exists for `labels_20261124_r1`: `resolvability_tier`, `verdict.source`, `.evidence`,
-`.resolved_at`, `.directional`, `LedgerRow.by_source`, `GET /v1/claims` and the peers endpoint. Step 2 adds calibration, ladder,
+`.resolved_at`, `.directional`, `LedgerRow.by_source`, `GET /v1/claims` and the peers endpoint. (Versions as revised on 2026-11-27: PR #232 takes 1.3.0 for the analyst and combined probabilities, so step 1 is 1.4.0 and the draft is rebased on it before the freeze.) Step 2 adds calibration, ladder,
 explanation and `PredictClaimInput` when their producers and questions 3 to 5 are settled.

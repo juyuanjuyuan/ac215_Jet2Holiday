@@ -1,7 +1,7 @@
-# ADR-0048: Freeze API contract 1.3.0 in two steps; step 1 is the fields whose producers exist
+# ADR-0048: Freeze the API contract additions in two steps; step 1 is the fields whose producers exist
 
 - Status: proposed
-- Date: 2026-11-24
+- Date: 2026-11-24; versions revised 2026-11-27 (PR #232 takes 1.3.0)
 - Raised by: ewu18 (M4-05 owner), in `docs/worklog/ewu18/1124.md` "M4-05.2: ADR proposing to freeze the API contract in two steps";
   plan `docs/plans/milestone4/05-api-v2-and-contract.md` (M4-05.2)
 - Decided by: pending. The consumers named by AGENTS.md section 3 decide: emilyyyliuu (frontend, M4-06) and juyuanjuyuan (API stage
@@ -11,7 +11,11 @@
 
 - The served contract is `docs/api/openapi.yaml` 1.2.0. It is 1.1.0 (ADR-0021) plus `dynamic` and `family_probability`, added by
   longtimenos on 2026-11-23 (PRs #210, #217). Everything else the five MS4 screens need is in the draft
-  `docs/api/openapi_1.3_draft.yaml`, with the review note `docs/api/contract-1.3-draft.md` (PR #176, first drafted 2026-11-19).
+  `docs/api/openapi_1.3_draft.yaml`, with the review note `docs/api/contract-1.3-draft.md` (PR #176, first drafted 2026-11-19,
+  merged 2026-11-24).
+- PR #232 (longtimenos, M4-11.6, a draft on 2026-11-27) makes the served contract **1.3.0** by adding `analyst_probability` and
+  `combined_probability` (in the shape of `dynamic`) to claim items and `POST /v1/predict`. Its code already runs on revision
+  `claimledger-api-00017-cel`. This ADR assumes #232 merges first and keeps 1.3.0. The draft file keeps its name until the freeze.
 - M4-05.2 planned the freeze for 2026-11-17. On 2026-11-24 it has not happened: the draft's questions to the owners (calibration,
   ladder, explanation, the structured predict input) have no answer on PR #176.
 - The React frontend (M4-06) has not started, and the course's MS4 submission is due 2026-12-01. A frontend built against an unfrozen
@@ -26,7 +30,8 @@
       M4-13; `withdrawal_accession`, `withdrawal_sent_id`, `withdrawal_quote` for withdrawals;
     - the directional verdict: `dir_verdict`, `dir_reason`, `dir_direction` (ADR-0027).
   - **Producer missing:**
-    - calibration tables for the served models: they need an export, and the held-out set waits on M4-02;
+    - calibration tables for the served models: the development and held-out results exist (M4-01; M4-02, run 2026-11-26), but
+      no table export into the bundle does;
     - ladder selection rows: M4-03, `proposed`;
     - explanations: M4-10, `proposed`, and its schema does not exist yet;
     - the structured predict input: question 3, unanswered.
@@ -51,14 +56,17 @@
 
 Proposed: option 3.
 
-1. **Contract 1.3.0** is 1.2.0 plus the following, with the schemas exactly as they are in `docs/api/openapi_1.3_draft.yaml` today:
+1. **Step 1 is the next minor version after the served contract: 1.4.0** if #232's 1.3.0 is merged first, otherwise 1.3.0. It is
+   the served contract plus the following, with the schemas exactly as they are in `docs/api/openapi_1.3_draft.yaml` today:
    - `claim.resolvability_tier`;
    - `verdict.source`, `verdict.evidence`, `verdict.resolved_at`, `verdict.directional`;
    - `LedgerRow.by_source`;
    - `GET /v1/claims` (search and filters across companies);
    - `GET /v1/companies/{cik}/peers` (rule `all_other_served`, ADR-0021 decision 4).
 
-   It is additive (`docs/api/check_draft.py`), so `/v1` stays and ADR-0021 decision 7 is not triggered.
+   It is additive (`docs/api/check_draft.py`), so `/v1` stays and ADR-0021 decision 7 is not triggered. Before the freeze, the draft
+   is rebased on the served contract, so that `check_draft.py` compares with it (after #232: 1.3.0, with the analyst and combined
+   blocks added to the draft's `Claim` and `PredictResponse`).
 2. **Mapping from the label store**, done in `src/api/bundle.py` (no statistic at request time):
    - `source` is `verdict_source`, and `resolved_at` is the row's `resolved_at`. Both are null without a verdict.
    - `evidence` has one entry per document:
@@ -71,21 +79,21 @@ Proposed: option 3.
    - `directional` is `dir_verdict`, `dir_reason` and `dir_direction`.
    - Held-out claims show these blocks like their verdicts (ADR-0025). None of them is a prediction.
 3. **Step 2** is calibration, ladder, explanation, the claim item's `explanation` pointer and `PredictClaimInput`. It stays a draft and
-   becomes an additive 1.4.0 when its producer exists and its question is answered. Each block keeps the draft's `status` /
+   becomes the next additive minor version (1.5.0 after #232 and step 1) when its producer exists and its question is answered. Each block keeps the draft's `status` /
    `unavailable` design. It needs its own ADR, or an addendum to this one.
-4. After this ADR is accepted, 1.3.0 changes only additively. Every change is announced to the frontend owner in its PR.
+4. After this ADR is accepted, the step 1 version changes only additively. Every change is announced to the frontend owner in its PR.
 
 ## Consequences
 
 - **M4-05.3 for step 1:**
   - routes, bundle columns and mapping in `src/api/`;
-  - `openapi.yaml` 1.3.0 replaces 1.2.0, and the step 1 parts leave the draft file;
+  - `openapi.yaml` takes the step 1 version, and the step 1 parts leave the draft file;
   - contract tests (`tests/api/test_contract.py` covers every new route) and one example per new route
-    (`tests/api/test_examples.py` fails without one, M4-05.8).
+    (`tests/api/test_examples.py` fails without one, M4-05.8, PR #228).
 - **The serving bundle** reads more label store columns and M4-13's evidence file. A rebuild of the bundle is needed for every
   deployment after this. The bundle's own checks gain a rule: a scored row without evidence stops the build. That is the API side of
   `check.py`'s `scored_has_evidence`.
-- **The frontend** (M4-06) builds screens 1 and 2 and the claim list against 1.3.0. Screens 4 and 5 show "not yet available" until
+- **The frontend** (M4-06) builds screens 1 and 2 and the claim list against the step 1 version. Screens 4 and 5 show "not yet available" until
   step 2.
 - **Records to update** when this is accepted:
   - `docs/api/contract-1.3-draft.md` and the M4-05 plan;
@@ -96,5 +104,5 @@ Proposed: option 3.
 ## Rollback plan
 
 Before step 1 is implemented: reject this ADR; the draft stays as it is and option 2 or 1 applies. After step 1 is deployed: redeploy
-the previous revision (`deploy/cloudrun/README.md`); 1.3.0's fields are additive, so a client of 1.2.0 is not affected either way.
-Removing a 1.3.0 field the frontend reads would need contract version 2 and a new ADR (ADR-0021 decision 7).
+the previous revision (`deploy/cloudrun/README.md`); step 1's fields are additive, so a client of the version before is not affected
+either way. Removing a step 1 field the frontend reads would need contract version 2 and a new ADR (ADR-0021 decision 7).
