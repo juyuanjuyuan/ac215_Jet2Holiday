@@ -61,8 +61,9 @@ STARTUP
     URL="https://compute.googleapis.com/compute/v1/projects/$PROJECT/zones/$ZONE/instances?sourceInstanceTemplate=global/instanceTemplates/$T"
     if [ "$1" = schedule ]; then
       gcloud scheduler jobs describe claimledger-refresh --location=$REGION > /dev/null 2>&1 && J=update || J=create
+      H=$( [ $J = update ] && echo --update-headers || echo --headers )   # `jobs update http` has no --headers
       gcloud scheduler jobs $J http claimledger-refresh --location=$REGION --schedule="0 8 * * 1" --time-zone=UTC \
-        --uri="$URL" --http-method=POST --headers=Content-Type=application/json --message-body='{"name": "claimledger-refresh-weekly"}' \
+        --uri="$URL" --http-method=POST $H=Content-Type=application/json --message-body='{"name": "claimledger-refresh-weekly"}' \
         --oauth-service-account-email="$SA" --oauth-token-scope=https://www.googleapis.com/auth/cloud-platform
     else
       gcloud compute instances create claimledger-refresh-weekly --zone=$ZONE --source-instance-template="$T"
