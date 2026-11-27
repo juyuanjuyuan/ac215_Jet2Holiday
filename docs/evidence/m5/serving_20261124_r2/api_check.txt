@@ -1,0 +1,10 @@
+Local API check of the bundle built from serving_20261124_r2 (deploy/cloudrun/deploy.sh bundle with SERVING_RUN=serving_20261124_r2,
+API_BUNDLE=out/api_bundle_r2check; FastAPI TestClient, GET /v1/claims/{claim_id}); same two live claims as serving_20261124_r1's api_check.txt
+
+200 00104fe3b325093983a4#1 | verdict {"status": "indeterminate", "reason": "not_yet_reported"}
+   dynamic {"status": "available", "display": "shown", "p_fulfilled": 0.9224274754524231, "horizon": "7", "as_of": "2026-11-15", "model_version": "m4-11-b2p:m401_B2p_frozen_20261123_r1", "reason": null}
+   family_probability {"status": "available", "display": "shown", "family": "revenue", "p_fulfilled": 0.72281584122645, "as_of": "2026-02-10", "model_version": "m4-15-families:m415_bundle_20261124_r1", "reason": null, "base_rate": {"p_fulfilled": 0.796996, "n": 4128, "interval": {"low": 0.784452, "high": 0.808988, "level": 0.95, "method": "wilson"}}}
+200 00000ab7f5468a5d83b5#1 | verdict {"status": "indeterminate", "reason": "not_yet_reported"}
+   dynamic {"status": "not_available", "display": null, "p_fulfilled": null, "horizon": null, "as_of": null, "model_version": null, "reason": "the dynamic probability covers revenue claims only (M4-11)"}
+   family_probability {"status": "available", "display": "reported_only", "family": "capex", "p_fulfilled": null, "as_of": "2026-02-26", "model_version": "m4-15-families:m415_bundle_20261124_r1", "reason": null, "base_rate": {"p_fulfilled": 0.273764, "n": 1841, "interval": {"low": 0.253883, "high": 0.294588, "level": 0.95, "method": "wilson"}}}
+data_version DATA_VERSION container=api profile=label_store reads=labels:labels_20261124_r1@5be82a3003e8,processed:proc_20261123_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:c1dd47fb9b33,dynamic:a7e187376e68,families:b73d7a469112 writes=- bundle=api_bundle_v1@7314ece6e5aa

@@ -1,0 +1,67 @@
+{
+ "proposition_id": {
+  "equal": true
+ },
+ "family": {
+  "equal": true
+ },
+ "cik": {
+  "equal": true
+ },
+ "t0_date": {
+  "equal": true
+ },
+ "resolved_at": {
+  "equal": true
+ },
+ "y": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "fold": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "p_b0": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "p_pool_raw": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "p_pool_platt": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "p_fam_raw": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "p_fam_platt": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "p_fam_lgbm_raw": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "p_fam_lgbm_platt": {
+  "equal": true,
+  "max_abs_diff": 0.0
+ },
+ "fam_fit": {
+  "equal": true
+ },
+ "fam_calibration": {
+  "equal": true
+ }
+}
+all equal: True
+inputs_sha256 same as r4: True
+dim_company_sha256 same as r4: True
+fin_periods_sha256 same as r4: True
+features same as r4: True
+counts same as r4: True
+tabpfn {'version': '10.2.0', 'torch': '2.15.0', 'threads': 15} r4 {'version': '10.2.0', 'torch': '2.15.0', 'threads': 15}
+versions A {'python': '3.13.15', 'lightgbm': '4.7.0', 'scikit-learn': '1.9.1', 'pandas': '3.0.6', 'numpy': '2.5.4'} r4 {'python': '3.13.15', 'lightgbm': '4.7.0', 'scikit-learn': '1.9.1', 'pandas': '3.0.6', 'numpy': '2.5.4'}

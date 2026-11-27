@@ -1,0 +1,32 @@
+# Cloud Run redeploy of 2026-11-24 (docs/worklog/longtimenos/1124.md, entry "Deploy script")
+
+## deploy/cloudrun/deploy.sh revisions (after the deploy)
+NAME                       COMMIT        CREATED
+claimledger-api-00009-84g  c8d2713d3f4f  2026-11-24T16:28:36.580887Z
+claimledger-api-00008-grw  4795cdd41263  2026-11-24T16:24:46.336637Z
+claimledger-api-00007-p9p  86fd60e79b97  2026-11-09T22:45:30.899700Z
+claimledger-api-00006-wf9  6c62a71f8c7c  2026-11-09T04:51:42.795349Z
+  ...
+traffic:
+REVISION                   PERCENT  LATEST
+claimledger-api-00009-84g  100      True
+
+## smoke test of revision claimledger-api-00009-84g (deploy.sh all, scripts/smoke_cloudrun.py)
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version m3-04-v0:m401_A0_frozen_20261123_r1)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit c8d2713d3f4f  (commit c8d2713d3f4f, DATA_VERSION container=api profile=label_store reads=labels:labels_20261124_r1@5be82a3003e8,processed:proc_20261123_r1,extractions:ext_doc_v1+ext_doc_v1_d2
+PASS  GET /v1/companies lists companies with claims  (350 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0000006201/ledger has rows with n and the peer rate  (13 rows)
+PASS  GET /v1/claims/57c928f2d0be9fbf7dd3#2 links its source filing
+PASS  POST /v1/predict for 57c928f2d0be9fbf7dd3#2 gives a probability with an interval  (available, p=0.7971, interval={'low': 0.7873, 'high': 0.8064, 'level': 0.95, 'method': 'wilson'}, n=6810, model m3-04-v0:m401_A0_frozen_20261
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261124T162855-10)
+PASS  an unknown claim gets 404 not_found
+11 requests, 0 failed checks; request ids smoke-20261124T162855-1 .. smoke-20261124T162855-11
+
+## live claim pages (GET /v1/claims/{id}): dynamic, family_probability (p, base rate), A0 value
+00104fe3b325093983a4#1 | dynamic available 0.9224274754524231 7 | family available None 0.796996 | A0 available 19560500883.979153
+00000ab7f5468a5d83b5#1 | dynamic not_available None None | family available 0.16595835870643988 0.273764 | A0 not_available None
+
+Revision claimledger-api-00008-grw (image api:4795cdd41263, created 16:24 UTC) served the same bundle but its image lacked dynamic.parquet and
+families.parquet, so those blocks answered not_available; 00009-84g (image api:c8d2713d3f4f) copies all seven bundle files.

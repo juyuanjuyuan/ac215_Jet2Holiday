@@ -7,7 +7,7 @@
 #   deploy/cloudrun/deploy.sh bundle                read-only on GCS: fetch the label store LABEL_RUN and its inputs, then build the
 #                                                   serving bundle out/api_bundle (src/api/bundle.py; held-out claims included while
 #                                                   INCLUDE_HELDOUT=1, ADR-0025; the read is logged to ingest_outputs/heldout_access.jsonl;
-#                                                   with PREDICT_RUN set, also the M3-04 predictions of gs://claimledger/models/PREDICT_RUN/)
+#                                                   with SERVING_RUN set, the prediction tables of models/SERVING_RUN/; or PREDICT_RUN's)
 #   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (bakes in out/api_bundle: run bundle first)
 #   deploy/cloudrun/deploy.sh push                  [SIDE EFFECT] push the image to Artifact Registry
 #   deploy/cloudrun/deploy.sh deploy                [SIDE EFFECT] deploy it as a new revision and send all traffic to it
@@ -31,6 +31,9 @@ MEMORY="${MEMORY:-1Gi}"
 LABEL_RUN="${LABEL_RUN:-labels_20261106_r1}"   # the label store the image serves (M3-05.2; data_versions.yaml layer labels)
 PREDICT_RUN="${PREDICT_RUN:-}"                  # the M3-04 predictions run under gs://claimledger/models/ (empty: no model, model_version baseline)
 PREDICTIONS_SHA256="${PREDICTIONS_SHA256:-}"    # the sha256 its owner published for predictions.parquet (required with PREDICT_RUN; checked by the builder)
+SERVING_RUN="${SERVING_RUN:-}"                  # instead of PREDICT_RUN: the serving tables under gs://claimledger/models/ (serving_<date>_r<N>:
+                                                # A0's predictions, B2p's dynamic probability, M4-15's families; docs/runbooks/serving-predictions.md)
+SERVING_MANIFEST_SHA256="${SERVING_MANIFEST_SHA256:-}"   # the sha256 of its manifest.json (required with SERVING_RUN; data_versions.yaml layer serving)
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into the image (git-ignored; rebuilt from GCS by `bundle`)
 BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
 INCLUDE_HELDOUT="${INCLUDE_HELDOUT:-1}"        # 1: the API shows the held-out claims, predictions withheld (ADR-0025); 0: not served
@@ -55,6 +58,15 @@ say() { printf '%-28s %s\n' "$1" "$2"; }
 data_version_line() {
   # the bundle's line (docs/data-versioning.md section 6): label run and hash, processed run, extraction runs, bundle hash
   python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["data_version"])' "$API_BUNDLE/bundle.json"
+}
+
+manifest_get() {
+  # manifest_get <manifest.json> <key>...: one value of a serving manifest (empty when a key is missing)
+  python3 -c 'import json,sys
+v = json.load(open(sys.argv[1]))
+for k in sys.argv[2:]:
+    v = v.get(k, "") if isinstance(v, dict) else ""
+print(v)' "$@"
 }
 
 cmd_check() {
@@ -108,12 +120,29 @@ cmd_setup() {
 }
 
 cmd_bundle() {
-  # fail fast, before any download: the image must hold exactly the published predictions object
+  # fail fast, before any download: the image must hold exactly the published prediction objects
   [ -z "$PREDICT_RUN" ] || [ -n "$PREDICTIONS_SHA256" ] \
     || die "PREDICT_RUN needs PREDICTIONS_SHA256: the sha256 of predictions.parquet in gs://claimledger/models/${PREDICT_RUN}/manifest.json"
+  [ -z "$SERVING_RUN" ] || [ -z "$PREDICT_RUN" ] || die "set SERVING_RUN or PREDICT_RUN, not both (a serving run has its own predictions.parquet)"
+  [ -z "$SERVING_RUN" ] || [ -n "$SERVING_MANIFEST_SHA256" ] \
+    || die "SERVING_RUN needs SERVING_MANIFEST_SHA256: the sha256 of gs://claimledger/models/${SERVING_RUN}/manifest.json (data_versions.yaml layer serving)"
   need gcloud; need uv; need python3; logged_in
   local in="$BUNDLE_INPUTS" proc
+  local sdir="$in/models/$SERVING_RUN" man="$in/models/$SERVING_RUN/manifest.json" got t sha
   mkdir -p "$in/labels" "$in/processed"
+  if [ -n "$SERVING_RUN" ]; then
+    # before the large downloads: the manifest must have the pinned hash and score LABEL_RUN; it gives every table's sha256 (checked
+    # by the builder) and A0's model version
+    mkdir -p "$sdir"
+    echo "reading gs://claimledger/models/${SERVING_RUN}/manifest.json (read-only)"
+    gcloud storage cp --no-clobber "gs://claimledger/models/${SERVING_RUN}/manifest.json" "$sdir/"
+    got="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "$man")"
+    [ "$got" = "$SERVING_MANIFEST_SHA256" ] \
+      || die "$man has sha256 $got, not SERVING_MANIFEST_SHA256 ($SERVING_MANIFEST_SHA256); delete a stale local copy and retry"
+    [ "$(manifest_get "$man" label_run_id)" = "$LABEL_RUN" ] \
+      || die "the serving tables score $(manifest_get "$man" label_run_id), but LABEL_RUN is $LABEL_RUN"
+    [ -n "$(manifest_get "$man" files predictions.parquet sha256)" ] || die "$man lists no predictions.parquet"
+  fi
   echo "reading gs://claimledger/labels/${LABEL_RUN}/ and the inputs its manifest names into $in (read-only, about 380 MB; kept files are not fetched again)"
   gcloud storage cp --no-clobber "gs://claimledger/labels/${LABEL_RUN}/labels.parquet" "gs://claimledger/labels/${LABEL_RUN}/manifest.json" "$in/labels/"
   proc="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["processed_run"])' "$in/labels/manifest.json")"
@@ -132,7 +161,19 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
     *) die "INCLUDE_HELDOUT must be 1 or 0, not $INCLUDE_HELDOUT" ;;
   esac
   local model_flags=()
-  if [ -n "$PREDICT_RUN" ]; then
+  if [ -n "$SERVING_RUN" ]; then
+    echo "reading the prediction tables of gs://claimledger/models/${SERVING_RUN}/ (read-only)"
+    for t in predictions predictions_dynamic predictions_families; do
+      sha="$(manifest_get "$man" files "$t.parquet" sha256)"
+      [ -n "$sha" ] || { echo "no $t.parquet in $SERVING_RUN: the bundle has no ${t#predictions_} block"; continue; }
+      gcloud storage cp --no-clobber "gs://claimledger/models/${SERVING_RUN}/$t.parquet" "$sdir/"
+      case "$t" in
+        predictions) model_flags+=(--predictions "$sdir/$t.parquet" --predictions-sha256 "$sha"
+                                   --model-version "$(manifest_get "$man" tables predictions.parquet model_version)") ;;
+        *) model_flags+=("--${t#predictions_}" "$sdir/$t.parquet" "--${t#predictions_}-sha256" "$sha") ;;
+      esac
+    done
+  elif [ -n "$PREDICT_RUN" ]; then
     mkdir -p "$in/models/$PREDICT_RUN"
     echo "reading gs://claimledger/models/${PREDICT_RUN}/predictions.parquet and run.json (read-only)"
     gcloud storage cp --no-clobber "gs://claimledger/models/${PREDICT_RUN}/predictions.parquet" "gs://claimledger/models/${PREDICT_RUN}/run.json" \
@@ -140,7 +181,7 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
     model_flags=(--predictions "$in/models/$PREDICT_RUN/predictions.parquet" --model-version "m3-04-v0:${PREDICT_RUN}"
                  --predictions-sha256 "$PREDICTIONS_SHA256")
   else
-    echo "no PREDICT_RUN: the bundle has no M3-04 predictions and the API reports model_version baseline"
+    echo "no SERVING_RUN or PREDICT_RUN: the bundle has no M3-04 predictions and the API reports model_version baseline"
   fi
   uv run --project src/api python -m src.api.bundle --labels "$in/labels/labels.parquet" --label-manifest "$in/labels/manifest.json" \
     --processed "$in/processed" --records "$in"/extractions/*/*.records.jsonl --out "$API_BUNDLE" $heldout_flag ${model_flags[@]+"${model_flags[@]}"}
