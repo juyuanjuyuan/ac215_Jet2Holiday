@@ -16,15 +16,18 @@ name: ci
 #   scope      always: decides from the event and the changed files
 #   lint       unless the change is Markdown only (every changed path ends in .md); drafts included
 #   the rest   as lint, except for a draft pull request; marking the PR ready for review starts them. Files under docs/ that are not
-#              Markdown run everything (tests/api reads docs/api/openapi.yaml, tests/resolve reads docs/evidence/m4/...)
-#   ci result  always: red when a job failed, was cancelled, or was skipped although scope ran it. It is the check branch protection
-#              requires (M4-07.7), with worklog-check: a skipped matrix job reports no per-stage check name
+#              Markdown run everything (tests/api reads docs/api/openapi.yaml, tests/resolve reads docs/evidence/m4/...). Whether
+#              the PR is a draft is read through the API when scope runs; the event payload is only the fallback (PR #235)
+#   ci result  always: red when a job failed, was cancelled, or was skipped although scope ran it, and red for a draft whose tests and
+#              builds were held back, so only a run of the full set can satisfy branch protection (M4-07.7; with worklog-check; a
+#              skipped matrix job reports no per-stage check name). A PR that is ready but still shows the draft message: re-run
+#              this workflow (the re-run reads the draft state again)
 # Run the same thing locally from the repo root: the `run:` lines below, with the env values substituted.
 
 on:
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]   # ready_for_review: a draft ran ruff only
+    types: [opened, synchronize, reopened, ready_for_review]   # ready_for_review: a draft ran ruff only and its ci result is red
   push:
     branches: [main]
   workflow_dispatch:
@@ -48,21 +51,34 @@ jobs:
     name: scope (which jobs run)
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read   # the PR's draft state when this job runs
     outputs:
       lint: ${{ steps.scope.outputs.lint }}
       full: ${{ steps.scope.outputs.full }}
+      held: ${{ steps.scope.outputs.held }}   # a draft held the full set back; ci result is then red
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the merge base of the change
-      - name: Decide from the event and the changed files (scripts/ci_scope.py)
+      - name: Decide from the event, the PR's current draft state and the changed files (scripts/ci_scope.py)
         id: scope
         env:
           EVENT: ${{ github.event_name }}
           DRAFT: ${{ github.event.pull_request.draft }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
           # a PR: its changes against the base branch; a push: the pushed range; workflow_dispatch: none, so everything runs
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
-        run: python3 scripts/ci_scope.py scope --event "$EVENT" --draft "$DRAFT" --base "$BASE" --head HEAD
+        run: |
+          # The payload's draft flag is the state when the event fired. PR #235 was pushed and marked ready seconds apart: its only
+          # run had draft: true and no ready_for_review run followed. Read the state now; an empty value falls back to the payload.
+          live=""
+          if [ "$EVENT" = pull_request ] && [ -n "$PR_NUMBER" ]; then
+            live=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .draft) || live=""
+          fi
+          python3 scripts/ci_scope.py scope --event "$EVENT" --draft "$DRAFT" --live-draft "$live" --base "$BASE" --head HEAD
 
   lint:
     name: lint (ruff)
