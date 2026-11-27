@@ -1,10 +1,10 @@
-"""ADR-0017 A2 comparison of a new extraction runner (M5-04.9, amendment of 2026-11-27: the refresh image's Claude Code CLI with an
-Anthropic API key instead of a person's Claude Code login).
+"""ADR-0017 A2 comparison of a new extraction runner (M5-04.9, amendment of 2026-11-27: the refresh image's Claude Code CLI with
+longtimenos' Claude Code token, `claude setup-token`, instead of a person's interactive login).
 
     uv run --project src/extract python scripts/a2_runner_compare.py \
         --reference ingest_outputs/extractions_gcs/ext_doc_v1_inc20261123/shard_1.records.jsonl \
-        --shards data/extraction/shards_a2_apikey.json \
-        --run-dir <out>/ext_doc_v1_a2apikey_r1-pilot/shard_1 --run-dir <out>/ext_doc_v1_a2apikey_r2-pilot/shard_1
+        --shards data/extraction/shards_a2_token.json \
+        --run-dir <out>/ext_doc_v1_a2token_r1-pilot/shard_1 --run-dir <out>/ext_doc_v1_a2token_r2-pilot/shard_1
 
 The new runner extracts the same filings twice (r1, r2). An LLM run is not repeatable, so the two runs of the new runner already
 differ; that difference is the yardstick. Propositions are matched as in `src.extract.repro_compare` (what the resolver scores:

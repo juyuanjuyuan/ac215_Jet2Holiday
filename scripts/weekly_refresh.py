@@ -6,7 +6,7 @@ serving run, and a Cloud Run release that takes traffic only when its checks pas
 2026-11-23/24 (docs/runbooks/incremental-update.md) is a function here, so it is tested offline:
 
   plan         the run ids of this run from the date and the ids already in the bucket (create-only: never reuse an id)
-  extraction   whether to extract the new filings: the USD cap (A4 as amended), the Anthropic API key, the A2 comparison
+  extraction   whether to extract the new filings: the USD cap (A4 as amended), the Claude Code token, the A2 comparison
   withdrawals  the withdrawal candidates that no earlier answer covers (matched by accession and sent_id, not candidate_id)
   label-args   the label_store build arguments: every earlier extraction run plus this run's, the fixed evidence inputs
   gate         the release decision: held-out access log unchanged, sha256 checks, row counts, smoke test
@@ -47,19 +47,19 @@ def plan(day: dt.date, existing: set[str]) -> dict:
     return ids
 
 
-def extraction(n_filings: int, usd_per_filing: float, cap_usd: float, key_present: bool, comparison_passed: bool) -> dict:
+def extraction(n_filings: int, usd_per_filing: float, cap_usd: float, token_present: bool, comparison_passed: bool) -> dict:
     """Whether this run extracts its new filings. Extraction is skipped (and the run goes on with the earlier extractions, so the label
-    run still resolves the open claims the new filings report) when there is nothing new, the Anthropic API key is missing (ADR-0017
+    run still resolves the open claims the new filings report) when there is nothing new, the Claude Code token is missing (ADR-0017
     amendment of 2026-11-27), or the A2
     comparison has not passed; the run stops and waits for a person when the estimate exceeds the cap."""
     est = round(n_filings * usd_per_filing, 2)
     out = {"filings": n_filings, "estimate_usd": est, "cap_usd": cap_usd}
     if n_filings == 0:
         return {**out, "action": "skip", "reason": "no new in-scope filing"}
-    if not key_present:
-        return {**out, "action": "skip", "reason": "no Anthropic API key (Secret Manager anthropic-api-key)"}
+    if not token_present:
+        return {**out, "action": "skip", "reason": "no Claude Code token (Secret Manager claude-code-oauth-token)"}
     if not comparison_passed:
-        return {**out, "action": "skip", "reason": "the ADR-0017 A2 comparison of the API-key runner has not passed"}
+        return {**out, "action": "skip", "reason": "the ADR-0017 A2 comparison of the token runner has not passed"}
     if est > cap_usd:
         return {**out, "action": "stop", "reason": f"estimate USD {est} exceeds the cap of USD {cap_usd}: a person decides"}
     return {**out, "action": "extract", "reason": "within the cap"}
@@ -149,7 +149,7 @@ def main(argv=None) -> int:
     e = sub.add_parser("extraction")
     e.add_argument("--shard-csv", required=True, help="the new-filings shard of scripts/d25_shards.py --new (may be empty)")
     e.add_argument("--state", required=True)
-    e.add_argument("--key-present", choices=["yes", "no"], required=True)
+    e.add_argument("--token-present", choices=["yes", "no"], required=True)
     e.add_argument("--comparison-passed", choices=["yes", "no"], required=True)
     w = sub.add_parser("withdrawals")
     w.add_argument("--scan", required=True, help="candidates.csv of withdrawal_scan.py on the new processed run")
@@ -179,7 +179,7 @@ def main(argv=None) -> int:
     elif a.cmd == "extraction":
         st = yaml.safe_load(Path(a.state).read_text())
         rows = _read_csv(a.shard_csv) if Path(a.shard_csv).exists() and Path(a.shard_csv).stat().st_size else []
-        out = extraction(len(rows), float(st["usd_per_filing"]), float(st["extraction_cap_usd"]), a.key_present == "yes",
+        out = extraction(len(rows), float(st["usd_per_filing"]), float(st["extraction_cap_usd"]), a.token_present == "yes",
                          a.comparison_passed == "yes")
     elif a.cmd == "withdrawals":
         scan = _read_csv(a.scan)
