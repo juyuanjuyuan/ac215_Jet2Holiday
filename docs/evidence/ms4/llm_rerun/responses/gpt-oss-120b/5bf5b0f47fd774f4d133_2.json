@@ -1,0 +1,44 @@
+{
+ "answer": {
+  "p_fulfilled": 0.9,
+  "predicted_value": 31.0
+ },
+ "backend": "openai",
+ "claim_id": "5bf5b0f47fd774f4d133#2",
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "error": null,
+ "final": "{\"predicted_value\":31.0,\"p_fulfilled\":0.9}",
+ "final_marker": true,
+ "finish": "stop",
+ "http_attempts": 1,
+ "model": "gpt-oss-120b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompt_version": "llm_v1",
+ "raw": "{\"predicted_value\":31.0,\"p_fulfilled\":0.9}",
+ "reasoning": "We need to forecast whether FY2025 yoy percent revenue growth will meet guidance of exactly 29% +/- tolerance 0.5, i.e., target 29% with tolerance 0.5, so requirement: realized >= 28.5% (since \"met if realized value is at least 29 percent minus a tolerance of 0.5 percent\"). So threshold = 28.5%.\n\nWe need to predict realized yoy_pct for FY2025 (full year). We have revenue history up to Q1 FY2025 (Jan-March). Quarterly yoy growth was 31.015% in Q1.\n\nWe have FY2024 yoy growth = 33.2057% (actual). FY2024 revenue level was 2,082,526,000? From earlier claim realized. FY2024 revenue sum of quarters: Q1 460.736M, Q2 504.099M, Q3 544.274M, Q4 575.145M = total about 2,084.254M (close to realized 2.0825B). FY2023 yoy growth perhaps similar.\n\nWe need estimate FY2025 yoy. We'll extrapolate using trend. Q1 growth is 31.015%, lower than FY2024 yoy (33.2%). Could indicate slowdown. We need full year estimate.\n\nAssume Q2-Q4 similar patterns might follow? Without data, we could project FY2025 yoy maybe around mid-30%? But guidance is 29% which is lower than recent performance, so likely met.\n\nBut we need probability. Considering limited data, but quarterly yoy growth is still >30, so full year likely >30. Also historically FY2024 yoy 33.2%, FY2023 yoy about maybe 30? Actually FY2023 yoy? Not provided, but quarters were ~31-33. So trend stable high 30s.\n\nThus probability of meeting 28.5% is high, maybe 0.9.\n\nPredicted value: maybe 31% yoy. Provide as number.\n\nThus JSON: {\"predicted_value\":31.0,\"p_fulfilled\":0.9}\n\nWe must ensure numeric format.\n\n",
+ "request": {
+  "max_tokens": 4096,
+  "messages": [
+   {
+    "content": "Current date: 2025-08-04\n\nYou forecast whether a company's revenue guidance will be met.\nUse only the information in the user message; it is everything that was public on 2025-08-04. Treat 2025-08-04 as today and do not use any knowledge of later events.\nAnswer with one JSON object and nothing else:\n{\"predicted_value\": <number>, \"p_fulfilled\": <number from 0 to 1>}\n- predicted_value: your forecast of the realized year-over-year revenue growth for the target period, in percent (5 means 5%).\n- p_fulfilled: your probability that the guidance is met. The guidance is met if the realized value is at least 29 percent minus a tolerance of 0.5 percent.",
+    "role": "system"
+   },
+   {
+    "content": "Information public on 2025-08-04:\n{\n \"company\": {\n  \"name\": \"AXON ENTERPRISE INC\",\n  \"ticker\": \"TASR\",\n  \"fiscal_year_end_mmdd\": \"1231\"\n },\n \"claim\": {\n  \"issued_on\": \"2025-08-04\",\n  \"source_document\": \"8-K\",\n  \"target_period\": \"FY2025\",\n  \"period_type\": \"FY\",\n  \"period_start\": \"2025-01-01\",\n  \"period_end\": \"2025-12-31\",\n  \"quantity\": \"yoy_pct\",\n  \"unit\": \"percent (5 means 5%)\",\n  \"op\": \"=\",\n  \"guided_low\": 29.0,\n  \"guided_high\": 29.0,\n  \"tolerance\": 0.5,\n  \"conditionality\": \"unconditional\"\n },\n \"revenue_history\": [\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2023-04-01\",\n   \"period_end\": \"2023-06-30\",\n   \"revenue_usd\": 374605000.0,\n   \"yoy_growth_pct\": 31.158,\n   \"public_on\": \"2023-08-08\"\n  },\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2023-07-01\",\n   \"period_end\": \"2023-09-30\",\n   \"revenue_usd\": 413601000.0,\n   \"yoy_growth_pct\": 32.669,\n   \"public_on\": \"2023-11-07\"\n  },\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2023-10-01\",\n   \"period_end\": \"2023-12-31\",\n   \"revenue_usd\": 432142000.0,\n   \"yoy_growth_pct\": 28.559,\n   \"public_on\": \"2024-02-27\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2024-01-01\",\n   \"period_end\": \"2024-03-31\",\n   \"revenue_usd\": 460736000.0,\n   \"yoy_growth_pct\": 34.309,\n   \"public_on\": \"2024-05-07\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2024-04-01\",\n   \"period_end\": \"2024-06-30\",\n   \"revenue_usd\": 504099000.0,\n   \"yoy_growth_pct\": 34.568,\n   \"public_on\": \"2024-08-07\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2024-07-01\",\n   \"period_end\": \"2024-09-30\",\n   \"revenue_usd\": 544274000.0,\n   \"yoy_growth_pct\": 31.594,\n   \"public_on\": \"2024-11-08\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2024-10-01\",\n   \"period_end\": \"2024-12-31\",\n   \"revenue_usd\": 575145000.0,\n   \"yoy_growth_pct\": 33.092,\n   \"public_on\": \"2025-02-28\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2025-01-01\",\n   \"period_end\": \"2025-03-31\",\n   \"revenue_usd\": 603633000.0,\n   \"yoy_growth_pct\": 31.015,\n   \"public_on\": \"2025-05-07\"\n  }\n ],\n \"earlier_claims\": [\n  {\n   \"target_period\": \"FY2024\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 1940000000.0,\n   \"guided_high\": 1990000000.0,\n   \"issued_on\": \"2024-05-06\",\n   \"result_public_on\": \"2025-02-28\",\n   \"realized\": 2082526000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"=\",\n   \"guided_low\": 26.0,\n   \"guided_high\": 26.0,\n   \"issued_on\": \"2024-05-06\",\n   \"result_public_on\": \"2025-02-28\",\n   \"realized\": 33.20570477890688,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 2000000000.0,\n   \"guided_high\": 2050000000.0,\n   \"issued_on\": \"2024-08-06\",\n   \"result_public_on\": \"2025-02-28\",\n   \"realized\": 2082526000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"=\",\n   \"guided_low\": 29.5,\n   \"guided_high\": 29.5,\n   \"issued_on\": \"2024-08-06\",\n   \"result_public_on\": \"2025-02-28\",\n   \"realized\": 33.20570477890688,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024\",\n   \"quantity\": \"level\",\n   \"op\": \"=\",\n   \"guided_low\": 2070000000.0,\n   \"guided_high\": 2070000000.0,\n   \"issued_on\": \"2024-11-07\",\n   \"result_public_on\": \"2025-02-28\",\n   \"realized\": 2082526000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \">=\",\n   \"guided_low\": 32.0,\n   \"guided_high\": 32.0,\n   \"issued_on\": \"2024-11-07\",\n   \"result_public_on\": \"2025-02-28\",\n   \"realized\": 33.20570477890688,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024Q4\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 560000000.0,\n   \"guided_high\": 570000000.0,\n   \"issued_on\": \"2024-11-07\",\n   \"result_public_on\": \"2025-02-28\",\n   \"realized\": 575145000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024Q4\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \">=\",\n   \"guided_low\": 30.0,\n   \"guided_high\": 30.0,\n   \"issued_on\": \"2024-11-07\",\n   \"result_public_on\": \"2025-02-28\",\n   \"realized\": 33.09166894215328,\n   \"met\": true\n  }\n ]\n}\n\nGive the JSON answer.",
+    "role": "user"
+   }
+  ],
+  "model": "openai/gpt-oss-120b-maas",
+  "reasoning_effort": "medium",
+  "seed": 20261017,
+  "temperature": 1.0,
+  "top_p": 1.0
+ },
+ "request_model": "openai/gpt-oss-120b-maas",
+ "requested_at": "2026-11-24T18:34:26.690846+00:00",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "serving_info": {},
+ "t0": "2025-08-04",
+ "tokens_in": 1945,
+ "tokens_out": 477
+}

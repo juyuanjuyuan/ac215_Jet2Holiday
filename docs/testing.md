@@ -2,15 +2,15 @@
 
 How Claim Ledger is tested, how to run every test locally, what CI enforces, and what is not tested. Plan: M4-07
 ([`plans/milestone4/07-ci-and-testing.md`](plans/milestone4/07-ci-and-testing.md)); CI: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
-Numbers in this file are as of 2026-11-18 (PR #169, on top of `main` at eca34f7); the CI run summary of any later commit is the current
-source.
+Coverage numbers in section 4 are as of 2026-11-25 (`main` at d8c647f, CI run 45538807745); the CI run summary of any later commit is the
+current source. Other numbers in this file are as of 2026-11-18 (PR #169) unless dated.
 
 ## 1. What runs where
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
 | `ci` (`ci.yml`) | every pull request to `main` (opened, pushed, reopened, marked ready for review), every push to `main`, manual; which jobs run depends on the change (below) | `scope`; `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `system (sample stack, primary flow)`; `report`; `ci result` |
-| `worklog-check` (`worklog-check.yml`) | every pull request | `scripts/check_worklog.py` on the PR's work log entries, then `pytest tests/scripts` |
+| `worklog-check` (`worklog-check.yml`) | every pull request to `main` | `scripts/check_worklog.py` on the PR's work log entries, then `pytest tests/scripts` |
 
 - One `test` job per stage, each in that stage's own locked uv environment: `api`, `audit`, `eval`, `extract`, `ingest`, `predict`, `process`, `resolve`,
   `vertex` (`tests/vertex` in `deploy/vertex/pipeline`) and `scripts` (repo tooling, no stage environment).
@@ -32,10 +32,17 @@ source.
     `test (api)` would block every Markdown-only PR.
   - Why: each push ran about 16 jobs, each billed at least a minute, and the account's Actions minutes ran out on 2026-11-20 (2,000 a
     month on GitHub Free, 3,000 on Pro).
+- **A pull request into another branch** (a stacked PR) starts neither workflow, so it shows no check at all. Once its base branch is
+  merged, change the base to `main` and push a commit (changing the base alone starts nothing); only then do `ci result` and
+  `worklog-check` report, and branch protection lets it merge.
 - **When CI cannot start** (minutes used up, or GitHub down), run the jobs' commands of section 5 on the PR's head commit. Write the
   commands, the commit and the passed and skipped counts in the PR's Verification, and re-run the jobs once CI is back.
-- No job reads the bucket, calls a paid API or uses a secret (`grep -rn "GOOGLE_APPLICATION_CREDENTIALS\|secrets\." .github/workflows`
+- No job of `ci` or `worklog-check` reads the bucket, calls a paid API or uses a secret (`grep -rn "GOOGLE_APPLICATION_CREDENTIALS\|secrets\." .github/workflows`
   finds nothing). Images are built, never pushed. There is no deployment from CI before MS5.
+- Two more workflows belong to the ML workflow (M5-03), not to testing: `ml-workflow.yml` (evaluate-only on pull requests that change
+  `src/predict` or `deploy/vertex`, retraining on `main` and weekly) and `gcp-credentials.yml` (a read-only check of the identity). They
+  read the bucket without a secret, through keyless workload identity federation with least-privilege service accounts
+  (`docs/ci-credentials.md`); the grep above cannot see that, `grep -rn "id-token" .github/workflows` lists them.
 
 ## 2. Strategy
 
@@ -95,17 +102,25 @@ cache and parser behaviour), `src/audit`, `deploy/vertex/pipeline`, `scripts/`. 
 **Adding a gated stage:** add its row to the `test` matrix in `ci.yml` with `gate: 50`, and add the stage to `--expect` and `--gated` in the
 `report` job.
 
-Current numbers (CI run [44342295687](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/44342295687), PR #169; the same commands run locally give the same numbers):
+Current numbers (CI run [45538807745](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/45538807745), the push of `main` at
+d8c647f, 2026-11-25; read from each test job's `--cov-report=term` output, not rerun locally):
 
-| Stage | Line coverage | Modules |
-|---|---:|---|
-| api | 96.7% (722/747) | `bundle.py` 94%, `main.py` 98%, `rows.py` 100% |
-| eval | 94.8% (853/900) locally, 2026-11-20 (51 tests) | `heldout.py` 95%, `candidates.py` 92%, `scoring.py` 97% (PR #178), `preprocessing.py` 98% (PR #179); `heldout.py` added in PR #170 |
-| predict | 85.9% (1508/1755) | `baselines.py` 98%, `data.py` 98%, `dataset.py` 93%, `features.py` 100%, `llm.py` 82%, `metrics.py` 100%, `models.py` 98%, `predictor.py` 60%, `publish.py` 82%, `run.py` 96%, `steps.py` 96%, `train.py` 95%, `variants.py` 50% |
-| resolve | 85.4% (2264/2650) | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 89%, `lineage.py` 80%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 72%, `other_counts.py` 87%, `rule.py` 98%, `rule_gm.py` 88%, `run.py` 97%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
-| **gated set together** | **87.7% (4772/5444)** | |
+| Stage | Line coverage | Tests | Modules |
+|---|---:|---:|---|
+| api | 96.1% (878/914) | 242 passed | `bundle.py` 94%, `main.py` 97%, `rows.py` 100% |
+| eval | 85.9% (1025/1193) | 62 passed | `candidates.py` 92%, `dynamic_scorers.py` 57%, `heldout.py` 95%, `preprocessing.py` 98%, `scoring.py` 97% |
+| predict | 83.0% (4350/5240) | 253 passed | `b2select.py` 75%, `baselines.py` 98%, `between.py` 72%, `ci.py` 62%, `consensus.py` 62%, `data.py` 98%, `dataset.py` 94%, `dynamic.py` 77%, `families.py` 96%, `features.py` 100%, `freeze.py` 69%, `groupb.py` 94%, `llm.py` 82%, `metrics.py` 100%, `models.py` 99%, `points.py` 66%, `predictor.py` 97%, `price.py` 96%, `publish.py` 85%, `run.py` 96%, `seedcheck.py` 96%, **`serve.py` 40%**, `stacks.py` 65%, `steps.py` 88%, `train.py` 95%, `variants.py` 50%, `xguide.py` 84% |
+| resolve | 87.7% (3601/4106) | 614 passed | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 98%, `lineage.py` 80%, `non_numeric_pilot.py` 82%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 83%, `other_counts.py` 87%, `rule.py` 98%, `rule_capex.py` 99%, `rule_gm.py` 88%, `run.py` 97%, `source_verdicts.py` 98%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
+| **gated set together** | **86.0% (9854/11453)** | | |
 
-Reported only (same run): audit 88.3%, extract 71.1%, ingest 63.4%, process 55.5%, vertex 93.9%, scripts 51.5%.
+Every gated stage is over the gate. The gate is per stage, not per module: one module is under 50% (`src/predict/serve.py`, 40%), and
+`variants.py` (50%) and `eval/dynamic_scorers.py` (57%) are close to it; they are the first gaps for the 70% target of M5-02. Since 2026-11-18
+eval went from 94.8% to 85.9% (`dynamic_scorers.py`, PR #221) and predict from 85.9% to 83.0% as modules were added (1,755 to 5,240
+statements). The held-out protocol's code freeze of `src/eval`, `src/predict` and `src/resolve/split.py` ended on 2026-11-26, when its
+last candidate had run (M4-02); since then `tests/eval` checks the run records instead.
+
+Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, process 60.5% (13 skipped), vertex 94.7%, scripts 54.0%
+(1 skipped).
 
 ## 5. Run the tests locally
 
