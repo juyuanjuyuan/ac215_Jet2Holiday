@@ -23,8 +23,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from src.extract import schema
-from src.extract.repro_compare import key
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # run as a file from the repo root, as scripts/d25_shards.py
+from src.extract import schema  # noqa: E402
+from src.extract.repro_compare import key  # noqa: E402
 
 
 def load_reference(path: Path) -> tuple[dict[str, list[dict]], dict]:
