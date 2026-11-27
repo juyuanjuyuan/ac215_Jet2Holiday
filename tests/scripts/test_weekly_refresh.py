@@ -24,15 +24,15 @@ def test_plan_never_reuses_an_id():
     assert all(v.endswith("_r2") for v in again.values()) and not set(again.values()) & set(ids.values())
 
 
-@pytest.mark.parametrize("n, quota, comp, action", [
+@pytest.mark.parametrize("n, key, comp, action", [
     (0, True, True, "skip"),          # nothing new
-    (40, False, True, "skip"),        # quota not granted: go on with the earlier extractions
+    (40, False, True, "skip"),        # no API key: go on with the earlier extractions
     (40, True, False, "skip"),        # A2 comparison not passed
     (200, True, True, "stop"),        # 200 x 0.2314 = 46.28 > 30: a person decides
     (100, True, True, "extract"),     # 23.14 <= 30
 ])
-def test_extraction_decision(n, quota, comp, action):
-    d = wr.extraction(n, BASELINE["usd_per_filing"], BASELINE["extraction_cap_usd"], quota, comp)
+def test_extraction_decision(n, key, comp, action):
+    d = wr.extraction(n, BASELINE["usd_per_filing"], BASELINE["extraction_cap_usd"], key, comp)
     assert d["action"] == action and d["estimate_usd"] == round(n * 0.2314, 2)
 
 
@@ -87,7 +87,7 @@ def test_cli_extraction_and_gate_exit_codes(tmp_path):
         w.writerows([[f"a{i}"] for i in range(10)])
     st = tmp_path / "state.yaml"
     st.write_text(yaml.safe_dump(BASELINE))
-    assert wr.main(["extraction", "--shard-csv", str(shard), "--state", str(st), "--quota-granted", "no", "--comparison-passed", "no"]) == 0
+    assert wr.main(["extraction", "--shard-csv", str(shard), "--state", str(st), "--key-present", "no", "--comparison-passed", "no"]) == 0
     checks, prev = tmp_path / "c.json", tmp_path / "p.json"
     checks.write_text(json.dumps({"heldout_lines_before": 0, "heldout_lines_after": 1, "sha256_ok": True, "smoke_failed": 0,
                                   "smoke_total": 11, "rows": {}}))

@@ -121,3 +121,12 @@ or `superseded`. Objects already written stay (create-only), identified by their
   - **E1:** the weekly run has no GitHub credentials, so it writes its run record under `runs/` in the bucket before its first other
     write, instead of a `pipeline-bot` work log entry; the next person's entry cites it. **E2** is unchanged: a person merges the PR
     that updates `data_versions.yaml` and `docs/STATUS.md`.
+- 2026-11-27 (longtimenos, terminal; plan task M5-04.9, work log `docs/worklog/longtimenos/1127.md`, entry "M5-04.9 (continued)"):
+  Vertex AI refused the `anthropic-claude-sonnet` quota twice (requests of 2026-11-24 and 2026-11-26), so the weekly run could not
+  extract.
+  - **A1, A2:** the weekly run calls the same frozen `ext_doc_v1` configuration through the Anthropic API with longtimenos' own API key,
+    instead of Vertex AI. The runner is the pinned Claude Code CLI of the refresh image (runner kind `claude-cli-apikey`). The key is in
+    Secret Manager (`anthropic-api-key`, us-central1); only `claimledger-refresh` may read it. The VM's startup script passes it to the
+    container by name, so it is never in the repository, the image or a log. Without the key the run skips extraction. The cost is
+    billed to longtimenos' Anthropic account; the A4 cap is unchanged. As A2 requires, this runner is compared with the current runner
+    on already-extracted filings before its first use, and the comparison is recorded.

@@ -1,0 +1,63 @@
+# ADR-0017 A2 comparison (M5-04.9, amendment of 2026-11-27): the frozen ext_doc_v1 configuration of extraction_inc20261123.yaml, run by
+# the refresh image's pinned Claude Code CLI with an Anthropic API key, on 20 filings that ext_doc_v1_inc20261123 already extracted
+# (data/extraction/shards_a2_apikey.json, seed 20261127). Only run_id, status, runner.kind, shards and upload differ from that file.
+# Run twice (run_id _r1, and _r2 by `sed`), both with --pilot; never uploaded. Compared by scripts/a2_runner_compare.py.
+# Steps: docs/worklog/longtimenos/1127.md, entry "M5-04.9 (continued)".
+
+run_id: ext_doc_v1_a2apikey_r1                # A2 comparison only (--pilot, never uploaded); _r2 is the same file with run_id ext_doc_v1_a2apikey_r2
+status: frozen                         # ext_doc_v1's frozen model, prompts and examples, unchanged
+processed_run: proc_20261123_r1
+cache_dir: ingest_outputs/extract_cache/proc_20261123_r1   # sentences.parquet, filings.parquet, dim_company.parquet (read-only copies)
+out_dir: ingest_outputs/extractions    # per-filing outputs: <out_dir>/<run_id>[-pilot]/shard_<k>/<accession>.json (gitignored)
+
+model:
+  id: claude-sonnet-5-5                # the same for every teammate; `preflight` and every call check it
+  effort: medium
+runner:
+  kind: claude-cli-apikey              # the refresh image's `claude -p` with ANTHROPIC_API_KEY (ADR-0017 amendment of 2026-11-27)
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json", "--setting-sources", "project"]
+  # --setting-sources project: the one runner change from ext_doc_v1 (2026-11-21). No user settings, so no user hook (this Mac's
+  # WeChat bridge, installed 2026-11-18) and no ~/.claude/CLAUDE.md enter a call; the cwd is an empty temporary directory, so no
+  # project settings either. The earlier runs met the same isolation by renaming ~/.claude/CLAUDE.md (runbook).
+  timeout_s: 900
+  max_attempts: 3                      # per chunk: a retry on a CLI error, invalid JSON or zero grounded quotes out of a non-empty answer
+  workers: 1                           # ADR-0020 item 5: stays 1 (the 5-hour usage window, not the call rate, limits a claimant)
+
+input:
+  # 8-K: the whole release text. 10-K / 10-Q: the text processed/ keeps (MD&A and safe harbor), in chunks.
+  chunk_chars: 80000
+  overlap_chars: 3000
+
+prompt:                                # system prompt = task + shared rules + examples (the verifier uses the same rules and examples)
+  task: src/extract/prompts/extract_task_v1.md
+  rules: src/extract/prompts/rules_v1.md
+  examples_header: src/extract/prompts/examples_header_v1.md
+
+verify:                                # second agent: reviews every chunk's propositions (keep / fix / drop) and adds missed ones
+  enabled: true
+  required: true                       # a filing is `ok` only when every chunk was verified; otherwise it is retried on the next `run`
+  model: claude-sonnet-5-5
+  task: src/extract/prompts/verify_task_v1.md
+
+examples:
+  file: data/annotation/examples_v1.jsonl         # frozen 2026-10-15, sha256 cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c
+  status: frozen                                 # agent self-check + longtimenos' decisions (guideline 7 C1-C8, N1-N6); see docs/annotation/examples.md section 6
+  ids: [ex_v1_001, ex_v1_003, ex_v1_004, ex_v1_006, ex_v1_008, ex_v1_010, ex_v1_015, ex_v1_018, ex_v1_020, ex_v1_021, ex_v1_022, ex_v1_023, ex_v1_027]
+
+shards:
+  file: data/extraction/shards_a2_apikey.json  # 20 filings of shards_inc20261123.json, random.Random(20261127).sample
+  n: 1
+  seed: 20261127
+  assignees:                                    # one runner (longtimenos, 2026-11-23)
+    1: a2-compare
+
+limits:                                         # Claude plan usage windows (e.g. the 5-hour limit)
+  auto_resume: true                             # on a usage-limit answer: wait, then continue by itself (no attempt is used up)
+  margin_minutes: 3                             # wait this long past the announced reset time
+  poll_minutes: 15                              # if no reset time is given: try a tiny call every N minutes
+  max_wait_hours: 30                            # give up after this (e.g. a weekly limit); rerun later, the run is resumable
+
+upload:
+  bucket: claimledger
+  prefix: null                                 # never uploaded
+  approved_by: null
