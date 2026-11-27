@@ -1,10 +1,10 @@
 # ADR-0017 A2 comparison (M5-04.9, amendment of 2026-11-27): the frozen ext_doc_v1 configuration of extraction_inc20261123.yaml, run by
-# the refresh image's pinned Claude Code CLI with an Anthropic API key, on 20 filings that ext_doc_v1_inc20261123 already extracted
-# (data/extraction/shards_a2_apikey.json, seed 20261127). Only run_id, status, runner.kind, shards and upload differ from that file.
+# the refresh image's pinned Claude Code CLI with longtimenos' Claude Code token, on 20 filings that ext_doc_v1_inc20261123 already extracted
+# (data/extraction/shards_a2_token.json, seed 20261127). Only run_id, status, runner.kind, shards and upload differ from that file.
 # Run twice (run_id _r1, and _r2 by `sed`), both with --pilot; never uploaded. Compared by scripts/a2_runner_compare.py.
 # Steps: docs/worklog/longtimenos/1127.md, entry "M5-04.9 (continued)".
 
-run_id: ext_doc_v1_a2apikey_r1                # A2 comparison only (--pilot, never uploaded); _r2 is the same file with run_id ext_doc_v1_a2apikey_r2
+run_id: ext_doc_v1_a2token_r1                 # A2 comparison only (--pilot, never uploaded); _r2 is the same file with run_id ext_doc_v1_a2token_r2
 status: frozen                         # ext_doc_v1's frozen model, prompts and examples, unchanged
 processed_run: proc_20261123_r1
 cache_dir: ingest_outputs/extract_cache/proc_20261123_r1   # sentences.parquet, filings.parquet, dim_company.parquet (read-only copies)
@@ -14,7 +14,7 @@ model:
   id: claude-sonnet-5-5                # the same for every teammate; `preflight` and every call check it
   effort: medium
 runner:
-  kind: claude-cli-apikey              # the refresh image's `claude -p` with ANTHROPIC_API_KEY (ADR-0017 amendment of 2026-11-27)
+  kind: claude-cli-token               # the refresh image's `claude -p` with CLAUDE_CODE_OAUTH_TOKEN (ADR-0017 amendment of 2026-11-27)
   flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json", "--setting-sources", "project"]
   # --setting-sources project: the one runner change from ext_doc_v1 (2026-11-21). No user settings, so no user hook (this Mac's
   # WeChat bridge, installed 2026-11-18) and no ~/.claude/CLAUDE.md enter a call; the cwd is an empty temporary directory, so no
@@ -45,7 +45,7 @@ examples:
   ids: [ex_v1_001, ex_v1_003, ex_v1_004, ex_v1_006, ex_v1_008, ex_v1_010, ex_v1_015, ex_v1_018, ex_v1_020, ex_v1_021, ex_v1_022, ex_v1_023, ex_v1_027]
 
 shards:
-  file: data/extraction/shards_a2_apikey.json  # 20 filings of shards_inc20261123.json, random.Random(20261127).sample
+  file: data/extraction/shards_a2_token.json   # 20 filings of shards_inc20261123.json, random.Random(20261127).sample
   n: 1
   seed: 20261127
   assignees:                                    # one runner (longtimenos, 2026-11-23)
