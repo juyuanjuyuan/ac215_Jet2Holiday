@@ -3,10 +3,11 @@
 Owner: juyuanjuyuan. Plan: `docs/plans/milestone4/02-heldout-evaluation.md` (M4-02) and `04-trading-backtest.md` (M4-04, section 10 here).
 Work log: `docs/worklog/juyuanjuyuan/1118.md`. Machine-readable part: `src/eval/config/ms4_heldout.yaml`. Entry point: `src/eval/heldout.py`.
 
-**Status: proposed (draft).** Written 2026-11-18, before any MS4 held-out read. Fields that depend on the freeze of 2026-11-23 (M4-01.6)
-are listed in section 12 and stay empty until then; nothing here is guessed. `src/eval/heldout.py` refuses to read held-out rows while
-`status` in the YAML file is `draft`. After the freeze, the filled protocol is committed and merged to `main` **before** the first held-out
-read; any later change goes into the change log (section 13) with its reason and never replaces a result.
+**Status: frozen 2026-11-24** (M4-02.1). Written 2026-11-18, before any MS4 held-out evaluation read; brought to the M4-01 decisions as
+they stood on 2026-11-23 (D-1 `labels_20261123_r2`, D-2 as changed, D-3, D-4, ADR-0041 accepted); the freeze fields are filled (section
+12). The one held-out read before the freeze is the M4-02.8 LLM rerun's (section 8, ADR-0015 condition 6), which uses no candidate.
+`src/eval/heldout.py` reads held-out rows only for a candidate of the frozen YAML file, once, after this file is merged to `main`; any
+later change goes into the change log (section 13) with its reason and never replaces a result.
 
 Not investment advice. A guidance miss is not an accusation of bad faith.
 
@@ -22,12 +23,12 @@ section 5). This file fixes, before access: what is evaluated (section 2), on wh
 
 | Id | What | Source | When it is run |
 |---|---|---|---|
-| frozen candidate | the group A candidate that the M4-01 selection rule freezes (A0 unless A1, A6 or A7 replaces it) | M4-01.6 run id, model artifact sha256 | once |
+| frozen candidate | the group A candidate that the M4-01 selection rule freezes (A0 unless A1, A6 or A7 replaces it; the reruns on `labels_20261123_r2` kept A0) | M4-01.6 run id, model artifact sha256; scorer `quantile_model` (`src/eval/candidates.py`) | once |
 | A0 | the ADR-0028 reference, if the frozen candidate is not A0 | M4-01 run of A0 | once |
-| B2 (M4-11) | the dynamic probability, at the horizons the M4-01 rule D-4 shows | M4-11 frozen run | once, only if M4-01 freezes it |
+| B2 and B2p (M4-11) | the dynamic probability with I/B/E/S and CRSP (B2, `tpfnt_dyn_xg_px_cons`) and without (B2p, `tpfnt_dyn_xg`, the served model), at t0, 90, 30 and 7 days before the release (D-4: every horizon), against B0 (the 2025 fold's development base rate, pooled, as M4-01 group B) | M4-01.6 frozen bundles; scorer `dynamic_model` (`src/eval/dynamic_scorers.py`, PR #221), run on the member's machine that holds I/B/E/S and CRSP | once (one candidate holds both bundles) |
 | B1-B4 | always fulfilled; the development base rate (share fulfilled among the development claims the final fold may use, as M4-01 and the product); guidance midpoint; prior surprise from development claims of the company and kind resolved before t0 (M2-09) | `src/eval/candidates.py` with `src/predict` at the frozen commit | inside each candidate's attempt, on the same claims |
 | LLM | gpt-oss-120b outcome baseline (ADR-0013, ADR-0015) | section 8 | the early responses are reused inside the frozen candidate's attempt; a rerun only on claims they did not score |
-| analyst benchmark | analysts' consensus (ADR-0041, proposed in PR #165) | only if ADR-0041 is accepted before the freeze | once, else not run and said so |
+| analyst benchmark | ADR-0041 item 4 (accepted 2026-11-23): B2 and B2p against the consensus-only model on claims with a consensus, with the disclosure that this model family's held-out set was read before | the consensus-only model frozen locally (`src/predict/freeze.py fit --model consensus`, licensed); scorer `analyst_benchmark` (`src/eval/dynamic_scorers.py`, PR #221), same machine as B2 | once |
 
 - **One attempt per candidate.** A second attempt needs an approved rerun in the YAML file (`reruns`), committed before it; both
   attempts are reported (section 7).
@@ -38,26 +39,35 @@ section 5). This file fixes, before access: what is evaluated (section 2), on wh
 
 ## 3. Data
 
-- **Label run:** the run M4-01 decision D-1 fixes (proposed `labels_20261112_r3`, schema `label_store_v4`, built on `proc_20261104_r1`).
-  Its sha256 is recorded at the freeze; the entry point checks it before reading.
+- **Label run:** the run M4-01 decision D-1 fixes: `labels_20261123_r2` (D-1 as changed on 2026-11-23; schema `label_store_v5`, rule
+  `resolve_v5`, built on `proc_20261122_r1`, all 350 companies), sha256 `13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476`.
+  The entry point checks it before reading.
 - **Held-out rows:** `split == "heldout"` of `src.resolve.split` (t0 on or after 2025-01-01, outcome public or nothing to wait for), read
   only by `src/eval/heldout.py` through `read_split(..., final_evaluation=True)`. Never from the public API, the frontend or
   `out/api_bundle` (ADR-0025), and never for features, selection, prompts, few-shot examples or error analysis that feeds back into a model.
-- **Outcome cut-off:** the latest acceptance date of the raw state the frozen label run's processed run was built from (filled at the
-  freeze, section 12). Held-out rows whose outcome became public after the cut-off are the prospective set (ADR-0036): counted here,
+- **Outcome cut-off:** the latest acceptance date of the raw state the frozen label run's processed run was built from: **2026-10-29**
+  (`proc_20261122_r1`: its latest filing acceptance, 2026-10-29 16:56 ET, and its latest XBRL first-filed date are both 2026-10-29). Held-out rows whose outcome became public after the cut-off are the prospective set (ADR-0036): counted here,
   never scored here, evaluated once in M5-05.
 - **Claims scored:** as M4-01 protocol section 2: numeric revenue claims of the quantities `level` and `yoy_pct`, one per claim (its
   first issue), the threshold reproducing the label store's verdict, implausible `level` values excluded and listed. Other quantities and
   families are counted and get no prediction.
 - **Unresolved rows:** `indeterminate` rows (a `reason` is set) are counted by reason and not scored. `withdrawn` counts as
-  `not_fulfilled` in every probability metric, with its count reported (ADR-0035 item 2); value metrics follow M4-01 decision D-2
-  (proposed: withdrawn claims are left out of the value metrics and still get a prediction), recorded in the YAML file as
-  `claims.withdrawn_in_value_metrics`.
+  `not_fulfilled` in every probability metric, with its count reported (ADR-0035 item 2); value metrics follow M4-01 decision D-2 as
+  changed on 2026-11-21 (a withdrawn claim with a reported value enters the value metrics with that value), recorded in the YAML file as
+  `claims.withdrawn_in_value_metrics: true`. Group B scores a withdrawn claim at a point only while it is still open, as on development
+  (M4-01 protocol section 2).
 - **Claims that cannot be built:** a scored held-out claim without an extraction record, whose stored bounds differ from its record's,
   whose threshold does not reproduce its verdict, or with an implausible `level` value is excluded and listed with its reason
   (`excluded.parquet`); the run does not stop for it.
 - **Features** are built exactly as at the frozen commit, from information public at each claim's t0; the company track record uses
-  development claims resolved before t0 only (`features.track(..., history=development)`), so no held-out outcome enters a feature.
+  development claims resolved before t0 only (`features.track(..., history=development)`), so no held-out outcome enters a feature. The
+  development claims are built with the frozen model's own withdrawn handling (A0: `reported_value`; group B: `not_fulfilled`), so the
+  track record means what it meant in training.
+- **Group B snapshots** (B2, B2p, analyst benchmark): each scored claim's snapshots at t0 and 90, 30 and 7 days before its release,
+  with the development definitions of M4-01 group B (`points.development_tables`): `dynamic.build`, `xguide.block` (guidance mentions
+  of the development, live and held-out rows: identity, bounds, acceptance date; never a verdict or a realized value), `price.price_block`
+  (NaN after CRSP's last trading day) and `consensus.consensus_block` over both I/B/E/S pulls. A value dated after its snapshot stops the
+  run; a claim without a release date is excluded and listed. The written tables hold no I/B/E/S or CRSP value (ADR-0041).
 
 ## 4. Targets and units
 
@@ -74,6 +84,13 @@ As M4-01 protocol section 5, so development and held-out numbers compare:
   equal-width bins.
 - **Paired differences** on the same claims: frozen candidate minus B3 (MAE), minus B2 (Brier), minus A0 (pinball, when the frozen
   candidate is not A0).
+- **Group B (B2, B2p), at each of t0, 90, 30 and 7 days before the release, on the claims still open:** Brier with the Murphy
+  decomposition, ECE and the reliability table; B2 minus B0 and B2p minus B0 with company-clustered 95% intervals; breakdowns by quantity,
+  issue year, company group and claim kind, as `src/predict/groupb.py` reports development.
+- **Analyst benchmark (ADR-0041 item 4):** on the snapshots with a consensus, the Brier of B2, B2p, the consensus-only model and the base
+  rate by kind, each minus the consensus-only model; the headline is 30 days before the release (B2 and B2p minus the consensus-only
+  model, "beats" when the interval's upper end is below 0); claims without a consensus at 90 and 30 days against the base rate; the share
+  with a consensus at each point.
 - **Product rule check (reported, not applied):** whether the frozen candidate's Brier minus B2 has a 95% interval entirely below zero on
   the held-out test. The rule that decides what the app shows was applied on development (ADR-0028, M4-01 section 6); the held-out result
   is reported next to it and does not change it.
@@ -125,6 +142,10 @@ As M4-01 protocol section 5, so development and held-out numbers compare:
   prompt hash, serving stack) is rerun only on held-out claims it did not score, which includes the held-out claims of the 300 added
   companies (ADR-0020, ADR-0015 condition 6). **[SIDE EFFECT]** Vertex AI calls: a cost estimate is recorded before the run and the run
   stays within the MS4 LLM cap of ADR-0039.
+- **Rerun done 2026-11-24, before the freeze** (`docs/evidence/ms4/llm_rerun/`): one logged held-out read for its input (revenue
+  `level` and `yoy_pct` rows of the frozen label run); 554 claims, 171 answered by the early run (same prompt hash, reused), 383 asked:
+  381 valid, 2 without a JSON answer, kept; about USD 0.19 (estimate USD 0.18). A0's `llm/` holds all 557 responses (553 valid). No
+  response is scored outside A0's attempt.
 - Prompts use structured claim fields and t0 history only; no outcome label is sent to the provider. Comparisons with the predictor use
   the common claim set, and the full-set LLM numbers are shown separately.
 
@@ -178,26 +199,30 @@ list before it runs and never replaces one. Only claims issued from 2025-01-01 a
   knowledge probe was run, so knowledge of later outcomes cannot be ruled out (ADR-0013).
 - Extraction and verdicts are reported by automated checks only; no accuracy figure exists for them.
 
-## 12. Filled at the freeze (2026-11-23)
+## 12. Filled at the freeze (2026-11-24)
 
 Each item is a field in `src/eval/config/ms4_heldout.yaml`; `python -m src.eval.heldout check --protocol src/eval/config/ms4_heldout.yaml`
-lists those still empty.
+says whether the file is ready.
 
-| Field | Comes from |
-|---|---|
-| `code.commit` | the frozen code commit (M4-01.6) |
-| `labels.label_run_id`, `labels.sha256` | M4-01 decision D-1 and the label file |
-| `outcome_cutoff` | section 3, from the frozen label run's processed run |
-| `candidates` | M4-01.6 (frozen group A candidate, A0, B2), each with its kind and artifact sha256. A `quantile_model` directory holds `run.json` and `model/` as `src/predict/predictor.py` writes them, `reference/` (A0) when the candidate is not A0, and `llm/` (section 8); `preflight` prints its `artifacts` block |
-| `claims.withdrawn_in_value_metrics` | M4-01 decision D-2 (proposed `false`, already in the file) |
-| `status: frozen`, `frozen_at` | the freeze commit |
+| Field | Value | Comes from |
+|---|---|---|
+| `code.commit` | `bba1dea` (merge of PR #220) | the frozen code: every scorer (`candidates.py`, `dynamic_scorers.py`) and `src/predict` as the candidates were built |
+| `labels.label_run_id`, `labels.sha256` | `labels_20261123_r2`, `13661d96...` | M4-01 decision D-1 and the label file |
+| `outcome_cutoff` | 2026-10-29 | section 3, from `proc_20261122_r1` |
+| `claims.withdrawn_in_value_metrics` | `true` | M4-01 decision D-2 as changed on 2026-11-21 |
+| `candidates` | `a0`, `b2`, `analyst` | M4-01.6, below |
+| `status`, `frozen_at` | `frozen`, 2026-11-24 | this freeze |
 
-Open before the freeze: M4-01 decisions D-1 to D-4; the price-data ADR (M4-04.2; prices after 2026-06-30 need a newer CRSP
-snapshot). Built: the `quantile_model` scorer for group A, B1-B4 and the early LLM score (PR #178); the B2 scorer `dynamic_model` and
-the analyst-benchmark scorer `analyst_benchmark` (ADR-0041, accepted 2026-11-23) in `src/eval/dynamic_scorers.py` (PR #221, written by
-longtimenos' agent at juyuanjuyuan's request). Their candidate directories hold `b2/` and `b2p/` (and `consensus/` for the analyst
-benchmark), and their `inputs` pin the files no training run recorded (the module docstring; `preflight` prints the values). They read
-I/B/E/S and CRSP, so they run on longtimenos' machine.
+| Candidate | Kind | Directory (every file pinned by sha256) | Runs on |
+|---|---|---|---|
+| `a0` | `quantile_model` | `run.json` and `model/` of `m401_A0_frozen_20261123_r1` (the frozen group A candidate is A0, so no `reference/`); `llm/` = the 557 responses of `docs/evidence/ms4/llm_rerun/responses/gpt-oss-120b/` (section 8); 580 files | juyuanjuyuan's machine (public data) |
+| `b2` | `dynamic_model` | `b2/` (`m401r2_freeze_B2`, licensed, local) and `b2p/` (`m401_B2p_frozen_20261123_r1`); `inputs` pin the processed tables no training run recorded, the I/B/E/S held-out pull and links, and the CRSP files | longtimenos' machine (I/B/E/S, CRSP) |
+| `analyst` | `analyst_benchmark` | as `b2`, plus `consensus/` (`m401r2_freeze_cons`, licensed, local) | longtimenos' machine |
+
+The hashes and inputs of `b2` and `analyst` are those of their preflight records (`docs/evidence/ms4/dynamic_scorers/preflight_*.json`,
+PR #221); `a0`'s preflight passed on 2026-11-24 with the frozen file's values (`docs/evidence/ms4/heldout_freeze/`). The trading test
+(section 10) is not a candidate here and follows its own data rule. From the freeze commit until every run is done, no change to
+`src/eval`, `src/predict` or `src/resolve/split.py`: `heldout.py` refuses a run on a commit where they differ from `code.commit`.
 
 ## 13. Change log
 
@@ -207,3 +232,5 @@ I/B/E/S and CRSP, so they run on longtimenos' machine.
 | 2026-11-18 | juyuanjuyuan (agent session) | Section 10 data source: the stored CRSP and factor snapshots with their end dates, and the rule for a newer snapshot | The owner confirmed the CRSP upload of 2026-10-30 is the delivered price data; no request is pending |
 | 2026-11-19 | juyuanjuyuan (agent session) | Sections 2, 3, 7, 8, 12: B2 is the development base rate of the final fold (as M4-01 and the product, not per claim kind); D-2 recorded as `claims.withdrawn_in_value_metrics`; claims that cannot be built are excluded and listed; the scorer preflight runs before the reservation; the early LLM responses are scored inside the frozen candidate's attempt | M4-02.6/.7/.8 scorers built (PR #178), still before any MS4 held-out read; "per claim kind" disagreed with the M4-01 protocol and `predictor.py` |
 | 2026-11-24 | longtimenos (agent session; juyuanjuyuan's request, longtimenos' assignment) | Section 12: the B2 and analyst-benchmark scorers are built (PR #221); the open list loses them and ADR-0041 | Both must be on `main` before the freeze commit, because `src/eval` and `src/predict` are frozen paths |
+| 2026-11-24 | juyuanjuyuan (agent session) | Sections 2, 3, 5, 12: D-1 `labels_20261123_r2` with its sha256; D-2 as changed (`withdrawn_in_value_metrics: true`); rows and metrics of B2, B2p and the analyst benchmark as PR #221 scores them; the group A track-record history, B2 and B4 follow the model's withdrawn handling | The M4-01 decisions as they stood on 2026-11-23 (`docs/experiments/ms4-predictor-protocol.md` section 10), still before any MS4 held-out read; the group A scorer had built the history with withdrawn claims left out although A0 was trained with them (`reported_value`) |
+| 2026-11-24 | juyuanjuyuan (agent session) | Frozen: status line, sections 3 (cut-off 2026-10-29), 8 (the M4-02.8 rerun done), 12 (every freeze field and the three candidates) | M4-02.1; the LLM rerun of ADR-0015 condition 6 ran first because its responses are pinned in A0's directory |
