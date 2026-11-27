@@ -395,7 +395,7 @@ layers:
 
   serving:
     id: serving_20261124_r1
-    status: current                    # published 2026-11-24 (M4-11.5, M5-04.6, longtimenos): the API's prediction tables for the open claims of labels_20261124_r1; not deployed yet
+    status: current                    # published 2026-11-24 (M4-11.5, M5-04.6, longtimenos): the API's prediction tables for the open claims of labels_20261124_r1; served by revision claimledger-api-00009-84g since 2026-11-24
     location: gs://claimledger/models/serving_20261124_r1/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: 8b9a403da6cd4d7e59e329ce756eeafb681af581a91fffdcde9c158c68b5901b

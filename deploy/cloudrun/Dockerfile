@@ -1,6 +1,7 @@
 # Claim Ledger API image for Cloud Run (M3-05.3): the API plus the data it serves, baked in (loading from GCS is M5-03).
 # The data is the serving bundle out/api_bundle (M3-05.2): built by `deploy/cloudrun/deploy.sh bundle` (src/api/bundle.py) from the
-# published label store, with the development, purged and live claims only; no held-out row is in it (AGENTS.md 6.6).
+# published label store: the development, purged and live claims, and the held-out claims with predictions withheld while
+# INCLUDE_HELDOUT=1 (ADR-0025).
 # Build from the REPO ROOT after `deploy/cloudrun/deploy.sh bundle`, normally through
 #   deploy/cloudrun/deploy.sh build
 # which runs: docker buildx build --platform linux/amd64 -f deploy/cloudrun/Dockerfile --build-arg GIT_COMMIT=... --build-arg DATA_VERSION_API=... .
@@ -25,9 +26,11 @@ COPY src/api src/api
 COPY docs/api/openapi.yaml docs/api/openapi.yaml
 COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
 
-# the served data: the serving bundle (claims.parquet, companies.parquet, filings.parquet, bundle.json); no M2-09 baselines file
+# the served data: every file of the serving bundle (src/api/bundle.py writes these seven; tests/api/test_bundle.py checks the list);
+# no M2-09 baselines file
 # (M2-09 ran on resolve_v0; the API says so in each claim's prediction block and answers POST /v1/predict with the base rate)
-COPY out/api_bundle/claims.parquet out/api_bundle/companies.parquet out/api_bundle/filings.parquet out/api_bundle/predictions.parquet out/api_bundle/bundle.json /srv/data/bundle/
+COPY out/api_bundle/claims.parquet out/api_bundle/companies.parquet out/api_bundle/filings.parquet out/api_bundle/predictions.parquet \
+     out/api_bundle/dynamic.parquet out/api_bundle/families.parquet out/api_bundle/bundle.json /srv/data/bundle/
 
 USER api
 EXPOSE 8080
