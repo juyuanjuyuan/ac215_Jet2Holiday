@@ -3,7 +3,7 @@ title: Non-numeric claims verified from later SEC filing text, then public web s
 plan_id: M4-13
 milestone: 4
 stage: resolve
-status: in-progress
+status: done
 owner: longtimenos
 reviewers: []
 internal_due: 2026-11-26
@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02]
 course_reqs: []
 proposal_refs: ["ADR-0032 (D26): order of work, steps 3 and 4"]
 created: 2026-11-12
-updated: 2026-11-24
+updated: 2026-11-26
 ---
 
 # M4-13 Non-numeric claims from later SEC filings and web sources
@@ -53,7 +53,7 @@ evidence, in the same new label run as M4-12.
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-13.1 | Method spec per event type: what counts as done or not done, the window after the claim's target date, which later filings are read; start with the types later filings state explicitly (deal closings, spin-offs, approvals, financing) | spec | none | in-progress |
+| M4-13.1 | Method spec per event type: what counts as done or not done, the window after the claim's target date, which later filings are read; start with the types later filings state explicitly (deal closings, spin-offs, approvals, financing) | spec | none | done: the method is fixed in the frozen v3 configuration `src/resolve/config/non_numeric_v3.yaml` (deadline windows, which later filings and sections are read, the web step for the nine event strata) and its prompts `src/resolve/prompts/non_numeric_sec_v3.md` (checkable or not, event and deadline, done / not done from the later sentences) and `non_numeric_web_v2.md`; our code gives the verdict; method write-up `docs/experiments/m4-13-non-numeric-pilot.md` |
 | M4-13.2 | Label-store schema v2, agreed with M4-12 (`verdict_source`, evidence, `resolved_at`) | shared with M4-12.2 | none | done: ADR-0042's columns (`label_store_v5`, M4-12.2, PR #181) plus the builder input `--non-numeric <run dir>` (`source_verdicts.load_non_numeric` / `apply_non_numeric`): decided verdicts only, `verdict_source` `sec_filing_text` or `web`, on the statement and its other mentions; local dry build 20,228 rows, `check.py` 0 errors ([1120](../../worklog/longtimenos/1120.md), PR #188, branch `longtimenos/resolve-m4-13-label-input`) |
 | M4-13.3 | SEC filing text: find the later filings that state the event; an LLM step (model, prompt, parameters fixed and logged) returns done / not done / not stated with the quoted sentence | code + tests + verdicts | **[SIDE EFFECT]** LLM calls (approved by the team, 2026-11-12) | done for the 37,036 development statements: 15,086 verdicts from the SEC step (`docs/experiments/m4-13-non-numeric-full.md`, [1119](../../worklog/longtimenos/1119.md), PR #182) |
 | M4-13.4 | Web sources for claims the filings cannot reach: store URL, retrieval time, content hash and the extracted fact only; absence of evidence is `indeterminate` | code + verdicts | **[SIDE EFFECT]** web requests | done for the development statements of the nine event strata: 3,148 asked, 1,386 verdicts (`docs/experiments/m4-13-non-numeric-full.md`, [1119](../../worklog/longtimenos/1119.md), PR #182) |
@@ -99,3 +99,4 @@ evidence, in the same new label run as M4-12.
 | 2026-11-20 | longtimenos (owner; agent session) | modify | M4-13.6 `done`: `labels_20261120_r5`, one v5 run with M4-12 (M4-12.6); current state updated. Status, dates and dependencies unchanged. |
 | 2026-11-23 | longtimenos (owner; agent session) | follow | The ADR-0035 item 5 amendment (a withdrawal that names no metric does not reach a non-numeric claim) accepted by longtimenos after asking the team; the decision row says so. Status, dates and dependencies unchanged. |
 | 2026-11-24 | longtimenos (owner; agent session) | modify | M4-13.5's hand-checked sample deferred by the owner (cut for MS4; coverage done); assumptions 1 and 2 stay unchecked. Plan status stays `in-progress` (M4-13.1 open); dates and dependencies unchanged. |
+| 2026-11-26 | longtimenos (owner; agent session) | modify | M4-13.1 `done`: the method spec is the frozen v3 configuration and its prompts (no new work). Every task is `done` or `cut` (M4-13.5), so the plan is `done`; index and roadmap rows synced. |
