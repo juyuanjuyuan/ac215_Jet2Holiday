@@ -25,9 +25,15 @@ current source. Other numbers in this file are as of 2026-11-18 (PR #169) unless
   - **Markdown only** (every changed path ends in `.md`): no other `ci` job runs, and `worklog-check` still does. Files under `docs/` that
     are not Markdown run everything: `tests/api` reads `docs/api/openapi.yaml`, which both API images copy, and `tests/resolve` reads
     `docs/evidence/m4/`.
-  - **A draft PR** runs `lint (ruff)` only. Marking it ready for review starts the full run, and every later push runs it again.
+  - **A draft PR** runs `lint (ruff)` only, and its `ci result` is red ("draft pull request: only ruff ran"), so a run that only linted
+    can never satisfy branch protection. Marking it ready for review starts the full run, and every later push runs it again.
+    Whether the PR is a draft is read through the API when `scope` runs; the event's own `draft` flag is used only if that read fails.
+    The flag can be stale: PR #235 (2026-11-27) was pushed and marked ready seconds apart, its one run had `draft: true`, no
+    `ready_for_review` run followed, and it merged with ruff only (fixed in PR #237). **A ready PR whose `ci result` still shows the
+    draft message:** re-run the `ci` workflow (Actions tab, "Re-run all jobs"); the re-run reads the draft state again.
   - **Anything else**, including a change whose files cannot be determined, runs every job.
-  - **`ci result`** is red when a job failed, was cancelled, or was skipped although `scope` ran it. Branch protection on `main` (M4-07.7,
+  - **`ci result`** is red when a job failed, was cancelled, or was skipped although `scope` ran it, and when a draft held the full run
+    back. Branch protection on `main` (M4-07.7,
     since 2026-11-23) requires `ci result` and `worklog-check`, not the individual job checks: a skipped matrix job never reports its per-stage names, so requiring
     `test (api)` would block every Markdown-only PR.
   - Why: each push ran about 16 jobs, each billed at least a minute, and the account's Actions minutes ran out on 2026-11-20 (2,000 a
@@ -170,10 +176,11 @@ Lint with the CI rules:
 uvx ruff@0.17.5 check
 ```
 
-Which `ci` jobs would run for your branch (what the `scope` job decides; `--draft true` for a draft PR):
+Which `ci` jobs would run for your branch (what the `scope` job decides; `--live-draft true` for a draft PR; in CI that value is the
+PR's `draft` field read through the API, and `--draft` is the event's flag, used only when the live value is empty):
 
 ```bash
-python3 scripts/ci_scope.py scope --event pull_request --draft false --base origin/main
+python3 scripts/ci_scope.py scope --event pull_request --live-draft false --base origin/main
 ```
 
 The work log check CI runs on a pull request:
