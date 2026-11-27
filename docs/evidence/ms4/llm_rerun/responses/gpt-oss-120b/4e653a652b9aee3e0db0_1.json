@@ -1,0 +1,44 @@
+{
+ "answer": {
+  "p_fulfilled": 0.8,
+  "predicted_value": 522000000.0
+ },
+ "backend": "openai",
+ "claim_id": "4e653a652b9aee3e0db0#1",
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "error": null,
+ "final": "{\n  \"predicted_value\": 522000000.0,\n  \"p_fulfilled\": 0.8\n}",
+ "final_marker": true,
+ "finish": "stop",
+ "http_attempts": 1,
+ "model": "gpt-oss-120b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompt_version": "llm_v1",
+ "raw": "{\n  \"predicted_value\": 522000000.0,\n  \"p_fulfilled\": 0.8\n}",
+ "reasoning": "We need to forecast FY2025 revenue (2025-01-01 to 2025-12-31) guidance: between 517M and 527M. We have quarterly revenues for FY2024 Q1-Q3, but not Q4 FY2024. Also revenue history FY2022 Q4, FY2023 full year (via sum?), FY2024 quarters.\n\nFirst compute FY2023 total revenue: sum Q1-Q4 2023: Q1 93.494M, Q2 100.918M, Q3 98.29M, Q4 106.543M = let's sum: 93.494 + 100.918 = 194.412; +98.29 = 292.702; +106.543 = 399.245M. That matches realized FY2023 revenue given in earlier claims (399.245M). FY2022 Q4 only given 88.028M; we don't have full FY2022, but not needed.\n\nFY2024 quarters: Q1 108.851M, Q2 116.269M, Q3 115.91M. Q4 not given yet (as of 2025-01-13). Need to estimate FY2024 total. Perhaps we can approximate Q4 similar to previous quarters. Look at FY2023 Q4 106.543M, which is less than Q2 and Q3 of FY2024. FY2024 Q1 108.851M, Q2 116.269M, Q3 115.91M, so Q4 might be similar to Q2/Q3 maybe about 115M. Let's compute average of Q2 and Q3: (116.269+115.91)/2 = 116.0895M. Or could use growth trend: Q1 108.851, Q2 up 7.4% to 116.269, Q3 slightly down to 115.91 (~0.3% drop). So Q4 might be around 115M as well. Let's assume Q4 approx 115M.\n\nThus FY2024 estimate total = 108.851+116.269+115.91+115 \u2248 456.03M.\n\nFY2023 was 399.245M, FY2024 approx 456M, representing growth ~14.2% YoY. FY2025 guidance is 517-527M, which is ~13.4% to 15.6% growth over FY2024 estimate 456M. That aligns with historical growth rate ~14% YoY. So likely they meet.\n\nWe need to produce predicted_value (forecast realized revenue). Choose a point estimate within range, perhaps near midpoint 522M. Considering trend, maybe 522M.\n\nProbability of meeting guidance: given consistent overperformance, and guidance seems realistic, perhaps 0.8.\n\nSo output JSON.",
+ "request": {
+  "max_tokens": 4096,
+  "messages": [
+   {
+    "content": "Current date: 2025-01-13\n\nYou forecast whether a company's revenue guidance will be met.\nUse only the information in the user message; it is everything that was public on 2025-01-13. Treat 2025-01-13 as today and do not use any knowledge of later events.\nAnswer with one JSON object and nothing else:\n{\"predicted_value\": <number>, \"p_fulfilled\": <number from 0 to 1>}\n- predicted_value: your forecast of the realized revenue for the target period, in US dollars.\n- p_fulfilled: your probability that the guidance is met. The guidance is met if the realized value is at least the low end of the range, 517,000,000 US dollars (the range is 517,000,000 US dollars to 527,000,000 US dollars).",
+    "role": "system"
+   },
+   {
+    "content": "Information public on 2025-01-13:\n{\n \"company\": {\n  \"name\": \"ATRICURE INC\",\n  \"ticker\": \"ATRC\",\n  \"fiscal_year_end_mmdd\": \"1231\"\n },\n \"claim\": {\n  \"issued_on\": \"2025-01-13\",\n  \"source_document\": \"8-K\",\n  \"target_period\": \"FY2025\",\n  \"period_type\": \"FY\",\n  \"period_start\": \"2025-01-01\",\n  \"period_end\": \"2025-12-31\",\n  \"quantity\": \"level\",\n  \"unit\": \"US dollars\",\n  \"op\": \"between\",\n  \"guided_low\": 517000000.0,\n  \"guided_high\": 527000000.0,\n  \"tolerance\": 0.0,\n  \"conditionality\": \"unconditional\"\n },\n \"revenue_history\": [\n  {\n   \"fiscal_year\": 2022,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2022-10-01\",\n   \"period_end\": \"2022-12-31\",\n   \"revenue_usd\": 88028000.0,\n   \"yoy_growth_pct\": 20.227,\n   \"public_on\": \"2023-02-22\"\n  },\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2023-01-01\",\n   \"period_end\": \"2023-03-31\",\n   \"revenue_usd\": 93494000.0,\n   \"yoy_growth_pct\": 25.367,\n   \"public_on\": \"2023-05-03\"\n  },\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2023-04-01\",\n   \"period_end\": \"2023-06-30\",\n   \"revenue_usd\": 100918000.0,\n   \"yoy_growth_pct\": 19.389,\n   \"public_on\": \"2023-07-26\"\n  },\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2023-07-01\",\n   \"period_end\": \"2023-09-30\",\n   \"revenue_usd\": 98290000.0,\n   \"yoy_growth_pct\": 18.072,\n   \"public_on\": \"2023-11-02\"\n  },\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2023-10-01\",\n   \"period_end\": \"2023-12-31\",\n   \"revenue_usd\": 106543000.0,\n   \"yoy_growth_pct\": 21.033,\n   \"public_on\": \"2024-02-16\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2024-01-01\",\n   \"period_end\": \"2024-03-31\",\n   \"revenue_usd\": 108851000.0,\n   \"yoy_growth_pct\": 16.426,\n   \"public_on\": \"2024-05-02\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2024-04-01\",\n   \"period_end\": \"2024-06-30\",\n   \"revenue_usd\": 116269000.0,\n   \"yoy_growth_pct\": 15.211,\n   \"public_on\": \"2024-07-31\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2024-07-01\",\n   \"period_end\": \"2024-09-30\",\n   \"revenue_usd\": 115910000.0,\n   \"yoy_growth_pct\": 17.927,\n   \"public_on\": \"2024-10-30\"\n  }\n ],\n \"earlier_claims\": [\n  {\n   \"target_period\": \"FY2022\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 20.0,\n   \"guided_high\": 21.0,\n   \"issued_on\": \"2022-11-01\",\n   \"result_public_on\": \"2023-02-22\",\n   \"realized\": 20.431671460181033,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 380000000.0,\n   \"guided_high\": 387000000.0,\n   \"issued_on\": \"2023-01-09\",\n   \"result_public_on\": \"2024-02-16\",\n   \"realized\": 399245000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 15.0,\n   \"guided_high\": 17.0,\n   \"issued_on\": \"2023-01-09\",\n   \"result_public_on\": \"2024-02-16\",\n   \"realized\": 20.84454520414434,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 385000000.0,\n   \"guided_high\": 392000000.0,\n   \"issued_on\": \"2023-05-02\",\n   \"result_public_on\": \"2024-02-16\",\n   \"realized\": 399245000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 17.0,\n   \"guided_high\": 19.0,\n   \"issued_on\": \"2023-05-02\",\n   \"result_public_on\": \"2024-02-16\",\n   \"realized\": 20.84454520414434,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 392000000.0,\n   \"guided_high\": 395000000.0,\n   \"issued_on\": \"2023-07-25\",\n   \"result_public_on\": \"2024-02-16\",\n   \"realized\": 399245000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"yoy_pct\",\n   \"op\": \"between\",\n   \"guided_low\": 19.0,\n   \"guided_high\": 20.0,\n   \"issued_on\": \"2023-07-25\",\n   \"result_public_on\": \"2024-02-16\",\n   \"realized\": 20.84454520414434,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 394000000.0,\n   \"guided_high\": 396000000.0,\n   \"issued_on\": \"2023-11-01\",\n   \"result_public_on\": \"2024-02-16\",\n   \"realized\": 399245000.0,\n   \"met\": true\n  }\n ]\n}\n\nGive the JSON answer.",
+    "role": "user"
+   }
+  ],
+  "model": "openai/gpt-oss-120b-maas",
+  "reasoning_effort": "medium",
+  "seed": 20261017,
+  "temperature": 1.0,
+  "top_p": 1.0
+ },
+ "request_model": "openai/gpt-oss-120b-maas",
+ "requested_at": "2026-11-24T18:14:38.356213+00:00",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "serving_info": {},
+ "t0": "2025-01-13",
+ "tokens_in": 1946,
+ "tokens_out": 639
+}

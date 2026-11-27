@@ -1,0 +1,44 @@
+{
+ "answer": {
+  "p_fulfilled": 0.1,
+  "predicted_value": 190000000.0
+ },
+ "backend": "openai",
+ "claim_id": "5e940cb146e33a93ebf8#1",
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "error": null,
+ "final": "{\"predicted_value\": 190000000.0, \"p_fulfilled\": 0.1}",
+ "final_marker": true,
+ "finish": "stop",
+ "http_attempts": 1,
+ "model": "gpt-oss-120b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompt_version": "llm_v1",
+ "raw": "{\"predicted_value\": 190000000.0, \"p_fulfilled\": 0.1}",
+ "reasoning": "We need to forecast revenue for FY2026Q3 (period Dec 29 2025 to Mar 29 2026). Use history to estimate. Provided revenue history up through FY2026 Q1 (June 30 2025 - Sep 28 2025) = 196.8M.\n\nWe see trend: Q1 FY2025 = 194.7M, Q2 FY2025 = 180.5M (down), Q3 FY2025 = 185.4M (up a bit), Q4 FY2025 = 197.0M (up). FY2026 Q1 = 196.8M (slightly down from FY2025 Q4). So maybe Q2 FY2026 will be similar around 190-200M. The guidance is low: 140M to 160M, which is far lower than historical. So probability of meeting is high.\n\nBut need predicted value: Might do median of recent Q values? Recent Q1 FY2026 196.8M. Could forecast slight decline to maybe 190M. However the guidance low suggests company expects lower revenue. Could be due to seasonal variation? Maybe Q3 (Dec-March) historically: FY2025 Q3 was 185.4M. FY2024 Q3 was 200.7M. So pattern: Q3 ~185-200M. So forecasting 190M seems reasonable.\n\nGiven guidance range 140-160, predicted value 190 > high end, so guidance will be missed. But probability of meeting? Very low, maybe 0.05. However guidelines about \"unconditional\" and they gave low guidance\u2014maybe they anticipate decline due to market slowdown. Could be actual revenue drop. But based on historical trend, 190 seems plausible. So probability of meeting low: 0.1.\n\nWe need predicted_value as a number (realized revenue). We'll output 190,000,000.\n\np_fulfilled = 0.1.\n\nReturn JSON.",
+ "request": {
+  "max_tokens": 4096,
+  "messages": [
+   {
+    "content": "Current date: 2026-02-04\n\nYou forecast whether a company's revenue guidance will be met.\nUse only the information in the user message; it is everything that was public on 2026-02-04. Treat 2026-02-04 as today and do not use any knowledge of later events.\nAnswer with one JSON object and nothing else:\n{\"predicted_value\": <number>, \"p_fulfilled\": <number from 0 to 1>}\n- predicted_value: your forecast of the realized revenue for the target period, in US dollars.\n- p_fulfilled: your probability that the guidance is met. The guidance is met if the realized value is at least the low end of the range, 140,000,000 US dollars (the range is 140,000,000 US dollars to 160,000,000 US dollars).",
+    "role": "system"
+   },
+   {
+    "content": "Information public on 2026-02-04:\n{\n \"company\": {\n  \"name\": \"WOLFSPEED INC\",\n  \"ticker\": \"CREE\",\n  \"fiscal_year_end_mmdd\": \"0629\"\n },\n \"claim\": {\n  \"issued_on\": \"2026-02-04\",\n  \"source_document\": \"8-K\",\n  \"target_period\": \"FY2026Q3\",\n  \"period_type\": \"Q\",\n  \"period_start\": \"2025-12-29\",\n  \"period_end\": \"2026-03-29\",\n  \"quantity\": \"level\",\n  \"unit\": \"US dollars\",\n  \"op\": \"between\",\n  \"guided_low\": 140000000.0,\n  \"guided_high\": 160000000.0,\n  \"tolerance\": 0.0,\n  \"conditionality\": \"unconditional\"\n },\n \"revenue_history\": [\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2023-09-25\",\n   \"period_end\": \"2023-12-31\",\n   \"revenue_usd\": 208400000.0,\n   \"yoy_growth_pct\": -3.563,\n   \"public_on\": \"2024-02-01\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2024-01-01\",\n   \"period_end\": \"2024-03-31\",\n   \"revenue_usd\": 200700000.0,\n   \"yoy_growth_pct\": -12.243,\n   \"public_on\": \"2024-05-02\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2024-04-01\",\n   \"period_end\": \"2024-06-30\",\n   \"revenue_usd\": 200700000.0,\n   \"yoy_growth_pct\": -14.885,\n   \"public_on\": \"2024-08-22\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2024-07-01\",\n   \"period_end\": \"2024-09-29\",\n   \"revenue_usd\": 194700000.0,\n   \"yoy_growth_pct\": -1.368,\n   \"public_on\": \"2024-11-07\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2024-09-30\",\n   \"period_end\": \"2024-12-29\",\n   \"revenue_usd\": 180500000.0,\n   \"yoy_growth_pct\": -13.388,\n   \"public_on\": \"2025-01-30\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2024-12-30\",\n   \"period_end\": \"2025-03-30\",\n   \"revenue_usd\": 185400000.0,\n   \"yoy_growth_pct\": -7.623,\n   \"public_on\": \"2025-05-09\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2025-03-31\",\n   \"period_end\": \"2025-06-29\",\n   \"revenue_usd\": 197000000.0,\n   \"yoy_growth_pct\": -1.844,\n   \"public_on\": \"2025-08-26\"\n  },\n  {\n   \"fiscal_year\": 2026,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2025-06-30\",\n   \"period_end\": \"2025-09-28\",\n   \"revenue_usd\": 196800000.0,\n   \"yoy_growth_pct\": 1.079,\n   \"public_on\": \"2025-11-07\"\n  }\n ],\n \"earlier_claims\": [\n  {\n   \"target_period\": \"FY2024Q1\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 220000000.0,\n   \"guided_high\": 240000000.0,\n   \"issued_on\": \"2023-08-16\",\n   \"result_public_on\": \"2023-11-02\",\n   \"realized\": 197400000.0,\n   \"met\": false\n  },\n  {\n   \"target_period\": \"FY2024Q2\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 192000000.0,\n   \"guided_high\": 222000000.0,\n   \"issued_on\": \"2023-10-30\",\n   \"result_public_on\": \"2024-02-01\",\n   \"realized\": 208400000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024Q3\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 185000000.0,\n   \"guided_high\": 215000000.0,\n   \"issued_on\": \"2024-01-31\",\n   \"result_public_on\": \"2024-05-02\",\n   \"realized\": 200700000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2024\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 1000000000.0,\n   \"guided_high\": 1100000000.0,\n   \"issued_on\": \"2023-04-26\",\n   \"result_public_on\": \"2024-08-22\",\n   \"realized\": 807200000.0,\n   \"met\": false\n  },\n  {\n   \"target_period\": \"FY2024Q4\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 185000000.0,\n   \"guided_high\": 215000000.0,\n   \"issued_on\": \"2024-05-01\",\n   \"result_public_on\": \"2024-08-22\",\n   \"realized\": 200700000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2025Q1\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 185000000.0,\n   \"guided_high\": 215000000.0,\n   \"issued_on\": \"2024-08-21\",\n   \"result_public_on\": \"2024-11-07\",\n   \"realized\": 194700000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2025Q2\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 160000000.0,\n   \"guided_high\": 200000000.0,\n   \"issued_on\": \"2024-11-06\",\n   \"result_public_on\": \"2025-01-30\",\n   \"realized\": 180500000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2025Q3\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 170000000.0,\n   \"guided_high\": 200000000.0,\n   \"issued_on\": \"2025-01-29\",\n   \"result_public_on\": \"2025-05-09\",\n   \"realized\": 185400000.0,\n   \"met\": true\n  }\n ]\n}\n\nGive the JSON answer.",
+    "role": "user"
+   }
+  ],
+  "model": "openai/gpt-oss-120b-maas",
+  "reasoning_effort": "medium",
+  "seed": 20261017,
+  "temperature": 1.0,
+  "top_p": 1.0
+ },
+ "request_model": "openai/gpt-oss-120b-maas",
+ "requested_at": "2026-11-24T18:46:26.704524+00:00",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "serving_info": {},
+ "t0": "2026-02-04",
+ "tokens_in": 1965,
+ "tokens_out": 448
+}
