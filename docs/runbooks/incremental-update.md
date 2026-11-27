@@ -71,7 +71,10 @@ Steps 1-7 plus the API release run unattended in one image on a VM (`deploy/refr
 Scheduler job `claimledger-refresh` starts it on Mondays 08:00 UTC (enabled 2026-11-27 on image `6b649a78152d`, after test run 10,
 `refresh_20261126_r5`, released). Each run starts from the newest `gs://claimledger/runs/refresh/*/state.json` and writes its
 record to `runs/refresh/<run id>/` (`final.json`, `logs/`). A run releases only if every step and the gate (`scripts/weekly_refresh.py
-gate`) pass; otherwise Cloud Run traffic stays where it was. Extraction is skipped while the Vertex AI quota is not granted.
+gate`) pass; otherwise Cloud Run traffic stays where it was. Extraction calls Claude with longtimenos' Anthropic API key (Secret
+Manager `anthropic-api-key`, passed to the container by name; ADR-0017 amendment of 2026-11-27, after Vertex AI refused the quota). It
+is skipped when the key is missing or until the A2 comparison has passed (gate object `runs/refresh/_gates/a2_comparison_passed.json`).
+The new code takes effect only after `setup.sh build` and `setup.sh template` on a commit that has it.
 
 ```bash
 deploy/refresh/setup.sh status                 # scheduler job, a running VM, newest run records
