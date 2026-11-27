@@ -1,0 +1,27 @@
+# M5-04.9: the state the first weekly run starts from (the manual increment of 2026-11-23/24, docs/runbooks/incremental-update.md).
+# Later runs start from the newest state.json under gs://claimledger/runs/refresh/ (scripts/weekly_refresh.py `state`).
+run_id: manual_20261124
+ingest_since: "2026-11-23"          # the last ingest's day; the next ingest starts here (ingest is idempotent)
+audit_run: audit_20261123_r1        # its small files are in git (ingest_outputs/audit/runs/); the tables in gs://claimledger/audit/
+processed_run: proc_20261123_r1
+label_run: labels_20261124_r1
+serving_run: serving_20261124_r2
+serving_manifest_sha256: c73eb92fdc0e50128e9225f1eeeb107c4d0c6966da432bd25d86721dfba72d7b
+# every extraction run of the label run; records at gs://claimledger/extractions/<run>/<shard>/<shard>.records.jsonl
+extraction_runs: [ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b, ext_doc_v1_d25c, ext_doc_v1_d25d, ext_doc_v1_inc20261123]
+# filings already extracted (scripts/d25_shards.py --done); a weekly run adds its own shard file from the bucket
+shard_files: [data/extraction/shards_v1.json, data/extraction/shards_d25.json, data/extraction/shards_d25b.json,
+              data/extraction/shards_d25c.json, data/extraction/shards_d25d.json, data/extraction/shards_inc20261123.json]
+extraction_config: src/extract/config/extraction_inc20261123.yaml   # frozen ext_doc_v1 settings; a run changes only its ids and paths
+withdrawal_answers: docs/evidence/m4/withdrawal_cls_v1_inc20261123/answers.jsonl
+# label build inputs that do not change between runs (label_store build --company-release / --non-numeric)
+company_release: [docs/evidence/m4/nongaap_full/v1, docs/evidence/m4/nongaap_full/v1_d25c, docs/evidence/m4/nongaap_full/v1_d25d,
+                  docs/evidence/m4/nongaap_direction/v1, docs/evidence/m4/nongaap_direction/v1_d25c]
+non_numeric: [docs/evidence/m4/non_numeric_pilot/v3_full, docs/evidence/m4/non_numeric_pilot/v3_d25c, docs/evidence/m4/non_numeric_pilot/v3_d25d]
+models:
+  a0: m401_A0_frozen_20261123_r1          # serve.py t0 (A0, value)
+  b2p: m401_B2p_frozen_20261123_r1        # serve.py dynamic (TabPFN v2 per horizon)
+  families: m415_bundle_20261124_r1       # families.py predict (unified TabPFN 3.5)
+tabpfn35_weights: gs://claimledger/models/tabpfn_weights/tabpfn-v3.5-20260909.safetensors
+usd_per_filing: 0.2314                    # ext_doc_v1_inc20261123: USD 54.84 for 237 filings (list price)
+extraction_cap_usd: 30                    # ADR-0017 amendment: a run stops before extraction above this estimate
