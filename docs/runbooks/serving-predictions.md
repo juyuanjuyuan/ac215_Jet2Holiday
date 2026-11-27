@@ -44,5 +44,8 @@ Notes:
 - **Directional family rows:** M4-15 counts a directional claim open by its directional outcome, which can be open while the claim's row
   is held-out; the bundle skips such rows and counts them (`directional_rows_not_live_skipped`), because the API withholds predictions
   on held-out claims (ADR-0025).
+- **Deploy** (a person's decision): `LABEL_RUN=<label run> SERVING_RUN=serving_<date>_r<N> SERVING_MANIFEST_SHA256=<its manifest hash>
+  deploy/cloudrun/deploy.sh bundle`, then `make deploy-cloudrun` (`deploy/cloudrun/README.md`). For 2026-11-24: `labels_20261124_r1`,
+  `serving_20261124_r1`, `8b9a403da6cd4d7e59e329ce756eeafb681af581a91fffdcde9c158c68b5901b`.
 - **Check locally** before any deploy: `BUNDLE_DIR=<bundle dir>` with `uv run --project src/api ...` and `GET /v1/claims/{claim_id}` for
   a live claim shows `family_probability` and `dynamic`.

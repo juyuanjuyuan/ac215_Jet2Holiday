@@ -34,4 +34,7 @@ Every object was downloaded again after the upload and equals the local file by 
   block itself holds the M2-09 baselines, none for this label store), B2p's `dynamic` (p 0.922, 7 days) and the revenue base rate;
   for a live capex claim, `family_probability` p 0.166 next to the base rate 0.274 (n 1,841).
 
-Files: `serving_manifest.json`, `m415_bundle_manifest.json`, `publish_dir.py`, `api_check.txt`.
+- **Deployed** on 2026-11-24 with `deploy.sh` (`SERVING_RUN`, PR #224): revision `claimledger-api-00009-84g`, smoke test 11 of 11
+  (`deploy_20261124.txt`).
+
+Files: `serving_manifest.json`, `m415_bundle_manifest.json`, `publish_dir.py`, `api_check.txt`, `deploy_20261124.txt`.
