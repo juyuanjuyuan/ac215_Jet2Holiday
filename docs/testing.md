@@ -119,14 +119,24 @@ d8c647f, 2026-11-25; read from each test job's `--cov-report=term` output, not r
 | resolve | 87.7% (3601/4106) | 614 passed | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 98%, `lineage.py` 80%, `non_numeric_pilot.py` 82%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 83%, `other_counts.py` 87%, `rule.py` 98%, `rule_capex.py` 99%, `rule_gm.py` 88%, `run.py` 97%, `source_verdicts.py` 98%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
 | **gated set together** | **86.0% (9854/11453)** | | |
 
-Every gated stage is over the gate. The gate is per stage, not per module: one module is under 50% (`src/predict/serve.py`, 40%), and
-`variants.py` (50%) and `eval/dynamic_scorers.py` (57%) are close to it; they are the first gaps for the 70% target of M5-02. Since 2026-11-18
+Every gated stage is over the gate. The gate is per stage, not per module. In this run one module was under 50%,
+`src/predict/serve.py` at 40%; it has been covered since PR #238 (see below). `variants.py` (50%) and `eval/dynamic_scorers.py` (57%)
+are close to the gate and are the next gaps for M5-02's 70% target. Since 2026-11-18
 eval went from 94.8% to 85.9% (`dynamic_scorers.py`, PR #221) and predict from 85.9% to 83.0% as modules were added (1,755 to 5,240
 statements). The held-out protocol's code freeze of `src/eval`, `src/predict` and `src/resolve/split.py` ended on 2026-11-26, when its
 last candidate had run (M4-02); since then `tests/eval` checks the run records instead.
 
 Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, process 60.5% (13 skipped), vertex 94.7%, scripts 54.0%
 (1 skipped).
+
+**`serve.py`, 2026-11-27 (PR #238):** 99% (270 of 271 statements), up from 39% after PR #232 added the consensus and price paths.
+- The line left is the `if __name__ == "__main__"` call, which only the consensus child process runs.
+- `tests/predict/test_serve_run.py` runs `t0_main` end to end, against a frozen A0 run that `predictor.main` makes on the synthetic
+  label store of `test_m401.py`. The development rows must equal the frozen run's, and a tampered frozen prediction is refused.
+- It runs `dynamic_main` on synthetic tables with a stub classifier (B2p, B2px) and patched consensus inputs (consensus-only
+  model), and it tests the consensus child process and the CLI.
+- Measured locally in a fresh environment with only the default dependency group, as CI installs it (no torch, no TabPFN):
+  predict 84.6% (4788/5663), 285 passed, 0 skipped. The table above stays the 2026-11-25 CI run until the next refresh.
 
 ## 5. Run the tests locally
 
