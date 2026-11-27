@@ -3,7 +3,7 @@
 # project's Owner role. Every command but `status` changes something in the cloud ([SIDE EFFECT]).
 #   deploy/refresh/setup.sh apis             enable Cloud Scheduler, Secret Manager, Cloud Build and Compute Engine
 #   deploy/refresh/setup.sh secret           store the SEC contact (ADR-0017 B2): typed in, never echoed, never in the repository
-#   deploy/refresh/setup.sh build <commit>   build the refresh image from `git archive <commit>` with Cloud Build
+#   deploy/refresh/setup.sh build <commit>   build the refresh image from `git archive <commit>` on a builder VM
 #   [IMAGE_COMMIT=<c>] deploy/refresh/setup.sh template <commit> [args]   an instance template (startup script of <commit>) that runs
 #                                            the image of IMAGE_COMMIT (default <commit>); args: e.g. "--no-release"
 #   deploy/refresh/setup.sh schedule <commit>  Cloud Scheduler job: Mondays 08:00 UTC, creates the VM from the template
