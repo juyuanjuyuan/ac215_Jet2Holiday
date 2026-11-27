@@ -301,6 +301,79 @@ def test_b4_uses_development_history_only():
         C.b4_prediction(claims, dev.assign(resolved_at=pd.to_datetime(["2025-03-01"] * 3)))
 
 
+def test_b4_ignores_development_claims_without_a_value_target():
+    dev = pd.DataFrame({"cik": ["a"] * 3, "quantity": ["level"] * 3, "target": [0.1, np.nan, 0.3],
+                        "resolved_at": pd.to_datetime(["2023-01-01", "2023-06-01", "2024-01-01"])})
+    claims = pd.DataFrame({"cik": ["a", "a"], "quantity": ["level"] * 2, "t0_date": pd.to_datetime(["2023-07-01", "2025-02-01"])})
+    pred, fb = C.b4_prediction(claims, dev)
+    assert fb.tolist() == [True, False] and np.isclose(pred[1], 0.2)      # one target before July 2023: too few; then 0.1 and 0.3
+
+
+def test_withdrawn_handling_comes_from_the_run_record():
+    assert C.withdrawn_handling({}) == "drop"
+    assert C.withdrawn_handling({"withdrawn": {"handling": "reported_value"}}) == "reported_value"
+    with pytest.raises(H.Refused, match="unknown withdrawn handling"):
+        C.withdrawn_handling({"withdrawn": {"handling": "keep"}})
+
+
+def test_history_b2_and_b4_follow_the_training_runs_withdrawn_handling(world, tmp_path, monkeypatch):
+    """A0 of M4-01 was trained with `--withdrawn reported_value`: the held-out track record, B2 and B4 use the development claims built
+    the same way. With the default `drop` the withdrawn development claims would vanish from the company's track record."""
+    c2 = CIKS[2]
+    extra = [  # withdrawn development claims of one company: one with a reported value public after the withdrawal, one without
+        dict(_row("dwd1", c2, D(2020, 2, 3), "FY2020Q3", "withdrawn", 99.0, D(2020, 5, 1), lo=102.0, hi=112.0, tol=None),
+             verdict_without_withdrawal="not_fulfilled", resolved_at_without_withdrawal=D(2020, 10, 20)),
+        dict(_row("dwd2", c2, D(2021, 2, 3), "FY2021Q3", "withdrawn", None, D(2021, 5, 1), lo=102.0, hi=112.0, tol=None),
+             verdict_without_withdrawal=None, resolved_at_without_withdrawal=None)]
+    rows = [dict(r, verdict_without_withdrawal=None, resolved_at_without_withdrawal=None) for r in world["rows"]] + extra
+    schema = SCHEMA.append(pa.field("verdict_without_withdrawal", pa.string())).append(
+        pa.field("resolved_at_without_withdrawal", pa.date32()))
+    labels = tmp_path / "labels_wd.parquet"
+    pq.write_table(pa.Table.from_pylist(rows, schema=schema), labels)
+    records = tmp_path / "ext_wd" / "fixture.records.jsonl"
+    records.parent.mkdir()
+    records.write_text(world["records"].read_text() + "".join(json.dumps(
+        {"proposition_id": r["proposition_id"], "direction": "increase", "conditionality": "unconditional",
+         "source": {"sent_id": "s-" + r["proposition_id"]},
+         "magnitude": {"op": "between", "low": r["guided_low"], "high": r["guided_high"], "value": None}}) + "\n" for r in extra))
+    proc = tmp_path / "proc_wd"
+    shutil.copytree(world["proc"], proc)
+    s, f = pd.read_parquet(proc / "sentences.parquet"), pd.read_parquet(proc / "filing_context.parquet")
+    pd.concat([s, s.head(2).assign(sent_id=["s-dwd1", "s-dwd2"], t0_date=[r["t0_date"] for r in extra])],
+              ignore_index=True).to_parquet(proc / "sentences.parquet")
+    pd.concat([f, f.head(2).assign(accession=["a-dwd1", "a-dwd2"],
+                                   asof_max_known_date=[r["t0_date"] - dt.timedelta(days=10) for r in extra])],
+              ignore_index=True).to_parquet(proc / "filing_context.parquet")
+
+    monkeypatch.setattr(models, "CONFIG", FAST)
+    out = tmp_path / "train_wd"
+    assert predictor.main(["--labels", str(labels), "--processed-dir", str(proc), "--records", str(records), "--out", str(out),
+                           "--bootstrap", "20", "--withdrawn", "reported_value"]) == 0
+    cand = tmp_path / "cand_wd"
+    shutil.copytree(out / "model", cand / "model")
+    shutil.copy(out / "run.json", cand / "run.json")
+
+    histories = []
+    build = features.build
+    monkeypatch.setattr(features, "build", lambda *a, **k: histories.append(k.get("history")) or build(*a, **k))
+    repo = _repo(tmp_path, labels, cand)
+    rec = H.run(repo.yaml, "a0", labels, tmp_path / "out", candidate_dir=cand, scorers=_scorers(),
+                access_log=tmp_path / "access.jsonl", ledger=H.LocalLedger(tmp_path / "ledger"))
+    assert rec["status"] == "ok"
+    dev = dataset.development_claims(str(labels), [str(records)], "reported_value")[0]
+    dropped = dataset.development_claims(str(labels), [str(records)])[0]
+    assert {"dwd1", "dwd2"} <= set(dev.proposition_id) and not {"dwd1", "dwd2"} & set(dropped.proposition_id)
+    assert rec["preflight"]["development"]["withdrawn_handling"] == "reported_value"
+    assert rec["preflight"]["candidate"]["withdrawn_handling"] == "reported_value"
+    assert len(histories) == 1 and set(histories[0].proposition_id) == set(dev.proposition_id)      # the track record's history
+    tab = pd.read_parquet(tmp_path / "out" / "claims.parquet").set_index("proposition_id")
+    f25 = dataset.folds(dev, years=(2025,))[2025]
+    assert tab.b2_p.iloc[0] == pytest.approx(dev.loc[f25["train"] | f25["calib"], "fulfilled"].mean())
+    assert tab.b2_p.iloc[0] != pytest.approx(dropped.fulfilled.mean())
+    lv = dev[(dev.cik == c2) & (dev.quantity == "level")].target.dropna()       # dwd1's surprise is in, dwd2 (no value) is not
+    assert "dwd1" in set(dev.loc[lv.index, "proposition_id"]) and tab.loc[f"h25{c2[-1]}0", "b4_pred"] == pytest.approx(lv.mean())
+
+
 # ---- the preflight rehearsal (before the freeze) ---------------------------------------------------------------------------------
 
 def test_preflight_rehearsal_reads_no_heldout_row_and_prints_the_hashes(world, candidate, tmp_path, capsys):

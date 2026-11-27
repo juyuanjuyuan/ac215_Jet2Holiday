@@ -1,0 +1,21 @@
+{
+ "labels": "labels.parquet",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "purpose": "M4-02.8 (ADR-0015 condition 6, owner's go 2026-11-24): gpt-oss-120b rerun of the frozen setup on the held-out revenue claims of the frozen label run that the early run did not answer; prompts hold claim fields and earlier outcomes public before t0 only",
+ "access_log_lines": {
+  "before": 2,
+  "after": 3
+ },
+ "rows_read": {
+  "development": 183505,
+  "purged": 2628,
+  "heldout": 29696
+ },
+ "rows_kept_revenue_level_yoy": {
+  "development": 7437,
+  "purged": 672,
+  "heldout": 1053
+ },
+ "out": "input.parquet",
+ "out_sha256": "5f2b23a02cefc57a25539d05a201f45084cfb11a72e54073530243b293667309"
+}
