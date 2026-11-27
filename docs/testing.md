@@ -116,8 +116,8 @@ d8c647f, 2026-11-25; read from each test job's `--cov-report=term` output, not r
 Every gated stage is over the gate. The gate is per stage, not per module: one module is under 50% (`src/predict/serve.py`, 40%), and
 `variants.py` (50%) and `eval/dynamic_scorers.py` (57%) are close to it; they are the first gaps for the 70% target of M5-02. Since 2026-11-18
 eval went from 94.8% to 85.9% (`dynamic_scorers.py`, PR #221) and predict from 85.9% to 83.0% as modules were added (1,755 to 5,240
-statements). New tests go under `tests/<stage>`; `src/eval`, `src/predict` and `src/resolve/split.py` themselves stay unchanged until the
-held-out protocol's last candidate has run (M4-02).
+statements). The held-out protocol's code freeze of `src/eval`, `src/predict` and `src/resolve/split.py` ended on 2026-11-26, when its
+last candidate had run (M4-02); since then `tests/eval` checks the run records instead.
 
 Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, process 60.5% (13 skipped), vertex 94.7%, scripts 54.0%
 (1 skipped).

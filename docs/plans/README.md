@@ -80,7 +80,7 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|
 | M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04, M4-14 | (project) | done |
-| M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | in-progress |
+| M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | done |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02, M4-12, M4-13 | (project) | proposed |
 | M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | juyuanjuyuan | 2026-11-28 | M4-02 | (project) | in-progress |
 | M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | `milestone4/05-api-v2-and-contract.md` | api | ewu18 | 2026-11-24 | M3-05, M3-04, M4-10, M4-11, M4-12, M4-13 | C4.2 | in-progress |
@@ -374,3 +374,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-11-23 | M4-05 `in-progress` (as in PR #176): longtimenos implements the `dynamic` block of the 1.2.0 draft and a new `family_probability` block (contract 1.2.0, additive). Index row synced. | longtimenos (`docs/worklog/longtimenos/1123.md`) | this PR |
 | 2026-11-24 | M4-01 `done`: M4-01.2-.4 closed (the work was finished on 2026-11-23; M4-01.4's LLM comparison is M4-02's, its preprocessing-error analysis is not done by the team decision of 2026-11-12). Index row synced. | longtimenos (`docs/worklog/longtimenos/1124.md`) | this PR |
 | 2026-11-26 | M4-13 `done`: M4-13.1 closed (the method spec is the frozen v3 configuration and its prompts); M4-13.5's hand-checked sample was cut for MS4 on 2026-11-24. Index row synced. | longtimenos (agent session), this PR |
+| 2026-11-26 | M4-02 `done` (juyuanjuyuan): every candidate of `ms4_heldout_v1` ran once (`a0` 2026-11-25; `b2` and `analyst` 2026-11-26 on longtimenos' machine, PR #234); report `docs/experiments/ms4-heldout.md` complete; the code freeze of `src/eval`, `src/predict` and `src/resolve/split.py` ends. Status rows of the index and the roadmap set to `done`. | juyuanjuyuan (`docs/worklog/juyuanjuyuan/1126.md`) | this PR |
