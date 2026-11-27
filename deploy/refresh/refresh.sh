@@ -166,6 +166,35 @@ step serve_dynamic uv run --project src/predict --group research --frozen python
   --records "$REC" --bundle $O/$B2P --as-of "$ASOF" --threads 30 --out $O/serve_dynamic_$SRV
 step serve_families uv run --project src/predict --group research --frozen python -m src.predict.families predict --bundle $O/$FAM \
   --labels $L --processed-dir $P --threads 15 --tabpfn35-checkpoint $W/ckpt/tabpfn-v3.5-20260909.safetensors --out $O/serve_families_$SRV
+
+# ---- 7b. analyst and combined probabilities (M4-11.6) --------------------------------------------------------------------------------
+# The cloud run does not log in to WRDS: WRDS asks for a Duo approval per IP (2026-11-26 an unattended run locked the account). A member
+# pulls I/B/E/S and Compustat on their own machine (deploy/refresh/wrds_pull_local.sh) into gs://claimledger/raw/{ibes,compustat}/<day>/;
+# this run reads the newest pull. An old pull needs no check here: the consensus age gates below make the numbers "not available".
+md() { $PYY -c "import sys,yaml; print((yaml.safe_load(open('/work/state_in.yaml')).get('models') or {}).get(sys.argv[1]) or '')" "$1"; }
+sv() { $PYY -c "import sys,yaml; print(yaml.safe_load(open('/work/state_in.yaml')).get(sys.argv[1]) or '')" "$1"; }
+ANA=$(md analyst); CMB=$(md combined); AGATE=$(sv analyst_gate_days); AHOR=$(sv analyst_max_days_to_release); CGATE=$(sv combined_gate_days)
+newest() { gcloud storage ls "$B/raw/$1/" 2>/dev/null | grep -E '/[0-9]{4}-[0-9]{2}-[0-9]{2}/$' | sort | tail -1; }
+IBD=$(newest ibes); CPD=$(newest compustat)
+ANALYST_DONE=0
+if [ -n "$ANA" ] && [ -n "$IBD" ] && [ -n "$CPD" ]; then
+  mkdir -p $W/ibes $W/compustat
+  step analyst_inputs bash -c "gcloud storage cp '${IBD}*' $W/ibes/ && gcloud storage cp '${CPD}compustat_daily.tgz' $W/ && tar -C $W/compustat -xzf $W/compustat_daily.tgz"
+  for m in $ANA $CMB; do mkdir -p $O/$m && gcloud storage cp -r "$B/models/$m/*" $O/$m/ > /dev/null; done
+  step serve_analyst uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
+    --records "$REC" --bundle $O/$ANA --ibes-dir $W/ibes --consensus-max-age-days "$AGATE" --max-days-to-release "$AHOR" --as-of "$ASOF" --threads 30 --out $O/serve_analyst_$SRV
+  # combined: B2 while its consensus is within CGATE days, else not available (staleness.json, 2026-11-25: neither B2 with an old
+  # consensus nor B2 without it beat B2p)
+  step serve_combined uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic --labels $L --processed-dir $P \
+    --records "$REC" --bundle $O/$CMB --ibes-dir $W/ibes --price-dir $W/compustat/raw/compustat --consensus-max-age-days "$CGATE" \
+    --as-of "$ASOF" --threads 30 --out $O/serve_combined_$SRV
+  LATEST_STAT=$(uv run --project src/predict --frozen python -c "import pandas as pd; print(pd.read_parquet('$W/ibes/ibes_sal_summary_live.parquet').statpers.max())" | tail -1 | cut -c1-10)
+  AGE=$(( ( $(date -d "$ASOF" +%s) - $(date -d "$LATEST_STAT" +%s) ) / 86400 ))
+  outcome analyst "{\"ibes_pull\": \"$(basename $IBD)\", \"compustat_pull\": \"$(basename $CPD)\", \"latest_ibes_statistics\": \"$LATEST_STAT\", \"consensus_age_days\": $AGE, \"analyst_gate_days\": \"$AGATE\", \"analyst_max_days_to_release\": \"$AHOR\", \"combined_gate_days\": \"$CGATE\"}"
+  ANALYST_DONE=1
+else
+  outcome analyst '{"skipped": "no I/B/E/S or Compustat pull in the bucket (deploy/refresh/wrds_pull_local.sh) or no analyst models in the state"}'
+fi
 HELD1=$( [ -f ingest_outputs/heldout_access.jsonl ] && wc -l < ingest_outputs/heldout_access.jsonl || echo 0 )
 
 # ---- 8. serving run (create-only, read back) -------------------------------------------------------------------------------------------
@@ -173,10 +202,15 @@ S=$O/publish/$SRV; mkdir -p $S
 cp $O/serve_t0_$SRV/predictions.parquet $O/serve_t0_$SRV/run.json $S/
 cp $O/serve_dynamic_$SRV/predictions_dynamic.parquet $S/; cp $O/serve_dynamic_$SRV/run.json $S/run_dynamic.json
 cp $O/serve_families_$SRV/predictions_families.parquet $S/; cp $O/serve_families_$SRV/run.json $S/run_families.json
+if [ $ANALYST_DONE = 1 ]; then
+  cp $O/serve_analyst_$SRV/predictions_dynamic.parquet $S/predictions_analyst.parquet; cp $O/serve_analyst_$SRV/run.json $S/run_analyst.json
+  cp $O/serve_combined_$SRV/predictions_dynamic.parquet $S/predictions_combined.parquet; cp $O/serve_combined_$SRV/run.json $S/run_combined.json
+fi
 $PYA - "$LAB" "$PROC" "$RID" "$ASOF" "$A0" "$B2P" "$FAM" "$S" > $W/meta_serving.json <<'EOF'
 import json, sys, pyarrow.parquet as pq
 lab, proc, rid, asof, a0, b2p, fam, s = sys.argv[1:]
-rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet")}
+import os
+rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet", "predictions_analyst.parquet", "predictions_combined.parquet") if os.path.exists(f"{s}/{t}")}
 def tab(t, n):   # deploy.sh bundle reads predictions.parquet's model_version here; each table's run record has it
     rec = "run.json" if t == "predictions.parquet" else "run_" + t[len("predictions_"):-len(".parquet")] + ".json"
     return {"record": rec, "model_version": json.load(open(f"{s}/{rec}"))["model_version"], "rows": n}
@@ -201,7 +235,8 @@ SMOKE_FAILED=$(grep -c '^FAIL' $W/logs/smoke.log); SMOKE_TOTAL=$(grep -cE '^(PAS
 $PYA - "$HELD0" "$HELD1" "$SMOKE_FAILED" "$SMOKE_TOTAL" "$S" <<'EOF' > $W/checks.json
 import json, sys, pyarrow.parquet as pq
 h0, h1, sf, stt, s = sys.argv[1:]
-rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet")}
+import os
+rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.parquet", "predictions_dynamic.parquet", "predictions_families.parquet", "predictions_analyst.parquet", "predictions_combined.parquet") if os.path.exists(f"{s}/{t}")}
 print(json.dumps({"heldout_lines_before": int(h0), "heldout_lines_after": int(h1),
                   "sha256_ok": True,   # every step that reads a manifest stops on a sha256 mismatch; publish_dir.py read every object back
                   "smoke_failed": int(sf), "smoke_total": int(stt), "rows": rows}))

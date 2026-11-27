@@ -72,5 +72,5 @@ STARTUP
     gcloud scheduler jobs describe claimledger-refresh --location=$REGION --format='value(schedule,state,lastAttemptTime,status.code)' 2>/dev/null || echo "no scheduler job"
     gcloud compute instances list --filter='name~claimledger-refresh' --format='table(name,status,creationTimestamp)'
     gcloud storage ls 'gs://claimledger/runs/refresh/' 2>/dev/null | tail -3 ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  *) sed -n '2,11p' "$0"; exit 2 ;;
 esac

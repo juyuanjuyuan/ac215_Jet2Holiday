@@ -22,6 +22,14 @@ models:
   a0: m401_A0_frozen_20261123_r1          # serve.py t0 (A0, value)
   b2p: m401_B2p_frozen_20261123_r1        # serve.py dynamic (TabPFN v2 per horizon)
   families: m415_bundle_20261124_r1       # families.py predict (unified TabPFN 3.5)
+  analyst: m401_cons_frozen_20261123_r1   # M4-11.6: serve.py dynamic, ADR-0041's consensus-only model (licensed inputs)
+  combined: m401_B2_frozen_20261123_r1    # M4-11.6: serve.py dynamic, B2 (consensus and Compustat prices)
+# M4-11.6 gates (docs/evidence/m4/analyst_serving/staleness.json, longtimenos' choice of 2026-11-25): the analyst number while the
+# consensus is at most 120 days old and the expected release at most 90 days away (never at t0); the combined number while the
+# consensus is at most 60 days old; otherwise "not available"
+analyst_gate_days: 120
+analyst_max_days_to_release: 90
+combined_gate_days: 60
 tabpfn35_weights: gs://claimledger/models/tabpfn_weights/tabpfn-v3.5-20260909.safetensors
 usd_per_filing: 0.2314                    # ext_doc_v1_inc20261123: USD 54.84 for 237 filings (list price)
 extraction_cap_usd: 30                    # ADR-0017 amendment: a run stops before extraction above this estimate

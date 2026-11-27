@@ -42,10 +42,10 @@ import pandas as pd
 
 from src.resolve.rule import Target, expected_period_end
 
-from . import data, dataset, dynamic, features, freeze, models, predictor, xguide
+from . import consensus, data, dataset, dynamic, features, freeze, models, predictor, price, xguide
 
 N_LAST = 4                     # releases in the company's median lag
-SERVED_NAMES = {v: k for k, v in freeze.SERVED.items()}
+SERVED_NAMES = {v: k for k, v in freeze.SERVED.items()} | {"consensus": "consensus", "tpfnt_dyn_xg_px": "B2px"}
 
 
 # ---- expected release and serving point -----------------------------------------------------------------------------------------
@@ -111,9 +111,26 @@ def serve_points(D: pd.DataFrame, cal: pd.DataFrame, rel: Releases) -> pd.DataFr
     return D.assign(expected_release=exp, days_to_expected_release=days, point=pts)
 
 
+def horizon_gate(D: pd.DataFrame, max_days: int) -> pd.DataFrame:
+    """M4-11.6, the consensus-only model: snapshots at t0 or more than `max_days` before the expected release get a gate reason (the
+    model did not beat the base rate there; docs/evidence/m4/analyst_serving/staleness.json). An earlier gate reason is kept."""
+    D = D.copy()
+    if "gate" not in D:
+        D["gate"] = None
+    far = (D.point == "t0") | (D.days_to_expected_release > max_days)
+    D.loc[far & D.gate.isna(), "gate"] = (f"shown only within {max_days} days of the expected release (further out the analyst-only "
+                                          "model did not beat the base rate)")
+    return D
+
+
 # ---- table ----------------------------------------------------------------------------------------------------------------------
 def _date(x) -> str | None:
     return None if x is None or pd.isna(x) else pd.Timestamp(x).date().isoformat()
+
+
+TABLE_COLUMNS = ["first_issue_id", "cik", "kind", "model", "model_version", "released_on", "label_run_id", "status", "reason",
+                 "p_fulfilled", "horizon", "as_of", "expected_release", "previous_as_of", "previous_horizon", "previous_p_fulfilled",
+                 "changes", "history"]
 
 
 def table(D: pd.DataFrame, X: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, model: str, model_version: str,
@@ -126,6 +143,10 @@ def table(D: pd.DataFrame, X: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, mo
         base = {"first_issue_id": r.proposition_id, "cik": r.cik,
                 "kind": "full_year" if bool(r.target_is_fy) else "single_quarter", "model": model, "model_version": model_version,
                 "released_on": _date(released.get(i)) if released is not None else None, "label_run_id": r.label_run_id}
+        gp = g[g.point.notna()] if "point" in g else g
+        if "gate" in g and len(gp) and isinstance(gp.gate.iloc[-1], str):   # M4-11.6: the latest snapshot's consensus is too old
+            rows.append({**base, "status": "not_available", "reason": gp.gate.iloc[-1]})
+            continue
         g = g[g.p.notna()]
         if g.empty:
             rows.append({**base, "status": "not_available", "reason": "no expected release (no earnings release of the kind yet)"})
@@ -141,18 +162,42 @@ def table(D: pd.DataFrame, X: pd.DataFrame, M: pd.DataFrame, Q: pd.DataFrame, mo
                      "changes": json.dumps(dynamic.events(X, M, Q, i, start, last.tau)),
                      "history": json.dumps([{"as_of": _date(t), "horizon": str(pt), "p_fulfilled": round(float(p), 6)}
                                             for t, pt, p in zip(g.tau, g.point, g.p)])})
-    return pd.DataFrame(rows)
+    # fixed columns: when no claim is available (e.g. every consensus too old) the table still has every column (test run 9)
+    T = pd.DataFrame(rows, columns=TABLE_COLUMNS)
+    return T.astype({"p_fulfilled": float, "previous_p_fulfilled": float})
 
 
 # ---- run ------------------------------------------------------------------------------------------------------------------------
+def consensus_probabilities(bundle_dir: Path, D: pd.DataFrame) -> np.ndarray:
+    """The consensus-only model's P(fulfilled) of the snapshots D, in a child process that never imports torch (LightGBM and torch in
+    one process can crash on macOS), as src/eval/dynamic_scorers.py does for the held-out benchmark."""
+    import subprocess
+    import sys
+    import tempfile
+    nums = freeze.FrozenConsensus(["_"]).nums
+    cols = list(dict.fromkeys(["target_is_fy", *dynamic.CATS, *nums[0], *nums[1]]))
+    with tempfile.TemporaryDirectory(prefix="claimledger-consensus-") as tmp:
+        fin, fout = Path(tmp) / "snapshots.parquet", Path(tmp) / "p.npy"
+        D[cols].reset_index(drop=True).to_parquet(fin, index=False)
+        r = subprocess.run([sys.executable, "-m", "src.predict.serve", "_consensus_predict", str(bundle_dir), str(fin), str(fout)],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError(f"consensus child failed ({r.returncode}): {r.stderr.strip()[-600:]}")
+        return np.load(fout)
+
+
 def dynamic_main(a: argparse.Namespace) -> int:
     t_start = time.time()
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     bundle_dir = Path(a.bundle)
     meta = json.loads((bundle_dir / "bundle.json").read_text())
-    if "_px" in meta["model"] or "_cons" in meta["model"]:
-        raise SystemExit(f"STOP: {meta['model']} needs price or consensus features, which serve.py does not build (B2p only)")
+    is_cons = meta["model"] == "consensus"                     # M4-11.6: ADR-0041's consensus-only model (LightGBM)
+    needs_cons, needs_px = is_cons or "_cons" in meta["model"], "_px" in meta["model"]
+    if needs_cons and not a.ibes_dir:
+        raise SystemExit(f"STOP: {meta['model']} needs consensus features: pass --ibes-dir")
+    if needs_px and not a.price_dir:
+        raise SystemExit(f"STOP: {meta['model']} needs price features: pass --price-dir (Compustat or CRSP daily, price.py layout)")
     name = SERVED_NAMES.get(meta["model"], meta["model"])
     model_version = f"m4-11-{name.lower()}:{bundle_dir.name}"
     log_before = predictor.heldout_log_lines()
@@ -178,16 +223,44 @@ def dynamic_main(a: argparse.Namespace) -> int:
     D = dynamic.build(Xl, lrows, cal, Q, dict(zip(dim.cik, dim.sic2)), list(meta["qn"]), as_of=as_of)
     G = xguide.block(D, Xl, cal, lrows, Q, dim, n_verify=a.verify)
     D = pd.concat([D, G.drop(columns="xguide_known")], axis=1)
+    ibes_info, price_info = None, None
+    if needs_cons:
+        summ, links = consensus.load_ibes_serving(a.ibes_dir)
+        C = consensus.consensus_block(D, Xl, cal, summ, links)
+        if (C.c_known.notna() & (C.c_known > D.tau)).any():
+            raise AssertionError("a consensus dated after its snapshot")
+        D = pd.concat([D, C.drop(columns="c_known")], axis=1)
+        last = summ.statpers.max()
+        ibes_info = {"latest_statistics": last.date().isoformat(), "max_age_days": a.consensus_max_age_days,
+                     "files_sha256": {q.name: predictor.sha256(q) for q in sorted(Path(a.ibes_dir).glob("ibes_*.parquet"))}}
+        stale = D.c_age_days.isna() | (D.c_age_days > a.consensus_max_age_days)
+        D["gate"] = np.where(D.c_age_days.isna(), "no analyst consensus for this claim's period",
+                             f"analyst consensus older than {a.consensus_max_age_days} days (latest I/B/E/S statistics {last.date()})")
+        D.loc[~stale, "gate"] = None
+    if needs_px:
+        R = price.load_returns(a.price_dir)
+        D = pd.concat([D, price.price_block(D, Xl, R).drop(columns="px_known")], axis=1)
+        price_info = {"last_trading_day": R.date.max().date().isoformat(), "dir": a.price_dir}
     D = serve_points(D, cal, Releases(release_history(rel, dim)))
+    if a.max_days_to_release is not None:
+        D = horizon_gate(D, a.max_days_to_release)
 
-    import torch
-    torch.set_num_threads(a.threads)
-    frozen = freeze.Frozen.load(bundle_dir)
     ok = D.point.notna().to_numpy()
-    year = np.maximum(D.year.astype(int).to_numpy(), min(frozen.years))
+    if "gate" in D:
+        ok = ok & D.gate.isna().to_numpy()             # not `&=`: under pandas copy-on-write to_numpy() can return a read-only view
     D["p"] = np.nan
-    if ok.any():
-        D.loc[ok, "p"] = frozen.predict(D[ok].assign(year=year[ok]))
+    if is_cons:
+        years = [int(meta["year"])]
+        if ok.any():
+            D.loc[ok, "p"] = consensus_probabilities(bundle_dir, D[ok])
+    else:
+        import torch
+        torch.set_num_threads(a.threads)
+        frozen = freeze.Frozen.load(bundle_dir)
+        years = list(frozen.years)
+        year = np.maximum(D.year.astype(int).to_numpy(), min(years))
+        if ok.any():
+            D.loc[ok, "p"] = frozen.predict(D[ok].assign(year=year[ok]))
     L = table(D, Xl, dynamic.mention_table(lrows), Q, name, model_version, released=cal.release)
     if len(L):
         L = L.merge(dataset.mentions(lrows, Xl), on="first_issue_id", how="left")
@@ -196,11 +269,13 @@ def dynamic_main(a: argparse.Namespace) -> int:
     inputs = {"labels": predictor.sha256(a.labels), **{f: predictor.sha256(P / f) for f in
               ("filings.parquet", "fin_periods.parquet", "dim_company.parquet", "filing_context.parquet", "sentences.parquet")},
               "records": {p: predictor.sha256(p) for p in recs_paths},
-              "bundle.json": predictor.sha256(bundle_dir / "bundle.json"), "context.parquet": meta["context_sha256"]}
+              "bundle.json": predictor.sha256(bundle_dir / "bundle.json"),
+              **({"context.parquet": meta["context_sha256"]} if "context_sha256" in meta else {"model_files": meta.get("files_sha256")})}
     served = D[ok]
     run = {"run_id": out.name, "stage": "serving: M4-11.5 dynamic probability of live claims", "model": name,
            "sample": a.sample, "threads": a.threads,
            "model_version": model_version, "bundle": bundle_dir.name, "as_of": as_of.date().isoformat(),
+           "consensus": ibes_info, "prices": price_info, "max_days_to_release": a.max_days_to_release,
            "rule": {"serving": "R2 (between.py, 2026-11-18)", "expected_release": f"median lag of the last {N_LAST} releases of the kind",
                     "step_days": dynamic.STEP_DAYS},
            "label_run_ids": sorted(set(Xl.label_run_id.dropna())), "processed_dir": str(P), "input_sha256": inputs,
@@ -208,7 +283,8 @@ def dynamic_main(a: argparse.Namespace) -> int:
            "counts": {**counts, "live_claims": int(len(Xl)), "live_snapshots": int(len(D)), "scored_snapshots": int(ok.sum()),
                       "snapshots_without_expected_release": int((~ok).sum()),
                       "served_points": served.point.value_counts().to_dict(),
-                      "claims_issued_before_2025": int((Xl.year.astype(int) < min(frozen.years)).sum()),
+                      "claims_issued_before_2025": int((Xl.year.astype(int) < min(years)).sum()),
+                      "snapshots_gated": int(D.gate.notna().sum()) if "gate" in D else 0,
                       "live_claims_released": int(cal.release.notna().sum()),
                       "claims_available": int((L.status == "available").sum()) if len(L) else 0,
                       "rows": int(len(L))},
@@ -219,6 +295,30 @@ def dynamic_main(a: argparse.Namespace) -> int:
     (out / "run.json").write_text(json.dumps(run, indent=2, default=str))
     print(f"done in {run['seconds']} s -> {out}: {run['counts']['claims_available']} live claims served, {len(L)} rows")
     return 0
+
+
+# M5-04.9: A0 was frozen on macOS arm64; the weekly run refits its development folds on Linux x86-64, where LightGBM's value
+# quantiles differ in the last digits (CI's Linux refit of 2026-11-24: at most 4e-13 relative). Value quantiles must agree within
+# VALUE_RTOL; every other column, p_fulfilled included, must be equal.
+VALUE_COLS = ("value_q10", "value_q50", "value_q90")
+VALUE_RTOL = 1e-9
+
+
+def development_differences(a: pd.DataFrame, f: pd.DataFrame) -> tuple[list[str], dict]:
+    """Columns of the rescored development rows `a` that differ from the frozen run's `f` (same index), and the largest relative
+    gap of each value quantile."""
+    differ, gaps = [], {}
+    for c in (c for c in predictor.PRED_COLUMNS if c not in ("claim_id", "label_run_id")):
+        if c in VALUE_COLS:
+            x, y = a[c].to_numpy(float), f[c].to_numpy(float)
+            both = ~np.isnan(x) & ~np.isnan(y)
+            rel = np.abs(x[both] - y[both]) / np.maximum(np.abs(y[both]), 1e-12)
+            gaps[c] = float(rel.max()) if rel.size else 0.0
+            if (np.isnan(x) != np.isnan(y)).any() or gaps[c] > VALUE_RTOL:
+                differ.append(c)
+        elif not a[c].equals(f[c]):
+            differ.append(c)
+    return differ, gaps
 
 
 def t0_main(a: argparse.Namespace) -> int:
@@ -255,12 +355,11 @@ def t0_main(a: argparse.Namespace) -> int:
     T.to_parquet(out / "predictions.parquet", index=False)
 
     F = pd.read_parquet(mdir / "predictions.parquet")                # development rows must equal the frozen run's
-    cols = [c for c in predictor.PRED_COLUMNS if c not in ("label_run_id",)]
     a_dev, f_dev = T[T.split == "development"].set_index("claim_id"), F[F.split == "development"].set_index("claim_id")
     common = a_dev.index.intersection(f_dev.index)
-    differ = [c for c in cols if c != "claim_id" and not a_dev.loc[common, c].equals(f_dev.loc[common, c])]
+    differ, value_gaps = development_differences(a_dev.loc[common], f_dev.loc[common])
     if differ:
-        raise AssertionError(f"development rows differ from the frozen run's in {differ}")
+        raise AssertionError(f"development rows differ from the frozen run's in {differ} (value gaps {value_gaps})")
     run = {"run_id": out.name, "stage": "serving: the frozen t0 predictor (group A) on a label run", "candidate": cand,
            "model_version": model_version, "model_run": mdir.name,
            "model_files_sha256": {f.name: predictor.sha256(f) for f in sorted((mdir / "model").iterdir()) if f.is_file()},
@@ -269,6 +368,7 @@ def t0_main(a: argparse.Namespace) -> int:
            "counts": {"development": dcounts, "live": lcounts, "development_claims": int(len(R)), "live_claims": int(len(L)),
                       "rows": int(len(T)), "rows_by_split": T.split.value_counts().to_dict(),
                       "development_rows_compared_with_the_frozen_run": int(len(common)),
+                      "development_value_max_relative_gap": value_gaps, "value_rtol": VALUE_RTOL,
                       "development_rows_only_here": int(len(a_dev.index.difference(f_dev.index))),
                       "development_rows_only_in_the_frozen_run": int(len(f_dev.index.difference(a_dev.index)))},
            "heldout_access_log_lines": {"before": log_before, "after": predictor.heldout_log_lines()},
@@ -292,7 +392,18 @@ def main(argv=None) -> int:
     d.add_argument("--verify", type=int, default=20, help="snapshots whose guidance block is recomputed from truncated data")
     d.add_argument("--threads", type=int, default=4, help="torch threads")
     d.add_argument("--sample", type=int, default=0, help="smoke tests: only the first N live claims (0 = all)")
+    d.add_argument("--ibes-dir", default=None, help="M4-11.6: I/B/E/S pulls (ibes_sal_summary*.parquet, ibes_links.parquet), for B2 and the consensus-only model")
+    d.add_argument("--price-dir", default=None, help="M4-11.6: daily prices in price.py's layout (Compustat: src/predict/compustat.py), for B2")
+    d.add_argument("--consensus-max-age-days", type=int, default=45,
+                   help="M4-11.6 freshness gate: a claim whose latest snapshot's consensus is older is not available")
+    d.add_argument("--max-days-to-release", type=int, default=None,
+                   help="M4-11.6, the consensus-only model: a claim whose latest snapshot is t0 or further from its expected release "
+                        "is not available")
     d.add_argument("--out", required=True, help="a local directory under ingest_outputs/")
+    c = sub.add_parser("_consensus_predict", help=argparse.SUPPRESS)        # the child process of consensus_probabilities
+    c.add_argument("bundle")
+    c.add_argument("snapshots")
+    c.add_argument("out")
     s = sub.add_parser("t0", help="the frozen group A model (A0) on a label run, for the API serving bundle")
     s.add_argument("--labels", required=True)
     s.add_argument("--processed-dir", required=True)
@@ -300,6 +411,9 @@ def main(argv=None) -> int:
     s.add_argument("--model-run", required=True, help="the frozen run directory (run.json, model/, predictions.parquet)")
     s.add_argument("--out", required=True, help="a local directory under ingest_outputs/")
     a = ap.parse_args(argv)
+    if a.cmd == "_consensus_predict":
+        np.save(a.out, freeze.FrozenConsensus.load(a.bundle).predict(pd.read_parquet(a.snapshots)))
+        return 0
     return dynamic_main(a) if a.cmd == "dynamic" else t0_main(a)
 
 

@@ -147,6 +147,17 @@ the reason. `dynamic.display` is `--dynamic-display` (default `shown`, ADR-0041'
 `p_fulfilled` is null and the base rate is the claim's probability). Tests:
 `tests/api/test_dynamic_families.py`.
 
+### Analyst and combined probabilities in the bundle (contract 1.3.0, M4-11.6)
+`bundle.py --analyst <predictions_analyst.parquet> --analyst-sha256 <hex>` and `--combined <predictions_combined.parquet>
+--combined-sha256 <hex>` (both from `src/predict/serve.py dynamic`, with exactly the dynamic table's columns) add
+`analyst_probability` and `combined_probability` to every claim item and to `POST /v1/predict`, next to `dynamic` and in its shape.
+`analyst_probability` comes from ADR-0041's consensus-only model (model `consensus`). `combined_probability` comes from the combined
+model (`B2`, or `B2px` = B2 without the consensus block, or `B2p` as the fallback). Both models read licensed I/B/E/S data (the
+combined one also daily prices); the API shows only the probability. The builder runs the same checks as for `--dynamic`, each table
+with its own model names, and always writes `analyst.parquet` and `combined.parquet` (no rows without the flag). A row that the
+consensus freshness gate stopped is `not_available`, and its reason (for example "analyst consensus older than 45 days (latest I/B/E/S
+statistics 2026-08-20)") reaches the API unchanged. Held-out claims with a verdict get `withheld`, as for `dynamic`.
+
 ## Inputs in sample mode: what is read from where
 
 - `resolved_v0.parquet` (M2-06, real columns, `src/resolve/README.md`): `proposition_id`, `cik`, `accession`, `t0_date`, `comparison_type`, `unit`, `op`, `conditionality`, `verdict`, `reason`, `quantity`, `guided_low`, `guided_high`, `realized`, `base_revenue`, `fact_accession`, `resolved_at`, `rule_version`. These give the verdict, the reason and the realized number. The unit of `realized` follows `quantity` (`level`, `yoy_usd` in usd; `yoy_pct`, `qoq_pct` in percent).

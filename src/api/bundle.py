@@ -10,6 +10,8 @@
         [--predictions <dir>/models/<run>/predictions.parquet --model-version m3-04-v0:<run> --predictions-sha256 <hex>]
                                                          (the M3-04 predictor's batch predictions, src/predict/README.md)
         [--dynamic <dir>/predictions_dynamic.parquet --dynamic-sha256 <hex>]   (M4-11.5: src/predict/serve.py dynamic)
+        [--analyst <dir>/predictions_analyst.parquet --analyst-sha256 <hex>]   (M4-11.6: the consensus-only model, ADR-0041)
+        [--combined <dir>/predictions_combined.parquet --combined-sha256 <hex>] (M4-11.6: B2, B2px or B2p)
         [--families <dir>/predictions_families.parquet --families-sha256 <hex>] (M4-15.8: the family models' predictions)
 
 Rows come only from `src.resolve.split.read_split`. Without --include-heldout: "development", "purged" and "live" only. The parquet
@@ -34,12 +36,20 @@ per served live claim (never held-out, purged or development: ADR-0025, AGENTS.m
 version, probabilities in [0, 1], a snapshot not before the claim's t0. `--dynamic-display` (default `shown`, ADR-0041's addendum of
 2026-11-18, accepted 2026-11-23) is what the API reports as `dynamic.display`.
 
+--analyst and --combined (contract 1.3.0, M4-11.6): two more probabilities of each live revenue claim, shown beside `dynamic`, from
+`src/predict/serve.py dynamic` with exactly the dynamic table's columns. --analyst is ADR-0041's consensus-only model (model
+`consensus`); --combined is the combined model (`B2`, or `B2px` = B2 without the consensus block, or `B2p` as fallback). Both models
+read licensed I/B/E/S data (the combined one also daily prices); only the probability is kept. They are checked exactly like
+--dynamic, each with its own model names. A `not_available` row keeps its reason (e.g. the consensus freshness gate).
+
 Writes into --out (created; existing files with these names are replaced, nothing else is touched):
   claims.parquet     one flat row per served claim (rows.FLAT_COLUMNS, then `split` and `extraction_run`), sorted by proposition_id
   companies.parquet  the processed run's dim_company columns the API reads, plus ff12 and inclusion_prob, sorted by cik
   filings.parquet    accession, cik, form, filing_date, t0_date of the filings the served claims cite, sorted by accession
   predictions.parquet PREDICTION_COLUMNS of the M3-04 predictions, sorted by claim_id (always written; no rows without --predictions)
   dynamic.parquet    DYNAMIC_COLUMNS, sorted by claim_id (always written; no rows without --dynamic)
+  analyst.parquet    DYNAMIC_COLUMNS, sorted by claim_id (always written; no rows without --analyst)
+  combined.parquet   DYNAMIC_COLUMNS, sorted by claim_id (always written; no rows without --combined)
   families.parquet   FAMILY_COLUMNS, sorted by claim_id (always written; no rows without --families)
   bundle.json        input and output sha256s, counts by split, the data version line, the notice, code commit
 The same inputs and code give byte-identical files (no timestamps; fixed schemas; sorted rows).
@@ -101,6 +111,9 @@ DYNAMIC_COLUMNS = ["claim_id", "status", "p_fulfilled", "horizon", "as_of", "exp
 DYNAMIC_SCHEMA = pa.schema([(c, pa.float64() if c == "p_fulfilled" else pa.string()) for c in DYNAMIC_COLUMNS])
 HORIZONS = ("t0", "90", "30", "7")
 DYNAMIC_MODELS = ("B2", "B2p")
+# M4-11.6 (contract 1.3.0): the analyst and combined probabilities have the dynamic table's columns; each allows its own model names
+ANALYST_MODELS = ("consensus",)            # ADR-0041's consensus-only model
+COMBINED_MODELS = ("B2", "B2px", "B2p")    # B2; B2 without the consensus block (B2px); B2p as the fallback
 DYNAMIC_DISPLAY = ("shown", "reported_only")
 CHANGE_KINDS = ("guidance_reaffirmed", "guidance_updated", "quarter_reported")
 # M4-15's family probabilities of live claims (ADR-0043): one row per mention, keyed by claim_id
@@ -282,30 +295,33 @@ def _live_claim(served: dict[str, dict[str, Any]], cid: str, what: str) -> dict[
     return f
 
 
-def load_dynamic(path: Path, served: dict[str, dict[str, Any]], label_run_id: str) -> tuple[list[dict[str, Any]], str | None]:
-    """The dynamic probabilities the API shows (rows in DYNAMIC_COLUMNS) and their model version, checked against the served claims."""
+def load_dynamic(path: Path, served: dict[str, dict[str, Any]], label_run_id: str, what: str = "dynamic",
+                 models: tuple[str, ...] = DYNAMIC_MODELS) -> tuple[list[dict[str, Any]], str | None]:
+    """The dynamic probabilities the API shows (rows in DYNAMIC_COLUMNS) and their model version, checked against the served claims.
+    The analyst and combined tables (M4-11.6) have the same columns and are read here too: `what` names the table in errors and
+    `models` lists the model names it may hold."""
     names = pq.read_schema(path).names
     missing = [c for c in DYNAMIC_INPUT if c not in names]
     if missing:
-        raise BundleError(f"the dynamic table has no column(s) {missing} (src/predict/README.md, M4-11.5)")
+        raise BundleError(f"the {what} table has no column(s) {missing} (src/predict/README.md, M4-11.5 and M4-11.6)")
     rows = pq.read_table(path, columns=DYNAMIC_INPUT).to_pylist()
-    version = _one_version(rows, "dynamic", label_run_id)
+    version = _one_version(rows, what, label_run_id)
     out = []
     for r in rows:
         cid = r["claim_id"]
-        f = _live_claim(served, cid, "dynamic probability")
+        f = _live_claim(served, cid, f"{what} probability")
         if r["status"] not in ("available", "not_available"):
-            raise BundleError(f"{cid}: dynamic status {r['status']!r}")
+            raise BundleError(f"{cid}: {what} status {r['status']!r}")
         row = {"claim_id": cid, "status": r["status"], "p_fulfilled": None, "horizon": None, "as_of": None, "expected_release": None,
                "model": None, "model_version": r["model_version"], "previous": None, "changes": "[]", "history": "[]",
                "label_run_id": r["label_run_id"], "reason": r["reason"]}
         if r["status"] == "available":
-            if not _prob(r["p_fulfilled"]) or r["horizon"] not in HORIZONS or r["model"] not in DYNAMIC_MODELS or not r["as_of"]:
-                raise BundleError(f"{cid}: an available dynamic probability needs p_fulfilled in [0, 1], a horizon in {HORIZONS}, a model "
-                                  f"in {DYNAMIC_MODELS} and as_of")
+            if not _prob(r["p_fulfilled"]) or r["horizon"] not in HORIZONS or r["model"] not in models or not r["as_of"]:
+                raise BundleError(f"{cid}: an available {what} probability needs p_fulfilled in [0, 1], a horizon in {HORIZONS}, a "
+                                  f"model in {models} and as_of")
             as_of, t0 = _as_date(r["as_of"]), _as_date(f["t0_date"])
             if t0 is not None and as_of < t0:
-                raise BundleError(f"{cid}: dynamic as_of {as_of} is before the claim's t0 {t0}")
+                raise BundleError(f"{cid}: {what} as_of {as_of} is before the claim's t0 {t0}")
             prev = None
             if r["previous_as_of"]:
                 if not _prob(r["previous_p_fulfilled"]) or r["previous_horizon"] not in HORIZONS:
@@ -370,6 +386,14 @@ def load_families(path: Path, served: dict[str, dict[str, Any]], label_run_id: s
     return out, version, skipped
 
 
+def _probability_meta(rows: list[dict[str, Any]], version: str | None, path: Path, name: str, display: str,
+                      rule: str) -> dict[str, Any]:
+    """bundle.json's block for a table in DYNAMIC_COLUMNS (dynamic, and since M4-11.6 analyst and combined)."""
+    return {"model_version": version, "input": {name: sha256(path)}, "rows": len(rows),
+            "rows_available": sum(r["status"] == "available" for r in rows), "display": display, "display_rule": rule,
+            "horizons": {h: sum(r["horizon"] == h for r in rows) for h in HORIZONS}}
+
+
 def _write(table: pa.Table, path: Path) -> None:
     pq.write_table(table, path, compression="zstd", write_statistics=True)
 
@@ -377,10 +401,14 @@ def _write(table: pa.Table, path: Path) -> None:
 def build(labels: Path, processed: Path, records: list[Path], out: Path, label_manifest: Path | None = None,
           include_heldout: bool = False, predictions: Path | None = None, model_version: str | None = None,
           predictions_sha256: str | None = None, dynamic: Path | None = None, dynamic_sha256: str | None = None,
-          dynamic_display: str = "shown", families: Path | None = None, families_sha256: str | None = None) -> dict[str, Any]:
+          dynamic_display: str = "shown", families: Path | None = None, families_sha256: str | None = None,
+          analyst: Path | None = None, analyst_sha256: str | None = None, combined: Path | None = None,
+          combined_sha256: str | None = None) -> dict[str, Any]:
     """Build the bundle into `out` and return bundle.json's content. `include_heldout` adds the held-out claims (ADR-0025);
-    `predictions` (with its `model_version`) adds the M3-04 predictions; `dynamic` and `families` add the contract 1.2.0 blocks."""
-    for path, want, flag in ((dynamic, dynamic_sha256, "--dynamic"), (families, families_sha256, "--families")):
+    `predictions` (with its `model_version`) adds the M3-04 predictions; `dynamic` and `families` add the contract 1.2.0 blocks;
+    `analyst` and `combined` add the contract 1.3.0 blocks (M4-11.6)."""
+    for path, want, flag in ((dynamic, dynamic_sha256, "--dynamic"), (families, families_sha256, "--families"),
+                             (analyst, analyst_sha256, "--analyst"), (combined, combined_sha256, "--combined")):
         if path is not None and want and sha256(path) != want.lower():
             raise BundleError(f"{path} ({flag}) does not have the published sha256 {want}")
     if dynamic_display not in DYNAMIC_DISPLAY:
@@ -441,6 +469,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     preds = load_predictions(predictions, by_pid, model_version, label_run_id) if predictions is not None else []
     dyn, dyn_version = load_dynamic(dynamic, by_pid, label_run_id) if dynamic is not None else ([], None)
     fam, fam_version, fam_skipped = load_families(families, by_pid, label_run_id) if families is not None else ([], None, 0)
+    ana, ana_version = load_dynamic(analyst, by_pid, label_run_id, "analyst", ANALYST_MODELS) if analyst is not None else ([], None)
+    com, com_version = load_dynamic(combined, by_pid, label_run_id, "combined", COMBINED_MODELS) if combined is not None else ([], None)
 
     out.mkdir(parents=True, exist_ok=True)
     _write(pa.Table.from_pylist(flat, schema=CLAIMS_SCHEMA), out / "claims.parquet")
@@ -451,6 +481,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     _write(pa.Table.from_pylist(preds, schema=PREDICTIONS_SCHEMA), out / "predictions.parquet")
     _write(pa.Table.from_pylist(dyn, schema=DYNAMIC_SCHEMA), out / "dynamic.parquet")
     _write(pa.Table.from_pylist(fam, schema=FAMILY_SCHEMA), out / "families.parquet")
+    _write(pa.Table.from_pylist(ana, schema=DYNAMIC_SCHEMA), out / "analyst.parquet")
+    _write(pa.Table.from_pylist(com, schema=DYNAMIC_SCHEMA), out / "combined.parquet")
 
     by_split = {s: sum(f["split"] == s for f in flat) for s in splits}
     scored = {s: sum(f["split"] == s and f["verdict"] in ("fulfilled", "not_fulfilled") for f in flat) for s in splits}
@@ -459,7 +491,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         if published and published != by_split:
             raise BundleError(f"rows by split {by_split} differ from the label store manifest {published}")
     outputs = {name: sha256(out / name) for name in ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet",
-                                                     "dynamic.parquet", "families.parquet")}
+                                                     "dynamic.parquet", "families.parquet", "analyst.parquet", "combined.parquet")}
     with_claims = len({f["cik"] for f in flat})
     extraction_runs = sorted({f["extraction_run"] for f in flat})
     commit = (_git("rev-parse", "HEAD") or "unknown").strip()
@@ -478,11 +510,14 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
             "units": sorted({r["unit"] for r in preds}),
             "shown": "value_q50 with the q10-q90 interval; the fulfilment probability stays the development base rate (D8 proposal)",
         }
-    dyn_meta = None if dynamic is None else {
-        "model_version": dyn_version, "input": {"predictions_dynamic.parquet": sha256(dynamic)}, "rows": len(dyn),
-        "rows_available": sum(r["status"] == "available" for r in dyn), "display": dynamic_display,
-        "display_rule": "ADR-0041's addendum of 2026-11-18 (accepted 2026-11-23): the dynamic probability is shown at every horizon",
-        "horizons": {h: sum(r["horizon"] == h for r in dyn) for h in HORIZONS}}
+    dyn_meta = None if dynamic is None else _probability_meta(
+        dyn, dyn_version, dynamic, "predictions_dynamic.parquet", dynamic_display,
+        "ADR-0041's addendum of 2026-11-18 (accepted 2026-11-23): the dynamic probability is shown at every horizon")
+    licensed = "only the probability is served, no consensus or price value (ADR-0041)"
+    ana_meta = None if analyst is None else _probability_meta(
+        ana, ana_version, analyst, "predictions_analyst.parquet", "shown", f"M4-11.6: shown beside the dynamic probability; {licensed}")
+    com_meta = None if combined is None else _probability_meta(
+        com, com_version, combined, "predictions_combined.parquet", "shown", f"M4-11.6: shown beside the dynamic probability; {licensed}")
     fam_meta = None if families is None else {
         "model_version": fam_version, "input": {"predictions_families.parquet": sha256(families)}, "rows": len(fam),
         "shown_rows": sum(bool(r["shown"]) for r in fam), "families": sorted({r["family"] for r in fam}),
@@ -517,10 +552,14 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
                          f"processed:{processed_run},extractions:{'+'.join(extraction_runs)}"
                          f"{f',predictions:{sha256(predictions)[:12]}' if predictions is not None else ''}"
                          f"{f',dynamic:{sha256(dynamic)[:12]}' if dynamic is not None else ''}"
+                         f"{f',analyst:{sha256(analyst)[:12]}' if analyst is not None else ''}"
+                         f"{f',combined:{sha256(combined)[:12]}' if combined is not None else ''}"
                          f"{f',families:{sha256(families)[:12]}' if families is not None else ''} writes=- "
                          f"bundle={BUNDLE_VERSION}@{outputs['claims.parquet'][:12]}"),
         "predictions": model,
         "dynamic": dyn_meta,
+        "analyst": ana_meta,
+        "combined": com_meta,
         "families": fam_meta,
         "notice": (NOTICE_WITH_HELDOUT if include_heldout else NOTICE).format(label_run_id=label_run_id, n_companies=with_claims),
         "code_commit": commit,
@@ -549,18 +588,27 @@ def main(argv: list[str] | None = None) -> int:
                     help="dynamic.display in the API (default shown: ADR-0041's addendum, accepted 2026-11-23)")
     ap.add_argument("--families", type=Path, help="M4-15's family probabilities of live claims (predictions_families.parquet)")
     ap.add_argument("--families-sha256", help="its published sha256 (required with --families)")
+    ap.add_argument("--analyst", type=Path, help="the consensus-only model's probability of live claims (predictions_analyst.parquet, "
+                    "M4-11.6)")
+    ap.add_argument("--analyst-sha256", help="its published sha256 (required with --analyst)")
+    ap.add_argument("--combined", type=Path, help="the combined model's probability of live claims (predictions_combined.parquet, "
+                    "M4-11.6)")
+    ap.add_argument("--combined-sha256", help="its published sha256 (required with --combined)")
     a = ap.parse_args(argv)
     if a.predictions is not None and not a.predictions_sha256:
         ap.error("--predictions needs --predictions-sha256 (the published sha256 of the table; longtimenos, PR #112 review)")
-    for flag, path, sha in (("--dynamic", a.dynamic, a.dynamic_sha256), ("--families", a.families, a.families_sha256)):
+    for flag, path, sha in (("--dynamic", a.dynamic, a.dynamic_sha256), ("--families", a.families, a.families_sha256),
+                            ("--analyst", a.analyst, a.analyst_sha256), ("--combined", a.combined, a.combined_sha256)):
         if path is not None and not sha:
             ap.error(f"{flag} needs {flag}-sha256 (the published sha256 of the table)")
     meta = build(a.labels, a.processed, a.records, a.out, a.label_manifest, include_heldout=a.include_heldout,
                  predictions=a.predictions, model_version=a.model_version, predictions_sha256=a.predictions_sha256,
                  dynamic=a.dynamic, dynamic_sha256=a.dynamic_sha256, dynamic_display=a.dynamic_display,
-                 families=a.families, families_sha256=a.families_sha256)
+                 families=a.families, families_sha256=a.families_sha256, analyst=a.analyst, analyst_sha256=a.analyst_sha256,
+                 combined=a.combined, combined_sha256=a.combined_sha256)
     print(json.dumps({k: meta[k] for k in ("label_run_id", "served_splits", "rows", "rows_by_split", "companies_with_claims",
-                                           "filings", "predictions", "dynamic", "families", "outputs", "code_dirty")}, indent=1, default=str))
+                                           "filings", "predictions", "dynamic", "analyst", "combined", "families", "outputs",
+                                           "code_dirty")}, indent=1, default=str))
     return 0
 
 

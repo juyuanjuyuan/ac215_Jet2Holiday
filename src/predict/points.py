@@ -246,7 +246,7 @@ def metrics(T: pd.DataFrame, n_boot: int = 1000, seed: int = predictor.models.SE
 
 
 def development_tables(labels: str, processed_dir: str, records: list[str], ibes_dir: str | None, crsp_dir: str | None = price.CRSP_DIR,
-                       xg: bool = False, xguide_verify: int = 200, withdrawn: str = "drop") -> dict:
+                       xg: bool = False, xguide_verify: int = 200, withdrawn: str = "drop", consensus_lag_days: int = 0) -> dict:
     """Development revenue claims (`X`) and their snapshots (`D`, `dynamic.build`) with the consensus block (unless `ibes_dir` is
     None), the price block (unless `crsp_dir` is None) and the guidance block (`xg`). Stops if a consensus or guidance value is dated
     after its snapshot. `withdrawn`: `drop` (the runs before 2026-11-21) or `not_fulfilled` (protocol section 2): withdrawn claims kept
@@ -269,7 +269,7 @@ def development_tables(labels: str, processed_dir: str, records: list[str], ibes
     parts, R, summ = [D], None, None
     if ibes_dir is not None:
         summ, links = consensus.load_ibes(ibes_dir)
-        C = consensus.consensus_block(D, Xd, cal, summ, links)
+        C = consensus.consensus_block(D, Xd, cal, summ, links, lag_days=consensus_lag_days)
         if (C.c_known.notna() & (C.c_known > D.tau)).any():
             raise AssertionError("a consensus dated after its snapshot")
         parts.append(C.drop(columns="c_known"))
@@ -301,6 +301,8 @@ def main(argv=None) -> int:
                     help="split: a full-year and a single-quarter context (the specified B2); pooled: one context, kind indicator")
     ap.add_argument("--out", required=True, help="a local directory under ingest_outputs/ (rows built from licensed data stay local)")
     ap.add_argument("--bootstrap", type=int, default=1000)
+    ap.add_argument("--consensus-lag-days", type=int, default=0,
+                    help="M4-11.6 staleness test: use only consensus statistics dated at least this many days before each snapshot")
     ap.add_argument("--withdrawn", choices=("drop", "not_fulfilled"), default="drop",
                     help="drop (the runs before 2026-11-21): withdrawn claims left out; not_fulfilled (protocol section 2, ADR-0035): "
                          "kept as not fulfilled and scored at a point only while still open")
@@ -314,7 +316,7 @@ def main(argv=None) -> int:
     torch.set_num_threads(a.threads)
     use_xg = any("xg" in M411.get(m, ()) for m in a.models)
     tb = development_tables(a.labels, a.processed_dir, a.records, a.ibes_dir, a.crsp_dir, xg=use_xg, xguide_verify=a.xguide_verify,
-                            withdrawn=a.withdrawn)
+                            withdrawn=a.withdrawn, consensus_lag_days=a.consensus_lag_days)
     D, Xd, qn, summ, R, recs_paths, P = (tb[k] for k in ("D", "X", "qn", "summ", "R", "records", "P"))
     print(f"snapshots {len(D)}, with a consensus {D.c_rel.notna().mean():.3f}, with prices {D.px_car_t0.notna().mean():.3f} "
           f"({time.time() - t_start:.0f} s)", flush=True)
@@ -326,7 +328,7 @@ def main(argv=None) -> int:
     print(json.dumps(M.get("headline"), indent=1), flush=True)
     import importlib.metadata as md
     run_info = {"stage": "ADR-0041 per-point TabPFN against the consensus (research, development only)",
-                "config": {"context": a.context,
+                "config": {"context": a.context, "consensus_lag_days": a.consensus_lag_days, "price_dir": a.crsp_dir,
                            "models": {m: ({"pooled": pooled_features(specs(qn)[m])} if a.context == "pooled"
                                           else dict(zip(("fy", "q"), specs(qn)[m]))) for m in a.models}, "b0": dict(zip(("fy", "q"),
                            consensus.model_features("consensus", qn))), "points": list(POINTS), "years": a.years, "seed": a.seed, "stable": STABLE,

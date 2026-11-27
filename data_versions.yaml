@@ -410,8 +410,16 @@ layers:
     note: "Prior Labs' TabPFN 3.5 checkpoint (tabpfn-3-5-license-v1.0: testing and evaluation allowed, commercial or production use not), downloaded by longtimenos after accepting the license; uploaded create-only with read-back sha256, file name kept (TabPFN reads the version from it). Not in the repository."
 
   serving:
+    id: serving_20261126_r2
+    status: current                    # published 2026-11-27 00:32 UTC by the weekly cloud run refresh_20261126_r5 (M5-04.9 / M4-11.6, test run 10); served by revision claimledger-api-00017-cel since 2026-11-27 00:34 UTC
+    location: gs://claimledger/models/serving_20261126_r2/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, predictions_analyst.parquet, run_analyst.json, predictions_combined.parquet, run_combined.json, manifest.json)
+    hash_of: sha256 of manifest.json (every published file's sha256 and size)
+    hash: 694b4d5c87f7d4a6ac23fe2b1c94726e180b54d6f561263ac1fc20c953e313c6
+    note: "On labels_20261126_r5 and proc_20261126_r5 (same run): A0 4,993 rows; B2p, consensus-only (analyst) and combined 602 rows each (I/B/E/S pull raw/ibes/2026-11-25, latest statistics 2026-08-20, consensus age 96 days: analyst 385 live claims available, combined 0); families 1,245 rows. Held-out rows read 0. Run record gs://claimledger/runs/refresh/refresh_20261126_r5/. Licensed-data tables stay in the private bucket; the API shows only probabilities."
+
+  serving_20261124_r2:
     id: serving_20261124_r2
-    status: current                    # published 2026-11-24 (M4-15.10, longtimenos): serving_20261124_r1 with the families table of m415_bundle_20261124_r1; served by revision claimledger-api-00010-54l since 2026-11-25 00:11 UTC
+    status: superseded                 # by serving_20261126_r2 (weekly run refresh_20261126_r5); published 2026-11-24 (M4-15.10, longtimenos); served by revision claimledger-api-00010-54l from 2026-11-25 00:11 UTC to 2026-11-27 00:34 UTC
     location: gs://claimledger/models/serving_20261124_r2/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, run_families.json, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: c73eb92fdc0e50128e9225f1eeeb107c4d0c6966da432bd25d86721dfba72d7b

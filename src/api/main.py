@@ -52,7 +52,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .rows import FLAT_COLUMNS, RESOLVER_COLUMNS, FlatRow, flat_row
 
 API_VERSION = "0.5.0"
-CONTRACT_VERSION = "1.2.0"   # info.version of docs/api/openapi.yaml
+CONTRACT_VERSION = "1.3.0"   # info.version of docs/api/openapi.yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -321,7 +321,8 @@ _table_cache: dict[str, dict[str, Any]] = {}
 
 
 def _bundle_table(name: str) -> dict[str, dict[str, Any]]:
-    """A bundle table keyed by claim id (dynamic.parquet, families.parquet; bundle.py); empty in sample mode or without rows."""
+    """A bundle table keyed by claim id (dynamic.parquet, analyst.parquet, combined.parquet, families.parquet; bundle.py); empty in
+    sample mode or without rows."""
     bundle = _bundle_dir()
     rows = _rows(bundle / name) if bundle else None
     if not rows:
@@ -481,15 +482,28 @@ WITHHELD_REASON = ("held-out test claim (issued from 2025-01-01) with a verdict:
                    "evaluation (M4-02) and not shown before")
 
 
-def _dynamic_block(r: dict[str, Any]) -> dict[str, Any]:
-    """Contract 1.2.0: the frozen B2p's probability of a live claim at its current horizon (M4-11.5), or why there is none."""
+# the three probabilities of a live revenue claim shown side by side, in one shape (bundle.py writes each table in DYNAMIC_COLUMNS):
+# block -> (bundle table, bundle.json key, name used in the reasons). dynamic: the frozen B2p (contract 1.2.0, M4-11.5); analyst:
+# ADR-0041's consensus-only model and combined: B2, B2px or B2p (contract 1.3.0, M4-11.6)
+PROBABILITY_BLOCKS = {
+    "dynamic": ("dynamic.parquet", "dynamic", "dynamic probability"),
+    "analyst_probability": ("analyst.parquet", "analyst", "analyst probability"),
+    "combined_probability": ("combined.parquet", "combined", "combined probability"),
+}
+
+
+def _dynamic_block(r: dict[str, Any], block: str = "dynamic") -> dict[str, Any]:
+    """Contract 1.2.0: the frozen B2p's probability of a live claim at its current horizon (M4-11.5), or why there is none. Since
+    contract 1.3.0 (M4-11.6) the same code builds `analyst_probability` and `combined_probability` from their own tables; a
+    `not_available` row's reason (e.g. the consensus freshness gate) is passed through unchanged."""
+    table, key, name = PROBABILITY_BLOCKS[block]
     out = {"status": "not_available", "display": None, "p_fulfilled": None, "horizon": None, "as_of": None, "expected_release": None,
            "model": None, "model_version": None, "previous": None, "changes": [], "history": [], "label_run_id": None, "reason": None}
     split = _split(r)
     if split == "heldout" and _is_scored(r):
         return {**out, "status": "withheld", "reason": WITHHELD_REASON}
-    d = _bundle_table("dynamic.parquet").get(r["proposition_id"])
-    meta = _bundle_meta().get("dynamic") or {}
+    d = _bundle_table(table).get(r["proposition_id"])
+    meta = _bundle_meta().get(key) or {}
     if d is not None and d["status"] == "available":
         return {**out, "status": "available", "display": meta.get("display", "shown"), "p_fulfilled": d["p_fulfilled"],
                 "horizon": d["horizon"], "as_of": d["as_of"], "expected_release": d["expected_release"], "model": d["model"],
@@ -497,13 +511,13 @@ def _dynamic_block(r: dict[str, Any]) -> dict[str, Any]:
                 "changes": json.loads(d["changes"] or "[]"), "history": json.loads(d["history"] or "[]"),
                 "label_run_id": d["label_run_id"]}
     if d is not None:
-        reason = d["reason"] or "no dynamic probability for this claim"
+        reason = d["reason"] or f"no {name} for this claim"
     elif not meta:
-        reason = "no dynamic probability in this deployment"
+        reason = f"no {name} in this deployment"
     elif split != "live":
-        reason = "the dynamic probability covers open (live) claims only"
+        reason = f"the {name} covers open (live) claims only"
     elif r["metric_family"] != "revenue":
-        reason = "the dynamic probability covers revenue claims only (M4-11)"
+        reason = f"the {name} covers revenue claims only (M4-11)"
     else:
         reason = "not predicted by this model version (src/predict/README.md, \"Serving live claims\")"
     return {**out, "reason": reason}
@@ -591,6 +605,8 @@ def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, d
         "actual": actual,
         "prediction": prediction,
         "dynamic": _dynamic_block(r),
+        "analyst_probability": _dynamic_block(r, "analyst_probability"),
+        "combined_probability": _dynamic_block(r, "combined_probability"),
         "family_probability": _family_block(r),
         "resolver_version": r["resolver_version"],
     }
@@ -876,7 +892,9 @@ def predict(body: PredictRequest) -> dict:
     out = {**_versions(), "claim_id": body.claim_id, "status": "insufficient_support",
            "target": {"metric_family": r["metric_family"], "target_period": r["target_period"],
                       "horizon": _horizon(r["target_period"]), "t0_date": t0},
-           "threshold": _guidance(r), "prediction": None, "dynamic": _dynamic_block(r), "reason": None, "notice": _notice()}
+           "threshold": _guidance(r), "prediction": None, "dynamic": _dynamic_block(r),
+           "analyst_probability": _dynamic_block(r, "analyst_probability"),
+           "combined_probability": _dynamic_block(r, "combined_probability"), "reason": None, "notice": _notice()}
     if t0 is not None and t0 >= HELD_OUT_FROM and _is_scored(r):
         out.update(status="withheld", reason=("held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored "
                                               "once in the final evaluation (M4-02) and not served before"))

@@ -76,3 +76,56 @@ def test_table_latest_previous_history_and_not_available():
     assert json.loads(a.changes) == [{"date": "2026-01-10", "kind": "quarter_reported", "source_id": "acc1"}]
     assert [h["horizon"] for h in json.loads(a.history)] == ["t0", "90"]
     assert b.status == "not_available" and a.kind == "full_year" and b.kind == "single_quarter"
+
+
+def test_a_stale_latest_consensus_makes_the_claim_not_available():
+    """M4-11.6 freshness gate: the latest scored snapshot's consensus is too old, so the claim is not available with the gate's
+    reason, even though an earlier snapshot had a fresh consensus and a probability."""
+    X = pd.DataFrame({"proposition_id": ["c1"], "cik": ["0000000001"], "target_is_fy": [False], "label_run_id": ["labels_x"],
+                      "t0_date": [pd.Timestamp("2026-06-01")]}, index=[0])
+    D = pd.DataFrame({"i": [0, 0], "tau": pd.to_datetime(["2026-08-01", "2026-11-20"]), "point": ["90", "30"],
+                      "p": [0.7, np.nan], "expected_release": pd.to_datetime(["2026-12-15", "2026-12-15"]),
+                      "gate": [None, "analyst consensus older than 45 days (latest I/B/E/S statistics 2026-08-20)"]})
+    T = serve.table(D, X, None, None, "consensus", "m4-11-consensus:x")
+    assert T.status.tolist() == ["not_available"] and T.reason.iloc[0].startswith("analyst consensus older than 45 days")
+    # every column even when no claim is available (test run 9: the combined table had only the base columns, and the API bundle
+    # builder refused it)
+    assert T.columns.tolist() == serve.TABLE_COLUMNS and T.p_fulfilled.dtype == float and T.p_fulfilled.isna().all()
+
+
+def test_serving_loader_joins_pulls_and_opens_the_table_end(tmp_path):
+    from src.predict import consensus
+    base = {"fiscalp": "QTR", "fpedats": "2026-09-30", "medest": 10.0, "stdev": 1.0, "numest": 5, "numup": 0, "numdown": 0,
+            "actual": None, "anndats_act": None}
+    pd.DataFrame([{"ticker": "AAA", "statpers": "2024-12-19", **base}]).to_parquet(tmp_path / consensus.DEV_FILE)
+    pd.DataFrame([{"ticker": "AAA", "statpers": "2026-08-20", **base}, {"ticker": "AAA", "statpers": "2024-12-19", **base}]
+                 ).to_parquet(tmp_path / "ibes_sal_summary_live.parquet")
+    pd.DataFrame({"ticker": ["AAA", "BBB"], "cik10": ["1", "2"], "score": [1, 1], "sdate": ["2010-01-01", "2010-01-01"],
+                  "edate": ["2025-12-31", "2020-06-30"]}).to_parquet(tmp_path / consensus.LINKS_FILE)
+    summ, links = consensus.load_ibes_serving(str(tmp_path))
+    assert sorted(summ.statpers.dt.date.astype(str)) == ["2024-12-19", "2026-08-20"]            # one row per statistics date
+    assert links.set_index("ticker").edate.dt.year.to_dict() == {"AAA": 2099, "BBB": 2020}       # only the table-end link is opened
+
+
+def test_horizon_gate_hides_t0_and_far_snapshots():
+    D = pd.DataFrame({"point": ["t0", "90", "90", "30", "7"], "days_to_expected_release": [200.0, 120.0, 90.0, 40.0, 5.0],
+                      "gate": [None, None, None, "analyst consensus older than 120 days", None]})
+    g = serve.horizon_gate(D, 90).gate
+    assert g.iloc[0].startswith("shown only within 90 days") and g.iloc[1].startswith("shown only within 90 days")
+    assert pd.isna(g.iloc[2]) and pd.isna(g.iloc[4])                     # 90 days out and nearer: shown
+    assert g.iloc[3] == "analyst consensus older than 120 days"          # the freshness reason is kept
+
+
+def test_development_differences_allow_only_tiny_value_gaps():
+    from src.predict import predictor
+    f = pd.DataFrame({c: ["x"] * 3 for c in predictor.PRED_COLUMNS})
+    for c in serve.VALUE_COLS + ("p_fulfilled",):
+        f[c] = [1.0, 2.0, np.nan]
+    a = f.copy()
+    a["value_q50"] = [1.0 + 4e-13, 2.0, np.nan]                     # last digits, as between macOS and Linux
+    differ, gaps = serve.development_differences(a, f)
+    assert differ == [] and 0 < gaps["value_q50"] < 1e-12
+    a["value_q90"] = [1.0, 2.0 * (1 + 1e-6), np.nan]               # a real change in a value quantile
+    a["p_fulfilled"] = [1.0 + 4e-13, 2.0, np.nan]                  # p must stay exactly equal
+    a["cik"] = ["x", "y", "x"]
+    assert serve.development_differences(a, f)[0] == ["cik", "value_q90", "p_fulfilled"]

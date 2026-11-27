@@ -1,0 +1,48 @@
+{
+ "run_id": "m401_cons_frozen_20261123_r1",
+ "destination": "gs://claimledger/models/m401_cons_frozen_20261123_r1/",
+ "kind": "frozen consensus-only bundle (ADR-0041, licensed features: private bucket only)",
+ "model": "consensus",
+ "local_name": "m401r2_freeze_cons",
+ "label_run_id": "labels_20261123_r2",
+ "processed_run": "proc_20261122_r1",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "withdrawn": "not_fulfilled",
+ "ibes_statpers_max": "2024-12-19",
+ "crsp_last_date": null,
+ "code_commit": "66882a4de6a64a56fa57b87d313c164069e394b9",
+ "files": {
+  "bundle.json": {
+   "sha256": "0078ba220158338e7b08eb8340c57950e6278279bb5b138b3111714b3cde508c",
+   "bytes": 9607
+  },
+  "fy/fy_seed1.txt": {
+   "sha256": "8a18ce95d022db80abac318665a86b112de6701935e93924c67e9f6ad0510cc3",
+   "bytes": 557300
+  },
+  "fy/fy_seed2.txt": {
+   "sha256": "43dde76e102390cb78e22b6350b1e8b181117045fc12457fa748380fac3db50f",
+   "bytes": 557228
+  },
+  "fy/fy_seed3.txt": {
+   "sha256": "72efe056a17b176a7f6f72fc6400a38257758e59dc8cfca930744f88b333ec5f",
+   "bytes": 557386
+  },
+  "q/q_seed1.txt": {
+   "sha256": "e22d6d0d213e10962e9f24bcb8393f0b96e49a86e7d18e77d125c28821e5c077",
+   "bytes": 557144
+  },
+  "q/q_seed2.txt": {
+   "sha256": "f7fcb302935d9b5f417f288a2cf3c102a32196d71356b7fa2877d5df0081581d",
+   "bytes": 557114
+  },
+  "q/q_seed3.txt": {
+   "sha256": "cee2e06d19754e9d25132e58409f9a9e9afa31340d9187f947951a49564dfb5b",
+   "bytes": 557269
+  },
+  "run.json": {
+   "sha256": "2a6fad2192034b9de06b2c5d1d40ca9c242cb66bff97064cc1d4db67086feebd",
+   "bytes": 3975
+  }
+ }
+}
