@@ -1,0 +1,298 @@
+{
+ "bundle_id": "m415_bundle_20261124_r1",
+ "model_version": "m4-15-families:m415_bundle_20261124_r1",
+ "module": "src.predict.families",
+ "plan_tasks": [
+  "M4-15.8",
+  "M4-15.10"
+ ],
+ "adr": "ADR-0043",
+ "selection_run": {
+  "metrics": "ingest_outputs/predict_local/m415_unified_20261124_r1/metrics.json",
+  "metrics_sha256": "58f73a9a8913edecfce5cd3a01da3e33a1f3ed45efcb32d36e510ea333796290",
+  "decision": "unified",
+  "kept_model": "unified_tpfn35_platt",
+  "chosen_by": "selection_by_performance (M4-15.10)"
+ },
+ "fit": {
+  "train": "development claims resolved before 2024-01-01",
+  "calibration": "development claims resolved from 2024-01-01 to before 2025-01-01 (Platt)"
+ },
+ "groups": {
+  "pooled": {
+   "kind": "tabpfn35",
+   "platt": null,
+   "n_train": 27006,
+   "n_calib": 3318,
+   "calibration": "platt",
+   "calibration_map": {
+    "coef": 0.7531404506616586,
+    "intercept": 0.16351228538924645
+   },
+   "n_train_by_family": {
+    "revenue": 3619,
+    "gross_margin": 409,
+    "capex": 1616,
+    "nongaap": 6222,
+    "directional": 467,
+    "non_numeric": 14673
+   },
+   "categorical": [
+    "metric_family",
+    "quantity",
+    "op",
+    "comparison_type",
+    "magnitude_source",
+    "conditionality",
+    "doc_type",
+    "section",
+    "metric_basis",
+    "direction",
+    "target_kind",
+    "measure",
+    "stratum",
+    "company_group",
+    "sic2",
+    "family"
+   ],
+   "file": "context_pooled.parquet",
+   "tabpfn_weights": "v3.5"
+  }
+ },
+ "families": {
+  "revenue": {
+   "base_rate": 0.796996,
+   "base_rate_95": [
+    0.784452,
+    0.808988
+   ],
+   "n": 4128,
+   "shown": true,
+   "development_brier_minus_b0": [
+    -0.010514,
+    -0.01795,
+    -0.003224
+   ]
+  },
+  "gross_margin": {
+   "base_rate": 0.694624,
+   "base_rate_95": [
+    0.651309,
+    0.734749
+   ],
+   "n": 465,
+   "shown": true,
+   "development_brier_minus_b0": [
+    -0.025926,
+    -0.04469,
+    -0.008961
+   ]
+  },
+  "capex": {
+   "base_rate": 0.273764,
+   "base_rate_95": [
+    0.253883,
+    0.294588
+   ],
+   "n": 1841,
+   "shown": false,
+   "development_brier_minus_b0": [
+    0.00154,
+    -0.006891,
+    0.009151
+   ]
+  },
+  "nongaap": {
+   "base_rate": 0.803185,
+   "base_rate_95": [
+    0.793813,
+    0.812231
+   ],
+   "n": 7159,
+   "shown": false,
+   "development_brier_minus_b0": [
+    -0.006654,
+    -0.01479,
+    0.001395
+   ]
+  },
+  "directional": {
+   "base_rate": 0.736138,
+   "base_rate_95": [
+    0.696743,
+    0.772089
+   ],
+   "n": 523,
+   "shown": true,
+   "development_brier_minus_b0": [
+    -0.01694,
+    -0.028313,
+    -0.005769
+   ]
+  },
+  "non_numeric": {
+   "base_rate": 0.739758,
+   "base_rate_95": [
+    0.732947,
+    0.746456
+   ],
+   "n": 16208,
+   "shown": true,
+   "development_brier_minus_b0": [
+    -0.019484,
+    -0.026697,
+    -0.012102
+   ]
+  }
+ },
+ "features": {
+  "categorical": [
+   "metric_family",
+   "quantity",
+   "op",
+   "comparison_type",
+   "magnitude_source",
+   "conditionality",
+   "doc_type",
+   "section",
+   "metric_basis",
+   "direction",
+   "target_kind",
+   "measure",
+   "stratum",
+   "company_group",
+   "sic2"
+  ],
+  "numeric": [
+   "extractor_tier",
+   "range_width",
+   "track_n_all",
+   "track_share_all",
+   "track_n_family",
+   "track_share_family",
+   "horizon_q",
+   "size_log_revenue",
+   "hist_fy_yoy",
+   "hist_q_yoy",
+   "hist_level"
+  ],
+  "xbrl_features": true
+ },
+ "seed": 20261104,
+ "lightgbm_config": {
+  "num_leaves": 7,
+  "learning_rate": 0.05,
+  "n_estimators": 400,
+  "min_child_samples": 40
+ },
+ "min_fit": 30,
+ "tabpfn": {
+  "used": true,
+  "max_rows": 10000,
+  "version": "10.2.0",
+  "torch": "2.15.0",
+  "weights": "v2",
+  "threads": 15,
+  "env": {
+   "TABPFN_MODEL_VERSION": "v2",
+   "TABPFN_NO_BROWSER": "1",
+   "TABPFN_ALLOW_CPU_LARGE_DATASET": "1",
+   "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1",
+   "HF_HUB_DISABLE_TELEMETRY": "1"
+  }
+ },
+ "large_tabpfn": {
+  "tpfn25": {
+   "weights": "v2.5",
+   "max_rows": 50000,
+   "checkpoint": "tabpfn-v2.5-classifier-v2.5_default.ckpt",
+   "checkpoint_sha256": "5d7170e2d3af01f9c501bb09ec3bd12e9944f8604de18002c647873c6ec04a12",
+   "version": "10.2.0",
+   "license": "Prior Labs' tabpfn-2.5-license-v1.1, accepted by longtimenos on 2026-11-24"
+  },
+  "tpfn35": {
+   "weights": "v3.5",
+   "max_rows": 1000000,
+   "checkpoint": "tabpfn-v3.5-20260909.safetensors",
+   "checkpoint_sha256": "ece4d67eadfea42eb0e610df5189bea60cb7f31073d81e9c7a019b76eacf0be3",
+   "version": "10.2.0",
+   "license": "Prior Labs' tabpfn-3-5-license-v1.0, accepted by longtimenos on 2026-11-24"
+  }
+ },
+ "display_rule": "ADR-0043 item 7: a family's probability is shown only where the kept model's development Brier minus b0 has a 95% interval below 0; otherwise the base rate with its interval and n",
+ "inputs": {
+  "labels": [
+   "ingest_outputs/labels/labels_20261123_r2/labels.parquet"
+  ],
+  "non_numeric": [
+   "ingest_outputs/non_numeric_pilot/v3_full_merged/verdicts.csv",
+   "docs/evidence/m4/non_numeric_pilot/v3_d25c/verdicts.csv",
+   "docs/evidence/m4/non_numeric_pilot/v3_d25d/verdicts.csv"
+  ],
+  "nongaap_full": [
+   "docs/evidence/m4/nongaap_full/v1/verdicts.csv.gz",
+   "docs/evidence/m4/nongaap_full/v1_d25c/verdicts.csv",
+   "docs/evidence/m4/nongaap_full/v1_d25d/verdicts.csv"
+  ],
+  "nongaap_direction": [
+   "docs/evidence/m4/nongaap_direction/v1/verdicts.csv",
+   "docs/evidence/m4/nongaap_direction/v1_d25c/verdicts.csv"
+  ]
+ },
+ "inputs_sha256": {
+  "labels": [
+   "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"
+  ],
+  "non_numeric": [
+   "93cf488a34504f5495d69c38df1b91e541975429a19bfcd6d07f8c7abc64470d",
+   "9237afdfdb8a938237d45ec36aa1b735edd57aa38eae4b57b63fd6f25fa82782",
+   "8732aca84504f56fd39ce7e7288ecc2fe948bb3ca94d3a674d3346265c57275a"
+  ],
+  "nongaap_full": [
+   "6835f4ed79607d74803c4bc3addb9914817674726234f95c5e3da242830eae2a",
+   "f4ccabe6cc1bb8d5dabf100973746e596e6e203dc59e334d7d92182383b8cea0",
+   "42df317752c3849f91551fd19a42937d18f41d11f5f14ec5d49a30b7142c5983"
+  ],
+  "nongaap_direction": [
+   "03b4defa6b0a5d82c9cae4a34c7f26a0cf20d7b977844ce49bf341e26d01f90f",
+   "121e7eb8ae0e3a7fc7019561f65438c9268828ced45c70beffbc653e5151cc6d"
+  ]
+ },
+ "dim_company_sha256": "77006e1f1c1b8908e1f201e7ef8bd179ddebbe8f2416bf2da50948cab60f2ab3",
+ "fin_periods_sha256": "c7b8e06648e46a861659fa17ec75ec7206c3b9aa102f008a5120947b4715977e",
+ "label_store": {
+  "schema_version": [
+   "label_store_v5"
+  ],
+  "rule_version": [
+   "resolve_v5"
+  ],
+  "processed_run": [
+   "proc_20261122_r1"
+  ]
+ },
+ "development_claims": {
+  "revenue": 4128,
+  "gross_margin": 465,
+  "capex": 1841,
+  "nongaap": 7159,
+  "directional": 523,
+  "non_numeric": 16208
+ },
+ "code_commit": "46dd8b45db801458aa2d29daa5520ad3474e1e16",
+ "uncommitted_changes_in_src": false,
+ "versions": {
+  "python": "3.13.15",
+  "lightgbm": "4.7.0",
+  "scikit-learn": "1.9.1",
+  "pandas": "3.0.6",
+  "numpy": "2.5.4"
+ },
+ "licensed_inputs": false,
+ "heldout_access_log": {
+  "path": "ingest_outputs/heldout_access.jsonl",
+  "lines_before": 0,
+  "lines_after": 0
+ },
+ "seconds": 943
+}

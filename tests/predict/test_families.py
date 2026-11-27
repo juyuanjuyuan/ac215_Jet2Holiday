@@ -1,7 +1,9 @@
 """M4-15 (src/predict/families.py): the multi-family development table from a label_store_v5 run, its t0 features, the rolling models
 and the metrics. Offline: a synthetic v5 label store and evidence tables in a temp dir (no GCS, no gitignored inputs)."""
 import datetime as dt
+import hashlib
 import json
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -744,7 +746,7 @@ def test_fit_bundle_and_predict_live_claims(tmp_path, monkeypatch):
     B = json.loads((bdir / "run.json").read_text())
     assert not (bdir / "bundle.json").exists() and (bdir / "track.parquet").exists()
     M = json.loads((run_dir / "metrics.json").read_text())
-    assert B["selection_run"]["decision"] == M["selection"]["decision"] and not B["licensed_inputs"]
+    assert B["selection_run"]["kept_model"] == M["selection_by_performance"]["best"] and not B["licensed_inputs"]   # M4-15.10
     assert {v["kind"] for v in B["groups"].values()} <= {"tabpfn", "lightgbm", "b0"}
     kept = B["selection_run"]["kept_model"]
     for f, v in B["families"].items():                  # item 7: shown only where the kept model beats b0 with an interval below 0
@@ -794,3 +796,190 @@ def test_live_claims_track_record_counts_development_only(tmp_path):
     R = fm.track_record(L, hist)
     assert (R.loc[0, "track_n_all"], R.loc[0, "track_share_all"], R.loc[0, "track_n_family"]) == (2, 0.5, 1)
     assert R.loc[1, "track_n_all"] == 0 and np.isnan(R.loc[1, "track_share_all"])
+
+
+# ---- M4-15.10: unified models with a Platt map per family --------------------------------------------------------------------
+
+def test_pooled_subsample_keeps_small_families_whole():
+    sizes = {"revenue": 900, "gross_margin": 40, "capex": 300, "nongaap": 600, "directional": 30, "non_numeric": 2000}
+    tr = pd.DataFrame({"family": np.repeat(list(sizes), list(sizes.values()))}).sample(frac=1, random_state=1).reset_index(drop=True)
+    tr["y"] = np.random.default_rng(0).integers(0, 2, len(tr))
+    s = fm.pooled_subsample(tr, 1500)
+    got = s.family.value_counts()
+    assert len(s) <= 1500 and s.index.is_monotonic_increasing and s.index.isin(tr.index).all()
+    cap = int(got.max())
+    assert all(got[f] == min(n, cap) for f, n in sizes.items())            # under the cap: whole; above it: the common cap
+    assert (got["gross_margin"], got["directional"], got["capex"], cap) == (40, 30, 300, 376)
+    assert int(pd.Series(sizes).clip(upper=cap + 1).sum()) > 1500           # the largest cap that fits
+    pd.testing.assert_frame_equal(s, fm.pooled_subsample(tr, 1500))           # seeded
+    assert fm.pooled_subsample(tr, 10_000) is tr
+
+
+def test_rolling_unified_variants_with_per_family_platt(monkeypatch):
+    X = synthetic_X(seed=3)
+    monkeypatch.setattr(fm, "UNIFIED_TPFN_ROWS", 600)
+    P, info = fm.rolling(X, list(fm.CATS), list(fm.NUMS), tabpfn=StubTabPFN, unified=fm.UNIFIED_VARIANTS,
+                         large={"tpfn25": StubTabPFN, "tpfn35": StubTabPFN})
+    for c in fm.UNIFIED_MODELS.values():
+        assert P[c].notna().all() and P[c].between(0, 1, inclusive="neither").all()
+    f24 = info[2024]["unified"]
+    assert [f24[v]["fit"] for v in fm.UNIFIED_VARIANTS] == ["lightgbm", "tabpfn", "tabpfn25", "tabpfn35"]
+    assert f24["tpfn10k"]["n_train"] <= 600 < f24["tpfn25"]["n_train"] == f24["tpfn35"]["n_train"] == info[2024]["n_train"]
+    assert f24["tpfn10k"]["n_train_by_family"]["directional"] == f24["tpfn25"]["n_train_by_family"]["directional"]   # small: whole
+    fam = X.loc[P.index, "family"]
+    rev, tiny = (P.fold == 2024) & (fam == "revenue"), (P.fold == 2024) & (fam == "directional")
+    cal = f24["lgbm"]["calibration"]
+    c = cal["fplatt"]["revenue"]
+    assert c is not None and cal["fplatt"]["directional"] is None                   # too few calibration claims: raw p kept
+    np.testing.assert_allclose(P.loc[rev, "p_uni_lgbm_fplatt"], fm.platt_apply(P.loc[rev, "p_uni_lgbm_raw"], c))
+    np.testing.assert_allclose(P.loc[tiny, "p_uni_lgbm_fplatt"], P.loc[tiny, "p_uni_lgbm_raw"])
+    np.testing.assert_allclose(P.loc[rev, "p_uni_lgbm_platt"], fm.platt_apply(P.loc[rev, "p_uni_lgbm_raw"], cal["platt"]))
+    fi = cal["fint"]                                                             # shared slope, an intercept per family
+    assert set(fi["family"]) == set(fm.FAMILIES) and fi["penalty_C"] == fm.FINT_C
+    want = 1 / (1 + np.exp(-(fi["coef"] * fm._logit(P.loc[rev, "p_uni_lgbm_raw"]) + fi["intercept"] + fi["family"]["revenue"])))
+    np.testing.assert_allclose(P.loc[rev, "p_uni_lgbm_fint"], want)
+    P0, _ = fm.rolling(X, list(fm.CATS), list(fm.NUMS), tabpfn=StubTabPFN)
+    for c0 in fm.MODELS.values():                                            # the other models do not change
+        np.testing.assert_allclose(P[c0], P0[c0])
+    for v in ("tpfn10k", "tpfn25", "tpfn35"):                                # TabPFN variants need their factories
+        with pytest.raises(SystemExit):
+            fm.rolling(X, list(fm.CATS), list(fm.NUMS), unified=(v,))
+
+
+def test_selection_by_performance_picks_the_lowest_brier():
+    X = synthetic_X(seed=4)
+    P, _ = fm.rolling(X, list(fm.CATS), list(fm.NUMS), unified=("lgbm",))
+    M = fm.evaluate(X, P, n_boot=60, seed=11)
+    s = M["selection_by_performance"]
+    briers = {m: b["brier"] for m, b in M["all_families"]["models"].items() if m in fm.BUNDLE_VARIANTS}
+    assert set(s["brier_all_families"]) == set(briers) and "unified_lgbm_fplatt" in briers and "family_lgbm_raw" not in briers
+    assert s["best"] == min(sorted(briers), key=briers.get)
+    key = "minus_family_platt [mean, 95% low, high]"
+    d = M["all_families"][key]["unified_lgbm_fplatt"]
+    assert d[1] <= d[0] <= d[2] and d[0] == pytest.approx(briers["unified_lgbm_fplatt"] - briers["family_platt"], abs=2e-6)
+    if s["best"] != "family_platt":
+        assert s["best_minus_family_platt"]["all_families"] == M["all_families"][key][s["best"]]
+    assert all(s["best_minus_family_platt"]["by_family"][f][1] > 0 for f in s["families_worse_than_family_platt_with_interval_above_0"])
+    assert "unified_lgbm_fplatt" in M["by_year"][2024]["brier"]
+
+
+def _unified_case(tmp_path, monkeypatch):
+    """Inputs with live claims and XBRL facts, stub TabPFN factories, and stub 2.5 / 3.5 checkpoint files."""
+    paths = synthetic_inputs(tmp_path)
+    live, fin = live_and_fin(tmp_path)
+    write_labels(paths["labels"], pq.read_table(paths["labels"]).to_pylist() + live)
+    fin.to_parquet(tmp_path / "proc" / "fin_periods.parquet")
+    log = tmp_path / "heldout_access.jsonl"
+    log.write_text("")
+    monkeypatch.setattr(split, "ACCESS_LOG", log)
+    monkeypatch.setattr(fm, "tabpfn_classifier", StubTabPFN)
+    monkeypatch.setattr(fm, "large_tabpfn_classifier", lambda variant, cat_idx, seed: StubTabPFN(cat_idx, seed))
+    ckpt = {"tpfn25": tmp_path / "tabpfn-v2.5-classifier-v2.5_default.ckpt", "tpfn35": tmp_path / "tabpfn-v3.5-20260909.safetensors"}
+    for v, f in ckpt.items():
+        f.write_bytes(b"stub checkpoint " + v.encode())
+    inputs = ["--labels", str(paths["labels"]), "--non-numeric", str(paths["nn"]), "--nongaap-full", str(paths["ng_full"]),
+              "--nongaap-direction", str(paths["ng_dir"]), "--processed-dir", str(tmp_path / "proc")]
+    return paths, inputs, ckpt
+
+
+def test_fit_bundle_unified_tabpfn35_and_predict(tmp_path, monkeypatch):
+    paths, inputs, ckpt = _unified_case(tmp_path, monkeypatch)
+    common = [*inputs, "--tabpfn", "--tabpfn35-checkpoint", str(ckpt["tpfn35"])]
+    run_dir, bdir = tmp_path / "m415_test_r5", tmp_path / "m415_bundle_unified"
+    with pytest.raises(SystemExit):                                          # tpfn25 without its checkpoint stops before any fit
+        fm.main(["run", *common, "--unified", "tpfn25", "--out", str(tmp_path / "nope_run")])
+    assert not (tmp_path / "nope_run" / "metrics.json").exists()
+    assert fm.main(["run", *common, "--unified", "lgbm", "tpfn35", "--out", str(run_dir), "--bootstrap", "40"]) == 0
+    run = json.loads((run_dir / "run.json").read_text())
+    large = run["unified"]["large_tabpfn"]
+    assert run["unified"]["variants"] == ["lgbm", "tpfn35"] and list(large) == ["tpfn35"]
+    assert large["tpfn35"]["checkpoint"] == ckpt["tpfn35"].name and large["tpfn35"]["weights"] == "v3.5"
+    assert large["tpfn35"]["checkpoint_sha256"] == hashlib.sha256(ckpt["tpfn35"].read_bytes()).hexdigest()
+    M = json.loads((run_dir / "metrics.json").read_text())
+    assert {"unified_lgbm_fplatt", "unified_tpfn35_raw"} <= set(M["all_families"]["models"])
+    assert fm.main(["fit-bundle", *common, "--metrics", str(run_dir / "metrics.json"), "--variant", "unified_tpfn35_fplatt",
+                    "--out", str(bdir)]) == 0
+    B = json.loads((bdir / "run.json").read_text())
+    g = B["groups"]["pooled"]
+    assert list(B["groups"]) == ["pooled"] and g["kind"] == "tabpfn35" and g["tabpfn_weights"] == "v3.5"
+    assert g["calibration"] == "fplatt" and set(g["calibration_map"]) == set(fm.FAMILIES) and g["platt"] is None
+    assert (bdir / g["file"]).exists()
+    assert B["selection_run"]["kept_model"] == "unified_tpfn35_fplatt" and B["selection_run"]["chosen_by"] == "--variant"
+    for f, v in B["families"].items():
+        assert v["shown"] == (M["by_family"][f]["models"]["unified_tpfn35_fplatt"]["brier_minus_b0 [mean, 95% low, high]"][2] < 0)
+    base = ["predict", "--bundle", str(bdir), "--labels", str(paths["labels"]), "--processed-dir", str(tmp_path / "proc")]
+    for wrong in ([], ["--tabpfn25-checkpoint", str(ckpt["tpfn25"])]):        # TabPFN 3.5 needs its own checkpoint
+        with pytest.raises(SystemExit):
+            fm.main([*base, *wrong, "--out", str(tmp_path / "nope")])
+    out = tmp_path / "pred"
+    assert fm.main([*base, "--tabpfn35-checkpoint", str(ckpt["tpfn35"]), "--out", str(out)]) == 0
+    p = pd.read_parquet(out / "predictions_families.parquet")
+    assert list(p.columns) == fm.PREDICT_COLUMNS and p.p_fulfilled.between(0, 1).all()
+    assert json.loads((out / "run.json").read_text())["fit_by_family"]["revenue"] == "tabpfn35"
+    out2 = tmp_path / "pred2"
+    fm.main([*base, "--tabpfn35-checkpoint", str(ckpt["tpfn35"]), "--out", str(out2)])
+    pd.testing.assert_frame_equal(p, pd.read_parquet(out2 / "predictions_families.parquet"))
+    bdir2 = tmp_path / "m415_bundle_default"                                 # without --variant: the performance rule's choice
+    assert fm.main(["fit-bundle", *common, "--metrics", str(run_dir / "metrics.json"), "--out", str(bdir2)]) == 0
+    B2 = json.loads((bdir2 / "run.json").read_text())
+    assert B2["selection_run"]["kept_model"] == M["selection_by_performance"]["best"]
+    assert B2["selection_run"]["chosen_by"] == "selection_by_performance (M4-15.10)"
+
+
+def test_combine_evaluates_parallel_runs_together(tmp_path, monkeypatch):
+    """Run A (TabPFN per family, unified lgbm and tpfn10k) and run B (LightGBM per family, unified tpfn25 and tpfn35) on the same
+    table: `combine` takes A's other columns and both runs' unified columns; A's metrics are unchanged; mismatched runs stop."""
+    paths, inputs, ckpt = _unified_case(tmp_path, monkeypatch)
+    monkeypatch.setattr(fm, "UNIFIED_TPFN_ROWS", 600)
+    ra, rb, rc = tmp_path / "run_a", tmp_path / "run_b", tmp_path / "run_c"
+    assert fm.main(["run", *inputs, "--tabpfn", "--unified", "lgbm", "tpfn10k", "--out", str(ra), "--bootstrap", "40"]) == 0
+    assert fm.main(["run", *inputs, "--tabpfn25-checkpoint", str(ckpt["tpfn25"]), "--tabpfn35-checkpoint", str(ckpt["tpfn35"]),
+                    "--unified", "tpfn25", "tpfn35", "--out", str(rb), "--bootstrap", "40"]) == 0
+    assert fm.main(["combine", "--runs", str(ra), str(rb), "--out", str(rc), "--bootstrap", "40"]) == 0
+    A, Bp = pd.read_parquet(ra / "predictions.parquet"), pd.read_parquet(rb / "predictions.parquet")
+    C = pd.read_parquet(rc / "predictions.parquet")
+    assert set(fm.UNIFIED_MODELS.values()) <= set(C.columns)
+    pd.testing.assert_frame_equal(C[list(A.columns)], A)                       # A's columns, untouched
+    for c in [c for c in Bp.columns if c.startswith("p_uni_")]:
+        np.testing.assert_array_equal(C[c].to_numpy(), Bp[c].to_numpy())
+    assert not np.allclose(A.p_fam_raw, Bp.p_fam_raw)                         # B's per-family models (LightGBM) are not used
+    MA, MC = (json.loads((r / "metrics.json").read_text()) for r in (ra, rc))
+    for m in ("family_platt", "pooled_platt", "unified_lgbm_fint", "unified_tpfn10k_raw"):
+        assert MC["all_families"]["models"][m] == MA["all_families"]["models"][m]
+    s = MC["selection_by_performance"]
+    assert {f"unified_{v}_{k}" for v in fm.UNIFIED_VARIANTS for k in fm.UNIFIED_CALIBRATIONS} <= set(s["brier_all_families"])
+    assert s["best"] == min(sorted(s["brier_all_families"]), key=s["brier_all_families"].get)
+    assert set(MC["folds"]["2024"]["unified"]) == set(fm.UNIFIED_VARIANTS)
+    rec = json.loads((rc / "run.json").read_text())
+    assert [r["unified"] for r in rec["runs"]] == [["lgbm", "tpfn10k"], ["tpfn25", "tpfn35"]] and rec["non_unified_columns_from"] == "run_a"
+    assert set(rec["unified"]["large_tabpfn"]) == {"tpfn25", "tpfn35"}
+    with pytest.raises(SystemExit):                                          # a variant in two runs
+        fm.main(["combine", "--runs", str(ra), str(ra), "--out", str(tmp_path / "nope1")])
+    rd = tmp_path / "run_d"                                                   # another run's inputs
+    shutil.copytree(rb, rd)
+    r = json.loads((rd / "run.json").read_text())
+    r["inputs_sha256"]["labels"] = ["0" * 64]
+    (rd / "run.json").write_text(json.dumps(r))
+    with pytest.raises(SystemExit):
+        fm.main(["combine", "--runs", str(ra), str(rd), "--out", str(tmp_path / "nope2")])
+
+
+def test_calibration_fit_and_apply():
+    rng = np.random.default_rng(7)
+    fam = pd.Series(rng.choice(["revenue", "capex", "directional"], 600, p=[0.6, 0.35, 0.05]))
+    raw = rng.uniform(0.05, 0.95, 600)
+    base = fam.map({"revenue": 0.8, "capex": -1.2, "directional": 0.3}).to_numpy()
+    y = (rng.uniform(size=600) < 1 / (1 + np.exp(-(0.9 * fm._logit(raw) + base)))).astype(int)
+    ca = pd.DataFrame({"family": fam, "y": y})
+    assert fm.calibration_fit("raw", raw, ca) is None
+    np.testing.assert_allclose(fm.calibration_apply("raw", raw, fam, None), raw)
+    fi = fm.calibration_fit("fint", raw, ca)
+    assert fi["family"]["capex"] < fi["family"]["revenue"]                   # the family intercepts follow the base rates
+    p = fm.calibration_apply("fint", raw, fam, fi)
+    assert ((p > 0) & (p < 1)).all()
+    fp = fm.calibration_fit("fplatt", raw, ca)
+    assert fp["directional"] is None or fp["directional"]["coef"] == fp["directional"]["coef"]   # few claims: may keep raw p
+    assert fm.calibration_fit("fint", raw[:10], ca.head(10)) is None          # under MIN_FIT: raw p kept
+    for k in fm.UNIFIED_CALIBRATIONS:                                         # an unseen family keeps a finite p
+        q = fm.calibration_apply(k, raw[:3], pd.Series(["gross_margin"] * 3), fm.calibration_fit(k, raw, ca))
+        assert np.isfinite(q).all()

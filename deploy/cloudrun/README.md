@@ -23,6 +23,12 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
   `m3-04-v0:m304_v0_base_20261108_r1`: `PREDICT_RUN=m304_v0_base_20261108_r1` bakes in the M3-04 v0 batch predictions, and the
   API shows their value and 80% interval. `POST /v1/predict` still returns the development base rate as the probability (D8
   proposal; ADR-0021 decision 7). A bundle built without `PREDICT_RUN` reports `baseline`.
+- Since 2026-11-24 the bundle can bake in the **serving tables** instead (`SERVING_RUN=serving_<date>_r<N>` with
+  `SERVING_MANIFEST_SHA256`, the `serving` hash in `data_versions.yaml`; `docs/runbooks/serving-predictions.md`): A0's value and
+  interval, B2p's dynamic probability and M4-15's family probabilities. `bundle` checks the manifest's hash and label run before the
+  large downloads, and passes each table's sha256 and A0's model version from the manifest to the builder. Live since 2026-11-24:
+  revision `claimledger-api-00009-84g` (commit `c8d2713d3f4f`) serves `labels_20261124_r1` with `serving_20261124_r1`, model version
+  `m3-04-v0:m401_A0_frozen_20261123_r1` (`docs/evidence/m5/serving_20261124_r1/deploy_20261124.txt`).
 - Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs. The
   runtime service account `claimledger-api@ac215-508218.iam.gserviceaccount.com` has **no roles**, because the service reads no GCP resource.
 - Settings are environment variables of `deploy.sh`: `PROJECT` (`ac215-508218`), `REGION` (`us-central1`), `REPO` (`claimledger`),
@@ -71,7 +77,8 @@ from the bucket. On a second machine, where everything exists, `setup` only lets
 
 Commit, then `deploy/cloudrun/deploy.sh bundle` (if the label store, the predictions, `src/api/bundle.py` or `src/api/rows.py` changed;
 a new label store: `LABEL_RUN=<run> deploy/cloudrun/deploy.sh bundle`; with the M3-04 predictions:
-`PREDICT_RUN=<run> PREDICTIONS_SHA256=<hash> deploy/cloudrun/deploy.sh bundle`) and `make deploy-cloudrun`. Each deploy is a new revision
+`PREDICT_RUN=<run> PREDICTIONS_SHA256=<hash> deploy/cloudrun/deploy.sh bundle`; with the serving tables:
+`LABEL_RUN=<run> SERVING_RUN=<serving run> SERVING_MANIFEST_SHA256=<hash> deploy/cloudrun/deploy.sh bundle`) and `make deploy-cloudrun`. Each deploy is a new revision
 tagged with the commit. The previous revision stays and can take the traffic back.
 
 If the traffic was pinned by a rollback, `gcloud run deploy` prints "revision [<the pinned one>] has been deployed and is serving 100

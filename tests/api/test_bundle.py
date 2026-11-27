@@ -4,6 +4,7 @@ manifest, and the API serves the same claim items as in sample mode, minus the h
 import datetime as dt
 import hashlib
 import json
+import re
 from pathlib import Path
 
 import pyarrow.parquet as pq
@@ -86,6 +87,16 @@ def bundle_client(built, monkeypatch):
 
 
 # ---- the builder ----------------------------------------------------------------------------------------------------
+
+def test_cloud_run_image_copies_every_bundle_file(built):
+    """deploy/cloudrun/Dockerfile copies every file the builder writes; a missing one makes the API serve that block as not available
+    (revision claimledger-api-00008-grw of 2026-11-24 lacked dynamic.parquet and families.parquet)."""
+    dockerfile = (Path(__file__).resolve().parents[2] / "deploy" / "cloudrun" / "Dockerfile").read_text()
+    copy = " ".join(re.findall(r"(?ms)^COPY [^\n]*out/api_bundle/.*?/srv/data/bundle/", dockerfile))
+    written = {p.name for p in built["out"].iterdir()}
+    assert written == set(FILES)
+    assert written <= set(re.findall(r"out/api_bundle/([\w.]+)", copy))
+
 
 def test_bundle_serves_no_heldout_row(built):
     t = pq.read_table(built["out"] / "claims.parquet")

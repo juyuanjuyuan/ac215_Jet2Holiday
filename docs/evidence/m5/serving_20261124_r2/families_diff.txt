@@ -1,0 +1,10 @@
+predictions_families.parquet: serving_20261124_r1 (m415_bundle_20261123_r1) against serving_20261124_r2 (m415_bundle_20261124_r1)
+rows: 1250 and 1250; matched on (claim_id, family): 1250; only in one: 0
+unchanged columns: first_issue_id, cik, base_rate, base_rate_low, base_rate_high, base_rate_n, as_of, label_run_id
+              rows  p_mean_old  p_mean_new  shown_old  shown_new  mean_abs_change
+family                                                                           
+capex          531      0.2993      0.3262        531          0           0.0474
+directional     65      0.6479      0.6681          0         65           0.0614
+gross_margin    48      0.8259      0.6041          0         48           0.2326
+revenue        606      0.6364      0.7120          0        606           0.0862
+shown rows: 531 and 719

@@ -266,17 +266,79 @@ def test_gcs_ledger_errors():
 
 # ---- the repository's protocol and the CLI -----------------------------------------------------------------------------------------
 
-def test_the_repository_protocol_is_a_draft_with_the_fields_still_to_fill():
-    rep = H.check(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")
-    assert rep["protocol_id"] == "ms4_heldout_v1" and rep["status"] == "draft" and rep["ready"] is False
-    # D-1 is decided (labels_20261123_r2): the label run is filled; the freeze-day fields are not
-    assert set(rep["missing"]) == {"frozen_at", "code.commit", "outcome_cutoff", "candidates"}
+MS4_YAML = REPO / "src" / "eval" / "config" / "ms4_heldout.yaml"
+MS4_RECORDS = REPO / "docs" / "evidence" / "ms4" / "heldout"
+
+
+def run_record_problems(yaml_path, records_dir) -> list[str]:
+    """What is wrong with the protocol's run records `<records_dir>/<candidate>/run.json`: each candidate ran once (attempt 1, `ok`, no
+    rerun) under this very protocol file and document, at the frozen code commit and label run, with its frozen artifacts; its output
+    files match the hashes it recorded; one access-log line per attempt; and every candidate recorded the same row counts."""
+    P = H.load_protocol(yaml_path)
+    doc = H.repo_root(yaml_path) / P["doc"]
+    problems, counts = [], {}
+    for cand, spec in P["candidates"].items():
+        f = records_dir / cand / "run.json"
+        if not f.is_file():
+            problems.append(f"{cand}: no run record")
+            continue
+        r = json.loads(f.read_text())
+        want = {"protocol_id": P["protocol_id"], "candidate": cand, "kind": spec["kind"], "status": "ok", "attempt": 1,
+                "reruns_approved": [], "protocol_sha256": H.sha256(yaml_path), "doc_sha256": H.sha256(doc),
+                "frozen_code_commit": P["code"]["commit"], "code_paths": P["code"]["paths"],
+                "outcome_cutoff": str(P["outcome_cutoff"]), "artifacts": spec.get("artifacts") or {}}
+        problems += [f"{cand}: {k} is {r.get(k)!r}" for k, v in want.items() if r.get(k) != v]
+        if {k: r["labels"].get(k) for k in P["labels"]} != P["labels"]:
+            problems.append(f"{cand}: labels {r['labels']}")
+        if r.get("access_log_lines_after") != r.get("access_log_lines_before", -2) + 1:
+            problems.append(f"{cand}: not one access-log line")
+        problems += [f"{cand}: {name} differs from its recorded sha256" for name, sha in r.get("output_files", {}).items()
+                     if not (records_dir / cand / name).is_file() or H.sha256(records_dir / cand / name) != sha]
+        counts[cand] = r.get("counts")
+    if len({json.dumps(c, sort_keys=True) for c in counts.values()}) > 1:
+        problems.append(f"the candidates recorded different counts: {sorted(counts)}")
+    return problems
+
+
+def test_every_candidate_of_the_repository_protocol_ran_once_under_it():
+    """M4-02: `ms4_heldout_v1` was frozen on 2026-11-24 and every candidate has run once (a0 2026-11-25; b2 and analyst 2026-11-26,
+    PR #234). This replaces the pre-run test that held `src/eval`, `src/predict` and `src/resolve/split.py` at the frozen commit: those
+    paths may change now. What stays fixed is the record: the protocol file and its document, and each run record with its outputs. A
+    further attempt would need an approved rerun in the protocol and in the bucket ledger, and `heldout.py run` refuses code that differs
+    from the frozen commit."""
+    rep = H.check(MS4_YAML)
+    assert rep["protocol_id"] == "ms4_heldout_v1" and rep["status"] == "frozen" and rep["missing"] == [] and rep["unknown_kinds"] == []
+    assert rep["candidates"] == {"a0": "quantile_model", "b2": "dynamic_model", "analyst": "analyst_benchmark"}
     assert rep["ledger"] == "gs://claimledger/runs/heldout/"
-    P = H.load_protocol(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")
+    assert run_record_problems(MS4_YAML, MS4_RECORDS) == []
+    a0 = json.loads((MS4_RECORDS / "a0" / "run.json").read_text())
+    assert a0["counts"]["by_group"] == {"scored": 981, "indeterminate": 72, "after_cutoff": 0, "out_of_scope": 28643}
+    P = H.load_protocol(MS4_YAML)
+    assert P.get("reruns") in ({}, None)
+    assert P["code"]["commit"] == "bba1dea22a50a1486268bf0029203593b79a3a43" and str(P["frozen_at"]) == "2026-11-24"
+    assert str(P["outcome_cutoff"]) == "2026-10-29"
     assert (REPO / P["doc"]).is_file() and P["claims"] == {"metric_family": "revenue", "quantities": ["level", "yoy_pct"],
                                                      "withdrawn_in_value_metrics": True}
     assert P["labels"] == {"label_run_id": "labels_20261123_r2",
                            "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"}
+    assert len(P["candidates"]["a0"]["artifacts"]) == 580 and sum(k.startswith("llm/") for k in P["candidates"]["a0"]["artifacts"]) == 557
+
+
+def test_run_record_problems_finds_a_changed_or_missing_record(tmp_path):
+    import shutil
+    shutil.copytree(MS4_RECORDS, tmp_path / "rec", ignore=shutil.ignore_patterns("*.py"))
+    assert run_record_problems(MS4_YAML, tmp_path / "rec") == []
+    f = tmp_path / "rec" / "b2" / "run.json"
+    r = json.loads(f.read_text())
+    r["counts"]["by_group"]["scored"] = 980
+    r["attempt"] = 2
+    f.write_text(json.dumps(r))
+    found = run_record_problems(MS4_YAML, tmp_path / "rec")
+    assert "b2: attempt is 2" in found and any("different counts" in p for p in found)
+    (tmp_path / "rec" / "analyst" / "snapshots.parquet").write_bytes(b"changed")
+    (tmp_path / "rec" / "a0" / "run.json").unlink()
+    found = run_record_problems(MS4_YAML, tmp_path / "rec")
+    assert "a0: no run record" in found and "analyst: snapshots.parquet differs from its recorded sha256" in found
 
 
 def test_check_is_ready_on_a_frozen_protocol(frozen):
@@ -290,8 +352,9 @@ def test_check_is_ready_on_a_frozen_protocol(frozen):
 
 
 def test_cli(frozen, tmp_path, capsys):
-    assert H.main(["check", "--protocol", str(REPO / "src" / "eval" / "config" / "ms4_heldout.yaml")]) == 1
-    assert json.loads(capsys.readouterr().out)["status"] == "draft"
+    # every candidate has run, so `src/eval` / `src/predict` may differ from the frozen commit: then `check` exits 1 (not ready)
+    assert H.main(["check", "--protocol", str(MS4_YAML)]) in (0, 1)
+    assert json.loads(capsys.readouterr().out)["status"] == "frozen"
     assert H.main(["run", "--protocol", str(frozen.yaml), "--candidate", "nope", "--labels", str(tmp_path / "labels.parquet"),
                    "--out", str(tmp_path / "out")]) == 2
     assert "refused, nothing read" in capsys.readouterr().err

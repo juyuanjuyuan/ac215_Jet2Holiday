@@ -1,0 +1,26 @@
+# Cloud Run redeploy of 2026-11-24 with serving_20261124_r2 (docs/worklog/longtimenos/1124.md, entry "M4-15.10")
+
+## deploy/cloudrun/deploy.sh revisions (after the deploy)
+NAME                       COMMIT        CREATED
+claimledger-api-00010-54l  15474778bab1  2026-11-25T00:10:57.303509Z
+claimledger-api-00009-84g  c8d2713d3f4f  2026-11-24T16:28:36.580887Z
+claimledger-api-00008-grw  4795cdd41263  2026-11-24T16:24:46.336637Z
+
+## smoke test (make deploy-cloudrun: deploy.sh all, scripts/smoke_cloudrun.py)
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version m3-04-v0:m401_A0_frozen_20261123_r1)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit 15474778bab1  (commit 15474778bab1, DATA_VERSION container=api profile=label_store reads=labels:labels_20261124_r1@5be82a3003e8,processed:proc_20261123_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:c1dd47fb9b33,dynamic:a7e187376e68,families:b73d7a469112 writes=- bundle=api_bundle_v1@7314ece6e5aa)
+PASS  GET /v1/companies lists companies with claims  (350 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0000006201/ledger has rows with n and the peer rate  (13 rows)
+PASS  GET /v1/claims/57c928f2d0be9fbf7dd3#2 links its source filing
+PASS  POST /v1/predict for 57c928f2d0be9fbf7dd3#2 gives a probability with an interval  (available, p=0.7971, interval={'low': 0.7873, 'high': 0.8064, 'level': 0.95, 'method': 'wilson'}, n=6810, model m3-04-v0:m401_A0_frozen_20261123_r1)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261125T001116-10)
+PASS  an unknown claim gets 404 not_found
+11 requests, 0 failed checks; request ids smoke-20261125T001116-1 .. smoke-20261125T001116-11
+
+## live claim pages on the public URL (GET /v1/claims/{id})
+00104fe3b325093983a4#1 | family revenue shown 0.72281584122645 base 0.796996 m4-15-families:m415_bundle_20261124_r1 | dynamic available 0.9224274754524231
+00000ab7f5468a5d83b5#1 | family capex reported_only None base 0.273764 m4-15-families:m415_bundle_20261124_r1 | dynamic not_available None
+
+Image api:15474778bab1 (deploy-serving worktree, branch longtimenos/api-deploy-serving-tables; API code as revision 00009-84g). Rollback target: claimledger-api-00009-84g.
