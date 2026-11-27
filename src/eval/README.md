@@ -69,7 +69,8 @@ ADR-0020 columns (the 50; the 300 weighted by 1 / `inclusion_prob`; the 350 unwe
 LLM is reported on its common set with the candidate and on its full set, separately (section 8). The product rule (Brier minus B2 below
 zero) is reported, not applied. Withdrawn claims count as not fulfilled in probability metrics and follow
 `claims.withdrawn_in_value_metrics` (M4-01 D-2) in value metrics. A held-out claim that cannot be built is excluded and listed, not
-raised; a feature dated after t0 stops the run (the attempt counts as failed).
+raised; a feature dated after t0 stops the run (the attempt counts as failed). The development claims used as history, B2 and B4 are
+built with the training run's withdrawn handling (`run.json` `withdrawn.handling`; A0 of M4-01: `reported_value`).
 
 `dynamic_model` and `analyst_benchmark` (`dynamic_scorers.py`; its docstring has the full rule):
 - **Snapshots:** the development definitions of M4-01 group B (`points.development_tables`) applied to the scored held-out revenue claims:
