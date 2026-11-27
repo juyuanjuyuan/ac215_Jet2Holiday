@@ -27,8 +27,8 @@ No rubric is published for MS4: ask the TF.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
-| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-outcome-experiments-and-ablations.md`](01-outcome-experiments-and-ablations.md) | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04, M4-14 | in-progress |
-| M4-02 Held-out outcome evaluation with frozen pipeline versions | [`02-heldout-evaluation.md`](02-heldout-evaluation.md) | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | in-progress |
+| M4-01 Outcome predictor experiments, ablations and candidate freeze | [`01-outcome-experiments-and-ablations.md`](01-outcome-experiments-and-ablations.md) | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04, M4-14 | done |
+| M4-02 Held-out outcome evaluation with frozen pipeline versions | [`02-heldout-evaluation.md`](02-heldout-evaluation.md) | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | done |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | [`03-selection-correction.md`](03-selection-correction.md) | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02, M4-12, M4-13 | proposed |
 | M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | [`04-trading-backtest.md`](04-trading-backtest.md) | eval | juyuanjuyuan | 2026-11-28 | M4-02 | in-progress |
 | M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | [`05-api-v2-and-contract.md`](05-api-v2-and-contract.md) | api | ewu18 | 2026-11-24 | M3-05, M3-04, M4-10, M4-11, M4-12, M4-13 | in-progress |
@@ -39,7 +39,7 @@ No rubric is published for MS4: ask the TF.
 | M4-10 Explain each predicted probability with a retrieval-augmented LLM, grounded in point-in-time sources and cited | [`10-probability-explanation-rag.md`](10-probability-explanation-rag.md) | predict | paranxia919 | 2026-11-23 | M3-01, M3-02, M3-04 | proposed |
 | M4-11 Dynamic probability - update each open claim's probability as new point-in-time information arrives | [`11-dynamic-probability.md`](11-dynamic-probability.md) | predict | longtimenos | 2026-11-23 | M3-01, M3-04 | in-progress |
 | M4-12 Non-GAAP claims verified from the company's own earnings release (ADR-0032 steps 1-2) | [`12-nongaap-company-release.md`](12-nongaap-company-release.md) | resolve | paranxia919 | 2026-11-23 | M3-01, M3-02 | in-progress |
-| M4-13 Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4) | [`13-non-numeric-claims.md`](13-non-numeric-claims.md) | resolve | longtimenos | 2026-11-26 | M3-01, M3-02 | in-progress |
+| M4-13 Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4) | [`13-non-numeric-claims.md`](13-non-numeric-claims.md) | resolve | longtimenos | 2026-11-26 | M3-01, M3-02 | done |
 | M4-14 Capex as the third scored family, and the bundled processed run it needs | [`14-capex-and-processed-run.md`](14-capex-and-processed-run.md) | resolve | ewu18 | 2026-11-20 | M3-01 | done |
 | M4-15 Outcome predictor for every scored metric family (gross margin, capex, non-GAAP, non-numeric, directional) | [`15-multi-family-predictor.md`](15-multi-family-predictor.md) | predict | longtimenos | 2026-11-27 | M4-11, M4-12, M4-13, M4-14 | done |
 

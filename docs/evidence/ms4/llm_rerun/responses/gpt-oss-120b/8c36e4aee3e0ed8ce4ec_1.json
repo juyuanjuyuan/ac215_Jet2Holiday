@@ -1,0 +1,44 @@
+{
+ "answer": {
+  "p_fulfilled": 0.1,
+  "predicted_value": 1.5
+ },
+ "backend": "openai",
+ "claim_id": "8c36e4aee3e0ed8ce4ec#1",
+ "endpoint": "https://us-central1-aiplatform.googleapis.com/v1/projects/ac215-508218/locations/us-central1/endpoints/openapi",
+ "error": null,
+ "final": "{\"predicted_value\": 1.5, \"p_fulfilled\": 0.1}",
+ "final_marker": true,
+ "finish": "stop",
+ "http_attempts": 1,
+ "model": "gpt-oss-120b",
+ "prompt_hash": "7b49c881e174ee99",
+ "prompt_version": "llm_v1",
+ "raw": "{\"predicted_value\": 1.5, \"p_fulfilled\": 0.1}",
+ "reasoning": "We need to forecast whether FY2025 yoy revenue growth will be between 0% and 1% inclusive. We have data up to Q1 FY2025 (which covers period Sep 29 2024 - Dec 28 2024). Q1 yoy growth is 2.282% (year over year). That's already above 1%. If trend continues, likely FY2025 yoy will be higher than Q1 suggests maybe similar or decreasing later? Let's see FY2024 yoy? Not directly provided. But we have quarterly yoy growth: Q4 FY2024 (Q4 2024) yoy 1.626%, Q3 1.621%, Q2 -0.464%, Q1 0.445% for FY2024. FY2024 overall yoy maybe around 1%? We don't have but seems positive.\n\nFY2023 quarters yoy: Q4 -2.832, Q3 -2.631, Q2 0.122, Q1? Not given. So FY2023 overall likely negative.\n\nNow FY2025 Q1 yoy is 2.282% which is high. If later quarters revert lower, overall FY2025 yoy could be maybe 1.5% or 2% depending.\n\nGuidance low 0 high 1. So to meet, FY2025 yoy must be between 0 and 1. Given Q1 already 2.282, it's unlikely that full year will drop below 1% unless massive decline later (e.g., Q2-4 negative large). Not impossible but seems unlikely.\n\nThus probability of meeting guidance low. Maybe 0.15.\n\nPredicted realized yoy growth: maybe around 1.5% (some decline after Q1 but still above 1). Provide predicted_value maybe 1.5 (or 1.6). Let's set 1.5.\n\nProbability of meeting 0-1: 0.1.\n\nReturn JSON.",
+ "request": {
+  "max_tokens": 4096,
+  "messages": [
+   {
+    "content": "Current date: 2025-02-03\n\nYou forecast whether a company's revenue guidance will be met.\nUse only the information in the user message; it is everything that was public on 2025-02-03. Treat 2025-02-03 as today and do not use any knowledge of later events.\nAnswer with one JSON object and nothing else:\n{\"predicted_value\": <number>, \"p_fulfilled\": <number from 0 to 1>}\n- predicted_value: your forecast of the realized year-over-year revenue growth for the target period, in percent (5 means 5%).\n- p_fulfilled: your probability that the guidance is met. The guidance is met if the realized value is at least the low end of the range, 0 percent (the range is 0 percent to 1 percent).",
+    "role": "system"
+   },
+   {
+    "content": "Information public on 2025-02-03:\n{\n \"company\": {\n  \"name\": \"TYSON FOODS INC  -CL A\",\n  \"ticker\": \"TSN\",\n  \"fiscal_year_end_mmdd\": \"1003\"\n },\n \"claim\": {\n  \"issued_on\": \"2025-02-03\",\n  \"source_document\": \"8-K\",\n  \"target_period\": \"FY2025\",\n  \"period_type\": \"FY\",\n  \"period_start\": \"2024-09-29\",\n  \"period_end\": \"2025-09-27\",\n  \"quantity\": \"yoy_pct\",\n  \"unit\": \"percent (5 means 5%)\",\n  \"op\": \"between\",\n  \"guided_low\": 0.0,\n  \"guided_high\": 1.0,\n  \"tolerance\": 0.0,\n  \"conditionality\": \"unconditional\"\n },\n \"revenue_history\": [\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2023-01-01\",\n   \"period_end\": \"2023-04-01\",\n   \"revenue_usd\": 13133000000.0,\n   \"yoy_growth_pct\": 0.122,\n   \"public_on\": \"2023-05-08\"\n  },\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2023-04-02\",\n   \"period_end\": \"2023-07-01\",\n   \"revenue_usd\": 13140000000.0,\n   \"yoy_growth_pct\": -2.631,\n   \"public_on\": \"2023-08-10\"\n  },\n  {\n   \"fiscal_year\": 2023,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2023-07-02\",\n   \"period_end\": \"2023-09-30\",\n   \"revenue_usd\": 13348000000.0,\n   \"yoy_growth_pct\": -2.832,\n   \"public_on\": \"2023-11-13\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2023-10-01\",\n   \"period_end\": \"2023-12-30\",\n   \"revenue_usd\": 13319000000.0,\n   \"yoy_growth_pct\": 0.445,\n   \"public_on\": \"2024-02-05\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 2,\n   \"period_start\": \"2023-12-31\",\n   \"period_end\": \"2024-03-30\",\n   \"revenue_usd\": 13072000000.0,\n   \"yoy_growth_pct\": -0.464,\n   \"public_on\": \"2024-05-06\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 3,\n   \"period_start\": \"2024-03-31\",\n   \"period_end\": \"2024-06-29\",\n   \"revenue_usd\": 13353000000.0,\n   \"yoy_growth_pct\": 1.621,\n   \"public_on\": \"2024-08-05\"\n  },\n  {\n   \"fiscal_year\": 2024,\n   \"fiscal_quarter\": 4,\n   \"period_start\": \"2024-06-30\",\n   \"period_end\": \"2024-09-28\",\n   \"revenue_usd\": 13565000000.0,\n   \"yoy_growth_pct\": 1.626,\n   \"public_on\": \"2024-11-12\"\n  },\n  {\n   \"fiscal_year\": 2025,\n   \"fiscal_quarter\": 1,\n   \"period_start\": \"2024-09-29\",\n   \"period_end\": \"2024-12-28\",\n   \"revenue_usd\": 13623000000.0,\n   \"yoy_growth_pct\": 2.282,\n   \"public_on\": \"2025-02-03\"\n  }\n ],\n \"earlier_claims\": [\n  {\n   \"target_period\": \"FY2020\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 45000000000.0,\n   \"guided_high\": 46000000000.0,\n   \"issued_on\": \"2019-08-05\",\n   \"result_public_on\": \"2020-11-16\",\n   \"realized\": 43185000000.0,\n   \"met\": false\n  },\n  {\n   \"target_period\": \"FY2021\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 42000000000.0,\n   \"guided_high\": 44000000000.0,\n   \"issued_on\": \"2020-11-16\",\n   \"result_public_on\": \"2021-11-15\",\n   \"realized\": 47049000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2021\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 44000000000.0,\n   \"guided_high\": 46000000000.0,\n   \"issued_on\": \"2021-05-10\",\n   \"result_public_on\": \"2021-11-15\",\n   \"realized\": 47049000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2021\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 46000000000.0,\n   \"guided_high\": 47000000000.0,\n   \"issued_on\": \"2021-08-09\",\n   \"result_public_on\": \"2021-11-15\",\n   \"realized\": 47049000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2022\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 49000000000.0,\n   \"guided_high\": 51000000000.0,\n   \"issued_on\": \"2021-11-15\",\n   \"result_public_on\": \"2022-11-14\",\n   \"realized\": 53282000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2022\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 52000000000.0,\n   \"guided_high\": 54000000000.0,\n   \"issued_on\": \"2022-05-09\",\n   \"result_public_on\": \"2022-11-14\",\n   \"realized\": 53282000000.0,\n   \"met\": true\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 55000000000.0,\n   \"guided_high\": 57000000000.0,\n   \"issued_on\": \"2022-11-14\",\n   \"result_public_on\": \"2023-11-13\",\n   \"realized\": 52881000000.0,\n   \"met\": false\n  },\n  {\n   \"target_period\": \"FY2023\",\n   \"quantity\": \"level\",\n   \"op\": \"between\",\n   \"guided_low\": 53000000000.0,\n   \"guided_high\": 54000000000.0,\n   \"issued_on\": \"2023-05-08\",\n   \"result_public_on\": \"2023-11-13\",\n   \"realized\": 52881000000.0,\n   \"met\": false\n  }\n ]\n}\n\nGive the JSON answer.",
+    "role": "user"
+   }
+  ],
+  "model": "openai/gpt-oss-120b-maas",
+  "reasoning_effort": "medium",
+  "seed": 20261017,
+  "temperature": 1.0,
+  "top_p": 1.0
+ },
+ "request_model": "openai/gpt-oss-120b-maas",
+ "requested_at": "2026-11-24T18:17:43.162448+00:00",
+ "serving": "Vertex AI us-central1, openai/gpt-oss-120b-maas, weight_version default, project ac215-508218",
+ "serving_info": {},
+ "t0": "2025-02-03",
+ "tokens_in": 1980,
+ "tokens_out": 431
+}
