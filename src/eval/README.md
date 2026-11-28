@@ -106,7 +106,7 @@ log, logs whose record count differs from the records files). The run logs are t
 logs). Writes `checks.json`, `checks_by_group.csv` and `records_not_passing.csv`. It reads no label
 store row and no outcome; no number is an accuracy (no human check).
 
-## Event table of the trading test (`trading_events.py`, `sessions.py`, M4-04.4)
+## Event table of the trading test (`trading_events.py`, `sessions.py`, M4-04.4 and M4-04.9)
 
 ```
 uv run --project src/eval python -m src.eval.trading_events \
@@ -116,15 +116,27 @@ uv run --project src/eval python -m src.eval.trading_events \
     --processed ingest_outputs/processed_local/proc_20261122_r1 \
     --crsp-dir ingest_outputs/raw_cache/raw/crsp --factors-dir ingest_outputs/raw_cache/raw/kenfrench/factors-daily \
     --protocol src/eval/config/ms4_heldout.yaml --freeze-manifest docs/evidence/ms4/freeze_20261123/A0/manifest.json \
+    --non-numeric docs/evidence/m4/non_numeric_pilot/v3_full/verdicts.csv.gz docs/evidence/m4/non_numeric_pilot/v3_d25c/verdicts.csv \
+                  docs/evidence/m4/non_numeric_pilot/v3_d25d/verdicts.csv \
+    --nongaap-full docs/evidence/m4/nongaap_full/v1/verdicts.csv.gz docs/evidence/m4/nongaap_full/v1_d25c/verdicts.csv \
+                   docs/evidence/m4/nongaap_full/v1_d25d/verdicts.csv \
+    --nongaap-direction docs/evidence/m4/nongaap_direction/v1/verdicts.csv docs/evidence/m4/nongaap_direction/v1_d25c/verdicts.csv \
     --out <a new directory>
+# once the M4-15 predictions file is on this machine, add:
+#   --family-predictions <m415_unified_20261124_b>/predictions.parquet \
+#   --family-run docs/evidence/m4/multi_family/m415_unified_20261124_r1/run.json
 ```
-Protocol section 10. One row per claim (first issue) with a probability at t0, development and held-out in one table (`split`):
-the guidance filing's acceptance time, the entry day of Test 2, the resolving release, day 0 to day +2, the beta window, the
-probability and a coverage reason per test. Output and columns: `docs/evidence/ms4/trading/README.md`.
+Protocol section 10. One row per claim (first issue), development and held-out in one table (`split`): the guidance filing's
+acceptance time, the entry day of Test 2, the resolving release, day 0 to day +2, the beta window, the probabilities and a coverage
+reason per test. Development rows are the claims of M4-15's table (six families) issued 2019 to 2024; without the three evidence
+arguments they are the claims group A scored (revenue), as the first build. Output, columns and the event rule per family:
+`docs/evidence/ms4/trading/README.md`.
 
 | | Where | Notes |
 |---|---|---|
-| reads | the frozen label run's `labels.parquet` | **development rows only** (`read_split(..., "development")`), for the claims with a rolling-fold probability; `--protocol` checks its sha256 |
+| reads | the frozen label run's `labels.parquet` | **development rows only** (`read_split(..., "development")`, also inside `src.predict.families.build_table`); `--protocol` checks its sha256 |
+| reads | the M4-12 and M4-13 evidence tables (`--non-numeric`, `--nongaap-full`, `--nongaap-direction`; the files M4-15's run read) | which label row is a non-GAAP or non-numeric claim's first issue, and M4-12's quantity and bounds; no verdict of theirs is used. The first file is the gzip of the merged table M4-15 read (the same bytes when unzipped) |
+| reads | `predictions.parquet` of the M4-15 run that fitted the kept model (`--family-predictions`, optional; local on longtimenos' machine) | the claim id, family, fold and the column `p_uni_tpfn35_platt` only (the file also holds outcomes); stops unless it covers exactly the development claims, each in its issue year's fold; `--family-run` checks its sha256 against M4-15's run record |
 | reads | `predictions.parquet` of the frozen group A run | split `development` only; stops unless every probability is its issue year's fold; `live` rows are not read; `--freeze-manifest` checks its sha256 |
 | reads | `docs/evidence/ms4/heldout/a0/claims.parquet` | the held-out claims and `candidate_p`, written by the one allowed A0 run; no outcome column is read |
 | reads | the processed run's `filings.parquet`, `fin_periods.parquet`, `dim_company.parquet` | acceptance times, earnings 8-Ks by fiscal period, first-reported accessions, fiscal year ends |
@@ -135,6 +147,11 @@ probability and a coverage reason per test. Output and columns: `docs/evidence/m
   `tests/resolve/test_split.py`, and stops if `ingest_outputs/heldout_access.jsonl` grew during the build.
 - **Development rows are not evidence.** They exist so that Test 1 and Test 2 are written and tested before held-out returns are
   joined; only claims issued from 2025-01-01 are evidence rows (section 10).
+- **Two probabilities.** `p` is the registered one (the frozen group A candidate, revenue; section 10, V1 to V4). `p_families` is
+  M4-15's kept model for every family, development rows only. There is no held-out row and no held-out probability for the other
+  families: ADR-0043 item 8 reserves that read for a team decision, and a variant on them must first be appended to section 10.
+- **A non-numeric claim's event** is the evidence its verdict cites (a filing's acceptance time, or only a date). That rule is not in
+  section 10.
 - **Sessions** (`sessions.py`): NYSE sessions by rule (weekends, the exchange's holidays, the days of mourning of 2018-12-05 and
   2025-01-09), 2013 to 2029, no dependency. The build stops unless the rule equals the dates of the price files and of each factor
   file, so an unknown closure cannot shift an event by a day.

@@ -1,11 +1,15 @@
 {
  "checks": {
   "fact_accession_of_processed_run": {
-   "compared": 2603,
-   "equal": 2603
+   "compared": 2644,
+   "equal": 2644
   },
-  "release_candidates_not_after_period_end": 1,
-  "release_candidates_not_after_t0": 0
+  "nongaap_earnings_8k_is_the_release_m4_12_read": {
+   "compared": 4542,
+   "equal": 4213
+  },
+  "release_candidates_not_after_period_end": 3,
+  "release_candidates_not_after_t0": 179
  },
  "claims": {
   "claims": 2607,
@@ -24,39 +28,255 @@
   ]
  },
  "code": {
-  "commit": "bb60ea433dffa7bdcafb8caf46d0fbaa65967ae1",
+  "commit": "c0f713c4c65a9d992989340b446c17a134eb3532",
   "uncommitted": []
  },
  "counts": {
+  "by_family": {
+   "development": {
+    "capex": {
+     "companies": 132,
+     "company_event_days": 523,
+     "release_basis": {
+      "earnings_8k": 1086,
+      "fact_filing": 14
+     },
+     "rows": 1104,
+     "status": {
+      "no_resolving_release": 4,
+      "ok": 1100
+     },
+     "t1_cov": {
+      "covered": 1091,
+      "no_permno": 9
+     },
+     "t2_cov": {
+      "covered": 1091,
+      "no_permno": 6,
+      "series_ends_in_or_before_window": 3
+     },
+     "with_p": 0,
+     "with_p_families": 0
+    },
+    "directional": {
+     "companies": 102,
+     "company_event_days": 291,
+     "release_basis": {
+      "earnings_8k": 308,
+      "fact_filing": 11
+     },
+     "rows": 320,
+     "status": {
+      "no_resolving_release": 1,
+      "ok": 319
+     },
+     "t1_cov": {
+      "covered": 318,
+      "no_permno": 1
+     },
+     "t2_cov": {
+      "covered": 318,
+      "no_permno": 1
+     },
+     "with_p": 0,
+     "with_p_families": 0
+    },
+    "gross_margin": {
+     "companies": 29,
+     "company_event_days": 191,
+     "release_basis": {
+      "earnings_8k": 267
+     },
+     "rows": 268,
+     "status": {
+      "no_resolving_release": 1,
+      "ok": 267
+     },
+     "t1_cov": {
+      "covered": 267
+     },
+     "t2_cov": {
+      "covered": 267
+     },
+     "with_p": 0,
+     "with_p_families": 0
+    },
+    "non_numeric": {
+     "companies": 293,
+     "company_event_days": 3468,
+     "release_basis": {
+      "evidence_date": 582,
+      "evidence_filing": 8695
+     },
+     "rows": 9277,
+     "status": {
+      "ok": 9277
+     },
+     "t1_cov": {
+      "covered": 9078,
+      "no_permno": 115,
+      "series_ends_in_or_before_window": 84
+     },
+     "t2_cov": {
+      "covered": 9073,
+      "missing_return_in_window": 5,
+      "no_permno": 59,
+      "no_price_rows": 5,
+      "series_ends_in_or_before_window": 135
+     },
+     "with_p": 0,
+     "with_p_families": 0
+    },
+    "nongaap": {
+     "companies": 178,
+     "company_event_days": 1321,
+     "release_basis": {
+      "earnings_8k": 4542
+     },
+     "rows": 4542,
+     "status": {
+      "ok": 4542
+     },
+     "t1_cov": {
+      "covered": 4542
+     },
+     "t2_cov": {
+      "covered": 4537,
+      "missing_return_in_window": 3,
+      "no_permno": 2
+     },
+     "with_p": 0,
+     "with_p_families": 0
+    },
+    "revenue": {
+     "companies": 136,
+     "company_event_days": 1254,
+     "release_basis": {
+      "earnings_8k": 2642,
+      "fact_filing": 2
+     },
+     "rows": 2648,
+     "status": {
+      "no_resolving_release": 4,
+      "ok": 2644
+     },
+     "t1_cov": {
+      "covered": 2643,
+      "no_permno": 1
+     },
+     "t2_cov": {
+      "covered": 2640,
+      "missing_return_in_window": 3,
+      "series_ends_in_or_before_window": 1
+     },
+     "with_p": 2607,
+     "with_p_families": 0
+    }
+   },
+   "heldout": {
+    "revenue": {
+     "companies": 96,
+     "company_event_days": 278,
+     "release_basis": {
+      "earnings_8k": 559
+     },
+     "rows": 561,
+     "status": {
+      "no_resolving_release": 2,
+      "ok": 559
+     },
+     "t1_cov": {
+      "after_price_end": 9,
+      "covered": 550
+     },
+     "t2_cov": {
+      "after_price_end": 9,
+      "covered": 550
+     },
+     "with_p": 561,
+     "with_p_families": 0
+    }
+   }
+  },
   "companies": {
-   "development": 136,
+   "development": 300,
    "heldout": 96
   },
   "company_event_days": {
-   "development": 1245,
+   "development": 4935,
    "heldout": 278
   },
   "company_event_days_covered_t1": {
-   "development": 1244,
+   "development": 4844,
    "heldout": 272
+  },
+  "registered": {
+   "development": {
+    "companies": 136,
+    "company_event_days": 1245,
+    "release_basis": {
+     "earnings_8k": 2601,
+     "fact_filing": 2
+    },
+    "rows": 2607,
+    "status": {
+     "no_resolving_release": 4,
+     "ok": 2603
+    },
+    "t1_cov": {
+     "covered": 2602,
+     "no_permno": 1
+    },
+    "t2_cov": {
+     "covered": 2599,
+     "missing_return_in_window": 3,
+     "series_ends_in_or_before_window": 1
+    },
+    "with_p": 2607,
+    "with_p_families": 0
+   },
+   "heldout": {
+    "companies": 96,
+    "company_event_days": 278,
+    "release_basis": {
+     "earnings_8k": 559
+    },
+    "rows": 561,
+    "status": {
+     "no_resolving_release": 2,
+     "ok": 559
+    },
+    "t1_cov": {
+     "after_price_end": 9,
+     "covered": 550
+    },
+    "t2_cov": {
+     "after_price_end": 9,
+     "covered": 550
+    },
+    "with_p": 561,
+    "with_p_families": 0
+   }
   },
   "release_basis": {
    "development": {
-    "earnings_8k": 2601,
-    "fact_filing": 2
+    "earnings_8k": 8845,
+    "evidence_date": 582,
+    "evidence_filing": 8695,
+    "fact_filing": 27
    },
    "heldout": {
     "earnings_8k": 559
    }
   },
   "rows": {
-   "development": 2607,
+   "development": 18159,
    "heldout": 561
   },
   "status": {
    "development": {
-    "no_resolving_release": 4,
-    "ok": 2603
+    "no_resolving_release": 10,
+    "ok": 18149
    },
    "heldout": {
     "no_resolving_release": 2,
@@ -65,12 +285,12 @@
   },
   "t0_year": {
    "development": {
-    "2019": 501,
-    "2020": 382,
-    "2021": 516,
-    "2022": 527,
-    "2023": 500,
-    "2024": 181
+    "2019": 3732,
+    "2020": 3308,
+    "2021": 3509,
+    "2022": 3503,
+    "2023": 3014,
+    "2024": 1093
    },
    "heldout": {
     "2025": 449,
@@ -79,8 +299,9 @@
   },
   "t1_cov": {
    "development": {
-    "covered": 2602,
-    "no_permno": 1
+    "covered": 17939,
+    "no_permno": 126,
+    "series_ends_in_or_before_window": 84
    },
    "heldout": {
     "after_price_end": 9,
@@ -89,7 +310,8 @@
   },
   "t1_model": {
    "development": {
-    "ff3": 2602
+    "ff3": 17934,
+    "market_adjusted": 5
    },
    "heldout": {
     "ff3": 550
@@ -97,20 +319,31 @@
   },
   "t2_cov": {
    "development": {
-    "covered": 2599,
-    "missing_return_in_window": 3,
-    "series_ends_in_or_before_window": 1
+    "covered": 17926,
+    "missing_return_in_window": 11,
+    "no_permno": 68,
+    "no_price_rows": 5,
+    "series_ends_in_or_before_window": 139
    },
    "heldout": {
     "after_price_end": 9,
     "covered": 550
    }
+  },
+  "with_p": {
+   "development": 2607,
+   "heldout": 561
+  },
+  "with_p_families": {
+   "development": 0,
+   "heldout": 0
   }
  },
  "events": {
   "columns": [
    "claim_id",
    "split",
+   "family",
    "cik",
    "company_group",
    "inclusion_prob",
@@ -138,6 +371,8 @@
    "hold_sessions",
    "p",
    "p_source",
+   "p_families",
+   "p_families_source",
    "status",
    "permno",
    "t1_cov",
@@ -145,14 +380,102 @@
    "t1_model",
    "t2_cov"
   ],
-  "rows": 3168,
-  "sha256": "0430331d9869f46df0bb865dee94810bf70374ca417f4b5ca4ffb2801b20f0a1"
+  "rows": 18720,
+  "sha256": "4fcf3bae1f20753b0cd88378f55ad9fbc24174d26732ab3cb8693c4d75983fdd"
  },
+ "families": {
+  "claims": {
+   "capex": 1104,
+   "directional": 320,
+   "gross_margin": 268,
+   "non_numeric": 9277,
+   "nongaap": 4542,
+   "revenue": 2648
+  },
+  "claims_in_table": {
+   "capex": 1841,
+   "directional": 523,
+   "gross_margin": 465,
+   "non_numeric": 16208,
+   "nongaap": 7159,
+   "revenue": 4128
+  },
+  "fold_years": [
+   2019,
+   2020,
+   2021,
+   2022,
+   2023,
+   2024
+  ],
+  "label_run_id": [
+   "labels_20261123_r2"
+  ],
+  "processed_run": [
+   "proc_20261122_r1"
+  ],
+  "source_runs": {
+   "non_numeric": [
+    "non_numeric_v3_d25c",
+    "non_numeric_v3_d25d",
+    "non_numeric_v3_full"
+   ],
+   "nongaap_direction": [
+    "nongaap_direction_v1"
+   ],
+   "nongaap_full": [
+    "nongaap_actual_v1_full"
+   ]
+  },
+  "table": "src.predict.families.build_table (M4-15.2), claims issued in a fold year"
+ },
+ "family_probabilities": null,
  "heldout_access_log_lines": {
   "after": 4,
   "before": 4
  },
  "inputs": {
+  "family_predictions": null,
+  "family_tables": {
+   "non_numeric": [
+    {
+     "path": "docs/evidence/m4/non_numeric_pilot/v3_full/verdicts.csv.gz",
+     "sha256": "ec4b468d8fcd4b7035965a9ff0a4cb049662f7cc99472045664b9c6773cb5358"
+    },
+    {
+     "path": "docs/evidence/m4/non_numeric_pilot/v3_d25c/verdicts.csv",
+     "sha256": "9237afdfdb8a938237d45ec36aa1b735edd57aa38eae4b57b63fd6f25fa82782"
+    },
+    {
+     "path": "docs/evidence/m4/non_numeric_pilot/v3_d25d/verdicts.csv",
+     "sha256": "8732aca84504f56fd39ce7e7288ecc2fe948bb3ca94d3a674d3346265c57275a"
+    }
+   ],
+   "nongaap_direction": [
+    {
+     "path": "docs/evidence/m4/nongaap_direction/v1/verdicts.csv",
+     "sha256": "03b4defa6b0a5d82c9cae4a34c7f26a0cf20d7b977844ce49bf341e26d01f90f"
+    },
+    {
+     "path": "docs/evidence/m4/nongaap_direction/v1_d25c/verdicts.csv",
+     "sha256": "121e7eb8ae0e3a7fc7019561f65438c9268828ced45c70beffbc653e5151cc6d"
+    }
+   ],
+   "nongaap_full": [
+    {
+     "path": "docs/evidence/m4/nongaap_full/v1/verdicts.csv.gz",
+     "sha256": "6835f4ed79607d74803c4bc3addb9914817674726234f95c5e3da242830eae2a"
+    },
+    {
+     "path": "docs/evidence/m4/nongaap_full/v1_d25c/verdicts.csv",
+     "sha256": "f4ccabe6cc1bb8d5dabf100973746e596e6e203dc59e334d7d92182383b8cea0"
+    },
+    {
+     "path": "docs/evidence/m4/nongaap_full/v1_d25d/verdicts.csv",
+     "sha256": "42df317752c3849f91551fd19a42937d18f41d11f5f14ec5d49a30b7142c5983"
+    }
+   ]
+  },
   "heldout_claims": {
    "path": "docs/evidence/ms4/heldout/a0/claims.parquet",
    "sha256": "2512a38ffe7bf7426fabe5b203e3f6333373d924a9c45ef1f6f07ab0fc77a402"
@@ -187,7 +510,7 @@
   "processed_run": "proc_20261122_r1"
  },
  "market_data": {
-  "companies_with_prices": 140,
+  "companies_with_prices": 300,
   "factor_folder": "2026-11-24",
   "factor_last": {
    "ff3": "2026-09-30",
@@ -195,13 +518,13 @@
    "mom": "2026-09-30"
   },
   "price_files_by_folder": {
-   "2026-10-14": 32,
-   "2026-10-30": 108,
-   "2026-11-18": 111
+   "2026-10-14": 48,
+   "2026-10-30": 252,
+   "2026-11-18": 218
   },
   "price_last": "2026-09-30"
  },
- "note": "Development rows are for writing and testing Test 1 and Test 2; only held-out rows are evidence. No return, price or factor value is in this directory. Not investment advice.",
+ "note": "Development rows are for writing and testing Test 1 and Test 2; only held-out rows are evidence. The registered tests use the rows with `p` (group A, revenue). The rows of the other families follow event rules that are not in section 10. No verdict and no return, price or factor value is in this directory. Not investment advice.",
  "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10",
  "sessions_check": {
   "ff3": {
@@ -225,11 +548,12 @@
    "sessions": 2953
   }
  },
- "task": "M4-04.4",
+ "task": "M4-04.4, M4-04.9",
  "tercile_breakpoints": {
   "definition": "1/3 and 2/3 quantiles (linear) of p over the development claims with a rolling-fold probability, one per claim",
   "high": 0.8482,
   "low": 0.742167,
   "n": 2607
- }
+ },
+ "tercile_breakpoints_families": null
 }
