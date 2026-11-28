@@ -2,7 +2,8 @@
 
 The only code that reads held-out rows for an evaluation (AGENTS.md section 5). It evaluates frozen candidates once on claims issued
 from 2025-01-01, under the protocol `docs/experiments/ms4-heldout-protocol.md`, whose machine-readable part is
-`config/ms4_heldout.yaml`. Owner: juyuanjuyuan (M4-02; the trading test of M4-04 builds on its outputs).
+`config/ms4_heldout.yaml`. Owner: juyuanjuyuan (M4-02; the trading test of M4-04 builds on its outputs: section "Event table of the
+trading test" below).
 
 ```
 uv run --project src/eval python -m src.eval.heldout check --protocol src/eval/config/ms4_heldout.yaml
@@ -105,9 +106,47 @@ log, logs whose record count differs from the records files). The run logs are t
 logs). Writes `checks.json`, `checks_by_group.csv` and `records_not_passing.csv`. It reads no label
 store row and no outcome; no number is an accuracy (no human check).
 
+## Event table of the trading test (`trading_events.py`, `sessions.py`, M4-04.4)
+
+```
+uv run --project src/eval python -m src.eval.trading_events \
+    --labels ingest_outputs/labels/labels_20261123_r2/labels.parquet \
+    --predictions ingest_outputs/predict_m401/m401_A0_frozen_20261123_r1/predictions.parquet \
+    --heldout-claims docs/evidence/ms4/heldout/a0/claims.parquet \
+    --processed ingest_outputs/processed_local/proc_20261122_r1 \
+    --crsp-dir ingest_outputs/raw_cache/raw/crsp --factors-dir ingest_outputs/raw_cache/raw/kenfrench/factors-daily \
+    --protocol src/eval/config/ms4_heldout.yaml --freeze-manifest docs/evidence/ms4/freeze_20261123/A0/manifest.json \
+    --out <a new directory>
+```
+Protocol section 10. One row per claim (first issue) with a probability at t0, development and held-out in one table (`split`):
+the guidance filing's acceptance time, the entry day of Test 2, the resolving release, day 0 to day +2, the beta window, the
+probability and a coverage reason per test. Output and columns: `docs/evidence/ms4/trading/README.md`.
+
+| | Where | Notes |
+|---|---|---|
+| reads | the frozen label run's `labels.parquet` | **development rows only** (`read_split(..., "development")`), for the claims with a rolling-fold probability; `--protocol` checks its sha256 |
+| reads | `predictions.parquet` of the frozen group A run | split `development` only; stops unless every probability is its issue year's fold; `live` rows are not read; `--freeze-manifest` checks its sha256 |
+| reads | `docs/evidence/ms4/heldout/a0/claims.parquet` | the held-out claims and `candidate_p`, written by the one allowed A0 run; no outcome column is read |
+| reads | the processed run's `filings.parquet`, `fin_periods.parquet`, `dim_company.parquet` | acceptance times, earnings 8-Ks by fiscal period, first-reported accessions, fiscal year ends |
+| reads | local copies of `raw/crsp/` and `raw/kenfrench/factors-daily/` (optional) | **dates only**, and whether a return is missing: coverage reasons, the last date of each source, the session check. CRSP rows are licensed (ADR-0003): no value is read into the table |
+| writes | `--out` (refused when it already holds a table) | `events.parquet`, `manifest.json`; a rebuild of the same inputs is byte-identical |
+
+- **No held-out label row is read.** The module never sets the final-evaluation flag of `read_split`, is not in the reader allow-list of
+  `tests/resolve/test_split.py`, and stops if `ingest_outputs/heldout_access.jsonl` grew during the build.
+- **Development rows are not evidence.** They exist so that Test 1 and Test 2 are written and tested before held-out returns are
+  joined; only claims issued from 2025-01-01 are evidence rows (section 10).
+- **Sessions** (`sessions.py`): NYSE sessions by rule (weekends, the exchange's holidays, the days of mourning of 2018-12-05 and
+  2025-01-09), 2013 to 2029, no dependency. The build stops unless the rule equals the dates of the price files and of each factor
+  file, so an unknown closure cannot shift an event by a day.
+- **Resolving release:** the first earnings 8-K (`8-K-2.02`, `8-K-earnings`; period not ambiguous, as `dynamic.release_dates`) of the
+  target fiscal period accepted after the guidance filing and after the period's nominal end; else the filing that first reported the
+  fact (`fact_accession`; for held-out rows the processed run's first-reported accession, equal to `fact_accession` on all 2,603
+  development rows that have one); else `no_resolving_release`, counted, the row kept.
+
 ## Not here
 
 - No Dockerfile: the held-out run is a one-off local run, not a service.
 - The library versions in `pyproject.toml` are those of `src/predict/uv.lock`, so a frozen predictor loads with the library it was built
   with. Change them only together with `src/predict`, before the freeze.
 - `src/eval/heldout.py` is in the held-out reader allow-list of `tests/resolve/test_split.py` (decision `M4-02`).
+- Test 1, Test 2 and the write-up of the trading test (M4-04.5, .6, .8): not built yet. They join returns to `events.parquet`.

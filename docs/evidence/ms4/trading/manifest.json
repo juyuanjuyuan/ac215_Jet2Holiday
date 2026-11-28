@@ -1,0 +1,235 @@
+{
+ "checks": {
+  "fact_accession_of_processed_run": {
+   "compared": 2603,
+   "equal": 2603
+  },
+  "release_candidates_not_after_period_end": 1,
+  "release_candidates_not_after_t0": 0
+ },
+ "claims": {
+  "claims": 2607,
+  "label_run_id": [
+   "labels_20261123_r2"
+  ],
+  "mentions": 4391,
+  "model_version": [
+   "m3-04-v0:m401_A0_frozen_20261123_r1"
+  ],
+  "prediction_rows_not_read": {
+   "live": 540
+  },
+  "processed_run": [
+   "proc_20261122_r1"
+  ]
+ },
+ "code": {
+  "commit": "bb60ea433dffa7bdcafb8caf46d0fbaa65967ae1",
+  "uncommitted": []
+ },
+ "counts": {
+  "companies": {
+   "development": 136,
+   "heldout": 96
+  },
+  "company_event_days": {
+   "development": 1245,
+   "heldout": 278
+  },
+  "company_event_days_covered_t1": {
+   "development": 1244,
+   "heldout": 272
+  },
+  "release_basis": {
+   "development": {
+    "earnings_8k": 2601,
+    "fact_filing": 2
+   },
+   "heldout": {
+    "earnings_8k": 559
+   }
+  },
+  "rows": {
+   "development": 2607,
+   "heldout": 561
+  },
+  "status": {
+   "development": {
+    "no_resolving_release": 4,
+    "ok": 2603
+   },
+   "heldout": {
+    "no_resolving_release": 2,
+    "ok": 559
+   }
+  },
+  "t0_year": {
+   "development": {
+    "2019": 501,
+    "2020": 382,
+    "2021": 516,
+    "2022": 527,
+    "2023": 500,
+    "2024": 181
+   },
+   "heldout": {
+    "2025": 449,
+    "2026": 112
+   }
+  },
+  "t1_cov": {
+   "development": {
+    "covered": 2602,
+    "no_permno": 1
+   },
+   "heldout": {
+    "after_price_end": 9,
+    "covered": 550
+   }
+  },
+  "t1_model": {
+   "development": {
+    "ff3": 2602
+   },
+   "heldout": {
+    "ff3": 550
+   }
+  },
+  "t2_cov": {
+   "development": {
+    "covered": 2599,
+    "missing_return_in_window": 3,
+    "series_ends_in_or_before_window": 1
+   },
+   "heldout": {
+    "after_price_end": 9,
+    "covered": 550
+   }
+  }
+ },
+ "events": {
+  "columns": [
+   "claim_id",
+   "split",
+   "cik",
+   "company_group",
+   "inclusion_prob",
+   "quantity",
+   "target_label",
+   "guided_low",
+   "guided_high",
+   "guidance_accession",
+   "t0_at",
+   "t0_date",
+   "entry_day",
+   "target_fy",
+   "target_fq",
+   "target_is_fy",
+   "period_end",
+   "release_accession",
+   "release_at",
+   "release_basis",
+   "release_source_type",
+   "day0",
+   "day1",
+   "day2",
+   "est_first",
+   "est_last",
+   "hold_sessions",
+   "p",
+   "p_source",
+   "status",
+   "permno",
+   "t1_cov",
+   "n_est",
+   "t1_model",
+   "t2_cov"
+  ],
+  "rows": 3168,
+  "sha256": "0430331d9869f46df0bb865dee94810bf70374ca417f4b5ca4ffb2801b20f0a1"
+ },
+ "heldout_access_log_lines": {
+  "after": 4,
+  "before": 4
+ },
+ "inputs": {
+  "heldout_claims": {
+   "path": "docs/evidence/ms4/heldout/a0/claims.parquet",
+   "sha256": "2512a38ffe7bf7426fabe5b203e3f6333373d924a9c45ef1f6f07ab0fc77a402"
+  },
+  "labels": {
+   "path": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+   "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"
+  },
+  "links": [
+   {
+    "path": "src/ingest/config/crsp_links.csv",
+    "sha256": "d52a58f7db24ab65c87be96f259332fda2508537bc648800ab2941e891b56352"
+   },
+   {
+    "path": "src/ingest/config/crsp_links_d25.csv",
+    "sha256": "01b60fd4a03adca06dfab2be583800e80a4a31bbf81f383ffead38b0db8523cb"
+   }
+  ],
+  "pinned_by": {
+   "labels": "src/eval/config/ms4_heldout.yaml",
+   "predictions": "docs/evidence/ms4/freeze_20261123/A0/manifest.json"
+  },
+  "predictions": {
+   "path": "ingest_outputs/predict_m401/m401_A0_frozen_20261123_r1/predictions.parquet",
+   "sha256": "5a2506906d2aaa3a5bd06c0becebf219de0d73503cdf6e9ceb771911aee6652e"
+  },
+  "processed": {
+   "dim_company.parquet": "77006e1f1c1b8908e1f201e7ef8bd179ddebbe8f2416bf2da50948cab60f2ab3",
+   "filings.parquet": "b6a8f80d6fece099af5606d6a9bfd7090e12eebbac1cdcf94f8e36d1820df771",
+   "fin_periods.parquet": "c7b8e06648e46a861659fa17ec75ec7206c3b9aa102f008a5120947b4715977e"
+  },
+  "processed_run": "proc_20261122_r1"
+ },
+ "market_data": {
+  "companies_with_prices": 140,
+  "factor_folder": "2026-11-24",
+  "factor_last": {
+   "ff3": "2026-09-30",
+   "ff5": "2026-09-30",
+   "mom": "2026-09-30"
+  },
+  "price_files_by_folder": {
+   "2026-10-14": 32,
+   "2026-10-30": 108,
+   "2026-11-18": 111
+  },
+  "price_last": "2026-09-30"
+ },
+ "note": "Development rows are for writing and testing Test 1 and Test 2; only held-out rows are evidence. No return, price or factor value is in this directory. Not investment advice.",
+ "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10",
+ "sessions_check": {
+  "ff3": {
+   "first": "2013-01-02",
+   "last": "2026-09-30",
+   "sessions": 3457
+  },
+  "ff5": {
+   "first": "2013-01-02",
+   "last": "2026-09-30",
+   "sessions": 3457
+  },
+  "mom": {
+   "first": "2013-01-02",
+   "last": "2026-09-30",
+   "sessions": 3457
+  },
+  "prices": {
+   "first": "2015-01-02",
+   "last": "2026-09-30",
+   "sessions": 2953
+  }
+ },
+ "task": "M4-04.4",
+ "tercile_breakpoints": {
+  "definition": "1/3 and 2/3 quantiles (linear) of p over the development claims with a rolling-fold probability, one per claim",
+  "high": 0.8482,
+  "low": 0.742167,
+  "n": 2607
+ }
+}
