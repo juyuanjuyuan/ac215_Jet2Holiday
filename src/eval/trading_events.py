@@ -1,28 +1,43 @@
-"""M4-04.4: the event table of the trading test (protocol `docs/experiments/ms4-heldout-protocol.md`, section 10; ADR-0031).
+"""M4-04.4, M4-04.9: the event table of the trading test (protocol `docs/experiments/ms4-heldout-protocol.md`, section 10; ADR-0031).
 
-One row per claim (its first issue) that has a probability at t0, development and held-out in one table (`split`):
-  development  claims issued before 2025-01-01 with a rolling-fold probability of the frozen group A run (`predictions.parquet`, split
-               `development`, `fold_<issue year>`); their fields are read with `read_split(labels, "development")`. They are for
-               writing and testing the code of Test 1 and Test 2. They are never evidence.
+One row per claim (its first issue), development and held-out in one table (`split`):
+  development  claims issued before 2025-01-01, for writing and testing the code of Test 1 and Test 2. They are never evidence.
+               - Without the evidence tables of M4-12 and M4-13 (the first build): the claims with a rolling-fold probability of the
+                 frozen group A run (`predictions.parquet`, split `development`, `fold_<issue year>`), all revenue.
+               - With them (M4-04.9): the claims of M4-15's table (`families.build_table`: revenue, gross margin, capex, non-GAAP,
+                 directional and non-numeric; development rows only) issued in a fold year, 2019 to 2024. The group A claims are among
+                 the revenue claims and keep their probability; the build stops if one is missing or differs.
   heldout      the claims of `docs/evidence/ms4/heldout/a0/claims.parquet` (`candidate_p`), the file the one allowed A0 run wrote for
-               this test. This module does not ask the label store for held-out rows and never sets the final-evaluation flag of
-               `read_split`; the `live` rows of `predictions.parquet` are refused.
+               this test: revenue only. This module does not ask the label store for held-out rows and never sets the
+               final-evaluation flag of `read_split`; the `live` rows of `predictions.parquet` are refused. The other families have
+               no held-out row: ADR-0043 item 8 reserves that read for a team decision.
 
-Per claim, by the rules of section 10:
+Per claim:
   t0_at        the guidance filing's EDGAR acceptance time (naive US/Eastern, `filings.acceptance_et`)
   entry_day    the first session that opens after `t0_at` (Test 2 enters at its close)
-  release      the first earnings 8-K (`8-K-2.02` or `8-K-earnings`, period not ambiguous) that reports the claim's target fiscal period,
-               accepted after `t0_at` and after the period's end; when there is none, the filing that first reported the fact
-               (`fact_accession` of the label store; for a held-out row, whose file has no such column, the processed run's
-               first-reported accession of that period). Neither: `status` is `no_resolving_release`, counted, and the row stays.
+  release      A claim with a target fiscal period (every family but non-numeric), by the rule of section 10: the first earnings 8-K
+               (`8-K-2.02` or `8-K-earnings`, period not ambiguous) that reports the period, accepted after `t0_at` and after the
+               period's end (`earnings_8k`); when there is none, the filing that first reported the fact (`fact_filing`:
+               `fact_accession` of the label store, or the processed run's first-reported accession of that period for a held-out or
+               a directional row), or for a non-GAAP claim the release M4-12 read (`company_release`). A directional claim's period
+               is its window; a four-quarter window ends with its last quarter.
+               A non-numeric claim: the SEC filing its verdict cites, at its acceptance time (`evidence_filing`); when the evidence
+               is a web page or a filing outside the processed run, only its date is known (`evidence_date`), and day 0 is that date
+               when it is a session, else the next session. This rule is not in section 10: it is a development build, and a
+               variant on these rows must be appended to section 10 before it runs.
+               None of these: `status` is `no_resolving_release`, counted, and the row stays.
   day0..day2   the first session that opens after the release's acceptance time, and the two sessions after it
   est_first, est_last   sessions -250 and -30 from day 0 (the beta window of Test 1)
-  p, p_source  the probability at t0 and where it comes from (`fold_2019` .. `fold_2024`, or `heldout_a0`)
+  p, p_source  the registered probability at t0 (section 10: the frozen candidate, group A) and where it comes from (`fold_2019` ..
+               `fold_2024`, or `heldout_a0`); empty for a claim group A did not score
+  p_families, p_families_source   the rolling-fold probability of the model M4-15.10 kept (FAMILY_MODEL), from `--family-predictions`
+               (`predictions.parquet` of the run that fitted it; local on its owner's machine, never published); empty without it
 With `--crsp-dir` and `--factors-dir`, coverage reasons from the DATES of the price and factor files (`t1_cov`, `t1_model`, `n_est`,
 `t2_cov`, `permno`). No return, price or factor value is read into the table or written anywhere: CRSP rows are licensed (ADR-0003).
 
 Writes `events.parquet` and `manifest.json` under `--out`. The manifest holds the inputs with their sha256, the counts by split and
-reason, the session check and the tercile breakpoints of the development probabilities, fixed here before any return is joined.
+reason (and by family), the session check and the tercile breakpoints of the development probabilities, fixed here before any return
+is joined. No verdict is written.
 
 Not investment advice. A guidance miss is not an accusation of bad faith.
 """
@@ -42,7 +57,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from src.predict import dynamic
+from src.predict import dataset, dynamic, families
 from src.resolve import split
 from src.resolve.rule import parse_label
 
@@ -53,23 +68,33 @@ HELDOUT_START = pd.Timestamp(split.HELDOUT_START)
 WINDOW_LAST = 2                                   # the event window is day 0 to day +2
 EST_FIRST, EST_LAST, EST_MIN = -250, -30, 120     # beta window of Test 1 and the returns it needs; fewer: market-adjusted, counted
 HELDOUT_SOURCE = "heldout_a0"
+REGISTERED_FAMILY = "revenue"                     # the family of the frozen candidate (group A, ADR-0028) and of section 10
+FACT_FAMILIES = families.XBRL_FAMILIES            # their label rows carry the accession that first reported the fact
+EVIDENCE_FAMILY = "non_numeric"                   # its event is the evidence its verdict cites, not a fiscal period's release
+FAMILY_MODEL = "unified_tpfn35_platt"             # the model M4-15.10 kept (ADR-0043, amendment of 2026-11-24)
+FAMILY_P = families.UNIFIED_MODELS[FAMILY_MODEL]  # its column in a `families run`'s predictions.parquet
+FAMILY_LABEL_COLUMNS = ["proposition_id", "inclusion_prob", "fact_accession", "evidence_accession", "processed_run"]
 FACTOR_FILES = {"ff3": "F-F_Research_Data_Factors_daily_CSV.zip", "ff5": "F-F_Research_Data_5_Factors_2x3_daily_CSV.zip",
                 "mom": "F-F_Momentum_Factor_daily_CSV.zip"}
 LABEL_COLUMNS = ["proposition_id", "cik", "accession", "target_label", "quantity", "guided_low", "guided_high", "company_group",
                  "inclusion_prob", "fact_accession", "processed_run", "label_run_id"]
 HELDOUT_COLUMNS = ["proposition_id", "cik", "accession", "target_label", "quantity", "guided_low", "guided_high", "company_group",
                    "inclusion_prob", "t0_date", "candidate_p"]
-CLAIM_COLUMNS = ["claim_id", "split", "cik", "company_group", "inclusion_prob", "quantity", "target_label", "guided_low", "guided_high",
-                 "guidance_accession", "t0_date", "fact_accession", "p", "p_source"]
+CLAIM_COLUMNS = ["claim_id", "split", "family", "cik", "company_group", "inclusion_prob", "quantity", "target_label", "guided_low",
+                 "guided_high", "guidance_accession", "t0_date", "fact_accession", "evidence_accession", "evidence_date", "p",
+                 "p_source", "p_families", "p_families_source"]
+SHARED_WITH_GROUP_A = ["cik", "company_group", "inclusion_prob", "quantity", "target_label", "guided_low", "guided_high",
+                       "guidance_accession", "t0_date", "fact_accession"]
 SCHEMA = pa.schema([
-    ("claim_id", pa.string()), ("split", pa.string()), ("cik", pa.string()), ("company_group", pa.string()),
+    ("claim_id", pa.string()), ("split", pa.string()), ("family", pa.string()), ("cik", pa.string()), ("company_group", pa.string()),
     ("inclusion_prob", pa.float64()), ("quantity", pa.string()), ("target_label", pa.string()), ("guided_low", pa.float64()),
     ("guided_high", pa.float64()), ("guidance_accession", pa.string()), ("t0_at", pa.timestamp("us")), ("t0_date", pa.date32()),
     ("entry_day", pa.date32()), ("target_fy", pa.int64()), ("target_fq", pa.int64()), ("target_is_fy", pa.bool_()),
     ("period_end", pa.date32()), ("release_accession", pa.string()), ("release_at", pa.timestamp("us")),
     ("release_basis", pa.string()), ("release_source_type", pa.string()), ("day0", pa.date32()), ("day1", pa.date32()),
     ("day2", pa.date32()), ("est_first", pa.date32()), ("est_last", pa.date32()), ("hold_sessions", pa.int64()),
-    ("p", pa.float64()), ("p_source", pa.string()), ("status", pa.string()), ("permno", pa.string()), ("t1_cov", pa.string()),
+    ("p", pa.float64()), ("p_source", pa.string()), ("p_families", pa.float64()), ("p_families_source", pa.string()),
+    ("status", pa.string()), ("permno", pa.string()), ("t1_cov", pa.string()),
     ("n_est", pa.int64()), ("t1_model", pa.string()), ("t2_cov", pa.string()),
 ])
 DAY_COLUMNS = [f.name for f in SCHEMA if f.type == pa.date32()]
@@ -105,10 +130,12 @@ def development_claims(labels_path: str | Path, predictions_path: str | Path) ->
     if not (t0 == pd.to_datetime(m.as_of)).all():
         raise Stop("a prediction's as_of is not its claim's t0 date")
     claims = pd.DataFrame({
-        "claim_id": m.proposition_id, "split": "development", "cik": m.cik, "company_group": m.company_group,
-        "inclusion_prob": m.inclusion_prob.astype(float), "quantity": m.quantity, "target_label": m.target_label,
-        "guided_low": m.guided_low.astype(float), "guided_high": m.guided_high.astype(float), "guidance_accession": m.accession,
-        "t0_date": t0, "fact_accession": m.fact_accession, "p": m.p_fulfilled.astype(float), "p_source": m.model_source})
+        "claim_id": m.proposition_id, "split": "development", "family": REGISTERED_FAMILY, "cik": m.cik,
+        "company_group": m.company_group, "inclusion_prob": m.inclusion_prob.astype(float), "quantity": m.quantity,
+        "target_label": m.target_label, "guided_low": m.guided_low.astype(float), "guided_high": m.guided_high.astype(float),
+        "guidance_accession": m.accession, "t0_date": t0, "fact_accession": m.fact_accession, "evidence_accession": None,
+        "evidence_date": pd.NaT, "p": m.p_fulfilled.astype(float), "p_source": m.model_source, "p_families": np.nan,
+        "p_families_source": None})
     info = {"model_version": sorted(first.model_version.unique()), "label_run_id": sorted(r.label_run_id.dropna().unique()),
             "processed_run": sorted(r.processed_run.dropna().unique()), "mentions": int(len(d)), "claims": int(len(first)),
             "prediction_rows_not_read": {k: int(v) for k, v in pred[pred.split != "development"].split.value_counts().items()}}
@@ -124,11 +151,98 @@ def heldout_claims(claims_path: str | Path) -> pd.DataFrame:
     if not h.proposition_id.is_unique or h.candidate_p.isna().any():
         raise Stop("the held-out file has a repeated claim or a claim without a probability")
     claims = pd.DataFrame({
-        "claim_id": h.proposition_id, "split": "heldout", "cik": h.cik, "company_group": h.company_group,
-        "inclusion_prob": h.inclusion_prob.astype(float), "quantity": h.quantity, "target_label": h.target_label,
-        "guided_low": h.guided_low.astype(float), "guided_high": h.guided_high.astype(float), "guidance_accession": h.accession,
-        "t0_date": t0, "fact_accession": None, "p": h.candidate_p.astype(float), "p_source": HELDOUT_SOURCE})
+        "claim_id": h.proposition_id, "split": "heldout", "family": REGISTERED_FAMILY, "cik": h.cik,
+        "company_group": h.company_group, "inclusion_prob": h.inclusion_prob.astype(float), "quantity": h.quantity,
+        "target_label": h.target_label, "guided_low": h.guided_low.astype(float), "guided_high": h.guided_high.astype(float),
+        "guidance_accession": h.accession, "t0_date": t0, "fact_accession": None, "evidence_accession": None,
+        "evidence_date": pd.NaT, "p": h.candidate_p.astype(float), "p_source": HELDOUT_SOURCE, "p_families": np.nan,
+        "p_families_source": None})
     return claims[CLAIM_COLUMNS]
+
+
+def family_claims(labels_path: str | Path, non_numeric, nongaap_full, nongaap_direction) -> tuple[pd.DataFrame, dict]:
+    """(claims, info): the development claims of M4-15's table issued in a fold year, one row per claim of six families, without a
+    probability. `families.build_table` reads development rows only; its verdicts and outcome dates are not kept, except a
+    non-numeric claim's outcome date, which is the date of its event."""
+    T, c = families.build_table(labels_path, non_numeric, nongaap_full, nongaap_direction)
+    T = T[T.year.isin(dataset.FOLD_YEARS)].reset_index(drop=True)
+    if T.empty:
+        raise Stop("no development claim is issued in a fold year")
+    if (T.t0_date >= HELDOUT_START).any():
+        raise Stop("a claim of the family table is issued from 2025-01-01")
+    rows = pd.concat([split.read_split(labels_path, "development", columns=FAMILY_LABEL_COLUMNS)[FAMILY_LABEL_COLUMNS],
+                      split.read_split(labels_path, "development", columns=FAMILY_LABEL_COLUMNS, resolved_col="dir_resolved_at",
+                                       reason_col="dir_reason")[FAMILY_LABEL_COLUMNS]]).drop_duplicates("proposition_id")
+    m = T.merge(rows, on="proposition_id", how="left", validate="1:1", indicator=True)
+    if (m._merge != "both").any():
+        raise Stop(f"{int((m._merge != 'both').sum())} claims of the family table have no development label row")
+    fam = m.family
+    window = m.dir_window.where(fam == "directional")                     # the period a directional predicate is about
+    claims = pd.DataFrame({
+        "claim_id": m.proposition_id, "split": "development", "family": fam, "cik": m.cik, "company_group": m.company_group,
+        "inclusion_prob": m.inclusion_prob.astype(float), "quantity": m.quantity,
+        "target_label": window.where(window.notna(), m.target_label), "guided_low": m.low.astype(float),
+        "guided_high": m.high.astype(float), "guidance_accession": m.accession, "t0_date": pd.to_datetime(m.t0_date),
+        "fact_accession": m.fact_accession.where(fam.isin(FACT_FAMILIES)),
+        "evidence_accession": m.evidence_accession.where(fam.isin(("nongaap", EVIDENCE_FAMILY))),
+        "evidence_date": pd.to_datetime(m.resolved_at.where(fam == EVIDENCE_FAMILY)), "p": np.nan, "p_source": None,
+        "p_families": np.nan, "p_families_source": None})
+    info = {"table": "src.predict.families.build_table (M4-15.2), claims issued in a fold year", "fold_years": list(dataset.FOLD_YEARS),
+            "claims_in_table": {f: int(n) for f, n in c["claims"].items()},
+            "claims": {f: int((fam == f).sum()) for f in families.FAMILIES}, "label_run_id": c["label_run_id"],
+            "processed_run": sorted(m.processed_run.dropna().unique()), "source_runs": c["source_runs"]}
+    return claims[CLAIM_COLUMNS], info
+
+
+def _same(a: pd.Series, b: pd.Series) -> pd.Series:
+    """Element-wise equality of two aligned columns, with two missing values equal."""
+    if pd.api.types.is_float_dtype(a) or pd.api.types.is_float_dtype(b):
+        a, b = pd.to_numeric(a, errors="coerce"), pd.to_numeric(b, errors="coerce")
+    return (a == b) | (a.isna() & b.isna())
+
+
+def with_group_a(fam: pd.DataFrame, a0: pd.DataFrame) -> pd.DataFrame:
+    """The family claims with the group A probability on the claims group A scored. Stops unless each of them is a revenue claim of
+    the family table with the same fields: the events of the first build must not change."""
+    missing = set(a0.claim_id) - set(fam.claim_id)
+    if missing:
+        raise Stop(f"{len(missing)} claims with a group A probability are not in the family table, e.g. {sorted(missing)[0]}")
+    a, f = a0.set_index("claim_id"), fam.set_index("claim_id").loc[a0.claim_id]
+    if not (f.family == REGISTERED_FAMILY).all():
+        raise Stop("a claim with a group A probability is not a revenue claim of the family table")
+    for col in SHARED_WITH_GROUP_A:
+        if not _same(a[col], f[col]).all():
+            raise Stop(f"the family table and the group A claims differ in {col}")
+    out = fam.copy()
+    out["p"], out["p_source"] = out.claim_id.map(a.p), out.claim_id.map(a.p_source)
+    return out
+
+
+def with_family_p(claims: pd.DataFrame, predictions_path: str | Path) -> tuple[pd.DataFrame, dict]:
+    """The development claims with `p_families`: FAMILY_P of a `families run`'s predictions.parquet, joined by first-issue
+    proposition id. Only the claim's id, family, fold and that column are read (the file also holds outcomes). Stops unless the file
+    covers exactly the claims, each in its own family and in the fold of its issue year."""
+    cols = ["proposition_id", "family", "fold", FAMILY_P]
+    have = pq.read_schema(predictions_path).names
+    if any(c not in have for c in cols):
+        raise Stop(f"{predictions_path} has no column {[c for c in cols if c not in have]}: it is not a run of {FAMILY_MODEL}")
+    P = pd.read_parquet(predictions_path, columns=cols)
+    if not P.proposition_id.is_unique:
+        raise Stop("the family predictions repeat a claim")
+    if set(P.proposition_id) != set(claims.claim_id):
+        raise Stop(f"the family predictions hold {len(P)} claims, the table {len(claims)}; "
+                   f"{len(set(P.proposition_id) ^ set(claims.claim_id))} are in one only")
+    P = P.set_index("proposition_id").loc[claims.claim_id]
+    if not (P.family.to_numpy() == claims.family.to_numpy()).all():
+        raise Stop("a claim's family differs between the predictions and the table")
+    if not (P.fold.to_numpy() == pd.to_datetime(claims.t0_date).dt.year.to_numpy()).all():
+        raise Stop("a family probability is not its issue year's rolling fold (it would not be out of sample)")
+    p = P[FAMILY_P].to_numpy(dtype=float)
+    if np.isnan(p).any() or (p < 0).any() or (p > 1).any():
+        raise Stop("a family probability is missing or outside [0, 1]")
+    out = claims.copy()
+    out["p_families"], out["p_families_source"] = p, ("fold_" + P.fold.astype(int).astype(str)).to_numpy()
+    return out, {"model": FAMILY_MODEL, "column": FAMILY_P, "claims": int(len(P))}
 
 
 # ---- releases ---------------------------------------------------------------------------------------------------------------------
@@ -157,7 +271,11 @@ def fact_filings(fin: pd.DataFrame) -> dict:
 
 
 def _target(label: str, fye_month) -> tuple:
-    """(fiscal year, fiscal quarter, full year?, nominal period end) of a target label; all missing when it cannot be read."""
+    """(fiscal year, fiscal quarter, full year?, nominal period end) of a target label; all missing when it cannot be read. A window
+    `FY2022Q1-FY2022Q4` (a directional claim's four quarters) is read as its last quarter: the window is known when that is reported."""
+    if not isinstance(label, str):
+        return None, None, None, pd.NaT
+    label = label.split("-")[-1]
     fy, fq, _, end = dynamic.target_period(label, fye_month)
     if fy != fy:
         return None, None, None, pd.NaT
@@ -166,12 +284,13 @@ def _target(label: str, fye_month) -> tuple:
 
 def add_events(claims: pd.DataFrame, filings: pd.DataFrame, fin: pd.DataFrame, dim: pd.DataFrame,
                cal: sessions.Sessions) -> tuple[pd.DataFrame, dict]:
-    """(events, checks): the timing columns of section 10 for every claim. A claim that gets no event keeps its row with the reason
-    in `status`."""
-    accepted = dict(zip(filings.accession, filings.acceptance_et))
+    """(events, checks): the timing columns for every claim (the module text gives the rule per family). A claim that gets no event
+    keeps its row with the reason in `status`."""
+    accepted, source_type = dict(zip(filings.accession, filings.acceptance_et)), dict(zip(filings.accession, filings.source_type))
     releases, facts, fye = earnings_releases(filings), fact_filings(fin), dict(zip(dim.cik, dim.fye_month))
     checks = {"release_candidates_not_after_t0": 0, "release_candidates_not_after_period_end": 0,
-              "fact_accession_of_processed_run": {"compared": 0, "equal": 0}}
+              "fact_accession_of_processed_run": {"compared": 0, "equal": 0},
+              "nongaap_earnings_8k_is_the_release_m4_12_read": {"compared": 0, "equal": 0}}
     rows = []
     for r in claims.itertuples(index=False):
         row = {"t0_at": pd.NaT, "entry_day": pd.NaT, "target_fy": None, "target_fq": None, "target_is_fy": None, "period_end": pd.NaT,
@@ -186,28 +305,46 @@ def add_events(claims: pd.DataFrame, filings: pd.DataFrame, fin: pd.DataFrame, d
             raise Stop(f"{r.claim_id}: t0 date {pd.Timestamp(r.t0_date).date()} is not its filing's acceptance date {t0_at}")
         row.update(t0_at=t0_at, entry_day=cal.after(t0_at))
         fy, fq, is_fy, end = _target(r.target_label, fye.get(r.cik))
-        if fy is None:
-            row["status"] = "no_target_period"
-            continue
-        row.update(target_fy=fy, target_fq=fq, target_is_fy=is_fy, period_end=end)
-        cand = releases.get((r.cik, fy, fq), [])
-        late = [c for c in cand if c[0] > t0_at]
-        ok = [c for c in late if c[0].normalize() > end]
-        checks["release_candidates_not_after_t0"] += len(cand) - len(late)
-        checks["release_candidates_not_after_period_end"] += len(late) - len(ok)
-        own = facts.get((r.cik, fy, "FY" if is_fy else fq))
-        if isinstance(r.fact_accession, str):
-            checks["fact_accession_of_processed_run"]["compared"] += 1
-            checks["fact_accession_of_processed_run"]["equal"] += int(own == r.fact_accession)
-        if ok:
-            row.update(release_at=ok[0][0], release_accession=ok[0][1], release_source_type=ok[0][2], release_basis="earnings_8k")
-        else:
-            acc = r.fact_accession if isinstance(r.fact_accession, str) else own
-            at = accepted.get(acc, pd.NaT) if acc else pd.NaT
-            if pd.isna(at) or at <= t0_at:
+        if fy is not None:
+            row.update(target_fy=fy, target_fq=fq, target_is_fy=is_fy, period_end=end)
+        cited = r.evidence_accession if isinstance(r.evidence_accession, str) else None
+        if r.family == EVIDENCE_FAMILY:                           # the evidence its verdict cites
+            at = accepted.get(cited, pd.NaT) if cited else pd.NaT
+            if not pd.isna(at) and at > t0_at:
+                row.update(release_at=at, release_accession=cited, release_source_type=source_type.get(cited),
+                           release_basis="evidence_filing")
+            elif not pd.isna(r.evidence_date) and pd.Timestamp(r.evidence_date) > pd.Timestamp(t0_at).normalize():
+                row.update(release_at=pd.Timestamp(r.evidence_date).normalize(), release_accession=cited, release_basis="evidence_date")
+            else:
                 row["status"] = "no_resolving_release"
                 continue
-            row.update(release_at=at, release_accession=acc, release_basis="fact_filing")
+        else:                                                     # section 10: the release of the target fiscal period
+            if fy is None:
+                row["status"] = "no_target_period"
+                continue
+            cand = releases.get((r.cik, fy, fq), [])
+            late = [c for c in cand if c[0] > t0_at]
+            ok = [c for c in late if c[0].normalize() > end]
+            checks["release_candidates_not_after_t0"] += len(cand) - len(late)
+            checks["release_candidates_not_after_period_end"] += len(late) - len(ok)
+            own = facts.get((r.cik, fy, "FY" if is_fy else fq))
+            if r.family == REGISTERED_FAMILY and isinstance(r.fact_accession, str):
+                checks["fact_accession_of_processed_run"]["compared"] += 1
+                checks["fact_accession_of_processed_run"]["equal"] += int(own == r.fact_accession)
+            if ok:
+                row.update(release_at=ok[0][0], release_accession=ok[0][1], release_source_type=ok[0][2], release_basis="earnings_8k")
+                if r.family == "nongaap" and cited:
+                    checks["nongaap_earnings_8k_is_the_release_m4_12_read"]["compared"] += 1
+                    checks["nongaap_earnings_8k_is_the_release_m4_12_read"]["equal"] += int(ok[0][1] == cited)
+            else:
+                acc, basis = (cited, "company_release") if r.family == "nongaap" else (
+                    r.fact_accession if isinstance(r.fact_accession, str) else own, "fact_filing")
+                at = accepted.get(acc, pd.NaT) if acc else pd.NaT
+                if pd.isna(at) or at <= t0_at:
+                    row["status"] = "no_resolving_release"
+                    continue
+                row.update(release_at=at, release_accession=acc, release_basis=basis,
+                           release_source_type=source_type.get(acc) if basis == "company_release" else None)   # as the first build
         d0 = cal.after(row["release_at"])
         row.update(day0=d0, day1=cal.shift(d0, 1), day2=cal.shift(d0, WINDOW_LAST), est_first=cal.shift(d0, EST_FIRST),
                    est_last=cal.shift(d0, EST_LAST))
@@ -344,8 +481,9 @@ def add_coverage(ev: pd.DataFrame, returns: dict, links: pd.DataFrame, price_las
 
 # ---- the table ----------------------------------------------------------------------------------------------------------------------
 def breakpoints(p: pd.Series) -> dict:
-    """Tercile breakpoints of the development probabilities, one per claim (section 10: fixed from the frozen candidate's development
-    predictions, not from held-out p). Test 2 is long above `high` and short at or below `low`."""
+    """Tercile breakpoints of the development probabilities, one per claim that has one (section 10: fixed from the frozen
+    candidate's development predictions, not from held-out p). Test 2 is long above `high` and short at or below `low`."""
+    p = p.dropna()
     lo, hi = np.quantile(p.to_numpy(dtype=float), [1 / 3, 2 / 3])
     return {"n": int(len(p)), "low": round(float(lo), 6), "high": round(float(hi), 6),
             "definition": "1/3 and 2/3 quantiles (linear) of p over the development claims with a rolling-fold probability, one per claim"}
@@ -371,10 +509,28 @@ def _by(ev: pd.DataFrame, col: str) -> dict:
     return {s: {str(k): int(v) for k, v in g[col].value_counts().sort_index().items()} for s, g in ev.groupby("split")}
 
 
+def _vc(s: pd.Series) -> dict:
+    return {str(k): int(v) for k, v in s.value_counts().sort_index().items()}
+
+
+def _family_counts(g: pd.DataFrame) -> dict:
+    """One family's rows of one split: claims, events and coverage."""
+    ok = g[g.status == "ok"]
+    out = {"rows": int(len(g)), "companies": int(g.cik.nunique()), "with_p": int(g.p.notna().sum()),
+           "with_p_families": int(g.p_families.notna().sum()), "status": _vc(g.status), "release_basis": _vc(ok.release_basis),
+           "company_event_days": int(len(ok.drop_duplicates(["cik", "day0"])))}
+    for c in ("t1_cov", "t2_cov"):
+        if c in ok and ok[c].notna().any():
+            out[c] = _vc(ok[c])
+    return out
+
+
 def counts(ev: pd.DataFrame) -> dict:
     ok = ev[ev.status == "ok"]
     out = {"rows": {k: int(v) for k, v in ev.split.value_counts().sort_index().items()},
            "companies": {s: int(g.cik.nunique()) for s, g in ev.groupby("split")},
+           "with_p": {s: int(g.p.notna().sum()) for s, g in ev.groupby("split")},
+           "with_p_families": {s: int(g.p_families.notna().sum()) for s, g in ev.groupby("split")},
            "status": _by(ev, "status"), "release_basis": _by(ok, "release_basis"),
            "company_event_days": {s: int(len(g.drop_duplicates(["cik", "day0"]))) for s, g in ok.groupby("split")},
            "t0_year": _by(ev.assign(y=pd.to_datetime(ev.t0_date).dt.year), "y")}
@@ -383,6 +539,10 @@ def counts(ev: pd.DataFrame) -> dict:
     if "t1_cov" in ok and ok.t1_cov.notna().any():
         cov = ok[ok.t1_cov == "covered"]
         out["company_event_days_covered_t1"] = {s: int(len(g.drop_duplicates(["cik", "day0"]))) for s, g in cov.groupby("split")}
+    out["by_family"] = {s: {f: _family_counts(g[g.family == f]) for f in families.FAMILIES if (g.family == f).any()}
+                        for s, g in ev.groupby("split")}
+    scored = ev[ev.p.notna()]                                      # the rows of the registered tests: group A's claims
+    out["registered"] = {s: _family_counts(g) for s, g in scored.groupby("split")}
     return out
 
 
@@ -401,8 +561,11 @@ def _file(path: str | Path, repo: Path) -> dict:
 
 def build(labels: str | Path, predictions: str | Path, heldout_file: str | Path, processed: str | Path, *,
           crsp_dir: str | Path | None = None, factors_dir: str | Path | None = None, links: list[str | Path] | None = None,
-          cal: sessions.Sessions | None = None) -> tuple[pd.DataFrame, dict]:
-    """(events, manifest parts) from the inputs named in the module text."""
+          cal: sessions.Sessions | None = None, family_tables: dict | None = None,
+          family_predictions: str | Path | None = None) -> tuple[pd.DataFrame, dict]:
+    """(events, manifest parts) from the inputs named in the module text. `family_tables`: the evidence tables of M4-12 and M4-13
+    (`non_numeric`, `nongaap_full`, `nongaap_direction`: a path or a list of paths each); with them the development rows are the
+    claims of every family, without them the group A claims only. `family_predictions` needs `family_tables`."""
     cal = cal or sessions.Sessions()
     P = Path(processed)
     filings = pd.read_parquet(P / "filings.parquet", columns=["cik", "accession", "source_type", "fiscal_year", "fiscal_quarter",
@@ -413,11 +576,23 @@ def build(labels: str | Path, predictions: str | Path, heldout_file: str | Path,
     dev, info = development_claims(labels, predictions)
     if info["processed_run"] != [P.name]:
         raise Stop(f"the labels were resolved on {info['processed_run']}, not on the processed run {P.name}")
+    parts: dict = {"claims": info, "families": None, "family_probabilities": None, "tercile_breakpoints_families": None}
+    if family_predictions and not family_tables:
+        raise Stop("family predictions need the evidence tables of the family claims")
+    if family_tables:
+        fam, parts["families"] = family_claims(labels, family_tables["non_numeric"], family_tables["nongaap_full"],
+                                               family_tables["nongaap_direction"])
+        if parts["families"]["processed_run"] != [P.name]:
+            raise Stop(f"the family claims were resolved on {parts['families']['processed_run']}, not on {P.name}")
+        dev = with_group_a(fam, dev)
+        if family_predictions:
+            dev, parts["family_probabilities"] = with_family_p(dev, family_predictions)
+            parts["tercile_breakpoints_families"] = breakpoints(dev.p_families)
     held = heldout_claims(heldout_file)
     if set(dev.claim_id) & set(held.claim_id):
         raise Stop("a claim is in both splits")
     ev, checks = add_events(pd.concat([dev, held], ignore_index=True), filings, fin, dim, cal)
-    parts = {"claims": info, "checks": checks, "tercile_breakpoints": breakpoints(dev.p)}
+    parts.update(checks=checks, tercile_breakpoints=breakpoints(dev.p))
     if crsp_dir and factors_dir and links:
         returns, price_days, folders = return_days(crsp_dir, ev.cik.unique())
         factors, factor_folder = factor_days(factors_dir)
@@ -444,6 +619,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--links", nargs="*", default=["src/ingest/config/crsp_links.csv", "src/ingest/config/crsp_links_d25.csv"])
     ap.add_argument("--protocol", help="src/eval/config/ms4_heldout.yaml: the labels must have its sha256")
     ap.add_argument("--freeze-manifest", help="manifest.json of the frozen run: predictions.parquet must have its sha256")
+    ap.add_argument("--non-numeric", nargs="+", help="M4-13 evidence tables of the label run (with the two below: every family's claims)")
+    ap.add_argument("--nongaap-full", nargs="+", help="M4-12 evidence tables (magnitude run)")
+    ap.add_argument("--nongaap-direction", nargs="+", help="M4-12 evidence tables (direction run)")
+    ap.add_argument("--family-predictions", help=f"predictions.parquet of the `families run` that fitted {FAMILY_MODEL} (local, never "
+                                                 "published; only the claim id, family, fold and that model's column are read)")
+    ap.add_argument("--family-run", help="run.json of the M4-15 run record that lists that file: it must have a sha256 listed there")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     repo = Path(__file__).resolve().parents[2]
@@ -451,6 +632,11 @@ def main(argv: list[str] | None = None) -> int:
     if (out / "events.parquet").exists():
         print(f"refused: {out / 'events.parquet'} exists; a rebuilt table goes to a new directory", file=sys.stderr)
         return 2
+    tables = {"non_numeric": a.non_numeric, "nongaap_full": a.nongaap_full, "nongaap_direction": a.nongaap_direction}
+    if any(tables.values()) and not all(tables.values()):
+        ap.error("--non-numeric, --nongaap-full and --nongaap-direction go together")
+    if (a.family_predictions or a.family_run) and not all(tables.values()):
+        ap.error("--family-predictions needs the three evidence tables")
     log = split.ACCESS_LOG
     lines_before = len(log.read_text().splitlines()) if log.is_file() else 0
     try:
@@ -465,8 +651,14 @@ def main(argv: list[str] | None = None) -> int:
             if sha256(a.predictions) != want:
                 raise Stop(f"{a.predictions} is not the predictions file of {a.freeze_manifest}")
             pins["predictions"] = _rel(a.freeze_manifest, repo)
+        if a.family_run:
+            listed = [r.get("predictions_sha256") for r in json.loads(Path(a.family_run).read_text()).get("runs", [])]
+            if not a.family_predictions or sha256(a.family_predictions) not in listed:
+                raise Stop(f"{a.family_predictions} is not a predictions file of {a.family_run}")
+            pins["family_predictions"] = _rel(a.family_run, repo)
         ev, parts = build(a.labels, a.predictions, a.heldout_claims, a.processed, crsp_dir=a.crsp_dir, factors_dir=a.factors_dir,
-                          links=a.links)
+                          links=a.links, family_tables=tables if all(tables.values()) else None,
+                          family_predictions=a.family_predictions)
     except Stop as e:
         print(f"stopped: {e}", file=sys.stderr)
         return 1
@@ -479,13 +671,16 @@ def main(argv: list[str] | None = None) -> int:
     code_paths = ["src/eval", "src/predict", "src/resolve"]
     P = Path(a.processed)
     manifest = {
-        "task": "M4-04.4", "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10",
-        "note": "Development rows are for writing and testing Test 1 and Test 2; only held-out rows are evidence. No return, price or "
-                "factor value is in this directory. Not investment advice.",
+        "task": "M4-04.4, M4-04.9", "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10",
+        "note": "Development rows are for writing and testing Test 1 and Test 2; only held-out rows are evidence. The registered "
+                "tests use the rows with `p` (group A, revenue). The rows of the other families follow event rules that are not in "
+                "section 10. No verdict and no return, price or factor value is in this directory. Not investment advice.",
         "code": {"commit": _git(repo, "rev-parse", "HEAD"),
                  "uncommitted": _git(repo, "status", "--porcelain", "--", *code_paths).splitlines()},
         "inputs": {"labels": _file(a.labels, repo), "predictions": _file(a.predictions, repo),
                    "heldout_claims": _file(a.heldout_claims, repo), "processed_run": P.name,
+                   "family_tables": {k: [_file(f, repo) for f in v] for k, v in tables.items()} if all(tables.values()) else None,
+                   "family_predictions": _file(a.family_predictions, repo) if a.family_predictions else None,
                    "processed": {n: sha256(P / n) for n in ("dim_company.parquet", "filings.parquet", "fin_periods.parquet")},
                    "links": [_file(p, repo) for p in a.links] if a.crsp_dir else [], "pinned_by": pins},
         "heldout_access_log_lines": {"before": lines_before, "after": lines_after},
