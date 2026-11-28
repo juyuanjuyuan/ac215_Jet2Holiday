@@ -28,7 +28,7 @@
   ]
  },
  "code": {
-  "commit": "c0f713c4c65a9d992989340b446c17a134eb3532",
+  "commit": "7a42b2102c164fcd5135ef90d124ca5f975c5ee9",
   "uncommitted": []
  },
  "counts": {
@@ -56,7 +56,7 @@
       "series_ends_in_or_before_window": 3
      },
      "with_p": 0,
-     "with_p_families": 0
+     "with_p_families": 1104
     },
     "directional": {
      "companies": 102,
@@ -79,7 +79,7 @@
       "no_permno": 1
      },
      "with_p": 0,
-     "with_p_families": 0
+     "with_p_families": 320
     },
     "gross_margin": {
      "companies": 29,
@@ -99,7 +99,7 @@
       "covered": 267
      },
      "with_p": 0,
-     "with_p_families": 0
+     "with_p_families": 268
     },
     "non_numeric": {
      "companies": 293,
@@ -125,7 +125,7 @@
       "series_ends_in_or_before_window": 135
      },
      "with_p": 0,
-     "with_p_families": 0
+     "with_p_families": 9277
     },
     "nongaap": {
      "companies": 178,
@@ -146,7 +146,7 @@
       "no_permno": 2
      },
      "with_p": 0,
-     "with_p_families": 0
+     "with_p_families": 4542
     },
     "revenue": {
      "companies": 136,
@@ -170,7 +170,7 @@
       "series_ends_in_or_before_window": 1
      },
      "with_p": 2607,
-     "with_p_families": 0
+     "with_p_families": 2648
     }
    },
    "heldout": {
@@ -233,7 +233,7 @@
      "series_ends_in_or_before_window": 1
     },
     "with_p": 2607,
-    "with_p_families": 0
+    "with_p_families": 2607
    },
    "heldout": {
     "companies": 96,
@@ -335,7 +335,7 @@
    "heldout": 561
   },
   "with_p_families": {
-   "development": 0,
+   "development": 18159,
    "heldout": 0
   }
  },
@@ -381,7 +381,7 @@
    "t2_cov"
   ],
   "rows": 18720,
-  "sha256": "4fcf3bae1f20753b0cd88378f55ad9fbc24174d26732ab3cb8693c4d75983fdd"
+  "sha256": "40131d5acd42cab28160ed1ad592d36dc73d9b26383df728f4e31e763437bcd1"
  },
  "families": {
   "claims": {
@@ -429,13 +429,20 @@
   },
   "table": "src.predict.families.build_table (M4-15.2), claims issued in a fold year"
  },
- "family_probabilities": null,
+ "family_probabilities": {
+  "claims": 18159,
+  "column": "p_uni_tpfn35_platt",
+  "model": "unified_tpfn35_platt"
+ },
  "heldout_access_log_lines": {
   "after": 4,
   "before": 4
  },
  "inputs": {
-  "family_predictions": null,
+  "family_predictions": {
+   "path": "ingest_outputs/predict_local/m415_unified_20261124_b/predictions.parquet",
+   "sha256": "5b9d2fd12739864821c33d2768613cb47f6cd13be8274cc518f43c478ff6e925"
+  },
   "family_tables": {
    "non_numeric": [
     {
@@ -495,6 +502,7 @@
    }
   ],
   "pinned_by": {
+   "family_predictions": "docs/evidence/m4/multi_family/m415_unified_20261124_r1/run.json",
    "labels": "src/eval/config/ms4_heldout.yaml",
    "predictions": "docs/evidence/ms4/freeze_20261123/A0/manifest.json"
   },
@@ -555,5 +563,10 @@
   "low": 0.742167,
   "n": 2607
  },
- "tercile_breakpoints_families": null
+ "tercile_breakpoints_families": {
+  "definition": "1/3 and 2/3 quantiles (linear) of p over the development claims with a rolling-fold probability, one per claim",
+  "high": 0.820027,
+  "low": 0.703506,
+  "n": 18159
+ }
 }

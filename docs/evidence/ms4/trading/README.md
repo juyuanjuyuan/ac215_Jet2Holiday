@@ -21,20 +21,26 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
   2,607 development and 561 held-out. These 3,168 rows are the first build's, unchanged in every column.
 - **The other development rows** (41 revenue claims group A did not score, and gross margin, capex, non-GAAP, directional and
   non-numeric) are there so that the code can be written and tested on every family. They are not part of a registered test:
-  - their probability column `p_families` is **empty in this build**. It is the rolling-fold probability of the model M4-15.10 kept
-    (`unified_tpfn35_platt`), and that file (`predictions.parquet` of run `m415_unified_20261124_b`) is on longtimenos' machine, not in
-    git or the bucket. A rebuild with `--family-predictions` fills it and checks the file's sha256 against M4-15's run record;
+  - `p_families` is the rolling-fold probability of the model M4-15.10 kept (`unified_tpfn35_platt`), on all 18,159 development
+    claims (the 2,607 of group A have both probabilities). It comes from `predictions.parquet` of M4-15's run
+    `m415_unified_20261124_b` (`gs://claimledger/runs/m415/m415_unified_20261124_b/`, uploaded by longtimenos on 2026-11-28; sha256
+    `5b9d2fd1...`, the one in M4-15's run record). Only the claim id, family, fold and that column were read;
   - a non-numeric claim's event rule is not in section 10 (below);
   - **there is no held-out row for these families.** ADR-0043 item 8 reserves a held-out read of the M4-15 models for a team
     decision with its own freeze, and a variant on them must be appended to section 10 before it runs. Both are open (M4-04 plan,
     "Decisions for the auditor").
-- A development probability is out of sample: `p_source` is the fold of the claim's issue year (`fold_2019` .. `fold_2024`), a model
-  fitted on outcomes public before that year. It is rounded to 4 decimals in the frozen run's file; `candidate_p` is not rounded.
+- A development probability is out of sample: `p_source` and `p_families_source` are the fold of the claim's issue year (`fold_2019`
+  .. `fold_2024`), a model fitted on outcomes public before that year. `p` is rounded to 4 decimals in the frozen run's file;
+  `candidate_p` and `p_families` are not rounded.
+- **The two probabilities are different models.** On the 2,607 claims that have both, their correlation is 0.53 (rank 0.56). Never
+  mix them in one test.
 - Rows with `status` other than `ok` have no event (section 10: counted and excluded): 10 development and 2 held-out claims, all
   `no_resolving_release` (the company stopped filing before the target period was reported; the 2 held-out claims are the 2 that the
   group B scorer excluded as `no_release_date`).
 - Tercile breakpoints for Test 2, fixed from the 2,607 development probabilities `p` before any return is joined: low 0.742167, high
-  0.8482 (`manifest.json`, `tercile_breakpoints`). `tercile_breakpoints_families` is empty until `p_families` is joined.
+  0.8482 (`manifest.json`, `tercile_breakpoints`). The same terciles of `p_families` over the 18,159 development claims are 0.703506
+  and 0.820027 (`tercile_breakpoints_families`): **pooled over families**, so they mostly sort by family (the mean `p_families` is
+  0.36 for capex and 0.69 to 0.76 for the others). A variant must say whether its terciles are pooled or within family.
 
 ## The event of a claim
 
@@ -69,7 +75,7 @@ Caveats that matter for a test on these rows:
 | `est_first`, `est_last` | sessions -250 and -30 from `day0` (the beta window of Test 1) |
 | `hold_sessions` | daily returns Test 2 holds: the sessions after `entry_day` up to `day2` |
 | `p`, `p_source` | the registered probability that the guidance is met, at t0 (group A), and its source (`fold_<year>` or `heldout_a0`); empty for a claim group A did not score |
-| `p_families`, `p_families_source` | the rolling-fold probability of M4-15's kept model, development rows only; empty in this build |
+| `p_families`, `p_families_source` | the rolling-fold probability of M4-15's kept model (`unified_tpfn35_platt`) and its fold (`fold_<year>`): every development row, no held-out row |
 | `status` | `ok`, or why the claim has no event |
 | `permno` | the company's primary CRSP PERMNO on `day0` (`src/ingest/config/crsp_links*.csv`) |
 | `t1_cov`, `t1_model`, `n_est` | Test 1: `covered`, or why not (`after_price_end`: day +2 is after the last price date, 2026-09-30; `no_permno`; `series_ends_in_or_before_window`); for a covered event, `ff3` when the beta window has at least 120 returns (`n_est`), else `market_adjusted` |

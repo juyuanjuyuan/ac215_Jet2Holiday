@@ -121,10 +121,11 @@ uv run --project src/eval python -m src.eval.trading_events \
     --nongaap-full docs/evidence/m4/nongaap_full/v1/verdicts.csv.gz docs/evidence/m4/nongaap_full/v1_d25c/verdicts.csv \
                    docs/evidence/m4/nongaap_full/v1_d25d/verdicts.csv \
     --nongaap-direction docs/evidence/m4/nongaap_direction/v1/verdicts.csv docs/evidence/m4/nongaap_direction/v1_d25c/verdicts.csv \
+    --family-predictions ingest_outputs/predict_local/m415_unified_20261124_b/predictions.parquet \
+    --family-run docs/evidence/m4/multi_family/m415_unified_20261124_r1/run.json \
     --out <a new directory>
-# once the M4-15 predictions file is on this machine, add:
-#   --family-predictions <m415_unified_20261124_b>/predictions.parquet \
-#   --family-run docs/evidence/m4/multi_family/m415_unified_20261124_r1/run.json
+# the predictions file first, into the gitignored local folder (it holds development outcomes: never commit it):
+#   gcloud storage cp "gs://claimledger/runs/m415/m415_unified_20261124_b/*" ingest_outputs/predict_local/m415_unified_20261124_b/
 ```
 Protocol section 10. One row per claim (first issue), development and held-out in one table (`split`): the guidance filing's
 acceptance time, the entry day of Test 2, the resolving release, day 0 to day +2, the beta window, the probabilities and a coverage
@@ -136,7 +137,7 @@ arguments they are the claims group A scored (revenue), as the first build. Outp
 |---|---|---|
 | reads | the frozen label run's `labels.parquet` | **development rows only** (`read_split(..., "development")`, also inside `src.predict.families.build_table`); `--protocol` checks its sha256 |
 | reads | the M4-12 and M4-13 evidence tables (`--non-numeric`, `--nongaap-full`, `--nongaap-direction`; the files M4-15's run read) | which label row is a non-GAAP or non-numeric claim's first issue, and M4-12's quantity and bounds; no verdict of theirs is used. The first file is the gzip of the merged table M4-15 read (the same bytes when unzipped) |
-| reads | `predictions.parquet` of the M4-15 run that fitted the kept model (`--family-predictions`, optional; local on longtimenos' machine) | the claim id, family, fold and the column `p_uni_tpfn35_platt` only (the file also holds outcomes); stops unless it covers exactly the development claims, each in its issue year's fold; `--family-run` checks its sha256 against M4-15's run record |
+| reads | `predictions.parquet` of the M4-15 run that fitted the kept model (`--family-predictions`, optional; `gs://claimledger/runs/m415/m415_unified_20261124_b/`, copied to `ingest_outputs/predict_local/`) | the claim id, family, fold and the column `p_uni_tpfn35_platt` only (the file also holds outcomes); stops unless it covers exactly the development claims, each in its issue year's fold; `--family-run` checks its sha256 against M4-15's run record |
 | reads | `predictions.parquet` of the frozen group A run | split `development` only; stops unless every probability is its issue year's fold; `live` rows are not read; `--freeze-manifest` checks its sha256 |
 | reads | `docs/evidence/ms4/heldout/a0/claims.parquet` | the held-out claims and `candidate_p`, written by the one allowed A0 run; no outcome column is read |
 | reads | the processed run's `filings.parquet`, `fin_periods.parquet`, `dim_company.parquet` | acceptance times, earnings 8-Ks by fiscal period, first-reported accessions, fiscal year ends |
