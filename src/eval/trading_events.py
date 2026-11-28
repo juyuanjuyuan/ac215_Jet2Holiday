@@ -1,0 +1,501 @@
+"""M4-04.4: the event table of the trading test (protocol `docs/experiments/ms4-heldout-protocol.md`, section 10; ADR-0031).
+
+One row per claim (its first issue) that has a probability at t0, development and held-out in one table (`split`):
+  development  claims issued before 2025-01-01 with a rolling-fold probability of the frozen group A run (`predictions.parquet`, split
+               `development`, `fold_<issue year>`); their fields are read with `read_split(labels, "development")`. They are for
+               writing and testing the code of Test 1 and Test 2. They are never evidence.
+  heldout      the claims of `docs/evidence/ms4/heldout/a0/claims.parquet` (`candidate_p`), the file the one allowed A0 run wrote for
+               this test. This module does not ask the label store for held-out rows and never sets the final-evaluation flag of
+               `read_split`; the `live` rows of `predictions.parquet` are refused.
+
+Per claim, by the rules of section 10:
+  t0_at        the guidance filing's EDGAR acceptance time (naive US/Eastern, `filings.acceptance_et`)
+  entry_day    the first session that opens after `t0_at` (Test 2 enters at its close)
+  release      the first earnings 8-K (`8-K-2.02` or `8-K-earnings`, period not ambiguous) that reports the claim's target fiscal period,
+               accepted after `t0_at` and after the period's end; when there is none, the filing that first reported the fact
+               (`fact_accession` of the label store; for a held-out row, whose file has no such column, the processed run's
+               first-reported accession of that period). Neither: `status` is `no_resolving_release`, counted, and the row stays.
+  day0..day2   the first session that opens after the release's acceptance time, and the two sessions after it
+  est_first, est_last   sessions -250 and -30 from day 0 (the beta window of Test 1)
+  p, p_source  the probability at t0 and where it comes from (`fold_2019` .. `fold_2024`, or `heldout_a0`)
+With `--crsp-dir` and `--factors-dir`, coverage reasons from the DATES of the price and factor files (`t1_cov`, `t1_model`, `n_est`,
+`t2_cov`, `permno`). No return, price or factor value is read into the table or written anywhere: CRSP rows are licensed (ADR-0003).
+
+Writes `events.parquet` and `manifest.json` under `--out`. The manifest holds the inputs with their sha256, the counts by split and
+reason, the session check and the tercile breakpoints of the development probabilities, fixed here before any return is joined.
+
+Not investment advice. A guidance miss is not an accusation of bad faith.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+import yaml
+
+from src.predict import dynamic
+from src.resolve import split
+from src.resolve.rule import parse_label
+
+from . import sessions
+from .heldout import sha256
+
+HELDOUT_START = pd.Timestamp(split.HELDOUT_START)
+WINDOW_LAST = 2                                   # the event window is day 0 to day +2
+EST_FIRST, EST_LAST, EST_MIN = -250, -30, 120     # beta window of Test 1 and the returns it needs; fewer: market-adjusted, counted
+HELDOUT_SOURCE = "heldout_a0"
+FACTOR_FILES = {"ff3": "F-F_Research_Data_Factors_daily_CSV.zip", "ff5": "F-F_Research_Data_5_Factors_2x3_daily_CSV.zip",
+                "mom": "F-F_Momentum_Factor_daily_CSV.zip"}
+LABEL_COLUMNS = ["proposition_id", "cik", "accession", "target_label", "quantity", "guided_low", "guided_high", "company_group",
+                 "inclusion_prob", "fact_accession", "processed_run", "label_run_id"]
+HELDOUT_COLUMNS = ["proposition_id", "cik", "accession", "target_label", "quantity", "guided_low", "guided_high", "company_group",
+                   "inclusion_prob", "t0_date", "candidate_p"]
+CLAIM_COLUMNS = ["claim_id", "split", "cik", "company_group", "inclusion_prob", "quantity", "target_label", "guided_low", "guided_high",
+                 "guidance_accession", "t0_date", "fact_accession", "p", "p_source"]
+SCHEMA = pa.schema([
+    ("claim_id", pa.string()), ("split", pa.string()), ("cik", pa.string()), ("company_group", pa.string()),
+    ("inclusion_prob", pa.float64()), ("quantity", pa.string()), ("target_label", pa.string()), ("guided_low", pa.float64()),
+    ("guided_high", pa.float64()), ("guidance_accession", pa.string()), ("t0_at", pa.timestamp("us")), ("t0_date", pa.date32()),
+    ("entry_day", pa.date32()), ("target_fy", pa.int64()), ("target_fq", pa.int64()), ("target_is_fy", pa.bool_()),
+    ("period_end", pa.date32()), ("release_accession", pa.string()), ("release_at", pa.timestamp("us")),
+    ("release_basis", pa.string()), ("release_source_type", pa.string()), ("day0", pa.date32()), ("day1", pa.date32()),
+    ("day2", pa.date32()), ("est_first", pa.date32()), ("est_last", pa.date32()), ("hold_sessions", pa.int64()),
+    ("p", pa.float64()), ("p_source", pa.string()), ("status", pa.string()), ("permno", pa.string()), ("t1_cov", pa.string()),
+    ("n_est", pa.int64()), ("t1_model", pa.string()), ("t2_cov", pa.string()),
+])
+DAY_COLUMNS = [f.name for f in SCHEMA if f.type == pa.date32()]
+
+
+class Stop(Exception):
+    """An input is not what this table may be built from."""
+
+
+# ---- claims -----------------------------------------------------------------------------------------------------------------------
+def development_claims(labels_path: str | Path, predictions_path: str | Path) -> tuple[pd.DataFrame, dict]:
+    """(claims, info): one row per development claim with a rolling-fold probability. Stops when a prediction is not out of sample
+    (its fold is not its issue year) or is issued from 2025-01-01."""
+    pred = pd.read_parquet(predictions_path, columns=["claim_id", "first_issue_id", "split", "as_of", "p_fulfilled", "model_source",
+                                                      "model_version"])
+    d = pred[pred.split == "development"]
+    if d.empty:
+        raise Stop(f"{predictions_path} has no development row")
+    if (d.groupby("first_issue_id").p_fulfilled.nunique() != 1).any():
+        raise Stop("mentions of one claim carry different probabilities")
+    first = d.drop_duplicates("first_issue_id").reset_index(drop=True)
+    as_of = pd.to_datetime(first.as_of)
+    if (as_of >= HELDOUT_START).any():
+        raise Stop("a development prediction is issued from 2025-01-01")
+    if not (first.model_source == "fold_" + as_of.dt.year.astype(str)).all():
+        raise Stop("a development probability is not its issue year's rolling fold (it would not be out of sample)")
+    rows = split.read_split(labels_path, "development", columns=LABEL_COLUMNS)
+    r = rows[rows.proposition_id.isin(set(first.first_issue_id))]
+    if len(r) != len(first) or not r.proposition_id.is_unique:
+        raise Stop(f"{len(first)} predicted development claims, {len(r)} label rows")
+    m = first.merge(r, left_on="first_issue_id", right_on="proposition_id", validate="1:1")
+    t0 = pd.to_datetime(m.t0_date)
+    if not (t0 == pd.to_datetime(m.as_of)).all():
+        raise Stop("a prediction's as_of is not its claim's t0 date")
+    claims = pd.DataFrame({
+        "claim_id": m.proposition_id, "split": "development", "cik": m.cik, "company_group": m.company_group,
+        "inclusion_prob": m.inclusion_prob.astype(float), "quantity": m.quantity, "target_label": m.target_label,
+        "guided_low": m.guided_low.astype(float), "guided_high": m.guided_high.astype(float), "guidance_accession": m.accession,
+        "t0_date": t0, "fact_accession": m.fact_accession, "p": m.p_fulfilled.astype(float), "p_source": m.model_source})
+    info = {"model_version": sorted(first.model_version.unique()), "label_run_id": sorted(r.label_run_id.dropna().unique()),
+            "processed_run": sorted(r.processed_run.dropna().unique()), "mentions": int(len(d)), "claims": int(len(first)),
+            "prediction_rows_not_read": {k: int(v) for k, v in pred[pred.split != "development"].split.value_counts().items()}}
+    return claims[CLAIM_COLUMNS], info
+
+
+def heldout_claims(claims_path: str | Path) -> pd.DataFrame:
+    """The held-out claims of the A0 run record, with `candidate_p`. No outcome column is read."""
+    h = pd.read_parquet(claims_path, columns=HELDOUT_COLUMNS)
+    t0 = pd.to_datetime(h.t0_date)
+    if (t0 < HELDOUT_START).any():
+        raise Stop("a row of the held-out file is issued before 2025-01-01")
+    if not h.proposition_id.is_unique or h.candidate_p.isna().any():
+        raise Stop("the held-out file has a repeated claim or a claim without a probability")
+    claims = pd.DataFrame({
+        "claim_id": h.proposition_id, "split": "heldout", "cik": h.cik, "company_group": h.company_group,
+        "inclusion_prob": h.inclusion_prob.astype(float), "quantity": h.quantity, "target_label": h.target_label,
+        "guided_low": h.guided_low.astype(float), "guided_high": h.guided_high.astype(float), "guidance_accession": h.accession,
+        "t0_date": t0, "fact_accession": None, "p": h.candidate_p.astype(float), "p_source": HELDOUT_SOURCE})
+    return claims[CLAIM_COLUMNS]
+
+
+# ---- releases ---------------------------------------------------------------------------------------------------------------------
+def earnings_releases(filings: pd.DataFrame) -> dict:
+    """(cik, fiscal year, fiscal quarter) -> its earnings 8-Ks as (acceptance time, accession, source type), earliest first. The
+    filter is `dynamic.release_dates`': a filing whose period is ambiguous reports no period."""
+    f = filings[filings.source_type.isin(dynamic.EARNINGS_SOURCES) & filings.fiscal_year.notna() & filings.fiscal_quarter.notna()
+                & filings.acceptance_et.notna()]
+    f = f[~f.period_basis.astype(str).str.contains("ambiguous")].sort_values(["acceptance_et", "accession"], kind="mergesort")
+    out: dict = {}
+    for c, y, q, at, acc, src in zip(f.cik, f.fiscal_year, f.fiscal_quarter, f.acceptance_et, f.accession, f.source_type):
+        out.setdefault((c, int(y), int(q)), []).append((at, acc, src))
+    return out
+
+
+def fact_filings(fin: pd.DataFrame) -> dict:
+    """(cik, fiscal year, fiscal quarter or "FY") -> the accession that first reported the period's revenue (`fin_periods`)."""
+    f = fin[fin.period_type.isin(("Q", "FY")) & (fin.period_status == "ok") & fin.revenue_first_accn.notna() & fin.fiscal_year.notna()]
+    f = f.sort_values(["revenue_first_filed_date", "revenue_first_accn"], kind="mergesort")
+    out: dict = {}
+    for c, kind, y, q, acc in zip(f.cik, f.period_type, f.fiscal_year, f.fiscal_quarter, f.revenue_first_accn):
+        if kind == "Q" and pd.isna(q):
+            continue
+        out.setdefault((c, int(y), "FY" if kind == "FY" else int(q)), acc)
+    return out
+
+
+def _target(label: str, fye_month) -> tuple:
+    """(fiscal year, fiscal quarter, full year?, nominal period end) of a target label; all missing when it cannot be read."""
+    fy, fq, _, end = dynamic.target_period(label, fye_month)
+    if fy != fy:
+        return None, None, None, pd.NaT
+    return int(fy), int(fq), parse_label(label)[1].period_type == "FY", pd.Timestamp(end)
+
+
+def add_events(claims: pd.DataFrame, filings: pd.DataFrame, fin: pd.DataFrame, dim: pd.DataFrame,
+               cal: sessions.Sessions) -> tuple[pd.DataFrame, dict]:
+    """(events, checks): the timing columns of section 10 for every claim. A claim that gets no event keeps its row with the reason
+    in `status`."""
+    accepted = dict(zip(filings.accession, filings.acceptance_et))
+    releases, facts, fye = earnings_releases(filings), fact_filings(fin), dict(zip(dim.cik, dim.fye_month))
+    checks = {"release_candidates_not_after_t0": 0, "release_candidates_not_after_period_end": 0,
+              "fact_accession_of_processed_run": {"compared": 0, "equal": 0}}
+    rows = []
+    for r in claims.itertuples(index=False):
+        row = {"t0_at": pd.NaT, "entry_day": pd.NaT, "target_fy": None, "target_fq": None, "target_is_fy": None, "period_end": pd.NaT,
+               "release_accession": None, "release_at": pd.NaT, "release_basis": None, "release_source_type": None, "day0": pd.NaT,
+               "day1": pd.NaT, "day2": pd.NaT, "est_first": pd.NaT, "est_last": pd.NaT, "hold_sessions": None, "status": "ok"}
+        rows.append(row)
+        t0_at = accepted.get(r.guidance_accession, pd.NaT)
+        if pd.isna(t0_at):
+            row["status"] = "no_guidance_acceptance_time"
+            continue
+        if pd.Timestamp(t0_at).normalize() != pd.Timestamp(r.t0_date):
+            raise Stop(f"{r.claim_id}: t0 date {pd.Timestamp(r.t0_date).date()} is not its filing's acceptance date {t0_at}")
+        row.update(t0_at=t0_at, entry_day=cal.after(t0_at))
+        fy, fq, is_fy, end = _target(r.target_label, fye.get(r.cik))
+        if fy is None:
+            row["status"] = "no_target_period"
+            continue
+        row.update(target_fy=fy, target_fq=fq, target_is_fy=is_fy, period_end=end)
+        cand = releases.get((r.cik, fy, fq), [])
+        late = [c for c in cand if c[0] > t0_at]
+        ok = [c for c in late if c[0].normalize() > end]
+        checks["release_candidates_not_after_t0"] += len(cand) - len(late)
+        checks["release_candidates_not_after_period_end"] += len(late) - len(ok)
+        own = facts.get((r.cik, fy, "FY" if is_fy else fq))
+        if isinstance(r.fact_accession, str):
+            checks["fact_accession_of_processed_run"]["compared"] += 1
+            checks["fact_accession_of_processed_run"]["equal"] += int(own == r.fact_accession)
+        if ok:
+            row.update(release_at=ok[0][0], release_accession=ok[0][1], release_source_type=ok[0][2], release_basis="earnings_8k")
+        else:
+            acc = r.fact_accession if isinstance(r.fact_accession, str) else own
+            at = accepted.get(acc, pd.NaT) if acc else pd.NaT
+            if pd.isna(at) or at <= t0_at:
+                row["status"] = "no_resolving_release"
+                continue
+            row.update(release_at=at, release_accession=acc, release_basis="fact_filing")
+        d0 = cal.after(row["release_at"])
+        row.update(day0=d0, day1=cal.shift(d0, 1), day2=cal.shift(d0, WINDOW_LAST), est_first=cal.shift(d0, EST_FIRST),
+                   est_last=cal.shift(d0, EST_LAST))
+        row["hold_sessions"] = cal.position(row["day2"]) - cal.position(row["entry_day"])
+    ev = pd.concat([claims.reset_index(drop=True), pd.DataFrame(rows)], axis=1)
+    return ev, checks
+
+
+# ---- coverage (dates of the licensed and public files; no value) --------------------------------------------------------------------
+def return_days(crsp_dir: str | Path, ciks) -> tuple[dict, pd.DatetimeIndex, dict]:
+    """(cik10 -> permno -> sorted days with a return, every day any file has a row, files read per dated folder). A later dated
+    folder replaces an earlier one's rows. Only the date and whether the return is missing are kept."""
+    out, every, folders = {}, set(), {}
+    for cik in sorted({str(c).zfill(10) for c in ciks}):
+        files = sorted(glob.glob(str(Path(crsp_dir) / cik / "*" / "daily.csv")))
+        if not files:
+            continue
+        parts = []
+        for i, f in enumerate(files):
+            x = pd.read_csv(f, usecols=["permno", "dlycaldt", "dlyret"], dtype={"permno": str})
+            parts.append(pd.DataFrame({"permno": x.permno, "day": pd.to_datetime(x.dlycaldt), "has": x.dlyret.notna(), "v": i}))
+            folders[Path(f).parent.name] = folders.get(Path(f).parent.name, 0) + 1
+        x = pd.concat(parts).sort_values("v", kind="mergesort").drop_duplicates(["permno", "day"], keep="last")
+        every.update(x.day.unique())
+        out[cik] = {p: np.sort(g.day[g.has].to_numpy(dtype="datetime64[ns]")) for p, g in x.groupby("permno")}
+    return out, pd.DatetimeIndex(sorted(every)), folders
+
+
+def factor_days(factors_dir: str | Path) -> tuple[dict, str]:
+    """(file key -> its daily dates, the dated folder read): the newest snapshot under `factors_dir`."""
+    folders = sorted(p for p in Path(factors_dir).iterdir() if p.is_dir())
+    if not folders:
+        raise Stop(f"no factor snapshot under {factors_dir}")
+    out = {}
+    for key, name in FACTOR_FILES.items():
+        with zipfile.ZipFile(folders[-1] / name) as z:
+            text = z.read(z.namelist()[0]).decode("latin-1")
+        first = [line.split(",")[0].strip() for line in text.splitlines()]
+        out[key] = pd.to_datetime([s for s in first if len(s) == 8 and s.isdigit()], format="%Y%m%d")
+    return out, folders[-1].name
+
+
+def read_links(paths: list[str | Path]) -> pd.DataFrame:
+    """The reviewed CIK-PERMNO links (`src/ingest/config/crsp_links*.csv`): primary rows with their validity interval."""
+    lk = pd.concat([pd.read_csv(p, dtype=str) for p in paths], ignore_index=True)
+    lk = lk[(lk.primary == "true") & lk.permno.notna()].copy()
+    lk["start"], lk["end"] = pd.to_datetime(lk.link_start), pd.to_datetime(lk.link_end)
+    return lk[["cik10", "permno", "start", "end"]]
+
+
+def permno_at(links: pd.DataFrame, cik10: str, day) -> str | None:
+    """The primary PERMNO of a company on a day; None when no link covers it."""
+    m = links[(links.cik10 == cik10) & ~(links.start > day) & ~(links.end < day)]
+    return None if m.empty else m.sort_values("start").permno.iloc[-1]
+
+
+def check_sessions(cal: sessions.Sessions, price_days: pd.DatetimeIndex, factors: dict) -> dict:
+    """Stops unless the session rules give exactly the days of the price files and of each factor file over that file's range."""
+    out = {}
+    for name, days in [("prices", price_days)] + sorted(factors.items()):
+        days = days[days >= cal.days[0]]
+        rule = cal.between(days.min(), days.max())
+        if not rule.equals(pd.DatetimeIndex(days)):
+            diff = rule.symmetric_difference(days)
+            raise Stop(f"the session rules differ from the {name} file dates on {[d.date().isoformat() for d in diff[:5]]}")
+        out[name] = {"first": days.min().date().isoformat(), "last": days.max().date().isoformat(), "sessions": int(len(days))}
+    return out
+
+
+def _n(days: np.ndarray, first, last) -> int:
+    """Days with a return from `first` to `last`, both included."""
+    a, b = np.datetime64(pd.Timestamp(first), "ns"), np.datetime64(pd.Timestamp(last), "ns")
+    return int(np.searchsorted(days, b, side="right") - np.searchsorted(days, a, side="left"))
+
+
+def _window_reason(days: np.ndarray | None, first, last, cal: sessions.Sessions) -> str:
+    """Why a company's returns do or do not cover the sessions `first` to `last`."""
+    if days is None or len(days) == 0:
+        return "no_price_rows"
+    if _n(days, first, last) == len(cal.between(first, last)):
+        return "covered"
+    if days[-1] < np.datetime64(pd.Timestamp(last), "ns"):
+        return "series_ends_in_or_before_window"
+    if days[0] > np.datetime64(pd.Timestamp(first), "ns"):
+        return "series_starts_in_or_after_window"
+    return "missing_return_in_window"
+
+
+def add_coverage(ev: pd.DataFrame, returns: dict, links: pd.DataFrame, price_last: pd.Timestamp, factor_last: dict,
+                 cal: sessions.Sessions) -> pd.DataFrame:
+    """Coverage columns for the events with `status` ok.
+    t1_cov  Test 1 (returns and FF3 factors on day 0 to day +2): `covered`, `after_price_end` / `after_factor_end` (section 10's
+            uncovered events), `no_permno`, or why the company's series does not cover the window.
+    t1_model, n_est  for a covered event: `ff3` when the beta window has at least 120 returns (`n_est`), else `market_adjusted`.
+    t2_cov  Test 2 (returns on every session after `entry_day` up to day +2, with the FF3, FF5 and momentum factors): as `t1_cov`,
+            plus `no_holding_period` (day +2 is not after the entry day). `series_ends_in_or_before_window` is a delisting inside
+            the holding period: Test 2 uses the delisting return (M4-04.6)."""
+    ev = ev.copy()
+    cols = {"permno": [], "t1_cov": [], "n_est": [], "t1_model": [], "t2_cov": []}
+    t2_factor_last = min(factor_last.values())
+    for r in ev.itertuples(index=False):
+        if r.status != "ok":
+            for c in cols:
+                cols[c].append(None)
+            continue
+        cik = str(r.cik).zfill(10)
+        permno = permno_at(links, cik, r.day0)
+        days = returns.get(cik, {}).get(permno) if permno else None
+        if r.day2 > price_last:
+            t1 = "after_price_end"
+        elif r.day2 > factor_last["ff3"]:
+            t1 = "after_factor_end"
+        elif permno is None:
+            t1 = "no_permno"
+        else:
+            t1 = _window_reason(days, r.day0, r.day2, cal)
+        n_est = _n(days, r.est_first, r.est_last) if days is not None else 0
+        if r.hold_sessions <= 0:
+            t2 = "no_holding_period"
+        elif r.day2 > price_last:
+            t2 = "after_price_end"
+        elif r.day2 > t2_factor_last:
+            t2 = "after_factor_end"
+        else:
+            p_entry = permno_at(links, cik, r.entry_day)
+            held = returns.get(cik, {}).get(p_entry) if p_entry else None
+            t2 = "no_permno" if p_entry is None else _window_reason(held, cal.shift(r.entry_day, 1), r.day2, cal)
+        cols["permno"].append(permno); cols["t1_cov"].append(t1); cols["n_est"].append(n_est)
+        cols["t1_model"].append(None if t1 != "covered" else "ff3" if n_est >= EST_MIN else "market_adjusted"); cols["t2_cov"].append(t2)
+    for c, v in cols.items():
+        ev[c] = v
+    return ev
+
+
+# ---- the table ----------------------------------------------------------------------------------------------------------------------
+def breakpoints(p: pd.Series) -> dict:
+    """Tercile breakpoints of the development probabilities, one per claim (section 10: fixed from the frozen candidate's development
+    predictions, not from held-out p). Test 2 is long above `high` and short at or below `low`."""
+    lo, hi = np.quantile(p.to_numpy(dtype=float), [1 / 3, 2 / 3])
+    return {"n": int(len(p)), "low": round(float(lo), 6), "high": round(float(hi), 6),
+            "definition": "1/3 and 2/3 quantiles (linear) of p over the development claims with a rolling-fold probability, one per claim"}
+
+
+def to_table(ev: pd.DataFrame) -> pa.Table:
+    ev = ev.copy()
+    for c in SCHEMA.names:
+        if c not in ev:
+            ev[c] = None
+    for c in DAY_COLUMNS:
+        ev[c] = pd.to_datetime(ev[c]).dt.date
+    for c in ("target_fy", "target_fq", "hold_sessions", "n_est"):
+        ev[c] = pd.array(ev[c], dtype="Int64")
+    ev["target_is_fy"] = pd.array(ev["target_is_fy"], dtype="boolean")
+    order = ev.assign(_s=ev.split.map({"development": 0, "heldout": 1})).sort_values(["_s", "t0_at", "cik", "claim_id"], kind="mergesort")
+    return pa.Table.from_pandas(order[SCHEMA.names], schema=SCHEMA, preserve_index=False).replace_schema_metadata(None)
+
+
+def _by(ev: pd.DataFrame, col: str) -> dict:
+    if col not in ev or ev[col].isna().all():
+        return {}
+    return {s: {str(k): int(v) for k, v in g[col].value_counts().sort_index().items()} for s, g in ev.groupby("split")}
+
+
+def counts(ev: pd.DataFrame) -> dict:
+    ok = ev[ev.status == "ok"]
+    out = {"rows": {k: int(v) for k, v in ev.split.value_counts().sort_index().items()},
+           "companies": {s: int(g.cik.nunique()) for s, g in ev.groupby("split")},
+           "status": _by(ev, "status"), "release_basis": _by(ok, "release_basis"),
+           "company_event_days": {s: int(len(g.drop_duplicates(["cik", "day0"]))) for s, g in ok.groupby("split")},
+           "t0_year": _by(ev.assign(y=pd.to_datetime(ev.t0_date).dt.year), "y")}
+    for c in ("t1_cov", "t1_model", "t2_cov"):
+        out[c] = _by(ok, c)
+    if "t1_cov" in ok and ok.t1_cov.notna().any():
+        cov = ok[ok.t1_cov == "covered"]
+        out["company_event_days_covered_t1"] = {s: int(len(g.drop_duplicates(["cik", "day0"]))) for s, g in cov.groupby("split")}
+    return out
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True).stdout.strip()
+
+
+def _rel(path: str | Path, repo: Path) -> str:
+    p = Path(path).resolve()
+    return str(p.relative_to(repo)) if p.is_relative_to(repo) else p.name
+
+
+def _file(path: str | Path, repo: Path) -> dict:
+    return {"path": _rel(path, repo), "sha256": sha256(path)}
+
+
+def build(labels: str | Path, predictions: str | Path, heldout_file: str | Path, processed: str | Path, *,
+          crsp_dir: str | Path | None = None, factors_dir: str | Path | None = None, links: list[str | Path] | None = None,
+          cal: sessions.Sessions | None = None) -> tuple[pd.DataFrame, dict]:
+    """(events, manifest parts) from the inputs named in the module text."""
+    cal = cal or sessions.Sessions()
+    P = Path(processed)
+    filings = pd.read_parquet(P / "filings.parquet", columns=["cik", "accession", "source_type", "fiscal_year", "fiscal_quarter",
+                                                              "period_basis", "acceptance_et"])
+    fin = pd.read_parquet(P / "fin_periods.parquet", columns=["cik", "period_type", "period_status", "fiscal_year", "fiscal_quarter",
+                                                              "revenue_first_accn", "revenue_first_filed_date"])
+    dim = pd.read_parquet(P / "dim_company.parquet", columns=["cik", "fye_month"])
+    dev, info = development_claims(labels, predictions)
+    if info["processed_run"] != [P.name]:
+        raise Stop(f"the labels were resolved on {info['processed_run']}, not on the processed run {P.name}")
+    held = heldout_claims(heldout_file)
+    if set(dev.claim_id) & set(held.claim_id):
+        raise Stop("a claim is in both splits")
+    ev, checks = add_events(pd.concat([dev, held], ignore_index=True), filings, fin, dim, cal)
+    parts = {"claims": info, "checks": checks, "tercile_breakpoints": breakpoints(dev.p)}
+    if crsp_dir and factors_dir and links:
+        returns, price_days, folders = return_days(crsp_dir, ev.cik.unique())
+        factors, factor_folder = factor_days(factors_dir)
+        parts["sessions_check"] = check_sessions(cal, price_days, factors)
+        factor_last = {k: v.max() for k, v in factors.items()}
+        ev = add_coverage(ev, returns, read_links(links), price_days.max(), factor_last, cal)
+        parts["market_data"] = {"price_files_by_folder": dict(sorted(folders.items())), "companies_with_prices": len(returns),
+                                "price_last": price_days.max().date().isoformat(), "factor_folder": factor_folder,
+                                "factor_last": {k: v.date().isoformat() for k, v in sorted(factor_last.items())}}
+    else:
+        parts["market_data"] = None
+    parts["counts"] = counts(ev)
+    return ev, parts
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description="M4-04.4: the event table of the trading test (development and held-out claims)")
+    ap.add_argument("--labels", required=True, help="labels.parquet of the label run of the freeze")
+    ap.add_argument("--predictions", required=True, help="predictions.parquet of the frozen group A run")
+    ap.add_argument("--heldout-claims", required=True, help="docs/evidence/ms4/heldout/a0/claims.parquet")
+    ap.add_argument("--processed", required=True, help="directory of the processed run the labels were resolved on")
+    ap.add_argument("--crsp-dir", help="local copy of raw/crsp/ (licensed; only dates are read)")
+    ap.add_argument("--factors-dir", help="local copy of raw/kenfrench/factors-daily/")
+    ap.add_argument("--links", nargs="*", default=["src/ingest/config/crsp_links.csv", "src/ingest/config/crsp_links_d25.csv"])
+    ap.add_argument("--protocol", help="src/eval/config/ms4_heldout.yaml: the labels must have its sha256")
+    ap.add_argument("--freeze-manifest", help="manifest.json of the frozen run: predictions.parquet must have its sha256")
+    ap.add_argument("--out", required=True)
+    a = ap.parse_args(argv)
+    repo = Path(__file__).resolve().parents[2]
+    out = Path(a.out)
+    if (out / "events.parquet").exists():
+        print(f"refused: {out / 'events.parquet'} exists; a rebuilt table goes to a new directory", file=sys.stderr)
+        return 2
+    log = split.ACCESS_LOG
+    lines_before = len(log.read_text().splitlines()) if log.is_file() else 0
+    try:
+        pins = {}
+        if a.protocol:
+            want = yaml.safe_load(Path(a.protocol).read_text())["labels"]["sha256"]
+            if sha256(a.labels) != want:
+                raise Stop(f"{a.labels} is not the label file of {a.protocol}")
+            pins["labels"] = _rel(a.protocol, repo)
+        if a.freeze_manifest:
+            want = json.loads(Path(a.freeze_manifest).read_text())["files"]["predictions.parquet"]["sha256"]
+            if sha256(a.predictions) != want:
+                raise Stop(f"{a.predictions} is not the predictions file of {a.freeze_manifest}")
+            pins["predictions"] = _rel(a.freeze_manifest, repo)
+        ev, parts = build(a.labels, a.predictions, a.heldout_claims, a.processed, crsp_dir=a.crsp_dir, factors_dir=a.factors_dir,
+                          links=a.links)
+    except Stop as e:
+        print(f"stopped: {e}", file=sys.stderr)
+        return 1
+    lines_after = len(log.read_text().splitlines()) if log.is_file() else 0
+    if lines_after != lines_before:
+        print("stopped: the held-out access log grew during the build", file=sys.stderr)
+        return 1
+    out.mkdir(parents=True, exist_ok=True)
+    pq.write_table(to_table(ev), out / "events.parquet")
+    code_paths = ["src/eval", "src/predict", "src/resolve"]
+    P = Path(a.processed)
+    manifest = {
+        "task": "M4-04.4", "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10",
+        "note": "Development rows are for writing and testing Test 1 and Test 2; only held-out rows are evidence. No return, price or "
+                "factor value is in this directory. Not investment advice.",
+        "code": {"commit": _git(repo, "rev-parse", "HEAD"),
+                 "uncommitted": _git(repo, "status", "--porcelain", "--", *code_paths).splitlines()},
+        "inputs": {"labels": _file(a.labels, repo), "predictions": _file(a.predictions, repo),
+                   "heldout_claims": _file(a.heldout_claims, repo), "processed_run": P.name,
+                   "processed": {n: sha256(P / n) for n in ("dim_company.parquet", "filings.parquet", "fin_periods.parquet")},
+                   "links": [_file(p, repo) for p in a.links] if a.crsp_dir else [], "pinned_by": pins},
+        "heldout_access_log_lines": {"before": lines_before, "after": lines_after},
+        "events": {"rows": int(len(ev)), "sha256": sha256(out / "events.parquet"), "columns": SCHEMA.names},
+        **parts,
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
+    print(json.dumps(parts["counts"], indent=1, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
