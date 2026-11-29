@@ -138,6 +138,11 @@ Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, 
 - Measured locally in a fresh environment with only the default dependency group, as CI installs it (no torch, no TabPFN):
   predict 84.6% (4788/5663), 285 passed, 0 skipped. The table above stays the 2026-11-25 CI run until the next refresh.
 
+**`src/eval`, 2026-11-28 (PR #241, M4-04.4):** `sessions.py` (100%) and `trading_events.py` (99%) added with their tests (`tests/eval/test_sessions.py`,
+`tests/eval/test_trading_events.py`); the stage is at 89.5% (1425/1593), 138 passed, measured locally with the CI command, not read from a CI run.
+**2026-11-28 (PR #242, M4-04.9):** `trading_events.py` builds the rows of every scored family (99%, 436/441); the stage is at 90.0%
+(1538/1709), 166 passed, 0 skipped, measured locally in the same way.
+
 ## 5. Run the tests locally
 
 Prerequisites: `uv` 0.12.5 (it installs Python 3.13 when needed) and Docker for the image builds. Run everything from the repository root.

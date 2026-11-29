@@ -82,7 +82,7 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 | M4-01 Outcome predictor experiments, ablations and candidate freeze | `milestone4/01-outcome-experiments-and-ablations.md` | predict | ewu18 | 2026-11-23 | M3-01, M3-03, M3-04, M4-14 | (project) | done |
 | M4-02 Held-out outcome evaluation with frozen pipeline versions | `milestone4/02-heldout-evaluation.md` | eval | juyuanjuyuan | 2026-11-25 | M4-01, M3-04, M3-01 | (project) | done |
 | M4-03 Selection-bias correction - resolvability ladder, inverse probability weighting and assumption-free bounds | `milestone4/03-selection-correction.md` | selection | emilyyyliuu | 2026-11-27 | M3-01, M3-02, M4-12, M4-13 | (project) | proposed |
-| M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | juyuanjuyuan | 2026-11-28 | M4-02 | (project) | in-progress |
+| M4-04 Trading-strategy test - does the predicted probability add information beyond prices (go / no-go) | `milestone4/04-trading-backtest.md` | eval | juyuanjuyuan | 2026-11-28 | M4-02, M4-15 | (project) | in-progress |
 | M4-05 API v2 - the data every screen needs, a frozen contract and contract tests | `milestone4/05-api-v2-and-contract.md` | api | ewu18 | 2026-11-24 | M3-05, M3-04, M4-10, M4-11, M4-12, M4-13 | C4.2 | in-progress |
 | M4-06 React frontend with the five screens, usable states and its own tests | `milestone4/06-frontend.md` | web | emilyyyliuu | 2026-11-26 | M4-05 | C4.2 | proposed |
 | M4-07 GitHub Actions CI (build, lint, test, coverage) and the automated test suite with its documentation | `milestone4/07-ci-and-testing.md` | mlops | juyuanjuyuan | 2026-11-27 | M2-01 | C4.3, C4.4, C4.5 | in-progress |
@@ -158,6 +158,7 @@ flowchart LR
   M412 --> M415
   M413 --> M415
   M414 --> M415
+  M415 --> M404
   M402 -.-> M509["M5-09 recommendation LLM (ultimate goal, stretch)"]
 ```
 
@@ -378,3 +379,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-11-26 | M4-02 `done` (juyuanjuyuan): every candidate of `ms4_heldout_v1` ran once (`a0` 2026-11-25; `b2` and `analyst` 2026-11-26 on longtimenos' machine, PR #234); report `docs/experiments/ms4-heldout.md` complete; the code freeze of `src/eval`, `src/predict` and `src/resolve/split.py` ends. Status rows of the index and the roadmap set to `done`. | juyuanjuyuan (`docs/worklog/juyuanjuyuan/1126.md`) | this PR |
 | 2026-11-27 | D27: ADR-0041's addendum of 2026-11-24 accepted after juyuanjuyuan's review of PR #232 (licensed data may be stored in the private bucket and used by the weekly cloud run; the API shows three probabilities). M4-11's audit log says so; M4-01, M4-02 and M5-05 need no change. | longtimenos (`docs/worklog/longtimenos/1127.md`) | #239 |
 | 2026-11-27 | M4-11 `done`: M4-11.5 closed after the M4-05 owner (ewu18) agreed the API fields (#176 comment of 2026-11-24; review on PR #232). Index row synced. | longtimenos (`docs/worklog/longtimenos/1127.md`) | #240 |
+| 2026-11-28 | M4-04 depends on M4-15 as well (was M4-02 only): task M4-04.9 adds event rows for the development claims of every scored family to the trading test's event table, on the owner's request; index row and dependency graph synced. Status, owner and date unchanged. The variant on these families and its held-out read are open decisions in the M4-04 plan (ADR-0043 item 8). | juyuanjuyuan (`docs/worklog/juyuanjuyuan/1128.md`) | #242 |
