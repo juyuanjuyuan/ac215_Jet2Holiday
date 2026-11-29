@@ -149,7 +149,11 @@ arguments they are the claims group A scored (revenue), as the first build. Outp
 - **Development rows are not evidence.** They exist so that Test 1 and Test 2 are written and tested before held-out returns are
   joined; only claims issued from 2025-01-01 are evidence rows (section 10).
 - **Two probabilities.** `p` is the registered one (the frozen group A candidate, revenue; section 10, V1 to V4). `p_families` is
-  M4-15's kept model for every family, development rows only. There is no held-out row and no held-out probability for the other
+  M4-15's kept model for every family, development rows only: of the four calibrations of the unified TabPFN 3.5 model in M4-15's
+  file it is `platt` (`FAMILY_MODEL`), the one M4-15's rule kept and the served bundle is fitted with. M4-04 does not choose a
+  calibration; a test checks the constant against M4-15's records, and `docs/evidence/ms4/trading/calibrations.py` shows how the
+  four differ (`PYTHONPATH=. uv run --project src/eval --frozen python docs/evidence/ms4/trading/calibrations.py <predictions.parquet>`).
+  There is no held-out row and no held-out probability for the other
   families: ADR-0043 item 8 reserves that read for a team decision, and a variant on them must first be appended to section 10.
 - **A non-numeric claim's event** is the evidence its verdict cites (a filing's acceptance time, or only a date). That rule is not in
   section 10.
