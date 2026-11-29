@@ -1,7 +1,8 @@
-"""The event table of the trading test (src/eval/trading_events.py, M4-04.4; timing rules of M4-04.7 for the table).
+"""The event table of the trading test (src/eval/trading_events.py, M4-04.4 and M4-04.9; timing rules of M4-04.7 for the table).
 
 Offline: a synthetic label store, prediction file, held-out file, processed run, price folder (made-up returns), factor zips and link
-table under tmp_path. The last tests read the committed table `docs/evidence/ms4/trading/` and skip when it is absent."""
+table under tmp_path; for the claims of every family (M4-04.9) a synthetic label_store_v5 file with the M4-12 and M4-13 evidence
+tables. The last tests read the committed table `docs/evidence/ms4/trading/` and skip when it is absent."""
 import datetime as dt
 import json
 import re
@@ -113,6 +114,94 @@ def _held(pid, cik, acc, label, t0, p):
 
 HELDOUT = [_held("h1", A, "A-g3", "FY2025Q1", "2025-02-03", 0.81), _held("h2", A, "A-g3", "FY2025", "2025-02-03", 0.42),
            _held("h3", A, "A-g3", "FY2025Q2", "2025-02-03", 0.55)]
+
+# ---- every family (M4-04.9): a label_store_v5 file as `families.build_table` reads it, and the evidence tables ----------------------
+NG_RUN, NN_RUN = "nongaap_actual_test", "non_numeric_test"
+FULL_SCHEMA = pa.schema(
+    [(c, pa.string()) for c in ("proposition_id", "cik", "accession", "doc_type", "section", "target_label", "comparison_type", "op",
+                                "magnitude_source", "conditionality", "verdict", "reason", "quantity", "fact_accession", "label_run_id",
+                                "schema_version", "rule_version", "processed_run", "metric_family", "metric_basis", "direction",
+                                "company_group", "verdict_source", "dir_verdict", "dir_reason", "dir_quantity", "dir_direction",
+                                "dir_window", "source_run", "evidence_accession", "dir_verdict_source")]
+    + [("t0_date", pa.date32()), ("resolved_at", pa.date32()), ("dir_resolved_at", pa.date32()), ("guided_low", pa.float64()),
+       ("guided_high", pa.float64()), ("inclusion_prob", pa.float64()), ("extractor_tier", pa.int64()), ("realized", pa.float64())])
+
+
+def _full(pid, cik, acc, label, t0, *, fam="revenue", verdict="fulfilled", resolved="2024-03-01", fact=None, quantity="level",
+          op="between", lo=100.0, hi=110.0, tier=3, basis="GAAP", src="xbrl", run=None, evidence=None, dir_verdict="indeterminate",
+          dir_resolved=None, dir_quantity=None, dir_window=None):
+    """One label_store_v5 row: the columns `families.build_table` and the event table read, and `realized`, which neither may."""
+    return {"proposition_id": pid, "cik": cik, "accession": acc, "doc_type": "8-K", "section": "press_release_outlook",
+            "target_label": label, "comparison_type": "level", "op": op, "magnitude_source": "stated", "conditionality": "unconditional",
+            "verdict": verdict, "reason": None, "quantity": quantity, "fact_accession": fact, "label_run_id": "labels_test",
+            "schema_version": "label_store_v5", "rule_version": "resolve_v5", "processed_run": "proc_test", "metric_family": fam,
+            "metric_basis": basis, "direction": "increase", "company_group": "original_50", "verdict_source": src,
+            "dir_verdict": dir_verdict, "dir_reason": None, "dir_quantity": dir_quantity,
+            "dir_direction": "increase" if dir_window else None, "dir_window": dir_window, "source_run": run,
+            "evidence_accession": evidence, "dir_verdict_source": "xbrl", "t0_date": dt.date.fromisoformat(t0),
+            "resolved_at": dt.date.fromisoformat(resolved) if resolved else None,
+            "dir_resolved_at": dt.date.fromisoformat(dir_resolved) if dir_resolved else None, "guided_low": lo, "guided_high": hi,
+            "inclusion_prob": 1.0, "extractor_tier": tier, "realized": 1e12}
+
+
+def _nongaap(pid, cik, acc, label, t0, released, evidence):
+    """A non-GAAP claim as v5 holds it: M4-12's verdict from the release it read; quantity and bounds are in its evidence table."""
+    return _full(pid, cik, acc, label, t0, fam="other", basis="non_GAAP", resolved=released, quantity=None, lo=None, hi=None,
+                 src="company_release", run=NG_RUN, evidence=evidence)
+
+
+def _statement(pid, cik, acc, t0, resolved, evidence=None, src="sec_filing_text"):
+    """A non-numeric claim: M4-13's verdict, from a later SEC filing's text or from the web. No target period, no quantity."""
+    return _full(pid, cik, acc, None, t0, fam="none", tier=0, verdict="not_fulfilled", resolved=resolved, quantity=None, op=None,
+                 lo=None, hi=None, src=src, run=NN_RUN, evidence=evidence)
+
+
+FULL_LABELS = [
+    # the claims of LABELS, with every column (d1m2 is a later mention of d1's key: not a claim of its own)
+    *[_full(r["proposition_id"], r["cik"], r["accession"], r["target_label"], r["t0_date"].isoformat(), fact=r["fact_accession"],
+            quantity=r["quantity"], resolved="2025-05-02" if r["proposition_id"] == "h1" else "2024-03-01") for r in LABELS],
+    _full("d7", A, "A-g1", "FY2023Q1", "2023-02-01", quantity="yoy_pct"),                 # revenue that group A did not score
+    _full("old", A, "A-g0", "FY2018", "2018-02-01", resolved="2019-02-01"),               # issued before the first fold: not a row
+    _full("g1", A, "A-g1", "FY2023", "2023-02-01", fam="gross_margin", fact="A-10k-2023", quantity="gm_level_pct", lo=40.0, hi=42.0),
+    _full("k1", B, "B-g1", "FY2023Q1", "2023-03-01", fam="capex", fact="B-10q-2023Q1", quantity="capex_level_usd"),
+    _nongaap("n1", A, "A-g1", "FY2023", "2023-02-01", "2024-02-01", "A-e-2023Q4-b"),      # M4-12 read the later of two releases
+    _nongaap("n2", B, "B-g1", "FY2023Q1", "2023-03-01", "2023-05-10", "B-10q-2023Q1"),    # no earnings 8-K: the release M4-12 read
+    _full("x1", A, "A-g1", None, "2023-02-01", verdict="indeterminate", resolved=None, tier=2, dir_verdict="fulfilled",
+          dir_resolved="2024-02-20", dir_quantity="window_4q_yoy_pct", dir_window="FY2023Q1-FY2023Q4"),
+    _statement("s1", A, "A-g1", "2023-02-01", "2023-05-02", "A-e-2023Q1"),               # a filing of the processed run
+    _statement("s2", B, "B-g1", "2023-03-01", "2023-07-04", src="web"),                  # a web page dated on a holiday
+    _statement("s3", B, "B-g1", "2023-03-01", "2023-06-01", "X-outside"),                # a filing the processed run does not hold
+]
+NONGAAP_ROWS = [("n1", "2023-02-01", "FY2023", "eps", "level", "between", "1.0", "1.2", "fulfilled", "2024-02-01"),
+                ("n2", "2023-03-01", "FY2023Q1", "adjusted_ebitda", "level", "at_least", "5.0", "", "fulfilled", "2023-05-10")]
+STATEMENT_ROWS = [("s1", "2023-02-01", "deal_closing", "not_fulfilled", "2023-05-02", "False"),
+                  ("s2", "2023-03-01", "product_launch", "not_fulfilled", "2023-07-04", "False"),
+                  ("s3", "2023-03-01", "deal_closing", "not_fulfilled", "2023-06-01", "False")]
+FAMILY_OF = {**{f"d{i}": "revenue" for i in range(1, 8)}, "g1": "gross_margin", "k1": "capex", "n1": "nongaap", "n2": "nongaap",
+             "x1": "directional", "s1": "non_numeric", "s2": "non_numeric", "s3": "non_numeric"}
+
+
+def make_family(tmp: Path, *, labels=None, **over) -> dict:
+    """`make` on the label_store_v5 file, with the evidence tables: the arguments of `te.build` for the claims of every family."""
+    a = make(tmp, **over)
+    pq.write_table(pa.Table.from_pylist(labels if labels is not None else FULL_LABELS, schema=FULL_SCHEMA), a["labels"])
+    cols = te.families.NONGAAP_COLUMNS
+    pd.DataFrame(NONGAAP_ROWS, columns=cols).to_csv(tmp / "nongaap_full.csv", index=False)
+    pd.DataFrame([], columns=cols + ["direction"]).to_csv(tmp / "nongaap_direction.csv", index=False)
+    pd.DataFrame(STATEMENT_ROWS, columns=te.families.NON_NUMERIC_COLUMNS).to_csv(tmp / "non_numeric.csv", index=False)
+    return {**a, "family_tables": {"non_numeric": [tmp / "non_numeric.csv"], "nongaap_full": tmp / "nongaap_full.csv",
+                                   "nongaap_direction": [tmp / "nongaap_direction.csv"]}}
+
+
+def family_predictions(path: Path, rows=None) -> Path:
+    """A `families run`'s predictions.parquet: the kept model's column, another model's, and the outcome, which is never read."""
+    rows = rows if rows is not None else [(c, f, 2023, 0.05 * (i + 1)) for i, (c, f) in enumerate(sorted(FAMILY_OF.items()))]
+    P = pd.DataFrame(rows, columns=["proposition_id", "family", "fold", te.FAMILY_P])
+    P["p_fam_platt"], P["y"], P["resolved_at"] = 0.5, 1, T("2024-03-01")
+    P.to_parquet(path, index=False)
+    return path
+
+
 LINKS = [(A, "10001", "true", "1990-01-01", ""), (A, "10009", "false", "1990-01-01", ""), (B, "10002", "true", "2000-01-01", ""),
          (E, "10004", "true", "2023-03-01", ""), (C, "", "true", "", "")]
 PRICE_RANGES = {A: ("10001", PRICE_FIRST, PRICE_LAST), B: ("10002", PRICE_FIRST, dt.date(2024, 3, 15)),
@@ -362,7 +451,8 @@ def test_the_module_never_asks_for_heldout_label_rows():
     """Held-out rows come from the A0 run record only; the reader allow-list of tests/resolve/test_split.py stays as it is."""
     text = (REPO / "src" / "eval" / "trading_events.py").read_text()
     assert not re.search(r"final_evaluation\s*=", text) and '"heldout")' not in text
-    assert text.count("read_split(") == 2 and 'read_split(labels_path, "development"' in text      # one call, one mention in the text
+    calls = re.findall(r"read_split\(([^)]*)", text)
+    assert len(calls) == 3 and all(c.startswith('labels_path, "development"') for c in calls)     # group A's claims, every family's
 
 
 def test_breakpoints_are_the_development_terciles(built):
@@ -370,6 +460,188 @@ def test_breakpoints_are_the_development_terciles(built):
     b = parts["tercile_breakpoints"]
     lo, hi = np.quantile([0.9, 0.6, 0.3, 0.7, 0.5, 0.8], [1 / 3, 2 / 3])
     assert b["n"] == 6 and b["low"] == round(lo, 6) and b["high"] == round(hi, 6)                 # no held-out probability
+
+
+# ---- the claims of every family (M4-04.9) -------------------------------------------------------------------------------------------
+@pytest.fixture
+def family(tmp_path):
+    ev, parts = te.build(**make_family(tmp_path))
+    return ev.set_index("claim_id"), parts
+
+
+def test_development_rows_are_the_fold_year_claims_of_every_family(family):
+    ev, parts = family
+    dev = ev[ev.split == "development"]
+    assert dev.family.to_dict() == FAMILY_OF                                       # `old` (issued 2018) and the mention d1m2 are no rows
+    assert parts["families"]["claims_in_table"]["revenue"] == 8 and parts["families"]["claims"]["revenue"] == 7
+    assert parts["families"]["claims"] == {"revenue": 7, "gross_margin": 1, "capex": 1, "nongaap": 2, "directional": 1, "non_numeric": 3}
+    assert (ev[ev.split == "heldout"].family == "revenue").all() and sorted(ev.index[ev.split == "heldout"]) == ["h1", "h2", "h3"]
+    # the registered probability stays on the claims group A scored; the others have none, and no family probability was given
+    assert dev.p.dropna().to_dict() == {"d1": 0.9, "d2": 0.6, "d3": 0.3, "d4": 0.7, "d5": 0.5, "d6": 0.8}
+    assert dev.p_source.dropna().eq("fold_2023").all() and dev.p_source.notna().sum() == 6
+    assert ev.p_families.isna().all() and ev.p_families_source.isna().all() and parts["family_probabilities"] is None
+    assert parts["tercile_breakpoints"]["n"] == 6 and parts["tercile_breakpoints_families"] is None
+    assert parts["counts"]["with_p"] == {"development": 6, "heldout": 3}
+    assert parts["counts"]["with_p_families"] == {"development": 0, "heldout": 0}
+
+
+def test_the_rows_of_the_first_build_do_not_change(tmp_path, family):
+    """Group A's claims and the held-out claims get the same events with and without the other families."""
+    ev, parts = family
+    first, first_parts = te.build(**make(tmp_path / "first"))
+    old = te.to_table(first).to_pandas().set_index("claim_id")                     # the table as it is written
+    new = te.to_table(ev.reset_index()).to_pandas().set_index("claim_id")
+    assert list(new.index[new.p.notna()]) == list(old.index)                       # the same rows in the same order
+    pd.testing.assert_frame_equal(new.loc[old.index], old, check_dtype=False)
+    assert parts["counts"]["registered"] == first_parts["counts"]["registered"]
+    assert parts["counts"]["registered"]["development"]["rows"] == 6 and parts["tercile_breakpoints"] == first_parts["tercile_breakpoints"]
+
+
+def test_a_claim_with_a_target_period_follows_the_rule_of_section_10(family):
+    ev, parts = family
+    for cid in ("g1", "n1", "x1"):                                                 # FY2023 of company A: as the revenue claim d1
+        assert (ev.loc[cid, "release_accession"], ev.loc[cid, "release_basis"]) == ("A-e-2023Q4", "earnings_8k")
+        assert ev.loc[cid, "day0"] == ev.loc["d1", "day0"] == day("2024-02-01") and ev.loc[cid, "entry_day"] == day("2023-02-02")
+    # a capex claim without an earnings 8-K: the filing that first reported its fact
+    assert (ev.loc["k1", "release_accession"], ev.loc["k1", "release_basis"]) == ("B-10q-2023Q1", "fact_filing")
+    # a non-GAAP claim without one: the release M4-12 read
+    r = ev.loc["n2"]
+    assert (r.release_accession, r.release_basis, r.release_source_type, r.day0) == ("B-10q-2023Q1", "company_release", "10-Q",
+                                                                                     day("2023-05-11"))
+    # where there is an earnings 8-K it is compared with the release M4-12 read (n1: M4-12 read the later one)
+    assert parts["checks"]["nongaap_earnings_8k_is_the_release_m4_12_read"] == {"compared": 1, "equal": 0}
+    assert parts["checks"]["fact_accession_of_processed_run"] == {"compared": 3, "equal": 2}       # revenue claims only, as before
+    assert ev.loc["n1", "guided_low"] == 1.0 and ev.loc["n1", "quantity"] == "level"               # M4-12's claim side
+    assert pd.isna(ev.loc["n2", "guided_high"]) and ev.loc["g1", "guided_high"] == 42.0
+
+
+def test_a_directional_window_ends_with_its_last_quarter(family):
+    ev, _ = family
+    r = ev.loc["x1"]
+    assert r.target_label == "FY2023Q1-FY2023Q4" and (r.target_fy, r.target_fq, bool(r.target_is_fy)) == (2023, 4, False)
+    assert r.period_end == day("2023-12-31") and r.quantity == "window_4q_yoy_pct" and pd.isna(r.guided_low)
+    assert te._target("FY2022Q3-FY2023Q2", 12)[:3] == (2023, 2, False) and te._target(None, 12)[0] is None
+    assert te._target("FY2023", 12)[:3] == (2023, 4, True) and te._target("next year", 12)[0] is None
+
+
+def test_a_non_numeric_claim_is_dated_by_the_evidence_its_verdict_cites(family):
+    ev, parts = family
+    r = ev.loc["s1"]                                                               # a filing of the processed run: its acceptance time
+    assert (r.release_accession, r.release_basis, r.release_source_type) == ("A-e-2023Q1", "evidence_filing", "8-K-2.02")
+    assert r.release_at == T("2023-05-02 07:00:00") and r.day0 == day("2023-05-02") and r.status == "ok"
+    assert pd.isna(r.target_fy) and pd.isna(r.period_end) and pd.isna(r.target_label) and pd.isna(r.quantity)
+    r = ev.loc["s2"]                                                               # a web page: its date, here a holiday
+    assert r.release_basis == "evidence_date" and pd.isna(r.release_accession) and r.release_at == T("2023-07-04")
+    assert list(r[["day0", "day1", "day2"]]) == [day("2023-07-05"), day("2023-07-06"), day("2023-07-07")]
+    r = ev.loc["s3"]                                                               # a filing outside the processed run: its date
+    assert (r.release_accession, r.release_basis, r.day0) == ("X-outside", "evidence_date", day("2023-06-01"))
+    assert parts["counts"]["by_family"]["development"]["non_numeric"]["release_basis"] == {"evidence_date": 2, "evidence_filing": 1}
+    assert set(parts["counts"]["by_family"]["development"]) == set(FAMILY_OF.values())
+    assert set(parts["counts"]["by_family"]["heldout"]) == {"revenue"}
+
+
+def test_evidence_that_is_not_after_t0_gives_no_event():
+    cal = sessions.Sessions()
+    filings = pd.DataFrame([_filing(A, "g", "8-K-guidance", "2023-02-01 16:05:00"), _filing(A, "ev", "10-Q", "2023-02-01 12:00:00")])
+    base = {"split": "development", "family": "non_numeric", "cik": A, "guidance_accession": "g", "t0_date": T("2023-02-01"),
+            "target_label": None, "fact_accession": None}
+    claims = pd.DataFrame([{**base, "claim_id": "early_filing", "evidence_accession": "ev", "evidence_date": pd.NaT},
+                           {**base, "claim_id": "same_day", "evidence_accession": None, "evidence_date": T("2023-02-01")},
+                           {**base, "claim_id": "next_day", "evidence_accession": "ev", "evidence_date": T("2023-02-02")},
+                           {**base, "claim_id": "nothing", "evidence_accession": None, "evidence_date": pd.NaT}])
+    ev, _ = te.add_events(claims, filings, pd.DataFrame(FIN), pd.DataFrame({"cik": [A], "fye_month": [12]}), cal)
+    ev = ev.set_index("claim_id")
+    assert ev.status.to_dict() == {"early_filing": "no_resolving_release", "same_day": "no_resolving_release", "next_day": "ok",
+                                   "nothing": "no_resolving_release"}
+    assert ev.loc["next_day", "release_basis"] == "evidence_date" and ev.loc["next_day", "day0"] == day("2023-02-02")
+    assert ev.loc["next_day", "entry_day"] == day("2023-02-02") and ev.loc["next_day", "hold_sessions"] == 2
+
+
+def test_every_family_event_respects_the_order_of_time(family):
+    ev, _ = family
+    ok = ev[ev.status == "ok"]
+    open_ = pd.Timedelta(hours=9, minutes=30)
+    assert len(ok) == 17 and (ok.release_at > ok.t0_at).all() and (pd.to_datetime(ok.entry_day) + open_ > ok.t0_at).all()
+    assert (pd.to_datetime(ok.day0) + open_ > ok.release_at).all() and (ok.hold_sessions > 0).all()
+    assert (ev[ev.split == "development"].t0_date < T("2025-01-01")).all()
+    assert not set(te.to_table(ev.reset_index()).schema.names) & FORBIDDEN
+
+
+def test_family_probabilities_are_joined_by_claim(tmp_path):
+    a = make_family(tmp_path / "in")
+    ev, parts = te.build(**a, family_predictions=family_predictions(tmp_path / "fp.parquet"))
+    ev = ev.set_index("claim_id")
+    dev = ev[ev.split == "development"]
+    assert dev.p_families.notna().all() and (dev.p_families_source == "fold_2023").all()
+    assert ev.loc["d1", "p_families"] == 0.05 and ev.loc["d1", "p"] == 0.9         # both: the registered one is not replaced
+    assert ev.loc["x1", "p_families"] == pytest.approx(0.75) and pd.isna(ev.loc["x1", "p"])
+    assert ev[ev.split == "heldout"].p_families.isna().all()                       # no held-out probability of these models exists
+    assert parts["family_probabilities"] == {"model": "unified_tpfn35_platt", "column": "p_uni_tpfn35_platt", "claims": 15}
+    lo, hi = np.quantile(dev.p_families.to_numpy(), [1 / 3, 2 / 3])
+    b = parts["tercile_breakpoints_families"]
+    assert (b["n"], b["low"], b["high"]) == (15, round(float(lo), 6), round(float(hi), 6))
+    assert parts["tercile_breakpoints"]["n"] == 6 and parts["counts"]["with_p_families"] == {"development": 15, "heldout": 0}
+
+
+ROWS = [(c, f, 2023, 0.5) for c, f in sorted(FAMILY_OF.items())]
+
+
+@pytest.mark.parametrize("rows,message", [
+    (ROWS[1:], "15 are in one only|14 claims, the table 15"),
+    (ROWS + [("zz", "revenue", 2023, 0.5)], "16 claims, the table 15"),
+    (ROWS + [ROWS[0]], "repeat a claim"),
+    ([(c, "capex" if c == "g1" else f, y, v) for c, f, y, v in ROWS], "family differs"),
+    ([(c, f, 2022 if c == "s1" else y, v) for c, f, y, v in ROWS], "not its issue year's rolling fold"),
+    ([(c, f, y, 1.2 if c == "s1" else v) for c, f, y, v in ROWS], "missing or outside"),
+    ([(c, f, y, None if c == "s1" else v) for c, f, y, v in ROWS], "missing or outside"),
+])
+def test_family_predictions_the_table_may_not_be_built_from(tmp_path, rows, message):
+    a = make_family(tmp_path / "in")
+    with pytest.raises(te.Stop, match=message):
+        te.build(**a, family_predictions=family_predictions(tmp_path / "fp.parquet", rows))
+
+
+def test_family_predictions_of_another_model_stop(tmp_path):
+    a = make_family(tmp_path / "in")
+    path = family_predictions(tmp_path / "fp.parquet")
+    pd.read_parquet(path).drop(columns=[te.FAMILY_P]).to_parquet(path, index=False)
+    with pytest.raises(te.Stop, match="has no column .'p_uni_tpfn35_platt'"):
+        te.build(**a, family_predictions=path)
+    with pytest.raises(te.Stop, match="need the evidence tables"):
+        te.build(**make(tmp_path / "first"), family_predictions=path)
+
+
+@pytest.mark.parametrize("change,message", [
+    (lambda rows: _swap(rows, "proposition_id", "d2", verdict="indeterminate"),    # not decided: no claim of the family table
+     "1 claims with a group A probability are not in the family table"),
+    (lambda rows: _swap(rows, "proposition_id", "d2", metric_family="gross_margin"), "not a revenue claim of the family table"),
+    (lambda rows: _swap(rows, "proposition_id", "g1", processed_run="proc_other"), "resolved on .'proc_other', 'proc_test'., not on proc_test"),
+    (lambda rows: _swap(rows, "proposition_id", "g1", t0_date=dt.date(2018, 2, 1), resolved_at=dt.date(2018, 6, 1)), None),
+])
+def test_family_tables_the_table_may_not_be_built_from(tmp_path, change, message):
+    a = make_family(tmp_path, labels=change(FULL_LABELS))
+    if message is None:                                                            # a claim outside the fold years is only left out
+        ev, _ = te.build(**a)
+        assert "g1" not in set(ev.claim_id) and len(ev) == 17
+        return
+    with pytest.raises(te.Stop, match=message):
+        te.build(**a)
+
+
+def test_group_a_claims_must_equal_their_family_rows():
+    fam = pd.DataFrame({"claim_id": ["a", "b"], "family": ["revenue", "revenue"], "cik": [A, A], "company_group": "original_50",
+                        "inclusion_prob": 1.0, "quantity": "level", "target_label": "FY2023", "guided_low": [1.0, np.nan],
+                        "guided_high": 2.0, "guidance_accession": "g", "t0_date": T("2023-02-01"), "fact_accession": [None, "f"],
+                        "p": np.nan, "p_source": None})
+    a0 = fam.iloc[[1]].assign(p=0.7, p_source="fold_2023")
+    out = te.with_group_a(fam, a0).set_index("claim_id")
+    assert out.loc["b", "p"] == 0.7 and out.loc["b", "p_source"] == "fold_2023" and pd.isna(out.loc["a", "p"])   # missing bounds equal
+    with pytest.raises(te.Stop, match="differ in target_label"):
+        te.with_group_a(fam, a0.assign(target_label="FY2024"))
+    with pytest.raises(te.Stop, match="differ in guided_low"):
+        te.with_group_a(fam, a0.assign(guided_low=3.0))
+    with pytest.raises(te.Stop, match="differ in fact_accession"):
+        te.with_group_a(fam, a0.assign(fact_accession="other"))
 
 
 # ---- the command --------------------------------------------------------------------------------------------------------------------
@@ -426,6 +698,59 @@ def test_command_checks_the_pinned_inputs(tmp_path, access_log, capsys):
     assert not (tmp_path / "bad1").exists() and not (tmp_path / "bad2").exists()
 
 
+def _family_argv(a: dict, out: Path, *extra: str) -> list[str]:
+    t = a["family_tables"]
+    return _argv(a, out, "--non-numeric", *map(str, t["non_numeric"]), "--nongaap-full", str(t["nongaap_full"]),
+                 "--nongaap-direction", *map(str, t["nongaap_direction"]), *extra)
+
+
+def test_command_for_every_family(tmp_path, access_log, capsys):
+    a = make_family(tmp_path / "in")
+    out = tmp_path / "out"
+    assert te.main(_family_argv(a, out)) == 0
+    t = pq.read_table(out / "events.parquet")
+    assert t.schema.equals(te.SCHEMA) and t.num_rows == 18 and not set(t.schema.names) & FORBIDDEN
+    assert t.column("p_families").null_count == 18 and t.column("p").null_count == 9
+    m = json.loads((out / "manifest.json").read_text())
+    assert m["task"] == "M4-04.4, M4-04.9" and m["heldout_access_log_lines"] == {"before": 1, "after": 1}
+    assert m["inputs"]["family_tables"]["non_numeric"] == [{"path": "non_numeric.csv", "sha256": sha256(tmp_path / "in" / "non_numeric.csv")}]
+    assert m["inputs"]["family_predictions"] is None and m["family_probabilities"] is None
+    assert m["families"]["claims"]["non_numeric"] == 3 and m["families"]["source_runs"]["nongaap_full"] == [NG_RUN]
+    assert m["counts"]["rows"] == {"development": 15, "heldout": 3} and m["counts"]["registered"]["development"]["rows"] == 6
+    capsys.readouterr()
+    assert te.main(_family_argv(a, tmp_path / "again")) == 0                      # byte-identical rebuild
+    assert (tmp_path / "again" / "events.parquet").read_bytes() == (out / "events.parquet").read_bytes()
+    # the first build's command still gives group A's claims only, with nothing recorded about families
+    assert te.main(_argv(a, tmp_path / "first")) == 0
+    m1 = json.loads((tmp_path / "first" / "manifest.json").read_text())
+    assert m1["counts"]["rows"] == {"development": 6, "heldout": 3} and m1["families"] is None and m1["inputs"]["family_tables"] is None
+
+
+def test_command_checks_the_family_predictions_against_the_run_record(tmp_path, access_log, capsys):
+    a = make_family(tmp_path / "in")
+    fp = family_predictions(tmp_path / "fp.parquet")
+    record = tmp_path / "run.json"
+    record.write_text(json.dumps({"runs": [{"run_id": "a", "predictions_sha256": "0" * 64}, {"run_id": "b", "predictions_sha256": sha256(fp)}]}))
+    pins = ("--family-predictions", str(fp), "--family-run", str(record))
+    assert te.main(_family_argv(a, tmp_path / "ok", *pins)) == 0
+    m = json.loads((tmp_path / "ok" / "manifest.json").read_text())
+    assert m["inputs"]["family_predictions"] == {"path": "fp.parquet", "sha256": sha256(fp)}
+    assert m["inputs"]["pinned_by"] == {"family_predictions": "run.json"} and m["counts"]["with_p_families"]["development"] == 15
+    assert m["tercile_breakpoints_families"]["n"] == 15 and m["family_probabilities"]["model"] == te.FAMILY_MODEL
+    record.write_text(json.dumps({"runs": [{"run_id": "a", "predictions_sha256": "0" * 64}]}))
+    assert te.main(_family_argv(a, tmp_path / "bad", *pins)) == 1 and "is not a predictions file of" in capsys.readouterr().err
+    assert te.main(_family_argv(a, tmp_path / "bad", "--family-run", str(record))) == 1 and not (tmp_path / "bad").exists()
+
+
+@pytest.mark.parametrize("extra", [("--non-numeric", "x.csv"), ("--family-predictions", "fp.parquet"), ("--family-run", "run.json")])
+def test_command_refuses_half_of_the_family_inputs(tmp_path, access_log, extra, capsys):
+    a = make(tmp_path / "in")
+    with pytest.raises(SystemExit) as stop:
+        te.main(_argv(a, tmp_path / "out", *extra))
+    assert stop.value.code == 2 and not (tmp_path / "out").exists()
+    assert "go together" in capsys.readouterr().err or extra[0] != "--non-numeric"
+
+
 def test_command_stops_when_the_access_log_grows(tmp_path, access_log, monkeypatch, capsys):
     a = make(tmp_path / "in")
     real = te.build
@@ -454,6 +779,12 @@ def test_committed_table_is_the_one_its_manifest_describes(committed):
     assert m["code"]["uncommitted"] == [] and m["heldout_access_log_lines"]["before"] == m["heldout_access_log_lines"]["after"]
     assert m["counts"]["rows"] == {k: int(v) for k, v in ev.split.value_counts().sort_index().items()}
     assert ev.claim_id.is_unique
+    dev, held = ev[ev.split == "development"], ev[ev.split == "heldout"]
+    assert m["families"]["claims"] == {f: int(n) for f, n in dev.family.value_counts().items()}
+    assert {f: v["rows"] for f, v in m["counts"]["by_family"]["development"].items()} == m["families"]["claims"]
+    assert (held.family == "revenue").all() and held.p.notna().all() and held.p_families.isna().all()   # no held-out row of another family
+    assert (dev.family[dev.p.notna()] == "revenue").all() and m["counts"]["registered"]["development"]["rows"] == int(dev.p.notna().sum())
+    assert (m["family_probabilities"] is None) == bool(dev.p_families.isna().all())
 
 
 def test_committed_table_respects_the_timing_rules(committed):
@@ -464,8 +795,12 @@ def test_committed_table_respects_the_timing_rules(committed):
     t0 = pd.to_datetime(ev.t0_date)
     dev, held = ev.split == "development", ev.split == "heldout"
     assert (dev | held).all() and (t0[dev] < T("2025-01-01")).all() and (t0[held] >= T("2025-01-01")).all()
-    assert (ev.p_source[dev] == "fold_" + t0[dev].dt.year.astype(str)).all() and (ev.p_source[held] == "heldout_a0").all()
-    assert ev.p.between(0, 1).all() and (ev.t0_at.dt.normalize() == t0).all()
+    scored, fold = ev.p.notna(), "fold_" + t0.dt.year.astype(str)
+    assert (ev.p_source[dev & scored] == fold[dev & scored]).all() and (ev.p_source[held] == "heldout_a0").all()
+    assert ev.p[scored].between(0, 1).all() and ev.p_source[~scored].isna().all() and (ev.t0_at.dt.normalize() == t0).all()
+    fam = ev.p_families.notna()
+    assert not (fam & held).any() and (ev.p_families_source[fam] == fold[fam]).all() and ev.p_families[fam].between(0, 1).all()
+    assert t0[dev].dt.year.between(2019, 2024).all()                               # a development row is issued in a fold year
     ok = ev[ev.status == "ok"]
     entry, day0, day2 = pd.to_datetime(ok.entry_day), pd.to_datetime(ok.day0), pd.to_datetime(ok.day2)
     assert (entry + open_ > ok.t0_at).all() and (ok.release_at > ok.t0_at).all() and (day0 + open_ > ok.release_at).all()
@@ -475,5 +810,6 @@ def test_committed_table_respects_the_timing_rules(committed):
     assert [cal.shift(d, 2) for d in day0.iloc[:200]] == list(day2.iloc[:200])
     assert (ok.hold_sessions == [cal.position(b) - cal.position(a) for a, b in zip(entry, day2)]).all()
     # the breakpoints come from development probabilities only
-    lo, hi = np.quantile(ev.p[dev].to_numpy(), [1 / 3, 2 / 3])
-    assert m["tercile_breakpoints"] == {**m["tercile_breakpoints"], "n": int(dev.sum()), "low": round(float(lo), 6), "high": round(float(hi), 6)}
+    lo, hi = np.quantile(ev.p[dev & scored].to_numpy(), [1 / 3, 2 / 3])
+    assert m["tercile_breakpoints"] == {**m["tercile_breakpoints"], "n": int((dev & scored).sum()), "low": round(float(lo), 6),
+                                        "high": round(float(hi), 6)}

@@ -1,48 +1,89 @@
-# M4-04.4 event table of the trading test
+# M4-04.4 and M4-04.9: event table of the trading test
 
 Written by `python -m src.eval.trading_events` (command in `src/eval/README.md`). Rules: protocol
 `docs/experiments/ms4-heldout-protocol.md`, section 10. Plan: `docs/plans/milestone4/04-trading-backtest.md`. Work log:
-`docs/worklog/juyuanjuyuan/1128.md`, entry "M4-04.4 event table of the trading test".
+`docs/worklog/juyuanjuyuan/1128.md`, entries "M4-04.4 event table of the trading test" and "M4-04.9 event rows for the development
+claims of every scored family".
 
 Not investment advice. A guidance miss is not an accusation of bad faith.
 
 | Path | What |
 |---|---|
-| `events.parquet` | one row per claim (first issue) with a probability at t0: 2,607 development claims (issued 2019 to 2024, the rolling-fold probability of the frozen A0 run) and the 561 held-out claims of `../heldout/a0/claims.parquet` (`candidate_p`). Identifiers, dates and probabilities; no outcome, and no return, price or factor value |
-| `manifest.json` | the inputs with their sha256, the code commit, the counts by split and reason, the check of the session rules against the price and factor files' dates, the held-out access log's line count before and after (equal: no held-out label row was read), and the tercile breakpoints |
+| `events.parquet` | one row per claim (first issue), 18,720 rows: 18,159 development claims issued 2019 to 2024, of six families (the claims of M4-15's table, `src.predict.families.build_table`), and the 561 held-out claims of `../heldout/a0/claims.parquet` (revenue). Identifiers, dates and probabilities; no verdict, and no return, price or factor value |
+| `manifest.json` | the inputs with their sha256, the code commit, the counts by split, family and reason, the check of the session rules against the price and factor files' dates, the held-out access log's line count before and after (equal: no held-out label row was read), and the tercile breakpoints |
 
 ## Use
 
 - **`split` decides what a row may be used for.** `development` rows are for writing and testing the code of Test 1 and Test 2
   (M4-04.5, .6). They are never evidence. `heldout` rows are the only evidence rows; join returns to them once, with the finished code,
   and report every variant of section 10. Never use them to choose a specification (AGENTS.md section 5).
-- A development probability is out of sample: `p_source` is the fold of the claim's issue year (`fold_2019` .. `fold_2024`), a model
-  fitted on outcomes public before that year. It is rounded to 4 decimals in the frozen run's file; `candidate_p` is not rounded.
-- Rows with `status` other than `ok` have no event (section 10: counted and excluded): 4 development and 2 held-out claims, all
+- **The registered tests (section 10, V1 to V4) use the rows with `p`:** the claims the frozen candidate (group A, revenue) scored,
+  2,607 development and 561 held-out. These 3,168 rows are the first build's, unchanged in every column.
+- **The other development rows** (41 revenue claims group A did not score, and gross margin, capex, non-GAAP, directional and
+  non-numeric) are there so that the code can be written and tested on every family. They are not part of a registered test:
+  - `p_families` is the rolling-fold probability of the model M4-15.10 kept (`unified_tpfn35_platt`), on all 18,159 development
+    claims (the 2,607 of group A have both probabilities). It comes from `predictions.parquet` of M4-15's run
+    `m415_unified_20261124_b` (`gs://claimledger/runs/m415/m415_unified_20261124_b/`, uploaded by longtimenos on 2026-11-28; sha256
+    `5b9d2fd1...`, the one in M4-15's run record). Only the claim id, family, fold and that column were read;
+  - a non-numeric claim's event rule is not in section 10 (below);
+  - **there is no held-out row for these families.** ADR-0043 item 8 reserves a held-out read of the M4-15 models for a team
+    decision with its own freeze, and a variant on them must be appended to section 10 before it runs. Both are open (M4-04 plan,
+    "Decisions for the auditor").
+- A development probability is out of sample: `p_source` and `p_families_source` are the fold of the claim's issue year (`fold_2019`
+  .. `fold_2024`), a model fitted on outcomes public before that year. `p` is rounded to 4 decimals in the frozen run's file;
+  `candidate_p` and `p_families` are not rounded.
+- **The two probabilities are different models.** On the 2,607 claims that have both, their correlation is 0.53 (rank 0.56). Never
+  mix them in one test.
+- Rows with `status` other than `ok` have no event (section 10: counted and excluded): 10 development and 2 held-out claims, all
   `no_resolving_release` (the company stopped filing before the target period was reported; the 2 held-out claims are the 2 that the
   group B scorer excluded as `no_release_date`).
-- Tercile breakpoints for Test 2, fixed from the 2,607 development probabilities before any return is joined: low 0.742167, high 0.8482
-  (`manifest.json`, `tercile_breakpoints`).
+- Tercile breakpoints for Test 2, fixed from the 2,607 development probabilities `p` before any return is joined: low 0.742167, high
+  0.8482 (`manifest.json`, `tercile_breakpoints`). The same terciles of `p_families` over the 18,159 development claims are 0.703506
+  and 0.820027 (`tercile_breakpoints_families`): **pooled over families**, so they mostly sort by family (the mean `p_families` is
+  0.36 for capex and 0.69 to 0.76 for the others). A variant must say whether its terciles are pooled or within family.
+
+## The event of a claim
+
+| Family | Resolving release (`release_basis`) |
+|---|---|
+| revenue, gross margin, capex, non-GAAP, directional | Section 10's rule on the claim's target fiscal period: the first earnings 8-K of the period accepted after `t0_at` and after `period_end` (`earnings_8k`). Without one: the filing that first reported the fact (`fact_filing`), or for a non-GAAP claim the release M4-12 read (`company_release`; none in this build). A directional claim's period is its window; a four-quarter window (`FY2022Q1-FY2022Q4`) ends with its last quarter |
+| non-numeric | The evidence its verdict cites. An SEC filing of the processed run: its acceptance time (`evidence_filing`). A web page, or a filing the processed run does not hold: only its date is known (`evidence_date`, `release_at` at 00:00), and day 0 is that date when it is a session, else the next session |
+
+The event does not depend on the verdict for a claim with a target period (a withdrawn claim keeps its period's release). For a
+non-numeric claim the event is found by the reader that set the verdict, so its date is in the table and its verdict is not.
+
+Caveats that matter for a test on these rows:
+- **Capex is often first reported in the 10-Q or 10-K**, not in the earnings release; the event is the release all the same (the
+  period's results became public then). The median gap from the release to the filing with the fact is 6 days.
+- **Non-GAAP:** the earnings 8-K of the rule is the release M4-12 read for 4,213 of the 4,542 claims; for 329 the rule takes an
+  earlier 8-K of the same period (a preliminary-results release, for example).
+- **Non-numeric claims often resolve around a delisting** (a merger that closes): 199 of the 210 development events without Test 1
+  coverage are theirs.
+- A company has several claims on one event day: 18,149 development events fall on 4,935 company x event days. Cluster by company.
 
 ## Columns
 
 | Column | Meaning |
 |---|---|
-| `claim_id`, `split`, `cik`, `company_group`, `inclusion_prob`, `quantity`, `target_label`, `guided_low`, `guided_high` | the claim (its first issue); `inclusion_prob` and `company_group` for the three ADR-0020 columns |
+| `claim_id`, `split`, `family`, `cik`, `company_group`, `inclusion_prob` | the claim (the proposition id of its first issue), its family (`revenue`, `gross_margin`, `capex`, `nongaap`, `directional`, `non_numeric`); `inclusion_prob` and `company_group` for the three ADR-0020 columns |
+| `quantity`, `target_label`, `guided_low`, `guided_high` | the claim's predicate: for a non-GAAP claim M4-12's quantity and bounds; for a directional claim the directional quantity and its window, no bounds; empty for a non-numeric claim (its `target_label`, when it has one, is kept) |
 | `guidance_accession`, `t0_at`, `t0_date` | the guidance filing and its EDGAR acceptance time (naive US/Eastern) |
 | `entry_day` | the first NYSE session that opens (09:30) after `t0_at`; Test 2 enters at its close |
-| `target_fy`, `target_fq`, `target_is_fy`, `period_end` | the target fiscal period (`target_fq` is 4 for a full year) and its nominal end |
-| `release_accession`, `release_at`, `release_basis`, `release_source_type` | the resolving release: `earnings_8k` (the first earnings 8-K of the target period accepted after `t0_at` and after `period_end`) or `fact_filing` (the filing that first reported the fact, when there is no such 8-K) |
+| `target_fy`, `target_fq`, `target_is_fy`, `period_end` | the target fiscal period (`target_fq` is 4 for a full year) and its nominal end; empty for a claim without one |
+| `release_accession`, `release_at`, `release_basis`, `release_source_type` | the resolving release (table above) |
 | `day0`, `day1`, `day2` | the first session that opens after `release_at`, and the next two: the window of Test 1; Test 2 exits at the close of `day2` |
 | `est_first`, `est_last` | sessions -250 and -30 from `day0` (the beta window of Test 1) |
 | `hold_sessions` | daily returns Test 2 holds: the sessions after `entry_day` up to `day2` |
-| `p`, `p_source` | the probability that the guidance is met, at t0, and its source (`fold_<year>` or `heldout_a0`) |
+| `p`, `p_source` | the registered probability that the guidance is met, at t0 (group A), and its source (`fold_<year>` or `heldout_a0`); empty for a claim group A did not score |
+| `p_families`, `p_families_source` | the rolling-fold probability of M4-15's kept model (`unified_tpfn35_platt`) and its fold (`fold_<year>`): every development row, no held-out row |
 | `status` | `ok`, or why the claim has no event |
 | `permno` | the company's primary CRSP PERMNO on `day0` (`src/ingest/config/crsp_links*.csv`) |
-| `t1_cov`, `t1_model`, `n_est` | Test 1: `covered`, or why not (`after_price_end`: day +2 is after the last price date, 2026-09-30; `no_permno`); for a covered event, `ff3` when the beta window has at least 120 returns (`n_est`), else `market_adjusted` |
-| `t2_cov` | Test 2: `covered`, or why not (`after_price_end`; `missing_return_in_window`: a day without a return inside the holding period; `series_ends_in_or_before_window`: a delisting inside it, where Test 2 uses the delisting return) |
+| `t1_cov`, `t1_model`, `n_est` | Test 1: `covered`, or why not (`after_price_end`: day +2 is after the last price date, 2026-09-30; `no_permno`; `series_ends_in_or_before_window`); for a covered event, `ff3` when the beta window has at least 120 returns (`n_est`), else `market_adjusted` |
+| `t2_cov` | Test 2: `covered`, or why not (`after_price_end`; `no_permno`; `no_price_rows`; `missing_return_in_window`: a day without a return inside the holding period; `series_ends_in_or_before_window`: a delisting inside it, where Test 2 uses the delisting return) |
 
 ## Counts (this build)
+
+The rows of the registered tests (`p` is set):
 
 | | development | held-out |
 |---|---:|---:|
@@ -57,7 +98,22 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
 | Test 2 covered, claims | 2,599 | 550 |
 | Test 2 not covered | 3 `missing_return_in_window`, 1 `series_ends_in_or_before_window` | 9 `after_price_end` |
 
-Every covered event of Test 1 has at least 120 returns in its beta window (`t1_model` is `ff3` for all).
+Every development row, by family (the six counts are `evaluated_by_family` of M4-15's run `m415_unified_20261124_r1`):
+
+| Family | Claims | Companies | With an event | Event basis | Company x event day | Test 1 covered | Test 2 covered |
+|---|---:|---:|---:|---|---:|---:|---:|
+| revenue | 2,648 | 136 | 2,644 | 2,642 `earnings_8k`, 2 `fact_filing` | 1,254 | 2,643 | 2,640 |
+| gross margin | 268 | 29 | 267 | 267 `earnings_8k` | 191 | 267 | 267 |
+| capex | 1,104 | 132 | 1,100 | 1,086 `earnings_8k`, 14 `fact_filing` | 523 | 1,091 | 1,091 |
+| non-GAAP | 4,542 | 178 | 4,542 | 4,542 `earnings_8k` | 1,321 | 4,542 | 4,537 |
+| directional | 320 | 102 | 319 | 308 `earnings_8k`, 11 `fact_filing` | 291 | 318 | 318 |
+| non-numeric | 9,277 | 293 | 9,277 | 8,695 `evidence_filing`, 582 `evidence_date` | 3,468 | 9,078 | 9,073 |
+| **all** | **18,159** | **300** | **18,149** | | **4,935** | **17,939** | **17,926** |
+
+Test 1 not covered, development: 126 `no_permno` (no CIK-PERMNO link covers the event day), 84 `series_ends_in_or_before_window`.
+Test 2 not covered: 139 `series_ends_in_or_before_window`, 68 `no_permno`, 11 `missing_return_in_window`, 5 `no_price_rows`. Of the
+covered Test 1 events, 5 development events have fewer than 120 returns in the beta window (`market_adjusted`); every held-out and
+every registered development event is `ff3`.
 
 ## Market data
 
