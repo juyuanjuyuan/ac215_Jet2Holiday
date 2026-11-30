@@ -39,11 +39,11 @@ def _label_store(path, n=3000, seed=11):
         ("h2", "0000000002", D(2025, 6, 1), "8-K", "mdna", "revenue", 3, 1.0, "indeterminate", "not_yet_reported", None),
         ("u1", "0000000003", D(2024, 11, 1), "8-K", "mdna", "revenue", 3, 1.0, "fulfilled", None, D(2025, 2, 1)),      # purged
     ]
-    cols = ["proposition_id", "cik", "t0_date", "doc_type", "section", "metric_family", "dir_tier", "quarters_ahead", "dir_verdict",
+    cols = ["proposition_id", "cik", "t0_date", "doc_type", "section", "metric_family", "extractor_tier", "quarters_ahead", "dir_verdict",
             "dir_reason", "dir_resolved_at"]
     df = pd.DataFrame(rows + extra, columns=cols)
     schema = pa.schema([(c, pa.date32() if c in ("t0_date", "dir_resolved_at") else
-                         pa.int64() if c == "dir_tier" else pa.float64() if c == "quarters_ahead" else pa.string()) for c in cols])
+                         pa.int64() if c == "extractor_tier" else pa.float64() if c == "quarters_ahead" else pa.string()) for c in cols])
     pq.write_table(pa.Table.from_pandas(df, schema=schema, preserve_index=False), path)
     return df
 
@@ -93,6 +93,6 @@ def test_run_refuses_a_store_without_directional_verdicts(tmp_path):
     p = tmp_path / "labels_old" / "labels.parquet"
     p.parent.mkdir()
     pq.write_table(pa.table({"proposition_id": ["a"], "cik": ["1"], "t0_date": pa.array([D(2018, 1, 1)]), "metric_family": ["revenue"],
-                             "dir_tier": [0], "dir_verdict": ["indeterminate"], "dir_reason": ["tier_0"],
+                             "extractor_tier": [0], "dir_verdict": ["indeterminate"], "dir_reason": ["tier_0"],
                              "dir_resolved_at": pa.array([None], pa.date32())}), p)
     assert run.main(["--labels", str(p), "--out-dir", str(tmp_path / "o")]) == 1

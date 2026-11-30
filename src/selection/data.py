@@ -25,10 +25,16 @@ UNVERIFIABLE = frozenset({"non_gaap_basis", "basis_unclear", "unscorable_by_extr
                           "comparison_not_directional", "no_target_period", "direction_conflict", "implied_direction_unknown",
                           "target_period_ambiguous", "half_year_not_mapped_v0", "comparison_not_supported_v0",
                           "unit_not_supported_v0", "no_magnitude", "base_period_not_prior_year"})
-# Every other indeterminate reason (fact_missing, base_fact_missing, company_stopped_reporting, company_unknown, window_incomplete,
-# revenue_concept_suspect, and any reason added later) is DATA_MISSING: a checkable claim whose outcome was not observed.
-COLUMNS = ["proposition_id", "cik", "t0_date", "doc_type", "section", "metric_family", "dir_tier", "quarters_ahead",
-           "dir_verdict", "dir_reason", "dir_resolved_at"]
+# Every other indeterminate reason is DATA_MISSING, a checkable claim whose outcome was not observed: the XBRL rule's fact_missing,
+# base_fact_missing, company_stopped_reporting, company_unknown, window_incomplete, revenue_concept_suspect; M4-12's company-release
+# reasons on non-GAAP claims it tried (gaap_figure_only, actual_not_stated, value_not_in_quote, no_release_for_target_period); and any
+# reason added later. `non_gaap_basis` (UNVERIFIABLE) is a non-GAAP claim no source tried.
+COLUMNS = ["proposition_id", "cik", "t0_date", "doc_type", "section", "metric_family", "metric_basis", "extractor_tier",
+           "quarters_ahead", "dir_verdict", "dir_verdict_source", "dir_reason", "dir_resolved_at"]
+# The families whose claims ADR-0027's directional rule scores in every tier (tiers.scope_reason: revenue). A verdict from any documented
+# source counts (ADR-0032: XBRL, the company's release for non-GAAP claims, filing text for withdrawals). Other families have only a few
+# company-release verdicts on non-GAAP claims (214 "other" rows in labels_20261124_r1), a different kind of claim; they are left out.
+FAMILIES = ["revenue"]
 
 
 def load(labels: str | Path, columns: list[str] | None = None) -> pd.DataFrame:
@@ -38,14 +44,14 @@ def load(labels: str | Path, columns: list[str] | None = None) -> pd.DataFrame:
     return split.read_split(labels, "development", columns=cols, resolved_col="dir_resolved_at", reason_col="dir_reason")
 
 
-def population(df: pd.DataFrame, families: list[str] | None = None, outside: set[str] | frozenset[str] = OUTSIDE) -> pd.DataFrame:
+def population(df: pd.DataFrame, families: list[str] | None = FAMILIES, outside: set[str] | frozenset[str] = OUTSIDE) -> pd.DataFrame:
     """N: rows with tier >= 1 (a truth condition; tier 0 is boilerplate) in the families the directional predicate scores, minus the
     rows whose `dir_reason` says they are not a claim this population is about (`outside`, README). Adds R, Y, `kind` (scored,
     data_missing, unverifiable) and the covariates."""
     d = df.copy()
-    d["tier"] = pd.to_numeric(d["dir_tier"], errors="coerce")
+    d["tier"] = pd.to_numeric(d["extractor_tier"], errors="coerce")   # the ladder tier (label_store.py: dir_tier is extractor_tier)
     d = d[d["tier"] >= 1]
-    if families is None:
+    if families is None:                                        # every family with a verdict (tests)
         families = sorted(d.loc[d["dir_verdict"].isin(SCORED), "metric_family"].dropna().unique())
     d = d[d["metric_family"].isin(families)]
     if outside:

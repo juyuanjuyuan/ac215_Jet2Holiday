@@ -1,7 +1,7 @@
 """Path 2, inverse probability weighting (M4-03.3).
 
 The propensity pi(X) = P(R = 1 | X) is fitted on the whole population with covariates known at t0 (tier, metric family, form, section,
-issue year, quarters ahead), cross-fitted with folds grouped by company so no company's own rows score it. The family's rate is the
+issue year, quarters ahead, GAAP or non-GAAP basis), cross-fitted with folds grouped by company so no company's own rows score it. The family's rate is the
 Hajek estimate sum(R Y / pi) / sum(R / pi) over its rows.
 
 Assumption, stated wherever the number is shown: missing at random given X (whether a claim gets a verdict depends on Y only through X).
@@ -16,7 +16,7 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold
 
-CATEGORICAL = ["tier", "family", "doc_type", "section", "year"]
+CATEGORICAL = ["tier", "family", "metric_basis", "doc_type", "section", "year"]
 NUMERIC = ["quarters_ahead"]
 LEARNERS = ("logistic", "boosting")
 

@@ -23,7 +23,7 @@ from src.selection import bounds, data, ipw, ladder
 ASSUMPTIONS = {
     "naive": "none; describes scored claims only",
     "ladder": "within a tier, claims without a verdict (both kinds) come true as often as the tier's scored claims; monotone across tiers",
-    "ipw": "checkable claims only: missing at random given X (tier, form, section, issue year, quarters ahead); untestable",
+    "ipw": "checkable claims only: missing at random given X (tier, basis, form, section, issue year, quarters ahead); untestable",
     "worst case": "none: claims without a verdict all false / all true",
     "monotone": "claims without a verdict come true no more often than scored ones",
     "gamma": "the odds that a claim without a verdict came true are the scored odds divided by Gamma",

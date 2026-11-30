@@ -3,7 +3,7 @@ title: Selection-bias correction - resolvability ladder, inverse probability wei
 plan_id: M4-03
 milestone: 4
 stage: selection
-status: proposed
+status: in-progress
 owner: emilyyyliuu
 reviewers: []
 internal_due: 2026-11-27
@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02, M4-12, M4-13]
 course_reqs: []
 proposal_refs: ["detailed proposal: The resolvable subset is not a random sample (Paths 1-3)", "team proposal MS4: correct for selection bias, inverse probability weighting plus the range that holds"]
 created: 2026-10-08
-updated: 2026-11-12
+updated: 2026-11-29
 ---
 
 # M4-03 Selection correction
@@ -38,13 +38,13 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-03.1 | Define the population and the indicators in a short spec: N = claims with tier >= 1 in scope, R = resolved with a scored verdict, Y = fulfilled; which verdicts count as missing (`indeterminate`, unscorable); how `withdrawn` is treated | `src/selection/README.md` + ADR | none | todo |
-| M4-03.2 | Path 1, the ladder: fulfillment rate by tier on the **same directional predicate** with intervals; a trend test and a monotonic fit (isotonic) across tiers; the implied extrapolation toward the unscored tail with its assumption written next to it; coverage (share of claims with a verdict) before and after | table + figure | none | todo |
-| M4-03.3 | Path 2, IPW: model the resolvability probability from X with cross-fitting (logistic regression and a gradient-boosted model); show the propensity distribution and overlap; trim / clip sensitivity; IPW estimate with a company-level bootstrap interval; the missing-at-random assumption stated in the table header | `src/selection/ipw.py` + tests | none | todo |
-| M4-03.4 | Path 3, bounds: worst-case Manski interval for the family rate; the tightened interval under the monotonicity assumption (non-resolvable claims are fulfilled no more often than resolvable ones); sensitivity: the smallest odds ratio between resolvable and non-resolvable claims, given X, at which a company's gap to its peers disappears | `src/selection/bounds.py` + tests | none | todo |
-| M4-03.5 | Unit tests on synthetic data with a known selection mechanism: IPW recovers the truth under MAR, fails visibly when MAR is violated; bounds contain the truth; the ladder trend test has the right sign | `tests/selection/` | none | todo |
-| M4-03.6 | Apply to development claims first. Replicate on the claims issued from 2025 only after M4-02 has been executed (this is a descriptive estimate, not model selection, but the order keeps the held-out clean) | tables by family and year | none | todo |
-| M4-03.7 | Product text: the wording for the ladder screen and for track records: "checked claims overstate how often claims in general come true"; the share of a company's guidance that cannot be falsified; not investment advice | `docs/design/wording.md` (feeds M4-06) | none | todo |
+| M4-03.1 | Define the population and the indicators in a short spec: N = claims with tier >= 1 in scope, R = resolved with a scored verdict, Y = fulfilled; which verdicts count as missing (`indeterminate`, unscorable); how `withdrawn` is treated | `src/selection/README.md` + ADR | none | done ([entry](../../worklog/emilyyyliuu/1129.md), PR #249): `src/selection/README.md` and ADR-0049 (proposed): revenue, tier >= 1, directional verdict from any source; R = 0 split into "cannot be verified by this method" and "checkable, not observed" |
+| M4-03.2 | Path 1, the ladder: fulfillment rate by tier on the **same directional predicate** with intervals; a trend test and a monotonic fit (isotonic) across tiers; the implied extrapolation toward the unscored tail with its assumption written next to it; coverage (share of claims with a verdict) before and after | table + figure | none | done ([entry](../../worklog/emilyyyliuu/1129.md), PR #249): `src/selection/ladder.py`; tiers 1 / 2 / 3: 73.1% / 74.6% / 88.8%, z = 10.9; extrapolation 87.0% |
+| M4-03.3 | Path 2, IPW: model the resolvability probability from X with cross-fitting (logistic regression and a gradient-boosted model); show the propensity distribution and overlap; trim / clip sensitivity; IPW estimate with a company-level bootstrap interval; the missing-at-random assumption stated in the table header | `src/selection/ipw.py` + tests | none | done ([entry](../../worklog/emilyyyliuu/1129.md), PR #249): `src/selection/ipw.py`, checkable claims only; logistic 87.1% (85.1-88.9%), boosting 87.0% (85.0-88.9%); overlap in `diagnostics.json` |
+| M4-03.4 | Path 3, bounds: worst-case Manski interval for the family rate; the tightened interval under the monotonicity assumption (non-resolvable claims are fulfilled no more often than resolvable ones); sensitivity: the smallest odds ratio between resolvable and non-resolvable claims, given X, at which a company's gap to its peers disappears | `src/selection/bounds.py` + tests | none | doing ([entry](../../worklog/emilyyyliuu/1129.md), PR #249): `src/selection/bounds.py`: worst case 54.5-92.0%, monotone 54.5-87.2%, Gamma table; not yet the company-gap sensitivity |
+| M4-03.5 | Unit tests on synthetic data with a known selection mechanism: IPW recovers the truth under MAR, fails visibly when MAR is violated; bounds contain the truth; the ladder trend test has the right sign | `tests/selection/` | none | done ([entry](../../worklog/emilyyyliuu/1129.md), PR #249): `tests/selection/` 21 passed, 0 skipped, coverage 97% |
+| M4-03.6 | Apply to development claims first. Replicate on the claims issued from 2025 only after M4-02 has been executed (this is a descriptive estimate, not model selection, but the order keeps the held-out clean) | tables by family and year | none | doing ([entry](../../worklog/emilyyyliuu/1129.md), PR #249): development done (`docs/experiments/ms4-selection.md`, `docs/evidence/ms4/m4-03_selection/`, by family and year); held-out replication after M4-02 |
+| M4-03.7 | Product text: the wording for the ladder screen and for track records: "checked claims overstate how often claims in general come true"; the share of a company's guidance that cannot be falsified; not investment advice | `docs/design/wording.md` (feeds M4-06) | none | done ([entry](../../worklog/emilyyyliuu/1129.md), PR #249): `docs/design/wording.md` section "Selection" (feeds M4-06.5 and M4-06.9) |
 
 ## Acceptance
 
@@ -83,3 +83,4 @@ For each metric family, a table puts three numbers side by side: the naive fulfi
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to emilyyyliuu by the team's MS4 split of 2026-11-12 (was TBD). |
 | 2026-11-12 | ewu18 (agent session) | follow | D26 decided by the team (ADR-0032): claims beyond GAAP/XBRL revenue are verified with sources beyond XBRL, each verdict with `verdict_source`. No task, owner, date or dependency changed here; the work is planned in its own tasks. |
 | 2026-11-12 | paranxia919 (agent session) | follow | Depends on M4-12 and M4-13: coverage is reported per verdict source (ADR-0032). |
+| 2026-11-29 | emilyyyliuu (owner; agent session) | modify | `in-progress`: .1, .2, .3, .5, .7 done; .4 (company-gap sensitivity) and .6 (held-out, after M4-02) doing (PR #249). Decisions: estimand tier >= 1 (default kept); both learners reported; company bootstrap; IPW restricted to claims the method can check (ADR-0049, proposed), because the unverifiable claims have propensity zero. Result: the selection is real (tier gradient) but reweighting moves the rate little; the unknown is the 36.7% that cannot be verified. |
