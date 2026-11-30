@@ -25,9 +25,15 @@ current source. Other numbers in this file are as of 2026-11-18 (PR #169) unless
   - **Markdown only** (every changed path ends in `.md`): no other `ci` job runs, and `worklog-check` still does. Files under `docs/` that
     are not Markdown run everything: `tests/api` reads `docs/api/openapi.yaml`, which both API images copy, and `tests/resolve` reads
     `docs/evidence/m4/`.
-  - **A draft PR** runs `lint (ruff)` only. Marking it ready for review starts the full run, and every later push runs it again.
+  - **A draft PR** runs `lint (ruff)` only, and its `ci result` is red ("draft pull request: only ruff ran"), so a run that only linted
+    can never satisfy branch protection. Marking it ready for review starts the full run, and every later push runs it again.
+    Whether the PR is a draft is read through the API when `scope` runs; the event's own `draft` flag is used only if that read fails.
+    The flag can be stale: PR #235 (2026-11-27) was pushed and marked ready seconds apart, its one run had `draft: true`, no
+    `ready_for_review` run followed, and it merged with ruff only (fixed in PR #237). **A ready PR whose `ci result` still shows the
+    draft message:** re-run the `ci` workflow (Actions tab, "Re-run all jobs"); the re-run reads the draft state again.
   - **Anything else**, including a change whose files cannot be determined, runs every job.
-  - **`ci result`** is red when a job failed, was cancelled, or was skipped although `scope` ran it. Branch protection on `main` (M4-07.7,
+  - **`ci result`** is red when a job failed, was cancelled, or was skipped although `scope` ran it, and when a draft held the full run
+    back. Branch protection on `main` (M4-07.7,
     since 2026-11-23) requires `ci result` and `worklog-check`, not the individual job checks: a skipped matrix job never reports its per-stage names, so requiring
     `test (api)` would block every Markdown-only PR.
   - Why: each push ran about 16 jobs, each billed at least a minute, and the account's Actions minutes ran out on 2026-11-20 (2,000 a
@@ -113,14 +119,31 @@ d8c647f, 2026-11-25; read from each test job's `--cov-report=term` output, not r
 | resolve | 87.7% (3601/4106) | 614 passed | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 98%, `lineage.py` 80%, `non_numeric_pilot.py` 82%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 83%, `other_counts.py` 87%, `rule.py` 98%, `rule_capex.py` 99%, `rule_gm.py` 88%, `run.py` 97%, `source_verdicts.py` 98%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
 | **gated set together** | **86.0% (9854/11453)** | | |
 
-Every gated stage is over the gate. The gate is per stage, not per module: one module is under 50% (`src/predict/serve.py`, 40%), and
-`variants.py` (50%) and `eval/dynamic_scorers.py` (57%) are close to it; they are the first gaps for the 70% target of M5-02. Since 2026-11-18
+Every gated stage is over the gate. The gate is per stage, not per module. In this run one module was under 50%,
+`src/predict/serve.py` at 40%; it has been covered since PR #238 (see below). `variants.py` (50%) and `eval/dynamic_scorers.py` (57%)
+are close to the gate and are the next gaps for M5-02's 70% target. Since 2026-11-18
 eval went from 94.8% to 85.9% (`dynamic_scorers.py`, PR #221) and predict from 85.9% to 83.0% as modules were added (1,755 to 5,240
 statements). The held-out protocol's code freeze of `src/eval`, `src/predict` and `src/resolve/split.py` ended on 2026-11-26, when its
 last candidate had run (M4-02); since then `tests/eval` checks the run records instead.
 
 Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, process 60.5% (13 skipped), vertex 94.7%, scripts 54.0%
 (1 skipped).
+
+**`serve.py`, 2026-11-27 (PR #238):** 99% (270 of 271 statements), up from 39% after PR #232 added the consensus and price paths.
+- The line left is the `if __name__ == "__main__"` call, which only the consensus child process runs.
+- `tests/predict/test_serve_run.py` runs `t0_main` end to end, against a frozen A0 run that `predictor.main` makes on the synthetic
+  label store of `test_m401.py`. The development rows must equal the frozen run's, and a tampered frozen prediction is refused.
+- It runs `dynamic_main` on synthetic tables with a stub classifier (B2p, B2px) and patched consensus inputs (consensus-only
+  model), and it tests the consensus child process and the CLI.
+- Measured locally in a fresh environment with only the default dependency group, as CI installs it (no torch, no TabPFN):
+  predict 84.6% (4788/5663), 285 passed, 0 skipped. The table above stays the 2026-11-25 CI run until the next refresh.
+
+**`src/eval`, 2026-11-28 (PR #241, M4-04.4):** `sessions.py` (100%) and `trading_events.py` (99%) added with their tests (`tests/eval/test_sessions.py`,
+`tests/eval/test_trading_events.py`); the stage is at 89.5% (1425/1593), 138 passed, measured locally with the CI command, not read from a CI run.
+**2026-11-28 (PR #242, M4-04.9):** `trading_events.py` builds the rows of every scored family (99%, 436/441); the stage is at 90.0%
+(1538/1709), 166 passed, 0 skipped, measured locally in the same way.
+**2026-11-29 (M4-04.9, the calibration of `p_families`):** one test added (the constant `FAMILY_MODEL` against M4-15's selection and
+bundle records); 167 passed, 0 skipped; coverage unchanged (no change under `src/eval/*.py`).
 
 ## 5. Run the tests locally
 
@@ -170,10 +193,11 @@ Lint with the CI rules:
 uvx ruff@0.17.5 check
 ```
 
-Which `ci` jobs would run for your branch (what the `scope` job decides; `--draft true` for a draft PR):
+Which `ci` jobs would run for your branch (what the `scope` job decides; `--live-draft true` for a draft PR; in CI that value is the
+PR's `draft` field read through the API, and `--draft` is the event's flag, used only when the live value is empty):
 
 ```bash
-python3 scripts/ci_scope.py scope --event pull_request --draft false --base origin/main
+python3 scripts/ci_scope.py scope --event pull_request --live-draft false --base origin/main
 ```
 
 The work log check CI runs on a pull request:

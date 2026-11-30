@@ -1,0 +1,7 @@
+{"run": "VM claimledger-measure-t0 (e2-standard-8, Linux x86-64), image refresh:7685f420ef7b, 2026-11-25 23:54-23:58 UTC; inputs labels_20261125_r1, proc_20261125_r1, m401_A0_frozen_20261123_r1 (frozen on macOS arm64)",
+ "serve_t0_exit": 1,
+ "rows": 4391, "only_new": 0, "only_frozen": 0,
+ "columns": {"value_q10": {"rows_differ": 1427, "nan_mismatch": 0, "max_abs": 3.0517578125e-05, "max_rel": 3.4668163920680064e-13},
+             "value_q50": {"rows_differ": 334, "nan_mismatch": 0, "max_abs": 3.814697265625e-06, "max_rel": 4.951241501485067e-14},
+             "value_q90": {"rows_differ": 843, "nan_mismatch": 0, "max_abs": 1.52587890625e-05, "max_rel": 2.0619017208990542e-14}},
+ "other_columns": "equal (p_fulfilled included)"}
