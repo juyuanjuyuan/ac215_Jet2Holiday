@@ -100,7 +100,7 @@ def stack_table(root: Path) -> str:
         rows.append(f"| `{p}` | {project.get('requires-python', '-')} | {_docker_base(d)} | {libs} |")
     front = root / "src/frontend/Dockerfile"
     if front.exists():
-        rows.append(f"| `src/frontend` (no uv project) | - | {_docker_base(root / 'src/frontend')} | static page, no build step |")
+        rows.append(f"| `src/frontend` (no uv project) | - | {_docker_base(root / 'src/frontend')} | React app built with Vite (npm, `package-lock.json`), served by nginx |")
     return "\n".join(rows)
 
 

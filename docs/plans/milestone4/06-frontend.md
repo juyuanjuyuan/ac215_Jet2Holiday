@@ -3,7 +3,7 @@ title: React frontend with the five screens, usable states and its own tests
 plan_id: M4-06
 milestone: 4
 stage: web
-status: proposed
+status: in-progress
 owner: emilyyyliuu
 reviewers: []
 internal_due: 2026-11-26
@@ -11,7 +11,7 @@ depends_on: [M4-05]
 course_reqs: [C4.2]
 proposal_refs: ["team proposal MS4: React frontend", "detailed proposal: Application Mock Design, demo script", "ADR-0008 (proposed): explanation of each probability"]
 created: 2026-10-08
-updated: 2026-11-12
+updated: 2026-11-29
 ---
 
 # M4-06 Frontend
@@ -37,13 +37,13 @@ A React application in its own container, reachable at `http://localhost:3000`, 
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-06.1 | Scaffold: React + TypeScript with Vite (or the choice recorded in the audit), ESLint and Prettier, Vitest + Testing Library, API client generated or typed from `docs/api/openapi.yaml`; `src/frontend/` with its own `package.json` and lockfile; base URL from an environment variable with a working default for compose | `src/frontend/` | none | todo |
-| M4-06.2 | Screen 1 Company ledger: company picker, timeline of claims coloured by verdict (grey for indeterminate / unscorable), filters for metric family and horizon, the peer base rate next to the company's rate with n and interval; no single score anywhere | page + tests | none | todo |
-| M4-06.3 | Screen 2 Claim detail: source sentence with context and a link to the filing, structured proposition, later-reported figure and fact, verdict and reason, tier, data and model versions | page + tests | none | todo |
+| M4-06.1 | Scaffold: React + TypeScript with Vite (or the choice recorded in the audit), ESLint and Prettier, Vitest + Testing Library, API client generated or typed from `docs/api/openapi.yaml`; `src/frontend/` with its own `package.json` and lockfile; base URL from an environment variable with a working default for compose | `src/frontend/` | none | done ([entry](../../worklog/emilyyyliuu/1129.md), PR #247): React 18 + TypeScript + Vite 5 in `src/frontend/`, ESLint 9 (`npm run lint`), Vitest 2 + Testing Library (`npm test`), types from `docs/api/openapi.yaml` 1.3.0 in `src/api/types.ts` (hand-written, not generated), API base `/api` (`VITE_API_BASE` overrides) |
+| M4-06.2 | Screen 1 Company ledger: company picker, timeline of claims coloured by verdict (grey for indeterminate / unscorable), filters for metric family and horizon, the peer base rate next to the company's rate with n and interval; no single score anywhere | page + tests | none | done ([entry](../../worklog/emilyyyliuu/1129.md), PR #247): `/companies/:cik`: picker, track record by family x horizon with n, rate, 95% interval and the peer base rate, claims by year coloured by verdict, metric / horizon / scored filters; no single score |
+| M4-06.3 | Screen 2 Claim detail: source sentence with context and a link to the filing, structured proposition, later-reported figure and fact, verdict and reason, tier, data and model versions | page + tests | none | doing ([entry](../../worklog/emilyyyliuu/1129.md), PR #247): `/claims/:id` shows sentence, filing link, claim, verdict and reason, actual and model estimate apart, probabilities, versions; the tier and the sentence's context wait on the M4-05 additions (draft PR #176) |
 | M4-06.4 | Screen 3 Live claim: choose an open claim or enter one through a structured form (company, metric family, direction, threshold, target period) and call `POST /v1/predict`; show the interval against the threshold, the implied probability or "insufficient support", a loading indicator, and the family's calibration summary beside it. Optional: free-text sentence input if the extractor is exposed (it is not planned) | page + tests | none | todo |
 | M4-06.5 | Screen 4 Calibration: reliability diagram, model vs base rate, coverage by year; screen 5 Resolvability ladder: fulfillment by tier, share not falsifiable, selection-corrected table with the assumption text | pages + tests | none | todo |
-| M4-06.6 | Cross-cutting states: skeleton / spinner for calls over about 300 ms; empty state with an explanation (for example "no scored claims in this family yet"); error state with retry and the request id; 404 route; keyboard focus and contrast checks; footer and page-level disclaimers | components + tests | none | todo |
-| M4-06.7 | Container: multi-stage build (node build, nginx serve) on port 3000 in compose; `docker compose up` brings frontend and API up together with no manual configuration; health check | Dockerfile + compose service | none | todo |
+| M4-06.6 | Cross-cutting states: skeleton / spinner for calls over about 300 ms; empty state with an explanation (for example "no scored claims in this family yet"); error state with retry and the request id; 404 route; keyboard focus and contrast checks; footer and page-level disclaimers | components + tests | none | doing ([entry](../../worklog/emilyyyliuu/1129.md), PR #247): loading, empty and error (message, request id, retry) states on every data view, 404 route, footer disclaimers; not yet: the 300 ms delay, a recorded keyboard and contrast check |
+| M4-06.7 | Container: multi-stage build (node build, nginx serve) on port 3000 in compose; `docker compose up` brings frontend and API up together with no manual configuration; health check | Dockerfile + compose service | none | done ([entry](../../worklog/emilyyyliuu/1129.md), PR #247): multi-stage `Dockerfile` (node:22-alpine build, nginx:1.27-alpine on 3000, `/api/` proxy, client-route fallback); `make run` healthy, `tests/system` 4 passed |
 | M4-06.8 | Demo recording or screenshots of the primary flow: ledger -> a red claim -> an open claim -> calibration -> ladder (the detailed proposal's demo script) | `docs/evidence/ms4/` | none | todo |
 | M4-06.9 | Wording review against AGENTS.md section 5 by someone who did not write the text; the check is a list in `docs/design/wording.md` that the tests grep for (for example, no element labelled "trust score") | checklist + a test | none | todo |
 | M4-06.10 | Explanation panel (M4-10, served by M4-05.9) on Claim detail and Live claim. **Shows:** the text; each citation as a link to the source sentence and filing; the drivers list; the notice "Written by an LLM from the cited sources. It explains the model's probability and does not change it. Not investment advice." **States:** loading, unavailable, and a visible label when the template explanation is shown. The probability shown is the API's prediction field, never a number parsed from the text | component + tests | none | todo |
@@ -88,3 +88,4 @@ M4-06.3/.4 show the predicted numerical result with metric, target period, unit 
 |---|---|---|---|
 | 2026-10-15 | juyuanjuyuan (owner request, agent session) | modify | Standard goal added (ADR-0008, proposed): new task M4-06.10, the explanation panel on Claim detail and Live claim. Dependencies and status unchanged. |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to emilyyyliuu by the team's MS4 split of 2026-11-12 (was TBD). |
+| 2026-11-29 | emilyyyliuu (owner; agent session) | follow | `in-progress`: .1, .2 and .7 done, .3 and .6 doing (PR #247, `docs/worklog/emilyyyliuu/1129.md`). Framework React + Vite + TypeScript, no chart library yet (the decision is due with .5). Owner, dates and dependencies unchanged. |
