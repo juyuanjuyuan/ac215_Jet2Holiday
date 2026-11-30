@@ -785,6 +785,18 @@ def test_committed_table_is_the_one_its_manifest_describes(committed):
     assert (held.family == "revenue").all() and held.p.notna().all() and held.p_families.isna().all()   # no held-out row of another family
     assert (dev.family[dev.p.notna()] == "revenue").all() and m["counts"]["registered"]["development"]["rows"] == int(dev.p.notna().sum())
     assert (m["family_probabilities"] is None) == bool(dev.p_families.isna().all())
+    assert m["family_probabilities"] in (None, {"model": te.FAMILY_MODEL, "column": te.FAMILY_P, "claims": int(dev.p_families.notna().sum())})
+
+
+def test_the_family_probability_is_the_variant_m4_15_kept_and_serves():
+    """M4-04.9: of the four calibrations of the unified TabPFN 3.5 model, `p_families` is the one M4-15's rule kept (the lowest
+    claim-weighted Brier, M4-15.10) and the served bundle is fitted with. M4-04 does not choose a calibration."""
+    m415 = REPO / "docs" / "evidence" / "m4" / "multi_family"
+    selection = json.loads((m415 / "m415_unified_20261124_r1" / "metrics.json").read_text())["selection_by_performance"]
+    bundle = json.loads((m415 / "m415_bundle_20261124_r1" / "run.json").read_text())["selection_run"]
+    assert te.FAMILY_MODEL == selection["best"] == bundle["kept_model"] == "unified_tpfn35_platt"
+    assert min(selection["brier_all_families"], key=selection["brier_all_families"].get) == te.FAMILY_MODEL
+    assert te.FAMILY_P == "p_uni_tpfn35_platt"
 
 
 def test_committed_table_respects_the_timing_rules(committed):

@@ -11,6 +11,7 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
 |---|---|
 | `events.parquet` | one row per claim (first issue), 18,720 rows: 18,159 development claims issued 2019 to 2024, of six families (the claims of M4-15's table, `src.predict.families.build_table`), and the 561 held-out claims of `../heldout/a0/claims.parquet` (revenue). Identifiers, dates and probabilities; no verdict, and no return, price or factor value |
 | `manifest.json` | the inputs with their sha256, the code commit, the counts by split, family and reason, the check of the session rules against the price and factor files' dates, the held-out access log's line count before and after (equal: no held-out label row was read), and the tercile breakpoints |
+| `calibrations.py`, `calibrations.txt` | which calibration of M4-15's unified model `p_families` is, checked against M4-15's records, and how the four calibrations in M4-15's file differ in rank and terciles (section "Calibration of `p_families`"). Aggregates over development claims; no outcome and no return is read |
 
 ## Use
 
@@ -21,10 +22,12 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
   2,607 development and 561 held-out. These 3,168 rows are the first build's, unchanged in every column.
 - **The other development rows** (41 revenue claims group A did not score, and gross margin, capex, non-GAAP, directional and
   non-numeric) are there so that the code can be written and tested on every family. They are not part of a registered test:
-  - `p_families` is the rolling-fold probability of the model M4-15.10 kept (`unified_tpfn35_platt`), on all 18,159 development
-    claims (the 2,607 of group A have both probabilities). It comes from `predictions.parquet` of M4-15's run
-    `m415_unified_20261124_b` (`gs://claimledger/runs/m415/m415_unified_20261124_b/`, uploaded by longtimenos on 2026-11-28; sha256
-    `5b9d2fd1...`, the one in M4-15's run record). Only the claim id, family, fold and that column were read;
+  - `p_families` is the rolling-fold probability of the model M4-15.10 kept (`unified_tpfn35_platt`: the unified TabPFN 3.5 model
+    with one Platt map, column `p_uni_tpfn35_platt`), on all 18,159 development claims (the 2,607 of group A have both
+    probabilities). It comes from `predictions.parquet` of M4-15's run `m415_unified_20261124_b`
+    (`gs://claimledger/runs/m415/m415_unified_20261124_b/`, uploaded by longtimenos on 2026-11-28; sha256 `5b9d2fd1...`, the one in
+    M4-15's run record). Only the claim id, family, fold and that column were read. Why this calibration and not another of the
+    file's four: section "Calibration of `p_families`";
   - a non-numeric claim's event rule is not in section 10 (below);
   - **there is no held-out row for these families.** ADR-0043 item 8 reserves a held-out read of the M4-15 models for a team
     decision with its own freeze, and a variant on them must be appended to section 10 before it runs. Both are open (M4-04 plan,
@@ -40,7 +43,36 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
 - Tercile breakpoints for Test 2, fixed from the 2,607 development probabilities `p` before any return is joined: low 0.742167, high
   0.8482 (`manifest.json`, `tercile_breakpoints`). The same terciles of `p_families` over the 18,159 development claims are 0.703506
   and 0.820027 (`tercile_breakpoints_families`): **pooled over families**, so they mostly sort by family (the mean `p_families` is
-  0.36 for capex and 0.69 to 0.76 for the others). A variant must say whether its terciles are pooled or within family.
+  0.36 for capex and 0.69 to 0.76 for the others; 99.9 % of the capex claims are in the lowest pooled tercile). A variant must say
+  whether its terciles are pooled or within family.
+
+## Calibration of `p_families`
+
+M4-15's file holds four calibrations of the unified TabPFN 3.5 model, each fitted per rolling fold (`src/predict/families.py`,
+`calibration_fit`): `raw`, the model's probability; `platt`, one Platt map for all families; `fint`, one slope with an intercept
+per family; `fplatt`, one Platt map per family. **`p_families` is `platt`** (`p_uni_tpfn35_platt`), and M4-04 does not choose it:
+
+- it is the variant M4-15's rule kept (M4-15.10, 2026-11-24: the lowest claim-weighted development Brier over all families among
+  the variants a bundle can serve) and the one the served bundle `m415_bundle_20261124_r1` is fitted with, so a test on it is a test
+  of the probability the product shows. `tests/eval/test_trading_events.py` checks the code's constant against both records;
+- it was fixed in `src/eval/trading_events.py` on 2026-11-28, before any return was joined to a row. `calibrations.py` reads no
+  return and no outcome.
+
+The choice is not neutral, which is why it is stated (`calibrations.txt`; 18,159 development claims):
+
+| | `raw` | `platt` | `fint` | `fplatt` |
+|---|---:|---:|---:|---:|
+| Brier, all families (M4-15's `metrics.json`) | 0.172785 | 0.172181 | 0.177321 | 0.177937 |
+| ECE | 0.0450 | 0.0150 | 0.0284 | 0.0321 |
+| rank correlation with `platt` | 0.9664 | 1 | 0.8401 | 0.8065 |
+| claims in the same pooled tercile as under `platt` | 86.3 % | | 68.3 % | 66.9 % |
+| claims in the same within-family tercile as under `platt` | 83.9 % | | 70.2 % | 68.6 % |
+| pooled tercile breakpoints | 0.746235, 0.871689 | 0.703506, 0.820027 | 0.714228, 0.830202 | 0.717418, 0.837425 |
+
+Inside a fold a Platt map keeps the order of the raw probabilities (6 of 6 folds); each fold has its own map, so across folds the
+order changes, and with it one claim in seven changes tercile between `raw` and `platt`. The per-family calibrations move more
+claims and have the higher Brier. A result on another calibration is therefore another variant: appended to section 10 before it
+runs and reported next to this one, never in its place.
 
 ## The event of a claim
 
