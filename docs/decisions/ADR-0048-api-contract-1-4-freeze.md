@@ -51,6 +51,8 @@ Proposed: option 1.
    /v1/companies/{cik}/peers`, `GET /v1/calibration`, `GET /v1/ladder`, `GET /v1/claims/{claim_id}/explanation`; on the claim item
    `claim.resolvability_tier`, `verdict.source`, `.evidence`, `.resolved_at`, `.directional` and the `explanation` pointer;
    `LedgerRow.by_source`; `PredictClaimInput` as an alternative body of `POST /v1/predict`. It is additive over 1.3.0, so `/v1` stays.
+   One correction to the draft: `Peers.companies[].ff12` is the Fama-French 12 label as a string (e.g. `BusEq`, the D25 universe file
+   and `dim_company`), not an integer.
 2. **Mapping from the label store**, in `src/api/bundle.py`:
    - `source` is `verdict_source`, `resolved_at` the row's `resolved_at`; both null without a verdict.
    - `evidence`, one entry per document: XBRL `xbrl_fact` with `fact_accession`; earnings release and later SEC filings `sec_sentence`
@@ -65,9 +67,10 @@ Proposed: option 1.
      is a report of the one evaluation, not an input to any model (AGENTS.md section 5, ADR-0025).
    - Calibration, development: from the frozen candidates' out-of-fold predictions, exported on a member's machine (GCS); `unavailable`
      with the reason when a bundle is built without them.
-4. **Explanation** (M4-05.9): until M4-10 publishes cached explanations, the API serves the labelled `template` explanation built at
-   bundle time from served values only (the probability shown, the guidance, the company and peer rates, the source sentence); `drivers`
-   is empty and says so in `caveats`. A claim without a probability gets `unavailable` with the reason. No LLM call at request time.
+4. **Explanation** (M4-05.9): until M4-10 publishes cached explanations, the API serves the labelled `template` explanation, written
+   per request from served values only (the probability shown, the guidance, the company and peer rates of the ledger, the source
+   sentence); `drivers` is empty and says so in `caveats`. A claim without a probability gets `unavailable` with the reason. No LLM call
+   at request time.
 5. **`PredictClaimInput`** (question 3's default): the base rate of the family for the target's horizon, labelled; the predictor's value,
    `dynamic`, analyst, combined and family blocks are `not_available` with the reason (the read-only API holds no t0 features). An
    answer to question 3 that adds the predictor is an additive change.
