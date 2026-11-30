@@ -92,7 +92,7 @@ import numpy as np
 
 NAME = "linreg_event_ols"         # the file's name without .py: lower case, digits, underscores; it starts with your family's key
 FAMILY = "linear_regression"      # the slug of the strategy family you were given (`placebo` and `reference` are reserved)
-KIND = "slope"                    # the kind of its primary statistic: "slope" or "alpha"
+KIND = "slope"                    # the kind of its primary statistic: "slope", "alpha", or "event" (a description, below)
 SEEN = ""                         # "" or one sentence naming the seen result it relates to (below)
 PARENT = ""                       # optional: the strategy it was derived from
 DESCRIPTION = """
@@ -116,7 +116,8 @@ company_relative, `window` holding_window, `tails` tails, `interact` interaction
 model_vs_market, `surprise` verdict_surprise, `models` several_models. Round 2: `drift` drift_clean, `fold`
 fold_aware_release, `attention` attention, `guidrev` guidance_revision, `init` initiation_and_horizon, `annhist`
 announcement_history, `sizeneutral` size_neutral, `constrained` constrained_models, `reactcred` reaction_credibility, `verdict2`
-after_verdict, `prerelease` pre_release, `regime` market_state.
+after_verdict, `prerelease` pre_release, `regime` market_state. Round 3: `react` release_reaction (KIND event), `lottery`
+through_the_release, `aftermiss` after_the_verdict_extremes, `postrel` after_the_release_return, `nextclaims` the_company_after_a_verdict.
 
 **SEEN.** Before the exploration, Test 1 and Test 2 were seen on all development rows, 2023 and 2024 included, for each family's
 probability (V5), for the six families together (V6a, V6b) and for the registered probability on revenue. A strategy relates to
@@ -305,6 +306,38 @@ quantiles may set the legs.
 
 In the later run a slope counts the rows realised in 2023 and 2024 and an alpha the sessions of those two years; you do not
 write anything for that.
+
+### At the release and after it
+
+The result day T is the release that resolves a claim (`day0`; its return `car` runs from `day0` to `day2`). Three kinds of
+question, three ways to write them:
+
+- **A position held through the release** (decided before it): enter on a day known at t0 (`entry_day`, or a day derived from
+  earlier rows such as an expected release day) and hold to the release (`last="day2"`, the default). A signal of probability
+  columns only with such an outcome relates to a seen result (SEEN).
+- **A position after the verdict** (a claim that was near-certain and missed, an unlikely claim that came true): the verdict is
+  public on `y_known`, so date the row there (`t0="y_known"`, `entry="y_known"`), and measure the sessions after it
+  (`lab.shift(c.y_known, 1)` to `lab.shift(c.y_known, 20)`, `model="ff3b"` or `"market"`), or hold a position from the close of
+  `y_known`. The release's own return `car` is known at `day2` and may be part of such a signal.
+- **The release itself, as it happens: `lab.reaction`, KIND `event`.** How the return of the release goes with what became
+  known at it (the verdict against the probability) cannot be traded: the return and the verdict arrive together. `slope` never
+  counts such a row (`rows_realised_before_the_signal`); `lab.reaction(df, y, x, *, realized, controls=[], id=None, t0=...,
+  cluster="cik", standardize=True, fe=None, absolute=False)` does, with the same estimator. With `absolute=True` the outcome is
+  the size of the return, |y|: does a near-certain claim move the price less when it comes true? A file whose primary is a
+  reaction has `KIND = "event"`; it is confirmed like any other file but outside the corrected family, without a verdict, as a
+  description of the release. A reaction may also be a secondary of any file.
+
+```python
+c = lab.claims
+c["s"] = c.y - c.p                                                   # the surprise, known at y_known
+c["hit"] = c.y                                                       # a copy: an outcome column itself cannot be a signal
+res = lab.reaction(c, "car", "s", realized="day2", t0="y_known", controls=["hit"])   # given the verdict, the higher p, the smaller the jump?
+size = lab.reaction(c, "car", "pz", realized="day2", t0="y_known", absolute=True)    # the size of the jump against the probability
+```
+
+All claims of one release share its `car`; a reaction across them weights a release by its number of claims. One row per release
+(per company and `day0`) is often the cleaner unit; say which you chose. The verdict of most claims is public at `day2` (88% of
+the search rows have `y_known` equal to `day2`).
 
 ## The look-ahead check
 

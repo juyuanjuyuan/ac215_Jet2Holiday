@@ -763,6 +763,46 @@ def test_a_slope_never_counts_an_outcome_realised_before_its_signal(labs):
         lab.slope(ev, "car_mkt_first", "p_mean", realized="b")
 
 
+def test_a_reaction_describes_the_release_and_is_never_a_strategy(labs, data, tmp_path, monkeypatch):
+    lab = labs["search"]
+    c = lab.claims
+    c["s"] = c.y - c.p                                         # the verdict against the probability: known at y_known, after the release
+    plain = lab.slope(c, "car", "s", realized="day2", t0="y_known")
+    assert plain.get("n", 0) == 0 and plain["rows_realised_before_the_signal"] == int((c.car.notna() & c.s.notna()).sum())
+    got = lab.reaction(c, "car", "s", realized="day2", t0="y_known")
+    d = c[c.car.notna() & c.s.notna()]
+    X = np.column_stack([np.ones(len(d)), (d.s - d.s.mean()) / d.s.std(ddof=1)])
+    assert got["kind"] == "reaction" and got["n"] == len(d) and got["absolute"] is False
+    assert got["estimate"] == pytest.approx(np.linalg.lstsq(X, d.car.to_numpy(float), rcond=None)[0][1], rel=1e-9)
+    size = lab.reaction(c, "car", "s", realized="day2", t0="y_known", absolute=True)
+    assert size["estimate"] == pytest.approx(np.linalg.lstsq(X, d.car.abs().to_numpy(float), rcond=None)[0][1], rel=1e-9)
+    assert size["y_mean"] == pytest.approx(d.car.abs().mean()) and "|car|" in size["unit"]
+    with pytest.raises(L.Stop, match="no longer holds the lab's values"):
+        lab.reaction(c.assign(car=c.car.abs()), "car", "s", realized="day2", t0="y_known")
+    conf = labs["confirm"]                                     # confirmation: what the search could not see, release or verdict
+    cc = conf.claims
+    cc["s"] = cc.y - cc.p
+    res = conf.reaction(cc, "car", "s", realized="day2", t0="y_known")
+    late = cc.car.notna() & cc.s.notna() & ((cc.day2 > L.SEARCH_END) | (cc.y_known > L.SEARCH_END))
+    assert res["n"] == int(late.sum()) and (cc.car.notna() & cc.s.notna() & (cc.day2 <= L.SEARCH_END) & (cc.y_known > L.SEARCH_END)).any()
+    body = '    c = lab.claims\n    c["s"] = c.y - c.p\n    return {"primary": lab.reaction(c, "car", "s", realized="day2", t0="y_known")}\n'
+    rec = L.run_strategy(written(tmp_path, "event", body, kind="event"), L.Lab(*data, "search"))
+    assert rec["kind"] == "event" and rec["primary"]["kind"] == "reaction"
+    with pytest.raises(L.Stop, match="of kind slope"):          # a strategy's primary is never a reaction
+        L.run_strategy(written(tmp_path, "as_slope", body), L.Lab(*data, "search"))
+    with pytest.raises(L.Stop, match="of kind reaction"):
+        L.run_strategy(written(tmp_path, "as_event", Z + RET, kind="event"), L.Lab(*data, "search"))
+    same = {"calls": [1, 1], "compared": 9, "differ": 0, "one_run_only": 0}
+    for name, kind in (("strategy", "slope"), ("description", "event")):
+        L._append(tmp_path / "local" / "ledger.jsonl", {
+            "name": name, "family": "test", "kind": kind, "seen": "", "sha256": "x", "search_primary": {"estimate": 0.004, "se": 0.002},
+            "signals_of_search_rows": same,
+            "sealed": L.seal({"primary": {"kind": kind, "estimate": 0.003, "se": 0.001, "p_value": 1e-6, "n": 500}, "secondary": {}})})
+    by = {r["name"]: r for r in L.report(tmp_path, tmp_path / "local")[1]}
+    assert by["strategy"]["in_family"] and by["strategy"]["holm"] == pytest.approx(5e-7)        # alone in the family
+    assert not by["description"]["in_family"] and by["description"]["verdict"].startswith("no verdict (a description")
+
+
 def test_compare_signals_reads_rows_values_and_positions():
     ts, limit = pd.Timestamp("2020-01-02"), pd.Timestamp("2020-12-31")
     sig = lambda ids, values, **kw: [{"measure": "slope", "name": "x", "ids": ids, "t0": [ts] * len(ids), "values": values, **kw}]   # noqa: E731

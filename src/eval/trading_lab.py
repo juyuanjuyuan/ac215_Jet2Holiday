@@ -97,7 +97,8 @@ PUBLIC_FROM = {**{c: "day2" for c in RELEASE_COLUMNS}, **{c: "y_known" for c in 
                "last_day2": "last_day2", "car_mean": "last_day2"}
 DAY_COLUMNS = ["t0_date", "entry_day", "event_entry_day", "period_end", "day0", "day1", "day2", "resolved_at", "y_known"]
 LEGS = tt.LEGS
-KINDS = ("slope", "alpha")
+KINDS = ("slope", "alpha", "event")                       # event: a description of the release, never a strategy
+PRIMARY_OF = {"slope": "slope", "alpha": "alpha", "event": "reaction"}
 OUTSIDE_FAMILY = ("placebo", "reference")                  # strategy families that never enter the corrected family of tests
 CAP = 12                                                   # at most this many strategies in the corrected family
 MIN_POSITIONS = 10                                         # a session enters an alpha when each leg in use holds this many
@@ -118,7 +119,7 @@ YEAR_TEXT = re.compile(r"(?<!\d)20[12]\d(?!\d)")            # a year or a date w
 YEAR_NUMBERS = range(2015, 2027)
 TEXT_NAMES = ("NAME", "FAMILY", "KIND", "SEEN", "PARENT", "DESCRIPTION")   # module texts the code checks of `guard` leave alone
 BRIEF = ("kind", "estimate", "se", "t", "p_value", "dof", "n", "clusters", "days", "held", "legs_in_use", "y", "x", "x_sd",
-         "realized", "cluster", "standardize", "fe", "cost_bps", "factors", "min_positions", "not_run")
+         "realized", "cluster", "standardize", "fe", "absolute", "cost_bps", "factors", "min_positions", "not_run")
 
 
 def _f(x) -> float | None:
@@ -540,28 +541,47 @@ class Lab:
         calendar month, quarter or year: a slope within the period, which a shock common to bunched outcome days cannot move
         (the unit stays one standard deviation of `x` over all rows used). Pass every row: the measure leaves out what it cannot
         use, and a frame filtered on an outcome fails the look-ahead check."""
+        return self._fit("slope", df, y, x, realized, controls, id, t0, cluster, standardize, fe, False)
+
+    def reaction(self, df: pd.DataFrame, y: str, x: str, *, realized: str, controls: list[str] | tuple = (), id: str | None = None,
+                 t0: str = "t0_date", cluster: str = "cik", standardize: bool = True, fe: str | None = None,
+                 absolute: bool = False) -> dict:
+        """A DESCRIPTION of the release, never a strategy: the same least squares as `slope`, but the rows whose outcome was
+        realised on or before the day their signal was complete are counted. It asks how the return of a release goes with what
+        became known at it (the verdict against the probability: `x` built from `y` and `p`, dated `t0="y_known"`), which no
+        position can trade. With `absolute`, the outcome is the size of the return, |y| (does a near-certain claim move the price
+        less?). In confirmation mode it counts the rows the search could not see: those whose outcome or signal became known
+        after the search's last day. The primary of a file of KIND `event`, which is confirmed outside the corrected family."""
+        return self._fit("reaction", df, y, x, realized, controls, id, t0, cluster, standardize, fe, True, absolute)
+
+    def _fit(self, kind: str, df: pd.DataFrame, y: str, x: str, realized: str, controls, id, t0: str, cluster: str,
+             standardize: bool, fe, contemporaneous: bool, absolute: bool = False) -> dict:
         if fe not in (None, "M", "Q", "Y"):
             raise Stop(f"unknown fe {fe!r}: None, \"M\", \"Q\" or \"Y\"")
         self._need(df, [y, x, realized, t0, cluster, *controls])
         idc = self._id(df, id)
-        self._realized(y, realized, "slope")
+        self._realized(y, realized, kind)
         self._own_values(df, y, idc)
         if self._is_outcome(x) or any(self._is_outcome(c) for c in controls):
             raise Stop("an outcome column cannot be the signal or a control as it stands: build the signal under another name")
-        self._record("slope", x, df[idc], df[t0], df[x].to_numpy(float))
+        self._record(kind, x, df[idc], df[t0], df[x].to_numpy(float))
         when = self._on_or_before(df[realized])               # a day that is no session counts as the session before it
         have = df[y].notna() & when.notna()
         if (when[df[y].notna()] > self.end).any() or (df[y].notna() & when.isna()).any():
             raise Stop(f"a row has an outcome {y!r} but its realised day {realized!r} is missing or after the lab's last day")
-        period = (when > SEARCH_END) if self._mode == "confirm" else pd.Series(True, index=df.index)
-        early = have & ~(when > pd.to_datetime(df[t0]).dt.normalize())      # realised on or before the day the signal was complete
+        day = pd.to_datetime(df[t0]).dt.normalize()
+        known = when.where(~(day > when), day) if contemporaneous else when      # the day both the outcome and the signal are known
+        period = (known > SEARCH_END) if self._mode == "confirm" else pd.Series(True, index=df.index)
+        early = pd.Series(False, index=df.index) if contemporaneous else have & day.notna() & ~(when > day)   # realised by the signal
         keep = (have & period & ~early & df[x].notna() & df[cluster].notna()).to_numpy()
         d = df[keep]
-        out = {"kind": "slope", "y": y, "x": x, "realized": realized, "cluster": cluster, "standardize": bool(standardize), "fe": fe,
+        out = {"kind": kind, "y": y, "x": x, "realized": realized, "cluster": cluster, "standardize": bool(standardize), "fe": fe,
                "controls": list(controls), "rows": int(len(df)),
                "rows_without_y": int((~have).sum()), "rows_without_x": int((have & period & df[x].isna()).sum()),
                "rows_outside_the_period": int((have & ~period).sum()), "rows_realised_before_the_signal": int((have & period & early).sum()),
                "n": int(len(d)), "clusters": int(d[cluster].nunique())}
+        if kind == "reaction":
+            out["absolute"] = bool(absolute)
         sd = float(d[x].std(ddof=1)) if len(d) > 1 else 0.0
         if out["clusters"] < 10 or len(d) < 30 + 2 * len(controls) or not sd > 0:
             return self._issue({**out, "not_run": "fewer than 10 clusters, too few rows, or a signal that does not vary"})
@@ -569,7 +589,7 @@ class Lab:
         for c in controls:
             s = float(z[c].std(ddof=1))
             z[c] = (z[c] - z[c].mean()) / s if s > 0 else z[c] * 0.0
-        yv = d[y].to_numpy(float)
+        yv = np.abs(d[y].to_numpy(float)) if absolute else d[y].to_numpy(float)
         y_mean, y_sd = _f(yv.mean()), _f(yv.std(ddof=1))
         if fe:
             codes = pd.factorize(pd.PeriodIndex(when.to_numpy()[keep], freq=fe))[0]
@@ -586,7 +606,7 @@ class Lab:
         return self._issue({
             **out, "estimate": _f(beta[1]), "se": _f(se[1]), "t": _f(beta[1] / se[1]), "dof": g - 1,
             "p_value": _f(2 * stats.t.sf(abs(beta[1] / se[1]), g - 1)), "ci95": [_f(beta[1] - q * se[1]), _f(beta[1] + q * se[1])],
-            "unit": f"{y} per {'standard deviation' if standardize else 'unit'} of {x}", "x_sd": _f(sd), "y_mean": y_mean,
+            "unit": f"{'|' + y + '|' if absolute else y} per {'standard deviation' if standardize else 'unit'} of {x}", "x_sd": _f(sd), "y_mean": y_mean,
             "y_sd": y_sd, "r2": _f(1 - (u @ u) / ((yv - yv.mean()) @ (yv - yv.mean()))), "controls_left_out": dropped})
 
     # -- measure 2: a calendar-time alpha -----------------------------------------------------------------------------------------
@@ -822,16 +842,17 @@ def run_strategy(path: str | Path, lab: Lab) -> dict:
     if not isinstance(primary, dict) or not isinstance(secondary, dict):
         raise Stop(f"{path.name}: run returns {{'primary': <a result>, 'secondary': {{<label>: <a result>}}}}")
     where = [next((k for k, (r, _) in enumerate(lab._issued) if r is v), None) for v in (primary, *secondary.values())]
-    if where[0] is None or primary.get("kind") != mod.KIND:
-        raise Stop(f"{path.name}: the primary must be the result of lab.slope or lab.long_short, of kind {mod.KIND}, as the lab returned it")
+    if where[0] is None or primary.get("kind") != PRIMARY_OF[mod.KIND]:
+        raise Stop(f"{path.name}: the primary must be the result of lab.slope, lab.long_short or (KIND event) lab.reaction, of kind "
+                   f"{PRIMARY_OF[mod.KIND]}, as the lab returned it")
     if None in where:
-        raise Stop(f"{path.name}: every secondary is the result of lab.slope, lab.long_short or lab.alpha_of, as the lab returned it")
+        raise Stop(f"{path.name}: every secondary is the result of lab.slope, lab.reaction, lab.long_short or lab.alpha_of, as the lab returned it")
     if len(set(where)) != len(where) or len(where) != len(lab._issued):
         raise Stop(f"{path.name}: {len(lab._issued)} measure calls and {len(set(where))} results returned: return every result once "
                    "(primary or secondary), so that every statistic a file computes is counted")
     if any(json.dumps(plain(lab._issued[k][0]), sort_keys=True) != lab._issued[k][1] for k in where):
         raise Stop(f"{path.name}: a result was changed after the lab returned it")
-    if mod.KIND == "slope":
+    if mod.KIND in ("slope", "event"):
         named = lab._car_names.get(primary["y"])
         if primary["y"] not in RETURN_COLUMNS and not (named and named[2] in ABNORMAL):
             raise Stop(f"{path.name}: a primary slope explains an abnormal return ({RETURN_COLUMNS} or a column of "
@@ -1003,7 +1024,7 @@ def search_one(path: str | Path, frames: tuple, explore: Path, local: Path) -> d
 
 
 def _in_family(row: dict) -> bool:
-    return row["family"] not in OUTSIDE_FAMILY and not row.get("seen")
+    return row["family"] not in OUTSIDE_FAMILY and not row.get("seen") and row.get("kind") != "event"
 
 
 def _opened(explore: Path, local: Path) -> bool:
@@ -1146,7 +1167,8 @@ def report(explore: Path, local: Path) -> tuple[str, list[dict]]:
     for r, h, b in zip(fam, holm, bh):
         r.update(holm=_f(h), bh=_f(b))
     for r in rows:
-        r["verdict"] = ("no verdict (seen result)" if r["seen"] else "no verdict (outside the family)") if not r["in_family"] else \
+        r["verdict"] = ("no verdict (a description of the release, not a strategy)" if r["kind"] == "event" else
+                        "no verdict (seen result)" if r["seen"] else "no verdict (outside the family)") if not r["in_family"] else \
             "signal changes with later data" if r["signal_changed"] else \
             "not checked (no signal of a search row to compare)" if not r["compared"] and not r["failed"] else \
             "replicated" if r["holm"] < 0.05 else "contradicted" if r["contradicted"] else "inconclusive"
@@ -1159,7 +1181,7 @@ def report(explore: Path, local: Path) -> tuple[str, list[dict]]:
         md = [head + (" Holm p | BH p | Reading |" if corrected else " Reading |"),
               "|---|---|---|---:|---:|---:|---|---:|---:|---:|" + ("---:|---:|---|" if corrected else "---|")]
         for r in sorted(sel, key=lambda r: r["p_one_sided"]):
-            s, c, ci, k = r["search"], r["confirm"], r["confirm_ci95"], 6 if r["kind"] == "slope" else 4
+            s, c, ci, k = r["search"], r["confirm"], r["confirm_ci95"], 4 if r["kind"] == "alpha" else 6
             held = c.get("held") or {}
             size = c.get("n") or (f"{c['days']} ({held.get('long', 0)}/{held.get('short', 0)})" if c.get("days") is not None else "")
             why = f" ({c['not_run']})" if "not_run" in c else ""
@@ -1200,7 +1222,7 @@ def trial_table(trials: list[dict]) -> list[str]:
 
 def brief_line(label: str, r: dict, kind: str | None = None) -> str:
     """One line for one result: the estimate, its standard error and t, and how much it rests on."""
-    k = 6 if (kind or r.get("kind")) == "slope" else 4
+    k = 4 if (kind or r.get("kind")) == "alpha" else 6
     if "not_run" in r:
         return f"{label}: not run ({r['not_run']})"
     if r.get("n") is not None:
@@ -1213,7 +1235,7 @@ def brief_line(label: str, r: dict, kind: str | None = None) -> str:
         size += "".join(f", {k_} {load[k_]:+.2f}" for k_ in ("smb", "hml", "mom") if load.get(k_) is not None)
         net = (r.get("net_10bps") or {}).get("t")
         size += "" if net is None else f", net of 10 bps t {net:+.2f}"
-    extra = "".join(f", {k_} {r[k_]}" for k_ in ("y", "fe") if r.get(k_)) if r.get("kind") == "slope" else ""
+    extra = "".join(f", {k_} {r[k_]}" for k_ in ("y", "fe", "absolute") if r.get(k_)) if r.get("kind") in ("slope", "reaction") else ""
     return f"{label}: {r['estimate']:+.{k}f} (se {r['se']:.{k}f}, t {r['t']:+.2f}; {size}{extra})"
 
 
@@ -1239,7 +1261,7 @@ def trial_lines(trials: list[dict]) -> list[str]:
             out.append(f"| `{t['name']}` | {t.get('family') or ''} | {t.get('by', '')} | | | | | failed: {t['error'][:60]} | | |")
             continue
         pr = t["primary"]
-        est = "" if pr.get("estimate") is None else f"{pr['estimate']:+.{6 if t['kind'] == 'slope' else 4}f}"
+        est = "" if pr.get("estimate") is None else f"{pr['estimate']:+.{4 if t['kind'] == 'alpha' else 6}f}"
         out.append(f"| `{t['name']}` | {t['family']} | {t.get('by', '')} | {t['kind']} | {est} | "
                    f"{'' if pr.get('t') is None else format(pr['t'], '+.2f')} | {pr.get('n') or pr.get('days') or ''} | "
                    f"{t['lookahead']['ok']} | {'seen' if t.get('seen') else ''} | {t.get('measure_calls', '')} |")

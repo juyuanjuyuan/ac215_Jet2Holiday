@@ -221,7 +221,8 @@ uv run --project src/eval --frozen python -m src.eval.trading_lab report --open-
   only, excepted), and the lab stops on a claim that is not a development claim: no held-out row is read.
 - **A strategy** is one file with `NAME`, `FAMILY`, `KIND`, `SEEN`, `DESCRIPTION` and `run(lab)`. It reads data only through the
   lab (a code check refuses anything else) and returns one primary result of `lab.slope` (Test 1's estimator) or
-  `lab.long_short` (Test 2's) and its secondary results; every measure result must be returned, unchanged, so that every
+  `lab.long_short` (Test 2's), or, for a description of the release that no position can trade, `lab.reaction` (KIND `event`,
+  outside the corrected family) and its secondary results; every measure result must be returned, unchanged, so that every
   statistic is in the trial log.
 - **Mechanical checks.** Each search run is repeated on labs cut at 2021-08-17 and 2020-10-13; signals, rows, measure calls, the
   primary and each position's last day must be the same for the rows dated before a cut. An outcome is accepted only on the day
@@ -230,7 +231,7 @@ uv run --project src/eval --frozen python -m src.eval.trading_lab report --open-
 - **Reading.** One-sided p in the direction of the search estimate, Holm over at most 12 strategies; strategies that relate to a
   result already seen on all development rows (V5, V6), the placebos and the reference line are confirmed outside that family,
   without a verdict.
-- **Tests.** `tests/eval/test_trading_lab.py` (63 tests, offline, synthetic). One of them (`check` against the committed V6b
+- **Tests.** `tests/eval/test_trading_lab.py` (64 tests, offline, synthetic). One of them (`check` against the committed V6b
   numbers) needs the full local cache and skips without it; the cache is removed while a search runs.
 
 ## Not here
