@@ -176,7 +176,7 @@ uv run --project src/eval --frozen python -m src.eval.trading_tests --split deve
     --out docs/evidence/ms4/trading/tests --local-out ingest_outputs/trading_local/<run>
 python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_development.json
 ```
-Protocol section 10 and its addendum `docs/experiments/ms4-trading-addendum.md` (variant V5, and how each open point of section 10
+Protocol section 10 and its addendum `docs/experiments/ms4-trading-addendum.md` (variants V5 and V6, and how each open point of section 10
 is implemented). Results and their reading: `docs/evidence/ms4/trading/tests/README.md`. **The write-up (M4-04.8):**
 `docs/experiments/ms4-trading.md`; its tables are printed by `tables.py` and its figures drawn by `figures.py` in that directory,
 from the two result files only, and `tests/eval/test_trading_report.py` holds the report to them.
@@ -194,7 +194,9 @@ from the two result files only, and `tests/eval/test_trading_report.py` holds th
   no label row of a held-out claim (no `read_split` call; the held-out access log must not grow): a probability, an event and
   returns are enough.
 - **Rows.** The registered tests (V1 to V4) use the rows with `p`. V5 runs each family on its own on `p_families`, with that family's
-  development terciles and one control; it has development rows only until the held-out read of ADR-0043 item 8.
+  development terciles and one control. V6 runs all the families in one test (results block `pooled`): `one_sort` with one pair of
+  breakpoints for all the claims, `within_family` with a family indicator in Test 1 and each family's own breakpoints in Test 2.
+  V5 and V6 have development rows only until the held-out read of ADR-0043 item 8.
 - **No regression package.** The clustered and the Newey-West errors are a few lines of numpy, each tested against a second
   computation; `scipy.stats` (a dependency of scikit-learn, in `uv.lock`) gives the quantiles.
 

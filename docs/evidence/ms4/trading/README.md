@@ -31,7 +31,7 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
     file's four: section "Calibration of `p_families`";
   - a non-numeric claim's event rule is not in section 10 (below);
   - **there is no held-out row for these families.** ADR-0043 item 8 reserves a held-out read of the M4-15 models for a team
-    decision with its own freeze. The variant on them is appended since 2026-11-29 (V5, `docs/experiments/ms4-trading-addendum.md`);
+    decision with its own freeze. The variants on them are appended since 2026-11-29 (V5, each family on its own, and V6, all families in one test; `docs/experiments/ms4-trading-addendum.md`);
     the held-out read is open (M4-04 plan, "Decisions for the auditor").
 - A development probability is out of sample: `p_source` and `p_families_source` are the fold of the claim's issue year (`fold_2019`
   .. `fold_2024`), a model fitted on outcomes public before that year. `p` is rounded to 4 decimals in the frozen run's file;
