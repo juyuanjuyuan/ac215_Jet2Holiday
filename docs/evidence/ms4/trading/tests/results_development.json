@@ -1,6 +1,6 @@
 {
  "code": {
-  "commit": "d2d4b21218282ee44e20f2f9678960cfee050b9d",
+  "commit": "0a0e86664e83782f10cd4fae809fd99ba44b9854",
   "uncommitted_under_src": []
  },
  "evidence": false,
@@ -1686,7 +1686,16 @@
     "sha256": "01b60fd4a03adca06dfab2be583800e80a4a31bbf81f383ffead38b0db8523cb"
    }
   ],
-  "price_files": "local copies of raw/crsp/ (licensed, ADR-0003)"
+  "manifest": {
+   "path": "docs/evidence/ms4/trading/manifest.json",
+   "sha256": "7105c521449ee3dec71a5771201e0b2eff19a9fd7f6e168d6eb067aa7a40ce85"
+  },
+  "price_files": "local copies of raw/crsp/ (licensed, ADR-0003): the newest row of each day over these folders",
+  "price_files_by_folder": {
+   "2026-10-14": 48,
+   "2026-10-30": 252,
+   "2026-11-18": 218
+  }
  },
  "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10",
  "registered": {
