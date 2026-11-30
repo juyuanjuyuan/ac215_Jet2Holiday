@@ -73,22 +73,34 @@ long-horizon claims (the 2024 claims have a median holding period of 66 sessions
    factor row, release day, outcome, verdict or change of security. The full cache is not on disk while the search runs.
 2. **One file, one primary statistic.** A strategy is one Python file that states its full specification in words and returns one
    primary statistic (a slope or an alpha, section 5) and any number of secondary ones. It reads data only through the lab. A
-   primary slope explains an abnormal return, nothing else.
+   primary slope explains an abnormal return, nothing else, with errors clustered by company; a primary alpha is the gross
+   alpha of the lab's long-short measure on its standard factors and minimum of positions. A file returns every result of a
+   measure it called, exactly as the lab returned it: a measure whose result is not returned, or a result that was changed,
+   stops the run, so that every statistic a file computes is in the trial log.
 3. **Point in time.** A signal at t0 uses only what was public at t0. A fitted model is trained only on rows whose outcome was
-   realised before the rows it scores. Breakpoints of a sort come from scores of earlier rows. A history of outcomes is ordered
-   by the day each outcome became public, not by issue date.
-4. **A mechanical look-ahead check.** Every search run also runs the file on labs cut at 2021-12-31 and at 2020-12-31. The signal
-   of every row issued before the earlier cut must be the same in both runs: a fit or a statistic that used later rows changes
-   it. A file that fails cannot be confirmed. The confirmation run repeats the check between the search run and itself; a
-   strategy whose search-row signals change is reported as such and never as replicated. Each kept file is also read by a
-   reviewer, for what the check cannot see.
+   realised before the rows it scores. Breakpoints of a sort come from scores of earlier rows (for a strategy formed on a
+   schedule, the cross-section of one formation day is public at its close). A history of outcomes is ordered by the day each
+   outcome became public, not by issue date: the lab knows that day for each of its outcome columns and accepts no other. An
+   outcome column is used as the lab gives it; a measure stops when its values were changed.
+4. **A mechanical look-ahead check.** Every search run also runs the file on labs cut at 2021-08-17 and at 2020-10-13 (on purpose
+   not the end of a year, a quarter, a month or a week: a statistic over a calendar block of issue must be seen to change).
+   For every row dated on or before a cut, what the file handed to a measure must be the same in both runs: the signal of a
+   slope; the leg, the entry day and the last day (as far as the cut) of a position. The same rows must be handed over (a frame
+   filtered on an outcome is not), the same measure calls must be made, and the same call must be the primary. A file that
+   fails cannot be confirmed; a file the check could not compare needs its reviewer's written reason. The confirmation batch
+   repeats the check three times per strategy: between the search run and the confirmation run on the rows the search saw, and
+   between the confirmation run and two labs cut inside the confirmation period (2024-03-13 and 2023-08-16), where a strategy
+   that behaves differently once the data is longer shows. A strategy for which any of these finds a change is reported as
+   such and never as replicated. Each kept file is also read by a reviewer, for what the check cannot see.
 5. **The same code runs twice.** Search mode first, as often as needed. Then, once, confirmation mode: the same file, with
    everything to 2024-12-31. The two measures then count only what the search could not see: a slope the rows whose outcome
    was realised after 2022-12-30, an alpha the sessions from 2023-01-03 to 2024-12-31 (with every position open on them).
 6. **No confirmation run before the search is closed.** When the search is over, the list of strategies to confirm
    (`submissions.json`: name, file hash, family, search statistic, why it was kept) is committed. Then all of them run in one
-   batch into a sealed ledger, and no number is shown. Then the ledger is opened, once; after that no confirmation can run.
-   A confirmation run that fails is a ledger row too.
+   batch into a sealed ledger, and no number is shown. Before anything of the confirmation period is read, the batch repeats
+   the search run of every listed file; if one does not give its logged result, nothing is confirmed and nothing is written.
+   Then the ledger is opened, once; after that no confirmation can run. A confirmation run that fails or is interrupted is a
+   ledger row too.
 7. **What is kept.** A strategy enters the list when it passed the look-ahead check and its review and its primary statistic
    has |t| of 2 or more in the search; within a strategy family the largest |t| goes first, and of strategies that are the same
    signal in other words only one is kept. At most 12 strategies enter the corrected family. Three kinds are confirmed outside
@@ -106,13 +118,20 @@ long-horizon claims (the 2024 claims have a median holding period of 66 sessions
    (`docs/experiments/ms4-trading.md`, section 8): the slope of Test 1 and the alpha of Test 2 for each of the six families
    (V5), for the six together in one sort (V6a) and within family (V6b), and for the registered probability on revenue. Once
    the same specification is run on the search rows, its result on the other rows follows roughly by subtraction. A strategy
-   **relates to a seen result** when its signal is a function only of the probability columns of the claim or of its company-day
-   (weights fitted on them included) and its outcome is the abnormal return at the release or a holding period that ends at the
-   release. Such a strategy says so in its file (`SEEN`), and is confirmed outside the corrected family.
+   **relates to a seen result** when both hold. (1) Its signal is built from nothing but probability columns: of the claim, of
+   the other claims of its company-day, and, for standardising, sorting or fitting weights, of earlier claims of its family or
+   of all companies; counts of claims, missing-family indicators and a fill for a missing family are still nothing but
+   probability columns. (2) Its outcome holds the release: the abnormal return at the release (three-factor or
+   market-adjusted), or any window or position that includes day 0 to day +2 of the release, wherever it starts. Such a
+   strategy says so in its file (`SEEN`), and is confirmed outside the corrected family. A signal that also uses the same
+   company's earlier rows, returns, or a feature of the claim or the company is not of this kind; in doubt a file names the
+   seen result, the side that cannot enlarge the corrected family.
 10. **Everything tried is counted.** Every search run is a line of the trial log, failed runs included, with the file's hash, the
-    lab's version, who ran it, the primary and secondary statistics and the look-ahead check; a copy of every searched file is
-    kept by its hash. Statistics computed on search rows outside the `search` command (by the reviewers of the lab, for
-    example) are listed in `looks.md`. The report gives, per strategy family, the runs and the statistics examined.
+    lab's version, who ran it, the primary and secondary statistics, the number of measure calls and the look-ahead check; a
+    copy of every searched file is kept by its hash. Nothing a file prints during a search run reaches the screen. Statistics
+    computed on search rows outside the `search` command (by the reviewers of the lab, for example) are listed in `looks.md`.
+    The report gives, per strategy family, the runs and the statistics examined. A change of the lab's code after a search run
+    means one new search run of each kept file before the batch; such re-runs are noted in `looks.md` as re-runs.
 11. **Licensed data.** CRSP returns stay local (ADR-0003). The trial log and the ledger hold statistics only.
 
 ## 5. The two standard measures, and what the confirmation can show
@@ -178,3 +197,4 @@ To follow. The table of every confirmed strategy comes from `python -m src.eval.
 |---|---|---|---|
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | First version: the design, before any strategy ran | The owner's request to try combinations of the probabilities of a t0 and other strategies |
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | Sections 2 to 5 rewritten before any strategy ran: the confirmation is what the search could not see (outcomes and sessions of 2023 and 2024) instead of the claims issued in those years; a mechanical look-ahead check; one batch of confirmation runs from a committed list of at most 12, after the search is closed; one-sided Holm; three readings (replicated, contradicted, inconclusive); seen results named in full and confirmed outside the corrected family; two placebo strategies; what no split removes; what the confirmation can show | Five independent reviewers of the lab and the design (look-ahead, numbers, the probabilities, a dry run as an author, the statistical design) found that a fit on every row would have passed as a replication, that the first split wasted a fifth of the search claims and half of the precision, and that rule 8 named only one of the results already seen |
+| 2026-11-30 | juyuanjuyuan (owner; agent session) | Rules 2, 3, 4, 6, 9 and 10 tightened after a second review of the lab (three reviewers; 40 findings, 3 blockers), before any strategy ran: look-ahead cuts inside a year, a quarter and a month; rows, measure calls, the primary and a position's last day compared as well as signals; the check repeated inside the confirmation period; an outcome accepted only on its public day and with the lab's values; every measure result returned and counted; no confirmation unless every search run reproduces; the definition of a seen result made exact | The reviewers showed, on the search rows and on a synthetic world, files that passed both mechanical checks and would have been read as replicated: a statistic over the issue year, a frame filtered on its own outcome, an in-file sweep that returns its best statistic |

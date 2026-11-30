@@ -6,8 +6,15 @@ Test 1's and Test 2's estimators and count, in confirmation mode, only what the 
 see strictly earlier rows and never order an outcome by its issue date; the look-ahead check refuses a fit on every row; a
 strategy reads data only through the lab and its primary is a lab measure of an abnormal return; a strategy is confirmed once, in
 one batch, from a committed list, on the file that was searched, into a ledger that shows no number; the report's reading is right.
+
+After the second review: the look-ahead check also sees a statistic over a calendar block, a frame filtered on an outcome, an exit
+day taken from an outcome, a number of measure calls or a primary that depends on the data; an outcome column is used as the lab
+gives it and on the day it became public; every statistic a file computes is returned, unchanged, and counted; nothing is
+confirmed unless every search run reproduces; the confirmation repeats the look-ahead check inside its own period.
 """
 import json
+import os
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -294,10 +301,23 @@ def test_slope_is_test_1s_estimator_on_the_rows_of_its_mode(labs):
     assert res["rows"] == len(sc) and res["rows_without_y"] == int(sc.car.isna().sum()) and res["rows_outside_the_period"] == 0
     few = s.slope(sc.head(20), "car", "p", realized="day2")
     assert "not_run" in few and "estimate" not in few
+    own = sc.assign(out=sc.car * 2)                            # an outcome of the file's own: its realised day is checked
     with pytest.raises(L.Stop, match="realised day"):
-        s.slope(sc.assign(when=pd.NaT), "car", "p", realized="when")
+        s.slope(own.assign(when=pd.NaT), "out", "p", realized="when")
     with pytest.raises(L.Stop, match="realised day"):
-        s.slope(sc.assign(when=pd.Timestamp("2024-01-02")), "car", "p", realized="when")
+        s.slope(own.assign(when=pd.Timestamp("2024-01-02")), "out", "p", realized="when")
+    for wrong in ("day0", "y_known", "period_end"):            # an outcome of the lab has one public day
+        with pytest.raises(L.Stop, match="became public on 'day2'"):
+            s.slope(sc, "car", "p", realized=wrong)
+    with pytest.raises(L.Stop, match="became public on 'y_known'"):
+        s.slope(sc, "y", "p", realized="day2")
+    with pytest.raises(L.Stop, match="no longer holds the lab's values"):       # an outcome is used as the lab gives it
+        s.slope(sc.assign(car=sc.car.clip(-0.01, 0.01)), "car", "p", realized="day2")
+    with pytest.raises(L.Stop, match="no longer holds the lab's values"):
+        s.slope(sc.assign(car=sc.car.where(sc.p > 0.5)), "car", "p", realized="day2")
+    with pytest.raises(L.Stop, match="cannot be the signal"):
+        s.slope(sc, "car", "hold_sessions", realized="day2")
+    assert res["cluster"] == "cik" and res["standardize"] is True and res["realized"] == "day2"
     with pytest.raises(L.Stop, match="repeated"):
         s.slope(pd.concat([sc, sc]), "car", "p", realized="day2")
     with pytest.raises(L.Stop, match="pass id="):
@@ -345,8 +365,15 @@ def test_positions_and_alpha_follow_test_2(labs, data):
     assert ccounts["not_held"]["before_the_period"] == len(spos) - scounts["open_at_end"]       # what the search saw to its end
     cd = conf.daily(cpos)
     assert cd.index[0] == pd.Timestamp("2023-01-03") and cd.index[-1] <= L.CONFIRM_END
-    with pytest.raises(L.Stop, match="search period"):
+    with pytest.raises(L.Stop, match="lab.daily returned"):    # a frame the lab did not build, or one that was changed
         conf.alpha_of(tt.portfolio(cpos, conf._prices, conf._F, conf.cal))
+    with pytest.raises(L.Stop, match="lab.daily returned"):
+        conf.alpha_of(cd.assign(long=cd.long + 0.001))
+    with pytest.raises(L.Stop, match="lab.daily returned"):
+        conf.alpha_of(cd.iloc[10:])
+    gone_short = cc.assign(leg=np.where(cc.p > 0.7, "long", np.where((cc.p <= 0.45) & (cc.day2 <= L.SEARCH_END), "short", None)))
+    one_sided = conf.long_short(gone_short, "leg")              # a short leg with no position in the period: no session counts
+    assert one_sided["legs_in_use"] == ["long", "short"] and "not_run" in one_sided and one_sided["days"] == 0
     assert conf.permno(CIKS[22], "2024-01-02") == "80000"       # a change of security is followed once it has happened
 
 
@@ -411,7 +438,7 @@ def run(lab):
     c["z"] = lab.pit_standardize(c, "p", by="family", min_history=20)
     print("a strategy may print", float(c.car.mean()))
     return {{"primary": lab.slope(c, "car", "z", realized="day2"),
-            "secondary": {{"with_size": lab.slope(c, "car", "z", realized="day2", controls=["log_revenue_q"]), "n": np.int64(3)}}}}
+            "secondary": {{"with_size": lab.slope(c, "car", "z", realized="day2", controls=["log_revenue_q"])}}}}
 '''
 INSAMPLE = GOOD.replace('c["z"] = lab.pit_standardize(c, "p", by="family", min_history=20)',
                         'c["z"] = (c.p - c.p.mean()) / c.p.std() + c.car.fillna(0.0)')
@@ -450,7 +477,7 @@ def test_run_strategy_checks_the_file_and_its_primary(tmp_path, data):
     lab = lambda: L.Lab(*data, "search")                      # noqa: E731
     rec = L.run_strategy(strategy(tmp_path, "good"), lab())
     assert rec["name"] == "good" and rec["primary"]["kind"] == "slope" and rec["seen"] == "" and len(rec["sha256"]) == 64
-    assert rec["secondary"]["n"] == 3 and json.dumps(rec, allow_nan=False)       # numpy values are written as plain ones
+    assert rec["primary_call"] == 0 and rec["measure_calls"] == 2 and json.dumps(rec, allow_nan=False)
     with pytest.raises(L.Stop, match="NAME must be the file's name"):
         L.run_strategy(strategy(tmp_path, "other", GOOD.replace('"{name}"', '"not_other"')), lab())
     with pytest.raises(L.Stop, match="NAME must be the file's name"):
@@ -524,14 +551,14 @@ def test_the_batch_of_confirmation_runs(tmp_path, local, monkeypatch, capfd):
         L.confirm(tmp_path, local)
     a, b = strategy(tmp_path, "a"), strategy(tmp_path, "b", family="placebo")
     seen = strategy(tmp_path, "s", seen="V6b, seen on all development rows")
-    crash = strategy(tmp_path, "crash", GOOD.replace("print(", 'c = c[c.t0_date < "2023-01-01"] if len(c) < 1200 else c.nothing\n    print('))
+    crash = strategy(tmp_path, "crash", GOOD.replace("print(", 'c = c if len(c) < 1200 else c.nothing\n    print('))
     for f in (a, b, seen, crash):
         L.search_one(f, frames, tmp_path, local)
     bad = strategy(tmp_path, "insample", INSAMPLE)
     L.search_one(bad, frames, tmp_path, local)
     capfd.readouterr()
     submit(tmp_path, ["a", "insample"])
-    with pytest.raises(L.Stop, match="look-ahead check failed"):
+    with pytest.raises(L.Stop, match="look-ahead check did not pass"):
         L.confirm(tmp_path, local)
     submit(tmp_path, ["a", "b", "s", "crash"])
     a.write_text(a.read_text() + "\n# changed after the search\n")
@@ -544,7 +571,8 @@ def test_the_batch_of_confirmation_runs(tmp_path, local, monkeypatch, capfd):
     assert out.out == "" and out.err == ""                     # nothing a strategy prints reaches the screen
     assert L.confirm(tmp_path, local) == []                    # a strategy is confirmed once
     rows = L._lines(local / "ledger.jsonl")
-    assert [r["name"] for r in rows] == ["a", "b", "s", "crash"] and rows[3]["failed"] == "AttributeError"
+    assert [r["name"] for r in rows] == ["a", "b", "s", "crash"] and rows[3]["failed"] is True and "AttributeError" not in rows[3]
+    assert L.unseal(rows[3]["sealed"])["failed"] == "AttributeError"            # what failed is sealed with the rest
     rec = L.unseal(rows[0]["sealed"])
     full = pd.read_parquet(local / "full" / "claims.parquet")
     released = pd.to_datetime(full.day2)
@@ -608,6 +636,13 @@ def test_cli_search_confirm_report(tmp_path, local, monkeypatch, capsys):
     out = capsys.readouterr()
     assert "FAILED broken.py" in out.err and json.loads(out.out[out.out.index("{"):])["lookahead"]["ok"] is True
     assert L.main(["confirm", *common]) == 1 and "no submissions.json" in capsys.readouterr().err
+    assert L.main(["report", "--open-ledger", *common]) == 1 and "no ledger to open" in capsys.readouterr().err
+    assert not (tmp_path / "ledger_opened.json").exists()      # opening nothing does not close the confirmation
+    assert L.main(["trials", *common]) == 0
+    out = capsys.readouterr().out
+    assert "| `cli` | test |" in out and "| `broken` |" in out and "### What the search tried" in out
+    monkeypatch.delenv(L.AGENT_ENV, raising=False)             # the repository's trial log names the author of every line
+    assert L.main(["search", str(path), "--local", str(local)]) == 1 and L.AGENT_ENV in capsys.readouterr().err
     submit(tmp_path, ["cli"])
     assert L.main(["confirm", *common]) == 0
     out = capsys.readouterr().out
@@ -617,7 +652,348 @@ def test_cli_search_confirm_report(tmp_path, local, monkeypatch, capsys):
     assert "| `cli` | test | slope |" in (tmp_path / "report.md").read_text()
     assert json.loads((tmp_path / "ledger_opened.json").read_text())[0]["name"] == "cli"
     assert L.main(["confirm", *common]) == 1 and "ledger was opened" in capsys.readouterr().err
+    other = tmp_path / "another_folder"                        # the opening is marked next to the ledger too
+    other.mkdir()
+    (other / "submissions.json").write_text("[]")
+    assert L.main(["confirm", "--local", str(local), "--explore", str(other)]) == 1 and "ledger was opened" in capsys.readouterr().err
     assert L.main(["search", str(path), "--local", str(tmp_path / "none"), "--explore", str(tmp_path)]) == 1
+
+
+# ---- after the second review --------------------------------------------------------------------------------------------------------
+HEAD = ('import numpy as np\nimport pandas as pd\nNAME = "{name}"\nFAMILY = "{family}"\nKIND = "{kind}"\nSEEN = "{seen}"\n'
+        'DESCRIPTION = """A test strategy, written only to exercise one behaviour of the lab on the synthetic world of the unit '
+        'tests; it is not a strategy of the exploration."""\n\n\ndef run(lab):\n')
+Z = '    c = lab.claims\n    c["z"] = lab.pit_standardize(c, "p", by="family", min_history=20)\n'
+RET = '    return {"primary": lab.slope(c, "car", "z", realized="day2")}\n'
+LEGS = '    c = lab.claims\n    c["leg"] = lab.pit_legs(c, "p", by="family", min_history=20)\n'
+
+
+def written(folder: Path, name: str, body: str, kind: str = "slope", family: str = "test", seen: str = "") -> Path:
+    path = folder / "strategies" / f"{name}.py"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(HEAD.format(name=name, family=family, kind=kind, seen=seen) + body)
+    return path
+
+
+def test_the_lookahead_check_sees_what_a_review_would_miss(tmp_path, data, monkeypatch):
+    look = lambda name, body, **kw: L.lookahead(written(tmp_path, name, body, **kw), data)     # noqa: E731
+    cuts = lambda out: list(out["cuts"].values())                                                # noqa: E731
+    assert look("honest", Z + RET)["ok"] is True and look("to_release", LEGS + '    return {"primary": lab.long_short(c, "leg")}\n', kind="alpha")["ok"] is True
+    year = '    c = lab.claims\n    g = c.groupby([c.family, c.t0_date.dt.year]).p\n    c["z"] = (c.p - g.transform("mean")) / g.transform("std")\n' + RET
+    out = look("year", year)                                   # a statistic over the calendar year of issue: later claims are in it
+    assert out["ok"] is False and all(v["differ"] > 0 for v in cuts(out))
+    kept = Z + '    c = c[c.car.notna()]\n    c["z"] = c.z + c.car\n' + RET
+    out = look("kept", kept)                                   # the row's own outcome, on a frame filtered on that outcome
+    assert out["ok"] is False and all(v["differ"] == 0 and v["one_run_only"] > 0 for v in cuts(out))
+    calls = Z + ('    r = lab.slope(c, "car", "z", realized="day2")\n    if len(c) > 1000:\n'
+                 '        return {"primary": r, "secondary": {"p": lab.slope(c, "car", "p", realized="day2")}}\n    return {"primary": r}\n')
+    out = look("calls", calls)                                 # the number of measure calls depends on the data
+    assert out["ok"] is False and all(v["differ"] == 0 and v["calls"] == [2, 1] for v in cuts(out))
+    pick = Z + ('    a, b = lab.slope(c, "car", "z", realized="day2"), lab.slope(c, "car", "p", realized="day2")\n    first = len(c) > 1000\n'
+                '    return {"primary": a if first else b, "secondary": {"other": b if first else a}}\n')
+    out = look("pick", pick)                                   # which call is the primary depends on the data
+    assert out["ok"] is False and all(v["differ"] == 0 and v["primary_call"] == [0, 1] for v in cuts(out))
+    leave = '    c = lab.claims\n    c["leg"] = "long"\n    c["until"] = c.day2.where(c.car > 0, lab.shift(c.entry_day, 1))\n' \
+            '    return {"primary": lab.long_short(c, "leg", last="until")}\n'
+    out = look("leave", leave, kind="alpha")                   # the same leg and entry day, but the exit follows the outcome
+    assert out["ok"] is False and all(v["differ"] > 0 for v in cuts(out))
+    short = Z + '    if len(c) < 1000:\n        raise ValueError("too few rows")\n' + RET
+    out = look("short", short)                                 # a file that fails on the shorter labs is not checked
+    assert out["ok"] is None and all("error" in v for v in cuts(out))
+    monkeypatch.setattr(L, "PIT_CUTS", (pd.Timestamp("2021-12-31"), pd.Timestamp("2020-12-31")))
+    assert look("year", year)["ok"] is True                    # why the cuts are not ends of a year
+
+
+def test_compare_signals_reads_rows_values_and_positions():
+    ts, limit = pd.Timestamp("2020-01-02"), pd.Timestamp("2020-12-31")
+    sig = lambda ids, values, **kw: [{"measure": "slope", "name": "x", "ids": ids, "t0": [ts] * len(ids), "values": values, **kw}]   # noqa: E731
+    out = L.compare_signals(sig(["a", "b"], [1.0, 2.0]), sig(["a", "b"], [1.0, np.nan]), limit)
+    assert out == {"calls": [1, 1], "compared": 2, "differ": 1, "one_run_only": 0}       # a value against a missing one differs
+    out = L.compare_signals(sig(["a", "b", "c"], [1.0, None, 3.0]), sig(["a"], [1.0]), limit)
+    assert out["one_run_only"] == 1 and out["differ"] == 0     # a row without a signal that one run leaves out says nothing
+    pos = lambda last: [{"measure": "positions", "name": "leg", "ids": ["a"], "t0": [ts], "values": ["long@2020-01-02"], "last": [last]}]   # noqa: E731
+    late, never, early = pd.Timestamp("2021-03-01"), pd.NaT, pd.Timestamp("2020-06-30")
+    assert L.compare_signals(pos(late), pos(never), limit)["differ"] == 0       # still open at the cut in both runs
+    assert L.compare_signals(pos(late), pos(early), limit)["differ"] == 1       # closed before the cut in one run only
+    assert L.compare_signals(pos(early), pos(early), limit) == {"calls": [1, 1], "compared": 1, "differ": 0, "one_run_only": 0}
+    same = {"calls": [1, 1], "compared": 5, "differ": 0, "one_run_only": 0}
+    assert not L.changed(same) and not L.changed(None) and not L.changed({"error": "ValueError", **same})
+    for k, v in (("differ", 1), ("one_run_only", 1), ("calls", [2, 1]), ("primary_call", [0, 1])):
+        assert L.changed({**same, k: v}), k
+
+
+def test_an_outcome_is_used_on_the_day_it_became_public(labs, data):
+    lab = labs["search"]
+    c = lab.claims
+    with pytest.raises(L.Stop, match="became public on 'day2'"):
+        lab.pit_history(c, "car", "day0", by="cik")
+    with pytest.raises(L.Stop, match="became public on 'y_known'"):
+        lab.pit_history(c, "y", "day2", by="cik")
+    n1, n5 = lab.pit_history(c, "y", "y_known", by="cik", stat="count"), lab.pit_history(c, "y", "y_known", by="cik", stat="count", min_history=5)
+    assert (n1 == n5).all() and ((n1 > 0) & (n1 < 5)).any()    # a count is a count whatever the minimum history of a mean
+    c["a"], c["b"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20)
+    c["drift"] = lab.cars(c, "a", "b", name="drift")
+    with pytest.raises(L.Stop, match="pit_history"):           # a named return and an event outcome have no history by issue date
+        lab.pit_standardize(c, "drift")
+    with pytest.raises(L.Stop, match="pit_history"):
+        lab.pit_legs(lab.events(), "car_first")
+    with pytest.raises(L.Stop, match="became public on 'b'"):
+        lab.slope(c, "drift", "p", realized="a")
+    with pytest.raises(L.Stop, match="no longer holds the lab's values"):
+        lab.slope(c.assign(drift=c.drift * np.sign(c.p - 0.5)), "drift", "p", realized="b")
+    with pytest.raises(L.Stop, match="no column"):             # the window's days stay in the frame, so that the values can be checked
+        lab.slope(c.drop(columns="a"), "drift", "p", realized="b")
+    assert lab.slope(c, "drift", "p", realized="b")["n"] == int(c.drift.notna().sum())
+    for name in ("car", "p"):
+        with pytest.raises(L.Stop, match="choose another name"):
+            lab.cars(c, "a", "b", name=name)
+    with pytest.raises(L.Stop, match="choose another name"):   # one name, one window
+        lab.cars(c, "a", "day2", name="drift")
+    ev = lab.events()
+    assert lab.slope(ev, "car_first", "p_mean", realized="first_day2")["n"] == int(ev.car_first.notna().sum())
+    with pytest.raises(L.Stop, match="became public on 'first_day2'"):
+        lab.slope(ev, "car_first", "p_mean", realized="entry_day")
+    with pytest.raises(L.Stop, match="no longer holds the lab's values"):
+        lab.slope(ev.assign(car_first=ev.car_first.fillna(0.0)), "car_first", "p_mean", realized="first_day2")
+    claims = data[0].copy()                                    # an outcome of the lab's last day is known
+    i = claims.index[0]
+    claims.loc[i, ["day0", "day1", "day2", "resolved_at", "y_known"]] = [pd.Timestamp(x) for x in ("2022-12-28", "2022-12-29", "2022-12-30", "2022-12-30", "2022-12-30")]
+    row = L.Lab(claims, *data[1:], "search").claims.set_index("claim_id").loc[claims.claim_id[i]]
+    assert pd.notna(row.car) and row.day2 == pd.Timestamp("2022-12-30") and pd.notna(row.y) and row.y_known == pd.Timestamp("2022-12-30")
+
+
+def test_walk_forward_trains_on_what_was_public_before_the_block(labs):
+    lab = labs["search"]
+    c = lab.claims
+    c["a"], c["b"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20)
+    c["drift"] = lab.cars(c, "a", "b", name="drift")
+    seen = []
+
+    def fit_predict(train, test):
+        start = test.t0_date.min().to_period("Y").start_time
+        seen.append({"late_y": int((train.y.notna() & ~(train.y_known < start)).sum()), "y": int(train.y.notna().sum()),
+                     "late_drift": int((train.drift.notna() & ~(train.b < start)).sum()), "car": int(train.car.notna().sum()), "rows": len(train),
+                     "hidden": bool(test[["drift", "car", "y", "day2", "y_known"]].isna().all().all()),
+                     "days": {str(test[k].dtype) for k in ("day0", "day2", "y_known", "resolved_at")}})
+        return np.zeros(len(test))
+
+    lab.walk_forward(c, fit_predict, realized="day2", min_train=50)
+    assert seen and all(s["late_y"] == 0 and s["late_drift"] == 0 and 0 < s["y"] < s["car"] == s["rows"] and s["hidden"] for s in seen)
+    assert all(len(s["days"]) == 1 and next(iter(s["days"])).startswith("datetime64") for s in seen)   # an emptied day is still a day
+    seen.clear()
+    lab.walk_forward(c, fit_predict, realized="y_known", min_train=50)       # trained on verdicts: every return of those rows is public
+    assert seen and all(s["late_y"] == 0 and s["y"] == s["car"] == s["rows"] for s in seen)
+    with pytest.raises(L.Stop, match="no column"):             # an outcome without its public day cannot be placed in time
+        lab.walk_forward(c.drop(columns="day2"), fit_predict, realized="y_known", min_train=50)
+
+
+def test_pit_boundaries_and_positions_edges(labs):
+    lab = labs["search"]
+    legs = lambda ones, twos, threes: lab.pit_legs(pd.DataFrame({                                                    # noqa: E731
+        "t0_date": [pd.Timestamp("2021-01-04")] * 30 + [pd.Timestamp("2021-01-05")] * 3,
+        "score": [1.0] * ones + [2.0] * twos + [3.0] * threes + [1.0, 2.0, 3.0]}), "score", min_history=30).tolist()[-3:]
+    assert legs(11, 9, 10) == ["short", None, "long"]          # short: at or below the low quantile (here exactly 1)
+    assert legs(10, 11, 9) == ["short", None, "long"]          # long: strictly above the high quantile (here exactly 2)
+    df = pd.DataFrame({"x": [1.0, 1.0], "known": pd.to_datetime(["2021-03-01", None]), "t0_date": pd.to_datetime(["2021-01-04", "2021-03-31"])})
+    assert lab.pit_history(df, "x", "known", stat="count", lookback_days=30).tolist() == [0.0, 1.0]     # the lookback includes its first day
+    df = pd.DataFrame({"x": [1.0, 2.0, 3.0, 9.0], "t0_date": pd.to_datetime(["2021-01-04"] * 3 + ["2021-01-05"])})
+    assert lab.pit_standardize(df, "x", kind="demean", min_history=3).tolist()[-1] == 7.0             # exactly the minimum history
+    ev = lab.events()
+    one = ev[ev.cik == CIKS[0]].head(2).copy()
+    one["leg"], one["until"] = "long", one.entry_day + pd.Timedelta(days=150)
+    pos, counts = lab.positions(one, "leg", last="until")      # two overlapping rows are two positions
+    assert counts["merged"] == 0 and len(pos) == 2
+    one["leg"], one["until"] = ["long", "short"], [one.entry_day.iloc[1], one.entry_day.iloc[1] + pd.Timedelta(days=60)]
+    pos, counts = lab.positions(one, "leg", last="until")      # a roll into the other leg is not a merge
+    assert counts["merged"] == 0 and sorted(pos.leg) == ["long", "short"] and counts["legs"] == ["long", "short"]
+    c = lab.claims.head(1).copy()
+    c["until"] = lab.shift(c.entry_day, 1)
+    pos, counts = lab.positions(c, pd.Series("long", index=c.index, dtype=object), last="until")
+    assert len(pos) == 1 and pos["first"].iloc[0] == pos["last"].iloc[0] and counts["not_held"] == {}     # one session is a holding period
+    c = lab.claims
+    c = c[(c.cik != CIKS[23]) & (c.t0_date > "2022-07-01")].assign(until=pd.Timestamp("2023-06-30"))
+    pos, counts = lab.positions(c, pd.Series("long", index=c.index, dtype=object), last="until", merge_adjacent=False)
+    assert counts["open_at_end"] == len(pos) == len(c) and counts["ended_with_the_returns"] == 0
+    big = lab.claims
+    base = lab.slope(big, "car", "p", realized="day2", controls=["log_revenue_q"])
+    scaled = lab.slope(big.assign(size=big.log_revenue_q * 1e13), "car", "p", realized="day2", controls=["size"])
+    assert scaled["controls_left_out"] == [] and scaled["estimate"] == pytest.approx(base["estimate"], abs=1e-12)
+    assert (lab.early(big) == (big.t0_date <= "2020-12-31")).all() and lab.early(big).any() and not lab.early(big).all()
+
+
+def test_every_statistic_of_a_file_is_returned_unchanged_and_counted(tmp_path, data):
+    run = lambda name, body, **kw: L.run_strategy(written(tmp_path, name, body, **kw), L.Lab(*data, "search"))     # noqa: E731
+    with pytest.raises(L.Stop, match="2 measure calls and 1 results"):
+        run("hidden", Z + '    lab.slope(c, "car", "p", realized="day2")\n' + RET)
+    with pytest.raises(L.Stop, match="return every result once"):
+        run("twice", Z + '    r = lab.slope(c, "car", "z", realized="day2")\n    return {"primary": r, "secondary": {"again": r}}\n')
+    with pytest.raises(L.Stop, match="changed after the lab returned it"):
+        run("edited", Z + '    r = lab.slope(c, "car", "z", realized="day2")\n    r["t"] = 9.9\n    return {"primary": r}\n')
+    with pytest.raises(L.Stop, match="every secondary is the result"):
+        run("loose", Z + '    return {"primary": lab.slope(c, "car", "z", realized="day2"), "secondary": {"mean": {"car": float(c.car.mean())}}}\n')
+    with pytest.raises(L.Stop, match="clustered by company"):
+        run("cluster", Z + '    return {"primary": lab.slope(c, "car", "z", realized="day2", cluster="claim_id")}\n')
+    raw = Z + '    c["a"], c["b"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20)\n    c["ret"] = lab.cars(c, "a", "b", model="raw", name="ret")\n' \
+              '    return {"primary": lab.slope(c, "ret", "z", realized="b")}\n'
+    with pytest.raises(L.Stop, match="explains an abnormal return"):
+        run("raw", raw)
+    with pytest.raises(L.Stop, match="result of lab.long_short"):
+        run("own_alpha", LEGS + '    pos, counts = lab.positions(c, "leg")\n    return {"primary": lab.alpha_of(lab.daily(pos))}\n', kind="alpha")
+    with pytest.raises(L.Stop, match="default factors and min_positions"):
+        run("thin", LEGS + '    return {"primary": lab.long_short(c, "leg", min_positions=5)}\n', kind="alpha")
+    rec = run("both", LEGS + '    pos, counts = lab.positions(c, "leg")\n    return {"primary": lab.long_short(c, "leg"), '
+                             '"secondary": {"net": lab.alpha_of(lab.daily(pos), 10.0)}}\n', kind="alpha")
+    assert rec["measure_calls"] == 2 and rec["primary"]["cost_bps"] == 0 and rec["primary"]["min_positions"] == L.MIN_POSITIONS
+    assert rec["primary"]["net_10bps"]["estimate"] == pytest.approx(rec["secondary"]["net"]["estimate"])
+    before = (np.geterr(), list(warnings.filters))             # a file's settings end with its run
+    run("settings", '    import warnings\n    np.seterr(all="raise")\n    warnings.simplefilter("error")\n' + Z + RET)
+    assert (np.geterr(), list(warnings.filters)) == before
+    with pytest.raises(TypeError):                             # the lab's column lists cannot be changed in place
+        run("lists", '    cols = lab.T0_COLUMNS\n    cols += ["z"]\n' + Z + RET)
+    assert isinstance(L.Lab.T0_COLUMNS, tuple) and isinstance(L.T0_COLUMNS, list) and "z" not in L.T0_COLUMNS
+    a, b = run("noise", '    c = lab.claims\n    c["z"] = np.random.normal(size=len(c))\n' + RET), run("noise", '    c = lab.claims\n    c["z"] = np.random.normal(size=len(c))\n' + RET)
+    assert a["primary"]["estimate"] == b["primary"]["estimate"]                # the generators are seeded before each run
+
+
+@pytest.mark.parametrize("line, found", [
+    ("x = '2021-06-30'", "the year or date"), ("k = 2022", "the year 2022"), ("raise SystemExit(3)", "the name SystemExit"),
+    ("def run(lab):\n    lab.end = None", "an assignment to lab.end"), ("x = lab.frames('confirm')", "the attribute .frames"),
+    ("import pandas as pd\npd.Series([1.0]).to_string('f')", "the attribute .to_string"), ("x = 'a.csv'", "the text '.csv'"),
+    ("import pandas as pd\npd.DataFrame().eval('a')", "the attribute .eval"), ("quit()", "the name quit")])
+def test_guard_reads_the_code(tmp_path, line, found):
+    path = tmp_path / "s.py"
+    path.write_text(line + "\n")
+    assert any(found in f for f in L.guard(path)), L.guard(path)
+
+
+def test_guard_leaves_texts_and_comments_alone(tmp_path):
+    path = tmp_path / "s.py"
+    path.write_text('"""The claims of 2021, as trials.jsonl logs them."""\nimport numpy as np\n# written to x.csv and y.parquet in 2022\n'
+                    'DESCRIPTION = "the search rows end in 2022; nothing is read from ingest_outputs or a .csv"\nSEEN = "V6b of 2026"\n'
+                    'def run(lab):\n    """The 2020 block."""\n    rng = np.random.default_rng([20261130, 7])\n    return rng.normal(size=2000)\n')
+    assert L.guard(path) == []
+
+
+def test_the_full_cache_and_a_cut_inside_the_confirmation_period(local, data, monkeypatch):
+    with pytest.raises(L.Stop, match="`confirm` and `check` commands only"):
+        L.Lab.frames("confirm", local)
+    monkeypatch.setenv(L.OPEN_ENV, "1")
+    full, cut = L.Lab(*L.Lab.frames("confirm", local), "confirm"), L.Lab(*data, "confirm", cut="2023-08-16")
+    assert cut.end == pd.Timestamp("2023-08-16") and cut.claims.t0_date.max() <= cut.end < full.claims.t0_date.max()
+    got, c = cut.slope(cut.claims, "car", "p", realized="day2"), full.claims
+    assert got["n"] == int(((c.day2 > L.SEARCH_END) & (c.day2 <= cut.end)).sum()) > 0
+
+
+def fake_ledger(local: Path, rows: list) -> None:
+    for name, family, seen, p2, sig in rows:
+        L._append(local / "ledger.jsonl", {
+            "name": name, "family": family, "kind": "slope", "seen": seen, "sha256": "x", "search_primary": {"estimate": 0.004, "se": 0.002},
+            "signals_of_search_rows": sig,
+            "sealed": L.seal({"primary": {"kind": "slope", "estimate": 0.003, "se": 0.001, "p_value": p2, "n": 500}, "secondary": {}})})
+
+
+def test_holm_decides_over_the_family_and_a_changed_signal_is_never_replicated(tmp_path):
+    same = {"calls": [1, 1], "compared": 9, "differ": 0, "one_run_only": 0}
+    fake_ledger(tmp_path / "one", [("a", "test", "", 0.04, same), ("b", "test", "", 0.04, same), ("c", "test", "", 0.04, same),
+                                   ("s", "test", "seen before", 0.9, same), ("p", "placebo", "", 0.9, same)])
+    by = {r["name"]: r for r in L.report(tmp_path, tmp_path / "one")[1]}
+    assert all(by[n]["holm"] == pytest.approx(0.06) and by[n]["bh"] == pytest.approx(0.02) and by[n]["verdict"] == "inconclusive" for n in "abc")
+    assert "holm" not in by["s"] and "holm" not in by["p"]     # three tests in the family, not five
+    fake_ledger(tmp_path / "two", [("clean", "test", "", 1e-6, same), ("differ", "test", "", 1e-6, {**same, "differ": 3}),
+                                   ("rows", "test", "", 1e-6, {**same, "one_run_only": 2}), ("calls", "test", "", 1e-6, {**same, "calls": [2, 1]}),
+                                   ("primary", "test", "", 1e-6, {**same, "primary_call": [0, 1]}), ("blind", "test", "", 1e-6, {**same, "compared": 0})])
+    md, rows = L.report(tmp_path, tmp_path / "two")
+    by = {r["name"]: r for r in rows}
+    assert all(r["holm"] < 0.05 for r in rows) and by["clean"]["verdict"] == "replicated"
+    assert all(by[n]["verdict"] == "signal changes with later data" for n in ("differ", "rows", "calls", "primary"))
+    assert by["blind"]["verdict"].startswith("not checked")
+    assert "replicated: 1;" in md and "signal changes with later data: 4;" in md and "not checked: 1;" in md and "+0.003000" in md
+
+
+def test_nothing_is_confirmed_unless_every_search_run_reproduces(tmp_path, local, monkeypatch):
+    frames = L.Lab.frames("search", local)
+    for n in ("a", "b"):
+        L.search_one(written(tmp_path, n, Z + RET), frames, tmp_path, local)
+    L.search_one(written(tmp_path, "s", Z + RET, seen="V6b, seen"), frames, tmp_path, local)
+    L.search_one(written(tmp_path, "blind", Z.replace("min_history=20", "min_history=600") + RET), frames, tmp_path, local)
+    rows = L._lines(tmp_path / "trials.jsonl")
+    assert [r["lookahead"]["ok"] for r in rows] == [True, True, True, None] and all(r["measure_calls"] == 1 and r["primary_call"] == 0 for r in rows)
+    submit(tmp_path, ["blind"])
+    with pytest.raises(L.Stop, match="did not pass"):          # a check that compared nothing needs the reviewer's written reason
+        L.confirm(tmp_path, local)
+    submit(tmp_path, ["s"])
+    subs = json.loads((tmp_path / "submissions.json").read_text())
+    (tmp_path / "submissions.json").write_text(json.dumps([{**subs[0], "seen": ""}]))
+    with pytest.raises(L.Stop, match="family, kind or seen"):  # the list cannot move a seen strategy into the corrected family
+        L.confirm(tmp_path, local)
+    (tmp_path / "submissions.json").write_text(json.dumps([subs[0], subs[0]]))
+    with pytest.raises(L.Stop, match="in the list twice"):
+        L.confirm(tmp_path, local)
+    rows[1]["primary"]["estimate"] *= 1.01                      # the log of `b` no longer says what the file gives
+    (tmp_path / "trials.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in rows))
+    submit(tmp_path, ["a", "b"])
+    with pytest.raises(L.Stop, match="does not reproduce"):
+        L.confirm(tmp_path, local)
+    assert not (local / "ledger.jsonl").exists() and os.environ.get(L.OPEN_ENV) is None      # `a` was not confirmed either
+    monkeypatch.setattr(L, "lab_version", lambda local=None: "another-lab")
+    with pytest.raises(L.Stop, match="no search run with this lab"):
+        L.confirm(tmp_path, local)
+    a = {"kind": "slope", "estimate": 0.1, "se": 0.01, "t": 10.0, "n": 50, "p_value": 1e-9}
+    assert L.reproduces(a, {**a, "estimate": 0.1 * (1 + 1e-9), "p_value": 2e-9}) and not L.reproduces(a, {**a, "estimate": 0.1001})
+    assert not L.reproduces(a, {**a, "n": 51}) and not L.reproduces(a, {k: v for k, v in a.items() if k != "se"})
+
+
+def test_the_confirmation_repeats_the_lookahead_check_inside_its_period(tmp_path, local, monkeypatch):
+    frames = L.Lab.frames("search", local)
+    L.search_one(written(tmp_path, "honest", Z + RET), frames, tmp_path, local)
+    cheat = Z + ('    late = c.t0_date > c.t0_date.min() + pd.Timedelta(days=1100)\n'
+                 '    c["z"] = c.z - (15.0 * c.car.fillna(0.0) * late if len(c) > 1500 else 0.0)\n') + RET
+    L.search_one(written(tmp_path, "cheat", cheat), frames, tmp_path, local)   # honest on any lab the search can build
+    L.search_one(written(tmp_path, "blind", Z.replace("min_history=20", "min_history=600") + RET), frames, tmp_path, local)
+    L.search_one(written(tmp_path, "stopped", Z + RET), frames, tmp_path, local)
+    submit(tmp_path, ["honest", "cheat", "blind", "stopped"])
+    subs = json.loads((tmp_path / "submissions.json").read_text())
+    subs[2]["unchecked"] = "the reviewer read the file: its histories are longer than the cut labs hold"
+    (tmp_path / "submissions.json").write_text(json.dumps(subs))
+    real = L.run_strategy
+
+    def interrupted(path, lab):                                # a run that ends the process is a ledger row all the same
+        if Path(path).stem == "stopped" and lab._mode == "confirm":
+            raise SystemExit(3)
+        return real(path, lab)
+    monkeypatch.setattr(L, "run_strategy", interrupted)
+    assert L.confirm(tmp_path, local) == ["honest", "cheat", "blind", "stopped"]
+    rows = {r["name"]: r for r in L._lines(local / "ledger.jsonl")}
+    inside = rows["honest"]["signals_inside_the_period"]
+    assert sorted(inside) == sorted(k.date().isoformat() for k in L.CONFIRM_CUTS)
+    assert all(v["compared"] > 0 and not L.changed(v) for v in inside.values()) and not L.changed(rows["honest"]["signals_of_search_rows"])
+    assert not L.changed(rows["cheat"]["signals_of_search_rows"])               # the rows the search saw look the same
+    assert any(L.changed(v) for v in rows["cheat"]["signals_inside_the_period"].values())
+    assert rows["stopped"]["failed"] is True and L.unseal(rows["stopped"]["sealed"])["failed"] == "SystemExit"
+    by = {r["name"]: r for r in L.report(tmp_path, local)[1]}
+    assert by["cheat"]["verdict"] == "signal changes with later data" and by["blind"]["verdict"].startswith("not checked")
+    assert by["honest"]["verdict"] in ("replicated", "contradicted", "inconclusive") and by["stopped"]["verdict"] == "inconclusive"
+    assert by["stopped"]["p_one_sided"] == 1.0
+
+
+def test_silence_covers_the_file_descriptors():
+    r, w = os.pipe()
+    saved = os.dup(1)
+    os.dup2(w, 1)
+    try:
+        with L.silence():
+            os.write(1, b"0.123 from a library\n")
+    finally:
+        os.dup2(saved, 1)
+        os.close(saved)
+        os.close(w)
+    os.set_blocking(r, False)
+    try:
+        got = os.read(r, 100)
+    except BlockingIOError:
+        got = b""
+    os.close(r)
+    assert got == b""
 
 
 # ---- this machine's caches and the committed strategies -----------------------------------------------------------------------------

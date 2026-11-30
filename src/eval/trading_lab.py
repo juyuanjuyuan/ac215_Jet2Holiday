@@ -17,9 +17,12 @@ What is known when. T0_COLUMNS are public at the claim's t0. OUTCOME_COLUMNS are
 `y_known`, the later of `day2` and `resolved_at`. A signal at t0 may use outcomes only of rows realised before that t0
 (`walk_forward`, `pit_history`).
 
-Two mechanical checks stand next to the review of each file. `search` runs the file again on labs cut one and two years earlier
-and requires that the signal of every row issued before the earlier cut is the same (a fit or a statistic that used later rows
-changes it). `confirm` requires the same of the search rows' signals between the search run and the confirmation run.
+Mechanical checks stand next to the review of each file. `search` runs the file again on labs cut at PIT_CUTS (two days inside a
+year, a quarter and a month, so that a statistic over a calendar block is seen to change) and requires that every row dated on or
+before the cut gets the same signal, that the same rows are handed to the measures, and that the same measure call is the
+primary. `confirm` requires the same between the search run and the confirmation run, and between the confirmation run and two
+labs cut inside the confirmation period. A measure also stops when an outcome column no longer holds the lab's own values, when
+`realized` is not the day that outcome became public, and when a result was changed after the lab returned it.
 
 Licensed data (ADR-0003): the caches of `build` hold CRSP returns and stay under `ingest_outputs/` (gitignored). The trial log and
 the ledger hold statistics only. No held-out row is read: `build` and `Lab` stop on a row that is not a development claim, and no
@@ -28,6 +31,7 @@ mode holds a day from 2025-01-01 on (`all`, for `check` only, excepted).
     uv run --project src/eval --frozen python -m src.eval.trading_lab build [--search-only]
     uv run --project src/eval --frozen python -m src.eval.trading_lab check      # the full cache against the committed V6 numbers
     uv run --project src/eval --frozen python -m src.eval.trading_lab search docs/evidence/ms4/trading/exploration/strategies/x.py
+    uv run --project src/eval --frozen python -m src.eval.trading_lab trials     # the search runs so far (the trial log only)
     uv run --project src/eval --frozen python -m src.eval.trading_lab confirm    # the committed submissions.json, once
     uv run --project src/eval --frozen python -m src.eval.trading_lab report --open-ledger
 """
@@ -37,6 +41,7 @@ import argparse
 import ast
 import base64
 import contextlib
+import ctypes
 import datetime as dt
 import hashlib
 import importlib.util
@@ -47,6 +52,7 @@ import re
 import shutil
 import sys
 import time
+import warnings
 import zlib
 from pathlib import Path
 
@@ -62,7 +68,11 @@ Stop = te.Stop
 SEARCH_END = pd.Timestamp("2022-12-31")
 HELDOUT_START = te.HELDOUT_START
 CONFIRM_END = HELDOUT_START - pd.Timedelta(days=1)         # no mode but `all` holds a day of the held-out period
-PIT_CUTS = (pd.Timestamp("2021-12-31"), pd.Timestamp("2020-12-31"))   # the earlier cuts of the look-ahead check
+# The cuts of the look-ahead check. On purpose not the end of a year, a quarter, a month or a week: a statistic over a calendar
+# block of issue (a z-score within the issue year, a rank within a walk_forward block) must be seen to change.
+PIT_CUTS = (pd.Timestamp("2021-08-17"), pd.Timestamp("2020-10-13"))
+CONFIRM_CUTS = (pd.Timestamp("2024-03-13"), pd.Timestamp("2023-08-16"))   # the same check inside the confirmation period
+HALF_DAY = pd.Timestamp("2020-12-31")                      # `lab.early`: a fixed day, so that a half does not move with the lab's end
 MODES = ("search", "confirm", "all")                       # `all` is for `check` only: no strategy runs in it
 OPEN_ENV = "TRADING_LAB_OPEN"                              # set by `confirm` and `check`
 AGENT_ENV = "TRADING_LAB_AGENT"                            # who runs a search, for the trial log
@@ -80,6 +90,10 @@ VERDICT_COLUMNS = ["y", "resolved_at", "y_known"]
 OUTCOME_COLUMNS = [*RELEASE_COLUMNS, *VERDICT_COLUMNS]
 EVENT_OUTCOME_COLUMNS = ["first_day0", "first_day2", "car_first", "resolved_claims", "last_day2", "car_mean"]
 RETURN_COLUMNS = ["car", "car_mkt", "car_first", "car_mean"]      # what a primary slope may explain, with the columns of `cars`
+# The day column on which each outcome column became public: the only `realized` a measure or a history accepts for it.
+PUBLIC_FROM = {**{c: "day2" for c in RELEASE_COLUMNS}, **{c: "y_known" for c in VERDICT_COLUMNS},
+               "first_day0": "first_day2", "first_day2": "first_day2", "car_first": "first_day2", "resolved_claims": None,
+               "last_day2": "last_day2", "car_mean": "last_day2"}
 DAY_COLUMNS = ["t0_date", "entry_day", "event_entry_day", "period_end", "day0", "day1", "day2", "resolved_at", "y_known"]
 LEGS = tt.LEGS
 KINDS = ("slope", "alpha")
@@ -90,12 +104,17 @@ ALLOWED_IMPORTS = {"numpy", "pandas", "scipy", "sklearn", "lightgbm", "math", "i
                    "typing", "dataclasses", "datetime", "re", "statistics", "bisect", "operator", "__future__"}
 FORBIDDEN_SUBMODULES = {"io", "datasets", "externals", "compat", "testing"}
 FORBIDDEN_NAMES = {"open", "eval", "exec", "compile", "globals", "locals", "getattr", "setattr", "delattr", "hasattr", "vars", "dir",
-                   "type", "input", "breakpoint", "SEARCH_END", "Lab"}
-FORBIDDEN_ATTRS = {"system", "environ", "load", "loadtxt", "genfromtxt", "fromfile", "memmap", "tofile", "save", "savetxt", "savez",
-                   "savez_compressed", "os", "sys", "Path", "to_parquet", "to_csv", "to_pickle", "to_json", "to_excel", "to_hdf",
-                   "to_feather", "to_orc", "to_stata", "to_sql", "to_html", "to_xml", "to_markdown", "to_clipboard"}
+                   "type", "input", "breakpoint", "SEARCH_END", "Lab", "SystemExit", "KeyboardInterrupt", "exit", "quit"}
+FORBIDDEN_ATTRS = {"system", "environ", "load", "loadtxt", "genfromtxt", "fromfile", "memmap", "open_memmap", "tofile", "save",
+                   "savetxt", "savez", "savez_compressed", "dump", "os", "sys", "Path", "frames", "eval", "to_parquet", "to_csv",
+                   "to_pickle", "to_json", "to_excel", "to_hdf", "to_feather", "to_orc", "to_stata", "to_sql", "to_html", "to_xml",
+                   "to_markdown", "to_clipboard", "to_string", "to_latex"}
 FORBIDDEN_TEXT = ("ingest_outputs", ".parquet", ".csv", "trading_local", ".jsonl")
-BRIEF = ("kind", "estimate", "se", "t", "p_value", "dof", "n", "clusters", "days", "held", "y", "x", "not_run")
+YEAR_TEXT = re.compile(r"(?<!\d)20[12]\d(?!\d)")            # a year or a date written into the code of a strategy
+YEAR_NUMBERS = range(2015, 2027)
+TEXT_NAMES = ("NAME", "FAMILY", "KIND", "SEEN", "PARENT", "DESCRIPTION")   # module texts the code checks of `guard` leave alone
+BRIEF = ("kind", "estimate", "se", "t", "p_value", "dof", "n", "clusters", "days", "held", "legs_in_use", "y", "x", "x_sd",
+         "realized", "cluster", "standardize", "cost_bps", "factors", "min_positions", "not_run")
 
 
 def _f(x) -> float | None:
@@ -129,8 +148,8 @@ def plain(x):
 class Lab:
     """The development claims, returns and factors a strategy may use, cut to what its mode allows."""
 
-    FAMILIES, T0_COLUMNS, OUTCOME_COLUMNS, EVENT_OUTCOME_COLUMNS, RETURN_COLUMNS = (
-        FAMILIES, T0_COLUMNS, OUTCOME_COLUMNS, EVENT_OUTCOME_COLUMNS, RETURN_COLUMNS)
+    FAMILIES, T0_COLUMNS, OUTCOME_COLUMNS, EVENT_OUTCOME_COLUMNS, RETURN_COLUMNS = (       # tuples: `list(lab.T0_COLUMNS)` to edit
+        tuple(FAMILIES), tuple(T0_COLUMNS), tuple(OUTCOME_COLUMNS), tuple(EVENT_OUTCOME_COLUMNS), tuple(RETURN_COLUMNS))
 
     def __init__(self, claims: pd.DataFrame, prices: dict, F: pd.DataFrame, links: pd.DataFrame, mode: str,
                  cal: sessions.Sessions | None = None, cut=None):
@@ -138,8 +157,9 @@ class Lab:
             raise Stop(f"unknown mode {mode!r}")
         if mode != "search" and os.environ.get(OPEN_ENV) != "1":
             raise Stop(f"mode {mode!r} is opened by the `confirm` and `check` commands only")
-        if cut is not None and (mode != "search" or pd.Timestamp(cut) > SEARCH_END):
-            raise Stop("an earlier cut is for search mode only and cannot be after SEARCH_END")
+        cut = None if cut is None else pd.Timestamp(cut)
+        if cut is not None and not (cut <= SEARCH_END if mode == "search" else mode == "confirm" and SEARCH_END < cut <= CONFIRM_END):
+            raise Stop("an earlier cut lies inside the period of its mode (search or confirm)")
         c = claims.copy()
         for col in DAY_COLUMNS:
             c[col] = pd.to_datetime(c[col])
@@ -148,9 +168,9 @@ class Lab:
         self.cal = cal or sessions.Sessions()
         self._days = self.cal.days
         last = min(F.index.max(), max(s.index.max() for by in prices.values() for s, _ in by.values() if len(s)))
-        limit = {"search": pd.Timestamp(cut) if cut is not None else SEARCH_END, "confirm": CONFIRM_END, "all": last}[mode]
+        limit = cut if cut is not None else {"search": SEARCH_END, "confirm": CONFIRM_END, "all": last}[mode]
         self._mode, self.end = mode, self._days[self._days <= min(limit, last)][-1]      # the lab's last day: a session
-        if mode == "search":
+        if mode == "search" or cut is not None:
             c = c[c.t0_date <= limit].copy()
         later = c.day2.isna() | (c.day2 > self.end)
         for col in OUTCOME_COLUMNS:
@@ -165,13 +185,15 @@ class Lab:
         lk = links[~(links.start > self.end)].copy()
         lk["end"] = lk.end.where(~(lk.end > self.end))         # when a link will end is not known before it ends
         self._links, self._permno, self._car = lk, {}, {}
-        self._issued, self._signals, self._car_names = [], [], set()
+        self._issued, self._signals, self._car_names, self._daily, self._events = [], [], {}, set(), None
 
     # -- loading ----------------------------------------------------------------------------------------------------------------
     @staticmethod
     def frames(mode: str = "search", local: str | Path = LOCAL) -> tuple:
         """(claims, prices, factors, links) of the cache a mode reads: `search` the cache cut at SEARCH_END, the others the full one."""
         d = Path(local) / ("search" if mode == "search" else "full")
+        if mode != "search" and os.environ.get(OPEN_ENV) != "1":
+            raise Stop("the full cache is read by the `confirm` and `check` commands only")
         if not (d / "cache.json").exists():
             raise Stop(f"no cache under {d}: run `python -m src.eval.trading_lab build`")
         r = pd.read_parquet(d / "returns.parquet")
@@ -193,6 +215,12 @@ class Lab:
     @property
     def F(self) -> pd.DataFrame:
         return self._F.copy()
+
+    def early(self, df: pd.DataFrame, t0: str = "t0_date") -> pd.Series:
+        """True for the rows dated on or before a fixed day in the middle of the search period (the same day in every lab), for
+        a stability check on two halves: `df[lab.early(df)]` and `df[~lab.early(df)]`."""
+        self._need(df, [t0])
+        return pd.to_datetime(df[t0]) <= HALF_DAY
 
     def shift(self, days, k: int) -> pd.Series:
         """For each day (the time of day is ignored), the session `k` sessions after the first session on or after it (`k` < 0:
@@ -268,17 +296,51 @@ class Lab:
 
     def cars(self, df: pd.DataFrame, first: str, last: str, model: str = "ff3", name: str | None = None) -> pd.Series:
         """`car` for each row of `df` (columns `cik` and the two day columns named). With `name`, the lab notes that the column of
-        that name is an abnormal return: a primary slope may explain only `car`, `car_mkt`, `car_first`, `car_mean` or such a column."""
+        that name is this return, public from its `last` day: it is then an outcome for the helpers, `realized` must be `last`,
+        and the frame must keep `cik` and the two day columns (a measure checks that the column still holds these values). A
+        primary slope may explain only `car`, `car_mkt`, `car_first`, `car_mean` or such a column with model `ff3` or `market`."""
         self._need(df, ["cik", first, last])
         if name:
-            self._car_names.add(name)
+            if name in PUBLIC_FROM or name in T0_COLUMNS or self._car_names.get(name, (first, last, model)) != (first, last, model):
+                raise Stop(f"the name {name!r} is a column of the lab or already names another window: choose another name")
+            self._car_names[name] = (first, last, model)
         return pd.Series([self.car(c, a, b, model) for c, a, b in zip(df.cik, df[first], df[last])], index=df.index, dtype=float)
+
+    def _public(self, col: str) -> str | None:
+        """The day column on which the outcome column `col` became public; None when `col` is not an outcome the lab knows."""
+        return self._car_names[col][1] if col in self._car_names else PUBLIC_FROM.get(col)
+
+    def _is_outcome(self, col: str) -> bool:
+        return col in PUBLIC_FROM or col in self._car_names
+
+    def _realized(self, col: str, realized: str, what: str) -> None:
+        want = self._public(col)
+        if want is not None and realized != want:
+            raise Stop(f"{what}: the outcome {col!r} became public on {want!r}, so realized must be {want!r}, not {realized!r}")
+
+    def _own_values(self, df: pd.DataFrame, col: str, idc: str) -> None:
+        """Stop when an outcome column of the lab no longer holds the lab's own values on the rows of `df` (it was overwritten,
+        clipped or emptied on some rows: select rows on what is known at t0 instead)."""
+        if col in self._car_names:
+            first, last, model = self._car_names[col]
+            self._need(df, ["cik", first, last])
+            want = np.array([self.car(c, a, b, model) for c, a, b in zip(df.cik, df[first], df[last])], dtype=float)
+        elif col in ("car", "car_mkt", "y") and idc == "claim_id":
+            want = self._claims.set_index("claim_id")[col].reindex(df[idc]).to_numpy(float)
+        elif col in ("car_first", "car_mean") and idc == "event_id":
+            want = self.events().set_index("event_id")[col].reindex(df[idc]).to_numpy(float)
+        else:
+            return
+        if not np.allclose(df[col].to_numpy(float), want, rtol=1e-9, atol=1e-12, equal_nan=True):
+            raise Stop(f"the column {col!r} no longer holds the lab's values: an outcome is used as the lab gives it "
+                       "(build a new column under another name; select rows on what is known at t0)")
 
     @staticmethod
     def _need(df: pd.DataFrame, cols) -> None:
         missing = [c for c in cols if c not in df.columns]
         if missing:
-            raise Stop(f"the frame has no column {missing} (for lab.events() use id=\"event_id\", realized or last=\"first_day2\")")
+            raise Stop(f"the frame has no column {missing} (a frame of your own needs t0=<the day of the signal> and id=; for "
+                       "lab.events() use realized or last=\"first_day2\")")
 
     # -- the claims of one company-day of issue -----------------------------------------------------------------------------------
     def events(self) -> pd.DataFrame:
@@ -289,6 +351,8 @@ class Lab:
         (EVENT_OUTCOME_COLUMNS): `first_day0`, `first_day2`, `car_first` (the earliest resolving release among its claims that the
         lab holds, and its abnormal return), `resolved_claims` (how many of its claims have a release in the lab), `last_day2` and
         `car_mean` (the mean over its distinct releases; both empty unless every claim of the day is resolved in the lab)."""
+        if self._events is not None:
+            return self._events.copy()
         c = self._claims
         g = c.groupby(["cik", "t0_date"], sort=True)
         ev = g.agg(entry_day=("entry_day", "max"), n_claims=("claim_id", "size"), n_families=("family", "nunique"), p_mean=("p", "mean"),
@@ -306,7 +370,8 @@ class Lab:
         ev["car_mean"] = rel.groupby(["cik", "t0_date"]).car.mean().reindex(ev.index).where(done)
         ev = ev.reset_index()
         ev.insert(0, "event_id", ev.cik + "@" + ev.t0_date.dt.strftime("%Y-%m-%d"))
-        return ev
+        self._events = ev
+        return ev.copy()
 
     # -- point-in-time helpers ----------------------------------------------------------------------------------------------------
     def _pit(self, df: pd.DataFrame, col: str, by, t0: str, known: str, lookback_days, min_history: int, fn) -> np.ndarray:
@@ -331,7 +396,7 @@ class Lab:
         return out
 
     def _no_outcome(self, col: str, what: str) -> None:
-        if col in OUTCOME_COLUMNS or col in EVENT_OUTCOME_COLUMNS or col in self._car_names:
+        if self._is_outcome(col):
             raise Stop(f"{what} orders its history by t0, which is wrong for the outcome {col!r}: use pit_history with realized=")
 
     def pit_standardize(self, df: pd.DataFrame, col: str, *, by=None, t0: str = "t0_date", kind: str = "z", min_history: int = 50,
@@ -369,14 +434,16 @@ class Lab:
                     min_history: int = 1, lookback_days: int | None = None) -> pd.Series:
         """A statistic (`mean`, `sum`, `count`, `std`) of `col` over the rows of the same `by` group whose `realized` day is
         strictly before the row's `t0` (within `lookback_days` of it): the history of an outcome as it was public at t0, never the
-        row itself. `realized` is the day the value became public: `day2` for `car`, `y_known` for `y`. NaN with fewer than
-        `min_history` such rows (0 for `count`)."""
+        row itself. `realized` is the day the value became public: `day2` for `car`, `y_known` for `y`, `first_day2` for
+        `car_first`, the `last` column of a `lab.cars(..., name=)` column (another day stops). NaN with fewer than `min_history`
+        such rows; `count` is the number of such rows whatever `min_history` is."""
         fns = {"mean": lambda x, h: np.full(len(x), h.mean()), "sum": lambda x, h: np.full(len(x), h.sum()),
                "count": lambda x, h: np.full(len(x), float(len(h))),
                "std": lambda x, h: np.full(len(x), h.std(ddof=1) if len(h) > 1 else np.nan)}
         if stat not in fns:
             raise Stop(f"unknown stat {stat!r}")
-        out = self._pit(df, col, by, t0, realized, lookback_days, min_history, fns[stat])
+        self._realized(col, realized, "pit_history")
+        out = self._pit(df, col, by, t0, realized, lookback_days, 1 if stat == "count" else min_history, fns[stat])
         return pd.Series(np.where(np.isnan(out), 0.0, out) if stat == "count" else out, index=df.index)
 
     def walk_forward(self, df: pd.DataFrame, fit_predict, *, realized: str, t0: str = "t0_date", freq: str = "Y",
@@ -385,20 +452,30 @@ class Lab:
         `fit_predict(train, test)` gets as `train` the rows whose `realized` day is strictly before the block's first day and as
         `test` the block's rows with every outcome column emptied, and returns one number per test row (an array in the order of
         `test`, or a Series on `test`'s index). `realized` is the day the training target became public (`day2` for `car`,
-        `y_known` for `y`, the last day of your own window). A block with fewer than `min_train` training rows stays NaN."""
+        `y_known` for `y`, the last day of your own window). In `train`, an outcome column the lab knows is emptied on the rows
+        where its own public day is not before the block (with `realized="day2"`, a `y` that became known later is not there).
+        A block with fewer than `min_train` training rows stays NaN."""
         self._need(df, [t0, realized])
+        known = {c: self._public(c) for c in df.columns if self._is_outcome(c) and self._public(c) != realized}
+        self._need(df, sorted({d for d in known.values() if d}))
         if not df.index.is_unique:
             raise Stop("walk_forward needs a frame with a unique index (reset_index(drop=True) after a merge or concat)")
         t, r = pd.to_datetime(df[t0]), pd.to_datetime(df[realized])
         blocks = t.dt.to_period(freq)
-        hidden = [c for c in df.columns if c in OUTCOME_COLUMNS or c in EVENT_OUTCOME_COLUMNS or c in self._car_names or c == realized]
+        hidden = [c for c in df.columns if self._is_outcome(c) or c == realized]
+        empty = lambda s: pd.NaT if s.dtype.kind == "M" else None if s.dtype == object else np.nan     # noqa: E731
         out = pd.Series(np.nan, index=df.index, dtype=float)
         for b in sorted(blocks.dropna().unique()):
             train, test = df[(r < b.start_time).to_numpy()], df[(blocks == b).to_numpy()].copy()
             if len(train) < min_train or test.empty:
                 continue
+            if known:
+                train = train.copy()
+                for col, day in known.items():
+                    late = pd.Series(True, index=train.index) if day is None else ~(pd.to_datetime(train[day]) < b.start_time)
+                    train[col] = train[col].astype(object).where(~late, None) if train[col].dtype == object else train[col].where(~late)
             for col in hidden:
-                test[col] = None if test[col].dtype == object else np.nan
+                test[col] = empty(test[col])
             pred = fit_predict(train, test)
             if isinstance(pred, pd.Series):
                 if not pred.index.sort_values().equals(test.index.sort_values()):
@@ -419,32 +496,43 @@ class Lab:
             raise Stop(f"the id column {col!r} has missing or repeated values: one row per id (a merge may have multiplied rows)")
         return col
 
-    def _record(self, measure: str, name: str, ids, t0, values) -> None:
+    def _record(self, measure: str, name: str, ids, t0, values, last=None) -> None:
+        """What a measure was handed, for the look-ahead check: per row its id, the day its signal was complete, the signal, and
+        for a position the last day it is held (None: to the lab's last day)."""
         self._signals.append({"measure": measure, "name": name, "ids": list(ids), "t0": list(pd.to_datetime(pd.Series(t0))),
-                              "values": list(values)})
+                              "values": list(values), "last": None if last is None else list(pd.to_datetime(pd.Series(last)))})
 
     def _issue(self, result: dict) -> dict:
-        self._issued.append(result)
+        """Note a result the lab returns, with its text as issued: a strategy returns results unchanged."""
+        self._issued.append((result, json.dumps(plain(result), sort_keys=True)))
         return result
 
     # -- measure 1: a slope -------------------------------------------------------------------------------------------------------
     def slope(self, df: pd.DataFrame, y: str, x: str, *, realized: str, controls: list[str] | tuple = (), id: str | None = None,
               t0: str = "t0_date", cluster: str = "cik", standardize: bool = True) -> dict:
         """Least squares of `y` on `x` and the controls, errors clustered by `cluster` (Test 1's estimator). `realized` names the
-        day each row's `y` became public (`day2` for `car`; the last day of your own window). Rows counted: those with `y`, `x`,
-        a cluster and a realised day; in confirmation mode only those realised after the search's last day. With `standardize`,
-        the estimate is the change in `y` for one standard deviation of `x` (over the rows used). A missing control is 0 with an
-        indicator column; controls are scaled to unit standard deviation (the estimate does not depend on their units)."""
+        day each row's `y` became public (`day2` for `car`, `y_known` for `y`, `first_day2` for `car_first`, the `last` column of
+        a `lab.cars(..., name=)` column; another day stops). `t0` names the day each row's signal `x` was complete: the look-ahead
+        check compares the rows dated on or before its cuts. Rows counted: those with `y`, `x`, a cluster and a realised day; in
+        confirmation mode only those realised after the search's last day. With `standardize`, the estimate is the change in `y`
+        for one standard deviation of `x` (over the rows used). A missing control is 0 with an indicator column; controls are
+        scaled to unit standard deviation (the estimate does not depend on their units). Pass every row: the measure leaves out
+        what it cannot use, and a frame filtered on an outcome fails the look-ahead check."""
         self._need(df, [y, x, realized, t0, cluster, *controls])
         idc = self._id(df, id)
+        self._realized(y, realized, "slope")
+        self._own_values(df, y, idc)
+        if self._is_outcome(x) or any(self._is_outcome(c) for c in controls):
+            raise Stop("an outcome column cannot be the signal or a control as it stands: build the signal under another name")
         self._record("slope", x, df[idc], df[t0], df[x].to_numpy(float))
-        when = pd.to_datetime(df[realized])
+        when = self._on_or_before(df[realized])               # a day that is no session counts as the session before it
         have = df[y].notna() & when.notna()
-        if (when[df[y].notna()] > self.end + pd.Timedelta(days=4)).any() or (df[y].notna() & when.isna()).any():
+        if (when[df[y].notna()] > self.end).any() or (df[y].notna() & when.isna()).any():
             raise Stop(f"a row has an outcome {y!r} but its realised day {realized!r} is missing or after the lab's last day")
         period = (when > SEARCH_END) if self._mode == "confirm" else pd.Series(True, index=df.index)
         d = df[(have & period & df[x].notna() & df[cluster].notna()).to_numpy()]
-        out = {"kind": "slope", "y": y, "x": x, "realized": realized, "controls": list(controls), "rows": int(len(df)),
+        out = {"kind": "slope", "y": y, "x": x, "realized": realized, "cluster": cluster, "standardize": bool(standardize),
+               "controls": list(controls), "rows": int(len(df)),
                "rows_without_y": int((~have).sum()), "rows_without_x": int((have & period & df[x].isna()).sum()),
                "rows_outside_the_period": int((have & ~period).sum()), "n": int(len(d)), "clusters": int(d[cluster].nunique())}
         sd = float(d[x].std(ddof=1)) if len(d) > 1 else 0.0
@@ -471,7 +559,9 @@ class Lab:
     def positions(self, df: pd.DataFrame, leg, *, entry: str = "entry_day", last: str = "day2", id: str | None = None,
                   t0: str = "t0_date", merge_adjacent: bool = True) -> tuple[pd.DataFrame, dict]:
         """(positions, counts) for the rows of `df` whose `leg` (a column name, or a Series on `df`'s own index) is `long` or
-        `short`; None or NaN is no position, any other label stops. A position is entered at the close of `entry` (the first
+        `short`; None or NaN is no position, any other label stops. Pass every row: one without a leg is no position, and a
+        frame filtered on an outcome fails the look-ahead check, which compares each row's leg, entry day and last day (as far
+        as its cut) for the rows entered on or before the cut. A position is entered at the close of `entry` (the first
         session on or after it; never before the row's `t0` day) and earns the returns of the following session through `last`
         (the last session on or before it). A row without a `last` day, or with one after the lab's last day, is held to the
         lab's last day (`open_at_end`). A company whose returns end inside the holding period is held to its last return
@@ -495,13 +585,13 @@ class Lab:
             raise Stop(f"a leg is 'long', 'short' or None; found {odd[:5]}")
         d = df.assign(leg_=side, entry_=self.shift(df[entry], 0), first_=self.shift(df[entry], 1), last_=self._on_or_before(df[last]),
                       t0_=pd.to_datetime(df[t0]).dt.normalize(), id_=df[idc])
-        self._record("positions", "leg", d.id_, d.t0_, [None if v is None else f"{v}@{e.date() if pd.notna(e) else None}"
-                                                       for v, e in zip(d.leg_, d.entry_)])
+        self._record("positions", "leg", d.id_, d.entry_.where(d.entry_.notna(), d.t0_),
+                     [None if v is None else f"{v}@{e.date() if pd.notna(e) else None}" for v, e in zip(d.leg_, d.entry_)], d.last_)
         d = d[d.leg_.isin(LEGS)]
         if (d.entry_ < d.t0_).any():
             raise Stop(f"a position is entered before its {t0!r} day: the entry column must not be earlier than the signal's day")
-        counts = {"rows": int(len(df)), "no_leg": int(len(df) - len(d)), "held": {k: 0 for k in LEGS}, "open_at_end": 0,
-                  "ended_with_the_returns": 0, "merged": 0, "not_held": {}}
+        counts = {"rows": int(len(df)), "no_leg": int(len(df) - len(d)), "legs": [k for k in LEGS if (d.leg_ == k).any()],
+                  "held": {k: 0 for k in LEGS}, "open_at_end": 0, "ended_with_the_returns": 0, "merged": 0, "not_held": {}}
         rows = []
         for r in d.itertuples(index=False):
             cik, open_end = str(r.cik).zfill(10), pd.isna(r.last_) or r.last_ > self.end
@@ -554,53 +644,77 @@ class Lab:
         of the positions open that day; the risk-free rate for an empty leg), `n_long`, `n_short`, `to_long`, `to_short` (turnover
         at that day's close) and `rf`. In confirmation mode: the sessions after the search's last day only."""
         d = tt.portfolio(pos, self._prices, self._F, self.cal)
-        return d[d.index > SEARCH_END] if self._mode == "confirm" else d
+        d = d[d.index > SEARCH_END] if self._mode == "confirm" else d
+        self._daily.add(self._print(d))
+        return d
 
-    def alpha_of(self, daily: pd.DataFrame, cost_bps: float = 0.0, factors: str = "ff3_mom", min_positions: int = MIN_POSITIONS) -> dict:
+    @staticmethod
+    def _print(daily: pd.DataFrame) -> int:
+        return int(pd.util.hash_pandas_object(daily, index=True).sum())
+
+    def alpha_of(self, daily: pd.DataFrame, cost_bps: float = 0.0, factors: str = "ff3_mom", min_positions: int = MIN_POSITIONS,
+                 legs: list[str] | None = None) -> dict:
         """The alpha a year of long minus short net of `cost_bps` a side (`tt.test2`: Newey-West, 5 lags). 1.0 is 100% a year.
-        A session counts only when every leg the portfolio uses holds at least `min_positions` positions that day."""
-        if not {"long", "short", "n_long", "n_short", "to_long", "to_short"} <= set(daily.columns):
-            raise Stop("alpha_of needs the frame lab.daily returns")
-        if self._mode == "confirm" and len(daily) and daily.index.min() <= SEARCH_END:
-            raise Stop("a confirmation alpha cannot count a session of the search period")
-        used = [k for k in LEGS if (daily[f"n_{k}"] > 0).any()]
+        `daily` is a frame `lab.daily` returned, unchanged. A session counts only when every leg in use holds at least
+        `min_positions` positions that day; the legs in use are `legs`, or those with a position on some session."""
+        return self._issue(self._alpha(daily, cost_bps, factors, min_positions, legs))
+
+    def _alpha(self, daily: pd.DataFrame, cost_bps: float, factors: str, min_positions: int, legs) -> dict:
+        if not {"long", "short", "n_long", "n_short", "to_long", "to_short"} <= set(daily.columns) or self._print(daily) not in self._daily:
+            raise Stop("alpha_of needs a frame lab.daily returned, unchanged")
+        used = [k for k in LEGS if (daily[f"n_{k}"] > 0).any()] if legs is None else [k for k in LEGS if k in legs]
         thick = np.all([daily[f"n_{k}"] >= min_positions for k in used], axis=0) if used else np.zeros(len(daily), bool)
         d = daily[thick]
-        out = {"kind": "alpha", "cost_bps": cost_bps, "factors": factors, "days": int(len(d)), "days_dropped_thin": int(len(daily) - len(d)),
-               "legs_in_use": used}
+        out = {"kind": "alpha", "cost_bps": float(cost_bps), "factors": factors, "min_positions": int(min_positions), "days": int(len(d)),
+               "days_dropped_thin": int(len(daily) - len(d)), "legs_in_use": used}
         if len(d) < tt.MIN_DAYS:
-            return self._issue({**out, "not_run": f"fewer than {tt.MIN_DAYS} sessions with {min_positions} positions in each leg in use"})
+            return {**out, "not_run": f"fewer than {tt.MIN_DAYS} sessions with {min_positions} positions in each leg in use"}
         r = tt.test2(d, self._F, cost_bps, factors)
         out["mean_annual"] = r["mean_annual"]
         if "not_run" in r:
-            return self._issue({**out, "not_run": r["not_run"]})
+            return {**out, "not_run": r["not_run"]}
         a = r["alpha_daily"]
-        return self._issue({**out, "estimate": _f(a["coef"] * tt.ANNUAL), "se": _f(a["se"] * tt.ANNUAL), "t": a["t"],
-                            "p_value": a["p_value"], "ci95": r["alpha_annual"]["ci95"], "unit": "alpha a year (1.0 is 100%)",
-                            "first_day": d.index[0].date().isoformat(), "last_day": d.index[-1].date().isoformat(),
-                            "loadings": {k: v["coef"] for k, v in r["loadings"].items()}})
+        return {**out, "estimate": _f(a["coef"] * tt.ANNUAL), "se": _f(a["se"] * tt.ANNUAL), "t": a["t"],
+                "p_value": a["p_value"], "ci95": r["alpha_annual"]["ci95"], "unit": "alpha a year (1.0 is 100%)",
+                "first_day": d.index[0].date().isoformat(), "last_day": d.index[-1].date().isoformat(),
+                "loadings": {k: v["coef"] for k, v in r["loadings"].items()}}
 
     def long_short(self, df: pd.DataFrame, leg, *, entry: str = "entry_day", last: str = "day2", id: str | None = None,
                    t0: str = "t0_date", factors: str = "ff3_mom", merge_adjacent: bool = True, min_positions: int = MIN_POSITIONS) -> dict:
         """`positions`, `daily` and `alpha_of` in one call: the gross alpha, with `net_10bps` (estimate, se, t, p_value), `held`
-        (positions per leg), `positions` (all counts), the mean positions and the mean daily turnover per leg."""
+        (positions per leg), `positions` (all counts), the mean positions and the mean daily turnover per leg. The legs in use
+        are the legs the labels name (a long-short strategy whose short leg is empty in some period has no session there). The
+        primary of a strategy of KIND `alpha` is a result of this call with the default `factors` and `min_positions`."""
         pos, counts = self.positions(df, leg, entry=entry, last=last, id=id, t0=t0, merge_adjacent=merge_adjacent)
+        base = {"kind": "alpha", "cost_bps": 0.0, "factors": factors, "min_positions": int(min_positions), "merge_adjacent": bool(merge_adjacent),
+                "legs_in_use": counts["legs"], "held": counts["held"], "positions": counts}
         if pos.empty:
-            return self._issue({"kind": "alpha", "held": counts["held"], "positions": counts, "not_run": "no row is held in a leg"})
+            return self._issue({**base, "not_run": "no row is held in a leg"})
         daily = self.daily(pos)
-        gross, net = self.alpha_of(daily, 0.0, factors, min_positions), self.alpha_of(daily, 10.0, factors, min_positions)
-        return self._issue({**gross, "net_10bps": {k: net.get(k) for k in ("estimate", "se", "t", "p_value")}, "held": counts["held"],
-                            "positions": counts, "mean_positions": {k: _f(daily[f"n_{k}"].mean()) for k in LEGS},
+        gross = self._alpha(daily, 0.0, factors, min_positions, counts["legs"])
+        net = self._alpha(daily, 10.0, factors, min_positions, counts["legs"])
+        return self._issue({**base, **gross, "net_10bps": {k: net.get(k) for k in ("estimate", "se", "t", "p_value")},
+                            "mean_positions": {k: _f(daily[f"n_{k}"].mean()) for k in LEGS},
                             "mean_daily_turnover": {k: _f(daily[f"to_{k}"].mean()) for k in LEGS}})
 
 
 # ---- a strategy file ----------------------------------------------------------------------------------------------------------------
 def guard(path: str | Path) -> list[str]:
-    """What keeps a file from being a strategy: it may import only numerical libraries and read data only through the lab. It
-    catches accidents, not intent: the boundary is the cut cache of search mode and the look-ahead check. Empty: nothing found."""
-    text = Path(path).read_text()
-    found = [f"the text {t!r}" for t in FORBIDDEN_TEXT if t in text]
-    for node in ast.walk(ast.parse(text)):
+    """What keeps a file from being a strategy: it may import only numerical libraries, read data only through the lab, write
+    nothing, change nothing on the lab, and hold no year or date in its code (dates come from earlier rows at run time). Comments,
+    docstrings and the module's texts (DESCRIPTION, SEEN, ...) are not code. It catches accidents, not intent: the boundary is
+    the cut cache of search mode and the look-ahead check. Empty: nothing found."""
+    tree = ast.parse(Path(path).read_text())
+    texts = set()
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None) if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) else None
+        if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
+            texts.add(id(body[0].value))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and all(isinstance(t, ast.Name) and t.id in TEXT_NAMES for t in node.targets):
+            texts |= {id(n) for n in ast.walk(node.value)}
+    found = []
+    for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             found += [f"import {a.name}" for a in node.names
                       if a.name.split(".")[0] not in ALLOWED_IMPORTS or set(a.name.split(".")[1:]) & FORBIDDEN_SUBMODULES]
@@ -615,6 +729,18 @@ def guard(path: str | Path) -> list[str]:
         elif isinstance(node, ast.Attribute) and (node.attr in FORBIDDEN_ATTRS or node.attr in FORBIDDEN_SUBMODULES
                                                   or node.attr.startswith(("_", "read_"))):
             found.append(f"the attribute .{node.attr}")
+        elif isinstance(node, ast.Constant) and id(node) not in texts:
+            v = node.value
+            if isinstance(v, str):
+                found += [f"the text {t!r}" for t in FORBIDDEN_TEXT if t in v]
+                if YEAR_TEXT.search(v):
+                    found.append(f"the year or date {v[:20]!r} in the code (take dates from earlier rows at run time)")
+            elif isinstance(v, int) and not isinstance(v, bool) and v in YEAR_NUMBERS:
+                found.append(f"the year {v} in the code (take dates from earlier rows at run time)")
+        elif isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
+            for t in (node.targets if isinstance(node, ast.Assign) else [node.target]):
+                if isinstance(t, ast.Attribute) and isinstance(t.value, ast.Name) and t.value.id == "lab":
+                    found.append(f"an assignment to lab.{t.attr}")
     return sorted(set(found))
 
 
@@ -645,26 +771,46 @@ def _module(path: Path):
 
 def run_strategy(path: str | Path, lab: Lab) -> dict:
     """Run one strategy file on a lab of its own and return its record: name, family, kind, seen, the file's sha256, the primary
-    and the secondary results. Stops when the file is not a strategy (`guard`), when its primary is not a result of one of the
-    lab's two measures of its KIND, or when a primary slope explains something that is not an abnormal return."""
+    and the secondary results, which measure call the primary is and how many calls were made. Stops when the file is not a
+    strategy (`guard`); when a returned result is not a result of a lab measure exactly as the lab returned it; when a measure
+    was called and its result not returned (every statistic a file computes is counted); when the primary is not of its KIND
+    with the standard options (a slope clustered by company; an alpha from `lab.long_short`, gross, on the default factors and
+    minimum of positions); or when a primary slope explains something that is not an abnormal return."""
     path = Path(path)
     mod = _module(path)
     np.random.seed(0)
     random.seed(0)
     started = time.time()
-    res = mod.run(lab)
+    with np.errstate(), warnings.catch_warnings():            # a file's numpy and warnings settings end with its run
+        res = mod.run(lab)
     primary = (res or {}).get("primary") if isinstance(res, dict) else None
-    if not any(primary is r for r in lab._issued) or primary.get("kind") != mod.KIND:
-        raise Stop(f"{path.name}: the primary must be the result of lab.slope, lab.long_short or lab.alpha_of, of kind {mod.KIND}")
-    if mod.KIND == "slope" and primary["y"] not in RETURN_COLUMNS and primary["y"] not in lab._car_names:
-        raise Stop(f"{path.name}: a primary slope explains an abnormal return ({RETURN_COLUMNS} or a column of lab.cars(..., name=)), not {primary['y']!r}")
-    secondary = res.get("secondary") or {}
-    if not isinstance(secondary, dict):
-        raise Stop(f"{path.name}: secondary must be a dict of results")
+    secondary = (res.get("secondary") or {}) if isinstance(res, dict) else None
+    if not isinstance(primary, dict) or not isinstance(secondary, dict):
+        raise Stop(f"{path.name}: run returns {{'primary': <a result>, 'secondary': {{<label>: <a result>}}}}")
+    where = [next((k for k, (r, _) in enumerate(lab._issued) if r is v), None) for v in (primary, *secondary.values())]
+    if where[0] is None or primary.get("kind") != mod.KIND:
+        raise Stop(f"{path.name}: the primary must be the result of lab.slope or lab.long_short, of kind {mod.KIND}, as the lab returned it")
+    if None in where:
+        raise Stop(f"{path.name}: every secondary is the result of lab.slope, lab.long_short or lab.alpha_of, as the lab returned it")
+    if len(set(where)) != len(where) or len(where) != len(lab._issued):
+        raise Stop(f"{path.name}: {len(lab._issued)} measure calls and {len(set(where))} results returned: return every result once "
+                   "(primary or secondary), so that every statistic a file computes is counted")
+    if any(json.dumps(plain(lab._issued[k][0]), sort_keys=True) != lab._issued[k][1] for k in where):
+        raise Stop(f"{path.name}: a result was changed after the lab returned it")
+    if mod.KIND == "slope":
+        named = lab._car_names.get(primary["y"])
+        if primary["y"] not in RETURN_COLUMNS and not (named and named[2] in ("ff3", "market")):
+            raise Stop(f"{path.name}: a primary slope explains an abnormal return ({RETURN_COLUMNS} or a column of "
+                       f"lab.cars(..., name=) with model ff3 or market), not {primary['y']!r}")
+        if primary["cluster"] != "cik":
+            raise Stop(f"{path.name}: a primary slope is clustered by company (cluster=\"cik\")")
+    elif "positions" not in primary or primary["cost_bps"] != 0 or primary["factors"] != "ff3_mom" or primary["min_positions"] != MIN_POSITIONS:
+        raise Stop(f"{path.name}: a primary alpha is the result of lab.long_short with the default factors and min_positions")
+    lab._primary_call = where[0]
     rec = plain({"name": mod.NAME, "family": mod.FAMILY, "kind": mod.KIND, "seen": " ".join(mod.SEEN.split()),
                  "parent": getattr(mod, "PARENT", None), "sha256": sha256_text(path),
                  "description": " ".join(mod.DESCRIPTION.split()), "primary": primary, "secondary": secondary,
-                 "seconds": round(time.time() - started, 1)})
+                 "primary_call": where[0], "measure_calls": len(lab._issued), "seconds": round(time.time() - started, 1)})
     json.dumps(rec, allow_nan=False)
     return rec
 
@@ -681,43 +827,65 @@ def _same(a, b) -> bool:
     return bool(np.isclose(a, b, rtol=1e-9, atol=1e-12))
 
 
+def _signal_map(sig: dict, limit: pd.Timestamp) -> dict:
+    """id -> the signal of each row dated on or before `limit`. A position's signal is its leg, its entry day and the last day
+    it is held as far as `limit` (a position still open at `limit` ends there in both runs)."""
+    last = sig.get("last") or [None] * len(sig["ids"])
+    out = {}
+    for i, t, v, e in zip(sig["ids"], sig["t0"], sig["values"], last):
+        if pd.notna(t) and t <= limit:
+            if sig["measure"] == "positions" and not _none(v):
+                v = f"{v}@{(min(e, limit) if pd.notna(e) else limit).date()}"
+            out[i] = v
+    return out
+
+
 def compare_signals(full: list[dict], cut: list[dict], limit: pd.Timestamp) -> dict:
-    """The signals two runs handed to the measures, call by call, on the rows whose t0 is on or before `limit`: how many were
-    compared (rows with a signal in at least one run), how many differ, how many rows are in one run only."""
+    """The signals two runs handed to the measures, call by call, on the rows dated on or before `limit`: how many were compared
+    (rows with a signal in at least one run), how many differ, and how many rows with a signal were handed to a measure in one
+    run only (the set of rows depends on later data: a filter on an outcome)."""
     out = {"calls": [len(full), len(cut)], "compared": 0, "differ": 0, "one_run_only": 0}
     for a, b in zip(full, cut):
         if (a["measure"], a["name"]) != (b["measure"], b["name"]):
             out["differ"] += 1
             continue
-        va = {i: v for i, t, v in zip(a["ids"], a["t0"], a["values"]) if pd.notna(t) and t <= limit}
-        vb = {i: v for i, t, v in zip(b["ids"], b["t0"], b["values"]) if pd.notna(t) and t <= limit}
+        va, vb = _signal_map(a, limit), _signal_map(b, limit)
         common = {i for i in va.keys() & vb.keys() if not (_none(va[i]) and _none(vb[i]))}     # a row without a signal in both says nothing
         out["compared"] += len(common)
-        out["one_run_only"] += len(va.keys() ^ vb.keys())
+        out["one_run_only"] += sum(not _none(va[i]) for i in va.keys() - vb.keys()) + sum(not _none(vb[i]) for i in vb.keys() - va.keys())
         out["differ"] += sum(not _same(va[i], vb[i]) for i in common)
     return out
 
 
-def lookahead(path: str | Path, frames: tuple, full: Lab | None = None) -> dict:
-    """The mechanical look-ahead check. The file is run on the search lab and on labs cut at PIT_CUTS; the signal each run handed to
-    `slope` and `positions` (the x of every row; the leg and entry day of every row) must be the same for every row issued on or
-    before the earlier cut. `ok` is False when a signal differs or the runs make different measure calls, None when no row could
-    be compared (histories too short at the earlier cuts: the review has to cover it), else True."""
+def changed(x: dict | None) -> bool:
+    """Whether a comparison of two runs found that later data changes what the file does: a signal that differs, a row handed
+    to a measure in one run only, another number of measure calls, or another call as the primary."""
+    if not x or "error" in x:
+        return False
+    return bool(x["differ"] or x["one_run_only"] or x["calls"][0] != x["calls"][1] or len(set(x.get("primary_call", [0]))) > 1)
+
+
+def lookahead(path: str | Path, frames: tuple, full: Lab | None = None, cuts: tuple | None = None, mode: str = "search") -> dict:
+    """The mechanical look-ahead check. The file is run on the lab and on labs cut at `cuts` (PIT_CUTS); per cut, what each run handed to
+    `slope` (the x of every row) and to `positions` (leg, entry day and last day of every row) must be the same for every row
+    dated on or before the cut, the same rows must be handed over, and the same measure call must be the primary. `ok` is False
+    when any of this changes (`changed`), None when the later cut compared no row or the file failed on it (the review has to
+    cover it), else True. A file may fail on the earlier, shorter lab: that is recorded as `error` and is not a change."""
     if full is None:
-        full = Lab(*frames, "search")
+        full = Lab(*frames, mode)
         run_strategy(path, full)
     out = {"cuts": {}}
-    for cut in PIT_CUTS:
-        lab = Lab(*frames, "search", cut=cut)
+    for cut in PIT_CUTS if cuts is None else cuts:
+        lab = Lab(*frames, mode, cut=cut)
         try:
             run_strategy(path, lab)
             res = compare_signals(full._signals, lab._signals, cut)
+            res["primary_call"] = [full._primary_call, lab._primary_call]
         except Exception as e:                                # noqa: BLE001  a file may fail on a short lab: that is not a look-ahead
             res = {"error": type(e).__name__, "compared": 0, "differ": 0, "one_run_only": 0, "calls": [len(full._signals), 0]}
         out["cuts"][cut.date().isoformat()] = res
     r = list(out["cuts"].values())
-    bad = any(x["differ"] or ("error" not in x and x["calls"][0] != x["calls"][1]) for x in r)
-    out["ok"] = False if bad else True if any(x["compared"] for x in r) else None
+    out["ok"] = False if any(changed(x) for x in r) else True if r[0]["compared"] and "error" not in r[0] else None
     return out
 
 
@@ -756,33 +924,47 @@ def silence():
         with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink), contextlib.redirect_stderr(sink):
             yield
     finally:
+        with contextlib.suppress(Exception):                  # what a C library still holds in its buffers goes to the sink too
+            ctypes.CDLL(None).fflush(None)
         os.dup2(saved[0], 1)
         os.dup2(saved[1], 2)
         for fd in (*saved, null):
             os.close(fd)
 
 
+def _family_of(path: Path) -> str | None:
+    """FAMILY as the file writes it, read without running the file (for the trial line of a run that fails)."""
+    with contextlib.suppress(Exception):
+        for node in ast.parse(path.read_text()).body:
+            if (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "FAMILY" for t in node.targets)
+                    and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)):
+                return node.value.value
+    return None
+
+
 def search_one(path: str | Path, frames: tuple, explore: Path, local: Path) -> dict:
     """One search run of one file, on a lab of its own, with the look-ahead check; a line of the trial log whatever happens (a
-    refused or failing file is a line with `error`), and a copy of the file under `tried/` by its hash."""
+    refused, failing or interrupted file is a line with `error`), and a copy of the file under `tried/` by its hash. Nothing the
+    file prints reaches the screen: what a run shows is its record, and every statistic in it is counted."""
     path = Path(path)
     row = {"at": dt.datetime.now().isoformat(timespec="seconds"), "name": path.stem, "sha256": sha256_text(path),
-           "lab": lab_version(local), "by": os.environ.get(AGENT_ENV, "")}
+           "lab": lab_version(local), "by": os.environ.get(AGENT_ENV, ""), "family": _family_of(path)}
     tried = explore / "tried"
     tried.mkdir(parents=True, exist_ok=True)
     if not (tried / f"{row['sha256'][:12]}_{path.name}").exists():
         shutil.copyfile(path, tried / f"{row['sha256'][:12]}_{path.name}")
     try:
-        lab = Lab(*frames, "search")
-        rec = run_strategy(path, lab)
-        rec["lookahead"] = lookahead(path, frames, lab)
-    except Exception as e:                                    # noqa: BLE001  every attempt is a line of the trial log
+        with silence():
+            lab = Lab(*frames, "search")
+            rec = run_strategy(path, lab)
+            rec["lookahead"] = lookahead(path, frames, lab)
+    except BaseException as e:                                # noqa: BLE001  every attempt is a line of the trial log
         _append(explore / "trials.jsonl", {**row, "error": f"{type(e).__name__}: {str(e)[:300]}"})
         raise
     _append(explore / "trials.jsonl", {
         **row, "family": rec["family"], "kind": rec["kind"], "seen": rec["seen"], "parent": rec["parent"],
-        "primary": _brief(rec["primary"]), "lookahead": rec["lookahead"],
-        "secondary": {k: _brief(v) for k, v in rec["secondary"].items() if isinstance(v, dict)}})
+        "primary": _brief(rec["primary"]), "primary_call": rec["primary_call"], "measure_calls": rec["measure_calls"],
+        "lookahead": rec["lookahead"], "secondary": {k: _brief(v) for k, v in rec["secondary"].items()}})
     return rec
 
 
@@ -790,21 +972,44 @@ def _in_family(row: dict) -> bool:
     return row["family"] not in OUTSIDE_FAMILY and not row.get("seen")
 
 
+def _opened(explore: Path, local: Path) -> bool:
+    return (explore / "ledger_opened.json").exists() or (local / "ledger_opened.json").exists()
+
+
+def reproduces(a: dict, b: dict) -> bool:
+    """Whether two briefs are one result: the same names and counts, and estimate, standard error and t equal to 1e-6 relative
+    (a fit on several threads may differ in the last digits)."""
+    for k in (set(a) | set(b)) - {"p_value"}:
+        x, y = a.get(k), b.get(k)
+        if k in ("estimate", "se", "t", "x_sd") and x is not None and y is not None:
+            if not np.isclose(x, y, rtol=1e-6, atol=1e-12):
+                return False
+        elif x != y:
+            return False
+    return True
+
+
 def confirm(explore: Path, local: Path) -> list[str]:
-    """The one batch of confirmation runs: every strategy of the committed `submissions.json`, in its order. Stops before any run
-    when the ledger was opened, when the list is longer than CAP in the corrected family, or when a file is not the file that was
-    searched with this lab. Per strategy: a fresh search run must give the logged primary; then the confirmation run, with nothing
-    shown; its record is sealed in the ledger, with whether the signals of the search rows changed. A run that fails is a ledger
-    row too (a strategy is confirmed once, whatever happens). Returns the names recorded; no number."""
+    """The one batch of confirmation runs: every strategy of the committed `submissions.json`, in its order. Before anything of
+    the confirmation period is read, it stops (and nothing is written) when the ledger was opened; when the list, with the
+    ledger's rows, is longer than CAP in the corrected family; when a file is not the file that was searched with this lab; when
+    its look-ahead check did not pass (False, or None without the reviewer's written reason under `unchecked`); or when a fresh
+    search run of any file does not give the logged primary. Then, per strategy: the confirmation run, with nothing shown; its
+    record is sealed in the ledger with three comparisons: the signals of the search rows against the search run, and the
+    look-ahead check repeated at CONFIRM_CUTS inside the period. A run that fails or is interrupted is a ledger row too (a
+    strategy is confirmed once, whatever happens). Returns the names recorded; no number."""
     ledger, trials = local / "ledger.jsonl", _lines(explore / "trials.jsonl")
-    if (explore / "ledger_opened.json").exists():
+    if _opened(explore, local):
         raise Stop("the ledger was opened: no confirmation run after that")
     if not (explore / "submissions.json").exists():
         raise Stop("no submissions.json: the list of strategies to confirm is written and committed before the batch")
     subs = json.loads((explore / "submissions.json").read_text())
     if explore.resolve().is_relative_to(REPO) and te._git(REPO, "status", "--porcelain", "--", str(explore / "submissions.json")).strip():
         raise Stop("submissions.json is not committed")
-    if sum(_in_family(s) for s in subs) > CAP:
+    names, recorded = [s["name"] for s in subs], _lines(ledger)
+    if len(set(names)) != len(names):
+        raise Stop("a strategy is in the list twice")
+    if sum(_in_family(s) for s in subs) + sum(_in_family(r) for r in recorded if r["name"] not in names) > CAP:
         raise Stop(f"more than {CAP} strategies in the corrected family")
     version, files = lab_version(local), {}
     for s in subs:
@@ -812,32 +1017,46 @@ def confirm(explore: Path, local: Path) -> list[str]:
         logged = [t for t in trials if t["name"] == s["name"] and t["sha256"] == s["sha256"] and t.get("lab") == version and "primary" in t]
         if not path.exists() or sha256_text(path) != s["sha256"] or not logged:
             raise Stop(f"{s['name']}: the file is not the one in the list, or it has no search run with this lab in the trial log")
-        if logged[-1]["lookahead"]["ok"] is False:
-            raise Stop(f"{s['name']}: its look-ahead check failed")
+        ok = logged[-1]["lookahead"]["ok"]
+        if ok is False or (ok is not True and len(str(s.get("unchecked") or "").split()) < 8):
+            raise Stop(f"{s['name']}: its look-ahead check did not pass (a check that compared no row needs the reviewer's reason, "
+                       "in a sentence, under `unchecked` in the list)")
         if (logged[-1]["family"], logged[-1]["kind"], logged[-1].get("seen", "")) != (s["family"], s["kind"], s.get("seen", "")):
             raise Stop(f"{s['name']}: family, kind or seen in the list is not what the file says")
         files[s["name"]] = (path, logged[-1])
-    os.environ[OPEN_ENV] = "1"
-    search_frames, full_frames, done = Lab.frames("search", local), Lab.frames("confirm", local), []
-    for s in subs:
-        if any(row["name"] == s["name"] for row in _lines(ledger)):
-            continue
+    todo = [s for s in subs if not any(r["name"] == s["name"] for r in recorded)]
+    search_frames, searched = Lab.frames("search", local), {}
+    for s in todo:                                            # every search run reproduces, or nothing is confirmed
         path, logged = files[s["name"]]
+        with silence():
+            a = Lab(*search_frames, "search")
+            again = run_strategy(path, a)
+        if not reproduces(_brief(again["primary"]), logged["primary"]) or again["primary_call"] != logged.get("primary_call"):
+            raise Stop(f"{s['name']}: its search run does not reproduce; nothing was confirmed and nothing was written")
+        searched[s["name"]] = (a._signals, a._primary_call)
+    os.environ[OPEN_ENV] = "1"
+    full_frames, done = Lab.frames("confirm", local), []
+    for s in todo:
+        path, logged = files[s["name"]]
+        signals, call = searched.pop(s["name"])
         row = {"at": dt.datetime.now().isoformat(timespec="seconds"), "name": s["name"], "family": s["family"], "kind": s["kind"],
                "seen": s.get("seen", ""), "sha256": s["sha256"], "lab": version, "search_primary": logged["primary"]}
         try:
             with silence():
-                a = Lab(*search_frames, "search")
-                again = run_strategy(path, a)
-                if _brief(again["primary"]) != logged["primary"]:
-                    raise Stop("the search run does not reproduce")
                 b = Lab(*full_frames, "confirm")
                 rec = run_strategy(path, b)
-                row["signals_of_search_rows"] = compare_signals(a._signals, b._signals, SEARCH_END)
+                row["signals_of_search_rows"] = {**compare_signals(b._signals, signals, SEARCH_END), "primary_call": [b._primary_call, call]}
+                row["signals_inside_the_period"] = lookahead(path, full_frames, b, CONFIRM_CUTS, "confirm")["cuts"]
             row["sealed"] = seal(rec)
-        except Exception as e:                                # noqa: BLE001  a failed run is recorded and not repeated
-            row["sealed"] = seal({"primary": {"kind": s["kind"], "not_run": f"the confirmation run failed: {type(e).__name__}"}, "secondary": {}})
-            row["failed"] = type(e).__name__
+        except BaseException as e:                            # noqa: BLE001  a failed or interrupted run is recorded and not repeated
+            row["sealed"] = seal({"primary": {"kind": s["kind"], "not_run": "the confirmation run failed"}, "secondary": {},
+                                  "failed": type(e).__name__})
+            row["failed"] = True
+            _append(ledger, row)
+            done.append(s["name"])
+            if isinstance(e, KeyboardInterrupt):
+                raise
+            continue
         _append(ledger, row)
         done.append(s["name"])
     return done
@@ -875,59 +1094,92 @@ def reading(s: dict, c: dict, changed: bool) -> dict:
 def report(explore: Path, local: Path) -> tuple[str, list[dict]]:
     """(Markdown, rows). The corrected family is every ledger strategy that names no seen result and is no placebo or reference;
     its p-values are one-sided in the direction of the search estimate, a confirmation that did not run counts with p = 1, and
-    Holm's correction over the family decides `replicated` (below 0.05, and the signals of the search rows unchanged). The others
-    are listed without a correction and without a verdict. Then the search runs and the statistics examined, per family."""
+    Holm's correction over the family decides `replicated` (below 0.05, with no change found by the comparisons of the ledger
+    row, and at least one signal of a search row compared). The others are listed without a correction and without a verdict.
+    Then the search runs and the statistics examined, per family."""
     trials, rows = _lines(explore / "trials.jsonl"), []
     for row in _lines(local / "ledger.jsonl"):
         rec = unseal(row["sealed"])
         c, s = _brief(rec["primary"]), row["search_primary"]
-        changed = bool(row.get("signals_of_search_rows", {}).get("differ"))
+        sig, inside = row.get("signals_of_search_rows") or {}, row.get("signals_inside_the_period") or {}
+        moved = changed(sig) or any(changed(v) for v in inside.values())
         rows.append({"name": row["name"], "family": row["family"], "kind": row["kind"], "seen": row.get("seen", ""),
                      "sha256": row["sha256"], "search": s, "confirm": c, "confirm_ci95": rec["primary"].get("ci95"),
-                     "signals_of_search_rows": row.get("signals_of_search_rows"), "failed": row.get("failed"),
-                     "in_family": _in_family(row), **reading(s, c, changed), "confirm_full": rec})
+                     "signals_of_search_rows": sig, "signals_inside_the_period": inside, "failed": bool(row.get("failed")),
+                     "compared": int(sig.get("compared", 0)), "in_family": _in_family(row), **reading(s, c, moved), "confirm_full": rec})
     fam = [r for r in rows if r["in_family"]]
     holm, bh = adjust([r["p_one_sided"] for r in fam]) if fam else ([], [])
     for r, h, b in zip(fam, holm, bh):
         r.update(holm=_f(h), bh=_f(b))
     for r in rows:
         r["verdict"] = ("no verdict (seen result)" if r["seen"] else "no verdict (outside the family)") if not r["in_family"] else \
-            "signal changes with later data" if r["signal_changed"] else "replicated" if r["holm"] < 0.05 else \
-            "contradicted" if r["contradicted"] else "inconclusive"
+            "signal changes with later data" if r["signal_changed"] else \
+            "not checked (no signal of a search row to compare)" if not r["compared"] and not r["failed"] else \
+            "replicated" if r["holm"] < 0.05 else "contradicted" if r["contradicted"] else "inconclusive"
     num = lambda v, k=3: "" if v is None else f"{v:+.{k}f}"          # noqa: E731
     pv = lambda v: "" if v is None else f"{v:.4f}"                    # noqa: E731
 
     def table(sel: list[dict], corrected: bool) -> list[str]:
-        head = "| Strategy | Family | Kind | Search estimate | Search t | Confirm estimate | Confirm 95% interval | Confirm t | n or days | p, one-sided |"
+        head = ("| Strategy | Family | Kind | Search estimate | Search t | Confirm estimate | Confirm 95% interval | Confirm t | "
+                "n, or days (long/short held) | p, one-sided |")
         md = [head + (" Holm p | BH p | Reading |" if corrected else " Reading |"),
               "|---|---|---|---:|---:|---:|---|---:|---:|---:|" + ("---:|---:|---|" if corrected else "---|")]
         for r in sorted(sel, key=lambda r: r["p_one_sided"]):
-            s, c, ci = r["search"], r["confirm"], r["confirm_ci95"]
-            size = c.get("n") or c.get("days") or ""
+            s, c, ci, k = r["search"], r["confirm"], r["confirm_ci95"], 6 if r["kind"] == "slope" else 4
+            held = c.get("held") or {}
+            size = c.get("n") or (f"{c['days']} ({held.get('long', 0)}/{held.get('short', 0)})" if c.get("days") is not None else "")
             why = f" ({c['not_run']})" if "not_run" in c else ""
-            md.append(f"| `{r['name']}` | {r['family']} | {r['kind']} | {num(s.get('estimate'), 4)} | {num(s.get('t'), 2)} | "
-                      f"{num(c.get('estimate'), 4)} | {'' if not ci else f'{ci[0]:+.4f} to {ci[1]:+.4f}'} | {num(c.get('t'), 2)} | {size} | {pv(r['p_one_sided'])} | "
+            md.append(f"| `{r['name']}` | {r['family']} | {r['kind']} | {num(s.get('estimate'), k)} | {num(s.get('t'), 2)} | "
+                      f"{num(c.get('estimate'), k)} | {'' if not ci else f'{ci[0]:+.{k}f} to {ci[1]:+.{k}f}'} | {num(c.get('t'), 2)} | {size} | {pv(r['p_one_sided'])} | "
                       + (f"{pv(r.get('holm'))} | {pv(r.get('bh'))} | " if corrected else "") + f"{r['verdict']}{why} |")
         return md
+    count = lambda v: sum(r["verdict"].startswith(v) for r in fam)   # noqa: E731
     md = ["### The corrected family", "", *table(fam, True), "",
-          f"Strategies in the family: {len(fam)}; replicated: {sum(r['verdict'] == 'replicated' for r in fam)}; contradicted: "
-          f"{sum(r['verdict'] == 'contradicted' for r in fam)}; inconclusive: {sum(r['verdict'] == 'inconclusive' for r in fam)}.", "",
+          f"Strategies in the family: {len(fam)}; replicated: {count('replicated')}; contradicted: {count('contradicted')}; "
+          f"inconclusive: {count('inconclusive')}; signal changes with later data: {count('signal changes')}; "
+          f"not checked: {count('not checked')}; of all these, confirmation runs that failed: {sum(r['failed'] for r in fam)}.", "",
           "### Outside the family (a seen result, a placebo or the reference line): no correction and no verdict", "",
           *table([r for r in rows if not r["in_family"]], False), ""]
-    if trials:
-        t = pd.DataFrame(trials)
-        for col in ("family", "secondary", "error"):
-            if col not in t:
-                t[col] = None
-        t["family"] = t.family.fillna("(failed before its family was read)")
-        t["stats"] = [1 + len(x) if isinstance(x, dict) else 0 for x in t.secondary]
-        t["failed"] = t.error.notna()
-        g = t.groupby("family").agg(runs=("name", "size"), failed=("failed", "sum"), files=("sha256", "nunique"),
-                                    names=("name", "nunique"), stats=("stats", "sum"))
-        md += ["### What the search tried", "", "| Family | Search runs | of which failed | Distinct files | Strategy names | Statistics examined |",
-               "|---|---:|---:|---:|---:|---:|", *[f"| {k} | {v.runs} | {v.failed} | {v.files} | {v.names} | {v.stats} |" for k, v in g.iterrows()],
-               f"| all | {len(t)} | {int(t.failed.sum())} | {t.sha256.nunique()} | {t.name.nunique()} | {int(t.stats.sum())} |", ""]
+    md += trial_table(trials)
     return "\n".join(md) + "\n", rows
+
+
+def trial_table(trials: list[dict]) -> list[str]:
+    """What the search tried, per family: runs, failures, files, names, and the statistics examined (per run the larger of its
+    measure calls and one plus its secondary results)."""
+    if not trials:
+        return []
+    t = pd.DataFrame(trials)
+    for col in ("family", "secondary", "error", "measure_calls"):
+        if col not in t:
+            t[col] = None
+    t["family"] = t.family.fillna("(failed before its family was read)")
+    t["failed"] = t.error.notna()
+    t["stats"] = [0 if bad else max(1 + len(x) if isinstance(x, dict) else 1, int(m) if pd.notna(m) else 0)
+                  for x, m, bad in zip(t.secondary, t.measure_calls, t.failed)]
+    g = t.groupby("family").agg(runs=("name", "size"), failed=("failed", "sum"), files=("sha256", "nunique"),
+                                names=("name", "nunique"), stats=("stats", "sum"))
+    return ["### What the search tried", "", "| Family | Search runs | of which failed | Distinct files | Strategy names | Statistics examined |",
+            "|---|---:|---:|---:|---:|---:|", *[f"| {k} | {v.runs} | {v.failed} | {v.files} | {v.names} | {v.stats} |" for k, v in g.iterrows()],
+            f"| all | {len(t)} | {int(t.failed.sum())} | {t.sha256.nunique()} | {t.name.nunique()} | {int(t.stats.sum())} |", ""]
+
+
+def trial_lines(trials: list[dict]) -> list[str]:
+    """The search runs, one line each (the latest run of each file): what the `trials` command prints."""
+    last = {}
+    for t in trials:
+        last[(t["name"], t["sha256"])] = t
+    out = ["| Strategy | Family | By | Kind | Estimate | t | n or days | Look-ahead | Seen | Calls |", "|---|---|---|---|---:|---:|---:|---|---|---:|"]
+    for t in sorted(last.values(), key=lambda t: (str(t.get("family")), t["name"], t["at"])):
+        if "error" in t:
+            out.append(f"| `{t['name']}` | {t.get('family') or ''} | {t.get('by', '')} | | | | | failed: {t['error'][:60]} | | |")
+            continue
+        pr = t["primary"]
+        est = "" if pr.get("estimate") is None else f"{pr['estimate']:+.{6 if t['kind'] == 'slope' else 4}f}"
+        out.append(f"| `{t['name']}` | {t['family']} | {t.get('by', '')} | {t['kind']} | {est} | "
+                   f"{'' if pr.get('t') is None else format(pr['t'], '+.2f')} | {pr.get('n') or pr.get('days') or ''} | "
+                   f"{t['lookahead']['ok']} | {'seen' if t.get('seen') else ''} | {t.get('measure_calls', '')} |")
+    return out
 
 
 # ---- the local caches ---------------------------------------------------------------------------------------------------------------
@@ -1044,6 +1296,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("files", nargs="+")
     s.add_argument("--quiet", action="store_true", help="print the primary result and the look-ahead check only")
     sub.add_parser("confirm")
+    sub.add_parser("trials", help="the search runs so far, one line each, and what the search tried: reads the trial log only")
     r = sub.add_parser("report")
     r.add_argument("--open-ledger", action="store_true", help="required: the ledger is opened once, after the batch of confirmation runs")
     for p in sub.choices.values():
@@ -1061,6 +1314,8 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(res, indent=1))
             return 0 if res["ok"] else 1
         elif a.cmd == "search":
+            if not os.environ.get(AGENT_ENV) and explore.resolve() == EXPLORE.resolve():
+                raise Stop(f"set {AGENT_ENV}=<who runs this search>: every line of the trial log names its author")
             frames, failed = Lab.frames("search", local), 0
             for f in a.files:
                 try:
@@ -1079,12 +1334,18 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "confirm":
             for name in confirm(explore, local):
                 print(f"recorded {name} (sealed; no number is shown before the ledger is opened)")
+        elif a.cmd == "trials":
+            trials = _lines(explore / "trials.jsonl")
+            print("\n".join([*trial_lines(trials), "", *trial_table(trials)]))
         elif a.cmd == "report":
             if not a.open_ledger:
                 raise Stop("the ledger is opened once, after the batch of confirmation runs: pass --open-ledger to do it")
+            if not (local / "ledger.jsonl").exists():
+                raise Stop("there is no ledger to open: `confirm` has not run (the search runs so far: the `trials` command)")
             md, rows = report(explore, local)
             explore.mkdir(parents=True, exist_ok=True)
             (explore / "ledger_opened.json").write_text(json.dumps(plain(rows), indent=1, sort_keys=True) + "\n")
+            (local / "ledger_opened.json").write_text(json.dumps({"opened": dt.datetime.now().isoformat(timespec="seconds")}) + "\n")
             (explore / "report.md").write_text(md)
             print(md)
     except Stop as e:
