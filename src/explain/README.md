@@ -1,0 +1,81 @@
+# src/explain: LLM + RAG explanation of every served probability (M4-10)
+
+Plan: [`docs/plans/milestone4/10-probability-explanation-rag.md`](../../docs/plans/milestone4/10-probability-explanation-rag.md).
+Scope: ADR-0008 (standard goal). The object served is contract 1.4.0's `Explanation` (ADR-0048, `docs/api/openapi.yaml`).
+
+For every claim the API shows a probability for, this stage writes one cached explanation. The text is written by an LLM from
+point-in-time inputs. Everything else in the object is copied by code:
+- the probability, its source and its interval;
+- the threshold;
+- the drivers;
+- the track record;
+- the citations;
+- the caveats, the notice and the versions.
+
+A text is shipped only if every validator passes. Otherwise it is regenerated once, and then the deterministic template is used. No
+weights are trained (ADR-0005).
+
+## Decisions (D19, taken up by the owner on 2026-11-30)
+
+| Item | Choice | Why |
+|---|---|---|
+| Retrieval | BM25 in process (`index.py`), per company, over the processed run's `sentences.parquet` | no embedding model or new cloud resource; deterministic; rebuilt from versioned inputs |
+| Drivers | occlusion on the frozen B2p (`drivers.py`): a group of inputs set to the context's typical values, then the change in p | B2p is TabPFN, which has no built-in attribution and no tree member |
+| Generator | chosen by a bake-off on development claims and live B2p claims (`run.py bakeoff/judge/report`), by a rule written in the config before the run | Sonnet alone, Opus alone, Sonnet draft + Opus edit, and the cascade (Sonnet, then Opus on a failure) |
+| Scope | every claim with a shown probability: B2p dynamic (live claims) and the development base rate | held-out claims show no probability, so they get no explanation |
+
+## Inputs and point in time
+
+| Input | Where it comes from | Point-in-time rule |
+|---|---|---|
+| probability, source, threshold, notice | the API's own functions on a serving bundle built **without** held-out claims (`facts.py`) | as served (`as_of`) |
+| track record | `facts.py`: scored development claims of the same metric family and horizon whose outcome (`resolved_at`) was public before `as_of`; company and other companies | before `as_of` |
+| passages | `index.py`: the company's sentences from filings accepted on a day before `t0`, or from the claim's own filing; never the claim's sentence | filtered before ranking; term statistics from the filtered set only |
+| drivers | `drivers.py` on the snapshot `serve.py dynamic --snapshots-out` wrote; the refitted bundle must reproduce the served p | the snapshot's own features |
+
+The model never sees the claim's verdict. No licensed market data is read.
+
+## Run
+
+```bash
+# 1. the serving bundle without held-out claims (read-only on GCS)
+INCLUDE_HELDOUT=0 LABEL_RUN=labels_20261126_r5 SERVING_RUN=serving_20261126_r2 SERVING_MANIFEST_SHA256=<data_versions serving hash> \
+    deploy/cloudrun/deploy.sh bundle
+# 2. facts (API environment)
+BUNDLE_DIR=out/api_bundle uv run --project src/api python -m src.explain.facts --out ingest_outputs/explain_local/facts/facts.jsonl
+# 3. B2p snapshots, then drivers (predict environment)
+uv run --project src/predict --group research --frozen python -m src.predict.serve dynamic ... --as-of <serving as_of> \
+    --snapshots-out ingest_outputs/explain_local/snapshots.parquet
+uv run --project src/predict --group research --frozen python -m src.explain.drivers --bundle <B2p bundle> \
+    --snapshots ingest_outputs/explain_local/snapshots.parquet --out ingest_outputs/explain_local/drivers.parquet
+# 4. retrieval, drivers, bake-off, batch (explain environment)
+R=ingest_outputs/explain_local/<run_id>
+uv run --project src/explain python -m src.explain.run retrieve --run-dir $R --facts .../facts.jsonl --processed-dir <processed run>
+uv run --project src/explain python -m src.explain.run attach --run-dir $R --drivers .../drivers.parquet --dynamic <serving>/predictions_dynamic.parquet
+uv run --project src/explain python -m src.explain.run bakeoff --run-dir $R     # [SIDE EFFECT] LLM calls
+uv run --project src/explain python -m src.explain.run judge --run-dir $R       # [SIDE EFFECT] LLM calls
+uv run --project src/explain python -m src.explain.run report --run-dir $R
+uv run --project src/explain python -m src.explain.run batch --run-dir $R --strategy <picked>   # [SIDE EFFECT] LLM calls; resumable
+uv run --project src/explain python -m src.explain.run check --run-dir $R
+```
+
+The LLM runs as `claude -p` in an empty directory, as `src/resolve`'s readers do. A usage limit stops `bakeoff`, `judge` or `batch`
+with exit 2. Rerun the same command after the limit resets: done claims are kept.
+
+## Validators (`validate.py`)
+
+| Check | What fails it |
+|---|---|
+| `numbers` | a number that no input holds. Allowed are the inputs' values at their usual scales, the numbers in the cited sentences, and counts 0-10 |
+| `citations` | a marker `[P<n>]` that names no retrieved passage |
+| `after_as_of` | a year after the as-of year (unless the target period names it); hindsight phrasing ("turned out", "later reported", ...) |
+| `advice` | buy, sell or hold language; price targets; "investors should" |
+| `bad_faith` | lie, mislead, fraud, manipulate, ... |
+| `length` | empty, or more than 160 words |
+
+## Files
+
+`schema.py` and `schema/explanation.schema.json` (contract 1.4.0's `Explanation`; a test keeps them equal), `facts.py`, `index.py`,
+`drivers.py`, `template.py`, `validate.py`, `generate.py`, `run.py`, `config/explain_v1.yaml`, `prompts/`.
+
+Tests: `uv run --project src/explain pytest tests/explain -q` (offline, with a fake LLM client and a fixture corpus).

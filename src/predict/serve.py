@@ -261,6 +261,13 @@ def dynamic_main(a: argparse.Namespace) -> int:
         year = np.maximum(D.year.astype(int).to_numpy(), min(years))
         if ok.any():
             D.loc[ok, "p"] = frozen.predict(D[ok].assign(year=year[ok]))
+    if getattr(a, "snapshots_out", None):
+        if is_cons:
+            raise SystemExit("STOP: --snapshots-out is for a B2p bundle (src/explain/drivers.py), not the consensus model")
+        last = D[ok].sort_values("tau").groupby("i").tail(1)
+        snap = last[["tau", "point", "target_is_fy", "p", *frozen.columns]].assign(
+            proposition_id=Xl.loc[last.i, "proposition_id"].to_numpy(), year=np.maximum(last.year.astype(int).to_numpy(), min(years)))
+        snap.reset_index(drop=True).to_parquet(a.snapshots_out, index=False)
     L = table(D, Xl, dynamic.mention_table(lrows), Q, name, model_version, released=cal.release)
     if len(L):
         L = L.merge(dataset.mentions(lrows, Xl), on="first_issue_id", how="left")
@@ -400,6 +407,9 @@ def main(argv=None) -> int:
                    help="M4-11.6, the consensus-only model: a claim whose latest snapshot is t0 or further from its expected release "
                         "is not available")
     d.add_argument("--out", required=True, help="a local directory under ingest_outputs/")
+    d.add_argument("--snapshots-out", default=None,
+                   help="M4-10.3: also write each live claim's latest scored snapshot (the model's features, year, point, kind, p) "
+                        "to this parquet, for src/explain/drivers.py; a B2p bundle only")
     c = sub.add_parser("_consensus_predict", help=argparse.SUPPRESS)        # the child process of consensus_probabilities
     c.add_argument("bundle")
     c.add_argument("snapshots")
