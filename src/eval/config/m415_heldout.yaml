@@ -2,12 +2,12 @@
 # reads held-out rows only when `status` is `frozen`, this file and the document are committed and unchanged, and every field is filled.
 # Never edit after the first held-out read.
 protocol_id: m415_heldout_v1
-status: draft                  # draft | frozen
-frozen_at:                     # ISO date of the freeze commit
+status: frozen                 # draft | frozen
+frozen_at: 2026-11-30          # ISO date of the freeze commit
 doc: docs/experiments/m415-heldout-protocol.md
 
 code:
-  commit:                      # the frozen code commit
+  commit: 4531994e762d210750fd9dfa923ce561acc001e4   # the frozen code commit (M4-15.11)
   paths:                       # unchanged between `commit` and the evaluated commit, and not modified locally
     - src/eval
     - src/predict
