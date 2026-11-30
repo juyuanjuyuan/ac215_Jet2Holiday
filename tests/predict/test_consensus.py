@@ -52,6 +52,15 @@ def test_a_snapshot_uses_the_latest_consensus_dated_on_or_before_it():
     assert (C.c_known.dropna() <= S.tau[C.c_known.notna()]).all()
 
 
+def test_a_lag_uses_the_consensus_as_it_stood_that_many_days_before():
+    """M4-11.6 staleness test: with lag_days=30 a snapshot on 2019-06-01 sees only statistics dated by 2019-05-02 (106, not 99)."""
+    S = snaps(0, ["2019-06-01", "2019-04-10"])
+    C = consensus.consensus_block(S, claims(), cal(), summ(), links(), lag_days=30)
+    assert C.c_rel.iloc[0] == pytest.approx(6.0) and C.c_age_days.iloc[0] == (T("2019-06-01") - T("2019-04-18")).days
+    assert np.isnan(C.c_rel.iloc[1])                                    # nothing dated by 2019-03-11
+    assert (C.c_known.dropna() <= S.tau[C.c_known.notna()] - pd.Timedelta(days=30)).all()
+
+
 def test_a_growth_claim_needs_the_prior_actual_announced_by_the_snapshot():
     S = snaps(1, ["2018-10-24", "2019-07-18"])
     C = consensus.consensus_block(S, claims(), cal(), summ(), links())

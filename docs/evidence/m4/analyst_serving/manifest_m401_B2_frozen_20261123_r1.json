@@ -1,0 +1,32 @@
+{
+ "run_id": "m401_B2_frozen_20261123_r1",
+ "destination": "gs://claimledger/models/m401_B2_frozen_20261123_r1/",
+ "kind": "frozen dynamic-probability bundle (B2, licensed features: private bucket only)",
+ "model": "tpfnt_dyn_xg_px_cons",
+ "local_name": "m401r2_freeze_B2",
+ "label_run_id": "labels_20261123_r2",
+ "processed_run": "proc_20261122_r1",
+ "labels_sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476",
+ "withdrawn": "not_fulfilled",
+ "ibes_statpers_max": "2024-12-19",
+ "crsp_last_date": "2026-09-30",
+ "code_commit": "6bf10dbca7c861b1ae6ac0d3c853f8bc1e05adea",
+ "files": {
+  ".copied": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "bytes": 0
+  },
+  "bundle.json": {
+   "sha256": "96996e062cf6992fc6470963aa9b5128941e65bc997b16d5a20b9ef39f20aa68",
+   "bytes": 8824
+  },
+  "context.parquet": {
+   "sha256": "f311ff6d27ca401497f35677eb04a37c102737ccb8a41a942eab7a1c37b65c62",
+   "bytes": 3140527
+  },
+  "run.json": {
+   "sha256": "e3bf12733ef28a4ef904b8439e3c2a7063cc5e8e43a451bf78b385f957d55348",
+   "bytes": 4495
+  }
+ }
+}

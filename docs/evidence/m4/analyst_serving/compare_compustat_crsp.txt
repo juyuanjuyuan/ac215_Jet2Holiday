@@ -1,0 +1,6 @@
+CRSP: 348 companies, 827,434 rows, last 2026-09-30
+Compustat: 349 companies, 842,508 rows, last 2026-11-23
+overlap: 821,837 company-days, 347 companies
+|return difference|: median 2.45e-07; share < 1e-4 0.9989; share < 1e-3 0.9990; correlation 0.99765
+companies with under 95% of days within 1e-3: 2 {'0001641197': 0.594, '0000803016': 0.814}
+companies in CRSP without Compustat rows: []

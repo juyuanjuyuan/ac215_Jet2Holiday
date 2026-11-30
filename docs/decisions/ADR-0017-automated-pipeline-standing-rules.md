@@ -101,3 +101,34 @@ identity for Vertex AI jobs).
 
 Stop running the pipeline, return AGENTS.md sections 2, 5 and 6 to their previous wording in a reviewed PR, and mark this ADR `rejected`
 or `superseded`. Objects already written stay (create-only), identified by their run ids.
+
+## Amendments
+- 2026-11-24 (longtimenos, terminal; plan task M5-04.9, work log `docs/worklog/longtimenos/1124.md`, entry "M5-04.9"): the chain also
+  runs in the cloud on a schedule, so that new filings reach the served predictions without a person.
+  - **F2:** besides the runs a company-list change starts, a weekly run (Cloud Scheduler, Mondays, after M5-03's retraining) ingests the
+    new filings of the listed companies and carries them to the served predictions. It never adds companies.
+  - **B1:** the weekly run uses a dedicated service account, `claimledger-refresh`, instead of a person's account. On `gs://claimledger`
+    it may read and create objects, not delete or overwrite them (`roles/storage.objectViewer` and `roles/storage.objectCreator`); it
+    may also run Vertex AI jobs and deploy the API's Cloud Run service. No key file exists; the SEC User-Agent (B2) comes from Secret
+    Manager.
+  - **A1, A2:** the weekly run calls the frozen `ext_doc_v1` configuration (model `claude-sonnet-5-5`, prompts, `examples_v1`) through
+    Vertex AI in `ac215-508218`, billed to the project, instead of the CLI on the school accounts. As A2 requires, the Vertex runner is
+    compared with the current runner on already-extracted filings before its first use, and the comparison is recorded.
+  - **A4:** a weekly run stops before extraction when its estimate exceeds USD 30 at list price, and waits for a person.
+  - **Release:** the run publishes its serving tables create-only, deploys a candidate revision with no traffic, and moves traffic to it
+    only when its checks pass (held-out access log unchanged, row counts, sha256 of every input, the smoke test); otherwise the serving
+    revision keeps all traffic. longtimenos approved these gated deploys in advance.
+  - **E1:** the weekly run has no GitHub credentials, so it writes its run record under `runs/` in the bucket before its first other
+    write, instead of a `pipeline-bot` work log entry; the next person's entry cites it. **E2** is unchanged: a person merges the PR
+    that updates `data_versions.yaml` and `docs/STATUS.md`.
+- 2026-11-27 (longtimenos, terminal; plan task M5-04.9, work log `docs/worklog/longtimenos/1127.md`, entry "M5-04.9 (continued)"):
+  Vertex AI refused the `anthropic-claude-sonnet` quota twice (requests of 2026-11-24 and 2026-11-26), so the weekly run could not
+  extract.
+  - **A1, A2:** the weekly run calls the same frozen `ext_doc_v1` configuration through the Claude Code CLI under longtimenos' own Claude
+    subscription, as A1's runs did, instead of Vertex AI. The CLI of the refresh image authenticates with a long-lived token that
+    longtimenos created with `claude setup-token` (runner kind `claude-cli-token`). The token is in Secret Manager
+    (`claude-code-oauth-token`, us-central1); only `claimledger-refresh` may read it. The VM's startup script passes it to the container
+    by name, so it is never in the repository, the image or a log. Without it the run skips extraction. The calls use the
+    subscription's usage, not project billing; a usage-limit wait longer than 2 hours fails the extraction step and the run releases
+    nothing that week. The A4 cap (USD 30 at list price) still bounds a run. As A2 requires, this runner is compared with the current runner
+    on already-extracted filings before its first use, and the comparison is recorded.

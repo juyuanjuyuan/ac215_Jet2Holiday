@@ -210,3 +210,40 @@ Finer cells (dispersion, analysts, size, revised guidance, consensus age) on the
   features be served, showing only its probability; which dynamic model is served is chosen in M4-11.4.
 - **Final test:** the prospective set (D13). Its headline is measured against B1, with B0 also reported (ADR-0041, addendum of
   2026-11-18).
+
+## Serving with a stale consensus (M4-11.6, 2026-11-25)
+
+WRDS's I/B/E/S ends on 2026-08-20, so in the weekly run the consensus of a live claim is months old. This test asks how old a
+consensus may be before B2 and the consensus-only model stop helping. Setup: the development folds 2019-2024 (2,603 claims, 136
+companies, labels `labels_20261123_r2`, seed 20261104, prices from Compustat), with B2's consensus taken 0, 30, 60 or 90 days before
+each snapshot (`points.py --consensus-lag-days`). I/B/E/S statistics are monthly, so lag L means a consensus L to L + 30 days old.
+24 jobs on a GCP VM (`docs/evidence/m4/analyst_serving/staleness_jobs.txt`); table `staleness.json` (script `staleness.py`, its
+rules written before any result).
+
+Brier of B2 minus B2p (company-clustered 95% interval; below 0 means B2 is better):
+
+| Point | n | B2 lag 0 - B2p | lag 30 | lag 60 | lag 90 | B2 without consensus - B2p |
+|---|---|---|---|---|---|---|
+| t0 | 2,603 | -0.0005 [-0.0024, +0.0014] | -0.0009 [-0.0029, +0.0013] | +0.0002 [-0.0020, +0.0025] | -0.0009 [-0.0033, +0.0016] | +0.0006 [-0.0011, +0.0022] |
+| 90 | 2,029 | -0.0027 [-0.0077, +0.0020] | -0.0002 [-0.0043, +0.0033] | +0.0011 [-0.0018, +0.0039] | -0.0009 [-0.0032, +0.0015] | -0.0005 [-0.0022, +0.0012] |
+| 30 | 2,516 | -0.0078 [-0.0135, -0.0017] | -0.0038 [-0.0089, +0.0014] | -0.0020 [-0.0055, +0.0017] | +0.0005 [-0.0023, +0.0034] | -0.0004 [-0.0029, +0.0020] |
+| 7 | 2,518 | -0.0098 [-0.0147, -0.0041] | -0.0063 [-0.0116, -0.0005] | -0.0029 [-0.0078, +0.0026] | -0.0015 [-0.0051, +0.0023] | -0.0003 [-0.0024, +0.0022] |
+
+Brier of the consensus-only model minus the base rate (claims with a consensus; n at lag 0):
+
+| Point | lag 0 | lag 30 | lag 60 | lag 90 |
+|---|---|---|---|---|
+| t0 (n 2,542) | +0.0177 [+0.0106, +0.0258] | +0.0136 [+0.0061, +0.0219] | +0.0090 [+0.0021, +0.0166] | +0.0066 [-0.0011, +0.0144] |
+| 90 (n 2,002) | -0.0523 [-0.0656, -0.0407] | -0.0380 [-0.0486, -0.0277] | -0.0413 [-0.0518, -0.0310] | -0.0364 [-0.0457, -0.0265] |
+| 30 (n 2,474) | -0.0631 [-0.0751, -0.0523] | -0.0579 [-0.0686, -0.0486] | -0.0479 [-0.0584, -0.0387] | -0.0368 [-0.0460, -0.0292] |
+| 7 (n 2,477) | -0.0661 [-0.0778, -0.0556] | -0.0606 [-0.0719, -0.0505] | -0.0545 [-0.0651, -0.0452] | -0.0432 [-0.0524, -0.0349] |
+
+Decisions:
+- **Combined number (rule fixed on 2026-11-24).** B2 with a 90-day-old consensus does not beat B2p, and neither does B2 without the
+  consensus, so the combined number is "not available" while the consensus is stale. B2 beats B2p with an interval below 0 only with
+  a consensus up to 30 days back (lag 0 at 30 and 7 days, lag 30 at 7 days), so the serving gate is 60 days.
+- **Analyst number (changed after the results).** The rule in `staleness.py` asked the consensus-only model to beat the base rate at
+  every point, t0 included. At t0 it is worse than the base rate at every lag, as was known before the rule (section "Reading"), so
+  the rule as written never shows the number. longtimenos chose (2026-11-25) to show it where this table supports it: a consensus at
+  most 120 days old (lag 90 plus 30) and an expected release at most 90 days away; never at t0 (`serve.py --max-days-to-release`).
+- Not used: B2 without the consensus (`tpfnt_dyn_xg_px`) as a fallback, since it does not beat B2p at any point.
