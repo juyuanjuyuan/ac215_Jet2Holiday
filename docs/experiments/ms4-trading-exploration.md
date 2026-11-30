@@ -34,7 +34,10 @@ at t0, combined in a regression or in other ways, say anything about later abnor
 
 The 18,159 development claims of the six families of M4-15 that carry `p_families`, the rolling-fold probability of M4-15's kept
 model (`unified_tpfn35_platt`), each with its fold being its issue year. The registered probability `p` of the frozen candidate
-(group A, revenue only) is a second column where a claim has it.
+(group A, revenue only) is a second column where a claim has it. Four other rolling-fold probabilities of the M4-15 run (the
+base-rate baseline, the pooled model, the per-family model in two fits, the kept model before calibration) and the development
+verdict of each claim with the day it could first be set are in the lab too; a verdict is an outcome and is used only after it
+was public. The 10 claims without a resolving release are left out, which leaves 18,149.
 
 | Part | Claims | What it is for |
 |---|---:|---|
@@ -97,6 +100,8 @@ Each is explored by its own agent in search mode. Later rounds are chosen from w
 | Interactions | the probability with the size of the company, the horizon of the claim, the width and boldness of the guidance |
 | Company state | a monthly cross-section: each company scored by its open claims, sorted at each month end |
 | Model against market | the probability against the market's own three-day reaction to the guidance filing |
+| Verdict surprise | after a release, the verdict against the probability the claim had; the days after it, and the company's running record as a signal for its next release |
+| Several models of one claim | the kept model against the base rate, the pooled and the per-family models of the same run: their spread and their average |
 
 ## 7. Results
 
