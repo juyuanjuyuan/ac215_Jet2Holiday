@@ -154,7 +154,8 @@ arguments they are the claims group A scored (revenue), as the first build. Outp
   calibration; a test checks the constant against M4-15's records, and `docs/evidence/ms4/trading/calibrations.py` shows how the
   four differ (`PYTHONPATH=. uv run --project src/eval --frozen python docs/evidence/ms4/trading/calibrations.py <predictions.parquet>`).
   There is no held-out row and no held-out probability for the other
-  families: ADR-0043 item 8 reserves that read for a team decision, and a variant on them must first be appended to section 10.
+  families: ADR-0043 item 8 reserves that read for a team decision. The variant on them (V5) is appended in
+  `docs/experiments/ms4-trading-addendum.md`.
 - **A non-numeric claim's event** is the evidence its verdict cites (a filing's acceptance time, or only a date). That rule is not in
   section 10.
 - **Sessions** (`sessions.py`): NYSE sessions by rule (weekends, the exchange's holidays, the days of mourning of 2018-12-05 and
