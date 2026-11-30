@@ -133,7 +133,7 @@ Generated from the repository (`python3 scripts/design_doc.py write`):
 | `src/eval` | >=3.12 | - | pandas 3.0.6, pyarrow 26.0.0, numpy 2.5.4, lightgbm 4.7.0, scikit-learn 1.9.1, jsonschema 4.26.0 |
 | `src/api` | >=3.12 | python:3.13-slim | fastapi 0.143.0, uvicorn 0.54.0, pydantic 2.14.0, pandas 3.1.1, pyarrow 26.0.0, numpy 2.5.4, jsonschema 4.26.0 |
 | `deploy/vertex/pipeline` | >=3.12 | - | pydantic 2.14.3, google-cloud-storage 3.17.1, kfp 2.18.0, google-cloud-aiplatform 2.7.0 |
-| `src/frontend` (no uv project) | - | nginx:1.27-alpine | static page, no build step |
+| `src/frontend` (no uv project) | - | node:22-alpine, nginx:1.27-alpine | React app built with Vite (npm, `package-lock.json`), served by nginx |
 <!-- END GENERATED: stack-table -->
 
 Around the code:
