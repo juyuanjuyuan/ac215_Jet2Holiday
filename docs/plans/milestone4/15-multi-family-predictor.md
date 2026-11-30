@@ -3,7 +3,7 @@ title: Outcome predictor for every scored metric family (gross margin, capex, no
 plan_id: M4-15
 milestone: 4
 stage: predict
-status: done
+status: in-progress
 owner: longtimenos
 reviewers: []
 internal_due: 2026-11-27
@@ -11,7 +11,7 @@ depends_on: [M4-11, M4-12, M4-13, M4-14]
 course_reqs: []
 proposal_refs: ["detailed proposal: predict open claims with calibrated uncertainty", "ADR-0032 (D26): every verifiable claim may be used"]
 created: 2026-11-20
-updated: 2026-11-24
+updated: 2026-11-30
 ---
 
 # M4-15 Outcome predictor for every scored metric family
@@ -62,6 +62,7 @@ The unified TabPFN 3.5 with one Platt map is kept: Brier 0.1722 against 0.1797 f
 | M4-15.8 | Bundles for serving; the fields for M4-05 | bundles + README | none | done: bundle `m415_bundle_20261123_r1` (per-family Platt; trained on development claims resolved before 2024, calibrated on 2024) and `predict`, which writes the API's `predictions_families.parquet` (1,138 open mentions of `labels_20261123_r2`); fields in `src/predict/README.md`. Bundle published create-only on 2026-11-24 (`models/m415_bundle_20261123_r1/`, [entry](../../worklog/longtimenos/1124.md) "Serving predictions for live claims (continued)", PR #223). [Entry](../../worklog/longtimenos/1123.md) "M4-15 completed"; PR #216 |
 | M4-15.9 | Rerun on the label run with two-sided capex verdicts (`labels_20261120_r7`, ADR-0045 revised; M4-14.5) | runs + results | none | done: run `m415_families_20261121_r3`. Only capex's labels change (481 of its 1,821 claims). ADR-0043's rule now keeps the per-family models: pooled is lower overall, but capex is worse under it with an interval above 0. Results in `docs/experiments/m4-15-multi-family.md`. [Entry](../../worklog/longtimenos/1121.md) "M4-15.9"; PR pending |
 | M4-15.10 | One unified model for all families (LightGBM; TabPFN v2 on at most 10,000 rows; TabPFN 2.5 and 3.5 on all rows; four calibrations each) against the per-family and pooled models; the served variant has the lowest claim-weighted Brier over all families (longtimenos' decision of 2026-11-24, after r4; ADR-0043 amendment) | runs, results, bundle, serving tables | **[SIDE EFFECT]** GCP VM (the TabPFN 2.5 / 3.5 weight files by `scp`); the 3.5 file uploaded create-only to the bucket; create-only uploads | done: run `m415_unified_20261124_r1` on GCP VM `claimledger-m415u` (deleted after the run). Kept: unified TabPFN 3.5 with one Platt map, Brier - per-family Platt -0.0075 [-0.0103, -0.0047]; capex worse under it. Bundle `m415_bundle_20261124_r1` and `models/serving_20261124_r2/` published create-only; served by revision `claimledger-api-00010-54l` since 2026-11-25. Results in `docs/experiments/m4-15-multi-family.md`. [Entry](../../worklog/longtimenos/1124.md) "M4-15.10"; PR #226 |
+| M4-15.11 | One-time held-out evaluation of the served bundle `m415_bundle_20261124_r1` at t0, every family, under its own frozen protocol (ADR-0043 item 8 as amended on 2026-11-30); its probabilities feed M4-04's variant V5 | `docs/evidence/ms4/heldout_m415/unified/` | one logged held-out read | in-progress ([entry](../../worklog/longtimenos/1130.md) "M4-15.11") |
 
 ## Acceptance
 - Offline tests for the table, the features (no feature dated after t0) and the models; skipped count stated.
@@ -109,3 +110,4 @@ The unified TabPFN 3.5 with one Platt map is kept: Brier 0.1722 against 0.1797 f
 | 2026-11-23 | longtimenos (owner; agent session) | follow | M4-15.3, M4-15.4, M4-15.5 and M4-15.8 done; plan `done` (`docs/worklog/longtimenos/1123.md`, entry "M4-15 completed"). Run `m415_families_20261123_r4` on the final label run `labels_20261123_r2`, with company size, the measure's XBRL history and TabPFN (GCP VM). The rule keeps the per-family models (Platt pair: pooled minus per-family -0.0034 [-0.0057, -0.0009] overall, but capex +0.0178 [+0.0072, +0.0275]). Shown under item 7: capex and non-numeric. Bundle `m415_bundle_20261123_r1` and the live predictions built locally; the main session publishes them. Current state and Risks describe r4. |
 | 2026-11-24 | longtimenos (owner; agent session) | follow | The bundle `m415_bundle_20261123_r1` is published create-only (`docs/worklog/longtimenos/1124.md`, entry "Serving predictions for live claims (continued)"); current state and the M4-15.8 row say so. Plan status, dates and dependencies unchanged. |
 | 2026-11-24 | longtimenos (owner; agent session) | follow | M4-15.10 added and done (`docs/worklog/longtimenos/1124.md`, entry "M4-15.10"; PR #226): longtimenos chose, after r4, to serve the variant with the lowest claim-weighted Brier and to test unified models (ADR-0043 amendment). The unified TabPFN 3.5 with one Platt map is kept; its bundle and the serving tables `serving_20261124_r2` are published create-only. Goal, requirement trace, current state, acceptance and risks describe the amended rule. Plan status (`done`), dates and dependencies unchanged. |
+| 2026-11-30 | longtimenos (owner; agent session) | modify | M4-15.11 added on the team's decision of 2026-11-30 (ADR-0043 item 8 amended): plan status back to `in-progress`; index and roadmap rows synced. |

@@ -79,3 +79,12 @@ development work.
     longtimenos decided to put the TabPFN 3.5 file in the shared bucket, so that the whole chain can run in the cloud
     (`gs://claimledger/models/tabpfn_weights/`, original file name, create-only). It is not in the repository.
   - Item 7 (display) is unchanged.
+- 2026-11-30 (the team agreed, relayed by longtimenos in the terminal; plan task M4-15.11, work log `docs/worklog/longtimenos/1130.md`,
+  entry "M4-15.11"):
+  - **Item 8:** the one-time held-out evaluation is done for the served bundle `m415_bundle_20261124_r1`, at t0, for every family,
+    under its own frozen protocol `m415_heldout_v1` (`docs/experiments/m415-heldout-protocol.md`, `src/eval/config/m415_heldout.yaml`):
+    one attempt; Brier of the bundle and of each family's development base rate, model minus base rate with a company-clustered
+    interval, every family reported. The probabilities also serve variant V5 of the trading test (M4-04, juyuanjuyuan's request).
+  - Only revenue, gross margin, capex and directional have held-out verdicts: M4-12's and M4-13's readers ran on development claims
+    only, so non-GAAP and non-numeric have no held-out claim to score. longtimenos chose to read now with these four families.
+  - Item 7 (display) is unchanged by the result.
