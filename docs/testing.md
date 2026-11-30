@@ -144,6 +144,8 @@ Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, 
 (1538/1709), 166 passed, 0 skipped, measured locally in the same way.
 **2026-11-29 (M4-04.9, the calibration of `p_families`):** one test added (the constant `FAMILY_MODEL` against M4-15's selection and
 bundle records); 167 passed, 0 skipped; coverage unchanged (no change under `src/eval/*.py`).
+**2026-11-29 (PR #246, M4-04.5, .6, .7):** `trading_tests.py` (99%, 362/363) with `tests/eval/test_trading_tests.py` and
+`tests/eval/test_trading_timing.py`; the stage is at 91.7% (1900/2072), 213 passed, 0 skipped, measured locally in the same way.
 
 ## 5. Run the tests locally
 
