@@ -1,7 +1,7 @@
 """The request and response examples of docs/api/README.md (M4-05.8), produced by the API itself so they cannot rot.
 
 Offline, on the SYNTHETIC serving bundle of the other bundle tests: the label store of test_bundle.py, the M3-04 predictions of
-test_model_predictions.py, and the dynamic and family tables of test_dynamic_families.py. Every example response validates against
+test_model_predictions.py, and the dynamic, analyst, combined and family tables of test_dynamic_families.py. Every example response validates against
 docs/api/openapi.yaml, every contract path has an example, and the README's example section must equal what the code returns now.
 
 To regenerate the section after a deliberate change of the API or the synthetic data:
@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 from conftest import CIK_A, REPO
 from test_bundle import make_inputs
 from test_contract import _response_schema, _validator
-from test_dynamic_families import dynamic_rows, family_rows
+from test_dynamic_families import analyst_rows, combined_rows, dynamic_rows, family_rows
 from test_model_predictions import MODEL_VERSION, prediction_rows
 import src.api.bundle as bundle
 import src.api.main as main
@@ -43,8 +43,9 @@ EXAMPLES = [
      "get", "/v1/companies/{cik}/claims", f"/v1/companies/{CIK_A}/claims?limit=2", None),
     ("A company's ledger", "Company x metric family x horizon, with the Wilson interval and the peer rate; never one company score "
      "(screen 1).", "get", "/v1/companies/{cik}/ledger", f"/v1/companies/{CIK_A}/ledger", None),
-    ("An open (live) claim", "The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`) and the "
-     "family model (`family_probability`); no `actual` yet (screens 2 and 3).", "get", "/v1/claims/{claim_id}", "/v1/claims/a_open",
+    ("An open (live) claim", "The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`), the "
+     "analyst and combined probabilities (`analyst_probability`, `combined_probability`; probabilities only, no consensus value) and "
+     "the family model (`family_probability`); no `actual` yet (screens 2 and 3).", "get", "/v1/claims/{claim_id}", "/v1/claims/a_open",
      None),
     ("A resolved development claim", "The verdict and the first-reported `actual`, kept apart from the out-of-sample `prediction` "
      "(screen 2).", "get", "/v1/claims/{claim_id}", "/v1/claims/a20", None),
@@ -63,11 +64,14 @@ EXAMPLES = [
 def example_client(tmp_path, monkeypatch):
     monkeypatch.setattr(splitmod, "ACCESS_LOG", tmp_path / "heldout_access.jsonl")
     inputs = make_inputs(tmp_path / "in")
-    for name, rows in (("predictions", prediction_rows()), ("dynamic", dynamic_rows()), ("families", family_rows())):
+    tables = (("predictions", prediction_rows()), ("dynamic", dynamic_rows()), ("families", family_rows()),
+              ("analyst", analyst_rows()), ("combined", combined_rows()))
+    for name, rows in tables:
         pq.write_table(pa.Table.from_pylist(rows), tmp_path / f"{name}.parquet")
     bundle.build(inputs["labels"], inputs["processed"], inputs["records"], tmp_path / "bundle", inputs["label_manifest"],
                  include_heldout=True, predictions=tmp_path / "predictions.parquet", model_version=MODEL_VERSION,
-                 dynamic=tmp_path / "dynamic.parquet", families=tmp_path / "families.parquet")
+                 dynamic=tmp_path / "dynamic.parquet", families=tmp_path / "families.parquet",
+                 analyst=tmp_path / "analyst.parquet", combined=tmp_path / "combined.parquet")
     monkeypatch.setenv("BUNDLE_DIR", str(tmp_path / "bundle"))
     for var in ("DATA_VERSION_API", "DATA_NOTICE", "MODEL_VERSION", "GIT_COMMIT"):
         monkeypatch.delenv(var, raising=False)

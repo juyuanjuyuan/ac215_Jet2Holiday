@@ -1,7 +1,7 @@
 # Claim Ledger API: conventions and examples
 
 For the frontend (M4-06), the design document (M4-08, part 6) and anyone calling the service. The contract is
-[`openapi.yaml`](openapi.yaml) (version 1.2.0, ADR-0021). It is the source of truth; this page explains it and shows one real request and
+[`openapi.yaml`](openapi.yaml) (version 1.3.0, ADR-0021). It is the source of truth; this page explains it and shows one real request and
 response per route. How the service is built, configured and deployed: [`src/api/README.md`](../../src/api/README.md) and
 [`deploy/cloudrun/README.md`](../../deploy/cloudrun/README.md). The draft of the next additions is
 [`contract-1.3-draft.md`](contract-1.3-draft.md) (not served).
@@ -28,7 +28,7 @@ response per route. How the service is built, configured and deployed: [`src/api
 
 The examples below come from the API itself, run by `tests/api/test_examples.py` on the **synthetic** test bundle (invented companies
 `AAA`, `BBB`, `CCC`, invented numbers): a label store with development, purged, held-out and open claims, the M3-04 predictions, the
-dynamic probability and the family probabilities. Each response is validated against `openapi.yaml`, and the test fails when this
+dynamic, analyst, combined and family probabilities. Each response is validated against `openapi.yaml`, and the test fails when this
 section no longer equals what the code returns. `request_id` and `code_commit` differ on every run and are shown as placeholders. The source sentences read "SECRET SENTENCE": the fixture marks filing text so that the log tests can show it never reaches a log line. Do not
 edit the section by hand; regenerate it with
 
@@ -50,7 +50,7 @@ Response `200`:
 ```json
 {
   "status": "ok",
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1"
 }
 ```
@@ -68,7 +68,7 @@ Response `200`:
 ```json
 {
   "ready": true,
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "inputs": {
     "companies": {
@@ -123,9 +123,9 @@ Response `200`:
 ```json
 {
   "api_version": "0.5.0",
-  "contract_version": "1.2.0",
+  "contract_version": "1.3.0",
   "code_commit": "<code commit>",
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "processed_run": "proc_test",
   "resolved_file": true,
@@ -147,7 +147,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "n": 3,
   "items": [
@@ -192,7 +192,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "cik": "0000000011",
   "filters": {
@@ -297,6 +297,36 @@ Response `200`:
         "label_run_id": null,
         "reason": "the dynamic probability covers open (live) claims only"
       },
+      "analyst_probability": {
+        "status": "not_available",
+        "display": null,
+        "p_fulfilled": null,
+        "horizon": null,
+        "as_of": null,
+        "expected_release": null,
+        "model": null,
+        "model_version": null,
+        "previous": null,
+        "changes": [],
+        "history": [],
+        "label_run_id": null,
+        "reason": "the analyst probability covers open (live) claims only"
+      },
+      "combined_probability": {
+        "status": "not_available",
+        "display": null,
+        "p_fulfilled": null,
+        "horizon": null,
+        "as_of": null,
+        "expected_release": null,
+        "model": null,
+        "model_version": null,
+        "previous": null,
+        "changes": [],
+        "history": [],
+        "label_run_id": null,
+        "reason": "the combined probability covers open (live) claims only"
+      },
       "family_probability": {
         "status": "not_available",
         "display": null,
@@ -392,6 +422,36 @@ Response `200`:
         "label_run_id": null,
         "reason": "the dynamic probability covers open (live) claims only"
       },
+      "analyst_probability": {
+        "status": "not_available",
+        "display": null,
+        "p_fulfilled": null,
+        "horizon": null,
+        "as_of": null,
+        "expected_release": null,
+        "model": null,
+        "model_version": null,
+        "previous": null,
+        "changes": [],
+        "history": [],
+        "label_run_id": null,
+        "reason": "the analyst probability covers open (live) claims only"
+      },
+      "combined_probability": {
+        "status": "not_available",
+        "display": null,
+        "p_fulfilled": null,
+        "horizon": null,
+        "as_of": null,
+        "expected_release": null,
+        "model": null,
+        "model_version": null,
+        "previous": null,
+        "changes": [],
+        "history": [],
+        "label_run_id": null,
+        "reason": "the combined probability covers open (live) claims only"
+      },
       "family_probability": {
         "status": "not_available",
         "display": null,
@@ -423,7 +483,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "cik": "0000000011",
   "ticker": "AAA",
@@ -517,7 +577,7 @@ Response `200`:
 
 ### An open (live) claim
 
-The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`) and the family model (`family_probability`); no `actual` yet (screens 2 and 3).
+The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`), the analyst and combined probabilities (`analyst_probability`, `combined_probability`; probabilities only, no consensus value) and the family model (`family_probability`); no `actual` yet (screens 2 and 3).
 
 ```http
 GET /v1/claims/a_open
@@ -527,7 +587,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "item": {
     "claim_id": "a_open",
@@ -642,6 +702,98 @@ Response `200`:
       "label_run_id": "labels_test_r1",
       "reason": null
     },
+    "analyst_probability": {
+      "status": "available",
+      "display": "shown",
+      "p_fulfilled": 0.71,
+      "horizon": "90",
+      "as_of": "2026-10-29",
+      "expected_release": "2027-02-10",
+      "model": "consensus",
+      "model_version": "m4-11-consensus:test_bundle",
+      "previous": {
+        "as_of": "2026-10-22",
+        "horizon": "90",
+        "p_fulfilled": 0.8
+      },
+      "changes": [
+        {
+          "kind": "quarter_reported",
+          "source_id": "0000000011-26-000123",
+          "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126000123/"
+        },
+        {
+          "kind": "guidance_reaffirmed",
+          "source_id": "a23",
+          "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001123a23/"
+        }
+      ],
+      "history": [
+        {
+          "as_of": "2026-07-30",
+          "horizon": "t0",
+          "p_fulfilled": 0.78
+        },
+        {
+          "as_of": "2026-10-22",
+          "horizon": "90",
+          "p_fulfilled": 0.8
+        },
+        {
+          "as_of": "2026-10-29",
+          "horizon": "90",
+          "p_fulfilled": 0.83
+        }
+      ],
+      "label_run_id": "labels_test_r1",
+      "reason": null
+    },
+    "combined_probability": {
+      "status": "available",
+      "display": "shown",
+      "p_fulfilled": 0.86,
+      "horizon": "90",
+      "as_of": "2026-10-29",
+      "expected_release": "2027-02-10",
+      "model": "B2",
+      "model_version": "m4-11-b2:test_bundle",
+      "previous": {
+        "as_of": "2026-10-22",
+        "horizon": "90",
+        "p_fulfilled": 0.8
+      },
+      "changes": [
+        {
+          "kind": "quarter_reported",
+          "source_id": "0000000011-26-000123",
+          "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126000123/"
+        },
+        {
+          "kind": "guidance_reaffirmed",
+          "source_id": "a23",
+          "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001123a23/"
+        }
+      ],
+      "history": [
+        {
+          "as_of": "2026-07-30",
+          "horizon": "t0",
+          "p_fulfilled": 0.78
+        },
+        {
+          "as_of": "2026-10-22",
+          "horizon": "90",
+          "p_fulfilled": 0.8
+        },
+        {
+          "as_of": "2026-10-29",
+          "horizon": "90",
+          "p_fulfilled": 0.83
+        }
+      ],
+      "label_run_id": "labels_test_r1",
+      "reason": null
+    },
     "family_probability": {
       "status": "available",
       "display": "shown",
@@ -680,7 +832,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "item": {
     "claim_id": "a20",
@@ -764,6 +916,36 @@ Response `200`:
       "label_run_id": null,
       "reason": "the dynamic probability covers open (live) claims only"
     },
+    "analyst_probability": {
+      "status": "not_available",
+      "display": null,
+      "p_fulfilled": null,
+      "horizon": null,
+      "as_of": null,
+      "expected_release": null,
+      "model": null,
+      "model_version": null,
+      "previous": null,
+      "changes": [],
+      "history": [],
+      "label_run_id": null,
+      "reason": "the analyst probability covers open (live) claims only"
+    },
+    "combined_probability": {
+      "status": "not_available",
+      "display": null,
+      "p_fulfilled": null,
+      "horizon": null,
+      "as_of": null,
+      "expected_release": null,
+      "model": null,
+      "model_version": null,
+      "previous": null,
+      "changes": [],
+      "history": [],
+      "label_run_id": null,
+      "reason": "the combined probability covers open (live) claims only"
+    },
     "family_probability": {
       "status": "not_available",
       "display": null,
@@ -793,7 +975,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "item": {
     "claim_id": "a_heldout",
@@ -877,6 +1059,36 @@ Response `200`:
       "label_run_id": null,
       "reason": "held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final evaluation (M4-02) and not shown before"
     },
+    "analyst_probability": {
+      "status": "withheld",
+      "display": null,
+      "p_fulfilled": null,
+      "horizon": null,
+      "as_of": null,
+      "expected_release": null,
+      "model": null,
+      "model_version": null,
+      "previous": null,
+      "changes": [],
+      "history": [],
+      "label_run_id": null,
+      "reason": "held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final evaluation (M4-02) and not shown before"
+    },
+    "combined_probability": {
+      "status": "withheld",
+      "display": null,
+      "p_fulfilled": null,
+      "horizon": null,
+      "as_of": null,
+      "expected_release": null,
+      "model": null,
+      "model_version": null,
+      "previous": null,
+      "changes": [],
+      "history": [],
+      "label_run_id": null,
+      "reason": "held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final evaluation (M4-02) and not shown before"
+    },
     "family_probability": {
       "status": "withheld",
       "display": null,
@@ -909,7 +1121,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1",
   "claim_id": "a_open",
   "status": "available",
@@ -1000,6 +1212,98 @@ Response `200`:
     "label_run_id": "labels_test_r1",
     "reason": null
   },
+  "analyst_probability": {
+    "status": "available",
+    "display": "shown",
+    "p_fulfilled": 0.71,
+    "horizon": "90",
+    "as_of": "2026-10-29",
+    "expected_release": "2027-02-10",
+    "model": "consensus",
+    "model_version": "m4-11-consensus:test_bundle",
+    "previous": {
+      "as_of": "2026-10-22",
+      "horizon": "90",
+      "p_fulfilled": 0.8
+    },
+    "changes": [
+      {
+        "kind": "quarter_reported",
+        "source_id": "0000000011-26-000123",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126000123/"
+      },
+      {
+        "kind": "guidance_reaffirmed",
+        "source_id": "a23",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001123a23/"
+      }
+    ],
+    "history": [
+      {
+        "as_of": "2026-07-30",
+        "horizon": "t0",
+        "p_fulfilled": 0.78
+      },
+      {
+        "as_of": "2026-10-22",
+        "horizon": "90",
+        "p_fulfilled": 0.8
+      },
+      {
+        "as_of": "2026-10-29",
+        "horizon": "90",
+        "p_fulfilled": 0.83
+      }
+    ],
+    "label_run_id": "labels_test_r1",
+    "reason": null
+  },
+  "combined_probability": {
+    "status": "available",
+    "display": "shown",
+    "p_fulfilled": 0.86,
+    "horizon": "90",
+    "as_of": "2026-10-29",
+    "expected_release": "2027-02-10",
+    "model": "B2",
+    "model_version": "m4-11-b2:test_bundle",
+    "previous": {
+      "as_of": "2026-10-22",
+      "horizon": "90",
+      "p_fulfilled": 0.8
+    },
+    "changes": [
+      {
+        "kind": "quarter_reported",
+        "source_id": "0000000011-26-000123",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126000123/"
+      },
+      {
+        "kind": "guidance_reaffirmed",
+        "source_id": "a23",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001123a23/"
+      }
+    ],
+    "history": [
+      {
+        "as_of": "2026-07-30",
+        "horizon": "t0",
+        "p_fulfilled": 0.78
+      },
+      {
+        "as_of": "2026-10-22",
+        "horizon": "90",
+        "p_fulfilled": 0.8
+      },
+      {
+        "as_of": "2026-10-29",
+        "horizon": "90",
+        "p_fulfilled": 0.83
+      }
+    ],
+    "label_run_id": "labels_test_r1",
+    "reason": null
+  },
   "reason": null,
   "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
 }
@@ -1023,7 +1327,7 @@ Response `404`:
     "message": "claim a99 not found",
     "request_id": "<request id>"
   },
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1"
 }
 ```
@@ -1049,7 +1353,7 @@ Response `422`:
     "message": "invalid value for: claim_id, claim",
     "request_id": "<request id>"
   },
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
   "model_version": "m3-04-v0:m304_test_r1"
 }
 ```
