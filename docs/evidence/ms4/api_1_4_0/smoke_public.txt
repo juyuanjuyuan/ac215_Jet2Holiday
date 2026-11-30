@@ -1,0 +1,69 @@
+# smoke test of https://claimledger-api-y4o5dixf6a-uc.a.run.app, 20261130T172042 UTC, scripts/smoke_cloudrun.py
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/health'
+# HTTP 200, X-Request-ID smoke-20261130T172042-1
+{"status": "ok", "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1"}
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/ready'
+# HTTP 200, X-Request-ID smoke-20261130T172042-2
+{"ready": true, "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "inputs": {"companies": {"available": true, "required": true, "rows": 350}, "filings": {"available": true, "required": true, "r ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/version'
+# HTTP 200, X-Request-ID smoke-20261130T172042-3
+{"api_version": "0.6.0", "contract_version": "1.4.0", "code_commit": "5694ecd7a410f4d784729305f4aa8b5ce7314149", "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "processed_run": "proc_2026112 ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/companies'
+# HTTP 200, X-Request-ID smoke-20261130T172042-4
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "n": 350, "items": [{"cik": "0000004447", "ticker": "HES", "name": "HESS CORP", "fye_month": 12, "n_filings": 76, "n_claims": 1755}, {"cik": " ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/companies/0000004447/claims?metric=revenue&limit=500'
+# HTTP 200, X-Request-ID smoke-20261130T172042-5
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "cik": "0000004447", "filters": {"metric": "revenue", "horizon": null, "scored": null}, "counts": {"propositions": 0, "scored": 0, "by_status" ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/companies/0000006201/claims?metric=revenue&limit=500'
+# HTTP 200, X-Request-ID smoke-20261130T172042-6
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "cik": "0000006201", "filters": {"metric": "revenue", "horizon": null, "scored": null}, "counts": {"propositions": 84, "scored": 18, "by_statu ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/companies/0000006201/ledger'
+# HTTP 200, X-Request-ID smoke-20261130T172042-7
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "cik": "0000006201", "ticker": "AAL", "peer_group": "all other companies served, same metric family x horizon, unweighted: no industry peers a ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/claims/57c928f2d0be9fbf7dd3%232'
+# HTTP 200, X-Request-ID smoke-20261130T172042-8
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "item": {"claim_id": "57c928f2d0be9fbf7dd3#2", "cik": "0000006201", "ticker": "AAL", "claim": {"metric_family": "revenue", "metric_text": null ...
+
+$ curl -s -X POST 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/predict' -d '{"claim_id": "57c928f2d0be9fbf7dd3#2"}'
+# HTTP 200, X-Request-ID smoke-20261130T172042-9
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "claim_id": "57c928f2d0be9fbf7dd3#2", "status": "available", "target": {"metric_family": "revenue", "target_period": "FY2026Q4", "horizon": "q ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/claims?state=open&metric=revenue&limit=5'
+# HTTP 200, X-Request-ID smoke-20261130T172042-10
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "filters": {"q": null, "cik": null, "metric": "revenue", "horizon": null, "state": "open", "status": null, "source": null, "issued_from": null ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/companies/0000006201/peers'
+# HTTP 200, X-Request-ID smoke-20261130T172042-11
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "cik": "0000006201", "peer_group": "all other companies served, same metric family x horizon, unweighted: no industry peers and no inclusion-p ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/calibration?metric=revenue&set=development'
+# HTTP 200, X-Request-ID smoke-20261130T172042-12
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "metric_family": "revenue", "set": "development", "numeric": {"rows": [{"coverage": 0.7964, "level": 0.8, "mae": 4.4559, "mean_width": 13.3805 ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/ladder?metric=revenue'
+# HTTP 200, X-Request-ID smoke-20261130T172042-13
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "metric_family": "revenue", "predicate": "direction_v1", "set": "development", "tiers": {"rows": [{"fulfilled": {"interval": {"high": 0.8954,  ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/claims/57c928f2d0be9fbf7dd3%232/explanation'
+# HTTP 200, X-Request-ID smoke-20261130T172042-14
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "claim_id": "57c928f2d0be9fbf7dd3#2", "status": "available", "reason": null, "explanation": {"kind": "template", "text": "Probability that the ...
+
+$ curl -s -X POST 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/predict' -d '{"cik": "0000006201", "metric_family": "revenue", "target_period": "FY2027", "comparison": "level", "guidance": {"op": ">=", "value": 1000000000.0, "unit": "usd"}}'
+# HTTP 200, X-Request-ID smoke-20261130T172042-15
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "claim_id": "input:dceb9594bcbe", "status": "available", "target": {"metric_family": "revenue", "target_period": "FY2027", "horizon": "year",  ...
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/companies/0000006201/claims?metric=not_a_metric'
+# HTTP 422, X-Request-ID smoke-20261130T172042-16
+{"error": {"status": 422, "code": "invalid_parameter", "message": "invalid value for: metric", "request_id": "smoke-20261130T172042-16"}, "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1"}
+
+$ curl -s -X GET 'https://claimledger-api-y4o5dixf6a-uc.a.run.app/v1/claims/does-not-exist'
+# HTTP 404, X-Request-ID smoke-20261130T172042-17
+{"error": {"status": 404, "code": "not_found", "message": "claim does-not-exist not found", "request_id": "smoke-20261130T172042-17"}, "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1"}
