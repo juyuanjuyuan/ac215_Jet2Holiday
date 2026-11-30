@@ -1,14 +1,13 @@
 # Claim Ledger API: conventions and examples
 
 For the frontend (M4-06), the design document (M4-08, part 6) and anyone calling the service. The contract is
-[`openapi.yaml`](openapi.yaml) (version 1.3.0, ADR-0021). It is the source of truth; this page explains it and shows one real request and
+[`openapi.yaml`](openapi.yaml) (version 1.4.0, ADR-0021, ADR-0048). It is the source of truth; this page explains it and shows one real request and
 response per route. How the service is built, configured and deployed: [`src/api/README.md`](../../src/api/README.md) and
-[`deploy/cloudrun/README.md`](../../deploy/cloudrun/README.md). The draft of the next additions is
-[`contract-1.3-draft.md`](contract-1.3-draft.md) (not served).
+[`deploy/cloudrun/README.md`](../../deploy/cloudrun/README.md). 
 
 ## Conventions
 
-- **Read-only.** `GET` everywhere except `POST /v1/predict`, which only reads too.
+- **Read-only.** `GET` everywhere except `POST /v1/predict`, which only reads too; it takes a served claim's id or, since 1.4.0, a claim the user types (answered with the family's base rate).
 - **Versions in every response.** `data_version` names every input of the deployment (label run, processed run, extraction runs,
   prediction tables, with hashes); `model_version` names the outcome predictor. `GET /v1/version` adds the contract and code versions.
 - **Notice.** Responses that list data carry `notice`: the data scope, then "Not investment advice. A miss is not an accusation of bad
@@ -19,6 +18,8 @@ response per route. How the service is built, configured and deployed: [`src/api
   that already has a verdict, ADR-0025); `POST /v1/predict` also has `insufficient_support`. Show the reason, never a made-up number.
 - **Verdicts:** `fulfilled`, `not_fulfilled`, `withdrawn`, `indeterminate` (with a reason), plus `not_scored` and `not_resolved` for
   claims that were not scored or are still open.
+- **Every verdict links its evidence** (1.4.0, ADR-0032): `verdict.source` (`xbrl`, `company_release`, `sec_filing_text`, `web`) and `verdict.evidence`, one entry per document (an XBRL fact, a quoted SEC sentence, or a web page with its retrieval time and content hash). The directional verdict (ADR-0027) is shown next to the main verdict, never instead of it. Rates are reported per source (`by_source`).
+- **Precomputed tables carry a `TableStatus`** (1.4.0): calibration, ladder and the selection rows say `available` or `unavailable` with the reason and the plan that produces them; nothing is computed at request time.
 - **Errors** have one shape: `error.status`, `error.code` (`not_found`, `invalid_parameter`, `internal_error`), `error.message` and
   `error.request_id`, which is also the `X-Request-ID` header and the id in the request's log line.
 - **Claim ids** contain `#` in the real data: percent-encode it (`%23`) in a path.
@@ -28,7 +29,7 @@ response per route. How the service is built, configured and deployed: [`src/api
 
 The examples below come from the API itself, run by `tests/api/test_examples.py` on the **synthetic** test bundle (invented companies
 `AAA`, `BBB`, `CCC`, invented numbers): a label store with development, purged, held-out and open claims, the M3-04 predictions, the
-dynamic, analyst, combined and family probabilities. Each response is validated against `openapi.yaml`, and the test fails when this
+dynamic, analyst, combined and family probabilities, the label store v5 columns (verdict sources and evidence, tiers, directional verdicts) and the calibration tables of the committed M4-01 and M4-02 metric files. Each response is validated against `openapi.yaml`, and the test fails when this
 section no longer equals what the code returns. `request_id` and `code_commit` differ on every run and are shown as placeholders. The source sentences read "SECRET SENTENCE": the fixture marks filing text so that the log tests can show it never reaches a log line. Do not
 edit the section by hand; regenerate it with
 
@@ -50,7 +51,7 @@ Response `200`:
 ```json
 {
   "status": "ok",
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1"
 }
 ```
@@ -68,7 +69,7 @@ Response `200`:
 ```json
 {
   "ready": true,
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "inputs": {
     "companies": {
@@ -122,10 +123,10 @@ Response `200`:
 
 ```json
 {
-  "api_version": "0.5.0",
-  "contract_version": "1.3.0",
+  "api_version": "0.6.0",
+  "contract_version": "1.4.0",
   "code_commit": "<code commit>",
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "processed_run": "proc_test",
   "resolved_file": true,
@@ -147,7 +148,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "n": 3,
   "items": [
@@ -192,7 +193,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "cik": "0000000011",
   "filters": {
@@ -204,7 +205,8 @@ Response `200`:
     "propositions": 31,
     "scored": 28,
     "by_status": {
-      "fulfilled": 25,
+      "fulfilled": 24,
+      "withdrawn": 1,
       "not_fulfilled": 3,
       "indeterminate": 2,
       "not_scored": 1
@@ -235,7 +237,8 @@ Response `200`:
           "high": 11000000000.0,
           "unit": "usd"
         },
-        "conditionality": "unconditional"
+        "conditionality": "unconditional",
+        "resolvability_tier": 3
       },
       "source": {
         "accession": "0000000011-18-a00",
@@ -248,7 +251,26 @@ Response `200`:
       "scorable": true,
       "verdict": {
         "status": "fulfilled",
-        "reason": null
+        "reason": null,
+        "source": "xbrl",
+        "evidence": [
+          {
+            "accession": "0000000011-fact-a00",
+            "sent_id": null,
+            "quote": null,
+            "url": null,
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/11/0000000011facta00/",
+            "retrieved_at": null,
+            "content_hash": null,
+            "kind": "xbrl_fact"
+          }
+        ],
+        "resolved_at": "2018-04-30",
+        "directional": {
+          "status": "fulfilled",
+          "reason": null,
+          "direction": "increase"
+        }
       },
       "actual": {
         "status": "available",
@@ -338,7 +360,12 @@ Response `200`:
         "label_run_id": null,
         "reason": "the family probabilities cover open (live) claims only"
       },
-      "resolver_version": "resolve_v0"
+      "resolver_version": "resolve_v0",
+      "explanation": {
+        "status": "unavailable",
+        "kind": null,
+        "href": null
+      }
     },
     {
       "claim_id": "a01",
@@ -360,7 +387,8 @@ Response `200`:
           "high": 11000000000.0,
           "unit": "usd"
         },
-        "conditionality": "unconditional"
+        "conditionality": "unconditional",
+        "resolvability_tier": 3
       },
       "source": {
         "accession": "0000000011-18-a01",
@@ -373,7 +401,26 @@ Response `200`:
       "scorable": true,
       "verdict": {
         "status": "fulfilled",
-        "reason": null
+        "reason": null,
+        "source": "company_release",
+        "evidence": [
+          {
+            "accession": "0000000011-19-000101",
+            "sent_id": null,
+            "quote": "Revenue was $10.6 billion.",
+            "url": null,
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001119000101/",
+            "retrieved_at": null,
+            "content_hash": null,
+            "kind": "sec_sentence"
+          }
+        ],
+        "resolved_at": "2018-07-30",
+        "directional": {
+          "status": "fulfilled",
+          "reason": null,
+          "direction": "increase"
+        }
       },
       "actual": {
         "status": "available",
@@ -463,7 +510,12 @@ Response `200`:
         "label_run_id": null,
         "reason": "the family probabilities cover open (live) claims only"
       },
-      "resolver_version": "resolve_v0"
+      "resolver_version": "resolve_v0",
+      "explanation": {
+        "status": "unavailable",
+        "kind": null,
+        "href": null
+      }
     }
   ],
   "note": null,
@@ -483,7 +535,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "cik": "0000000011",
   "ticker": "AAA",
@@ -511,20 +563,36 @@ Response `200`:
         "n_fulfilled": 0,
         "fulfilled_rate": null,
         "interval": null
-      }
+      },
+      "by_source": [
+        {
+          "verdict_source": "xbrl",
+          "n_scored": 1,
+          "n_fulfilled": 1,
+          "n_not_fulfilled": 0,
+          "n_withdrawn": 0,
+          "fulfilled_rate": 1.0,
+          "interval": {
+            "low": 0.2065,
+            "high": 1.0,
+            "level": 0.95,
+            "method": "wilson"
+          }
+        }
+      ]
     },
     {
       "metric_family": "revenue",
       "horizon": "quarter",
       "n_claims": 29,
       "n_scored": 26,
-      "n_fulfilled": 23,
+      "n_fulfilled": 22,
       "n_not_fulfilled": 3,
-      "n_withdrawn": 0,
-      "fulfilled_rate": 0.8846,
+      "n_withdrawn": 1,
+      "fulfilled_rate": 0.8462,
       "interval": {
-        "low": 0.7102,
-        "high": 0.96,
+        "low": 0.6647,
+        "high": 0.9385,
         "level": 0.95,
         "method": "wilson"
       },
@@ -539,7 +607,65 @@ Response `200`:
           "level": 0.95,
           "method": "wilson"
         }
-      }
+      },
+      "by_source": [
+        {
+          "verdict_source": "xbrl",
+          "n_scored": 22,
+          "n_fulfilled": 19,
+          "n_not_fulfilled": 3,
+          "n_withdrawn": 0,
+          "fulfilled_rate": 0.8636,
+          "interval": {
+            "low": 0.6667,
+            "high": 0.9525,
+            "level": 0.95,
+            "method": "wilson"
+          }
+        },
+        {
+          "verdict_source": "company_release",
+          "n_scored": 1,
+          "n_fulfilled": 1,
+          "n_not_fulfilled": 0,
+          "n_withdrawn": 0,
+          "fulfilled_rate": 1.0,
+          "interval": {
+            "low": 0.2065,
+            "high": 1.0,
+            "level": 0.95,
+            "method": "wilson"
+          }
+        },
+        {
+          "verdict_source": "sec_filing_text",
+          "n_scored": 2,
+          "n_fulfilled": 1,
+          "n_not_fulfilled": 0,
+          "n_withdrawn": 1,
+          "fulfilled_rate": 0.5,
+          "interval": {
+            "low": 0.0945,
+            "high": 0.9055,
+            "level": 0.95,
+            "method": "wilson"
+          }
+        },
+        {
+          "verdict_source": "web",
+          "n_scored": 1,
+          "n_fulfilled": 1,
+          "n_not_fulfilled": 0,
+          "n_withdrawn": 0,
+          "fulfilled_rate": 1.0,
+          "interval": {
+            "low": 0.2065,
+            "high": 1.0,
+            "level": 0.95,
+            "method": "wilson"
+          }
+        }
+      ]
     },
     {
       "metric_family": "revenue",
@@ -567,7 +693,23 @@ Response `200`:
           "level": 0.95,
           "method": "wilson"
         }
-      }
+      },
+      "by_source": [
+        {
+          "verdict_source": "xbrl",
+          "n_scored": 1,
+          "n_fulfilled": 1,
+          "n_not_fulfilled": 0,
+          "n_withdrawn": 0,
+          "fulfilled_rate": 1.0,
+          "interval": {
+            "low": 0.2065,
+            "high": 1.0,
+            "level": 0.95,
+            "method": "wilson"
+          }
+        }
+      ]
     }
   ],
   "note": "Not a company score: one row per metric family x horizon. Counts are propositions: guidance repeated in later filings is counted once per mention until claim lineage exists (M3-01.2). The rate is fulfilled / scored (fulfilled, not fulfilled, withdrawn); indeterminate and unscorable claims count in n_claims only. The counts include the held-out test claims (issued from 2025-01-01, outcome known; ADR-0025): they are shown, but not for building or tuning a model.",
@@ -587,7 +729,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "item": {
     "claim_id": "a_open",
@@ -609,7 +751,8 @@ Response `200`:
         "high": 11000000000.0,
         "unit": "usd"
       },
-      "conditionality": "unconditional"
+      "conditionality": "unconditional",
+      "resolvability_tier": 3
     },
     "source": {
       "accession": "0000000011-26-a_open",
@@ -622,7 +765,15 @@ Response `200`:
     "scorable": true,
     "verdict": {
       "status": "indeterminate",
-      "reason": "not_yet_reported"
+      "reason": "not_yet_reported",
+      "source": null,
+      "evidence": [],
+      "resolved_at": null,
+      "directional": {
+        "status": "not_resolved",
+        "reason": "not_yet_reported",
+        "direction": "increase"
+      }
     },
     "actual": {
       "status": "not_available",
@@ -814,7 +965,12 @@ Response `200`:
       "label_run_id": "labels_test_r1",
       "reason": null
     },
-    "resolver_version": "resolve_v0"
+    "resolver_version": "resolve_v0",
+    "explanation": {
+      "status": "available",
+      "kind": "template",
+      "href": "/v1/claims/a_open/explanation"
+    }
   },
   "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
 }
@@ -832,7 +988,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "item": {
     "claim_id": "a20",
@@ -854,7 +1010,8 @@ Response `200`:
         "high": 11000000000.0,
         "unit": "usd"
       },
-      "conditionality": "unconditional"
+      "conditionality": "unconditional",
+      "resolvability_tier": 0
     },
     "source": {
       "accession": "0000000011-23-a20",
@@ -867,7 +1024,26 @@ Response `200`:
     "scorable": true,
     "verdict": {
       "status": "fulfilled",
-      "reason": null
+      "reason": null,
+      "source": "xbrl",
+      "evidence": [
+        {
+          "accession": "0000000011-fact-a20",
+          "sent_id": null,
+          "quote": null,
+          "url": null,
+          "filing_url": "https://www.sec.gov/Archives/edgar/data/11/0000000011facta20/",
+          "retrieved_at": null,
+          "content_hash": null,
+          "kind": "xbrl_fact"
+        }
+      ],
+      "resolved_at": "2023-04-24",
+      "directional": {
+        "status": "indeterminate",
+        "reason": "tier_0",
+        "direction": null
+      }
     },
     "actual": {
       "status": "available",
@@ -957,7 +1133,12 @@ Response `200`:
       "label_run_id": null,
       "reason": "the family probabilities cover open (live) claims only"
     },
-    "resolver_version": "resolve_v0"
+    "resolver_version": "resolve_v0",
+    "explanation": {
+      "status": "available",
+      "kind": "template",
+      "href": "/v1/claims/a20/explanation"
+    }
   },
   "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
 }
@@ -975,7 +1156,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "item": {
     "claim_id": "a_heldout",
@@ -997,7 +1178,8 @@ Response `200`:
         "high": 11000000000.0,
         "unit": "usd"
       },
-      "conditionality": "unconditional"
+      "conditionality": "unconditional",
+      "resolvability_tier": 3
     },
     "source": {
       "accession": "0000000011-25-a_heldout",
@@ -1010,7 +1192,26 @@ Response `200`:
     "scorable": true,
     "verdict": {
       "status": "fulfilled",
-      "reason": null
+      "reason": null,
+      "source": "xbrl",
+      "evidence": [
+        {
+          "accession": "0000000011-fact-a_heldout",
+          "sent_id": null,
+          "quote": null,
+          "url": null,
+          "filing_url": "https://www.sec.gov/Archives/edgar/data/11/0000000011facta_heldout/",
+          "retrieved_at": null,
+          "content_hash": null,
+          "kind": "xbrl_fact"
+        }
+      ],
+      "resolved_at": "2025-07-30",
+      "directional": {
+        "status": "fulfilled",
+        "reason": null,
+        "direction": "increase"
+      }
     },
     "actual": {
       "status": "available",
@@ -1100,7 +1301,12 @@ Response `200`:
       "label_run_id": null,
       "reason": "held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final evaluation (M4-02) and not shown before"
     },
-    "resolver_version": "resolve_v0"
+    "resolver_version": "resolve_v0",
+    "explanation": {
+      "status": "unavailable",
+      "kind": null,
+      "href": null
+    }
   },
   "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
 }
@@ -1121,7 +1327,7 @@ Response `200`:
 
 ```json
 {
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
   "claim_id": "a_open",
   "status": "available",
@@ -1140,14 +1346,14 @@ Response `200`:
   },
   "prediction": {
     "kind": "probability",
-    "p_fulfilled": 0.8333,
+    "p_fulfilled": 0.8286,
     "interval": {
-      "low": 0.6811,
-      "high": 0.9213,
+      "low": 0.6732,
+      "high": 0.919,
       "level": 0.95,
       "method": "wilson"
     },
-    "n": 36,
+    "n": 35,
     "method": "baseline: development base rate of the metric family (claims issued before 2025-01-01 whose outcome was reported before 2025-01-01 and before this claim's t0); not the trained predictor (M3-04), whose estimate of the value is in `outcome`",
     "as_of": "2026-07-30",
     "outcome": {
@@ -1305,7 +1511,1885 @@ Response `200`:
     "reason": null
   },
   "reason": null,
+  "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith.",
+  "input": null,
+  "explanation": {
+    "status": "available",
+    "kind": "template",
+    "href": "/v1/claims/a_open/explanation"
+  }
+}
+```
+
+### Search: the open claims across companies
+
+Contract 1.4.0 (screen 3). Filters: `q`, `cik`, `metric`, `horizon`, `state`, `status` (repeatable), `source`, `issued_from`, `issued_to`; `sort`, `limit`, `offset`.
+
+```http
+GET /v1/claims?state=open
+```
+
+Response `200`:
+
+```json
+{
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
+  "model_version": "m3-04-v0:m304_test_r1",
+  "filters": {
+    "q": null,
+    "cik": null,
+    "metric": null,
+    "horizon": null,
+    "state": "open",
+    "status": null,
+    "source": null,
+    "issued_from": null,
+    "issued_to": null,
+    "sort": "t0_desc"
+  },
+  "total": 1,
+  "limit": 100,
+  "offset": 0,
+  "n": 1,
+  "items": [
+    {
+      "claim_id": "a_open",
+      "cik": "0000000011",
+      "ticker": "AAA",
+      "claim": {
+        "metric_family": "revenue",
+        "metric_text": "revenue",
+        "basis": "GAAP",
+        "target_period": "FY2026Q4",
+        "target_period_kind": "explicit",
+        "horizon": "quarter",
+        "comparison": "level",
+        "base_period": null,
+        "guidance": {
+          "op": "between",
+          "value": null,
+          "low": 10000000000.0,
+          "high": 11000000000.0,
+          "unit": "usd"
+        },
+        "conditionality": "unconditional",
+        "resolvability_tier": 3
+      },
+      "source": {
+        "accession": "0000000011-26-a_open",
+        "form": "8-K",
+        "t0_date": "2026-07-30",
+        "sent_id": "s_a_open",
+        "text": "SECRET SENTENCE a_open: we expect revenue of $10 billion to $11 billion.",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126a_open/"
+      },
+      "scorable": true,
+      "verdict": {
+        "status": "indeterminate",
+        "reason": "not_yet_reported",
+        "source": null,
+        "evidence": [],
+        "resolved_at": null,
+        "directional": {
+          "status": "not_resolved",
+          "reason": "not_yet_reported",
+          "direction": "increase"
+        }
+      },
+      "actual": {
+        "status": "not_available",
+        "value": null,
+        "base_value": null,
+        "unit": "usd",
+        "fact_accession": null,
+        "reported_on": null,
+        "filing_url": null,
+        "reason": "not_yet_reported"
+      },
+      "prediction": {
+        "status": "not_available",
+        "source": "m2_09_numeric_baselines",
+        "unit": null,
+        "baselines": [],
+        "reason": "no M2-09 baselines for this label store (M2-09 ran on resolve_v0); the M3-04 predictor's estimate is in `model`, and POST /v1/predict gives the development base rate",
+        "model": {
+          "status": "available",
+          "model_version": "m3-04-v0:m304_test_r1",
+          "kind": "number",
+          "value": 10400000000.0,
+          "low": 9500000000.0,
+          "high": 11200000000.0,
+          "level": 0.8,
+          "unit": "usd",
+          "fit": "final",
+          "note": "final model, fitted and calibrated on development claims, whose outcomes were all reported before 2025; this claim's outcome is not reported yet",
+          "as_of": "2026-07-30",
+          "first_issue_id": null,
+          "reason": null
+        }
+      },
+      "dynamic": {
+        "status": "available",
+        "display": "shown",
+        "p_fulfilled": 0.83,
+        "horizon": "90",
+        "as_of": "2026-10-29",
+        "expected_release": "2027-02-10",
+        "model": "B2p",
+        "model_version": "m4-11-b2p:test_bundle",
+        "previous": {
+          "as_of": "2026-10-22",
+          "horizon": "90",
+          "p_fulfilled": 0.8
+        },
+        "changes": [
+          {
+            "kind": "quarter_reported",
+            "source_id": "0000000011-26-000123",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126000123/"
+          },
+          {
+            "kind": "guidance_reaffirmed",
+            "source_id": "a23",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001123a23/"
+          }
+        ],
+        "history": [
+          {
+            "as_of": "2026-07-30",
+            "horizon": "t0",
+            "p_fulfilled": 0.78
+          },
+          {
+            "as_of": "2026-10-22",
+            "horizon": "90",
+            "p_fulfilled": 0.8
+          },
+          {
+            "as_of": "2026-10-29",
+            "horizon": "90",
+            "p_fulfilled": 0.83
+          }
+        ],
+        "label_run_id": "labels_test_r1",
+        "reason": null
+      },
+      "analyst_probability": {
+        "status": "available",
+        "display": "shown",
+        "p_fulfilled": 0.71,
+        "horizon": "90",
+        "as_of": "2026-10-29",
+        "expected_release": "2027-02-10",
+        "model": "consensus",
+        "model_version": "m4-11-consensus:test_bundle",
+        "previous": {
+          "as_of": "2026-10-22",
+          "horizon": "90",
+          "p_fulfilled": 0.8
+        },
+        "changes": [
+          {
+            "kind": "quarter_reported",
+            "source_id": "0000000011-26-000123",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126000123/"
+          },
+          {
+            "kind": "guidance_reaffirmed",
+            "source_id": "a23",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001123a23/"
+          }
+        ],
+        "history": [
+          {
+            "as_of": "2026-07-30",
+            "horizon": "t0",
+            "p_fulfilled": 0.78
+          },
+          {
+            "as_of": "2026-10-22",
+            "horizon": "90",
+            "p_fulfilled": 0.8
+          },
+          {
+            "as_of": "2026-10-29",
+            "horizon": "90",
+            "p_fulfilled": 0.83
+          }
+        ],
+        "label_run_id": "labels_test_r1",
+        "reason": null
+      },
+      "combined_probability": {
+        "status": "available",
+        "display": "shown",
+        "p_fulfilled": 0.86,
+        "horizon": "90",
+        "as_of": "2026-10-29",
+        "expected_release": "2027-02-10",
+        "model": "B2",
+        "model_version": "m4-11-b2:test_bundle",
+        "previous": {
+          "as_of": "2026-10-22",
+          "horizon": "90",
+          "p_fulfilled": 0.8
+        },
+        "changes": [
+          {
+            "kind": "quarter_reported",
+            "source_id": "0000000011-26-000123",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126000123/"
+          },
+          {
+            "kind": "guidance_reaffirmed",
+            "source_id": "a23",
+            "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001123a23/"
+          }
+        ],
+        "history": [
+          {
+            "as_of": "2026-07-30",
+            "horizon": "t0",
+            "p_fulfilled": 0.78
+          },
+          {
+            "as_of": "2026-10-22",
+            "horizon": "90",
+            "p_fulfilled": 0.8
+          },
+          {
+            "as_of": "2026-10-29",
+            "horizon": "90",
+            "p_fulfilled": 0.83
+          }
+        ],
+        "label_run_id": "labels_test_r1",
+        "reason": null
+      },
+      "family_probability": {
+        "status": "available",
+        "display": "shown",
+        "family": "revenue",
+        "p_fulfilled": 0.77,
+        "base_rate": {
+          "p_fulfilled": 0.8,
+          "n": 1200,
+          "interval": {
+            "low": 0.75,
+            "high": 0.84,
+            "level": 0.95,
+            "method": "wilson"
+          }
+        },
+        "as_of": "2026-07-30",
+        "model_version": "m4-15-families:test_bundle",
+        "label_run_id": "labels_test_r1",
+        "reason": null
+      },
+      "resolver_version": "resolve_v0",
+      "explanation": {
+        "status": "available",
+        "kind": "template",
+        "href": "/v1/claims/a_open/explanation"
+      }
+    }
+  ],
+  "note": null,
   "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
+}
+```
+
+### Search: verdicts from web sources
+
+A claim resolved from a web page: its evidence has the URL, the retrieval time and the content hash (ADR-0032).
+
+```http
+GET /v1/claims?source=web
+```
+
+Response `200`:
+
+```json
+{
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
+  "model_version": "m3-04-v0:m304_test_r1",
+  "filters": {
+    "q": null,
+    "cik": null,
+    "metric": null,
+    "horizon": null,
+    "state": "any",
+    "status": null,
+    "source": "web",
+    "issued_from": null,
+    "issued_to": null,
+    "sort": "t0_desc"
+  },
+  "total": 1,
+  "limit": 100,
+  "offset": 0,
+  "n": 1,
+  "items": [
+    {
+      "claim_id": "a03",
+      "cik": "0000000011",
+      "ticker": "AAA",
+      "claim": {
+        "metric_family": "revenue",
+        "metric_text": "revenue",
+        "basis": "GAAP",
+        "target_period": "FY2018Q4",
+        "target_period_kind": "explicit",
+        "horizon": "quarter",
+        "comparison": "level",
+        "base_period": null,
+        "guidance": {
+          "op": "between",
+          "value": null,
+          "low": 10000000000.0,
+          "high": 11000000000.0,
+          "unit": "usd"
+        },
+        "conditionality": "unconditional",
+        "resolvability_tier": 3
+      },
+      "source": {
+        "accession": "0000000011-18-a03",
+        "form": "8-K",
+        "t0_date": "2018-10-20",
+        "sent_id": "s_a03",
+        "text": "SECRET SENTENCE a03: we expect revenue of $10 billion to $11 billion.",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001118a03/"
+      },
+      "scorable": true,
+      "verdict": {
+        "status": "fulfilled",
+        "reason": null,
+        "source": "web",
+        "evidence": [
+          {
+            "accession": null,
+            "sent_id": null,
+            "quote": "The company reported revenue of $10.4 billion.",
+            "url": "https://example.com/news/a03",
+            "filing_url": null,
+            "retrieved_at": "2026-11-20T10:00:00Z",
+            "content_hash": "abababababababababababababababababababababababababababababababab",
+            "kind": "web_page"
+          }
+        ],
+        "resolved_at": "2019-01-28",
+        "directional": {
+          "status": "fulfilled",
+          "reason": null,
+          "direction": "increase"
+        }
+      },
+      "actual": {
+        "status": "available",
+        "value": 10500000000.0,
+        "base_value": null,
+        "unit": "usd",
+        "fact_accession": "0000000011-fact-a03",
+        "reported_on": "2019-01-28",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/11/0000000011facta03/",
+        "reason": null
+      },
+      "prediction": {
+        "status": "not_available",
+        "source": "m2_09_numeric_baselines",
+        "unit": null,
+        "baselines": [],
+        "reason": "no M2-09 baselines for this label store (M2-09 ran on resolve_v0); the M3-04 predictor's estimate is in `model`, and POST /v1/predict gives the development base rate",
+        "model": {
+          "status": "not_available",
+          "model_version": null,
+          "kind": "number",
+          "value": null,
+          "low": null,
+          "high": null,
+          "level": null,
+          "unit": null,
+          "fit": null,
+          "note": null,
+          "as_of": null,
+          "first_issue_id": null,
+          "reason": "issued before 2019: there are no earlier years to fit an out-of-sample model on"
+        }
+      },
+      "dynamic": {
+        "status": "not_available",
+        "display": null,
+        "p_fulfilled": null,
+        "horizon": null,
+        "as_of": null,
+        "expected_release": null,
+        "model": null,
+        "model_version": null,
+        "previous": null,
+        "changes": [],
+        "history": [],
+        "label_run_id": null,
+        "reason": "the dynamic probability covers open (live) claims only"
+      },
+      "analyst_probability": {
+        "status": "not_available",
+        "display": null,
+        "p_fulfilled": null,
+        "horizon": null,
+        "as_of": null,
+        "expected_release": null,
+        "model": null,
+        "model_version": null,
+        "previous": null,
+        "changes": [],
+        "history": [],
+        "label_run_id": null,
+        "reason": "the analyst probability covers open (live) claims only"
+      },
+      "combined_probability": {
+        "status": "not_available",
+        "display": null,
+        "p_fulfilled": null,
+        "horizon": null,
+        "as_of": null,
+        "expected_release": null,
+        "model": null,
+        "model_version": null,
+        "previous": null,
+        "changes": [],
+        "history": [],
+        "label_run_id": null,
+        "reason": "the combined probability covers open (live) claims only"
+      },
+      "family_probability": {
+        "status": "not_available",
+        "display": null,
+        "family": null,
+        "p_fulfilled": null,
+        "base_rate": null,
+        "as_of": null,
+        "model_version": null,
+        "label_run_id": null,
+        "reason": "the family probabilities cover open (live) claims only"
+      },
+      "resolver_version": "resolve_v0",
+      "explanation": {
+        "status": "unavailable",
+        "kind": null,
+        "href": null
+      }
+    }
+  ],
+  "note": null,
+  "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
+}
+```
+
+### A company's peers
+
+Contract 1.4.0: the companies its ledger's peer rate pools (ADR-0021 decision 4).
+
+```http
+GET /v1/companies/0000000011/peers
+```
+
+Response `200`:
+
+```json
+{
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
+  "model_version": "m3-04-v0:m304_test_r1",
+  "cik": "0000000011",
+  "peer_group": "all other companies served, same metric family x horizon, unweighted: no industry peers and no inclusion-probability weights in MS3 (M3-05 assumption 3; owner's decision 2026-11-07)",
+  "rule": "all_other_served",
+  "n_companies": 1,
+  "companies": [
+    {
+      "cik": "0000000012",
+      "ticker": "BBB",
+      "name": "Company BBB",
+      "ff12": "BusEq"
+    }
+  ],
+  "note": "The ledger's peer rate pools every other served company with claims of the same metric family and horizon, unweighted (ADR-0021 decision 4). Industry (ff12) is listed for context; it does not change the peer group.",
+  "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
+}
+```
+
+### Calibration on the held-out test
+
+Contract 1.4.0 (screen 4): M4-02's one evaluation, reshaped from its committed run records; `set=development` gives M4-01's folds.
+
+```http
+GET /v1/calibration?metric=revenue&set=heldout
+```
+
+Response `200`:
+
+```json
+{
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
+  "model_version": "m3-04-v0:m304_test_r1",
+  "metric_family": "revenue",
+  "set": "heldout",
+  "numeric": {
+    "rows": [
+      {
+        "coverage": 0.7818,
+        "level": 0.8,
+        "mae": 3.0232,
+        "mean_width": 8.9193,
+        "model": "A0",
+        "model_label": "A0 quantile model (served value and 80% interval)",
+        "n": 559,
+        "pinball": 1.2644,
+        "unit": "pp",
+        "year": "all"
+      },
+      {
+        "coverage": null,
+        "level": null,
+        "mae": 3.3632,
+        "mean_width": null,
+        "model": "B3",
+        "model_label": "B3 guidance midpoint",
+        "n": 559,
+        "pinball": null,
+        "unit": "pp",
+        "year": "all"
+      },
+      {
+        "coverage": null,
+        "level": null,
+        "mae": 3.448,
+        "mean_width": null,
+        "model": "B4",
+        "model_label": "B4 prior surprise",
+        "n": 559,
+        "pinball": null,
+        "unit": "pp",
+        "year": "all"
+      },
+      {
+        "coverage": 0.774,
+        "level": 0.8,
+        "mae": 3.2493,
+        "mean_width": 9.3303,
+        "model": "A0",
+        "model_label": "A0 quantile model (served value and 80% interval)",
+        "n": 447,
+        "pinball": 1.3652,
+        "unit": "pp",
+        "year": "2025"
+      },
+      {
+        "coverage": null,
+        "level": null,
+        "mae": 3.569,
+        "mean_width": null,
+        "model": "B3",
+        "model_label": "B3 guidance midpoint",
+        "n": 447,
+        "pinball": null,
+        "unit": "pp",
+        "year": "2025"
+      },
+      {
+        "coverage": null,
+        "level": null,
+        "mae": 3.7371,
+        "mean_width": null,
+        "model": "B4",
+        "model_label": "B4 prior surprise",
+        "n": 447,
+        "pinball": null,
+        "unit": "pp",
+        "year": "2025"
+      },
+      {
+        "coverage": 0.8125,
+        "level": 0.8,
+        "mae": 2.1207,
+        "mean_width": 7.2786,
+        "model": "A0",
+        "model_label": "A0 quantile model (served value and 80% interval)",
+        "n": 112,
+        "pinball": 0.8622,
+        "unit": "pp",
+        "year": "2026"
+      },
+      {
+        "coverage": null,
+        "level": null,
+        "mae": 2.5419,
+        "mean_width": null,
+        "model": "B3",
+        "model_label": "B3 guidance midpoint",
+        "n": 112,
+        "pinball": null,
+        "unit": "pp",
+        "year": "2026"
+      },
+      {
+        "coverage": null,
+        "level": null,
+        "mae": 2.2941,
+        "mean_width": null,
+        "model": "B4",
+        "model_label": "B4 prior surprise",
+        "n": 112,
+        "pinball": null,
+        "unit": "pp",
+        "year": "2026"
+      }
+    ],
+    "table": {
+      "computed_at": null,
+      "producer": "M4-02: held-out run records (ms4_heldout_v1)",
+      "reason": null,
+      "status": "available"
+    }
+  },
+  "probability": {
+    "rows": [
+      {
+        "bins": [
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7986,
+            "n": 559,
+            "observed": 0.8819
+          }
+        ],
+        "brier": 0.1111,
+        "brier_minus_base_rate": null,
+        "ece": 0.0834,
+        "horizon": "t0",
+        "n": 559,
+        "source": "base_rate"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3669,
+            "n": 11,
+            "observed": 0.5455
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4594,
+            "n": 23,
+            "observed": 0.7826
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.5538,
+            "n": 30,
+            "observed": 0.6
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.6467,
+            "n": 45,
+            "observed": 0.7333
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7511,
+            "n": 41,
+            "observed": 0.8049
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.8607,
+            "n": 110,
+            "observed": 0.9
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.9483,
+            "n": 299,
+            "observed": 0.9565
+          }
+        ],
+        "brier": 0.0979,
+        "brier_minus_base_rate": {
+          "high": 0.0004,
+          "low": -0.0253,
+          "value": -0.0132
+        },
+        "ece": 0.0424,
+        "horizon": "t0",
+        "n": 559,
+        "source": "dynamic_B2"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.3,
+            "low": 0.2,
+            "mean_p": 0.2978,
+            "n": 1,
+            "observed": 1.0
+          },
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3533,
+            "n": 8,
+            "observed": 0.5
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4471,
+            "n": 31,
+            "observed": 0.7419
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.5484,
+            "n": 46,
+            "observed": 0.7391
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.6493,
+            "n": 32,
+            "observed": 0.6562
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7593,
+            "n": 31,
+            "observed": 0.7419
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.8606,
+            "n": 98,
+            "observed": 0.9082
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.9517,
+            "n": 312,
+            "observed": 0.9551
+          }
+        ],
+        "brier": 0.1014,
+        "brier_minus_base_rate": {
+          "high": 0.0042,
+          "low": -0.0223,
+          "value": -0.0097
+        },
+        "ece": 0.047,
+        "horizon": "t0",
+        "n": 559,
+        "source": "dynamic_B2p"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7986,
+            "n": 433,
+            "observed": 0.8707
+          }
+        ],
+        "brier": 0.1178,
+        "brier_minus_base_rate": null,
+        "ece": 0.0721,
+        "horizon": "90",
+        "n": 433,
+        "source": "base_rate"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.1,
+            "low": 0.0,
+            "mean_p": 0.0307,
+            "n": 16,
+            "observed": 0.0625
+          },
+          {
+            "high": 0.2,
+            "low": 0.1,
+            "mean_p": 0.147,
+            "n": 7,
+            "observed": 0.2857
+          },
+          {
+            "high": 0.3,
+            "low": 0.2,
+            "mean_p": 0.2535,
+            "n": 4,
+            "observed": 0.25
+          },
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3486,
+            "n": 5,
+            "observed": 0.4
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4473,
+            "n": 3,
+            "observed": 0.0
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.5461,
+            "n": 2,
+            "observed": 0.0
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.651,
+            "n": 8,
+            "observed": 0.75
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7574,
+            "n": 15,
+            "observed": 0.6
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.864,
+            "n": 64,
+            "observed": 0.8906
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.9719,
+            "n": 309,
+            "observed": 0.9676
+          }
+        ],
+        "brier": 0.0621,
+        "brier_minus_base_rate": {
+          "high": -0.0285,
+          "low": -0.0864,
+          "value": -0.0557
+        },
+        "ece": 0.024,
+        "horizon": "90",
+        "n": 433,
+        "source": "dynamic_B2"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.1,
+            "low": 0.0,
+            "mean_p": 0.0314,
+            "n": 19,
+            "observed": 0.0526
+          },
+          {
+            "high": 0.2,
+            "low": 0.1,
+            "mean_p": 0.1355,
+            "n": 7,
+            "observed": 0.1429
+          },
+          {
+            "high": 0.3,
+            "low": 0.2,
+            "mean_p": 0.2547,
+            "n": 3,
+            "observed": 0.6667
+          },
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3529,
+            "n": 4,
+            "observed": 0.0
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4761,
+            "n": 4,
+            "observed": 0.75
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.5397,
+            "n": 6,
+            "observed": 0.5
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.6325,
+            "n": 5,
+            "observed": 0.4
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7535,
+            "n": 8,
+            "observed": 0.875
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.8633,
+            "n": 60,
+            "observed": 0.8833
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.968,
+            "n": 317,
+            "observed": 0.9621
+          }
+        ],
+        "brier": 0.0602,
+        "brier_minus_base_rate": {
+          "high": -0.0329,
+          "low": -0.0874,
+          "value": -0.0576
+        },
+        "ece": 0.0222,
+        "horizon": "90",
+        "n": 433,
+        "source": "dynamic_B2p"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7986,
+            "n": 554,
+            "observed": 0.8899
+          }
+        ],
+        "brier": 0.1063,
+        "brier_minus_base_rate": null,
+        "ece": 0.0913,
+        "horizon": "30",
+        "n": 554,
+        "source": "base_rate"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.1,
+            "low": 0.0,
+            "mean_p": 0.046,
+            "n": 12,
+            "observed": 0.0
+          },
+          {
+            "high": 0.2,
+            "low": 0.1,
+            "mean_p": 0.1458,
+            "n": 6,
+            "observed": 0.0
+          },
+          {
+            "high": 0.3,
+            "low": 0.2,
+            "mean_p": 0.2711,
+            "n": 7,
+            "observed": 0.1429
+          },
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3524,
+            "n": 6,
+            "observed": 0.1667
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4313,
+            "n": 3,
+            "observed": 1.0
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.5578,
+            "n": 5,
+            "observed": 0.6
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.6516,
+            "n": 12,
+            "observed": 0.3333
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7679,
+            "n": 12,
+            "observed": 1.0
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.8604,
+            "n": 71,
+            "observed": 0.9296
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.967,
+            "n": 420,
+            "observed": 0.9595
+          }
+        ],
+        "brier": 0.0537,
+        "brier_minus_base_rate": {
+          "high": -0.0366,
+          "low": -0.0716,
+          "value": -0.0526
+        },
+        "ece": 0.0361,
+        "horizon": "30",
+        "n": 554,
+        "source": "dynamic_B2"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.1,
+            "low": 0.0,
+            "mean_p": 0.0343,
+            "n": 23,
+            "observed": 0.087
+          },
+          {
+            "high": 0.2,
+            "low": 0.1,
+            "mean_p": 0.1226,
+            "n": 4,
+            "observed": 0.0
+          },
+          {
+            "high": 0.3,
+            "low": 0.2,
+            "mean_p": 0.2615,
+            "n": 4,
+            "observed": 0.75
+          },
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3713,
+            "n": 4,
+            "observed": 0.5
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4643,
+            "n": 5,
+            "observed": 0.6
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.5135,
+            "n": 3,
+            "observed": 0.6667
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.6609,
+            "n": 7,
+            "observed": 0.5714
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7649,
+            "n": 14,
+            "observed": 0.7143
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.8696,
+            "n": 87,
+            "observed": 0.9425
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.9659,
+            "n": 403,
+            "observed": 0.9553
+          }
+        ],
+        "brier": 0.0588,
+        "brier_minus_base_rate": {
+          "high": -0.0287,
+          "low": -0.0682,
+          "value": -0.0475
+        },
+        "ece": 0.0311,
+        "horizon": "30",
+        "n": 554,
+        "source": "dynamic_B2p"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7986,
+            "n": 554,
+            "observed": 0.8899
+          }
+        ],
+        "brier": 0.1063,
+        "brier_minus_base_rate": null,
+        "ece": 0.0913,
+        "horizon": "7",
+        "n": 554,
+        "source": "base_rate"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.1,
+            "low": 0.0,
+            "mean_p": 0.0466,
+            "n": 8,
+            "observed": 0.0
+          },
+          {
+            "high": 0.2,
+            "low": 0.1,
+            "mean_p": 0.1467,
+            "n": 9,
+            "observed": 0.0
+          },
+          {
+            "high": 0.3,
+            "low": 0.2,
+            "mean_p": 0.2581,
+            "n": 5,
+            "observed": 0.0
+          },
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3433,
+            "n": 3,
+            "observed": 0.0
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4574,
+            "n": 6,
+            "observed": 0.1667
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.5387,
+            "n": 6,
+            "observed": 0.5
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.6521,
+            "n": 3,
+            "observed": 0.3333
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7606,
+            "n": 12,
+            "observed": 0.75
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.8621,
+            "n": 72,
+            "observed": 0.9306
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.9644,
+            "n": 430,
+            "observed": 0.9581
+          }
+        ],
+        "brier": 0.052,
+        "brier_minus_base_rate": {
+          "high": -0.0385,
+          "low": -0.0728,
+          "value": -0.0543
+        },
+        "ece": 0.0265,
+        "horizon": "7",
+        "n": 554,
+        "source": "dynamic_B2"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.1,
+            "low": 0.0,
+            "mean_p": 0.0348,
+            "n": 24,
+            "observed": 0.0417
+          },
+          {
+            "high": 0.2,
+            "low": 0.1,
+            "mean_p": 0.1456,
+            "n": 4,
+            "observed": 0.25
+          },
+          {
+            "high": 0.3,
+            "low": 0.2,
+            "mean_p": 0.2141,
+            "n": 2,
+            "observed": 0.5
+          },
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3524,
+            "n": 5,
+            "observed": 1.0
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4568,
+            "n": 3,
+            "observed": 0.6667
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.542,
+            "n": 3,
+            "observed": 0.0
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.6411,
+            "n": 7,
+            "observed": 0.4286
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7623,
+            "n": 24,
+            "observed": 0.9167
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.8629,
+            "n": 79,
+            "observed": 0.8987
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.9665,
+            "n": 403,
+            "observed": 0.9603
+          }
+        ],
+        "brier": 0.0601,
+        "brier_minus_base_rate": {
+          "high": -0.026,
+          "low": -0.0675,
+          "value": -0.0462
+        },
+        "ece": 0.031,
+        "horizon": "7",
+        "n": 554,
+        "source": "dynamic_B2p"
+      },
+      {
+        "bins": [
+          {
+            "high": 0.1,
+            "low": 0.0,
+            "mean_p": 0.0564,
+            "n": 11,
+            "observed": 0.5455
+          },
+          {
+            "high": 0.2,
+            "low": 0.1,
+            "mean_p": 0.1288,
+            "n": 26,
+            "observed": 0.8462
+          },
+          {
+            "high": 0.3,
+            "low": 0.2,
+            "mean_p": 0.2229,
+            "n": 34,
+            "observed": 0.8235
+          },
+          {
+            "high": 0.4,
+            "low": 0.3,
+            "mean_p": 0.3291,
+            "n": 32,
+            "observed": 0.7188
+          },
+          {
+            "high": 0.5,
+            "low": 0.4,
+            "mean_p": 0.4379,
+            "n": 34,
+            "observed": 0.7059
+          },
+          {
+            "high": 0.6,
+            "low": 0.5,
+            "mean_p": 0.5594,
+            "n": 36,
+            "observed": 0.8056
+          },
+          {
+            "high": 0.7,
+            "low": 0.6,
+            "mean_p": 0.6401,
+            "n": 124,
+            "observed": 0.9355
+          },
+          {
+            "high": 0.8,
+            "low": 0.7,
+            "mean_p": 0.7421,
+            "n": 131,
+            "observed": 0.9313
+          },
+          {
+            "high": 0.9,
+            "low": 0.8,
+            "mean_p": 0.8349,
+            "n": 97,
+            "observed": 0.9691
+          },
+          {
+            "high": 1.0,
+            "low": 0.9,
+            "mean_p": 0.9196,
+            "n": 27,
+            "observed": 0.963
+          }
+        ],
+        "brier": 0.1903,
+        "brier_minus_base_rate": null,
+        "ece": 0.2726,
+        "horizon": "t0",
+        "n": 552,
+        "source": "llm_baseline"
+      }
+    ],
+    "table": {
+      "computed_at": null,
+      "producer": "M4-02: held-out run records (ms4_heldout_v1)",
+      "reason": null,
+      "status": "available"
+    }
+  },
+  "note": "Held-out: the one M4-02 evaluation of the frozen models on claims issued from 2025-01-01 whose outcome is known (protocol ms4_heldout_v1). Value rows: A0 against B3 and B4; probability rows: B0, B2 and B2p at each point, and the zero-shot LLM baseline at t0. Reported once; never used for model work (AGENTS.md section 5).",
+  "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
+}
+```
+
+### The resolvability ladder
+
+Contract 1.4.0 (screen 5): development claims by tier on the directional predicate, the share no outcome can falsify, the naive rate next to M4-03's corrected rates (unavailable until M4-03 runs), and rates by source.
+
+```http
+GET /v1/ladder?metric=revenue
+```
+
+Response `200`:
+
+```json
+{
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
+  "model_version": "m3-04-v0:m304_test_r1",
+  "metric_family": "revenue",
+  "predicate": "direction_v1",
+  "set": "development",
+  "tiers": {
+    "rows": [
+      {
+        "fulfilled": {
+          "interval": {
+            "high": 0.8988,
+            "level": 0.95,
+            "low": 0.5656,
+            "method": "wilson"
+          },
+          "k": 17,
+          "n": 22,
+          "rate": 0.7727
+        },
+        "n_claims": 23,
+        "tier": 3
+      },
+      {
+        "fulfilled": {
+          "interval": {
+            "high": 1.0,
+            "level": 0.95,
+            "low": 0.6097,
+            "method": "wilson"
+          },
+          "k": 6,
+          "n": 6,
+          "rate": 1.0
+        },
+        "n_claims": 6,
+        "tier": 2
+      },
+      {
+        "fulfilled": {
+          "interval": {
+            "high": 0.4899,
+            "level": 0.95,
+            "low": 0.0,
+            "method": "wilson"
+          },
+          "k": 0,
+          "n": 4,
+          "rate": 0.0
+        },
+        "n_claims": 4,
+        "tier": 1
+      }
+    ],
+    "table": {
+      "computed_at": null,
+      "producer": "M4-05: direction_v1 on development rows (src/resolve/tiers.py)",
+      "reason": null,
+      "status": "available"
+    }
+  },
+  "not_falsifiable": {
+    "definition": "Tier 0: forward-looking statements that name no direction, no magnitude and no checkable period, so no outcome can prove them wrong. The share is of all forward-looking claims of the family.",
+    "share": {
+      "interval": {
+        "high": 0.2471,
+        "level": 0.95,
+        "low": 0.0429,
+        "method": "wilson"
+      },
+      "k": 4,
+      "n": 37,
+      "rate": 0.1081
+    },
+    "table": {
+      "computed_at": null,
+      "producer": "M4-05: extractor tier on development rows",
+      "reason": null,
+      "status": "available"
+    }
+  },
+  "selection": [
+    {
+      "assumption": "The checked claims stand for all claims; selection is ignored, so this overstates the rate (M4-03)",
+      "high": 0.8444,
+      "label": "Naive: fulfilled share of the checked claims (tiers 1-3)",
+      "low": 0.5463,
+      "method": "naive",
+      "n": 32,
+      "status": {
+        "computed_at": null,
+        "producer": "M4-05: direction_v1 on development rows",
+        "reason": null,
+        "status": "available"
+      },
+      "value": 0.7188
+    },
+    {
+      "assumption": null,
+      "high": null,
+      "label": "Rate extrapolated down the ladder to tier 0",
+      "low": null,
+      "method": "ladder_extrapolated",
+      "n": null,
+      "status": {
+        "computed_at": null,
+        "producer": "M4-03: selection-corrected rates (src/selection)",
+        "reason": "M4-03 has not published its estimates yet",
+        "status": "unavailable"
+      },
+      "value": null
+    },
+    {
+      "assumption": null,
+      "high": null,
+      "label": "Inverse-probability weighted rate",
+      "low": null,
+      "method": "ipw",
+      "n": null,
+      "status": {
+        "computed_at": null,
+        "producer": "M4-03: selection-corrected rates (src/selection)",
+        "reason": "M4-03 has not published its estimates yet",
+        "status": "unavailable"
+      },
+      "value": null
+    },
+    {
+      "assumption": null,
+      "high": null,
+      "label": "Worst-case bounds (no assumption)",
+      "low": null,
+      "method": "bounds_worst_case",
+      "n": null,
+      "status": {
+        "computed_at": null,
+        "producer": "M4-03: selection-corrected rates (src/selection)",
+        "reason": "M4-03 has not published its estimates yet",
+        "status": "unavailable"
+      },
+      "value": null
+    },
+    {
+      "assumption": null,
+      "high": null,
+      "label": "Bounds under monotone selection",
+      "low": null,
+      "method": "bounds_monotone",
+      "n": null,
+      "status": {
+        "computed_at": null,
+        "producer": "M4-03: selection-corrected rates (src/selection)",
+        "reason": "M4-03 has not published its estimates yet",
+        "status": "unavailable"
+      },
+      "value": null
+    }
+  ],
+  "by_source": [
+    {
+      "fulfilled_rate": 0.8125,
+      "interval": {
+        "high": 0.9111,
+        "level": 0.95,
+        "low": 0.6469,
+        "method": "wilson"
+      },
+      "n_fulfilled": 26,
+      "n_not_fulfilled": 6,
+      "n_scored": 32,
+      "n_withdrawn": 0,
+      "verdict_source": "xbrl"
+    },
+    {
+      "fulfilled_rate": 1.0,
+      "interval": {
+        "high": 1.0,
+        "level": 0.95,
+        "low": 0.2065,
+        "method": "wilson"
+      },
+      "n_fulfilled": 1,
+      "n_not_fulfilled": 0,
+      "n_scored": 1,
+      "n_withdrawn": 0,
+      "verdict_source": "company_release"
+    },
+    {
+      "fulfilled_rate": 0.5,
+      "interval": {
+        "high": 0.9055,
+        "level": 0.95,
+        "low": 0.0945,
+        "method": "wilson"
+      },
+      "n_fulfilled": 1,
+      "n_not_fulfilled": 0,
+      "n_scored": 2,
+      "n_withdrawn": 1,
+      "verdict_source": "sec_filing_text"
+    },
+    {
+      "fulfilled_rate": 1.0,
+      "interval": {
+        "high": 1.0,
+        "level": 0.95,
+        "low": 0.2065,
+        "method": "wilson"
+      },
+      "n_fulfilled": 1,
+      "n_not_fulfilled": 0,
+      "n_scored": 1,
+      "n_withdrawn": 0,
+      "verdict_source": "web"
+    }
+  ],
+  "note": "Development claims only (issued before 2025-01-01, outcome known before then). Claims that can be checked are not a random sample: managers are specific when confident, so the checked claims overstate how often claims in general come true; the corrected estimates are M4-03's.",
+  "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
+}
+```
+
+### Explanation of a probability
+
+Contract 1.4.0: the labelled template explanation of the probability shown (M4-05.9) until M4-10 publishes its explanations.
+
+```http
+GET /v1/claims/a_open/explanation
+```
+
+Response `200`:
+
+```json
+{
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
+  "model_version": "m3-04-v0:m304_test_r1",
+  "claim_id": "a_open",
+  "status": "available",
+  "reason": null,
+  "explanation": {
+    "kind": "template",
+    "text": "Probability that the guidance is met: 83%, from the frozen B2p model's weekly estimate from filings public by then, as of 2026-10-29. AAA met 22 of its 26 scored revenue claims for this horizon; other companies met 8 of 10. Each rate is shown with its sample size, not as a company score.",
+    "probability": {
+      "p_fulfilled": 0.83,
+      "interval": null,
+      "source": "dynamic",
+      "as_of": "2026-10-29"
+    },
+    "threshold": {
+      "op": "between",
+      "value": null,
+      "low": 10000000000.0,
+      "high": 11000000000.0,
+      "unit": "usd"
+    },
+    "drivers": [],
+    "track_record": {
+      "company": {
+        "n": 26,
+        "k": 22,
+        "rate": 0.8462,
+        "interval": {
+          "low": 0.6647,
+          "high": 0.9385,
+          "level": 0.95,
+          "method": "wilson"
+        }
+      },
+      "peer": {
+        "n": 10,
+        "k": 8,
+        "rate": 0.8,
+        "interval": {
+          "low": 0.4902,
+          "high": 0.9433,
+          "level": 0.95,
+          "method": "wilson"
+        }
+      }
+    },
+    "citations": [
+      {
+        "accession": "0000000011-26-a_open",
+        "sent_id": "s_a_open",
+        "text": "SECRET SENTENCE a_open: we expect revenue of $10 billion to $11 billion.",
+        "filing_url": "https://www.sec.gov/Archives/edgar/data/11/000000001126a_open/"
+      }
+    ],
+    "caveats": [
+      "Template explanation (M4-05.9): written from the served values only; the model's drivers are not listed until M4-10 publishes its explanations.",
+      "Rates count propositions: guidance repeated in later filings counts once per mention.",
+      "Not investment advice. A miss is not an accusation of bad faith."
+    ],
+    "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith.",
+    "versions": {
+      "predictor": "m4-11-b2p:test_bundle",
+      "prompt": null,
+      "llm": null,
+      "label_run": "labels_test_r1",
+      "processed_run": "proc_test"
+    }
+  },
+  "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith."
+}
+```
+
+### Predict a typed claim
+
+Contract 1.4.0 (screen 3): a claim the user types; the base rate of its family, and every model block not available with the reason (ADR-0048 decision 5).
+
+```http
+POST /v1/predict
+Content-Type: application/json
+
+{"cik": "0000000011", "metric_family": "revenue", "target_period": "FY2026Q4", "comparison": "yoy_pct", "guidance": {"op": ">=", "value": 5.0, "unit": "pct"}}
+```
+
+Response `200`:
+
+```json
+{
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
+  "model_version": "m3-04-v0:m304_test_r1",
+  "claim_id": "input:6600cb2bcced",
+  "status": "available",
+  "target": {
+    "metric_family": "revenue",
+    "target_period": "FY2026Q4",
+    "horizon": "quarter",
+    "t0_date": null
+  },
+  "threshold": {
+    "op": ">=",
+    "value": 5.0,
+    "low": null,
+    "high": null,
+    "unit": "pct"
+  },
+  "prediction": {
+    "kind": "probability",
+    "p_fulfilled": 0.8286,
+    "interval": {
+      "low": 0.6732,
+      "high": 0.919,
+      "level": 0.95,
+      "method": "wilson"
+    },
+    "n": 35,
+    "method": "baseline: development base rate of the metric family (claims issued before 2025-01-01 whose outcome was reported before 2025-01-01); a typed claim has no filing, so no t0 features and no trained predictor (ADR-0048 decision 5)",
+    "as_of": "2025-01-01",
+    "outcome": {
+      "status": "not_available",
+      "model_version": null,
+      "kind": "number",
+      "value": null,
+      "low": null,
+      "high": null,
+      "level": null,
+      "unit": null,
+      "fit": null,
+      "note": null,
+      "as_of": null,
+      "first_issue_id": null,
+      "reason": "not computed for a typed claim: the read-only API holds no t0 features for it (ADR-0048 decision 5); the probability is the family's development base rate"
+    }
+  },
+  "dynamic": {
+    "status": "not_available",
+    "display": null,
+    "p_fulfilled": null,
+    "horizon": null,
+    "as_of": null,
+    "expected_release": null,
+    "model": null,
+    "model_version": null,
+    "previous": null,
+    "changes": [],
+    "history": [],
+    "label_run_id": null,
+    "reason": "not computed for a typed claim: the read-only API holds no t0 features for it (ADR-0048 decision 5); the probability is the family's development base rate"
+  },
+  "analyst_probability": {
+    "status": "not_available",
+    "display": null,
+    "p_fulfilled": null,
+    "horizon": null,
+    "as_of": null,
+    "expected_release": null,
+    "model": null,
+    "model_version": null,
+    "previous": null,
+    "changes": [],
+    "history": [],
+    "label_run_id": null,
+    "reason": "not computed for a typed claim: the read-only API holds no t0 features for it (ADR-0048 decision 5); the probability is the family's development base rate"
+  },
+  "combined_probability": {
+    "status": "not_available",
+    "display": null,
+    "p_fulfilled": null,
+    "horizon": null,
+    "as_of": null,
+    "expected_release": null,
+    "model": null,
+    "model_version": null,
+    "previous": null,
+    "changes": [],
+    "history": [],
+    "label_run_id": null,
+    "reason": "not computed for a typed claim: the read-only API holds no t0 features for it (ADR-0048 decision 5); the probability is the family's development base rate"
+  },
+  "reason": null,
+  "notice": "Claims from the label store labels_test_r1 (2 companies). Claims issued from 2025-01-01 whose outcome is known are the held-out test set of the final evaluation: their verdicts are shown, their predictions are withheld, and they must not be used to build or tune a model (ADR-0025). Extracted by an LLM; no person checked each claim. Not investment advice. A miss is not an accusation of bad faith.",
+  "input": {
+    "cik": "0000000011",
+    "metric_family": "revenue",
+    "target_period": "FY2026Q4",
+    "comparison": "yoy_pct",
+    "guidance": {
+      "op": ">=",
+      "value": 5.0,
+      "unit": "pct"
+    }
+  },
+  "explanation": {
+    "status": "unavailable",
+    "kind": null,
+    "href": null
+  }
 }
 ```
 
@@ -1327,7 +3411,7 @@ Response `404`:
     "message": "claim a99 not found",
     "request_id": "<request id>"
   },
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1"
 }
 ```
@@ -1350,10 +3434,10 @@ Response `422`:
   "error": {
     "status": 422,
     "code": "invalid_parameter",
-    "message": "invalid value for: claim_id, claim",
+    "message": "invalid value for: PredictRequest.claim_id, PredictRequest.claim, PredictClaimInput.cik, PredictClaimInput.metric_family, PredictClaimInput.target_period, PredictClaimInput.comparison, PredictClaimInput.guidance, PredictClaimInput.claim",
     "request_id": "<request id>"
   },
-  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@4751d20e2cb2,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@93477beb0328",
+  "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1"
 }
 ```

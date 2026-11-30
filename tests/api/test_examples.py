@@ -1,7 +1,9 @@
 """The request and response examples of docs/api/README.md (M4-05.8), produced by the API itself so they cannot rot.
 
 Offline, on the SYNTHETIC serving bundle of the other bundle tests: the label store of test_bundle.py, the M3-04 predictions of
-test_model_predictions.py, and the dynamic, analyst, combined and family tables of test_dynamic_families.py. Every example response validates against
+test_model_predictions.py, and the dynamic, analyst, combined and family tables of test_dynamic_families.py; since contract 1.4.0
+the label store has the v5 columns and the web evidence file of test_contract_1_4.py, and the calibration tables come from the
+committed M4-01 and M4-02 metric files. Every example response validates against
 docs/api/openapi.yaml, every contract path has an example, and the README's example section must equal what the code returns now.
 
 To regenerate the section after a deliberate change of the API or the synthetic data:
@@ -19,6 +21,7 @@ from fastapi.testclient import TestClient
 
 from conftest import CIK_A, REPO
 from test_bundle import make_inputs
+from test_contract_1_4 import _web_evidence, _with_v5
 from test_contract import _response_schema, _validator
 from test_dynamic_families import analyst_rows, combined_rows, dynamic_rows, family_rows
 from test_model_predictions import MODEL_VERSION, prediction_rows
@@ -53,6 +56,24 @@ EXAMPLES = [
      "get", "/v1/claims/{claim_id}", "/v1/claims/a_heldout", None),
     ("Predict a served claim", "The probability (the development base rate, labelled), the predictor's value and interval, and "
      "`dynamic` (screen 3).", "post", "/v1/predict", "/v1/predict", {"claim_id": "a_open"}),
+    ("Search: the open claims across companies", "Contract 1.4.0 (screen 3). Filters: `q`, `cik`, `metric`, `horizon`, `state`, "
+     "`status` (repeatable), `source`, `issued_from`, `issued_to`; `sort`, `limit`, `offset`.", "get", "/v1/claims", "/v1/claims?state=open",
+     None),
+    ("Search: verdicts from web sources", "A claim resolved from a web page: its evidence has the URL, the retrieval time and the "
+     "content hash (ADR-0032).", "get", "/v1/claims", "/v1/claims?source=web", None),
+    ("A company's peers", "Contract 1.4.0: the companies its ledger's peer rate pools (ADR-0021 decision 4).",
+     "get", "/v1/companies/{cik}/peers", f"/v1/companies/{CIK_A}/peers", None),
+    ("Calibration on the held-out test", "Contract 1.4.0 (screen 4): M4-02's one evaluation, reshaped from its committed run "
+     "records; `set=development` gives M4-01's folds.", "get", "/v1/calibration", "/v1/calibration?metric=revenue&set=heldout", None),
+    ("The resolvability ladder", "Contract 1.4.0 (screen 5): development claims by tier on the directional predicate, the share no "
+     "outcome can falsify, the naive rate next to M4-03's corrected rates (unavailable until M4-03 runs), and rates by source.",
+     "get", "/v1/ladder", "/v1/ladder?metric=revenue", None),
+    ("Explanation of a probability", "Contract 1.4.0: the labelled template explanation of the probability shown (M4-05.9) until M4-10 "
+     "publishes its explanations.", "get", "/v1/claims/{claim_id}/explanation", "/v1/claims/a_open/explanation", None),
+    ("Predict a typed claim", "Contract 1.4.0 (screen 3): a claim the user types; the base rate of its family, and every model block "
+     "not available with the reason (ADR-0048 decision 5).", "post", "/v1/predict", "/v1/predict",
+     {"cik": CIK_A, "metric_family": "revenue", "target_period": "FY2026Q4", "comparison": "yoy_pct",
+      "guidance": {"op": ">=", "value": 5.0, "unit": "pct"}}),
     ("Unknown claim", "Every error has this shape; `request_id` matches the request's log line.",
      "get", "/v1/claims/{claim_id}", "/v1/claims/a99", None),
     ("Invalid request", "A body that does not match the contract: status 422 with the same error shape.",
@@ -63,7 +84,8 @@ EXAMPLES = [
 @pytest.fixture()
 def example_client(tmp_path, monkeypatch):
     monkeypatch.setattr(splitmod, "ACCESS_LOG", tmp_path / "heldout_access.jsonl")
-    inputs = make_inputs(tmp_path / "in")
+    inputs = _with_v5(make_inputs(tmp_path / "in"))
+    _web_evidence(tmp_path / "verdicts.csv.gz")
     tables = (("predictions", prediction_rows()), ("dynamic", dynamic_rows()), ("families", family_rows()),
               ("analyst", analyst_rows()), ("combined", combined_rows()))
     for name, rows in tables:
@@ -71,7 +93,8 @@ def example_client(tmp_path, monkeypatch):
     bundle.build(inputs["labels"], inputs["processed"], inputs["records"], tmp_path / "bundle", inputs["label_manifest"],
                  include_heldout=True, predictions=tmp_path / "predictions.parquet", model_version=MODEL_VERSION,
                  dynamic=tmp_path / "dynamic.parquet", families=tmp_path / "families.parquet",
-                 analyst=tmp_path / "analyst.parquet", combined=tmp_path / "combined.parquet")
+                 analyst=tmp_path / "analyst.parquet", combined=tmp_path / "combined.parquet",
+                 web_evidence=tmp_path / "verdicts.csv.gz")
     monkeypatch.setenv("BUNDLE_DIR", str(tmp_path / "bundle"))
     for var in ("DATA_VERSION_API", "DATA_NOTICE", "MODEL_VERSION", "GIT_COMMIT"):
         monkeypatch.delenv(var, raising=False)
