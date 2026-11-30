@@ -1,7 +1,7 @@
 # MS4 trading test: addendum to the pre-registration (protocol section 10)
 
 Owner: juyuanjuyuan. Plan: `docs/plans/milestone4/04-trading-backtest.md` (M4-04). Protocol: `docs/experiments/ms4-heldout-protocol.md`,
-section 10 (frozen 2026-11-24). Code: `src/eval/trading_tests.py`. Work log: `docs/worklog/juyuanjuyuan/1129.md`.
+section 10 (frozen 2026-11-24). Code: `src/eval/trading_tests.py`. Work log: `docs/worklog/juyuanjuyuan/1129.md`, `1130.md`.
 
 Not investment advice. A guidance miss is not an accusation of bad faith.
 
@@ -78,9 +78,24 @@ V6 adds to V1 to V5 and replaces none. Its rows are the claims of V5: every clai
 - **Evidence rows:** as for V5, only claims issued from 2025-01-01, after the held-out read that ADR-0043 item 8 reserves. Until
   then V6 has development results only, and a development result is never evidence.
 
-## 4. Change log
+## 4. Exploration on development rows (not a variant)
+
+Appended 2026-11-30, before its code existed, on the owner's words "可以尝试用t0出现的多个概率来做线性回归或是更多样的方式来预测
+你可以自主继续选择更多样的策略来实验" (M4-04.10). This section is not read as part of section 10 and registers nothing.
+
+- A search over many strategies runs on development rows only. Its design, written before any strategy ran, is
+  `docs/experiments/ms4-trading-exploration.md`: the claims issued to 2022-12-31 are searched, the claims issued from 2023-01-01
+  are kept back for one run per strategy, and every strategy tried is reported with a correction for their number.
+- No result of it is evidence, whatever it shows, and none of it changes V1 to V6.
+- No held-out row is read by it.
+- A strategy from it that should be tested on evidence rows is appended here as a variant, with its full specification, before it
+  runs there, with the statement that it was chosen after development results were seen. The held-out read it needs is the one
+  ADR-0043 item 8 reserves for a team decision.
+
+## 5. Change log
 
 | Date | Who | Change | Reason |
 |---|---|---|---|
 | 2026-11-29 | juyuanjuyuan (owner; agent session) | First version: V5 (section 1) and the implementation table (section 2) | The owner's decision that the other five families count and are recorded separately; the protocol document's hash is pinned, so the list of section 10 continues here |
 | 2026-11-29 | juyuanjuyuan (owner; agent session) | Section 3: variant V6, the six families in one test, in two forms (one sort; within family). The change log is now section 4 | The owner's decision "合并一下不同类别的试试", after the per-family development results of V5 and the held-out result of V1 to V4 were seen; appended before the code and before any run |
+| 2026-11-30 | juyuanjuyuan (owner; agent session) | Section 4: an exploration on development rows is declared, as not a variant. The change log is now section 5 | The owner's request to try combinations of the probabilities of a t0 and other strategies; written before the code and before any run, so that no result of it can be read as a registered variant |
