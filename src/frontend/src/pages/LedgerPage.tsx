@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api/client";
-import type { Claim, LedgerRow } from "../api/types";
+import type { Claim, Company, Ledger, LedgerRow } from "../api/types";
 import { useApi } from "../api/useApi";
+import { CompanyPicker } from "../components/CompanyPicker";
 import { useNotice } from "../components/notice";
+import { RateCompare } from "../components/RateCompare";
 import { Empty, ErrorState, Loading } from "../components/States";
-import { companyLabel, familyLabel, interval, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL } from "../lib/format";
+import { familyLabel, interval, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL } from "../lib/format";
 
 const DEFAULT_TICKER = "AAPL";
 
@@ -25,49 +27,98 @@ export function LedgerPage() {
   const { cik = "" } = useParams();
   const navigate = useNavigate();
   const companies = useApi("companies", (s) => api.companies(s));
+  const ledger = useApi(`ledger:${cik}`, (s) => api.ledger(cik, s));
   useNotice(companies.status === "ok" ? companies.data.notice : undefined);
   const company = companies.status === "ok" ? companies.data.items.find((c) => c.cik === cik) : undefined;
 
   return (
     <>
-      <section className="card controls" aria-label="Choose a company">
-        <label>
-          Company
-          {companies.status === "ok" ? (
-            <select value={cik} onChange={(e) => navigate(`/companies/${e.target.value}`)}>
-              {!company && <option value={cik}>{cik}</option>}
-              {sortCompanies(companies.data.items).map((c) => (
-                <option key={c.cik} value={c.cik}>
-                  {companyLabel(c)} ({c.n_claims} claims)
-                </option>
-              ))}
-            </select>
+      <Hero
+        cik={cik}
+        company={company}
+        ledger={ledger.status === "ok" ? ledger.data : null}
+        picker={
+          companies.status === "ok" ? (
+            <CompanyPicker items={companies.data.items} value={cik} onChange={(c) => navigate(`/companies/${c}`)} />
+          ) : companies.status === "error" ? (
+            <ErrorState what="the companies" error={companies.error} onRetry={companies.retry} />
           ) : (
-            <select disabled>
-              <option>{companies.status === "loading" ? "Loading…" : "not available"}</option>
-            </select>
-          )}
-        </label>
-        {companies.status === "error" && <ErrorState what="the companies" error={companies.error} onRetry={companies.retry} />}
+            <Loading what="companies" />
+          )
+        }
+      />
+      <section aria-labelledby="tr-title" className="section">
+        <div className="section-head">
+          <h2 id="tr-title">Track record by metric family and horizon</h2>
+          <p className="hint">
+            Share of scored claims that came true, next to other companies' rate for the same kind of claim. There is no single company
+            score.
+          </p>
+        </div>
+        {ledger.status === "loading" && <Loading what="the track record" />}
+        {ledger.status === "error" && <ErrorState what="the track record" error={ledger.error} onRetry={ledger.retry} />}
+        {ledger.status === "ok" && <TrackRecord data={ledger.data} />}
       </section>
-
-      <h1 className="page-title">{company ? companyLabel(company) : cik}</h1>
-      <TrackRecord cik={cik} />
       <ClaimsTimeline cik={cik} />
     </>
   );
 }
 
-function RateCell({ rate, n, iv, what }: { rate: number | null; n: number; iv: LedgerRow["interval"]; what: string }) {
-  if (n === 0 || rate === null) return <td className="muted">no scored claims</td>;
+function Hero({ cik, company, ledger, picker }: { cik: string; company?: Company; ledger: Ledger | null; picker: React.ReactNode }) {
+  const t = ledger?.rows.reduce(
+    (acc, r) => ({
+      claims: acc.claims + r.n_claims,
+      scored: acc.scored + r.n_scored,
+      fulfilled: acc.fulfilled + r.n_fulfilled,
+      missed: acc.missed + r.n_not_fulfilled,
+      withdrawn: acc.withdrawn + r.n_withdrawn,
+    }),
+    { claims: 0, scored: 0, fulfilled: 0, missed: 0, withdrawn: 0 },
+  );
   return (
-    <td>
-      <span className="rate">{pct(rate)}</span>
-      <span className="small block">
-        n = {n} {what}; {interval(iv)}
-      </span>
-      {n < MIN_SCORED && <span className="small block warn">fewer than {MIN_SCORED} scored: says little</span>}
-    </td>
+    <section className="hero card" aria-label="Company">
+      <div className="hero-top">
+        <div className="hero-id">
+          <span className="ticker-badge" aria-hidden="true">
+            {company?.ticker ?? "—"}
+          </span>
+          <div>
+            <h1 className="hero-name">{company ? `${company.ticker ?? company.cik} – ${company.name ?? "name not available"}` : cik}</h1>
+            <p className="small">
+              CIK {cik}
+              {company ? ` · ${company.n_filings} filings` : ""}
+            </p>
+          </div>
+        </div>
+        <div className="hero-picker">{picker}</div>
+      </div>
+      {t && (
+        <ul className="stat-row" aria-label="Claim counts">
+          <li>
+            <b>{t.claims}</b>
+            <span>claims</span>
+          </li>
+          <li>
+            <b>{t.scored}</b>
+            <span>scored</span>
+          </li>
+          <li className="fulfilled">
+            <b>{t.fulfilled}</b>
+            <span>fulfilled</span>
+          </li>
+          <li className="not_fulfilled">
+            <b>{t.missed}</b>
+            <span>not fulfilled</span>
+          </li>
+          {t.withdrawn > 0 && (
+            <li className="withdrawn">
+              <b>{t.withdrawn}</b>
+              <span>withdrawn</span>
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -76,52 +127,90 @@ function sortRows(rows: LedgerRow[]): LedgerRow[] {
   return rows.map((r, i) => ({ r, i })).sort((a, b) => b.r.n_scored - a.r.n_scored || a.i - b.i).map((x) => x.r);
 }
 
-function TrackRecord({ cik }: { cik: string }) {
-  const ledger = useApi(`ledger:${cik}`, (s) => api.ledger(cik, s));
+function TrackRecord({ data }: { data: Ledger }) {
+  const rows = sortRows(data.rows);
+  const scored = rows.filter((r) => r.n_scored > 0);
+  const unscored = rows.filter((r) => r.n_scored === 0);
+  if (!rows.length) return <Empty>No claims of this company have a metric family and horizon yet.</Empty>;
   return (
-    <section aria-labelledby="tr-title" className="section">
-      <h2 id="tr-title">Track record by metric family and horizon</h2>
-      <p className="hint">
-        Share of scored claims that were fulfilled, next to other companies' rate for the same metric family and horizon. There is no
-        single company score.
-      </p>
-      {ledger.status === "loading" && <Loading what="the track record" />}
-      {ledger.status === "error" && <ErrorState what="the track record" error={ledger.error} onRetry={ledger.retry} />}
-      {ledger.status === "ok" &&
-        (ledger.data.rows.length === 0 ? (
-          <Empty>No claims of this company have a metric family and horizon yet.</Empty>
-        ) : (
-          <div className="card table-wrap">
-            <table className="ledger">
-              <thead>
-                <tr>
-                  <th scope="col">Metric family</th>
-                  <th scope="col">Horizon</th>
-                  <th scope="col">Claims</th>
-                  <th scope="col">Fulfilled / not / withdrawn</th>
-                  <th scope="col">This company</th>
-                  <th scope="col">Peer base rate</th>
+    <>
+      {scored.length === 0 ? (
+        <Empty>None of this company's claims can be scored yet; the groups below say how many claims each has.</Empty>
+      ) : (
+        <div className="tr-grid">
+          {scored.map((r) => (
+            <TrackCard key={`${r.metric_family}-${r.horizon}`} r={r} />
+          ))}
+        </div>
+      )}
+      {unscored.length > 0 && (
+        <details className="card unscored">
+          <summary>
+            {unscored.length} more group{unscored.length === 1 ? "" : "s"} with no scored claims yet (
+            {unscored.reduce((s, r) => s + r.n_claims, 0)} claims)
+          </summary>
+          <table className="ledger">
+            <thead>
+              <tr>
+                <th scope="col">Metric family</th>
+                <th scope="col">Horizon</th>
+                <th scope="col">Claims</th>
+              </tr>
+            </thead>
+            <tbody>
+              {unscored.map((r) => (
+                <tr key={`${r.metric_family}-${r.horizon}`}>
+                  <th scope="row">{familyLabel(r.metric_family)}</th>
+                  <td>{r.horizon ?? "unknown"}</td>
+                  <td>{r.n_claims}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {sortRows(ledger.data.rows).map((r) => (
-                  <tr key={`${r.metric_family}-${r.horizon}`}>
-                    <th scope="row">{familyLabel(r.metric_family)}</th>
-                    <td>{r.horizon ?? "unknown"}</td>
-                    <td>{r.n_claims}</td>
-                    <td>
-                      {r.n_fulfilled} / {r.n_not_fulfilled} / {r.n_withdrawn}
-                    </td>
-                    <RateCell rate={r.fulfilled_rate} n={r.n_scored} iv={r.interval} what="scored" />
-                    <RateCell rate={r.peer.fulfilled_rate} n={r.peer.n_scored} iv={r.peer.interval} what={`scored, ${r.peer.n_companies} companies`} />
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {ledger.data.note && <p className="small pad">{ledger.data.note}</p>}
-          </div>
-        ))}
-    </section>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+      {data.note && <p className="small note">{data.note}</p>}
+    </>
+  );
+}
+
+function TrackCard({ r }: { r: LedgerRow }) {
+  const small = r.n_scored < MIN_SCORED;
+  const name = `${familyLabel(r.metric_family)}, ${r.horizon ?? "unknown horizon"}`;
+  return (
+    <article className="card tr-card" aria-label={name}>
+      <header className="tr-head">
+        <h3>
+          {familyLabel(r.metric_family)} <span className="muted">· {r.horizon ?? "unknown horizon"}</span>
+        </h3>
+        {small && <span className="badge warn">fewer than {MIN_SCORED} scored: says little</span>}
+      </header>
+      <div className="tr-figures">
+        <div>
+          <span className="label-sm">This company</span>
+          <span className="rate">{pct(r.fulfilled_rate)}</span>
+          <span className="small block">
+            {r.n_fulfilled} fulfilled{r.n_withdrawn ? `, ${r.n_withdrawn} withdrawn` : ""} · n = {r.n_scored} scored
+          </span>
+          <span className="small block">{interval(r.interval)}</span>
+        </div>
+        <div className="peer">
+          <span className="label-sm">Peer base rate</span>
+          <span className="rate peer-rate">{r.peer.n_scored > 0 ? pct(r.peer.fulfilled_rate) : "n/a"}</span>
+          <span className="small block">
+            {r.peer.n_scored > 0 ? `n = ${r.peer.n_scored} scored, ${r.peer.n_companies} companies` : "no peer claims scored"}
+          </span>
+          {r.peer.n_scored > 0 && <span className="small block">{interval(r.peer.interval)}</span>}
+        </div>
+      </div>
+      <RateCompare
+        rows={[
+          { label: "This company", rate: r.fulfilled_rate, interval: r.interval, n: r.n_scored, tone: "company" },
+          { label: "Peers", rate: r.peer.fulfilled_rate, interval: r.peer.interval, n: r.peer.n_scored, tone: "peer" },
+        ]}
+      />
+      <p className="small">{r.n_claims} claims in this group in total.</p>
+    </article>
   );
 }
 
@@ -145,8 +234,11 @@ function ClaimsTimeline({ cik }: { cik: string }) {
 
   return (
     <section aria-labelledby="cl-title" className="section">
-      <h2 id="cl-title">Claims, newest first</h2>
-      <div className="card controls">
+      <div className="section-head">
+        <h2 id="cl-title">Claims, newest first</h2>
+        <p className="hint">Each chip is one claim, coloured by its verdict. Open one to see the sentence, the guidance and what was reported.</p>
+      </div>
+      <div className="card filters">
         <label>
           Metric family
           <select value={metric} onChange={(e) => setMetric(e.target.value)}>
@@ -175,7 +267,7 @@ function ClaimsTimeline({ cik }: { cik: string }) {
       {claims.status === "error" && <ErrorState what="the claims" error={claims.error} onRetry={claims.retry} />}
       {claims.status === "ok" && (
         <>
-          <ul className="counts" aria-label="Counts">
+          <ul className="legend" aria-label="Counts">
             <li>
               <b>{claims.data.counts.propositions}</b> claims
             </li>
@@ -183,7 +275,8 @@ function ClaimsTimeline({ cik }: { cik: string }) {
               <b>{claims.data.counts.scored}</b> scored
             </li>
             {Object.entries(claims.data.counts.by_status).map(([k, v]) => (
-              <li key={k} className={k}>
+              <li key={k}>
+                <span className={`dot ${k}`} aria-hidden="true" />
                 <b>{v}</b> {VERDICT_LABEL[k as keyof typeof VERDICT_LABEL] ?? k}
               </li>
             ))}
@@ -198,7 +291,7 @@ function ClaimsTimeline({ cik }: { cik: string }) {
                 </p>
               )}
               {groups.map(([year, items]) => (
-                <div key={year}>
+                <div key={year} className="year-row">
                   <h3 className="year">{year}</h3>
                   <ul className="chips">
                     {items.map((c) => (
@@ -218,10 +311,6 @@ function ClaimsTimeline({ cik }: { cik: string }) {
               ))}
             </div>
           )}
-          <p className="small legend">
-            <span className="dot fulfilled" /> fulfilled <span className="dot not_fulfilled" /> not fulfilled{" "}
-            <span className="dot withdrawn" /> withdrawn <span className="dot indeterminate" /> indeterminate or not scored
-          </p>
         </>
       )}
     </section>

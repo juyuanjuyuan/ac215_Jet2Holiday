@@ -16,9 +16,15 @@ export function Layout() {
       <header className="top">
         <div className="wrap">
           <Link to="/" className="brand">
+            <svg className="logo" viewBox="0 0 32 32" aria-hidden="true">
+              <rect x="3" y="4" width="26" height="24" rx="5" className="logo-page" />
+              <path d="M9 12h9M9 17h14M9 22h7" className="logo-lines" />
+              <circle cx="24" cy="11" r="3.2" className="logo-dot" />
+            </svg>
             Claim Ledger
           </Link>
           <p className="tagline">What companies said they expected, and what they reported later.</p>
+          {notice?.startsWith("Sample data") && <span className="scope-pill">Sample data</span>}
         </div>
       </header>
       <main id="main" className="wrap">

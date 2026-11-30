@@ -9,8 +9,8 @@ Screens in this version (the five of `docs/design/wireframes/`; the rest follow 
 | Route | Screen | Shows |
 |---|---|---|
 | `/` | | opens the default company (AAPL when served, else the first by ticker) |
-| `/companies/:cik` | 1 Company ledger | company picker; **track record by metric family x horizon**: claims, fulfilled / not / withdrawn, the company's fulfilled rate with n and its 95% Wilson interval, next to the **peer base rate** (n scored, n companies, interval); "fewer than 5 scored: says little" under small n; never one company score. **Claims** newest first, grouped by year, coloured by verdict (green fulfilled, red not fulfilled, purple withdrawn, grey indeterminate or not scored), filters for metric family, horizon and scored only, the counts by status; each claim links to its detail |
-| `/claims/:id` | 2 Claim detail | the source sentence and a link to the filing on sec.gov; the claim as extracted (metric, basis, target period, comparison, guidance, conditions); the verdict and its reason; the **reported** figure (first-reported XBRL, when and in which filing) and the **model estimate** (median and 80% interval, as of the claim's t0, or why it is withheld or not available) in separate boxes; for live claims the probabilities the guidance is met (family model or its base rate with n and interval, weekly estimate, analyst and combined models) when the API serves them; claim id and resolver version |
+| `/companies/:cik` | 1 Company ledger | a **company card** (ticker, name, CIK, filings; claims, scored, fulfilled, not fulfilled, withdrawn summed over the ledger rows) with a **search box** that narrows the company list; **track record**: one card per metric family x horizon with scored claims, the company's fulfilled rate (n, 95% Wilson interval) next to the **peer base rate**, and a dot-and-whisker chart of both on one 0-100% axis; "fewer than 5 scored: says little" under small n; groups with no scored claims folded into one list; never one company score. **Claims** newest first, by year, coloured by verdict (green fulfilled, red not fulfilled, purple withdrawn, grey indeterminate or not scored), filters for metric family, horizon and scored only, counts by status; each claim links to its detail |
+| `/claims/:id` | 2 Claim detail | a **verdict banner** (claim date and form, company, metric, period, the guidance, the verdict and its reason); a **guidance vs outcome chart**: the guided range as a band, the first-reported figure as a diamond and the model's interval as a bar, on one number line in the claim's unit (only when the units agree); the source sentence and a link to the filing on sec.gov next to the claim as extracted; the **reported** figure and the **model estimate** in separate boxes (or why it is withheld or not available); for live claims the probabilities the guidance is met (family model or its base rate with n and interval, weekly estimate, analyst and combined models) when the API serves them; claim id and resolver version |
 | anything else | 404 | a page-not-found message with a link back |
 | | 3 Live claim, 4 Calibration, 5 Resolvability ladder | not built yet (M4-06.4, .5) |
 
@@ -18,7 +18,9 @@ Every data view has a loading state (spinner, `role="status"`), an empty state w
 the API's message, its request id and a "Try again" button; when the API is down the nginx proxy answers 502 and the page says "The
 API is not reachable." The footer shows the API's `notice` (data scope and the required wording), "Not investment advice. A miss is not
 an accusation of bad faith.", that the claims were extracted by an LLM and not checked by a person, and the code, data, model and
-contract versions from `/v1/version`. Text from the data is rendered by React (never as HTML).
+contract versions from `/v1/version`. Text from the data is rendered by React (never as HTML). Charts are inline SVG (no chart
+library) with a text summary as their accessible name. The layout is fluid down to phone width (desktop is the target; checked at
+520 px, `docs/evidence/ms4/m4-06_narrow.png`). Font: Inter from Google Fonts, falling back to the system font.
 
 ## Files
 - `package.json`, `package-lock.json`: React 18, React Router 6; dev: Vite 5, TypeScript 5.6, ESLint 9 (typescript-eslint, react-hooks),
