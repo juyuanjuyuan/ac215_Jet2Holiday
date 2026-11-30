@@ -27,12 +27,12 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 - C4.2 "extend or refine the MS3 API as needed"; C4.1 needs an API contract summary; C4.4 needs tests with coverage on API code.
 - `skills/4-service-and-deploy.md` 4.1 (read-only, versions in every response, links to source filing and sentence, no single company score, open-claim fields, unscorable claims returned with reasons, uniform shapes and errors, `/health`).
 
-## Current state (as of 2026-11-29)
+## Current state (as of 2026-11-30)
 
-- Served: contract 1.3.0 in `docs/api/openapi.yaml` (1.1.0 plus `dynamic` and `family_probability`, PRs #210 and #217, and the analyst and
-  combined probabilities, PR #232).
-- PR #251: contract 1.4.0 (every addition the five screens need) and its implementation; ADR-0048 (`proposed`, PR #229) asks the consumers
-  to accept the freeze. The draft file, its note and `check_draft.py` are removed by #251.
+- Served: contract 1.4.0 (every addition the five screens need; PR #251, merged 2026-11-30) on Cloud Run revision
+  `claimledger-api-00019-baz` since 2026-11-30 (`docs/evidence/ms4/api_1_4_0/`). ADR-0048 is still `proposed`: the consumers
+  emilyyyliuu and juyuanjuyuan were asked on #251 to accept the freeze (M4-05.2).
+- Left: M4-05.2 (acceptance, tag `api-contract-v2`) and M4-05.9 (M4-10's cached explanations; the template is served).
 - Screens and the data they need (to be turned into endpoints in M4-05.1):
 
 | Screen | Question | Data |
@@ -105,3 +105,4 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 | 2026-11-27 | ewu18 (owner; agent session) | follow | ADR-0048's versions revised: PR #232 (M4-11.6) takes 1.3.0 for the analyst and combined probabilities, so step 1 is 1.4.0 and step 2 1.5.0; the draft is rebased on the served contract before the freeze. "Decisions for the auditor" row updated. Task statuses, owner, dates and dependencies unchanged. |
 | 2026-11-29 | ewu18 (owner; agent session) | follow | ADR-0048 revised to one freeze as 1.4.0 (option 1): the team builds all five screens for MS4, so calibration, ladder, explanation (template until M4-10) and the typed claim are frozen now with typed `unavailable` blocks. "Decisions for the auditor" row updated. Task statuses, owner, dates and dependencies unchanged. |
 | 2026-11-29 | ewu18 (owner; agent session) | follow | Contract 1.4.0 implemented (PR #251): M4-05.1, .3 to .7 `done`; .2 and .9 `doing`. Task rows written `in-progress` on 2026-11-24 corrected to the roadmap's task statuses (`todo`, `doing`, `done`, `cut`). Plan status stays `in-progress` until .2 and .9 are done. Owner, dates and dependencies unchanged. |
+| 2026-11-30 | ewu18 (owner; agent session) | follow | #228, #229, #251 merged after their checks; contract 1.4.0 deployed (revision `claimledger-api-00019-baz`, PR #256 and its record PR). "Current state" rewritten. Task statuses unchanged (.2 and .9 `doing`); plan status, owner, dates and dependencies unchanged. |
