@@ -128,12 +128,18 @@ def run(base: str, expect_commit: str | None = None, wait: float = 60) -> Smoke:
     st, b, _ = s.call("GET", f"/v1/companies/{cik}/peers")
     s.check(f"GET /v1/companies/{cik}/peers names the peer group and its rule", st == 200 and b.get("n_companies", 0) > 0
             and bool(b.get("rule")), f"{b.get('n_companies')} peers")
+    # the sample stack (no serving bundle) has no precomputed tables: there they must be `unavailable` with a reason; a bundle has them
     st, b, _ = s.call("GET", "/v1/calibration?metric=revenue&set=development")
-    tables = [b.get(k, {}).get("table", {}).get("status") for k in ("numeric", "probability")]
-    s.check("GET /v1/calibration has the development tables", st == 200 and tables == ["available", "available"], f"tables {tables}")
+    sample = "profile=sample" in str(b.get("data_version", ""))
+    tables = [b.get(k, {}).get("table", {}) for k in ("numeric", "probability")]
+    ok = all(t.get("status") == "available" for t in tables) or (sample and all(t.get("reason") for t in tables))
+    s.check("GET /v1/calibration has the development tables" + (" (sample: unavailable with a reason)" if sample else ""),
+            st == 200 and ok, f"tables {[t.get('status') for t in tables]}")
     st, b, _ = s.call("GET", "/v1/ladder?metric=revenue")
-    s.check("GET /v1/ladder has the tier table", st == 200 and b.get("tiers", {}).get("table", {}).get("status") == "available"
-            and bool(b.get("tiers", {}).get("rows")), f"{len(b.get('tiers', {}).get('rows') or [])} tiers")
+    tiers = b.get("tiers", {})
+    ok = (tiers.get("table", {}).get("status") == "available" and bool(tiers.get("rows"))) or (sample and bool(tiers.get("table", {}).get("reason")))
+    s.check("GET /v1/ladder has the tier table" + (" (sample: unavailable with a reason)" if sample else ""), st == 200 and ok,
+            f"{len(tiers.get('rows') or [])} tiers")
     st, b, _ = s.call("GET", f"/v1/claims/{urllib.parse.quote(claim_id, safe='')}/explanation")
     s.check(f"GET /v1/claims/{claim_id}/explanation answers available or unavailable with a reason", st == 200
             and (b.get("status") == "available" or bool(b.get("reason"))), f"{b.get('status')}")
