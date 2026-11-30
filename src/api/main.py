@@ -557,13 +557,18 @@ VERDICT_SOURCE_DEFAULT = "xbrl"   # the resolver output and label stores before 
 DIRECTIONAL_STATUSES = ("fulfilled", "not_fulfilled", "withdrawn", "indeterminate")
 
 
+def _is_open(r: dict[str, Any]) -> bool:
+    """No verdict yet: no resolver verdict, or `indeterminate` because the outcome is not public yet (the label store's open claims)."""
+    return r["verdict"] not in SCORED_VERDICTS or r["verdict_reason"] == OPEN_REASON
+
+
 def _verdict_source(r: dict[str, Any]) -> str | None:
-    return (r["verdict_source"] or VERDICT_SOURCE_DEFAULT) if r["verdict"] in SCORED_VERDICTS else None
+    return None if _is_open(r) else (r["verdict_source"] or VERDICT_SOURCE_DEFAULT)
 
 
 def _evidence(r: dict[str, Any]) -> list[dict[str, Any]]:
     """The documents the verdict rests on (ADR-0032 decision 3), one entry each; empty without a verdict (ADR-0048 decision 2)."""
-    if r["verdict"] not in SCORED_VERDICTS:
+    if _is_open(r):
         return []
     empty = {"accession": None, "sent_id": None, "quote": None, "url": None, "filing_url": None, "retrieved_at": None,
              "content_hash": None}
@@ -621,7 +626,7 @@ def _claim_item(r: dict[str, Any], tickers: dict[str, str], filings: dict[str, d
     else:
         verdict_block = {"status": verdict, "reason": r["verdict_reason"]}
     verdict_block.update(source=_verdict_source(r) if scorable else None, evidence=_evidence(r) if scorable else [],
-                         resolved_at=_day(r["fact_filed_date"]) if scorable and verdict is not None else None,
+                         resolved_at=_day(r["fact_filed_date"]) if scorable and not _is_open(r) else None,
                          directional=_directional(r))
     if r["realized_value"] is not None:
         actual = {"status": "available", "value": r["realized_value"], "base_value": r["base_value"], "unit": r["actual_unit"] or r["unit"],
@@ -1067,7 +1072,8 @@ def search_claims(q: str | None = Query(None, min_length=2, max_length=100), cik
     for r in rows:
         st = _status(r)
         if ((metric is not None and r["metric_family"] != metric) or (horizon is not None and _horizon(r["target_period"]) != horizon)
-                or (state == "open" and st != "not_resolved") or (state == "resolved" and st == "not_resolved")
+                or (state == "open" and not (st != "not_scored" and _is_open(r)))
+                or (state == "resolved" and st != "not_scored" and _is_open(r))
                 or (wanted is not None and st not in wanted) or (source is not None and _verdict_source(r) != source)):
             continue
         t0 = _day(r["t0_date"]) or ""
