@@ -1189,7 +1189,9 @@ components:
               cik: {type: string}
               ticker: {$ref: "#/components/schemas/NullableString"}
               name: {$ref: "#/components/schemas/NullableString"}
-              ff12: {type: [integer, "null"]}
+              ff12:
+                description: "Fama-French 12 industry label from the D25 universe file (e.g. BusEq); null for the original 50"
+                $ref: "#/components/schemas/NullableString"
         note: {type: string}
         notice: {$ref: "#/components/schemas/Notice"}
     NumericScore:
