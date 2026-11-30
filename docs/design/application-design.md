@@ -1,9 +1,9 @@
 # Claim Ledger: application design document (MS4, course item C4.1)
 
 Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: MS4 draft (2026-11-30; earlier drafts 2026-11-19 and
-2026-11-24).** It describes `main` at `7770df77` (2026-11-30; API contract 1.4.0 implemented, not deployed yet) and two open pull
-requests, named where they apply: #247 and #248 (the React frontend). The deployed service is Cloud Run revision
-`claimledger-api-00017-cel` with contract 1.3.0. Screenshots of the five screens are added when the screens merge (M4-06). Nobody other
+2026-11-24).** It describes `main` at `7770df77` (2026-11-30; API contract 1.4.0) and two pull requests, named where they apply: #247 (the React frontend, merged on 2026-11-30
+after this draft) and #248. The deployed service is Cloud Run revision `claimledger-api-00019-baz` (commit `5694ecd7a410`) with
+contract 1.4.0, since 2026-11-30. Screenshots of the five screens are added when the screens merge (M4-06). Nobody other
 than the author has verified this document yet (M4-08.8).
 
 How this document stays true to the code:
@@ -206,7 +206,7 @@ write rules is in `docs/architecture.md`, "GCS layout". The versions each contai
 ## 4. Data flow: from ingestion to the frontend
 
 Solid arrows are batch jobs; the dotted arrows at the end are the online request path. The ids are those of the deployed service
-(revision `claimledger-api-00017-cel`, since 2026-11-27): the weekly cloud run's test run 10, `refresh_20261126_r5`, built the boxes
+(revision `claimledger-api-00019-baz`, contract 1.4.0, since 2026-11-30; the same tables as `00017-cel` of 2026-11-27): the weekly cloud run's test run 10, `refresh_20261126_r5`, built the boxes
 marked "weekly run"; the models were fitted earlier on development claims and are only rescored there. `data_versions.yaml` lists the
 current ids; the weekly run's audit, processed and label run ids are in its `serving` entry and in `docs/STATUS.md`.
 
@@ -225,7 +225,7 @@ flowchart TB
   WB -->|"consensus and prices known at the snapshot"| S
   F --> I["API bundle (offline, src/api/bundle.py)"]
   S --> I
-  I -->|"baked into the API image; candidate, smoke test, traffic"| J["API /v1 on Cloud Run, contract 1.3.0<br/>(1.4.0 on main, next deploy)"]
+  I -->|"baked into the API image; candidate, smoke test, traffic"| J["API /v1 on Cloud Run, contract 1.4.0"]
   J -.->|"online: HTTP JSON"| K["frontend (nginx, /api proxy)"]
   K -.->|"online"| L["browser"]
 ```
