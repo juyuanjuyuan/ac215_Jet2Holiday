@@ -108,7 +108,10 @@ def run(lab):
 Family slugs (file names start with the key): `linreg` linear_regression, `reglin` regularised_linear, `nonlin`
 nonlinear_models, `composite` composite_no_fit, `disagree` disagreement_within_t0, `revision` revision, `relative`
 company_relative, `window` holding_window, `tails` tails, `interact` interactions, `state` company_state, `market`
-model_vs_market, `surprise` verdict_surprise, `models` several_models.
+model_vs_market, `surprise` verdict_surprise, `models` several_models. Round 2: `drift` drift_clean, `fold`
+fold_aware_release, `attention` attention, `guidrev` guidance_revision, `init` initiation_and_horizon, `annhist`
+announcement_history, `sizeneutral` size_neutral, `constrained` constrained_models, `reactcred` reaction_credibility, `verdict2`
+after_verdict, `prerelease` pre_release, `regime` market_state.
 
 **SEEN.** Before the exploration, Test 1 and Test 2 were seen on all development rows, 2023 and 2024 included, for each family's
 probability (V5), for the six families together (V6a, V6b) and for the registered probability on revenue. A strategy relates to
