@@ -82,3 +82,17 @@ brute force; counts of rows by date columns; look-ahead counts of probe files at
 The verdict-surprise line (t -3.52) is the only one of these with |t| above 3. It was seen before the search by a reviewer and
 by the author of this file; a strategy of that family is still searched and confirmed like any other, and this note is where
 the earlier look is recorded.
+
+## After the search (2026-11-30)
+
+**Re-runs on the final lab** (author `rerun_before_batch` in `trials.jsonl`; no new statistic): `linreg_event_ols`,
+`verdict2_nonheadline_base_rate`, `guidrev_capex_sign_drift`, `ref_claim_p_within_family`, `placebo_claim_random`,
+`placebo_event_random_alpha`. Each gave its logged primary to every printed digit and passed the look-ahead check.
+
+**Reviewers' runs** (authors `review_<family>`): four search runs of kept files by the reviewers of the two rounds, each repeating
+a logged primary.
+
+**The closing review** read the logged records of the eight primaries with |t| of 2 or more (`trials --name`) and ran nothing.
+
+**`check`** on a full cache rebuilt into a separate folder, then deleted: V6b reproduced; no outcome statistic of a strategy
+was computed.

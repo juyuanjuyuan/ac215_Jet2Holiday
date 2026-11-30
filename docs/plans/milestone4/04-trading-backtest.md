@@ -81,7 +81,9 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
   more precise than the best single family and does not help Test 2. V6 has no held-out row.
 - **Exploration (M4-04.10), in progress:** on the owner's request of 2026-11-30, strategies that combine the probabilities of one t0
   are searched on development rows (`docs/experiments/ms4-trading-exploration.md`, written before any run). It is not a variant and
-  never evidence; the addendum's section 4 says so.
+  never evidence; the addendum's section 4 says so. The search is closed (two rounds, 26 families, 126 files): no regression or
+  combination of the probabilities of one t0 reached |t| 2; one strategy on the verdicts (not on `p`) was kept, and one more is the
+  owner's call. The one batch of confirmation runs waits for the owner.
 - **Next:** the team's decision on the held-out read V5 and V6 need (M4-04.9 (c)).
 
 ## Tasks

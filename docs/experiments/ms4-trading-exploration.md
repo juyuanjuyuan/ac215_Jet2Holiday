@@ -194,7 +194,93 @@ Each is explored by its own agent in search mode. Later rounds are chosen from w
 
 ## 7. Results
 
-To follow. The table of every confirmed strategy comes from `python -m src.eval.trading_lab report`.
+Nothing in this section is evidence. Not investment advice; a guidance miss is not an accusation of bad faith.
+
+### 7.1 The search (search rows only: claims issued to 2022-12-31, nothing later than 2022-12-30)
+
+Two rounds of researchers, one per strategy family (14 families in round 1, 12 in round 2, each briefed with what the earlier
+round found), and a reviewer for every strategy its researcher kept. 126 strategy files, 138 search runs, no failed run, every
+look-ahead check of a logged primary true. The trial log holds 1,339 statistics; those computed outside it are in `looks.md`.
+
+| Round | Family | Files | Runs | Statistics | Largest primary |t| (file) | Primaries with \|t\| >= 2 |
+|---|---|---:|---:|---:|---|---:|
+| 1 | company_relative | 6 | 7 | 52 | -1.47 (`relative_own_excess_release`) | 0 |
+| 1 | company_state | 3 | 4 | 38 | +0.65 (`state_monthly_live`) | 0 |
+| 1 | composite_no_fit | 6 | 7 | 67 | -1.62 (`composite_fammean_release`, seen) | 0 |
+| 1 | disagreement_within_t0 | 6 | 7 | 59 | -1.96 (`disagree_min_release`, seen) | 0 |
+| 1 | holding_window | 6 | 7 | 56 | +1.98 (`window_day_z_d1_60`, seen) | 0 |
+| 1 | interactions | 6 | 7 | 58 | +1.35 (`interact_width_car`) | 0 |
+| 1 | linear_regression | 6 | 6 | 35 | -1.42 (`linreg_event_ols`, seen) | 0 |
+| 1 | model_vs_market | 4 | 4 | 34 | +1.18 (`market_product_drift20`) | 0 |
+| 1 | nonlinear_models | 6 | 7 | 42 | -2.36 (`nonlin_rf_event_drift20`) | 1 |
+| 1 | regularised_linear | 6 | 7 | 91 | -1.53 (`reglin_claim_lasso_car`, seen) | 0 |
+| 1 | revision | 5 | 6 | 43 | +0.75 (`revision_day_mean_drift20`) | 0 |
+| 1 | several_models | 6 | 6 | 41 | +1.22 (`models_edge_b0_drift20`) | 0 |
+| 1 | tails | 5 | 6 | 43 | -1.22 (`tails_low_quintile_drift20`) | 0 |
+| 1 | verdict_surprise | 5 | 6 | 65 | -3.52 (`surprise_claim_drift20`) | 3 |
+| - | placebo | 2 | 2 | 2 | -1.54 (`placebo_claim_random`) | 0 |
+| - | reference | 1 | 1 | 2 | -1.18 (`ref_claim_p_within_family`, seen) | 0 |
+| 2 | after_verdict | 4 | 5 | 107 | -3.29 (`verdict2_all_base_rate`) | 2 |
+| 2 | announcement_history | 5 | 5 | 47 | -1.79 (`annhist_p_minus_record_release`) | 0 |
+| 2 | attention | 5 | 5 | 55 | +1.87 (`attention_friday_drift`) | 0 |
+| 2 | constrained_models | 4 | 4 | 42 | -1.75 (`constrained_bins_drift20`) | 0 |
+| 2 | drift_clean | 3 | 3 | 28 | +0.68 (`drift_event_z_s1_20`) | 0 |
+| 2 | fold_aware_release | 4 | 4 | 34 | -1.01 (`fold_claim_z_release`, seen) | 0 |
+| 2 | guidance_revision | 5 | 5 | 61 | +2.32 (`guidrev_capex_sign_drift`) | 2 |
+| 2 | initiation_and_horizon | 5 | 5 | 46 | -1.91 (`init_z_initrows_car`, seen) | 0 |
+| 2 | market_state | 4 | 4 | 42 | +1.67 (`regime_vol_p_drift20`) | 0 |
+| 2 | pre_release | 2 | 2 | 16 | -1.29 (`prerelease_p_minus_record`) | 0 |
+| 2 | reaction_credibility | 3 | 3 | 35 | +0.81 (`reactcred_agree_drift20`) | 0 |
+| 2 | size_neutral | 3 | 3 | 26 | +0.40 (`sizeneutral_monthly_in_size`, seen) | 0 |
+
+Statistics counts per run are the larger of the measure calls and one plus the secondaries; a run repeated to read a lost record
+counts twice. Ten further runs are in the trial log under their own authors and not in this table: four by reviewers repeating a
+kept file, and six re-runs on the final lab before the batch.
+
+**The owner's question.** A linear regression on the several probabilities of one t0 does not predict the abnormal return on the
+search rows. The designated strategy (`linreg_event_ols`: per company-day, a yearly walk-forward least-squares fit of the first
+release's return on the six family means of `p`) gives -0.32 pp per standard deviation of its prediction (t -1.42, n 2,509,
+negative in both halves). Comparing each claim only with its own family and issue year (`fold_event_ols`) gives -0.18 pp (t
+-0.68), and allowing only non-negative coefficients (`fold_event_nnls`) -0.09 pp (t -0.42). Ridge, lasso, elastic net, LightGBM,
+random forests, monotone LightGBM and walk-forward bins on the probabilities with size, horizon and family give |t| below 1.8
+and signs that change between learners and halves. No-fit composites of the claims of a day (mean, minimum, maximum,
+dispersion, product, weakest link) give |t| below 2 on the release and on the 20 sessions after the filing.
+
+**Everything else.** Of 123 primaries outside the placebos and the reference line, 8 have |t| of 2 or more, against 5.6 expected
+if every one were noise; the standard deviation of the 123 t-statistics is 1.14. Three of the eight, and all three with |t|
+above 3, are one idea: the verdict, once public, against the returns of the following 20 sessions.
+
+**What the search learned about measurement** (rule 12). The three-factor return of a window longer than five sessions goes
+with the stock's return of the year before whatever the signal, because the fitted intercept is subtracted on every session:
+-4.5 pp per standard deviation of that return over 20 sessions (t -8.7), against -0.9 pp (t -1.7) market-adjusted. Every round-1
+result on a 20-session three-factor window is read with this in mind; round 2 used the betas without the intercept, the
+market-adjusted return, and the slope within the month.
+
+**Closing review.** Every primary with |t| of 2 or more was read again by an independent reviewer and a refuter, against the
+rules and against the keeping conditions its round's brief set before any run (round 1: the look-ahead check, |t| of 2, the same
+sign in both halves, a reason; round 2 adds the slope within the month with |t| of 1.5 and the sign written down before the
+statistic was first seen).
+
+| Strategy | Search primary | Review / refuter | Round conditions | Outcome |
+|---|---|---|---|---|
+| `surprise_claim_drift20` | -0.79 pp, t -3.52 | reject / reject | not met (no reason for the sign found) | three-factor 20-session window (rule 12); market-adjusted t -1.23 |
+| `verdict2_all_base_rate` | -0.81 pp, t -3.29 | reject / pass | not met (sign taken from a statistic already seen) | market-adjusted t -1.11; verdict-day alpha t -0.17 |
+| `verdict2_nonheadline_base_rate` | -0.99 pp, t -3.17 | pass / pass | met | **kept**: market-adjusted t -2.46, within the month t -3.05, both halves negative; alphas weak (t -1.80 per claim, -0.38 per verdict day) |
+| `surprise_claim_drift20_prior` | -0.59 pp, t -2.72 | reject / reject | not met | three-factor 20-session window (rule 12) |
+| `surprise_nonheadline_drift20` | -0.70 pp, t -2.44 | pass / reject | not met (its written sign was positive) | the same signal as the kept verdict file; one secondary on a three-factor 20-session window, which the lab now refuses |
+| `nonlin_rf_event_drift20` | -0.70 pp, t -2.36 | reject / reject | not met | three-factor 20-session window (rule 12); the boosted model on the same inputs t +0.11 |
+| `guidrev_capex_sign_drift` | +1.57 pp, t +2.32 | pass / pass | met by the letter, not by the intent (its sign was written after the same statistic had been seen as a secondary of its parent) | **the owner's call**: within the month t +2.28, market-adjusted t +2.37; 211 company-days of 73 companies; no alpha (too few positions) |
+| `guidrev_dp_with_dmid_drift` | +0.85 pp, t +2.09 | pass / pass | not met (within the month t +1.30) | not kept |
+
+The kept verdict strategy is about the project's verdicts, not about `p`: on the same rows the model's probability adds nothing
+to the verdict (`verdict2_model_contribution`: t +0.43).
+
+### 7.2 The confirmation
+
+To follow, from `python -m src.eval.trading_lab report --open-ledger` after the one batch. Before the batch the six files that
+may be confirmed were searched once more on the final lab (`rerun_before_batch` in the trial log): each gave its logged primary
+to every printed digit, and `check` on a full cache rebuilt from the same inputs reproduced V6b (slope and standard error to ten
+digits, alpha to nine, the same positions); that cache was removed again.
 
 ## 8. Change log
 
