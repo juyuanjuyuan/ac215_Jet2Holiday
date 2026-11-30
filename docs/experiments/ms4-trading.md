@@ -1,0 +1,357 @@
+# MS4 trading test: results (M4-04.8)
+
+Owner: juyuanjuyuan (M4-04). Rules: protocol `docs/experiments/ms4-heldout-protocol.md`, section 10 (frozen 2026-11-24), and its
+addendum `docs/experiments/ms4-trading-addendum.md`. Result files, tables and figures: `docs/evidence/ms4/trading/tests/`. Code:
+`src/eval/trading_tests.py`. Plan: `docs/plans/milestone4/04-trading-backtest.md`. Work log: `docs/worklog/juyuanjuyuan/1129.md`,
+entries "M4-04.5, M4-04.6" (the runs) and "M4-04.8" (this report).
+
+**Status (2026-11-29): the registered tests have run, once.** Variants V1 to V4 ran on the held-out revenue claims on 2026-11-29.
+Variant V5 (each family of M4-15 on its own) has run on development rows only and has no evidence row. No rerun is approved.
+
+Not investment advice. A guidance miss is not an accusation of bad faith. Nothing here selects or changes a model (protocol
+section 1), and no number of this report is shown in the API or the frontend.
+
+## Summary
+
+- **The question.** Does the model's probability that a revenue guidance claim will be met, computed when the claim is issued,
+  say something about the share price that the price had not already taken in? Two tests were registered before any probability
+  was joined to a return. Test 1 looks at the three-day abnormal return around the release that resolves the claim. Test 2 holds
+  the claims with the highest probabilities long and those with the lowest short, from the guidance to that release.
+- **Test 1 (550 claims, 272 events, 96 companies).** A probability higher by 0.1 goes with a three-day abnormal return higher by
+  1.03 points. The 95% interval is -0.36 to +2.42 (t = 1.47, p = 0.15). With market-adjusted returns (V2) it is 1.03, -0.41 to
+  +2.47.
+- **Test 2 (417 trading days, 154 long and 241 short positions).** The alpha is +19.6% a year before costs, 95% interval -7.1%
+  to +46.3% (t = 1.44, p = 0.15). Net of 10 bps a side it is +16.8% (-9.9% to +43.6%), net of 25 bps (V3) +12.7% (-14.2% to
+  +39.6%). On FF5 plus momentum (V4) it is +16.0% (-9.8% to +41.8%) before costs and +13.2% (-12.6% to +39.1%) net of 10 bps.
+- **Reading: a null result.** All seven registered estimates are positive and no interval excludes zero. On this sample the tests
+  cannot tell an effect from none. This is not evidence that the probability predicts returns. It is also not evidence that it
+  does not: the same intervals hold effects that would be large.
+- **Why: the sample is small.** It covers 20 months and 96 companies. Test 1 could find, with a probability of 80%, only a slope
+  of about 2.0 points per 0.1 of p, and Test 2 only an alpha of about 38% a year (section 6). The protocol said so before the
+  data existed ("only a large effect is detectable"), and the expected interval half-widths were written into the work log
+  before the run: 1.3 points and at least 23% a year. The run gave 1.39 and 26.7.
+- **The other five families (variant V5).** Run on development rows only, which are never evidence. Of twelve intervals one
+  excludes zero (non-GAAP, Test 1, a negative slope), which chance alone gives about half the time. A held-out result does not
+  exist: it needs a team decision (ADR-0043 item 8; section 8).
+- **Every variant is here.** V1 to V4 as registered, V5 as appended. None was added, dropped or changed after a held-out number
+  was seen, and the held-out rows ran once.
+
+![Held-out rows: every registered estimate with its 95% interval](../evidence/ms4/trading/tests/fig_heldout.svg)
+
+Figure 1. The seven registered estimates on the held-out rows, each with its 95% interval; the vertical line is zero. Drawn from
+`results_heldout.json` by `docs/evidence/ms4/trading/tests/figures.py`; the numbers are in sections 3 and 4.
+
+## 1. What was tested
+
+Protocol section 10, frozen on 2026-11-24, before the event table existed. In short:
+
+| Item | Registered rule |
+|---|---|
+| Probability | p(fulfilled) of the frozen candidate A0 (`m401_A0_frozen_20261123_r1`) at the claim's t0, from information up to t0 only |
+| Resolving release | the company's first earnings release 8-K that reports the target period and was accepted after t0; if none, the filing that first reported the realized fact. Event time: its EDGAR acceptance time |
+| Day 0 | the first trading session (NYSE calendar, US/Eastern) that opens after the acceptance time |
+| Test 1 | CAR over days 0 to +2. Abnormal return = return minus the Fama-French 3-factor expected return, betas from days -250 to -30 (at least 120 returns, else market-adjusted). Regression CAR = a + b p + c'Z, with Z = claim kind, guidance range width, log of the last first-reported quarterly revenue, the company's track-record mean surprise, all known at t0. Errors clustered by company |
+| Test 2 | Enter at the close of the first session that opens after the guidance filing's acceptance time; exit at the close of day +2 of the resolving release. Long the top tercile of p, short the bottom one, equal weights, daily returns. The tercile breakpoints come from the development predictions (0.742167 and 0.8482), not from held-out p. Alpha on FF3 plus momentum, Newey-West errors with 5 lags; turnover; gross and net of 10 bps a side |
+| Variants | V1 the above; V2 Test 1 with market-adjusted returns; V3 Test 2 net of 25 bps a side; V4 Test 2 alpha on FF5 plus momentum; V5 appended on 2026-11-29 (section 8) |
+| Evidence rows | only claims issued from 2025-01-01 |
+
+Section 10 leaves some points open (whether the factor model keeps its intercept, what a missing control is, how turnover is
+counted, and others). Each was fixed on development rows before the held-out run and is listed in the addendum, section 2. The
+tests in `tests/eval/test_trading_tests.py` check each against a second computation; `tests/eval/test_trading_timing.py` holds
+the timing rules (entry after acceptance, breakpoints from development rows, controls known at t0, evidence rows from 2025).
+
+## 2. Data and counts
+
+- **Event table:** `docs/evidence/ms4/trading/events.parquet` (sha256 `40131d5a...`), built by `src/eval/trading_events.py`
+  (M4-04.4). The registered rows are the 561 held-out revenue claims the frozen candidate scored in M4-02.
+- **Prices:** CRSP daily returns and delistings to 2026-09-30 (`raw/crsp/`, licensed, ADR-0003). **Factors:** Ken French daily
+  FF3, FF5 and momentum to 2026-09-30.
+
+**Claims**
+
+| Rows | Claims | With an event | Test 1 covered | Test 1 not covered | Test 2 held (long + short) | Middle tercile | Test 2 not held | Delisted while held |
+|---|---:|---:|---:|---|---:|---:|---|---:|
+| registered (`p`) | 561 | 559 | 550 | 9 `after_price_end` | 395 | 161 | 3 `after_price_end` | 0 |
+
+- 2 claims have no resolving release. 9 have a window that ends after the last price date (2026-09-30). The other 550 are in
+  Test 1: 272 events (company and event day) of 96 companies, so an event carries two claims on average. Every one of the 550
+  had at least 120 returns in the estimation window, so none fell back to market-adjusted returns under V1.
+- Test 2 holds 395 claims (154 long, 241 short). 161 are in the middle tercile and are not held, by design. Of the 9 claims
+  past the last price date, 3 would have been in a leg and are not held; the other 6 are middle-tercile claims. No company
+  delisted in a holding period.
+- The legs are unequal because the breakpoints are the development ones and held-out probabilities are lower (mean 0.74,
+  against 0.78 on development).
+
+## 3. Test 1: the reaction at the resolving release
+
+**Test 1: CAR over day 0 to day +2 on the probability**
+
+| Rows, variant | Claims | Events | Companies | Mean CAR, % | b per 0.1 of p, pp | 95% interval | t | Market-adjusted events |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| registered (`p`), V1 | 550 | 272 | 96 | +0.03 | +1.03 | [-0.36, +2.42] | +1.47 | 0 |
+| registered (`p`), V2 | 550 | 272 | 96 | -0.03 | +1.03 | [-0.41, +2.47] | +1.43 | all |
+
+Every coefficient of the two regressions, in percentage points of CAR per unit of the term (so the first row is ten times the
+slope above):
+
+| Term | V1 coefficient | 95% interval | t | V2 coefficient | 95% interval | t |
+|---|---:|---|---:|---:|---|---:|
+| p (the probability, from 0 to 1) | +10.26 | [-3.63, +24.16] | +1.47 | +10.32 | [-4.05, +24.69] | +1.43 |
+| growth claim (`yoy_pct`), 0 or 1 | +0.94 | [-1.05, +2.93] | +0.94 | +0.78 | [-1.22, +2.78] | +0.77 |
+| guidance range width (% of the midpoint; points for a growth claim) | -0.24 | [-0.61, +0.13] | -1.31 | -0.20 | [-0.57, +0.18] | -1.04 |
+| log of the last first-reported quarterly revenue | -0.48 | [-1.35, +0.38] | -1.11 | -0.45 | [-1.32, +0.41] | -1.04 |
+| track-record mean surprise, % | +0.38 | [-0.39, +1.16] | +0.98 | +0.40 | [-0.41, +1.21] | +0.99 |
+| constant | +2.31 | [-21.87, +26.48] | +0.19 | +1.47 | [-22.88, +25.83] | +0.12 |
+| track-record mean surprise: missing, 0 or 1 | -1.38 | [-3.72, +0.95] | -1.17 | -1.45 | [-3.61, +0.71] | -1.34 |
+
+R2: V1 0.033, V2 0.033. Standard deviation of the CAR: 11.33%; of p: 0.150 (mean 0.743).
+
+- **Size.** The slope says that a claim with a probability one standard deviation higher (0.15) had an abnormal return about
+  1.5 points higher over the three days. The abnormal returns themselves have a standard deviation of 11.3%, and the regression
+  explains 3% of their variance.
+- **Precision.** The interval runs from -0.36 to +2.42 points per 0.1 of p. Zero is inside it, and so is a slope more than twice
+  the estimate.
+- **V2 agrees with V1.** Taking out the market return only, in place of the three-factor model, gives the same slope.
+- No control has an interval that excludes zero.
+
+## 4. Test 2: the long-short portfolio
+
+**Test 2: long the top tercile, short the bottom one**
+
+| Rows, variant | Positions long / short | Days | Mean return, % a year | Alpha, % a year | 95% interval | t |
+|---|---:|---:|---:|---:|---|---:|
+| registered (`p`), V1 gross | 154 / 241 | 417 | +26.07 | +19.61 | [-7.06, +46.27] | +1.44 |
+| registered (`p`), V1 net of 10 bps | 154 / 241 | 417 | +23.33 | +16.84 | [-9.89, +43.57] | +1.23 |
+| registered (`p`), V3 net of 25 bps | 154 / 241 | 417 | +19.22 | +12.70 | [-14.18, +39.57] | +0.93 |
+| registered (`p`), V4 gross, FF5 + momentum | 154 / 241 | 417 | +26.07 | +16.00 | [-9.77, +41.77] | +1.22 |
+| registered (`p`), V4 net of 10 bps, FF5 + momentum | 154 / 241 | 417 | +23.33 | +13.24 | [-12.63, +39.12] | +1.00 |
+
+**Portfolios**
+
+| Rows | First day | Last day | Days with both legs | Long only | Short only | Mean positions long / short | Mean daily turnover long / short | Median holding sessions |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| registered (`p`) | 2025-01-08 | 2026-09-08 | 394 | 0 | 22 | 27.0 / 83.8 | 0.058 / 0.050 | 69 |
+
+Factor loadings of the daily long-short return, before costs:
+
+| Regression | Factor | Loading | 95% interval | t |
+|---|---|---:|---|---:|
+| V1, FF3 + momentum | Mkt-RF | +0.20 | [+0.10, +0.31] | +3.74 |
+| V1, FF3 + momentum | SMB | +0.06 | [-0.14, +0.25] | +0.56 |
+| V1, FF3 + momentum | HML | -0.08 | [-0.25, +0.08] | -0.97 |
+| V1, FF3 + momentum | Mom | +0.45 | [+0.31, +0.59] | +6.31 |
+| V4, FF5 + momentum | Mkt-RF | +0.15 | [+0.03, +0.28] | +2.39 |
+| V4, FF5 + momentum | SMB | -0.07 | [-0.32, +0.17] | -0.58 |
+| V4, FF5 + momentum | HML | +0.04 | [-0.16, +0.25] | +0.43 |
+| V4, FF5 + momentum | RMW | -0.35 | [-0.61, -0.09] | -2.63 |
+| V4, FF5 + momentum | CMA | -0.18 | [-0.50, +0.13] | -1.15 |
+| V4, FF5 + momentum | Mom | +0.34 | [+0.18, +0.49] | +4.23 |
+
+- **Return and alpha.** The portfolio earned 26.1% a year before costs, with a daily standard deviation of 1.36% (21.5% a
+  year). It loads on momentum (0.45) and on the market (0.20), which says that the long leg held more recent winners than the
+  short leg. The factor model takes these out and leaves an alpha of 19.6% a year, with an interval of -7.1% to +46.3%.
+- **Costs.** A leg turns over 5% to 6% of its weight a day. 10 bps a side costs 2.7 points a year and 25 bps costs 6.9. The
+  cost model is flat; it has no borrowing fee for the short leg and no price impact.
+- **The long leg is thin.** On an average day it holds 27 positions (from 45 companies over the period) against 84 on the
+  short side (from 69). On 22 of the 417 days only the short leg holds a position, and the long leg then earns the risk-free
+  rate; on one day neither leg holds one.
+- **V4.** With the five factors and momentum the alpha is 16.0%. The portfolio loads against profitability (RMW -0.35).
+- This is a test of information, not a strategy that could be run: positions are equal-weighted per claim, trades are at the
+  close with a flat cost, and a company with several claims has several positions.
+
+## 5. Every variant
+
+| Variant | What | Registered | Ran on | Result |
+|---|---|---|---|---|
+| V1 | the primary specification of Test 1 and Test 2 | 2026-11-24, with the protocol | held-out rows, once (2026-11-29 20:42 EST); development rows | sections 3 and 4 |
+| V2 | Test 1 with market-adjusted returns | 2026-11-24 | the same | section 3 |
+| V3 | Test 2 net of 25 bps a side | 2026-11-24 | the same | section 4 |
+| V4 | Test 2 alpha on FF5 plus momentum | 2026-11-24 | the same | section 4 |
+| V5 | Test 1 and Test 2 for each of the six families of M4-15, with M4-15's probability | 2026-11-29 20:13 EST, in the addendum, before the test code existed | development rows only | section 8; no evidence row |
+
+Seven numbers were registered for the held-out rows (two for Test 1, five for Test 2) and seven are reported. The two primary
+ones are V1 of Test 1 and V1 of Test 2 before costs. The intervals are not adjusted for the number of tests; none excludes zero
+in any case. No other specification was run on the held-out rows.
+
+## 6. What this sample can show
+
+| Test | Unit | Estimate | Standard error | Half-width of the 95% interval | Effect found with a probability of 80% (2.8 standard errors) |
+|---|---|---:|---:|---:|---:|
+| Test 1, V1 | points of CAR per 0.1 of p | +1.03 | 0.70 | 1.39 | 1.96 |
+| Test 2, V1 gross | alpha, % a year | +19.61 | 13.60 | 26.67 | 38.09 |
+
+- **Before the run** (work log, 2026-11-29 20:34 EST, from development results and held-out counts only): an expected half-width
+  of about 1.3 points per 0.1 of p for Test 1 and of at least 23% a year for Test 2. The run gave 1.39 and 26.7. The tests were
+  as imprecise as expected, not more.
+- **What could have been found.** An effect of 2.8 standard errors is found at the 5% level with a probability of 80%. Here
+  that is a slope of about 2.0 points per 0.1 of p and an alpha of about 38% a year. Effects of that size would be very large,
+  so the tests could not have found anything of a plausible size.
+- **What the estimates would need.** If the true effects were as large as the estimates (1.0 point; 19.6% a year), finding them
+  with that probability would take about four times the sample: roughly 1,000 events, or six years of daily returns. This is a
+  rough scaling that assumes the same variance.
+- **Development rows agree on one thing only.** On the 2,602 development claims the slope of Test 1 is +0.37 points per 0.1 of
+  p (-0.24 to +0.98) and the alpha of Test 2 is -2.0% a year (-14.1% to +10.1%). The signs differ between the two tests there;
+  neither set of rows separates an effect from zero.
+
+## 7. Limits
+
+- **Sample.** 20 months (2025-01-08 to 2026-09-08), 96 companies, 272 events, one market period. Prices end on 2026-09-30, so
+  9 claims are outside Test 1 and 3 positions outside Test 2.
+- **The probability.** It is the frozen candidate's (A0). On the same held-out claims M4-02 found it under-confident and worse
+  than the base rate on the Brier score (0.132 against 0.113), and it ranks claims weakly: its mean is 0.753 for fulfilled
+  claims and 0.686 for missed ones (`docs/experiments/ms4-heldout.md`). A probability that separates outcomes weakly gives the
+  tests little to work with.
+- **What a positive slope would mean.** A company that meets its guidance tends to see its price rise at the release, and a
+  model with any skill gives such claims higher probabilities. So a positive slope in Test 1 would say that the model knew, at
+  t0, something about the outcome that the price did not yet hold. It would not say why.
+- **Overlap.** Several claims share an event (550 claims on 272 events) and holding periods overlap. The company clustering and
+  the Newey-West errors are there for this; they are large-sample corrections on a small sample.
+- **Choices outside the protocol.** The points section 10 leaves open were fixed by the owner's agent session on development
+  rows and read by a second, independent agent session before the held-out run (no error that changes a number; four guards
+  added). No teammate has reviewed them.
+- **Day 0.** The event is dated by the EDGAR acceptance time. On development rows the mean absolute market-adjusted return is
+  6.5% on day 0 against 1.6% to 2.4% on the sessions around it (`docs/evidence/ms4/trading/tests/event_day_check.txt`), so
+  day 0 is the session where the price moves. This was not checked on held-out rows.
+- **Costs.** Flat, per side, on turnover at the close. Real costs differ by company and by day.
+
+## 8. Variant V5 on development rows (not evidence)
+
+On 2026-11-29 the owner decided that the other five families count and are recorded separately. V5 runs Test 1 and Test 2 once
+per family of M4-15 (revenue, gross margin, capex, non-GAAP, directional, non-numeric), with the probability of M4-15's kept
+model (`unified_tpfn35_platt`), that family's own development terciles, and one control (the log of the last quarterly
+revenue). No number pools families. The full rule is in the addendum, section 1.
+
+**The rows below are development rows.** The code was written and tested on them, and the probabilities are rolling-fold
+predictions. A development number can suggest what to look at; it never supports a claim.
+
+![Development rows, not evidence: variant V5, each family on its own](../evidence/ms4/trading/tests/fig_v5_development.svg)
+
+Figure 2. V5 on development rows: Test 1's slope and Test 2's alpha before costs, per family, with 95% intervals. Drawn from
+`results_development.json`. The rows "registered" in the tables below are V1 to V4 on the development claims of the frozen
+candidate.
+
+**Claims**
+
+| Rows | Claims | With an event | Test 1 covered | Test 1 not covered | Test 2 held (long + short) | Middle tercile | Test 2 not held | Delisted while held |
+|---|---:|---:|---:|---|---:|---:|---|---:|
+| registered (`p`) | 2,607 | 2,603 | 2,602 | 1 `no_permno` | 1,732 | 868 | 3 `missing_return_in_window` | 1 |
+| V5 capex (`p_families`) | 1,104 | 1,100 | 1,091 | 9 `no_permno` | 730 | 367 | 3 `no_permno` | 3 |
+| V5 directional (`p_families`) | 320 | 319 | 318 | 1 `no_permno` | 213 | 106 | none | 0 |
+| V5 gross_margin (`p_families`) | 268 | 267 | 267 | none | 180 | 87 | none | 0 |
+| V5 non_numeric (`p_families`) | 9,277 | 9,277 | 9,078 | 115 `no_permno`, 84 `series_ends_in_or_before_window` | 6,138 | 3,093 | 2 `missing_return_in_window`, 41 `no_permno`, 2 `no_price_rows`, 1 `series_ends_before_holding_period` | 87 |
+| V5 nongaap (`p_families`) | 4,542 | 4,542 | 4,542 | none | 3,023 | 1,514 | 3 `missing_return_in_window`, 2 `no_permno` | 0 |
+| V5 revenue (`p_families`) | 2,648 | 2,644 | 2,643 | 1 `no_permno` | 1,760 | 881 | 3 `missing_return_in_window` | 1 |
+
+**Test 1: CAR over day 0 to day +2 on the probability**
+
+| Rows, variant | Claims | Events | Companies | Mean CAR, % | b per 0.1 of p, pp | 95% interval | t | Market-adjusted events |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| registered (`p`), V1 | 2,602 | 1,244 | 135 | -0.03 | +0.37 | [-0.24, +0.98] | +1.20 | 0 |
+| registered (`p`), V2 | 2,602 | 1,244 | 135 | -0.06 | +0.47 | [-0.16, +1.09] | +1.47 | all |
+| V5 capex (`p_families`) | 1,091 | 518 | 131 | +0.08 | -0.14 | [-0.83, +0.55] | -0.40 | 0 |
+| V5 directional (`p_families`) | 318 | 290 | 101 | +0.12 | +0.19 | [-0.82, +1.20] | +0.37 | 0 |
+| V5 gross_margin (`p_families`) | 267 | 191 | 29 | -0.34 | +0.29 | [-1.13, +1.70] | +0.42 | 0 |
+| V5 non_numeric (`p_families`) | 9,078 | 3,378 | 281 | +0.10 | -0.15 | [-0.51, +0.22] | -0.79 | 3 |
+| V5 nongaap (`p_families`) | 4,542 | 1,321 | 178 | -0.17 | -0.40 | [-0.66, -0.13] | -2.94 | 2 |
+| V5 revenue (`p_families`) | 2,643 | 1,253 | 135 | -0.02 | -0.29 | [-0.75, +0.16] | -1.28 | 0 |
+
+**Test 2: long the top tercile, short the bottom one**
+
+| Rows, variant | Positions long / short | Days | Mean return, % a year | Alpha, % a year | 95% interval | t |
+|---|---:|---:|---:|---:|---|---:|
+| registered (`p`), V1 gross | 865 / 867 | 1,498 | -0.73 | -1.98 | [-14.07, +10.11] | -0.32 |
+| registered (`p`), V1 net of 10 bps | 865 / 867 | 1,498 | -2.58 | -3.83 | [-15.93, +8.27] | -0.62 |
+| registered (`p`), V3 net of 25 bps | 865 / 867 | 1,498 | -5.35 | -6.60 | [-18.74, +5.53] | -1.07 |
+| registered (`p`), V4 gross, FF5 + momentum | 865 / 867 | 1,498 | -0.73 | -1.60 | [-13.74, +10.55] | -0.26 |
+| registered (`p`), V4 net of 10 bps, FF5 + momentum | 865 / 867 | 1,498 | -2.58 | -3.45 | [-15.61, +8.71] | -0.56 |
+| V5 capex (`p_families`), gross | 366 / 364 | 1,655 | +2.18 | +3.88 | [-14.22, +21.98] | +0.42 |
+| V5 capex (`p_families`), net of 10 bps | 366 / 364 | 1,655 | +0.97 | +2.68 | [-15.41, +20.77] | +0.29 |
+| V5 directional (`p_families`), gross | 107 / 106 | 1,485 | +4.17 | +4.78 | [-16.64, +26.20] | +0.44 |
+| V5 directional (`p_families`), net of 10 bps | 107 / 106 | 1,485 | +2.99 | +3.60 | [-17.81, +25.02] | +0.33 |
+| V5 gross_margin (`p_families`), gross | 90 / 90 | 1,457 | -0.29 | -1.36 | [-23.36, +20.63] | -0.12 |
+| V5 gross_margin (`p_families`), net of 10 bps | 90 / 90 | 1,457 | -1.98 | -3.05 | [-25.07, +18.97] | -0.27 |
+| V5 non_numeric (`p_families`), gross | 3,080 / 3,058 | 1,510 | +7.83 | +8.17 | [-6.68, +23.03] | +1.08 |
+| V5 non_numeric (`p_families`), net of 10 bps | 3,080 / 3,058 | 1,510 | +6.47 | +6.81 | [-8.00, +21.62] | +0.90 |
+| V5 nongaap (`p_families`), gross | 1,511 / 1,512 | 1,496 | -1.45 | -3.41 | [-11.93, +5.12] | -0.78 |
+| V5 nongaap (`p_families`), net of 10 bps | 1,511 / 1,512 | 1,496 | -3.40 | -5.36 | [-13.89, +3.17] | -1.23 |
+| V5 revenue (`p_families`), gross | 880 / 880 | 1,497 | +3.55 | +0.80 | [-9.62, +11.22] | +0.15 |
+| V5 revenue (`p_families`), net of 10 bps | 880 / 880 | 1,497 | +1.61 | -1.14 | [-11.55, +9.26] | -0.22 |
+
+**Portfolios**
+
+| Rows | First day | Last day | Days with both legs | Long only | Short only | Mean positions long / short | Mean daily turnover long / short | Median holding sessions |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| registered (`p`) | 2019-01-04 | 2024-12-16 | 1,489 | 3 | 5 | 53.2 / 90.3 | 0.045 / 0.029 | 73 |
+| V5 capex (`p_families`) | 2019-01-24 | 2025-08-22 | 1,471 | 0 | 183 | 30.9 / 55.8 | 0.029 / 0.019 | 205 |
+| V5 directional (`p_families`) | 2019-01-24 | 2024-12-16 | 1,453 | 0 | 31 | 11.5 / 15.6 | 0.024 / 0.022 | 244 |
+| V5 gross_margin (`p_families`) | 2019-01-24 | 2024-11-05 | 1,303 | 0 | 153 | 4.5 / 11.1 | 0.041 / 0.026 | 70 |
+| V5 non_numeric (`p_families`) | 2019-01-03 | 2025-01-02 | 1,503 | 0 | 6 | 287.3 / 437.0 | 0.030 / 0.024 | 131 |
+| V5 nongaap (`p_families`) | 2019-01-08 | 2024-12-16 | 1,484 | 11 | 0 | 73.3 / 205.6 | 0.054 / 0.023 | 85 |
+| V5 revenue (`p_families`) | 2019-01-07 | 2024-12-16 | 1,492 | 0 | 4 | 42.6 / 115.4 | 0.051 / 0.026 | 79 |
+
+- **Twelve intervals, one excludes zero:** non-GAAP in Test 1, with a negative slope (-0.40 points per 0.1 of p, -0.66 to
+  -0.13). With twelve intervals and no effect anywhere, the chance that at least one excludes zero is close to one half. It is
+  a thing to check on held-out rows, not a result.
+- **Revenue has opposite signs under V5 and V1 in Test 1** (-0.29 against +0.37). The two probabilities come from different
+  models (correlation 0.53), on slightly different claims.
+- **Non-numeric claims** are dated by the evidence their verdict cites, a rule that is not in section 10. 199 of the 9,277
+  have no Test 1 coverage, and 87 positions end with a delisting (a deal that closes); for 11 of them, all of one company, CRSP
+  has no delisting return and the position is held to its last return.
+- **What an evidence row of V5 needs:** the held-out claims of the six families, scored once at t0 by the served bundle
+  `m415_bundle_20261124_r1`. ADR-0043 item 8 reserves that read: "A one-time held-out evaluation of these models needs its own
+  freeze and a team decision". It also needs predict-stage work (the bundle scores open claims only), event rows for those
+  claims, and a new reader in the allow-list of `tests/resolve/test_split.py`. The decision is open (plan M4-04, "Decisions for
+  the auditor").
+
+## 9. Not done
+
+- **V5 on held-out rows** (section 8).
+- **Another calibration of M4-15's model.** M4-04 reads `platt`, the one M4-15 kept. The choice is not neutral (67% to 86% of
+  the claims are in the same pooled tercile under the other three; `docs/evidence/ms4/trading/calibrations.txt`). Another
+  calibration would be another variant, appended before it runs.
+- **A second run on later prices.** The protocol allows it: "a snapshot stored after the first trading run gives a second run
+  reported next to the first, never a replacement". The 9 claims past 2026-09-30, and claims resolved later, would enter. No
+  such snapshot is stored and no such run is planned.
+- **Anything not registered:** value weights, other windows, other sorts, other cost models. None was run.
+- **A chart of the portfolio's daily return.** The daily series is derived from licensed CRSP rows and stays local.
+
+## 10. Disclosures (protocol section 11)
+
+- Not investment advice. A guidance miss is not an accusation of bad faith.
+- Held-out claims and their verdicts are public in the app (ADR-0025). The frozen candidate's held-out probabilities were
+  scored against outcomes in M4-02 (2026-11-25) before this run; they were joined to returns here for the first time, under
+  rules frozen on 2026-11-24.
+- CRSP data is licensed (ADR-0003). Only derived statistics are published here: coefficients, intervals and counts. Per-claim
+  abnormal returns and the daily portfolio returns stay in the gitignored `ingest_outputs/trading_local/`.
+- No held-out label row was read by the tests: they need a probability, an event and returns, not a verdict. The held-out
+  access log had 4 lines before and after the run.
+- A second agent session reviewed the code before the held-out run; no teammate has.
+
+## 11. Commands and provenance
+
+| Item | Value |
+|---|---|
+| Held-out result | `docs/evidence/ms4/trading/tests/results_heldout.json`, sha256 `7ef4810589c5c30e838d8e3c4b5873c7b69936df0af81e9a1ac4b5ae733fd506`; run once on 2026-11-29 20:42 EST; committed as written (`8fbc1bcc`) before its numbers were read |
+| Development result | `docs/evidence/ms4/trading/tests/results_development.json`, sha256 `47ce9ed73f50bd8ff396699d23afa31ce5ac677393a95e3ee496905954e4d145`; byte-identical on a rerun of the same commit |
+| Code | `src/eval/trading_tests.py` at `e1ca4fa7` (held-out run) and `0a0e8666` (development run); `src/` is the same at both commits |
+| Event table | `docs/evidence/ms4/trading/events.parquet`, sha256 `40131d5a...`; manifest `7105c521...` |
+| Probability | the frozen run `m401_A0_frozen_20261123_r1`; label run `labels_20261123_r2` (history of development claims only); processed run `proc_20261122_r1` |
+| Prices and factors | local copies of `raw/crsp/` (folders 2026-10-14, 2026-10-30, 2026-11-18; the newest row of each day) and of `raw/kenfrench/factors-daily/2026-11-24/` |
+| Held-out access log | 4 lines before, 4 after |
+
+```
+python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_heldout.json
+python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_development.json
+uv run --project src/eval --frozen --with matplotlib==3.11.2 python docs/evidence/ms4/trading/tests/figures.py
+uv run --project src/eval --frozen pytest tests/eval -q
+```
+
+The first two print every table of this report from the result files; `tests/eval/test_trading_report.py` holds the report to
+them. The third redraws the two figures from the same files. None of them needs the licensed data. The development run itself
+is reproduced with the command in `docs/evidence/ms4/trading/tests/README.md`; the held-out run is not rerun.
+
+## 12. Change log
+
+| Date | Who | Change | Reason |
+|---|---|---|---|
+| 2026-11-29 | juyuanjuyuan (owner; agent session) | First version | M4-04.8, after the one held-out run of V1 to V4 |
