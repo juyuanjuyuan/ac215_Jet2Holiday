@@ -64,6 +64,21 @@ def test_stack_table_reads_lock_and_dockerfile(tree: Path):
     assert "other" not in table
 
 
+def test_stack_table_reads_frontend_package_json(tree: Path):
+    front = tree / "src/frontend"
+    front.mkdir(parents=True)
+    (front / "Dockerfile").write_text("FROM node:22-alpine AS build\nFROM nginx:1.27-alpine\n")
+    (front / "package.json").write_text(__import__("json").dumps({
+        "engines": {"node": ">=22"},
+        "dependencies": {"react": "18.3.1", "left-pad": "1.0.0"},
+        "devDependencies": {"vite": "5.4.21", "typescript": "5.6.3"},
+    }))
+    row = dd.stack_table(tree).splitlines()[-1]
+    assert row.startswith("| `src/frontend` (npm, no uv project) | - | node:22-alpine, nginx:1.27-alpine | node >=22, react 18.3.1, ")
+    assert "vite 5.4.21, typescript 5.6.3" in row
+    assert "left-pad" not in row
+
+
 def test_write_then_check_is_clean_and_idempotent(tree: Path):
     assert dd.main(["check", "--root", str(tree)]) == 1      # tables empty: stale
     assert dd.main(["write", "--root", str(tree)]) == 0

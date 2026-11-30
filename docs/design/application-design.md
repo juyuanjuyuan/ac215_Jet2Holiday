@@ -1,10 +1,10 @@
 # Claim Ledger: application design document (MS4, course item C4.1)
 
 Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: MS4 draft (2026-11-30; earlier drafts 2026-11-19 and
-2026-11-24).** It describes `main` at `7770df77` (2026-11-30; API contract 1.4.0 implemented, not deployed yet) and two open pull
-requests, named where they apply: #247 and #248 (the React frontend). The deployed service is Cloud Run revision
-`claimledger-api-00017-cel` with contract 1.3.0. Screenshots of the five screens are added when the screens merge (M4-06). Nobody other
-than the author has verified this document yet (M4-08.8).
+2026-11-24).** It describes `main` at `5694ecd7` (2026-11-30; API contract 1.4.0 implemented, not deployed yet; the React frontend with
+screens 1 and 2 merged in PR #247) and one open pull request, named where it applies: #248 (the frontend's visual design). The deployed
+service is Cloud Run revision `claimledger-api-00017-cel` with contract 1.3.0. Screenshots of screens 3 to 5 are added when they merge
+(M4-06.4 to .6). Nobody other than the author has verified this document yet (M4-08.8).
 
 How this document stays true to the code:
 - The two tables between `BEGIN GENERATED` / `END GENERATED` markers are written by `scripts/design_doc.py write` from
@@ -33,10 +33,19 @@ Extraction is offline pretrained-LLM inference, and resolution is rules.
 Where the UI stands:
 - **Wireframes** of the five screens and the demo flow: `docs/design/wireframes/` (drawn 2026-10-15, M2-07.1; the MS1 proposal had
   none), indexed in `docs/design/README.md`.
-- **MS2 page:** `src/frontend/index.html`, a static page on nginx that calls the API through `/api/`.
-- **React app (M4-06):** React, TypeScript and Vite, served by nginx, which proxies `/api` to the API, so the page needs no CORS. PR
-  #247 (screens 1 and 2, approved) and PR #248 (visual design, draft) are open; screens 3 to 5 follow. The screenshots of #247 are its
-  `docs/evidence/ms4/m4-06_*.png`; this part links the final screenshots once the screens are on `main`.
+- **MS2 page:** a static page on nginx that called the API through `/api/`; the React app replaced it on `main` (PR #247, merged
+  2026-11-30).
+- **React app (M4-06):** React, TypeScript and Vite (`src/frontend/`), served by nginx, which proxies `/api` to the API, so the page needs
+  no CORS. Screens 1 and 2 are on `main` (PR #247); PR #248 (visual design: rate charts, guidance-versus-outcome chart, company search)
+  is a draft; screens 3 to 5 follow (M4-06.4 to .6).
+
+Screenshots of `main`, taken for PR #247 on the sample stack (`make run`; entry `docs/worklog/emilyyyliuu/1129.md`):
+
+| Screen 1, company ledger | Screen 2, claim detail | Error state, API unreachable |
+|---|---|---|
+| ![Company ledger](../evidence/ms4/m4-06_ledger.png) | ![Claim detail](../evidence/ms4/m4-06_claim_detail.png) | ![API unreachable](../evidence/ms4/m4-06_error_api_down.png) |
+
+Screens 3 to 5 have no screenshot yet; the flow below describes them from the contract (part 6) and the wireframes.
 
 **Primary flow** (the demo script, from `docs/design/wireframes/00-demo-flow.svg`); each step names the screen and the API call behind
 it (contract 1.4.0, part 6):
@@ -95,7 +104,7 @@ flowchart LR
   subgraph SERVE["Serving"]
     BUN["API bundle<br/>src/api/bundle.py"]
     API["API, FastAPI<br/>compose:api :9000, Cloud Run"]
-    WEB["frontend, nginx<br/>compose:frontend :3000<br/>(React app: PR #247)"]
+    WEB["frontend, nginx<br/>compose:frontend :3000<br/>(React app, M4-06)"]
   end
   SEC --> ING
   MKT --> ING
@@ -135,7 +144,7 @@ flowchart LR
 | weekly cloud run | every Monday 08:00 UTC Cloud Scheduler starts a VM that runs the refresh image as the service account `claimledger-refresh`: new filings, audit, processed run, extraction of the new filings, label run, rescoring, a create-only serving run, a Cloud Run candidate with no traffic, a smoke test, then traffic only if every check passes (M5-04.9) | `deploy/refresh/`, `scripts/weekly_refresh.py` | `docs/runbooks/incremental-update.md` |
 | ml-workflow and Vertex pipeline | on a pull request, evaluates a retrained candidate against the current model behind a promotion gate; on `main` and weekly, retrains on Vertex AI and promotes it only if it passes ([ADR-0047](../decisions/ADR-0047-promotion-gate-retrained-predictor.md)) | `.github/workflows/ml-workflow.yml`, `deploy/vertex/` | `deploy/vertex/README.md` |
 | api | read-only API over a bundle built offline from the label store and the serving tables; on Cloud Run with the bundle baked into the image | `src/api/`, `deploy/cloudrun/` | `docs/api/openapi.yaml` ([ADR-0021](../decisions/ADR-0021-api-contract-v1.md)) |
-| frontend | the MS2 page on nginx on `main`; the React app of the five screens (M4-06) in PRs #247 and #248, typed from the contract | `src/frontend/` | reads the API contract |
+| frontend | the React app (M4-06) on nginx: screens 1 and 2 on `main` (PR #247), screens 3 to 5 and the visual design (PR #248) to follow; typed from the contract (`src/frontend/src/api/types.ts`) | `src/frontend/` | reads the API contract |
 | explain | LLM + RAG explanation of each served probability (M4-10, planned); until then the API serves a labelled template explanation from served values (contract 1.4.0) | `src/explain` (planned) | `src/explain/schema/explanation.schema.json` (planned) |
 | selection | ladder, IPW and bounds (M4-03, planned) | `src/selection` (planned) | `src/selection/README.md` (planned) |
 
@@ -160,7 +169,7 @@ Generated from the repository (`python3 scripts/design_doc.py write`):
 | `src/eval` | >=3.12 | - | pandas 3.0.6, pyarrow 26.0.0, numpy 2.5.4, lightgbm 4.7.0, scikit-learn 1.9.1, jsonschema 4.26.0 |
 | `src/api` | >=3.12 | python:3.13-slim | fastapi 0.143.0, uvicorn 0.54.0, pydantic 2.14.0, pandas 3.1.1, pyarrow 26.0.0, numpy 2.5.4, jsonschema 4.26.0 |
 | `deploy/vertex/pipeline` | >=3.12 | - | pydantic 2.14.3, google-cloud-storage 3.17.1, kfp 2.18.0, google-cloud-aiplatform 2.7.0 |
-| `src/frontend` (no uv project) | - | node:22-alpine, nginx:1.27-alpine | React app built with Vite (npm, `package-lock.json`), served by nginx |
+| `src/frontend` (npm, no uv project) | - | node:22-alpine, nginx:1.27-alpine | node >=22, react 18.3.1, react-router-dom 6.30.1, vite 5.4.21, typescript 5.6.3, vitest 2.1.9, eslint 9.39.1 (`package.json`; locked in `package-lock.json`) |
 <!-- END GENERATED: stack-table -->
 
 Around the code:
@@ -177,8 +186,8 @@ Around the code:
   Duo approval per IP: a member pulls I/B/E/S and Compustat on their own machine (`deploy/refresh/wrds_pull_local.sh`) into the
   private bucket, and the run uses the newest pull or skips the analyst models; Cloud Run for the API; Weights & Biases for run tracking
   ([ADR-0026](../decisions/ADR-0026-tracker-and-vertex-training-budget-ms3.md)).
-- The React frontend (PR #247): Node 22, Vite, TypeScript, Vitest, ESLint, built into an nginx image; its versions join the stack
-  table above when it is on `main` (`scripts/design_doc.py` reads the frontend's package.json).
+- The React frontend (PR #247): Node 22, Vite, TypeScript, Vitest, ESLint, built into an nginx image; the stack table's last row reads
+  its versions from `src/frontend/package.json`.
 
 ### Storage layout
 
@@ -252,10 +261,10 @@ Where information enters, and why the prediction cannot see the answer:
 
 Both flows run against precomputed tables: the API reads the claims, the serving probabilities and the calibration and ladder tables
 from the bundle baked into its image, and calls no model and no LLM at request time. The page calls the API on its own origin: nginx in
-the frontend container proxies `/api/` to the API (`nginx.conf.template` and `client.ts` in PR #247), so there is no CORS. Every error
+the frontend container proxies `/api/` to the API (`src/frontend/nginx.conf.template`, `src/frontend/src/api/client.ts`), so there is no CORS. Every error
 has one body with a `request_id`, which the page shows (`ApiError` in `client.ts`).
 
-**Ledger flow** (screens 1 and 2; the routes `companies/:cik` and `claims/:id` of PR #247):
+**Ledger flow** (screens 1 and 2; the page routes `companies/:cik` and `claims/:id`, `src/frontend/src/App.tsx`):
 
 ```mermaid
 sequenceDiagram
@@ -367,7 +376,7 @@ src/<stage>/       one directory per stage, each its own uv project (pyproject.t
   ingest/ audit/ process/          data
   extract/ resolve/ predict/ eval/ data science (predict holds every trained model and writes the serving tables)
   api/                             backend
-  frontend/                        frontend (the MS2 nginx page on `main`; the React app, Vite and TypeScript behind nginx, in PR #247)
+  frontend/                        frontend (the React app, Vite and TypeScript behind nginx; PR #247)
 tests/<stage>/     pytest per stage, offline (no GCS, no gitignored inputs); run in CI in the stage's own environment
 deploy/            Cloud Run (deploy/cloudrun/), Vertex AI (deploy/vertex/), the weekly cloud run's VM script (deploy/refresh/),
                    the container entrypoint
