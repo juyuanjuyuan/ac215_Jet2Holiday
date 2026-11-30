@@ -190,7 +190,7 @@ flowchart TB
   H --> S
   F --> I["API bundle (offline, deploy.sh)"]
   S --> I
-  I -->|"baked into the API image"| J["API /v1, contract 1.2.0 (Cloud Run, compose)"]
+  I -->|"baked into the API image"| J["API /v1, contract 1.4.0 (Cloud Run, compose)"]
   J -.->|"online: HTTP JSON"| K["frontend"]
   K -.->|"online"| L["browser"]
 ```
@@ -210,8 +210,8 @@ Where information enters, and why the prediction cannot see the answer:
 
 ## 5. Sequence diagrams
 
-_Waits on the React frontend (M4-06) for the browser side of both flows._ The API side is fixed for the parts in contract 1.2.0
-(the claim item with `dynamic` and `family_probability`, `POST /v1/predict`). The ledger flow and the live-claim flow will be drawn,
+_Waits on the React frontend (M4-06) for the browser side of both flows._ The API side is fixed by contract 1.4.0 (the claim
+item, search, `POST /v1/predict` with a claim id or a typed claim, the explanation). The ledger flow and the live-claim flow will be drawn,
 each with its error and "insufficient support" branches.
 
 ## 6. API contract summary
@@ -230,18 +230,25 @@ serves it at `/openapi.json` and `/docs`. Every response carries `data_version` 
 | GET | `/v1/companies/{cik}/claims` | The claims of one company (one shape for list and detail) | query: metric, horizon, scored, limit, offset | 200 ClaimList; 404 Error; 422 Error |
 | GET | `/v1/companies/{cik}/ledger` | The company's track record by metric family x horizon, next to the peer base rate (never one company-level score) | - | 200 Ledger; 404 Error |
 | GET | `/v1/claims/{claim_id}` | One claim, in the same shape as a list item | - | 200 ClaimDetail; 404 Error |
-| POST | `/v1/predict` | The probability that a claim's guidance is met, from information available at the claim's t0 | PredictRequest | 200 PredictResponse; 404 Error; 422 Error |
+| POST | `/v1/predict` | The probability that a claim's guidance is met, from information available at the claim's t0 | oneOf [PredictRequest, PredictClaimInput] | 200 PredictResponse; 404 Error; 422 Error |
+| GET | `/v1/claims` | Search claims across companies (Live claim picker, filters); the same claim item as every other claim response | query: q, cik, metric, horizon, state, status, source, issued_from, issued_to, sort, limit, offset | 200 ClaimSearch; 422 Error |
+| GET | `/v1/claims/{claim_id}/explanation` | The explanation of the probability shown for one claim (M4-10), cached, template or unavailable with the reason | - | 200 ExplanationResponse; 404 Error |
+| GET | `/v1/companies/{cik}/peers` | Who the company is compared with (the peer group behind the ledger's peer rate), and the rule that picked them | - | 200 Peers; 404 Error |
+| GET | `/v1/calibration` | How accurate the served predictions and their uncertainty are, by evaluation set, model, year and horizon (precomputed) | query: metric, set | 200 Calibration; 422 Error |
+| GET | `/v1/ladder` | What can and cannot be checked, fulfilment by resolvability tier, and the selection-corrected rates (precomputed) | query: metric | 200 Ladder; 422 Error |
 <!-- END GENERATED: api-table -->
 
-Contract 1.2.0 (additive over 1.1.0, PRs #210 and #217) adds two blocks to every claim item:
-- `dynamic`: B2p's probability at the latest snapshot, with its horizon and history; `display` says whether the app shows it. The
-  `POST /v1/predict` response carries it too.
-- `family_probability`: the probability from the M4-15 model of the claim's family, next to its base rate; the probability is null
-  where ADR-0043 shows only the base rate.
-
-The other additions the five screens need (search, peers, calibration, ladder, explanation, verdict sources and evidence, the
-resolvability tier and the directional verdict) are not in the contract yet. Their draft is PR #176 (M4-05.1). This part changes when
-they are.
+Every version after 1.1.0 is additive, so `/v1` stays (ADR-0021 decision 7):
+- **1.2.0** (PRs #210, #217): `dynamic`, B2p's probability at the latest snapshot with its horizon and history (`display` says whether
+  the app shows it), and `family_probability`, the M4-15 family model next to its base rate.
+- **1.3.0** (PR #232, M4-11.6): `analyst_probability` (ADR-0041's consensus-only model) and `combined_probability`, in the shape of
+  `dynamic`; probabilities only, never a consensus or price value.
+- **1.4.0** (M4-05, [ADR-0048](../decisions/ADR-0048-api-contract-1-4-freeze.md)): what the five screens need. On the claim item: the
+  verdict's `source` and `evidence` (an XBRL fact, a quoted SEC sentence, or a web page with retrieval time and hash), `resolved_at`,
+  the `directional` verdict (ADR-0027), the `resolvability_tier`, an `explanation` pointer; `by_source` on ledger rows; search across
+  companies; peers; calibration and ladder tables precomputed in the bundle (`src/api/tables.py`), each with a `TableStatus`; the
+  template explanation until M4-10; a typed claim for `POST /v1/predict`, answered with the base rate. Request and response examples
+  of every route, generated by the tests: [`docs/api/README.md`](../api/README.md).
 
 ## 7. Code organization
 

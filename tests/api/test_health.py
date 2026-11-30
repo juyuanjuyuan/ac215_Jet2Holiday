@@ -9,6 +9,7 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from src.api import main  # noqa: E402
 from src.api.main import app  # noqa: E402
 
 client = TestClient(app)
@@ -29,4 +30,4 @@ def test_version_lists_stage_status_and_says_skeleton(monkeypatch, tmp_path):
     body = client.get("/version").json()
     assert body["code_commit"] == "abc123"
     assert body["stages"]["resolve"]["implemented"] is False
-    assert "M3-05" in body["note"] and body["contract_version"] == "1.3.0"
+    assert "M3-05" in body["note"] and body["contract_version"] == main.CONTRACT_VERSION

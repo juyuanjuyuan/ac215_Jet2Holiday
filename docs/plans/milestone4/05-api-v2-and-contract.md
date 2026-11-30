@@ -11,7 +11,7 @@ depends_on: [M3-05, M3-04, M4-10, M4-11, M4-12, M4-13]
 course_reqs: [C4.2]
 proposal_refs: ["detailed proposal: five screens", "skills/4-service-and-deploy.md 4.1", "ADR-0008 (proposed): explanation of each probability"]
 created: 2026-10-08
-updated: 2026-11-24
+updated: 2026-11-29
 ---
 
 # M4-05 API v2 and contract
@@ -27,14 +27,12 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 - C4.2 "extend or refine the MS3 API as needed"; C4.1 needs an API contract summary; C4.4 needs tests with coverage on API code.
 - `skills/4-service-and-deploy.md` 4.1 (read-only, versions in every response, links to source filing and sentence, no single company score, open-claim fields, unscorable claims returned with reasons, uniform shapes and errors, `/health`).
 
-## Current state (as of 2026-11-24)
+## Current state (as of 2026-11-29)
 
-- Served: contract 1.2.0 in `docs/api/openapi.yaml` (M3-05's 1.1.0 plus `dynamic` and `family_probability`, PRs #210 and #217); the
-  deployed API (revision `00009-84g`, from PR #224's branch) serves `labels_20261124_r1` and the serving tables `models/serving_20261124_r1/`. `tests/api/test_contract.py` checks
-  every `/v1` response against the file.
-- Draft: the remaining additions for the five screens in `docs/api/openapi_1.3_draft.yaml` with the review note
-  `docs/api/contract-1.3-draft.md` (PR #176, not frozen). The 11-17 freeze date of M4-05.2 has passed; the freeze follows the owners'
-  answers.
+- Served: contract 1.3.0 in `docs/api/openapi.yaml` (1.1.0 plus `dynamic` and `family_probability`, PRs #210 and #217, and the analyst and
+  combined probabilities, PR #232).
+- PR #251: contract 1.4.0 (every addition the five screens need) and its implementation; ADR-0048 (`proposed`, PR #229) asks the consumers
+  to accept the freeze. The draft file, its note and `check_draft.py` are removed by #251.
 - Screens and the data they need (to be turned into endpoints in M4-05.1):
 
 | Screen | Question | Data |
@@ -49,15 +47,15 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-05.1 | Map screens to endpoints; add `GET /v1/calibration`, `GET /v1/ladder`, `GET /v1/companies/{cik}/peers`, claim search and filters; extend `POST /v1/predict`; version bump to v2 only if v1 clients break (otherwise additive) | `docs/api/openapi.yaml` v2 | none | in-progress |
-| M4-05.2 | **Freeze the contract on Tue 2026-11-17** (ADR); after the freeze, changes are additive and announced in the PR to the frontend owner | ADR + tag `api-contract-v2` | none | todo |
-| M4-05.3 | Implement the new endpoints from the serving snapshot (labels, predictions, calibration and ladder tables precomputed by the pipeline); pagination, filters, caching headers only where static; input validation; rate limiting at the service level; CORS from config | `src/api/` | none | in-progress |
-| M4-05.4 | Precompute calibration and ladder tables in the pipeline (M3-03) and read them in the API; do not compute statistics at request time | pipeline step + files in the serving snapshot | none | todo |
-| M4-05.5 | Contract tests: every response in the examples validates against the OpenAPI file; every endpoint in the file is covered by at least one test; a test fails if a response lacks `data_version` / `model_version` | `tests/api/test_contract.py` | none | todo |
-| M4-05.6 | Unit and integration tests for the new logic; coverage target for `src/api` stated in M4-07 (>= 50% is what the MS4 course page requires; the 70% target belongs to MS5, M5-02.2) | `tests/api/` | none | todo |
-| M4-05.7 | No-secrets and no-text-in-logs test for the new endpoints; structured error test | tests | none | todo |
+| M4-05.1 | Map screens to endpoints; add `GET /v1/calibration`, `GET /v1/ladder`, `GET /v1/companies/{cik}/peers`, claim search and filters; extend `POST /v1/predict`; version bump to v2 only if v1 clients break (otherwise additive) | `docs/api/openapi.yaml` v2 | none | done ([entry](../../worklog/ewu18/1129.md), PR #251): contract 1.4.0 in `docs/api/openapi.yaml` (ADR-0048); `/v1` kept, every change additive |
+| M4-05.2 | **Freeze the contract on Tue 2026-11-17** (ADR); after the freeze, changes are additive and announced in the PR to the frontend owner | ADR + tag `api-contract-v2` | none | doing: ADR-0048 `proposed` (PR #229); the consumers emilyyyliuu and juyuanjuyuan decide; tag `api-contract-v2` after acceptance |
+| M4-05.3 | Implement the new endpoints from the serving snapshot (labels, predictions, calibration and ladder tables precomputed by the pipeline); pagination, filters, caching headers only where static; input validation; rate limiting at the service level; CORS from config | `src/api/` | none | done ([entry](../../worklog/ewu18/1129.md), PR #251): every 1.4.0 route and claim block in `src/api/`, from the serving bundle; validation, paging and filters; CORS from config (unchanged) |
+| M4-05.4 | Precompute calibration and ladder tables in the pipeline (M3-03) and read them in the API; do not compute statistics at request time | pipeline step + files in the serving snapshot | none | done ([entry](../../worklog/ewu18/1129.md), PR #251): `ladder.json` and `calibration.json` built by `bundle.py` (`src/api/tables.py`); M4-03's selection rows `unavailable` until M4-03 runs |
+| M4-05.5 | Contract tests: every response in the examples validates against the OpenAPI file; every endpoint in the file is covered by at least one test; a test fails if a response lacks `data_version` / `model_version` | `tests/api/test_contract.py` | none | done ([entry](../../worklog/ewu18/1129.md), PR #251): `test_contract.py` covers every path (sample mode) and `test_contract_1_4.py` every new route on a bundle |
+| M4-05.6 | Unit and integration tests for the new logic; coverage target for `src/api` stated in M4-07 (>= 50% is what the MS4 course page requires; the 70% target belongs to MS5, M5-02.2) | `tests/api/` | none | done ([entry](../../worklog/ewu18/1129.md), PR #251): 358 tests; `src/api` coverage 97% |
+| M4-05.7 | No-secrets and no-text-in-logs test for the new endpoints; structured error test | tests | none | done ([entry](../../worklog/ewu18/1129.md), PR #251): `test_contract_1_4.py` checks the new routes' log lines (no text, no query values) and error shape |
 | M4-05.8 | Update `docs/api/README.md` with request / response examples (copied from tests so they cannot rot) | doc | none | done ([entry](../../worklog/ewu18/1124.md), PR #228) |
-| M4-05.9 | Serve the M4-10 explanation object (`src/explain/schema/explanation.schema.json`) and include it in the 11-17 freeze. **Cached** explanations come from the serving snapshot on claim detail and live-claim responses. **User-entered claims:** a separate call returns the explanation when ready, so `POST /v1/predict` never waits on an LLM; this call is optional (M4-10.8). **Unavailable:** a typed body with the reason. The template fallback is labelled. Contract tests cover cached, template and unavailable | OpenAPI + `src/api/` + tests | none here (the on-request LLM calls are capped in M4-10.8) | todo |
+| M4-05.9 | Serve the M4-10 explanation object (`src/explain/schema/explanation.schema.json`) and include it in the 11-17 freeze. **Cached** explanations come from the serving snapshot on claim detail and live-claim responses. **User-entered claims:** a separate call returns the explanation when ready, so `POST /v1/predict` never waits on an LLM; this call is optional (M4-10.8). **Unavailable:** a typed body with the reason. The template fallback is labelled. Contract tests cover cached, template and unavailable | OpenAPI + `src/api/` + tests | none here (the on-request LLM calls are capped in M4-10.8) | doing ([entry](../../worklog/ewu18/1129.md), PR #251): the labelled template explanation is served (ADR-0048 decision 4); M4-10's cached explanations once M4-10 publishes them |
 
 M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-reported XBRL results, including declared target transformation/unit and missing-result reasons. Open-claim requests contain structured claims and t0 history only; later actuals are available on resolved claim detail, not as prediction inputs. Numerical evaluation tables and calibration summaries are precomputed, versioned and use declared common comparison sets. Extraction is offline few-shot preprocessing (ADR-0005).
 
@@ -106,3 +104,4 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 | 2026-11-24 | ewu18 (owner; agent session) | follow | ADR-0048 (`proposed`) for M4-05.2: freeze in two steps; the consumers emilyyyliuu and juyuanjuyuan decide. "Decisions for the auditor" row on the freeze date updated. Task statuses, owner, dates and dependencies unchanged. |
 | 2026-11-27 | ewu18 (owner; agent session) | follow | ADR-0048's versions revised: PR #232 (M4-11.6) takes 1.3.0 for the analyst and combined probabilities, so step 1 is 1.4.0 and step 2 1.5.0; the draft is rebased on the served contract before the freeze. "Decisions for the auditor" row updated. Task statuses, owner, dates and dependencies unchanged. |
 | 2026-11-29 | ewu18 (owner; agent session) | follow | ADR-0048 revised to one freeze as 1.4.0 (option 1): the team builds all five screens for MS4, so calibration, ladder, explanation (template until M4-10) and the typed claim are frozen now with typed `unavailable` blocks. "Decisions for the auditor" row updated. Task statuses, owner, dates and dependencies unchanged. |
+| 2026-11-29 | ewu18 (owner; agent session) | follow | Contract 1.4.0 implemented (PR #251): M4-05.1, .3 to .7 `done`; .2 and .9 `doing`. Task rows written `in-progress` on 2026-11-24 corrected to the roadmap's task statuses (`todo`, `doing`, `done`, `cut`). Plan status stays `in-progress` until .2 and .9 are done. Owner, dates and dependencies unchanged. |
