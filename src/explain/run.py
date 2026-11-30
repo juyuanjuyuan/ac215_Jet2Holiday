@@ -197,6 +197,22 @@ def bakeoff(a, cfg, prov) -> int:
     return 0
 
 
+def refresh(att: list[dict], rows: dict, cfg: dict) -> list[dict]:
+    """The stored attempts re-checked with the current validator (a validator fix applies to every arm alike): `fails`,
+    `first_pass` and the shipped text (the last attempt that passes, else the template)."""
+    out = []
+    for r in att:
+        f = rows[r["claim_id"]]
+        atts = [{**x, "fails": validate.check(x["text"], generate.numbers_view(f), f.get("passages") or [], cfg["max_words"])
+                 if x.get("text") else x["fails"]} for x in r["attempts"]]
+        # single / cascade ship the first attempt that passes; edit ships the editor's text
+        cands = atts[-1:] if r["strategy"].startswith("edit:") else atts
+        ship = next((x for x in cands if not x["fails"]), None)
+        out.append({**r, "attempts": atts, "first_pass": not atts[0]["fails"], "kind": "llm" if ship else "template",
+                    "text": ship["text"] if ship else None, "llm": ship["model"] if ship else None})
+    return out
+
+
 def derived(att: list[dict]) -> list[dict]:
     """`cascade:<sonnet>,<opus>` from the single arms' first attempts: the first model's text if it passed, else the second model's
     first attempt if it passed, else the template. Its time and tokens are the first attempt's plus the second's when it was needed."""
@@ -224,7 +240,7 @@ def derived(att: list[dict]) -> list[dict]:
 def judge(a, cfg, prov) -> int:
     rows = {r["claim_id"]: r for r in read_jsonl(Path(a.run_dir) / "inputs.jsonl")}
     bo_dir = Path(a.run_dir) / "bakeoff"
-    att = read_jsonl(bo_dir / "attempts.jsonl")
+    att = refresh(read_jsonl(bo_dir / "attempts.jsonl"), rows, cfg)
     att += derived(att)
     out = bo_dir / "judged.jsonl"
     done = {(r["claim_id"], r["text_sha256"]) for r in read_jsonl(out)}
@@ -259,7 +275,7 @@ def judge(a, cfg, prov) -> int:
 def report(a, cfg, prov) -> int:
     rows = {r["claim_id"]: r for r in read_jsonl(Path(a.run_dir) / "inputs.jsonl")}
     bo_dir = Path(a.run_dir) / "bakeoff"
-    att = read_jsonl(bo_dir / "attempts.jsonl")
+    att = refresh(read_jsonl(bo_dir / "attempts.jsonl"), rows, cfg)
     att += derived(att)
     J = {(r["claim_id"], r["text_sha256"]): r["scores"] for r in read_jsonl(bo_dir / "judged.jsonl") if r["scores"]}
     tab = []

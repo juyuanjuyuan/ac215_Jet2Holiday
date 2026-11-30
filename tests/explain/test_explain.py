@@ -232,3 +232,9 @@ def test_report_rule(tmp_path, cfg, facts, monkeypatch):
     rep = json.loads((bo / "report.json").read_text())
     # Sonnet alone and the cascade (Sonnet passed every time, so it never called Opus) are within 0.3 of the best and the fastest
     assert rep["picked"] in ("single:claude-sonnet-5-5", "cascade:claude-sonnet-5-5,claude-opus-5-5")
+
+
+def test_a_count_is_not_a_year(facts):
+    facts["track_record"]["peer"] = {**facts["track_record"]["peer"], "n": 2083, "k": 1830}
+    t = "Other companies met 1830 of 2083."
+    assert validate.check(t, generate.numbers_view(facts), []) == []

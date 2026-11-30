@@ -78,6 +78,15 @@ def allowed_numbers(facts: dict, passages: list[dict]) -> set[float]:
     return out
 
 
+def _counts(facts: dict) -> list[int]:
+    tr = facts.get("track_record") or {}
+    out = [facts.get("base_n")]
+    for k in ("company", "peer"):
+        r = tr.get(k) or {}
+        out += [r.get("n"), r.get("k")]
+    return [int(v) for v in out if isinstance(v, (int, float)) and not isinstance(v, bool)]
+
+
 def check(text: str, facts: dict, passages: list[dict], max_words: int = 160) -> list[str]:
     fails: list[str] = []
     words = len(text.split())
@@ -102,7 +111,9 @@ def check(text: str, facts: dict, passages: list[dict], max_words: int = 160) ->
     later = sorted({int(y.group(0)) for y in YEAR.finditer(body)} - set(range(1900, as_of_year + 1)))
     # a fiscal year label may run past the as-of year (FY2026 guidance given in 2025): allowed when the inputs name it
     named = {int(y) for y in re.findall(r"(?:19|20)\d{2}", str(facts.get("target_period") or ""))}
-    later = [y for y in later if y not in named]
+    # a count in the inputs (n = 2083 claims) is not a year
+    counts = {float(v) for v in _counts(facts)}
+    later = [y for y in later if y not in named and float(y) not in counts]
     if later:
         fails.append(f"after_as_of: years {later}")
     if HINDSIGHT.search(text):
