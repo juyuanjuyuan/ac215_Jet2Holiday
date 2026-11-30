@@ -104,7 +104,7 @@ def main(argv=None) -> int:
     fill = typical(frozen.context, cols, list(dynamic.CATS))
     fill = fill.assign(point=fill.point.astype(str), target_is_fy=fill.target_is_fy.astype(bool))
     S = S.assign(point=S.point.astype(str), target_is_fy=S.target_is_fy.astype(bool),
-                 year=np.maximum(S.year.astype(int), min(frozen.years)).clip(max=max(frozen.years)))
+                 year=np.clip(S.year.astype(int).to_numpy(), min(frozen.years), max(frozen.years)))
     R = occlude(S, frozen.predict, fill, cols, a.min_effect)
     R["proposition_id"] = S.proposition_id.to_numpy()[R.row.to_numpy()]
     R["served_p"] = S.p.to_numpy()[R.row.to_numpy()]

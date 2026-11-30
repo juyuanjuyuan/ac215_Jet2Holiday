@@ -248,6 +248,9 @@ def dynamic_main(a: argparse.Namespace) -> int:
     ok = D.point.notna().to_numpy()
     if "gate" in D:
         ok = ok & D.gate.isna().to_numpy()             # not `&=`: under pandas copy-on-write to_numpy() can return a read-only view
+    if getattr(a, "snapshots_only", False):          # M4-10.3: only each claim's latest scored snapshot is predicted and written
+        latest = D[ok].sort_values("tau").groupby("i").tail(1).index
+        ok = D.index.isin(latest)
     D["p"] = np.nan
     if is_cons:
         years = [int(meta["year"])]
@@ -268,6 +271,9 @@ def dynamic_main(a: argparse.Namespace) -> int:
         snap = last[["tau", "point", "target_is_fy", "p", *frozen.columns]].assign(
             proposition_id=Xl.loc[last.i, "proposition_id"].to_numpy(), year=np.maximum(last.year.astype(int).to_numpy(), min(years)))
         snap.reset_index(drop=True).to_parquet(a.snapshots_out, index=False)
+        if getattr(a, "snapshots_only", False):
+            print(f"snapshots only: {len(snap)} latest snapshots -> {a.snapshots_out}")
+            return 0
     L = table(D, Xl, dynamic.mention_table(lrows), Q, name, model_version, released=cal.release)
     if len(L):
         L = L.merge(dataset.mentions(lrows, Xl), on="first_issue_id", how="left")
@@ -410,6 +416,8 @@ def main(argv=None) -> int:
     d.add_argument("--snapshots-out", default=None,
                    help="M4-10.3: also write each live claim's latest scored snapshot (the model's features, year, point, kind, p) "
                         "to this parquet, for src/explain/drivers.py; a B2p bundle only")
+    d.add_argument("--snapshots-only", action="store_true",
+                   help="with --snapshots-out: predict only each claim's latest scored snapshot and write no serving table")
     c = sub.add_parser("_consensus_predict", help=argparse.SUPPRESS)        # the child process of consensus_probabilities
     c.add_argument("bundle")
     c.add_argument("snapshots")

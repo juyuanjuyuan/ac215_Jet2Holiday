@@ -57,6 +57,12 @@ def filing_url(cik: str, accession: str) -> str:
 
 
 # ---- retrieve ------------------------------------------------------------------------------------------------------------------
+# The drivers come from a local refit of the frozen B2p. TabPFN on another platform (macOS here, Linux for the served run)
+# reproduces the served p only up to numerical noise; a larger gap means another bundle or snapshot and stops.
+DRIVER_MAX_GAP = 0.02
+GAPS: list[float] = []
+
+
 def load_drivers(a, facts: list[dict]) -> dict[str, list[dict]]:
     """Drivers per dynamic claim id (drivers.py output, keyed by the first issue id; `--dynamic` maps mention ids to it). Stops when
     a driver row's p is not the served p."""
@@ -73,9 +79,11 @@ def load_drivers(a, facts: list[dict]) -> dict[str, list[dict]]:
         g = by_first.get(fmap.get(f["claim_id"], f["claim_id"]))
         if g is None:
             continue
-        if abs(float(g.p.iloc[0]) - float(f["probability"]["p_fulfilled"])) > 1e-6:
+        gap = abs(float(g.p.iloc[0]) - float(f["probability"]["p_fulfilled"]))
+        GAPS.append(gap)
+        if gap > DRIVER_MAX_GAP:
             raise SystemExit(f"STOP: drivers of {f['claim_id']} are for p={g.p.iloc[0]}, the served p is "
-                             f"{f['probability']['p_fulfilled']}")
+                             f"{f['probability']['p_fulfilled']} (gap above {DRIVER_MAX_GAP})")
         drivers[f["claim_id"]] = [{"group": r.group, "label": r.label, "sign": r.sign, "effect": round(float(r.effect), 6),
                                    "listed": bool(r.listed)} for r in g.itertuples()]
     return drivers
@@ -91,6 +99,8 @@ def attach(a, cfg) -> int:
             fh.write(json.dumps({**r, "drivers": drivers.get(r["claim_id"], [])}, default=str) + "\n")
     info = json.loads((run / "inputs.json").read_text())
     info["with_drivers"] = len(drivers)
+    info["drivers_gap_to_served_p"] = {"max": round(max(GAPS), 6), "median": round(sorted(GAPS)[len(GAPS) // 2], 6),
+                                       "allowed": DRIVER_MAX_GAP} if GAPS else None
     info["inputs_sha256"]["drivers"] = sha256(Path(a.drivers))
     info["output_sha256"] = sha256(run / "inputs.jsonl")
     (run / "inputs.json").write_text(json.dumps(info, indent=2))
