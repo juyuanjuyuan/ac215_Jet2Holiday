@@ -84,7 +84,7 @@ Rules every test follows (AGENTS.md section 4, `skills/5-verify.md`):
 | FastAPI `TestClient` (httpx) | from `src/api/uv.lock` | API unit and integration tests |
 | ruff | 0.17.5 | Python lint; rules in the root `ruff.toml` (pyflakes `F` plus pycodestyle `E4`, `E7`, `E9`, minus four style rules). It covers what Flake8 would check with those rules; Flake8 itself is not used. |
 | Docker | runner default | builds the API and frontend images (no push) |
-| ESLint, Vitest | planned (M4-06) | the React frontend's lint and unit tests; the `eslint` CI job runs once `src/frontend/package.json` exists |
+| ESLint 9, Vitest 2 | in `src/frontend/package.json` (M4-06, since 2026-11-29) | the React frontend's lint (`npm run lint`, the `eslint` CI job) and component tests (`npm test`, Testing Library + jsdom; not yet a CI job) |
 | Playwright | planned (M4-07.3) | the system test of the primary flow |
 
 **Lint rules** (`ruff.toml`): ruff's default set written out, `E4`, `E7`, `E9` (imports, statements, syntax) and `F` (pyflakes: unused
@@ -263,8 +263,8 @@ Two cautions:
 
 Honest list as of 2026-11-18; M5-02 works from it.
 
-- **Frontend:** no tests. The frontend is still the MS2 static page served by nginx; ESLint, Vitest and a component test arrive with the M4-06
-  React app.
+- **Frontend:** the React app (M4-06, 2026-11-29) has 16 Vitest component tests (`cd src/frontend && npm test`: ledger with peer rate,
+  filters, empty / error / retry, claim detail, withheld estimate, 404) and ESLint in CI; the Vitest run is not a CI job yet (M4-07).
 - **System test in a browser:** the CI `system` job starts the sample stack and runs the primary flow over HTTP through the frontend's
   proxy (`tests/system/`), but no browser drives the page yet (Playwright waits for the M4-06 React frontend). Only the sample profile
   runs; the label-store bundle the deployed API serves is tested in `tests/api`, not as a running stack. The cold run on a clean machine is M4-09.

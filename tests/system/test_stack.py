@@ -13,6 +13,7 @@ then `SYSTEM_STACK=1 uv run --no-project --with pytest python -m pytest tests/sy
 import importlib.util
 import json
 import os
+import re
 import sys
 import urllib.request
 from pathlib import Path
@@ -54,7 +55,12 @@ def test_the_api_answers_the_same_checks_directly():
 def test_the_page_is_served_and_calls_the_api_on_its_own_origin():
     status, ctype, body = get(WEB + "/")
     assert status == 200 and ctype.startswith("text/html")
-    assert "<title>Claim Ledger</title>" in body and 'fetch("/api"' in body
+    assert "<title>Claim Ledger</title>" in body
+    # the React build (M4-06) loads its code from a hashed asset; the API base "/api" (same origin) is in that script
+    scripts = re.findall(r'<script[^>]*\bsrc="(/[^"]+\.js)"', body)
+    assert scripts, "the page loads no script"
+    s_status, _, code = get(WEB + scripts[0])
+    assert s_status == 200 and '"/api"' in code
     status, _, routed = get(WEB + "/companies/0000320193")        # a client route falls back to the page (nginx try_files)
     assert status == 200 and routed == body
 
