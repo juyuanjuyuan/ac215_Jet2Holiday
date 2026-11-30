@@ -9,8 +9,8 @@ name: ci
 #   system  M4-07.3: the sample stack as `make run` starts it (no credentials), then tests/system/: the primary flow through the
 #           frontend's /api proxy and directly against the API (the Playwright browser test joins once M4-06 exists)
 #   report  one table of passed / failed / errors / skipped and line coverage per stage in the job summary (scripts/ci_report.py)
-# Every stage's coverage is reported; only the gated set (api, eval, resolve, predict; src/selection joins with gate 50 when its
-# directory exists) is enforced. Never lower a gate to merge (skills/4-service-and-deploy.md 4.3). No job reads the bucket or uses a secret;
+# Every stage's coverage is reported; only the gated set (api, eval, resolve, predict, selection) is enforced. Never lower a gate to
+# merge (skills/4-service-and-deploy.md 4.3). No job reads the bucket or uses a secret;
 # tests that need a local processed run skip here and are counted as skipped. worklog-check.yml stays a separate workflow.
 # Which jobs run (M4-07.10, scripts/ci_scope.py; the account's Actions minutes are limited):
 #   scope      always: decides from the event and the changed files
@@ -142,6 +142,7 @@ jobs:
           - { stage: predict, project: src/predict, cov: src/predict, gate: 50 }
           - { stage: process, project: src/process, cov: src/process }
           - { stage: resolve, project: src/resolve, cov: src/resolve, gate: 50 }
+          - { stage: selection, project: src/selection, cov: src/selection, gate: 50 }
           - { stage: vertex, project: deploy/vertex/pipeline, cov: deploy/vertex/pipeline }
           - { stage: scripts, project: "", cov: scripts }
     env:
@@ -254,8 +255,8 @@ jobs:
       - name: Summary table
         run: |
           python3 scripts/ci_report.py reports \
-            --expect api,audit,eval,extract,ingest,predict,process,resolve,vertex,scripts,system \
-            --gated api,eval,predict,resolve --gate 50 >> "$GITHUB_STEP_SUMMARY"
+            --expect api,audit,eval,extract,ingest,predict,process,resolve,selection,vertex,scripts,system \
+            --gated api,eval,predict,resolve,selection --gate 50 >> "$GITHUB_STEP_SUMMARY"
 
   result:
     name: ci result
