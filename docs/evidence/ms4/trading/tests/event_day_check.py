@@ -19,7 +19,7 @@ ev, _ = tt.read_events(EVENTS, "docs/evidence/ms4/trading/manifest.json")
 cal = sessions.Sessions()
 dev = tt.rows_of(ev, "development")
 dev = dev[dev.t1_cov == "covered"]
-prices = tt.read_returns(sys.argv[1], dev.cik.unique())
+prices, _ = tt.read_returns(sys.argv[1], dev.cik.unique())
 F, folder = tt.read_factors(sys.argv[2])
 market = F.mktrf + F.rf
 print(f"development events (company x day 0) with Test 1 coverage; factor snapshot {folder}")

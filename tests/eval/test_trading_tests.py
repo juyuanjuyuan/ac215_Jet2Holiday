@@ -479,8 +479,9 @@ def _crsp(root: Path, prices: dict) -> None:
 def test_returns_are_the_newest_row_of_each_day(tmp_path):
     want = {A: {PERMNO[A]: series(last="2023-05-15", delisting=True)}}
     _crsp(tmp_path, want)
-    got = tt.read_returns(tmp_path, [A, int(B)])
+    got, folders = tt.read_returns(tmp_path, [A, int(B)])
     s, flagged = got[A][PERMNO[A]]
+    assert folders == {"2026-10-30": 1, "2026-11-18": 1}
     assert list(got) == [A] and s.equals(want[A][PERMNO[A]][0].rename("ret").rename_axis("day")) and flagged == {T("2023-05-15")}
 
 
@@ -494,13 +495,14 @@ def files(tmp_path, monkeypatch):
     table = te.to_table(ev.assign(guidance_accession="x", **{c: pd.NaT for c in ("period_end",)}))
     import pyarrow.parquet as pq
     pq.write_table(table, tmp_path / "events.parquet")
-    manifest = {"events": {"sha256": sha256(tmp_path / "events.parquet")}, "tercile_breakpoints": {"low": 0.5, "high": 0.75, "n": 72},
-                "inputs": {"processed_run": "proc_test", "processed": {"fin_periods.parquet": sha256(proc / "fin_periods.parquet")}},
-                "market_data": {"factor_folder": "2026-11-24"}}
+    LINKS_ALL.assign(primary="true", link_start="1990-01-01", link_end="").drop(columns=["start", "end"]).to_csv(tmp_path / "links.csv", index=False)
+    manifest = {"events": {"sha256": sha256(tmp_path / "events.parquet")}, "tercile_breakpoints": te.breakpoints(ev.p[ev.split == "development"]),
+                "inputs": {"processed_run": "proc_test", "processed": {"fin_periods.parquet": sha256(proc / "fin_periods.parquet")},
+                           "links": [{"path": "links.csv", "sha256": sha256(tmp_path / "links.csv")}]},
+                "market_data": {"factor_folder": "2026-11-24", "price_files_by_folder": {"2026-10-30": 12, "2026-11-18": 12}}}
     (tmp_path / "manifest.json").write_text(json.dumps(manifest))
     _crsp(tmp_path / "crsp", prices)
     _factor_folder(tmp_path / "factors")
-    LINKS_ALL.assign(primary="true", link_start="1990-01-01", link_end="").drop(columns=["start", "end"]).to_csv(tmp_path / "links.csv", index=False)
     (tmp_path / "access.jsonl").write_text("{}\n" * 4)
     monkeypatch.setattr(tt, "history_of", lambda run, repo: (HIST_ALL, {"processed_run": "proc_test", "frozen_run": "run"}))
     return tmp_path
@@ -518,6 +520,8 @@ def test_command_writes_statistics_to_out_and_returns_to_local_out(files, capsys
     assert sorted(p.name for p in (files / "out").iterdir()) == ["results_development.json"]            # nothing licensed in --out
     assert res["split"] == "development" and res["heldout_access_log_lines"] == {"before": 4, "after": 4}
     assert res["inputs"]["factors_folder"] == "2026-11-24" and res["inputs"]["events"]["sha256"] == sha256(files / "events.parquet")
+    assert res["inputs"]["price_files_by_folder"] == {"2026-10-30": 12, "2026-11-18": 12}
+    assert res["inputs"]["manifest"]["sha256"] == sha256(files / "manifest.json") and res["code"]["commit"]
     assert res["registered"]["test1"]["V1"]["claims"] == 72 and sorted(res["families"]) == ["capex", "revenue"]
     assert {"development_car_registered.parquet", "development_daily_registered.parquet", "development_daily_capex.parquet"} <= {
         p.name for p in (files / "local").iterdir()}
@@ -525,21 +529,43 @@ def test_command_writes_statistics_to_out_and_returns_to_local_out(files, capsys
     assert tt.main(_argv(files, "development")) == 0 and (files / "out" / "results_development.json").read_bytes() == first   # a rerun: same bytes
 
 
-def test_the_heldout_rows_run_once_and_only_on_committed_code(files, capsys, monkeypatch):
-    real = te._git
-    monkeypatch.setattr(te, "_git", lambda repo, *a: " M src/eval/trading_tests.py" if a[:2] == ("status", "--porcelain") else real(repo, *a))
+def test_the_heldout_rows_run_once_and_only_on_committed_files(files, capsys, monkeypatch):
+    assert tt.main(_argv(files, "heldout")) == 1 and "outside the repository" in capsys.readouterr().err        # the table is not committed
+    monkeypatch.setattr(tt, "uncommitted", lambda repo, paths: [" M src/eval/trading_tests.py"] if str(paths[0]).endswith("src") else [])
     assert tt.main(_argv(files, "heldout")) == 1 and "needs committed code" in capsys.readouterr().err
     assert tt.main(_argv(files, "development")) == 0                                                    # development rows: allowed
-    monkeypatch.setattr(te, "_git", lambda repo, *a: "" if a[:2] == ("status", "--porcelain") else real(repo, *a))
+    assert json.loads((files / "out" / "results_development.json").read_text())["code"]["uncommitted_under_src"] == [" M src/eval/trading_tests.py"]
+    monkeypatch.setattr(tt, "uncommitted", lambda repo, paths: [])
     assert tt.main(_argv(files, "heldout")) == 0
     res = json.loads((files / "out" / "results_heldout.json").read_text())
     assert res["evidence"] is True and res["registered"]["counts"]["claims"] == 24 and res["code"]["uncommitted_under_src"] == []
     assert tt.main(_argv(files, "heldout")) == 1 and "run once" in capsys.readouterr().err
+    real = te._git
+    monkeypatch.setattr(te, "_git", lambda repo, *a: "" if a == ("rev-parse", "HEAD") else real(repo, *a))
+    assert tt.main(_argv(files, "development")) == 1 and "has no git commit" in capsys.readouterr().err
+
+
+def test_uncommitted_lists_changed_untracked_and_outside_paths(tmp_path, monkeypatch):
+    repo = Path(tt.__file__).resolve().parents[2]
+    seen = []
+    monkeypatch.setattr(te, "_git", lambda r, *a: (seen.append(a), " M src/x.py\n?? src/y.py\n")[1])
+    assert tt.uncommitted(repo, [repo / "src", tmp_path / "events.parquet"]) == [" M src/x.py", "?? src/y.py", f"outside the repository: {tmp_path / 'events.parquet'}"]
+    assert seen == [("status", "--porcelain", "--", str(repo / "src"))]
+
+
+def test_a_failed_write_of_the_local_frames_leaves_no_results_file(files, monkeypatch):
+    """The results file marks a held-out run as done, so it is written last."""
+    monkeypatch.setattr(tt, "uncommitted", lambda repo, paths: [])
+    monkeypatch.setattr(pd.DataFrame, "to_parquet", lambda self, *a, **k: (_ for _ in ()).throw(OSError("disk full")))
+    with pytest.raises(OSError):
+        tt.main(_argv(files, "heldout"))
+    assert not (files / "out" / "results_heldout.json").exists()
 
 
 @pytest.mark.parametrize("change,message", [
     ("events", "is not the table"), ("processed", "is not the processed run"), ("factors", "is not the one the event table was built with"),
-    ("local", "not ignored by git"), ("log", "access log grew"),
+    ("local", "not ignored by git"), ("log", "access log grew"), ("links", "link files are not the ones"),
+    ("prices", "price folders ['2026-12-05']"), ("breakpoints", "tercile breakpoints"),
 ])
 def test_command_refuses_inputs_that_do_not_belong_together(files, capsys, monkeypatch, change, message):
     argv = _argv(files, "development")
@@ -551,6 +577,15 @@ def test_command_refuses_inputs_that_do_not_belong_together(files, capsys, monke
         _factor_folder(files / "factors", "2026-12-01")
     elif change == "local":
         argv[argv.index("--local-out") + 1] = str(Path(tt.__file__).resolve().parents[2] / "docs" / "evidence" / "ms4" / "trading" / "local")
+    elif change == "links":
+        (files / "links.csv").write_text((files / "links.csv").read_text() + "0000000099,30000,true,1990-01-01,\n")
+    elif change == "prices":
+        (files / "crsp" / "0000000001" / "2026-12-05").mkdir()
+        (files / "crsp" / "0000000001" / "2026-11-18" / "daily.csv").rename(files / "crsp" / "0000000001" / "2026-12-05" / "daily.csv")
+    elif change == "breakpoints":
+        m = json.loads((files / "manifest.json").read_text())
+        m["tercile_breakpoints"]["high"] = 0.99
+        (files / "manifest.json").write_text(json.dumps(m))
     else:
         monkeypatch.setattr(tt, "run", lambda *a, **k: ((files / "access.jsonl").write_text("{}\n" * 5), ({}, {}))[1])
     assert tt.main(argv) == 1 and message in capsys.readouterr().err

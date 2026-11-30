@@ -85,10 +85,10 @@ def _r(x) -> float | None:
 
 
 # ---- prices and factors -------------------------------------------------------------------------------------------------------------
-def read_returns(crsp_dir: str | Path, ciks) -> dict:
-    """cik10 -> permno -> (daily return indexed by day, the days flagged as delisting day). The rows are those `te.return_days` counts:
-    a later dated folder replaces an earlier one's rows, and a day without a return is not a row."""
-    out = {}
+def read_returns(crsp_dir: str | Path, ciks) -> tuple[dict, dict]:
+    """(cik10 -> permno -> (daily return indexed by day, the days flagged as delisting day), files read per dated folder). The rows
+    are those `te.return_days` counts: a later dated folder replaces an earlier one's rows, and a day without a return is not a row."""
+    out, folders = {}, {}
     for cik in sorted({str(c).zfill(10) for c in ciks}):
         files = sorted(glob.glob(str(Path(crsp_dir) / cik / "*" / "daily.csv")))
         parts = []
@@ -96,12 +96,13 @@ def read_returns(crsp_dir: str | Path, ciks) -> dict:
             x = pd.read_csv(f, usecols=["permno", "dlycaldt", "dlyret", "dlydelflg"], dtype={"permno": str, "dlydelflg": str})
             parts.append(pd.DataFrame({"permno": x.permno, "day": pd.to_datetime(x.dlycaldt), "ret": x.dlyret.astype(float),
                                        "delist": x.dlydelflg == "Y", "v": i}))
+            folders[Path(f).parent.name] = folders.get(Path(f).parent.name, 0) + 1
         if not parts:
             continue
         x = pd.concat(parts).sort_values("v", kind="mergesort").drop_duplicates(["permno", "day"], keep="last")
         x = x[x.ret.notna()].sort_values(["permno", "day"])
         out[cik] = {p: (g.set_index("day").ret, set(g.day[g.delist])) for p, g in x.groupby("permno")}
-    return out
+    return out, dict(sorted(folders.items()))
 
 
 def read_factors(factors_dir: str | Path) -> tuple[pd.DataFrame, str]:
@@ -450,6 +451,19 @@ def history_of(frozen_run: str | Path, repo: Path) -> tuple[pd.DataFrame, dict]:
                  "withdrawn_handling": handling, "development_claims": int(len(dev))}
 
 
+def uncommitted(repo: Path, paths: list) -> list[str]:
+    """What keeps a held-out run from being a run of committed files: the `git status` lines of `paths` (changed or untracked), and
+    every path that is not inside the repository."""
+    found = []
+    for path in paths:
+        q = Path(path).resolve()
+        if not q.is_relative_to(repo):
+            found.append(f"outside the repository: {path}")
+        else:
+            found += [line for line in te._git(repo, "status", "--porcelain", "--", str(q)).splitlines() if line.strip()]
+    return found
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--split", required=True, choices=["development", "heldout"])
@@ -464,32 +478,45 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True, help="statistics only: results_<split>.json")
     ap.add_argument("--local-out", required=True, help="per-claim and daily returns (licensed data inside): must be outside git")
     a = ap.parse_args(argv)
-    repo = Path(te._git(Path.cwd(), "rev-parse", "--show-toplevel") or ".").resolve()
+    repo = Path(__file__).resolve().parents[2]
     out, local = Path(a.out), Path(a.local_out)
     target = out / f"results_{a.split}.json"
+    manifest = Path(a.manifest) if a.manifest else Path(a.events).with_name("manifest.json")
     try:
-        dirty = [line for line in te._git(repo, "status", "--porcelain", "--", "src").splitlines() if line.strip()]
-        if a.split == "heldout" and dirty:
-            raise Stop(f"the held-out run needs committed code; uncommitted under src/: {dirty}")
-        if a.split == "heldout" and target.exists():
-            raise Stop(f"{target} exists: the held-out rows run once")
+        commit, dirty = te._git(repo, "rev-parse", "HEAD"), uncommitted(repo, [repo / "src"])
+        if not commit:
+            raise Stop(f"{repo} has no git commit: a run records the code it ran")
+        if a.split == "heldout":
+            changed = dirty + uncommitted(repo, [a.events, manifest])
+            if changed:
+                raise Stop(f"the held-out run needs committed code and the committed event table; found {changed}")
+            if target.exists():
+                raise Stop(f"{target} exists: the held-out rows run once")
         if local.resolve().is_relative_to(repo) and not te._git(repo, "check-ignore", str(local.resolve())):
             raise Stop(f"--local-out {local} is inside the repository and not ignored by git (it receives licensed returns)")
         lines = lambda: sum(1 for _ in open(repo / a.access_log)) if (repo / a.access_log).exists() else 0   # noqa: E731
         before = lines()
-        ev, m = read_events(a.events, a.manifest or Path(a.events).with_name("manifest.json"))
+        ev, m = read_events(a.events, manifest)
+        bp = te.breakpoints(ev.p[ev.split == "development"])
+        if any(bp[k] != m["tercile_breakpoints"][k] for k in ("low", "high", "n")):
+            raise Stop(f"the tercile breakpoints of {manifest} are not those of the table's development probabilities")
+        links = [te._file(f, repo) for f in a.links]
+        if {x["sha256"] for x in links} != {x["sha256"] for x in m["inputs"]["links"]}:
+            raise Stop("the link files are not the ones the event table was built with")
         history, hist = history_of(a.frozen_run, repo)
         processed = Path(a.processed) if a.processed else repo / json.loads((Path(a.frozen_run) / "run.json").read_text())["inputs"]["processed_dir"]
         if (processed.name != hist["processed_run"] or processed.name != m["inputs"]["processed_run"]
                 or sha256(processed / "fin_periods.parquet") != m["inputs"]["processed"]["fin_periods.parquet"]):
             raise Stop(f"{processed} is not the processed run of the frozen run and of the event table")
         fin = pd.read_parquet(processed / "fin_periods.parquet")
-        d = rows_of(ev, a.split)
-        prices = read_returns(a.crsp_dir, d.cik.unique())
+        prices, folders = read_returns(a.crsp_dir, rows_of(ev, a.split).cik.unique())
+        unknown = sorted(set(folders) - set(m["market_data"]["price_files_by_folder"]))
+        if unknown:
+            raise Stop(f"the price folders {unknown} are not among those the event table was built with")
         F, folder = read_factors(a.factors_dir)
         if folder != m["market_data"]["factor_folder"]:
             raise Stop(f"the factor snapshot {folder} is not the one the event table was built with")
-        res, frames = run(ev, a.split, fin, history, m["tercile_breakpoints"], prices, F, te.read_links(a.links), sessions.Sessions())
+        res, frames = run(ev, a.split, fin, history, bp, prices, F, te.read_links(a.links), sessions.Sessions())
         after = lines()
         if after != before:
             raise Stop(f"the held-out access log grew from {before} to {after} lines")
@@ -498,16 +525,17 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     res = {"task": "M4-04.5, M4-04.6", "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10", **res,
            "units": "returns as fractions (0.01 is 1%); b is the change in CAR from p = 0 to p = 1",
-           "inputs": {"events": {"path": te._rel(a.events, repo), "sha256": m["events"]["sha256"]}, "history": hist,
-                      "fin_periods": te._file(processed / "fin_periods.parquet", repo), "factors_folder": folder,
-                      "links": [te._file(p, repo) for p in a.links], "price_files": "local copies of raw/crsp/ (licensed, ADR-0003)"},
-           "code": {"commit": te._git(repo, "rev-parse", "HEAD"), "uncommitted_under_src": dirty},
+           "inputs": {"events": {"path": te._rel(a.events, repo), "sha256": m["events"]["sha256"]}, "manifest": te._file(manifest, repo),
+                      "history": hist, "fin_periods": te._file(processed / "fin_periods.parquet", repo), "factors_folder": folder,
+                      "links": links, "price_files_by_folder": folders,
+                      "price_files": "local copies of raw/crsp/ (licensed, ADR-0003): the newest row of each day over these folders"},
+           "code": {"commit": commit, "uncommitted_under_src": dirty},
            "heldout_access_log_lines": {"before": before, "after": after}}
     out.mkdir(parents=True, exist_ok=True); local.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
-    for name, frame in frames.items():
+    for name, frame in frames.items():                       # the local frames first: the results file is what marks a run as done
         if frame is not None:
             frame.to_parquet(local / f"{a.split}_{name}.parquet")
+    target.write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
     print(f"wrote {target}; local frames in {local}")
     return 0
 

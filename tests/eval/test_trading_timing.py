@@ -111,5 +111,5 @@ def test_committed_results_are_of_the_committed_table(table, which):
         for f, x in r["families"].items():
             g = ev[(ev.split == which) & (ev.family == f)]
             assert x["probability"] == "p_families" and x["counts"]["claims"] == len(g) and x["tercile_breakpoints"]["n"] == len(g)
-    text = path.read_text()
-    assert "permno" not in text and "dlyret" not in text                                             # statistics only (ADR-0003)
+    text = path.read_text().replace("no_permno", "")                                                # a count's name, not an identifier
+    assert not any(word in text for word in ("permno", "dlyret", "claim_id", "\"cik\""))            # statistics only (ADR-0003)
