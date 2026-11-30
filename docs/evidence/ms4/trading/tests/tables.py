@@ -2,7 +2,8 @@
 
     python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_development.json
 
-Returns are printed in percent; b in percentage points of CAR for a probability higher by 0.1 (ten points). After the
+Returns are printed in percent; b in percentage points of CAR for a probability higher by 0.1 (ten points). The sets of rows are
+the registered ones (V1 to V4), each family of V5 and the two forms of V6. After the
 tables of every set of rows come three tables of the registered rows only: the coefficients of Test 1's regression, the factor
 loadings of Test 2's regressions, and the precision of both tests (written from the standard errors; no new estimate)."""
 import json
@@ -42,9 +43,13 @@ def counts_row(name, x):
             f"{pos['held']['long'] + pos['held']['short']:,} | {pos['middle_tercile']:,} | {not_held} | {pos['delisted_in_holding_period']} |")
 
 
+POOLED = {"one_sort": "V6a all families, one sort (`p_families`)", "within_family": "V6b all families, within family (`p_families`)"}
+
+
 def main(path):
     r = json.load(open(path))
     sets = [("registered (`p`)", r["registered"])] + [(f"V5 {f} (`p_families`)", x) for f, x in r["families"].items()]
+    sets += [(POOLED[k], x) for k, x in r.get("pooled", {}).items()]         # V6: the families in one test (addendum, section 3)
     print(f"split: {r['split']}; evidence: {r['evidence']}; code {r['code']['commit'][:8]}; events table {r['inputs']['events']['sha256'][:8]}\n")
     print("Claims\n")
     print("| Rows | Claims | With an event | Test 1 covered | Test 1 not covered | Test 2 held (long + short) | Middle tercile | Test 2 not held | Delisted while held |")

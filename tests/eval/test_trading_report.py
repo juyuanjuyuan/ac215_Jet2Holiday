@@ -30,10 +30,10 @@ def test_every_heldout_table_row_is_in_the_report_as_the_result_file_gives_it(ca
     assert len(r2) == 1 and r2[0] in report
 
 
-def test_every_development_row_of_v1_to_v5_is_in_the_report_as_the_result_file_gives_it(capsys):
+def test_every_development_row_of_v1_to_v6_is_in_the_report_as_the_result_file_gives_it(capsys):
     report = REPORT.read_text().splitlines()
-    rows = [line for line in _printed("results_development.json", capsys) if line.startswith(("| registered", "| V5 "))]
-    assert len(rows) == 39          # 7 sets of rows: claims 7, Test 1 8, Test 2 17 (5 registered, 2 per family), portfolios 7
+    rows = [line for line in _printed("results_development.json", capsys) if line.startswith(("| registered", "| V5 ", "| V6"))]
+    assert len(rows) == 49          # 9 sets of rows: claims 9, Test 1 10, Test 2 21 (5 registered, 2 per family or form), portfolios 9
     assert [line for line in rows if line not in report] == []
 
 
@@ -48,14 +48,14 @@ def test_the_report_opens_with_the_disclaimer_and_never_calls_development_rows_e
     head, summary = text.split("## Summary")[0], text.split("## Summary")[1].split("\n## ")[0]
     assert "Not investment advice" in head and "not an accusation of bad faith" in head
     assert "no interval excludes zero" in summary and "null result" in summary
-    v5 = text.split("## 8. Variant V5 on development rows (not evidence)")[1].split("\n## ")[0]
-    assert "The rows below are development rows" in v5 and "never supports a claim" in v5
+    dev = text.split("## 8. Variants V5 and V6 on development rows (not evidence)")[1].split("\n## ")[0]
+    assert "The rows below are development rows" in dev and "never supports a claim" in dev
 
 
 def test_the_figures_and_files_the_report_links_exist():
     text = REPORT.read_text()
     images = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", text)
-    assert sorted(Path(i).name for i in images) == ["fig_heldout.svg", "fig_v5_development.svg"]
+    assert sorted(Path(i).name for i in images) == ["fig_families_development.svg", "fig_heldout.svg"]
     for image in images:
         assert (REPORT.parent / image).resolve().is_file()
     for path in re.findall(r"`((?:docs|src|tests)/[^`*<> ]+\.(?:md|py|json|txt|svg|parquet))`", text):

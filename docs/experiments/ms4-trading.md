@@ -6,7 +6,8 @@ addendum `docs/experiments/ms4-trading-addendum.md`. Result files, tables and fi
 entries "M4-04.5, M4-04.6" (the runs) and "M4-04.8" (this report).
 
 **Status (2026-11-29): the registered tests have run, once.** Variants V1 to V4 ran on the held-out revenue claims on 2026-11-29.
-Variant V5 (each family of M4-15 on its own) has run on development rows only and has no evidence row. No rerun is approved.
+Variants V5 (each family of M4-15 on its own) and V6 (those families in one test) have run on development rows only and have no
+evidence row. No rerun is approved.
 
 Not investment advice. A guidance miss is not an accusation of bad faith. Nothing here selects or changes a model (protocol
 section 1), and no number of this report is shown in the API or the frontend.
@@ -33,8 +34,13 @@ section 1), and no number of this report is shown in the API or the frontend.
 - **The other five families (variant V5).** Run on development rows only, which are never evidence. Of twelve intervals one
   excludes zero (non-GAAP, Test 1, a negative slope), which chance alone gives about half the time. A held-out result does not
   exist: it needs a team decision (ADR-0043 item 8; section 8).
-- **Every variant is here.** V1 to V4 as registered, V5 as appended. None was added, dropped or changed after a held-out number
-  was seen, and the held-out rows ran once.
+- **All six families in one test (variant V6).** Also development rows only. Putting 17,939 claims into one Test 1 narrows its
+  interval to about 0.2 points either side, per 0.1 of p, and the slope is slightly negative: -0.16 (-0.33 to +0.01) with one sort, -0.24
+  (-0.47 to -0.01) within family. Test 2 gains nothing from the pooling: its alpha is +1.6% and +3.1% a year with intervals of
+  about 15 points either side. Not evidence, and V6 was added after the results of V5 were seen (section 8).
+- **Every variant is here.** V1 to V4 as registered, V5 and V6 as appended. No variant was dropped or changed. V5 and V6 were
+  added after the held-out numbers of V1 to V4 were seen; neither has run on a held-out row, and the held-out rows of V1 to V4
+  ran once.
 
 ![Held-out rows: every registered estimate with its 95% interval](../evidence/ms4/trading/tests/fig_heldout.svg)
 
@@ -52,7 +58,7 @@ Protocol section 10, frozen on 2026-11-24, before the event table existed. In sh
 | Day 0 | the first trading session (NYSE calendar, US/Eastern) that opens after the acceptance time |
 | Test 1 | CAR over days 0 to +2. Abnormal return = return minus the Fama-French 3-factor expected return, betas from days -250 to -30 (at least 120 returns, else market-adjusted). Regression CAR = a + b p + c'Z, with Z = claim kind, guidance range width, log of the last first-reported quarterly revenue, the company's track-record mean surprise, all known at t0. Errors clustered by company |
 | Test 2 | Enter at the close of the first session that opens after the guidance filing's acceptance time; exit at the close of day +2 of the resolving release. Long the top tercile of p, short the bottom one, equal weights, daily returns. The tercile breakpoints come from the development predictions (0.742167 and 0.8482), not from held-out p. Alpha on FF3 plus momentum, Newey-West errors with 5 lags; turnover; gross and net of 10 bps a side |
-| Variants | V1 the above; V2 Test 1 with market-adjusted returns; V3 Test 2 net of 25 bps a side; V4 Test 2 alpha on FF5 plus momentum; V5 appended on 2026-11-29 (section 8) |
+| Variants | V1 the above; V2 Test 1 with market-adjusted returns; V3 Test 2 net of 25 bps a side; V4 Test 2 alpha on FF5 plus momentum; V5 and V6 appended on 2026-11-29 (section 8) |
 | Evidence rows | only claims issued from 2025-01-01 |
 
 Section 10 leaves some points open (whether the factor model keeps its intercept, what a missing control is, how turnover is
@@ -168,10 +174,11 @@ Factor loadings of the daily long-short return, before costs:
 | V3 | Test 2 net of 25 bps a side | 2026-11-24 | the same | section 4 |
 | V4 | Test 2 alpha on FF5 plus momentum | 2026-11-24 | the same | section 4 |
 | V5 | Test 1 and Test 2 for each of the six families of M4-15, with M4-15's probability | 2026-11-29 20:13 EST, in the addendum, before the test code existed | development rows only | section 8; no evidence row |
+| V6 | Test 1 and Test 2 on the claims of all six families together, in two forms: V6a one sort; V6b within family (a family indicator in Test 1, each family's own terciles in Test 2) | 2026-11-29 22:47 EST, in the addendum, before its code existed; after the development results of V5 and the held-out results of V1 to V4 were seen | development rows only | section 8; no evidence row |
 
 Seven numbers were registered for the held-out rows (two for Test 1, five for Test 2) and seven are reported. The two primary
 ones are V1 of Test 1 and V1 of Test 2 before costs. The intervals are not adjusted for the number of tests; none excludes zero
-in any case. No other specification was run on the held-out rows.
+in any case. No other specification was run on the held-out rows. V5 and V6 have no held-out number.
 
 ## 6. What this sample can show
 
@@ -214,19 +221,29 @@ in any case. No other specification was run on the held-out rows.
   day 0 is the session where the price moves. This was not checked on held-out rows.
 - **Costs.** Flat, per side, on turnover at the close. Real costs differ by company and by day.
 
-## 8. Variant V5 on development rows (not evidence)
+## 8. Variants V5 and V6 on development rows (not evidence)
 
 On 2026-11-29 the owner decided that the other five families count and are recorded separately. V5 runs Test 1 and Test 2 once
 per family of M4-15 (revenue, gross margin, capex, non-GAAP, directional, non-numeric), with the probability of M4-15's kept
 model (`unified_tpfn35_platt`), that family's own development terciles, and one control (the log of the last quarterly
-revenue). No number pools families. The full rule is in the addendum, section 1.
+revenue). The full rule is in the addendum, section 1.
+
+Later the same day the owner asked to try the families together ("合并一下不同类别的试试"). V6 puts the claims of all six families
+into one Test 1 and one Test 2, in two forms (addendum, section 3):
+- **V6a, one sort:** one regression with V5's control, and one pair of tercile breakpoints for all the claims (0.703506 and
+  0.820027).
+- **V6b, within family:** an indicator for each family in Test 1, so the slope compares claims of the same family; in Test 2 each
+  claim is sorted by its own family's terciles, and all positions are in one portfolio.
+
+Two forms are needed because the families sit at different levels of probability (two thirds of the capex claims are below
+0.40, two thirds of the non-numeric claims above 0.72). The one sort therefore puts families, more than claims, into the legs.
 
 **The rows below are development rows.** The code was written and tested on them, and the probabilities are rolling-fold
 predictions. A development number can suggest what to look at; it never supports a claim.
 
-![Development rows, not evidence: variant V5, each family on its own](../evidence/ms4/trading/tests/fig_v5_development.svg)
+![Development rows, not evidence: each family on its own (V5) and all six in one test (V6)](../evidence/ms4/trading/tests/fig_families_development.svg)
 
-Figure 2. V5 on development rows: Test 1's slope and Test 2's alpha before costs, per family, with 95% intervals. Drawn from
+Figure 2. V5 and V6 on development rows: Test 1's slope and Test 2's alpha before costs, with 95% intervals. Drawn from
 `results_development.json`. The rows "registered" in the tables below are V1 to V4 on the development claims of the frozen
 candidate.
 
@@ -241,6 +258,8 @@ candidate.
 | V5 non_numeric (`p_families`) | 9,277 | 9,277 | 9,078 | 115 `no_permno`, 84 `series_ends_in_or_before_window` | 6,138 | 3,093 | 2 `missing_return_in_window`, 41 `no_permno`, 2 `no_price_rows`, 1 `series_ends_before_holding_period` | 87 |
 | V5 nongaap (`p_families`) | 4,542 | 4,542 | 4,542 | none | 3,023 | 1,514 | 3 `missing_return_in_window`, 2 `no_permno` | 0 |
 | V5 revenue (`p_families`) | 2,648 | 2,644 | 2,643 | 1 `no_permno` | 1,760 | 881 | 3 `missing_return_in_window` | 1 |
+| V6a all families, one sort (`p_families`) | 18,159 | 18,149 | 17,939 | 126 `no_permno`, 84 `series_ends_in_or_before_window` | 12,040 | 6,050 | 8 `missing_return_in_window`, 48 `no_permno`, 2 `no_price_rows`, 1 `series_ends_before_holding_period` | 77 |
+| V6b all families, within family (`p_families`) | 18,159 | 18,149 | 17,939 | 126 `no_permno`, 84 `series_ends_in_or_before_window` | 12,044 | 6,048 | 8 `missing_return_in_window`, 46 `no_permno`, 2 `no_price_rows`, 1 `series_ends_before_holding_period` | 91 |
 
 **Test 1: CAR over day 0 to day +2 on the probability**
 
@@ -254,6 +273,8 @@ candidate.
 | V5 non_numeric (`p_families`) | 9,078 | 3,378 | 281 | +0.10 | -0.15 | [-0.51, +0.22] | -0.79 | 3 |
 | V5 nongaap (`p_families`) | 4,542 | 1,321 | 178 | -0.17 | -0.40 | [-0.66, -0.13] | -2.94 | 2 |
 | V5 revenue (`p_families`) | 2,643 | 1,253 | 135 | -0.02 | -0.29 | [-0.75, +0.16] | -1.28 | 0 |
+| V6a all families, one sort (`p_families`) | 17,939 | 4,844 | 289 | +0.00 | -0.16 | [-0.33, +0.01] | -1.81 | 5 |
+| V6b all families, within family (`p_families`) | 17,939 | 4,844 | 289 | +0.00 | -0.24 | [-0.47, -0.01] | -2.08 | 5 |
 
 **Test 2: long the top tercile, short the bottom one**
 
@@ -276,6 +297,10 @@ candidate.
 | V5 nongaap (`p_families`), net of 10 bps | 1,511 / 1,512 | 1,496 | -3.40 | -5.36 | [-13.89, +3.17] | -1.23 |
 | V5 revenue (`p_families`), gross | 880 / 880 | 1,497 | +3.55 | +0.80 | [-9.62, +11.22] | +0.15 |
 | V5 revenue (`p_families`), net of 10 bps | 880 / 880 | 1,497 | +1.61 | -1.14 | [-11.55, +9.26] | -0.22 |
+| V6a all families, one sort (`p_families`), gross | 6,035 / 6,005 | 1,669 | +0.08 | +1.59 | [-13.39, +16.57] | +0.21 |
+| V6a all families, one sort (`p_families`), net of 10 bps | 6,035 / 6,005 | 1,669 | -1.33 | +0.18 | [-14.77, +15.13] | +0.02 |
+| V6b all families, within family (`p_families`), gross | 6,034 / 6,010 | 1,669 | +1.43 | +3.10 | [-11.71, +17.90] | +0.41 |
+| V6b all families, within family (`p_families`), net of 10 bps | 6,034 / 6,010 | 1,669 | +0.01 | +1.68 | [-13.09, +16.44] | +0.22 |
 
 **Portfolios**
 
@@ -288,6 +313,8 @@ candidate.
 | V5 non_numeric (`p_families`) | 2019-01-03 | 2025-01-02 | 1,503 | 0 | 6 | 287.3 / 437.0 | 0.030 / 0.024 | 131 |
 | V5 nongaap (`p_families`) | 2019-01-08 | 2024-12-16 | 1,484 | 11 | 0 | 73.3 / 205.6 | 0.054 / 0.023 | 85 |
 | V5 revenue (`p_families`) | 2019-01-07 | 2024-12-16 | 1,492 | 0 | 4 | 42.6 / 115.4 | 0.051 / 0.026 | 79 |
+| V6a all families, one sort (`p_families`) | 2019-01-03 | 2025-08-22 | 1,502 | 1 | 165 | 397.2 / 765.5 | 0.033 / 0.023 | 129 |
+| V6b all families, within family (`p_families`) | 2019-01-03 | 2025-08-22 | 1,503 | 0 | 165 | 408.7 / 762.0 | 0.033 / 0.024 | 130 |
 
 - **Twelve intervals, one excludes zero:** non-GAAP in Test 1, with a negative slope (-0.40 points per 0.1 of p, -0.66 to
   -0.13). With twelve intervals and no effect anywhere, the chance that at least one excludes zero is close to one half. It is
@@ -297,7 +324,21 @@ candidate.
 - **Non-numeric claims** are dated by the evidence their verdict cites, a rule that is not in section 10. 199 of the 9,277
   have no Test 1 coverage, and 87 positions end with a delisting (a deal that closes); for 11 of them, all of one company, CRSP
   has no delisting return and the position is held to its last return.
-- **What an evidence row of V5 needs:** the held-out claims of the six families, scored once at t0 by the served bundle
+- **V6: pooling makes Test 1 more precise, and its slope is slightly negative.** With 17,939 claims (4,844 events, 289
+  companies) the half-width of the interval is 0.17 points per 0.1 of p for V6a and 0.23 for V6b; the most precise single family,
+  non-GAAP, has 0.27. The slope is -0.16 (-0.33 to +0.01) for V6a and -0.24 (-0.47 to -0.01, t = -2.08) for V6b: inside a family,
+  claims with a higher probability had a slightly lower abnormal return at their release. That is the opposite sign of the
+  held-out estimate of V1 (which uses another model's probability, on revenue only), and not what "the probability holds good
+  news the price has not taken in" would give. The tests do not say why.
+- **V6: pooling does not help Test 2.** The alpha is +1.6% a year for V6a (-13.4% to +16.6%) and +3.1% for V6b (-11.7% to
+  +17.9%). The intervals, about 15 points either side, are no narrower than those of the larger families on their own (8.5 for
+  non-GAAP, 10.4 for revenue, 14.9 for non-numeric). Pooling lets the same companies enter more times; the daily long-short
+  return is not less noisy for it, and the number of days is about the same.
+- **How to read V6.** It was added after V5's results were seen, and it is not independent of them: V6b is close to a weighted
+  average of the family results, and non-GAAP, whose interval already excluded zero, is one of its two largest families. V5 and
+  V6 together give sixteen intervals and two exclude zero, both in Test 1 and both negative. A development result is a thing to
+  check on held-out rows, not a result.
+- **What an evidence row of V5 or V6 needs:** the held-out claims of the six families, scored once at t0 by the served bundle
   `m415_bundle_20261124_r1`. ADR-0043 item 8 reserves that read: "A one-time held-out evaluation of these models needs its own
   freeze and a team decision". It also needs predict-stage work (the bundle scores open claims only), event rows for those
   claims, and a new reader in the allow-list of `tests/resolve/test_split.py`. The decision is open (plan M4-04, "Decisions for
@@ -305,7 +346,7 @@ candidate.
 
 ## 9. Not done
 
-- **V5 on held-out rows** (section 8).
+- **V5 and V6 on held-out rows** (section 8).
 - **Another calibration of M4-15's model.** M4-04 reads `platt`, the one M4-15 kept. The choice is not neutral (67% to 86% of
   the claims are in the same pooled tercile under the other three; `docs/evidence/ms4/trading/calibrations.txt`). Another
   calibration would be another variant, appended before it runs.
@@ -332,8 +373,8 @@ candidate.
 | Item | Value |
 |---|---|
 | Held-out result | `docs/evidence/ms4/trading/tests/results_heldout.json`, sha256 `7ef4810589c5c30e838d8e3c4b5873c7b69936df0af81e9a1ac4b5ae733fd506`; run once on 2026-11-29 20:42 EST; committed as written (`8fbc1bcc`) before its numbers were read |
-| Development result | `docs/evidence/ms4/trading/tests/results_development.json`, sha256 `47ce9ed73f50bd8ff396699d23afa31ce5ac677393a95e3ee496905954e4d145`; byte-identical on a rerun of the same commit |
-| Code | `src/eval/trading_tests.py` at `e1ca4fa7` (held-out run) and `0a0e8666` (development run); `src/` is the same at both commits |
+| Development result | `docs/evidence/ms4/trading/tests/results_development.json`, sha256 `aa825d95aac0077b317d60d4e006c10caa566681a2b4e742dadb12e1c36d269b`; byte-identical on a rerun of the same commit. Rewritten on 2026-11-29 with V6; its `registered` and `families` blocks are those of the first file (`47ce9ed7...`, code `0a0e8666`) |
+| Code | `src/eval/trading_tests.py` at `e1ca4fa7` (held-out run) and `494c7534` (development run, with V6). V6 adds a block of results and changes no earlier number |
 | Event table | `docs/evidence/ms4/trading/events.parquet`, sha256 `40131d5a...`; manifest `7105c521...` |
 | Probability | the frozen run `m401_A0_frozen_20261123_r1`; label run `labels_20261123_r2` (history of development claims only); processed run `proc_20261122_r1` |
 | Prices and factors | local copies of `raw/crsp/` (folders 2026-10-14, 2026-10-30, 2026-11-18; the newest row of each day) and of `raw/kenfrench/factors-daily/2026-11-24/` |
@@ -355,3 +396,4 @@ is reproduced with the command in `docs/evidence/ms4/trading/tests/README.md`; t
 | Date | Who | Change | Reason |
 |---|---|---|---|
 | 2026-11-29 | juyuanjuyuan (owner; agent session) | First version | M4-04.8, after the one held-out run of V1 to V4 |
+| 2026-11-29 | juyuanjuyuan (owner; agent session) | Variant V6 (the six families in one test) on development rows: summary, sections 1, 5, 8, 9 and 11, Figure 2 | The owner's "合并一下不同类别的试试" (M4-04.9); V6 is appended in the addendum, section 3 |

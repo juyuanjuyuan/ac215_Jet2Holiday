@@ -111,5 +111,15 @@ def test_committed_results_are_of_the_committed_table(table, which):
         for f, x in r["families"].items():
             g = ev[(ev.split == which) & (ev.family == f)]
             assert x["probability"] == "p_families" and x["counts"]["claims"] == len(g) and x["tercile_breakpoints"]["n"] == len(g)
+        # V6, the families in one test: the one sort uses the manifest's breakpoints of all the development probabilities; the
+        # within-family form uses each family's own (V5's), and holds exactly the positions the families hold on their own
+        one, within = r["pooled"]["one_sort"], r["pooled"]["within_family"]
+        n = int(((ev.split == which) & ev.p_families.notna()).sum())
+        assert one["counts"]["claims"] == within["counts"]["claims"] == n == sum(x["counts"]["claims"] for x in r["families"].values())
+        assert one["tercile_breakpoints"] == {k: m["tercile_breakpoints_families"][k] for k in ("low", "high", "n")}
+        assert within["tercile_breakpoints"] == {f: x["tercile_breakpoints"] for f, x in r["families"].items()}
+        for leg in ("long", "short"):
+            assert within["test2"]["positions"]["held"][leg] == sum(x["test2"]["positions"]["held"][leg] for x in r["families"].values())
+        assert one["test1"]["V1"]["claims"] == within["test1"]["V1"]["claims"] == sum(x["test1"]["V1"]["claims"] for x in r["families"].values())
     text = path.read_text().replace("no_permno", "")                                                # a count's name, not an identifier
     assert not any(word in text for word in ("permno", "dlyret", "claim_id", "\"cik\""))            # statistics only (ADR-0003)
