@@ -200,6 +200,39 @@ from the two result files only, and `tests/eval/test_trading_report.py` holds th
 - **No regression package.** The clustered and the Newey-West errors are a few lines of numpy, each tested against a second
   computation; `scipy.stats` (a dependency of scikit-learn, in `uv.lock`) gives the quantiles.
 
+## A lab for exploring strategies on development rows (`trading_lab.py`, M4-04.10)
+
+Not a test and not evidence: a controlled search for strategies on development claims, after the registered tests showed
+nothing conclusive. Design and rules: `docs/experiments/ms4-trading-exploration.md`; the authors' guide, the strategy files, the
+trial log and the report: `docs/evidence/ms4/trading/exploration/`.
+
+```bash
+uv run --project src/eval --frozen python -m src.eval.trading_lab build [--search-only]   # the local caches (licensed returns: gitignored)
+uv run --project src/eval --frozen python -m src.eval.trading_lab check                   # the full cache against the committed V6b numbers
+TRADING_LAB_AGENT=<who> uv run --project src/eval --frozen python -m src.eval.trading_lab search <strategy files>
+uv run --project src/eval --frozen python -m src.eval.trading_lab trials                  # the search runs so far
+uv run --project src/eval --frozen python -m src.eval.trading_lab confirm                 # the committed submissions.json, once
+uv run --project src/eval --frozen python -m src.eval.trading_lab report --open-ledger    # once, after the batch
+```
+
+- **Two modes.** `search` reads a cache cut on disk at 2022-12-30 (claims issued to 2022-12-31, nothing later of any kind).
+  `confirm` reads everything to 2024-12-31 and counts only what the search could not see: for a slope the rows whose outcome
+  was realised after the cut, for an alpha the sessions after it. No mode holds a day from 2025-01-01 on (`all`, for `check`
+  only, excepted), and the lab stops on a claim that is not a development claim: no held-out row is read.
+- **A strategy** is one file with `NAME`, `FAMILY`, `KIND`, `SEEN`, `DESCRIPTION` and `run(lab)`. It reads data only through the
+  lab (a code check refuses anything else) and returns one primary result of `lab.slope` (Test 1's estimator) or
+  `lab.long_short` (Test 2's) and its secondary results; every measure result must be returned, unchanged, so that every
+  statistic is in the trial log.
+- **Mechanical checks.** Each search run is repeated on labs cut at 2021-08-17 and 2020-10-13; signals, rows, measure calls, the
+  primary and each position's last day must be the same for the rows dated before a cut. An outcome is accepted only on the day
+  it became public and with the lab's own values. The confirmation batch first repeats every search run (all must reproduce),
+  then runs each strategy once, silenced, into a sealed ledger, and repeats the look-ahead check inside the confirmation period.
+- **Reading.** One-sided p in the direction of the search estimate, Holm over at most 12 strategies; strategies that relate to a
+  result already seen on all development rows (V5, V6), the placebos and the reference line are confirmed outside that family,
+  without a verdict.
+- **Tests.** `tests/eval/test_trading_lab.py` (61 tests, offline, synthetic). One of them (`check` against the committed V6b
+  numbers) needs the full local cache and skips without it; the cache is removed while a search runs.
+
 ## Not here
 
 - No Dockerfile: the held-out run is a one-off local run, not a service.
