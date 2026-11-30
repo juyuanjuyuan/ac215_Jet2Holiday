@@ -45,7 +45,8 @@ class Company:
     rows: pd.DataFrame
     day: np.ndarray                                      # acceptance day per sentence (datetime64[D])
     length: np.ndarray
-    postings: dict[str, list[tuple[int, int]]] = field(default_factory=dict)   # token -> [(row, term frequency)]
+    postings: dict[str, tuple[np.ndarray, np.ndarray]] = field(default_factory=dict)   # token -> (rows, term frequencies)
+    tokens: list[frozenset] = field(default_factory=list)                                # per row, for the near-duplicate check
 
 
 def eligible(S: pd.DataFrame, cfg: dict) -> pd.DataFrame:
@@ -68,7 +69,10 @@ def build(S: pd.DataFrame) -> dict[str, Company]:
             lens[r] = len(toks)
             for t, n in Counter(toks).items():
                 post[t].append((r, n))
-        out[str(cik)] = Company(g, pd.to_datetime(g.t0_date).to_numpy().astype("datetime64[D]"), lens, dict(post))
+        arr = {t: (np.fromiter((r for r, _ in v), np.int32, len(v)), np.fromiter((n for _, n in v), np.float32, len(v)))
+               for t, v in post.items()}
+        toks = [frozenset(tokenize(x)) for x in g.text.to_numpy()]
+        out[str(cik)] = Company(g, pd.to_datetime(g.t0_date).to_numpy().astype("datetime64[D]"), lens, arr, toks)
     return out
 
 
@@ -94,18 +98,29 @@ def retrieve(c: Company | None, query: str, t0, own_accession: str | None = None
     if n == 0:
         return []
     avg = float(c.length[mask].mean()) or 1.0
-    scores: dict[int, float] = defaultdict(float)
+    scores = np.zeros(len(c.length), dtype=np.float64)
+    hit = np.zeros(len(c.length), dtype=bool)
     for t in dict.fromkeys(tokenize(query)):
-        post = [(r, tf) for r, tf in c.postings.get(t, ()) if mask[r]]
-        if not post:
+        if t not in c.postings:
             continue
-        idf = math.log(1 + (n - len(post) + 0.5) / (len(post) + 0.5))
-        for r, tf in post:
-            scores[r] += idf * tf * (K1 + 1) / (tf + K1 * (1 - B + B * c.length[r] / avg))
-    order = sorted(scores, key=lambda r: (-scores[r], -c.day[r].astype(int), str(c.rows.sent_id.iat[r])))
+        rows, tf = c.postings[t]
+        keep = mask[rows]
+        if not keep.any():
+            continue
+        rows, tf = rows[keep], tf[keep]
+        idf = math.log(1 + (n - len(rows) + 0.5) / (len(rows) + 0.5))
+        scores[rows] += idf * tf * (K1 + 1) / (tf + K1 * (1 - B + B * c.length[rows] / avg))
+        hit[rows] = True
+    cand = np.flatnonzero(hit)
+    if len(cand) == 0:
+        return []
+    # best score first; ties to the later filing, then the sentence id
+    days = c.day[cand].astype("int64")
+    ids = c.rows.sent_id.to_numpy()[cand].astype(str)
+    order = cand[np.lexsort((ids, -days, -scores[cand]))]
     out, kept = [], []
-    for r in order:
-        toks = set(tokenize(c.rows.text.iat[r]))
+    for r in order[: 20 * k]:
+        toks = c.tokens[r]
         if any(len(toks & s) / max(1, len(toks | s)) > max_jaccard for s in kept):
             continue
         row = c.rows.iloc[r]

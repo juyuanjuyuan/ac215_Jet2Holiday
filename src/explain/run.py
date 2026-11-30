@@ -182,6 +182,8 @@ def bakeoff(a, cfg, prov) -> int:
     done = {(r["claim_id"], r["strategy"]) for r in read_jsonl(out)}
     call = generate.cli_runner(cfg)
     jobs = [(r, s) for s in cfg["bakeoff"]["strategies"] for r in pick if (r["claim_id"], s) not in done]
+    if a.only_source:                       # e.g. the base-rate claims while the dynamic claims' drivers are not attached yet
+        jobs = [j for j in jobs if j[0]["probability"]["source"] == a.only_source]
     print(f"bake-off: {len(pick)} claims x {len(cfg['bakeoff']['strategies'])} strategies, {len(jobs)} to run")
     with out.open("a") as fh:
         try:
