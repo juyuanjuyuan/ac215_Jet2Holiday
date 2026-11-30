@@ -1,12 +1,14 @@
 # ADR-0048: Freeze the API contract's additions for the five screens as 1.4.0, with typed "unavailable" blocks
 
-- Status: proposed
+- Status: accepted 2026-11-30 (proposed 2026-11-24 by ewu18)
 - Date: 2026-11-24; revised 2026-11-27 (PR #232 takes 1.3.0) and 2026-11-29 (one freeze instead of two steps: screens 3 to 5 are in
   MS4)
 - Raised by: ewu18 (M4-05 owner), in `docs/worklog/ewu18/1124.md`, `1127.md` and `1129.md` (entries "M4-05.2: ..."); plan
   `docs/plans/milestone4/05-api-v2-and-contract.md` (M4-05.2)
-- Decided by: pending. The consumers named by AGENTS.md section 3 decide: emilyyyliuu (frontend, M4-06) and juyuanjuyuan (API stage
-  owner, M3-05). The M4-05 owner proposes.
+- Decided by: emilyyyliuu (frontend, M4-06) and juyuanjuyuan (API stage owner, M3-05), the consumers named by AGENTS.md section 3, on
+  2026-11-30: a team decision taken outside GitHub (PRs #229 and #251 carry no review from them), recorded by ewu18 (M4-05 owner) in
+  `docs/worklog/ewu18/1130.md` (entry "M4-05.2: ADR-0048 accepted"). Contract 1.4.0 is tagged `api-contract-v2` at `7770df77` (merge of
+  #251), served by Cloud Run revision `claimledger-api-00019-baz` since 2026-11-30.
 
 ## Context
 
