@@ -164,8 +164,9 @@ def test_every_response_validates_against_the_contract(client):
     _check_contract(client, CONTRACT_REQUESTS)
 
 
-def test_contract_version_is_1_3_0():
-    assert main.CONTRACT_VERSION == "1.3.0"
+def test_contract_version_is_1_3_0_or_later():
+    """The analyst and combined blocks came with 1.3.0; 1.4.0 (M4-05, ADR-0048) keeps them unchanged."""
+    assert tuple(int(x) for x in main.CONTRACT_VERSION.split(".")) >= (1, 3, 0)
 
 
 def test_live_claim_shows_the_three_probabilities_side_by_side(client):
