@@ -1,6 +1,6 @@
 # M4-03 selection correction: `labels_20261124_r1`, development claims
 
-Label file sha256 `5be82a3003e8`, code `869a580ebd52`. 185474 development rows read; 11564 in the population (extractor tier >= 1, a family the directional predicate scores, not outside N). Not investment advice; a miss is not an accusation of bad faith.
+Label file sha256 `5be82a3003e8`, code `c746a5619b75`. 185474 development rows read; 11564 in the population (extractor tier >= 1, a family the directional predicate scores, not outside N). Not investment advice; a miss is not an accusation of bad faith.
 
 ## revenue
 

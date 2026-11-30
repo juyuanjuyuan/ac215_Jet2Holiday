@@ -2,7 +2,7 @@
   "meta": {
     "label_run": "labels_20261124_r1",
     "labels_sha256": "5be82a3003e8c6742c588099d0cbd565b56fa464221d70be901a84cbdc58fc03",
-    "code_commit": "869a580ebd522308bf3947c649a35e7329e4e912",
+    "code_commit": "c746a5619b753e044a2c6f7655cb222c38164cb3",
     "rows_read": 185474,
     "rows_N": 11564,
     "outside_reasons": [
