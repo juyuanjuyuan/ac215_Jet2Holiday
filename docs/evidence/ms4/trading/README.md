@@ -11,6 +11,7 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
 |---|---|
 | `events.parquet` | one row per claim (first issue), 18,720 rows: 18,159 development claims issued 2019 to 2024, of six families (the claims of M4-15's table, `src.predict.families.build_table`), and the 561 held-out claims of `../heldout/a0/claims.parquet` (revenue). Identifiers, dates and probabilities; no verdict, and no return, price or factor value |
 | `manifest.json` | the inputs with their sha256, the code commit, the counts by split, family and reason, the check of the session rules against the price and factor files' dates, the held-out access log's line count before and after (equal: no held-out label row was read), and the tercile breakpoints |
+| `tests/` | M4-04.5, M4-04.6: the results of Test 1 and Test 2 on this table (`tests/README.md`): the held-out result of V1 to V4, run once, and the development results, with V5 per family |
 | `calibrations.py`, `calibrations.txt` | which calibration of M4-15's unified model `p_families` is, checked against M4-15's records, and how the four calibrations in M4-15's file differ in rank and terciles (section "Calibration of `p_families`"). Aggregates over development claims; no outcome and no return is read |
 
 ## Use
@@ -30,8 +31,8 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
     file's four: section "Calibration of `p_families`";
   - a non-numeric claim's event rule is not in section 10 (below);
   - **there is no held-out row for these families.** ADR-0043 item 8 reserves a held-out read of the M4-15 models for a team
-    decision with its own freeze, and a variant on them must be appended to section 10 before it runs. Both are open (M4-04 plan,
-    "Decisions for the auditor").
+    decision with its own freeze. The variant on them is appended since 2026-11-29 (V5, `docs/experiments/ms4-trading-addendum.md`);
+    the held-out read is open (M4-04 plan, "Decisions for the auditor").
 - A development probability is out of sample: `p_source` and `p_families_source` are the fold of the claim's issue year (`fold_2019`
   .. `fold_2024`), a model fitted on outcomes public before that year. `p` is rounded to 4 decimals in the frozen run's file;
   `candidate_p` and `p_families` are not rounded.
@@ -43,8 +44,8 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
 - Tercile breakpoints for Test 2, fixed from the 2,607 development probabilities `p` before any return is joined: low 0.742167, high
   0.8482 (`manifest.json`, `tercile_breakpoints`). The same terciles of `p_families` over the 18,159 development claims are 0.703506
   and 0.820027 (`tercile_breakpoints_families`): **pooled over families**, so they mostly sort by family (the mean `p_families` is
-  0.36 for capex and 0.69 to 0.76 for the others; 99.9 % of the capex claims are in the lowest pooled tercile). A variant must say
-  whether its terciles are pooled or within family.
+  0.36 for capex and 0.69 to 0.76 for the others; 99.9 % of the capex claims are in the lowest pooled tercile). Variant V5
+  therefore uses each family's own terciles; the pooled breakpoints are in the manifest and are not used by a test.
 
 ## Calibration of `p_families`
 
@@ -71,8 +72,8 @@ The choice is not neutral, which is why it is stated (`calibrations.txt`; 18,159
 
 Inside a fold a Platt map keeps the order of the raw probabilities (6 of 6 folds); each fold has its own map, so across folds the
 order changes, and with it one claim in seven changes tercile between `raw` and `platt`. The per-family calibrations move more
-claims and have the higher Brier. A result on another calibration is therefore another variant: appended to section 10 before it
-runs and reported next to this one, never in its place.
+claims and have the higher Brier. A result on another calibration is therefore another variant: appended in the addendum
+(`docs/experiments/ms4-trading-addendum.md`) before it runs and reported next to this one, never in its place.
 
 ## The event of a claim
 
