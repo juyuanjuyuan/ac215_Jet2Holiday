@@ -8,7 +8,7 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
 **Why this is a separate file.** Section 10 says "a variant added later is appended to this list before it runs and never replaces
 one". The protocol document itself cannot change any more: its sha256 is in the run records of the three held-out candidates
 (`docs/evidence/ms4/heldout/*/run.json`, `doc_sha256`), and `tests/eval/test_heldout.py` holds the document to it. What section 10
-calls "appended to this list" is therefore appended here. Sections 1 and 2 are read as part of section 10; nothing in them changes
+calls "appended to this list" is therefore appended here. Sections 1 to 3 are read as part of section 10; nothing in them changes
 V1 to V4 or any other section of the protocol.
 
 ## 1. Variant V5: each scored family on its own
@@ -52,8 +52,35 @@ these changes a registered rule; each is a choice a reader could have made diffe
 | "Alpha from daily long-short returns on FF3 plus momentum, Newey-West standard errors with 5 lags" | Least squares of the daily long-short return on the factors; Bartlett weights, 5 lags, no small-sample factor, normal interval. V4 uses the five factors of the FF5 file plus momentum. Annualised figures multiply by 252 |
 | "a delisting return is used when a company delists inside a holding window" | CRSP's daily return of the delisting day includes the delisting return (`dlydelflg` Y). A position earns the daily returns through the company's last day and leaves its leg after it. A company whose last day has no return in CRSP is held to its last return and counted |
 
-## 3. Change log
+## 3. Variant V6: the six families in one test
+
+Appended 2026-11-29 22:47 EST, before its code existed, on the owner's decision "合并一下不同类别的试试" (M4-04.9). **It was appended
+after results had been seen:** the development results of V5 and the held-out results of V1 to V4 (`docs/experiments/ms4-trading.md`).
+No return of a held-out claim of the other five families has been computed, so the evidence rows of V6 are unseen.
+
+V6 adds to V1 to V5 and replaces none. Its rows are the claims of V5: every claim with the probability of M4-15's kept model
+(`unified_tpfn35_platt`), with V5's event rules. It has two forms. Both run and both are reported.
+
+- **V6a, one sort.** Test 1 as V5 (Z = the log of the last first-reported quarterly revenue) on the claims of all six families
+  together. Test 2 with one pair of tercile breakpoints: those of the development probabilities of all six families together
+  (0.703506 and 0.820027 in the event table's manifest).
+- **V6b, within family.** Test 1 with an indicator for each family next to Z, so that b compares claims of the same family.
+  Test 2 with each claim sorted by its own family's development terciles (the breakpoints of V5), and all positions in one
+  portfolio.
+- **Why two forms.** The families sit at different levels of probability: two thirds of the capex claims are below 0.40 and two
+  thirds of the non-numeric claims are above 0.72. The one sort of V6a therefore puts families, more than claims, into the legs.
+  V6b is the test of the probability itself on all the claims. V6a is reported because it is what "pooled" first means.
+- **Rules that stay:** one row and one position per claim, errors clustered by company, the factor models, the cost model, the
+  delisting rule. A release that resolves claims of several families enters once per claim, and a company can be in both legs on
+  the same day.
+- **Reading:** four more intervals (two forms, two tests), reported unadjusted next to the twelve of V5. They are not independent
+  of V5: V6b is close to a weighted average of the family results.
+- **Evidence rows:** as for V5, only claims issued from 2025-01-01, after the held-out read that ADR-0043 item 8 reserves. Until
+  then V6 has development results only, and a development result is never evidence.
+
+## 4. Change log
 
 | Date | Who | Change | Reason |
 |---|---|---|---|
 | 2026-11-29 | juyuanjuyuan (owner; agent session) | First version: V5 (section 1) and the implementation table (section 2) | The owner's decision that the other five families count and are recorded separately; the protocol document's hash is pinned, so the list of section 10 continues here |
+| 2026-11-29 | juyuanjuyuan (owner; agent session) | Section 3: variant V6, the six families in one test, in two forms (one sort; within family). The change log is now section 4 | The owner's decision "合并一下不同类别的试试", after the per-family development results of V5 and the held-out result of V1 to V4 were seen; appended before the code and before any run |
