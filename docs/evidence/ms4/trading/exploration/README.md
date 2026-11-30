@@ -29,7 +29,9 @@ look-ahead check and one line per secondary (estimate, standard error, t, rows);
 hundred lines). A record you lost is printed again by `trials --name`: do not run a file twice to read it. `TRADING_LAB_AGENT=<your
 name>` is required: the line says who ran it. Nothing the file prints reaches the screen: what a run shows is its record. Keep
 scratch files in a folder of your own (several authors share the scratch directory), and start Python from the repository root
-(`uv run --project src/eval --frozen python`, then `from src.eval.trading_lab import Lab`). Explore only
+(`uv run --project src/eval --frozen python`, then `from src.eval.trading_lab import Lab`; a script kept elsewhere needs
+`PYTHONPATH=<the repository root>`). In the short record an alpha line reads "sessions counted, dropped as thin, positions held
+long L short S" and its factor loadings. Explore only
 through `search`: do not compute statistics on outcomes in a shell of your own, do not pass `--explore`, do not run `confirm`,
 `report`, `build` or `check`, never set `TRADING_LAB_OPEN`, and open nothing under `ingest_outputs/` and no parquet file under
 `docs/evidence/ms4/trading/` (other folders of this machine hold the outcomes of 2023 and 2024).
@@ -63,7 +65,10 @@ through `search`: do not compute statistics on outcomes in a shell of your own, 
    `long_short` behind an `if` on the data (a measure with too few rows returns `not_run` by itself).
 5. **Read data only through the lab.** Imports: numpy, pandas, scipy, sklearn, lightgbm, math, itertools, functools, collections,
    warnings, typing, dataclasses, datetime, re, statistics, bisect, operator. The code check refuses: any attribute that starts
-   with `_` or `read_`; file reads and writes (`to_csv`, `to_string`, `save`, `dump`, `load`, ...), `lab.frames`, `.eval`; the
+   with `_` or `read_`; the attributes `system`, `environ`, `load`, `loadtxt`, `genfromtxt`, `fromfile`, `memmap`, `open_memmap`,
+   `tofile`, `save`, `savetxt`, `savez`, `savez_compressed`, `dump`, `os`, `sys`, `Path`, `frames`, `eval`, `io`, `datasets`,
+   `externals`, `compat`, `testing` and every `to_<format>` writer (`to_csv`, `to_parquet`, `to_json`, `to_string`, `to_latex`,
+   `to_html`, `to_markdown`, `to_pickle`, `to_excel`, `to_sql`, ...; `to_numpy`, `to_dict`, `to_list` and `tolist` are fine); the
    names `open`, `eval`, `exec`, `compile`, `globals`, `locals`, `getattr`, `setattr`, `delattr`, `hasattr`, `vars`, `dir`,
    `type`, `input`, `breakpoint`, `exit`, `quit`, `SystemExit`, `KeyboardInterrupt` and any name that starts with `__` (not even
    as a variable: call a list `cols`, not `vars`; no `if __name__ == ...`); an assignment to an attribute of `lab`; and, in the
@@ -169,7 +174,8 @@ A few claims (22 in the search rows) are released within two sessions of their e
 
 `event_id`, `cik`, `t0_date`, `entry_day` (the latest among its claims), `n_claims`, `n_families`, `p_mean`, `p_min`, `p_max`,
 `p_<family>` (the mean `p` of that family's claims that day, NaN when it has none), `n_<family>`, `log_revenue_q`,
-`company_group`. The counts are counts of later-resolved claims (rule 8). A missing `p_<family>` filled with 0 is a presence
+`company_group`. The counts are counts of later-resolved claims (rule 8). `car_mkt_first` is the market-adjusted return of
+the first release (realized `first_day2`), the other return model for a company-day strategy. A missing `p_<family>` filled with 0 is a presence
 indicator in disguise (no `p` is below 0.10): inside `fit_predict`, fill it with the training mean of the column unless presence
 is meant to be part of the signal, and say which you did in the DESCRIPTION. Outcomes come last (`lab.EVENT_OUTCOME_COLUMNS`):
 `first_day0`, `first_day2`, `car_first` (the earliest release among its claims that the lab holds), `resolved_claims`,
@@ -235,7 +241,9 @@ and 1,050 company-days a year): with yearly blocks the predictions start in 2020
 different fits, and their spread shrinks as the training set grows: standardise them
 (`pit_standardize(df, "pred", kind="z", lookback_days=365)`) before sorting on them and before a slope, so that one standard
 deviation is the same unit in the search and in the later run. Never rank or standardise inside a block, a year, a quarter or a
-month of issue: later claims are in it, and the look-ahead check fails.
+month of issue: later claims are in it, and the look-ahead check fails. A prediction that is constant over a stretch (a fit that
+collapsed to its intercept) has a history with a standard deviation of almost zero: its z-score is then a huge number; check the
+`x_sd` of the slope.
 
 A company has a median of 33 claims and 15 company-days in the search rows: `by="cik"` needs a small `min_history`.
 
@@ -258,7 +266,9 @@ realised: a shock common to bunched outcome days (the spring of 2020) cannot mov
 shock, so a slope that is there without `fe` and gone with it is not a finding; add the `fe="M"` slope as a secondary, or make
 it the primary and say so. `realized` names the day each row's `y` became public. `t0` names the day each row's signal was complete; the
 frame must hold that column, so a frame of your own (one row per company and month) needs `t0=` and `id=`. `x` is a column name;
-controls are numeric columns (a missing control is 0 plus an indicator). With `standardize` the estimate is the change in `y`
+controls are numeric columns (a missing control is 0 plus an indicator). A row whose outcome was realised on or before its
+`t0` is never counted (`rows_realised_before_the_signal`): the signal could hold the outcome. With `standardize` the estimate is the
+change in `y`
 for one standard deviation of `x`. The frame needs one row per id (`claim_id` or `event_id`, or pass `id=`). Returns `estimate`,
 `se`, `t`, `p_value`, `ci95`, `n`, `clusters`, `x_sd`, and where rows went (`rows`, `rows_without_y`, `rows_without_x`).
 

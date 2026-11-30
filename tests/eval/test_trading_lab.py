@@ -743,6 +743,26 @@ def test_a_long_window_and_a_slope_within_the_period(labs, data):
         lab.slope(c, "car", "p", realized="day2", fe="W")
 
 
+def test_a_slope_never_counts_an_outcome_realised_before_its_signal(labs):
+    lab = labs["search"]
+    ev = lab.events()
+    ev["b"] = lab.shift(ev.entry_day, 2)                       # a signal complete two sessions after the entry
+    inside = ev.car_first.notna() & ~(ev.first_day2 > ev.b)
+    assert inside.sum() == 0                                    # the synthetic releases come 60 sessions after the entry
+    ev.loc[ev.index[:40], "b"] = ev.first_day2[:40] + pd.Timedelta(days=1)    # a signal dated after the release it would explain
+    res = lab.slope(ev, "car_first", "p_mean", realized="first_day2", t0="b")
+    early = int((ev.car_first.notna() & ~(ev.first_day2 > ev.b)).sum())
+    assert early > 0 and res["rows_realised_before_the_signal"] == early
+    assert res["n"] == int(ev.car_first.notna().sum()) - early
+    assert lab.slope(ev, "car_mkt_first", "p_mean", realized="first_day2")["n"] == int(ev.car_mkt_first.notna().sum())
+    one = ev.set_index("event_id").iloc[5]
+    c = lab.claims
+    g = c[(c.cik == one.cik) & (c.t0_date == one.t0_date)].sort_values("day0")
+    assert one.car_mkt_first == pytest.approx(g.car_mkt.iloc[0])
+    with pytest.raises(L.Stop, match="became public on 'first_day2'"):
+        lab.slope(ev, "car_mkt_first", "p_mean", realized="b")
+
+
 def test_compare_signals_reads_rows_values_and_positions():
     ts, limit = pd.Timestamp("2020-01-02"), pd.Timestamp("2020-12-31")
     sig = lambda ids, values, **kw: [{"measure": "slope", "name": "x", "ids": ids, "t0": [ts] * len(ids), "values": values, **kw}]   # noqa: E731

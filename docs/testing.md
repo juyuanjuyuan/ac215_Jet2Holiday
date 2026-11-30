@@ -150,8 +150,8 @@ bundle records); 167 passed, 0 skipped; coverage unchanged (no change under `src
 committed result files; no code under `src/eval` changed, so the stage stays at 91.7% (1900/2072), 218 passed, 0 skipped.
 **2026-11-29 (PR #252, M4-04.9, variant V6):** `trading_tests.py` gains the pooled variant (99%, 382/383) with three tests; the stage is at
 91.8% (1920/2092), 221 passed, 0 skipped, measured locally in the same way.
-**2026-11-30 (branch `juyuanjuyuan/eval-m4-04-explore`, M4-04.10, no PR yet):** `trading_lab.py` (92%, 898/980) with
-`tests/eval/test_trading_lab.py` (62 tests, synthetic data); the stage is at 91.7% (2818/3072), 282 passed, 1 skipped, measured locally
+**2026-11-30 (branch `juyuanjuyuan/eval-m4-04-explore`, M4-04.10, no PR yet):** `trading_lab.py` (91%, 900/988) with
+`tests/eval/test_trading_lab.py` (63 tests, synthetic data); the stage is at 91.6% (2820/3080), 283 passed, 1 skipped, measured locally
 in the same way. The skipped test compares the lab's full local cache with the committed V6b numbers; that cache holds licensed
 returns and outcomes of 2023 and 2024 and is deliberately not on disk while the search of M4-04.10 runs (it passed before the cache
 was removed, on the earlier version of the lab, and runs again before the confirmation batch).

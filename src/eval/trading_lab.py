@@ -88,11 +88,12 @@ T0_COLUMNS = ["claim_id", "family", "cik", "company_group", "inclusion_prob", "q
 RELEASE_COLUMNS = ["day0", "day1", "day2", "hold_sessions", "release_basis", "car", "car_mkt"]
 VERDICT_COLUMNS = ["y", "resolved_at", "y_known"]
 OUTCOME_COLUMNS = [*RELEASE_COLUMNS, *VERDICT_COLUMNS]
-EVENT_OUTCOME_COLUMNS = ["first_day0", "first_day2", "car_first", "resolved_claims", "last_day2", "car_mean"]
-RETURN_COLUMNS = ["car", "car_mkt", "car_first", "car_mean"]      # what a primary slope may explain, with the columns of `cars`
+EVENT_OUTCOME_COLUMNS = ["first_day0", "first_day2", "car_first", "car_mkt_first", "resolved_claims", "last_day2", "car_mean"]
+RETURN_COLUMNS = ["car", "car_mkt", "car_first", "car_mkt_first", "car_mean"]   # what a primary slope may explain, with `cars` columns
 # The day column on which each outcome column became public: the only `realized` a measure or a history accepts for it.
 PUBLIC_FROM = {**{c: "day2" for c in RELEASE_COLUMNS}, **{c: "y_known" for c in VERDICT_COLUMNS},
-               "first_day0": "first_day2", "first_day2": "first_day2", "car_first": "first_day2", "resolved_claims": None,
+               "first_day0": "first_day2", "first_day2": "first_day2", "car_first": "first_day2", "car_mkt_first": "first_day2",
+               "resolved_claims": None,
                "last_day2": "last_day2", "car_mean": "last_day2"}
 DAY_COLUMNS = ["t0_date", "entry_day", "event_entry_day", "period_end", "day0", "day1", "day2", "resolved_at", "y_known"]
 LEGS = tt.LEGS
@@ -343,7 +344,7 @@ class Lab:
             want = np.array([self.car(c, a, b, model) for c, a, b in zip(df.cik, df[first], df[last])], dtype=float)
         elif col in ("car", "car_mkt", "y") and idc == "claim_id":
             want = self._claims.set_index("claim_id")[col].reindex(df[idc]).to_numpy(float)
-        elif col in ("car_first", "car_mean") and idc == "event_id":
+        elif col in ("car_first", "car_mkt_first", "car_mean") and idc == "event_id":
             want = self.events().set_index("event_id")[col].reindex(df[idc]).to_numpy(float)
         else:
             return
@@ -366,7 +367,8 @@ class Lab:
         NaN when the family is absent) and `n_<family>`, `log_revenue_q`, `company_group`. Outcomes, last in the frame
         (EVENT_OUTCOME_COLUMNS): `first_day0`, `first_day2`, `car_first` (the earliest resolving release among its claims that the
         lab holds, and its abnormal return), `resolved_claims` (how many of its claims have a release in the lab), `last_day2` and
-        `car_mean` (the mean over its distinct releases; both empty unless every claim of the day is resolved in the lab)."""
+        `car_mean` (the mean over its distinct releases; both empty unless every claim of the day is resolved in the lab);
+        `car_mkt_first`, the market-adjusted return of the first release."""
         if self._events is not None:
             return self._events.copy()
         c = self._claims
@@ -379,7 +381,7 @@ class Lab:
             ev[f"n_{f}"] = ev[f"n_{f}"].fillna(0).astype(int)
         rel = c[c.day2.notna()].drop_duplicates(["cik", "t0_date", "day0"])
         first = rel.sort_values("day0").drop_duplicates(["cik", "t0_date"]).set_index(["cik", "t0_date"])
-        ev["first_day0"], ev["first_day2"], ev["car_first"] = first.day0, first.day2, first.car
+        ev["first_day0"], ev["first_day2"], ev["car_first"], ev["car_mkt_first"] = first.day0, first.day2, first.car, first.car_mkt
         ev["resolved_claims"] = g.day2.count()
         done = ev.resolved_claims == ev.n_claims
         ev["last_day2"] = g.day2.max().where(done)
@@ -530,7 +532,8 @@ class Lab:
         day each row's `y` became public (`day2` for `car`, `y_known` for `y`, `first_day2` for `car_first`, the `last` column of
         a `lab.cars(..., name=)` column; another day stops). `t0` names the day each row's signal `x` was complete: the look-ahead
         check compares the rows dated on or before its cuts. Rows counted: those with `y`, `x`, a cluster and a realised day; in
-        confirmation mode only those realised after the search's last day. With `standardize`, the estimate is the change in `y`
+        confirmation mode only those realised after the search's last day; never a row whose outcome was realised on or before
+        its `t0` (the signal could hold it: `rows_realised_before_the_signal`). With `standardize`, the estimate is the change in `y`
         for one standard deviation of `x` (over the rows used). A missing control is 0 with an indicator column; controls are
         scaled to unit standard deviation (the estimate does not depend on their units). With `fe` (`"M"`, `"Q"` or `"Y"`), the
         outcome, the signal and the controls are taken as deviations from their mean over the rows realised in the same
@@ -551,12 +554,14 @@ class Lab:
         if (when[df[y].notna()] > self.end).any() or (df[y].notna() & when.isna()).any():
             raise Stop(f"a row has an outcome {y!r} but its realised day {realized!r} is missing or after the lab's last day")
         period = (when > SEARCH_END) if self._mode == "confirm" else pd.Series(True, index=df.index)
-        keep = (have & period & df[x].notna() & df[cluster].notna()).to_numpy()
+        early = have & ~(when > pd.to_datetime(df[t0]).dt.normalize())      # realised on or before the day the signal was complete
+        keep = (have & period & ~early & df[x].notna() & df[cluster].notna()).to_numpy()
         d = df[keep]
         out = {"kind": "slope", "y": y, "x": x, "realized": realized, "cluster": cluster, "standardize": bool(standardize), "fe": fe,
                "controls": list(controls), "rows": int(len(df)),
                "rows_without_y": int((~have).sum()), "rows_without_x": int((have & period & df[x].isna()).sum()),
-               "rows_outside_the_period": int((have & ~period).sum()), "n": int(len(d)), "clusters": int(d[cluster].nunique())}
+               "rows_outside_the_period": int((have & ~period).sum()), "rows_realised_before_the_signal": int((have & period & early).sum()),
+               "n": int(len(d)), "clusters": int(d[cluster].nunique())}
         sd = float(d[x].std(ddof=1)) if len(d) > 1 else 0.0
         if out["clusters"] < 10 or len(d) < 30 + 2 * len(controls) or not sd > 0:
             return self._issue({**out, "not_run": "fewer than 10 clusters, too few rows, or a signal that does not vary"})
@@ -1198,8 +1203,16 @@ def brief_line(label: str, r: dict, kind: str | None = None) -> str:
     k = 6 if (kind or r.get("kind")) == "slope" else 4
     if "not_run" in r:
         return f"{label}: not run ({r['not_run']})"
-    size = f"n {r['n']}, {r.get('clusters')} companies" if r.get("n") is not None else \
-        f"{r.get('days')} sessions, held {(r.get('held') or {}).get('long', '')}/{(r.get('held') or {}).get('short', '')}"
+    if r.get("n") is not None:
+        size = f"n {r['n']}, {r.get('clusters')} companies"
+    else:
+        held = r.get("held")
+        size = f"{r.get('days')} sessions counted, {r.get('days_dropped_thin')} dropped as thin" + \
+            (f", positions held long {held.get('long')} short {held.get('short')}" if held else "")
+        load = r.get("loadings") or {}
+        size += "".join(f", {k_} {load[k_]:+.2f}" for k_ in ("smb", "hml", "mom") if load.get(k_) is not None)
+        net = (r.get("net_10bps") or {}).get("t")
+        size += "" if net is None else f", net of 10 bps t {net:+.2f}"
     extra = "".join(f", {k_} {r[k_]}" for k_ in ("y", "fe") if r.get(k_)) if r.get("kind") == "slope" else ""
     return f"{label}: {r['estimate']:+.{k}f} (se {r['se']:.{k}f}, t {r['t']:+.2f}; {size}{extra})"
 
