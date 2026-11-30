@@ -73,7 +73,8 @@ Scheduler job `claimledger-refresh` starts it on Mondays 08:00 UTC (enabled 2026
 record to `runs/refresh/<run id>/` (`final.json`, `logs/`). A run releases only if every step and the gate (`scripts/weekly_refresh.py
 gate`) pass; otherwise Cloud Run traffic stays where it was. Extraction runs the Claude Code CLI under longtimenos' Claude
 subscription (token from `claude setup-token` in Secret Manager `claude-code-oauth-token`, passed to the container by name; ADR-0017
-amendment of 2026-11-27, after Vertex AI refused the quota). A usage-limit wait longer than 2 hours fails the run. Extraction
+amendment of 2026-11-27, after Vertex AI refused the quota). A usage limit at the preflight is retried every 10 minutes for at most 4 hours; a usage-limit wait longer than 2 hours during
+extraction fails the run. Extraction
 is skipped when the token is missing or until the A2 comparison has passed (gate object `runs/refresh/_gates/a2_comparison_passed.json`). The A2 comparison passed on 2026-11-27
 (work log `docs/worklog/longtimenos/1127.md`).
 

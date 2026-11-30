@@ -26,6 +26,17 @@ step() {                                                                       #
   echo "$name fail $s $(date -u +%FT%TZ)" >> $W/steps.txt; log "step $name FAILED (tail below)"; tail -20 $W/logs/$name.log | tee -a $W/logs/refresh.log
   finish "failed at $name"; exit 1
 }
+preflight_wait() {                                                             # preflight_wait <command...>: a usage limit is waited out
+  local end=$(( $(date +%s) + ${PREFLIGHT_WAIT_HOURS:-4} * 3600 )) out      # (try every 10 min, at most 4 h: the run needs ~1.7 h more
+  out=$(mktemp)                                                              # inside the VM's 8 h); any other failure stops at once
+  while true; do
+    if "$@" > "$out" 2>&1; then cat "$out"; rm -f "$out"; return 0; fi
+    cat "$out"
+    if ! grep -q usage_limit_reached "$out"; then rm -f "$out"; return 1; fi
+    if [ "$(date +%s)" -ge "$end" ]; then echo "usage limit still reached after ${PREFLIGHT_WAIT_HOURS:-4} h"; rm -f "$out"; return 1; fi
+    echo "$(date -u +%FT%TZ) usage limit reached; next try in ${PREFLIGHT_RETRY_SECONDS:-600} s"; sleep "${PREFLIGHT_RETRY_SECONDS:-600}"
+  done
+}
 finish() {                                                                     # finish <outcome>: the final record and the logs
   python3 - "$1" > $W/final.json <<'EOF'
 import json, os, sys
@@ -104,7 +115,7 @@ ACTION=$(python3 -c "import json; print(json.load(open('/work/extraction.json'))
 if [ "$ACTION" = stop ]; then finish "stopped before extraction: over the cap (a person decides)"; exit 0; fi
 if [ "$ACTION" = extract ]; then
   unset CLAUDE_CODE_USE_VERTEX ANTHROPIC_API_KEY; export DISABLE_AUTOUPDATER=1   # the CLI uses CLAUDE_CODE_OAUTH_TOKEN
-  step extract_preflight uv run --project src/extract python -m src.extract.run --config $CFG preflight
+  step extract_preflight preflight_wait uv run --project src/extract python -m src.extract.run --config $CFG preflight
   step extract_run uv run --project src/extract python -m src.extract.run --config $CFG run --shard 1 --handle refresh-bot
   step extract_pack uv run --project src/extract python -m src.extract.run --config $CFG pack --shard 1
   step extract_upload uv run --project src/extract python -m src.extract.run --config $CFG upload --shard 1
