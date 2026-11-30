@@ -178,25 +178,6 @@ list before it runs and never replaces one. Only claims issued from 2025-01-01 a
   standard errors with 5 lags; turnover; returns gross and net of a flat 10 bps per side.
 - **Variants (all reported):** V1 the primary specification above; V2 Test 1 with market-adjusted returns; V3 Test 2 net of 25 bps per
   side; V4 Test 2 alpha on FF5 plus momentum.
-- **V5, each scored family on its own (appended 2026-11-29, before any return was joined to a row; the owner's decision "这五类的结果
-  也要算 分别记录就好了"; M4-04.9).** It adds to V1 to V4 and replaces none. Test 1 and Test 2 run once per family of M4-15 (revenue,
-  gross margin, capex, non-GAAP, directional, non-numeric) and are reported per family with n; no number pools families.
-  - *Probability:* p(fulfilled) of M4-15's kept model, the unified TabPFN 3.5 model with one Platt map (`unified_tpfn35_platt`,
-    ADR-0043 as amended on 2026-11-24). Development claims: its rolling-fold probability (`p_families` of the event table). Claims
-    issued from 2025-01-01: the probability the served bundle `m415_bundle_20261124_r1` gives the claim at t0. Revenue under V5 is
-    therefore another probability than under V1, on M4-15's revenue claims.
-  - *Resolving release:* for the five families with a target period, the rule above; a non-GAAP claim without an earnings 8-K takes
-    the release M4-12 read, and capex is dated by the earnings release although its fact is often first in the 10-Q or 10-K. For a
-    non-numeric claim, the evidence its verdict cites: the acceptance time of that SEC filing, or, for a web page or a filing the
-    processed run does not hold, its date (day 0 is that date when it is a session, else the next session). That event is found by
-    the reader that set the verdict; it is disclosed with the family's result.
-  - *Test 1:* as V1, with Z = the log of the last first-reported quarterly revenue (the one control that exists for every family).
-  - *Test 2:* as V1, with the tercile breakpoints of that family's development probabilities.
-  - *Reading:* six families and two tests give twelve intervals, reported unadjusted; by chance alone about one in twenty excludes
-    zero.
-  - *Evidence rows:* only claims issued from 2025-01-01. For the families other than revenue under V1 they need a held-out read that
-    ADR-0043 item 8 reserves (its own freeze and a team decision). Until that read, V5 has development results only, and a
-    development result is never evidence.
 - **Delistings:** a delisting return is used when a company delists inside a holding window; events whose window has no price data are
   counted by reason, never dropped silently.
 - **Data source (M4-04.2, ADR-0003 proposed):** CRSP daily returns, security info and delistings via WRDS in `raw/crsp/` (layer
@@ -253,4 +234,3 @@ PR #221); `a0`'s preflight passed on 2026-11-24 with the frozen file's values (`
 | 2026-11-24 | longtimenos (agent session; juyuanjuyuan's request, longtimenos' assignment) | Section 12: the B2 and analyst-benchmark scorers are built (PR #221); the open list loses them and ADR-0041 | Both must be on `main` before the freeze commit, because `src/eval` and `src/predict` are frozen paths |
 | 2026-11-24 | juyuanjuyuan (agent session) | Sections 2, 3, 5, 12: D-1 `labels_20261123_r2` with its sha256; D-2 as changed (`withdrawn_in_value_metrics: true`); rows and metrics of B2, B2p and the analyst benchmark as PR #221 scores them; the group A track-record history, B2 and B4 follow the model's withdrawn handling | The M4-01 decisions as they stood on 2026-11-23 (`docs/experiments/ms4-predictor-protocol.md` section 10), still before any MS4 held-out read; the group A scorer had built the history with withdrawn claims left out although A0 was trained with them (`reported_value`) |
 | 2026-11-24 | juyuanjuyuan (agent session) | Frozen: status line, sections 3 (cut-off 2026-10-29), 8 (the M4-02.8 rerun done), 12 (every freeze field and the three candidates) | M4-02.1; the LLM rerun of ADR-0015 condition 6 ran first because its responses are pinned in A0's directory |
-| 2026-11-29 | juyuanjuyuan (owner; agent session) | Section 10: variant V5 appended (Test 1 and Test 2 per family of M4-15, on the probability of M4-15's kept model); V1 to V4 unchanged | The owner's decision of 2026-11-29 that the results of the other five families count and are recorded separately; appended before `src/eval/trading_tests.py` existed, so before any return was joined to a row. Its held-out run waits for ADR-0043 item 8 |
