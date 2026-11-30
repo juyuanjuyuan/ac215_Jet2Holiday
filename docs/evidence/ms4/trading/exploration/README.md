@@ -114,9 +114,10 @@ columns. (2) Its outcome holds the release: `car`, `car_mkt`, `car_first`, `car_
 day 0 to day +2 of the release, wherever it starts. Then write `SEEN = "V5/V6 of the trading test: ..."`; it is confirmed
 outside the corrected family, without a verdict. `SEEN = ""` when the signal also uses the same company's earlier rows (a
 revision, the probability against the company's own earlier probabilities, a verdict history), returns (the market's reaction,
-momentum) or a feature of the claim or the company (size, horizon, width), or when the outcome leaves the release out by
-construction (a fixed span after t0 that ends before the release can come, a window that ends before day 0). When in doubt,
-write SEEN and say why in one sentence.
+momentum) or a feature of the claim or the company (size, horizon, width), or when the outcome leaves the release out: a
+fixed span of at most 20 sessions after the entry close (the release falls inside it for about 2% of the claims: say so in the
+DESCRIPTION). A longer fixed span, or a position rolled from month to month, holds the release of many claims: with a signal
+of probability columns only, write SEEN. When in doubt, write SEEN and say why in one sentence.
 
 ## Data
 
