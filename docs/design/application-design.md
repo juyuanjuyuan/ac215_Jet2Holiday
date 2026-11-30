@@ -1,8 +1,10 @@
 # Claim Ledger: application design document (MS4, course item C4.1)
 
-Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: second draft (2026-11-24; first draft 2026-11-19).** Parts 2,
-3, 4, 6 and 7 describe the code and data versions on `main` at `bba1dea`. Parts 1 and 5 wait on the React frontend (M4-06, not started
-on `main`). Nobody other than the author has verified this document yet (M4-08.8).
+Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: MS4 draft (2026-11-30; earlier drafts 2026-11-19 and
+2026-11-24).** It describes `main` at `7770df77` (2026-11-30; API contract 1.4.0 implemented, not deployed yet) and two open pull
+requests, named where they apply: #247 and #248 (the React frontend). The deployed service is Cloud Run revision
+`claimledger-api-00017-cel` with contract 1.3.0. Screenshots of the five screens are added when the screens merge (M4-06). Nobody other
+than the author has verified this document yet (M4-08.8).
 
 How this document stays true to the code:
 - The two tables between `BEGIN GENERATED` / `END GENERATED` markers are written by `scripts/design_doc.py write` from
@@ -14,25 +16,46 @@ How this document stays true to the code:
 What the system does: it extracts forward-looking revenue (and gross-margin, capex) guidance from SEC filings, resolves each claim
 against what the company later reported, predicts open claims with calibrated uncertainty, and shows company x metric family x horizon
 track records next to the peer base rate (AGENTS.md section 1). Outcome prediction is the only learned task
-([ADR-0005](../decisions/ADR-0005-single-outcome-task.md)). It is served by three frozen model bundles:
+([ADR-0005](../decisions/ADR-0005-single-outcome-task.md)). Frozen models serve it, each fitted on development claims only:
 - A0, a quantile LightGBM with split-conformal intervals for revenue claims at t0
   ([ADR-0028](../decisions/ADR-0028-outcome-predictor-target-and-architecture.md));
-- B2p, a TabPFN v2 model per horizon, giving the dynamic probability of an open claim as new filings arrive
-  ([ADR-0041](../decisions/ADR-0041-analyst-consensus-benchmark.md));
-- the M4-15 family models, TabPFN v2 or LightGBM with per-family Platt calibration, one per scored metric family
-  ([ADR-0043](../decisions/ADR-0043-multi-family-outcome-predictor.md)).
+- B2p, a TabPFN v2 model per horizon, giving the dynamic probability of an open revenue claim as new filings arrive, from public
+  company data only ([ADR-0041](../decisions/ADR-0041-analyst-consensus-benchmark.md));
+- next to B2p, the consensus-only model (the analysts' implied view) and the combined model, fitted on the licensed I/B/E/S consensus and
+  Compustat prices (ADR-0041, addendum of 2026-11-24); the app shows their probabilities, never a consensus or price value;
+- the M4-15 family model, one TabPFN 3.5 bundle for every scored metric family
+  ([ADR-0043](../decisions/ADR-0043-multi-family-outcome-predictor.md), amendment of 2026-11-24).
 
 Extraction is offline pretrained-LLM inference, and resolution is rules.
 
 ## 1. User interface: wireframes, screenshots and primary flows
 
-_Waits on M4-06 (React frontend, five screens) for the final screenshots._ Available today:
-- the wireframes of the five screens and the demo flow, `docs/design/wireframes/` (drawn 2026-10-15, M2-07.1; the MS1 proposal had
-  none), indexed in `docs/design/README.md`;
-- the MS2 page (`src/frontend/index.html`, served by nginx) that calls the API through `/api/`.
+Where the UI stands:
+- **Wireframes** of the five screens and the demo flow: `docs/design/wireframes/` (drawn 2026-10-15, M2-07.1; the MS1 proposal had
+  none), indexed in `docs/design/README.md`.
+- **MS2 page:** `src/frontend/index.html`, a static page on nginx that calls the API through `/api/`.
+- **React app (M4-06):** React, TypeScript and Vite, served by nginx, which proxies `/api` to the API, so the page needs no CORS. PR
+  #247 (screens 1 and 2, approved) and PR #248 (visual design, draft) are open; screens 3 to 5 follow. The screenshots of #247 are its
+  `docs/evidence/ms4/m4-06_*.png`; this part links the final screenshots once the screens are on `main`.
 
-The primary flow to document (from `docs/design/wireframes/00-demo-flow.svg`): company ledger, then a claim that was not fulfilled
-(claim detail), then an open claim (live claim), then calibration, then the resolvability ladder.
+**Primary flow** (the demo script, from `docs/design/wireframes/00-demo-flow.svg`); each step names the screen and the API call behind
+it (contract 1.4.0, part 6):
+1. **Company ledger** (screen 1). Pick a company (`GET /v1/companies`). Its ledger shows, for each metric family x horizon, how many
+   claims it made, how many were checked, the fulfilled rate with its 95% interval, and the peer rate next to it
+   (`GET /v1/companies/{cik}/ledger`); never one company score. The claims below the ledger are paged
+   (`GET /v1/companies/{cik}/claims`).
+2. **Claim detail** (screen 2). Open a claim that was not fulfilled (`GET /v1/claims/{claim_id}`): the guidance sentence with a link to
+   the SEC filing, the target period, the verdict with its source and evidence, the reported figure, and the model's estimate made at
+   t0 in a separate box.
+3. **Live claim** (screen 3). Find an open claim (`GET /v1/claims?state=open`) or type one: the probability that the guidance is met
+   (`POST /v1/predict`), the dynamic, analyst and combined probabilities with what changed since the last snapshot, and the
+   explanation (`GET /v1/claims/{claim_id}/explanation`).
+4. **Calibration** (screen 4). How often the shown probabilities and intervals were right, on development folds and on the held-out
+   test (`GET /v1/calibration?set=development|heldout`).
+5. **Resolvability ladder** (screen 5). Which claims can be checked at all, the fulfilled rate by tier, and the naive rate next to the
+   selection-corrected ones (`GET /v1/ladder`).
+
+Every screen shows "Not investment advice. A miss is not an accusation of bad faith." (AGENTS.md section 5).
 
 ## 2. Solution architecture: components and how they interact
 
@@ -44,8 +67,8 @@ flowchart LR
   subgraph EXT["External sources"]
     SEC["SEC EDGAR<br/>filings + XBRL<br/>at most 10 req/s"]
     MKT["Ken French, CRSP, macro agencies"]
-    LLM["Claude through the Claude Code CLI<br/>(extraction, verification; each member's login)"]
-    IBES["I/B/E/S consensus<br/>(licensed: members' machines only)"]
+    LLM["Claude through the Claude Code CLI<br/>(extraction, verification)"]
+    IBES["WRDS: I/B/E/S consensus, Compustat prices<br/>(licensed: private bucket only)"]
   end
   subgraph BATCH["Batch pipeline (one container and uv project per stage)"]
     ING["ingest<br/>compose:ingest-edgar, compose:ingest-market<br/>(also incremental, M5-04)"]
@@ -67,11 +90,12 @@ flowchart LR
     CI["GitHub Actions: ci, worklog-check<br/>.github/workflows/ci.yml"]
     MLW["ml-workflow: evaluate, gate, retrain<br/>.github/workflows/ml-workflow.yml"]
     VTX["Vertex AI pipeline<br/>deploy/vertex/pipeline/"]
+    WK["weekly cloud run, Mondays<br/>Cloud Scheduler, VM, deploy/refresh/"]
   end
   subgraph SERVE["Serving"]
     BUN["API bundle<br/>src/api/bundle.py"]
     API["API, FastAPI<br/>compose:api :9000, Cloud Run"]
-    WEB["web page, nginx<br/>compose:frontend :3000"]
+    WEB["frontend, nginx<br/>compose:frontend :3000<br/>(React app: PR #247)"]
   end
   SEC --> ING
   MKT --> ING
@@ -87,9 +111,11 @@ flowchart LR
   EXT2 --> RES --> LAB
   LAB --> PRE
   PROC --> PRE
-  IBES -. benchmark only .-> PRE
+  IBES --> RAW
+  IBES -. "consensus-only and combined models" .-> PRE
   PRE --> MOD
   MLW --> VTX --> MOD
+  WK -. "new filings to a new serving run and Cloud Run revision" .-> ING
   LAB --> BUN
   MOD --> BUN
   BUN --> API --> WEB
@@ -99,17 +125,18 @@ flowchart LR
 
 | Component | What it does | Where | Contract it publishes |
 |---|---|---|---|
-| ingest | downloads filings, XBRL and market data, create-only into `raw/`; the incremental path adds only new filings (M5-04) | `src/ingest/` | `src/ingest/README.md` |
+| ingest | downloads filings, XBRL and market data, create-only into `raw/`; the incremental path adds only new filings (M5-04); the licensed WRDS pulls (I/B/E/S, Compustat) go to `gs://claimledger/raw/ibes/` and `gs://claimledger/raw/compustat/`, the private bucket | `src/ingest/`, `deploy/refresh/` | `src/ingest/README.md` |
 | audit | recounts the raw layer independently and writes the expected counts `process` gates on ([ADR-0017](../decisions/ADR-0017-automated-pipeline-standing-rules.md), [ADR-0019](../decisions/ADR-0019-process-inputs-acceptance-time-and-audit-run.md)) | `src/audit/` | `docs/architecture.md`, "Contracts" |
 | process | builds the processed tables (filings with t0, sentences, first-reported XBRL periods with revenue, gross profit and capex, filing context, companies) under a new run id | `src/process/` | `src/process/README.md` |
 | extract | document-level few-shot LLM extraction with a verifier call; offline preprocessing, no learned weights ([ADR-0006](../decisions/ADR-0006-document-context-extraction-rules.md)) | `src/extract/` | `src/extract/schema/proposition.schema.json` |
 | resolve | rules that turn a claim and later reported facts into a verdict with its source: XBRL for revenue, gross margin and capex; the company's release for non-GAAP; later filing text for non-numeric claims ([ADR-0032](../decisions/ADR-0032-d26-verify-every-verifiable-claim.md)); builds the label store and the shared split | `src/resolve/` | `src/resolve/README.md` |
-| predict | fits and freezes the three model bundles on development claims, then writes the serving tables for live claims: t0 predictions (`serve.py t0`), dynamic probabilities (`serve.py dynamic`) and family probabilities (`families.py`). I/B/E/S and CRSP feed only the analyst benchmark, never a served model ([ADR-0041](../decisions/ADR-0041-analyst-consensus-benchmark.md)) | `src/predict/` | `src/predict/README.md` |
-| eval | the one held-out evaluation (M4-02): checks of the frozen extraction, then the frozen candidates and baselines scored on the held-out claims | `src/eval/` | `src/eval/README.md` |
+| predict | fits and freezes the models on development claims, then writes the serving tables for live claims: t0 predictions (`serve.py t0`), the dynamic, consensus-only and combined probabilities (`serve.py dynamic` and the analyst serving of M4-11.6) and the family probabilities (`families.py`). The licensed data feed the consensus-only and combined models; the API shows only their probabilities ([ADR-0041](../decisions/ADR-0041-analyst-consensus-benchmark.md), addendum of 2026-11-24) | `src/predict/` | `src/predict/README.md` |
+| eval | the one held-out evaluation (M4-02, protocol `ms4_heldout_v1`): the frozen extraction's checks, then the frozen candidates and baselines scored once on the held-out claims; M4-04's event table and the two trading tests of the held-out probabilities | `src/eval/` | `src/eval/README.md` |
+| weekly cloud run | every Monday 08:00 UTC Cloud Scheduler starts a VM that runs the refresh image as the service account `claimledger-refresh`: new filings, audit, processed run, extraction of the new filings, label run, rescoring, a create-only serving run, a Cloud Run candidate with no traffic, a smoke test, then traffic only if every check passes (M5-04.9) | `deploy/refresh/`, `scripts/weekly_refresh.py` | `docs/runbooks/incremental-update.md` |
 | ml-workflow and Vertex pipeline | on a pull request, evaluates a retrained candidate against the current model behind a promotion gate; on `main` and weekly, retrains on Vertex AI and promotes it only if it passes ([ADR-0047](../decisions/ADR-0047-promotion-gate-retrained-predictor.md)) | `.github/workflows/ml-workflow.yml`, `deploy/vertex/` | `deploy/vertex/README.md` |
 | api | read-only API over a bundle built offline from the label store and the serving tables; on Cloud Run with the bundle baked into the image | `src/api/`, `deploy/cloudrun/` | `docs/api/openapi.yaml` ([ADR-0021](../decisions/ADR-0021-api-contract-v1.md)) |
-| frontend | today the MS2 page on nginx; the React app of the five screens is M4-06 (planned) | `src/frontend/` | reads the API contract |
-| explain | LLM + RAG explanation of each served probability (M4-10, planned; the template explanation is the MS4 fallback) | `src/explain` (planned) | `src/explain/schema/explanation.schema.json` (planned) |
+| frontend | the MS2 page on nginx on `main`; the React app of the five screens (M4-06) in PRs #247 and #248, typed from the contract | `src/frontend/` | reads the API contract |
+| explain | LLM + RAG explanation of each served probability (M4-10, planned); until then the API serves a labelled template explanation from served values (contract 1.4.0) | `src/explain` (planned) | `src/explain/schema/explanation.schema.json` (planned) |
 | selection | ladder, IPW and bounds (M4-03, planned) | `src/selection` (planned) | `src/selection/README.md` (planned) |
 
 The stages talk only through files under the GCS prefixes (or their local copies) and the documented contracts. No stage calls
@@ -145,8 +172,13 @@ Around the code:
   - `worklog-check.yml`: AGENTS.md section 2.
   - `ml-workflow.yml`: the promotion gate (M5-03).
 - Google Cloud Storage for every data layer; Vertex AI pipelines for retraining on CPU; GCP VMs for the large one-off builds (processed
-  runs, TabPFN fits); Cloud Run for the API; Weights & Biases for run tracking
+  runs, TabPFN fits) and for the weekly cloud run (Cloud Scheduler, Mondays 08:00 UTC, starts a VM from a template, `deploy/refresh/`; the SEC
+  user agent and the Claude Code token come from Secret Manager, never from an image). The run never logs in to WRDS, which asks for a
+  Duo approval per IP: a member pulls I/B/E/S and Compustat on their own machine (`deploy/refresh/wrds_pull_local.sh`) into the
+  private bucket, and the run uses the newest pull or skips the analyst models; Cloud Run for the API; Weights & Biases for run tracking
   ([ADR-0026](../decisions/ADR-0026-tracker-and-vertex-training-budget-ms3.md)).
+- The React frontend (PR #247): Node 22, Vite, TypeScript, Vitest, ESLint, built into an nginx image; its versions join the stack
+  table above when it is on `main` (`scripts/design_doc.py` reads the frontend's package.json).
 
 ### Storage layout
 
@@ -168,30 +200,33 @@ write rules is in `docs/architecture.md`, "GCS layout". The versions each contai
 | Configuration by environment | every service reads its settings from environment variables with defaults; credentials are mounted at run time, never in an image | `src/api/README.md` "Configuration" |
 | Prediction kept apart from the actual | the claim item has separate `prediction` and `actual` blocks; the actual is never a model input | `docs/api/openapi.yaml`, `src/api/main.py` |
 | Frozen models, gated promotion | the served bundles are frozen with their data version, seed and code commit; a retrained model replaces the current one only through the promotion gate, on development folds | `src/predict/freeze.py`, `.github/workflows/ml-workflow.yml`, [ADR-0047](../decisions/ADR-0047-promotion-gate-retrained-predictor.md) |
-| Licensed data never served | I/B/E/S stays on members' machines; the API and the frontend show only a model's probability, never a consensus or price value | AGENTS.md section 5, [ADR-0041](../decisions/ADR-0041-analyst-consensus-benchmark.md) |
+| Licensed data never served | I/B/E/S, Compustat, CRSP and the models fitted on them live only in the private bucket and the weekly run, never in git, an image, the API or the frontend; the API shows only a model's probability, never a consensus or price value | AGENTS.md section 5, [ADR-0041](../decisions/ADR-0041-analyst-consensus-benchmark.md) (addendum of 2026-11-24), [ADR-0003](../decisions/ADR-0003-market-and-industry-data-sources.md) |
+| Release only after checks | the weekly run deploys a Cloud Run candidate with no traffic, smoke-tests it, and moves traffic only if every check passes; a failed run releases nothing | `deploy/refresh/refresh.sh`, `scripts/weekly_refresh.py` |
 
 ## 4. Data flow: from ingestion to the frontend
 
-Solid arrows are batch jobs; the dotted arrows at the end are the online request path. Each box names the data version on `main` at
-`bba1dea` (2026-11-24; every id is in `data_versions.yaml`).
+Solid arrows are batch jobs; the dotted arrows at the end are the online request path. The ids are those of the deployed service
+(revision `claimledger-api-00017-cel`, since 2026-11-27): the weekly cloud run's test run 10, `refresh_20261126_r5`, built the boxes
+marked "weekly run"; the models were fitted earlier on development claims and are only rescored there. `data_versions.yaml` lists the
+current ids; the weekly run's audit, processed and label run ids are in its `serving` entry and in `docs/STATUS.md`.
 
 ```mermaid
 flowchart TB
-  A["SEC EDGAR filings and XBRL"] -->|"batch: ingest, create-only; new filings only (M5-04)"| B["raw/ edgar-v0.5<br/>audited by audit_20261123_r1"]
-  B -->|"batch: process; t0 = EDGAR acceptance time enters here"| C["processed/proc_20261123_r1<br/>filings (t0), sentences, first-reported XBRL periods<br/>(revenue, gross profit, capex)"]
-  C -->|"batch: LLM few-shot extraction + verifier (offline inference)"| D["extractions/ ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b,<br/>ext_doc_v1_inc20261123: claims with metric, period, guidance, tier"]
+  A["SEC EDGAR filings and XBRL"] -->|"batch: ingest, create-only; new filings only"| B["raw/ edgar-v0.5<br/>audited by audit_20261126_r5 (weekly run)"]
+  W["WRDS: I/B/E/S, Compustat (licensed)"] -->|"batch: a member's local pull, private bucket"| WB["raw/ibes/2026-11-25, raw/compustat/2026-11-25"]
+  B -->|"batch: process; t0 = EDGAR acceptance time enters here"| C["processed/proc_20261126_r5 (weekly run)<br/>filings (t0), sentences, first-reported XBRL periods<br/>(revenue, gross profit, capex)"]
+  C -->|"batch: LLM few-shot extraction + verifier, new filings only"| D["extractions/ ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b,<br/>and the increments: claims with metric, period, guidance, tier"]
   D --> E{"resolve (rules; release and filing text for non-GAAP and non-numeric)"}
   C -->|"facts first reported AFTER t0"| E
-  E -->|"batch: create-only"| F["labels/labels_20261124_r1 (served)<br/>labels_20261123_r2 (the models' training run)<br/>verdict, verdict_source, evidence, realized value, split"]
-  F -->|"development rows only"| G["fit and freeze (M4-01, M4-15)"]
-  C -->|"features known at t0 only"| G
-  G --> H["models/ m401_A0_frozen_20261123_r1, m401_B2p_frozen_20261123_r1,<br/>m415_bundle_20261123_r1"]
-  F -->|"live claims"| S["serving tables: models/serving_20261124_r1<br/>t0 predictions, dynamic probability, family probabilities"]
+  E -->|"batch: create-only, label gate"| F["labels/labels_20261126_r5 (weekly run)<br/>verdict, verdict_source, evidence, realized value, split"]
+  T["labels_20261123_r2, development rows only"] -->|"fit and freeze once (M4-01, M4-11.6, M4-15)"| H["models/ m401_A0_frozen_20261123_r1, m401_B2p_frozen_20261123_r1,<br/>consensus-only and combined models, m415_bundle_20261124_r1"]
+  F -->|"live claims, rescored weekly"| S["serving tables: models/serving_20261126_r2<br/>A0 at t0, B2p, consensus-only, combined, families"]
   H --> S
-  F --> I["API bundle (offline, deploy.sh)"]
+  WB -->|"consensus and prices known at the snapshot"| S
+  F --> I["API bundle (offline, src/api/bundle.py)"]
   S --> I
-  I -->|"baked into the API image"| J["API /v1, contract 1.4.0 (Cloud Run, compose)"]
-  J -.->|"online: HTTP JSON"| K["frontend"]
+  I -->|"baked into the API image; candidate, smoke test, traffic"| J["API /v1 on Cloud Run, contract 1.3.0<br/>(1.4.0 on main, next deploy)"]
+  J -.->|"online: HTTP JSON"| K["frontend (nginx, /api proxy)"]
   K -.->|"online"| L["browser"]
 ```
 
@@ -203,16 +238,91 @@ Where information enters, and why the prediction cannot see the answer:
   snapshot from what was public at the snapshot date; the API bundle rejects a snapshot dated before the claim's t0.
 - **Labels** come from facts first reported after t0. They are written by the resolver into the label store and are used only as
   training targets and for evaluation. They never feed inference for the same claim.
-- **Outcome prediction is the only learned task** ([ADR-0005](../decisions/ADR-0005-single-outcome-task.md)): the three frozen bundles
-  above, fitted on development claims of `labels_20261123_r2` only. Extraction and resolution have no learned weights.
+- **Outcome prediction is the only learned task** ([ADR-0005](../decisions/ADR-0005-single-outcome-task.md)): the frozen models
+  above, fitted on development claims of `labels_20261123_r2` only; the weekly run rescores live claims with them and never refits.
+  Extraction and resolution have no learned weights.
+- **Licensed inputs** (I/B/E/S, Compustat) enter only the consensus-only and combined models' features at each snapshot, and leave the
+  serving run only as probabilities; the consensus-only probability is `not_available` when the consensus is older than the freshness
+  gate (ADR-0041, addendum of 2026-11-24).
 - **The held-out set** (claims issued from 2025-01-01) is shown in the app with its verdicts ([ADR-0025](../decisions/ADR-0025-heldout-claims-shown-in-the-api.md)). It is used for no model work, and its predictions are `withheld` until the one
-  evaluation (M4-02).
+  evaluation. That evaluation (M4-02, protocol `ms4_heldout_v1`) has run once; its aggregate results are in
+  `docs/experiments/ms4-heldout.md`, and contract 1.4.0 serves them as the held-out calibration tables.
 
 ## 5. Sequence diagrams
 
-_Waits on the React frontend (M4-06) for the browser side of both flows._ The API side is fixed by contract 1.4.0 (the claim
-item, search, `POST /v1/predict` with a claim id or a typed claim, the explanation). The ledger flow and the live-claim flow will be drawn,
-each with its error and "insufficient support" branches.
+Both flows run against precomputed tables: the API reads the claims, the serving probabilities and the calibration and ladder tables
+from the bundle baked into its image, and calls no model and no LLM at request time. The page calls the API on its own origin: nginx in
+the frontend container proxies `/api/` to the API (`nginx.conf.template` and `client.ts` in PR #247), so there is no CORS. Every error
+has one body with a `request_id`, which the page shows (`ApiError` in `client.ts`).
+
+**Ledger flow** (screens 1 and 2; the routes `companies/:cik` and `claims/:id` of PR #247):
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as React page (nginx)
+  participant A as API /v1 (Cloud Run)
+  participant B as bundle in the image
+  U->>W: open the site
+  W->>A: GET /api/v1/companies
+  A->>B: companies table
+  A-->>W: 200 CompanyList
+  U->>W: pick a company (companies/:cik)
+  par ledger and claims
+    W->>A: GET /v1/companies/{cik}/ledger
+    A-->>W: 200 Ledger (metric family x horizon, peer rate, interval, n, by source)
+  and
+    W->>A: GET /v1/companies/{cik}/claims?metric&horizon&scored
+    A-->>W: 200 ClaimList
+  end
+  alt unknown CIK
+    A-->>W: 404 Error {request_id}
+    W-->>U: "not found" state with the request id
+  else bad filter value
+    A-->>W: 422 Error {request_id}
+  end
+  U->>W: open a claim (claims/:id, id percent-encoded)
+  W->>A: GET /v1/claims/{claim_id}
+  A-->>W: 200 ClaimDetail (quote, verdict, verdict_source, evidence link, notice)
+  W-->>U: claim card with the source sentence and the not-investment-advice notice
+  opt API down
+    W-->>U: "the API is not reachable" (nginx 502, not JSON)
+  end
+```
+
+**Live-claim flow** (screens 3 to 5; contract 1.4.0; the frontend screens are M4-06.4 to M4-06.6):
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as React page (nginx)
+  participant A as API /v1 (Cloud Run)
+  participant B as bundle in the image
+  U->>W: open "Live claims", type a ticker
+  W->>A: GET /v1/claims?state=open&q=...
+  A->>B: claims where no verdict yet
+  A-->>W: 200 ClaimSearch
+  U->>W: pick a claim, or type one (metric, period, guidance)
+  W->>A: POST /v1/predict {claim_id} or {cik, metric, period, guidance}
+  A->>B: serving tables (A0 at t0, B2p, consensus-only, combined)
+  alt available
+    A-->>W: 200 probability, interval, family probability, analyst and combined probabilities
+  else insufficient_support
+    A-->>W: 200 no probability, with the reason
+  else withheld
+    A-->>W: 200 held-out claim with a verdict: shown, not predicted (ADR-0025)
+  else typed claim
+    A-->>W: 200 the base rate of its family and horizon, input id "input:..."
+  else unknown claim or invalid body
+    A-->>W: 404 or 422 Error {request_id}
+  end
+  W->>A: GET /v1/claims/{claim_id}/explanation
+  A-->>W: 200 cached or template explanation, or unavailable with the reason
+  U->>W: "how good are these numbers?"
+  W->>A: GET /v1/calibration?metric=revenue&set=development
+  A-->>W: 200 tables, each with status (unavailable until produced)
+  W-->>U: probability with its interval, calibration, and the notice
+```
 
 ## 6. API contract summary
 
@@ -257,24 +367,26 @@ src/<stage>/       one directory per stage, each its own uv project (pyproject.t
   ingest/ audit/ process/          data
   extract/ resolve/ predict/ eval/ data science (predict holds every trained model and writes the serving tables)
   api/                             backend
-  frontend/                        frontend (the MS2 nginx page; the React app is M4-06, planned)
+  frontend/                        frontend (the MS2 nginx page on `main`; the React app, Vite and TypeScript behind nginx, in PR #247)
 tests/<stage>/     pytest per stage, offline (no GCS, no gitignored inputs); run in CI in the stage's own environment
-deploy/            Cloud Run (deploy/cloudrun/), Vertex AI (deploy/vertex/), the container entrypoint
+deploy/            Cloud Run (deploy/cloudrun/), Vertex AI (deploy/vertex/), the weekly cloud run's VM script (deploy/refresh/),
+                   the container entrypoint
 .github/workflows/ ci, worklog-check, ml-workflow (retraining behind the promotion gate), gcp-credentials
-scripts/           repository tooling: the work log check, data version lines, the CI report, this document's generator
+scripts/           repository tooling: the work log check, data version lines, the CI report, the weekly run's driver
+                   (weekly_refresh.py), this document's generator
 data/              small versioned inputs: the universe, the sample slice, annotation examples
 docs/              plans, work log, ADRs, STATUS, contracts, this document
 ```
 
 Separation rule: frontend, backend and data-science code do not import each other. They meet only through files and documented
 contracts (AGENTS.md section 3). The frontend talks to the API over HTTP only. The cross-stage Python imports on `main` (`grep` at
-`bba1dea`) go from later stages to earlier ones, never back:
+`7770df77`) go from later stages to earlier ones, never back:
 
 | Importer | Imports | Why |
 |---|---|---|
 | `src/resolve` | `src.process.fiscal`, `src.process.xbrl` | fiscal periods and first-reported facts as of a date |
 | `src/predict` | `src.process.fiscal`, `src.process.xbrl`; `src.resolve.split`, `src.resolve.rule` | point-in-time history; the shared split; the same predicate and tolerance as the resolver |
-| `src/eval` | `src.resolve.split`, `src.resolve.rule`; `src.predict` (models, features, the frozen candidates' code); `src.extract.schema`, `src.extract.run` | the guarded read of the held-out set; scoring the frozen candidates with their own code; checking the frozen extraction against its schema |
+| `src/eval` | `src.process.xbrl`; `src.resolve.split`, `src.resolve.rule`; `src.predict` (baselines, consensus, data, dataset, dynamic, families, features, freeze, groupb, models, points, predictor, price, xguide); `src.extract.schema`, `src.extract.run` | first-reported actuals for the M4-04 trading tests; the guarded read of the held-out set; scoring the frozen candidates with their own code; checking the frozen extraction against its schema |
 | `src/api` | `src.resolve.split` (in `bundle.py`, offline) | reading the label store's splits when the bundle is built; the running service imports no other stage |
 
 No stage imports `src.api` or the frontend, and the API imports no model code.
