@@ -205,6 +205,7 @@ from the two result files only, and `tests/eval/test_trading_report.py` holds th
 Not a test and not evidence: a controlled search for strategies on development claims, after the registered tests showed
 nothing conclusive. Design and rules: `docs/experiments/ms4-trading-exploration.md`; the authors' guide, the strategy files, the
 trial log and the report: `docs/evidence/ms4/trading/exploration/`.
+Result (2026-11-30): three rounds of search and one confirmation batch; nothing replicated (section 7 of the design document).
 
 ```bash
 uv run --project src/eval --frozen python -m src.eval.trading_lab build [--search-only]   # the local caches (licensed returns: gitignored)

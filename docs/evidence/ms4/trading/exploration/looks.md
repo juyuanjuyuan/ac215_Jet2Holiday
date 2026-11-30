@@ -85,14 +85,40 @@ the earlier look is recorded.
 
 ## After the search (2026-11-30)
 
-**Re-runs on the final lab** (author `rerun_before_batch` in `trials.jsonl`; no new statistic): `linreg_event_ols`,
-`verdict2_nonheadline_base_rate`, `guidrev_capex_sign_drift`, `ref_claim_p_within_family`, `placebo_claim_random`,
-`placebo_event_random_alpha`. Each gave its logged primary to every printed digit and passed the look-ahead check.
+**Re-runs before the batch** (author `rerun_before_batch` in `trials.jsonl`; no new statistic). On the lab before round 3
+(version 450f9db92a0dea2a): `linreg_event_ols`, `verdict2_nonheadline_base_rate`, `guidrev_capex_sign_drift`,
+`ref_claim_p_within_family`, `placebo_claim_random`, `placebo_event_random_alpha`. On the final lab (ca3ff6c44e88e997, after
+round 3): `verdict2_nonheadline_base_rate`, `linreg_event_ols`, `react_priced_in`, `ref_claim_p_within_family`,
+`placebo_claim_random`, `placebo_event_random_alpha`. Each gave its logged primary to every printed digit and passed the
+look-ahead check. (Corrected after the batch: this paragraph first called the earlier lab the final one.)
 
-**Reviewers' runs** (authors `review_<family>`): four search runs of kept files by the reviewers of the two rounds, each repeating
-a logged primary.
+**Reviewers' runs** (authors `review_<family>`): five search runs of kept files by the reviewers of the three rounds (round 3:
+`review_react`, `react_priced_in`), each repeating a logged primary.
 
 **The closing review** read the logged records of the eight primaries with |t| of 2 or more (`trials --name`) and ran nothing.
 
 **`check`** on a full cache rebuilt into a separate folder, then deleted: V6b reproduced; no outcome statistic of a strategy
 was computed.
+
+## After the confirmation batch (2026-11-30)
+
+Two independent agents checked the opened ledger; neither ran `confirm` or `report`, and nothing in the repository or the cache
+was changed by them.
+
+**Recomputation** of the confirmation and search estimates of `verdict2_nonheadline_base_rate` and `ref_claim_p_within_family` from
+the full cache with code written apart from the lab: agreement to ten significant digits.
+
+**Reading**: every one-sided p, Holm and BH value, every rule-8 flag (both clauses, all six rows), every report cell, the six file
+hashes and the trial table recomputed from the ledger and `trials.jsonl`; all agree. Clause-2 ratios: `verdict2_nonheadline_base_rate`
+2.029, `placebo_claim_random` 2.373, `linreg_event_ols` 1.048, `placebo_event_random_alpha` 0.560, `react_priced_in` 0.231,
+`ref_claim_p_within_family` -0.309.
+
+**Placebo calibration** (statistics on search rows computed outside the search command, rule 10): 200 independent N(0,1)
+signals per claim (seeds 0 to 199) measured with the lab's estimator (standardised signal, intercept, standard errors clustered
+by company) against the placebo's own outcome, on the search rows (n 11,392, 288 companies) and on the confirmation rows (n 6,545,
+247 companies). Search rows: mean t +0.03, standard deviation of t 0.981 (95% 0.893 to 1.088), |t| > 1.96 in 5.5% of draws,
+largest |t| 2.52. Confirmation rows: standard deviation 1.026 (0.934 to 1.138), |t| > 1.96 in 5.5%. The clause-2 ratio between
+the two periods: standard deviation 1.040, |ratio| >= 2.37 in 1.5% of draws. Signals shared within a group (one draw per
+release, per outcome day, per outcome month, per company): standard deviations 0.85 to 1.10, |t| > 1.96 in 2.0% to 7.5%; the
+largest, one draw per outcome day on the confirmation rows (1.095, 0.997 to 1.214), is not significant. The placebo's own
+estimates were reproduced to nine digits (search t -1.5391, confirmation t +1.8135).

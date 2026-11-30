@@ -204,9 +204,11 @@ Nothing in this section is evidence. Not investment advice; a guidance miss is n
 
 ### 7.1 The search (search rows only: claims issued to 2022-12-31, nothing later than 2022-12-30)
 
-Two rounds of researchers, one per strategy family (14 families in round 1, 12 in round 2, each briefed with what the earlier
-round found), and a reviewer for every strategy its researcher kept. 126 strategy files, 138 search runs, no failed run, every
-look-ahead check of a logged primary true. The trial log holds 1,339 statistics; those computed outside it are in `looks.md`.
+Three rounds of researchers, one per strategy family (14 families in round 1, 12 in round 2, 4 in round 3, each briefed with
+what the earlier rounds found), and a reviewer for every strategy its researcher kept. 141 strategy files (138 by the
+researchers, the reference line and two placebos), 154 search runs by their authors, one failed run (a round-3 file whose id
+column repeated; corrected and run again), every look-ahead check of a logged primary true. The trial log holds 171 runs and
+1,586 statistics; those computed outside it are in `looks.md`.
 
 | Round | Family | Files | Runs | Statistics | Largest primary |t| (file) | Primaries with \|t\| >= 2 |
 |---|---|---:|---:|---:|---|---:|
@@ -238,10 +240,15 @@ look-ahead check of a logged primary true. The trial log holds 1,339 statistics;
 | 2 | pre_release | 2 | 2 | 16 | -1.29 (`prerelease_p_minus_record`) | 0 |
 | 2 | reaction_credibility | 3 | 3 | 35 | +0.81 (`reactcred_agree_drift20`) | 0 |
 | 2 | size_neutral | 3 | 3 | 26 | +0.40 (`sizeneutral_monthly_in_size`, seen) | 0 |
+| 3 | release_reaction (descriptions, rule 13) | 4 | 4 | 39 | -1.69 (`react_headline`, seen) | 0 |
+| 3 | through_the_release | 3 | 3 | 33 | -1.01 (`lottery_lowp_record`) | 0 |
+| 3 | after_the_release_return | 4 | 4 | 33 | -1.47 (`postrel_release_drift`) | 0 |
+| 3 | after_the_verdict_extremes | 4 | 5 | 39 | +0.69 (`aftermiss_head_ext5`) | 0 |
 
 Statistics counts per run are the larger of the measure calls and one plus the secondaries; a run repeated to read a lost record
-counts twice. Ten further runs are in the trial log under their own authors and not in this table: four by reviewers repeating a
-kept file, and six re-runs on the final lab before the batch.
+counts twice. Seventeen further runs are in the trial log under their own authors and not in this table: five by reviewers
+repeating a kept file, and twelve re-runs of the files that might be confirmed, six on the lab before round 3 and six on the
+final lab.
 
 **The owner's question.** A linear regression on the several probabilities of one t0 does not predict the abnormal return on the
 search rows. The designated strategy (`linreg_event_ols`: per company-day, a yearly walk-forward least-squares fit of the first
@@ -252,8 +259,9 @@ random forests, monotone LightGBM and walk-forward bins on the probabilities wit
 and signs that change between learners and halves. No-fit composites of the claims of a day (mean, minimum, maximum,
 dispersion, product, weakest link) give |t| below 2 on the release and on the 20 sessions after the filing.
 
-**Everything else.** Of 123 primaries outside the placebos and the reference line, 8 have |t| of 2 or more, against 5.6 expected
-if every one were noise; the standard deviation of the 123 t-statistics is 1.14. Three of the eight, and all three with |t|
+**Everything else.** Of the 123 primaries of rounds 1 and 2 outside the placebos and the reference line, 8 have |t| of 2 or
+more, against 5.6 expected if every one were noise; the standard deviation of the 123 t-statistics is 1.14. Round 3 added 14
+primaries with a t (one alpha had too few positions), none with |t| of 2: 8 of 137 overall, about 6.2 expected. Three of the eight, and all three with |t|
 above 3, are one idea: the verdict, once public, against the returns of the following 20 sessions.
 
 **What the search learned about measurement** (rule 12). The three-factor return of a window longer than five sessions goes
@@ -281,12 +289,83 @@ statistic was first seen).
 The kept verdict strategy is about the project's verdicts, not about `p`: on the same rows the model's probability adds nothing
 to the verdict (`verdict2_model_contribution`: t +0.43).
 
+**Round 3: the owner's result-day hypothesis** (added after the closing review and before the batch; rule 13). The hypothesis:
+a claim that is near certain to be met moves the price little when the result is released, because its good news is already
+in the price; so bet on unlikely outcomes, and study the result day and the days after it (for example, short a near-certain
+claim that missed). The release return happens with the verdict, so no position can be taken on it: the first part is a
+description of the release (`lab.reaction`, KIND `event`), never a strategy, and outside the corrected family. The designated
+description `react_priced_in` (given the verdict, the release return against the claim's probability standardised in its family
+and issue year) gives -0.30 pp per standard deviation (t -1.14, n 10,637 claims): the predicted sign, both halves negative, not
+significant; at one row per release t -1.47, on revenue and non-GAAP claims alone t -1.69. That a near-certain claim moves the
+price less in size (|release return| against `p`, given the verdict: t -2.77) is company size and past volatility: with both as
+controls t +0.08.
+The strategies of the round are nulls: holding through the release on a low or high `p` (alphas t -1.01 to +0.70), the release
+return times the model's surprise against the 20 sessions after it (|t| below 1.5), shorting a near-certain claim that missed
+or buying an unlikely one that was met over the following 5 or 20 sessions (|t| below 0.7). Two-legged alphas on rare
+outcomes have few positions at search size (28 sessions with both legs for the headline long-short); no primary of the round
+has |t| of 2, so the round added nothing to the corrected family.
+
 ### 7.2 The confirmation
 
-To follow, from `python -m src.eval.trading_lab report --open-ledger` after the one batch. Before the batch the six files that
-may be confirmed were searched once more on the final lab (`rerun_before_batch` in the trial log): each gave its logged primary
-to every printed digit, and `check` on a full cache rebuilt from the same inputs reproduced V6b (slope and standard error to ten
-digits, alpha to nine, the same positions); that cache was removed again.
+**How it ran.** The list (`submissions.json`, committed before the batch) held one strategy in the corrected family,
+`verdict2_nonheadline_base_rate`, and outside it the owner's two designated questions (`linreg_event_ols`, `react_priced_in`),
+the reference line and the two placebos. The capex guidance file (`guidrev_capex_sign_drift`) was left out: the owner gave no
+instruction to add it, and its sign had been written after the same statistic was seen. Before the batch the six files were
+searched once more on the final lab (`rerun_before_batch`): each gave its logged primary to every printed digit; the full cache was
+rebuilt in place and `check` reproduced V6b (as it had, slope and standard error to ten digits and alpha to nine, on the lab
+before round 3). The batch ran once on 2026-11-30 (`confirm`; six ledger rows, none failed): every search run reproduced before it,
+and for every file the signals of the search rows and the look-ahead check at 2023-08-16 and 2024-03-13 found no change. The
+ledger was opened once (`report --open-ledger`: `report.md` and `ledger_opened.json` in `docs/evidence/ms4/trading/exploration/`).
+
+| Strategy | Role | Search | Confirmation (outcomes of 2023 and 2024) | n | p, one-sided | Reading |
+|---|---|---|---|---:|---:|---|
+| `verdict2_nonheadline_base_rate` | the corrected family (1 test) | -0.99 pp, t -3.17 | -0.07 pp (95% -0.72 to +0.58), t -0.20 | 3,610 | 0.42 (Holm 0.42) | not replicated (labelled contradicted, see below) |
+| `linreg_event_ols` | designated: the owner's regression | -0.32 pp, t -1.42 | +0.005 pp (95% -0.42 to +0.43), t +0.02 | 1,893 | 0.51 | no verdict |
+| `react_priced_in` | designated: the owner's result-day hypothesis (a description) | -0.30 pp, t -1.14 | -0.23 pp (95% -0.60 to +0.15), t -1.19 | 6,102 | 0.12 | no verdict |
+| `ref_claim_p_within_family` | reference line (seen) | -0.26 pp, t -1.18 | -0.36 pp (95% -0.74 to +0.03), t -1.82 | 6,545 | 0.03 | no verdict |
+| `placebo_claim_random` | placebo | -0.13 pp, t -1.54 | +0.20 pp (95% -0.02 to +0.42), t +1.81 | 6,545 | 0.96 | no verdict |
+| `placebo_event_random_alpha` | placebo | alpha -2.1% a year, t -0.85 | +0.7% a year (95% -7.8% to +9.3%), t +0.17 | 480 sessions | 0.57 | no verdict |
+
+Slopes are per standard deviation of the signal; one-sided p-values are in the direction of the search estimate (rule 8).
+
+**Reading.** Nothing replicated. The one strategy in the corrected family, the verdict minus the family base rate on the
+non-headline families against the 20 sessions after the verdict, went from -0.99 pp (t -3.17) in the search to -0.07 pp (t
+-0.20) on outcomes the search could not see. The report labels it "contradicted" by the second clause of rule 8 alone (the estimates
+further apart than 1.96 standard errors of their difference), and only just: the difference is +0.92 pp with a standard error of
+0.45 pp, a ratio of 2.03; a 3.5% larger standard error, or a confirmation estimate 0.03 pp more negative, would read
+"inconclusive". The confirmation has the same sign and is near zero, so the honest reading is that the search effect did not
+reproduce, not that there is an effect of the opposite sign. A shrinking estimate is what a selected result does: it was picked
+from 215 statistics in its family (107 by its researcher; 1,586 in all), in which the all-families version had a larger primary
+(t -3.29). The pure-noise slope placebo crosses the same clause 2 between its two periods
+(ratio 2.37; the report shows no reading for a placebo).
+
+The owner's two questions: a linear regression on the six probabilities of a company-day shows no sign of predicting the first
+release's abnormal return (t +0.02, 95% interval -0.42 to +0.43 pp per standard deviation, after -0.32 pp, t -1.42, in the
+search); the interval still holds an effect as large as the search's, so a small one is not excluded. On the result-day hypothesis, a higher probability goes with a lower
+release return given the verdict in both periods (t -1.14 and -1.19), the sign the hypothesis predicts, but neither is
+significant; the data neither show that the good news of a near-certain claim is priced in nor rule it out. The reference line,
+Test 1's within-family slope, has the same negative sign as V6b (t -1.82, one-sided p 0.03, outside the family); V6b was seen
+on these rows, so this is not a blind confirmation.
+
+**Are the standard errors right?** An independent check drew 200 random signals per claim on the same rows and measured each with
+the lab's estimator (standardised signal, standard errors clustered by company): the t-statistics have a standard deviation of
+0.98 on the search rows and 1.03 on the confirmation rows, and |t| exceeds 1.96 in 5.5% of draws in both. The clustered standard
+errors are not too small, and the slope placebo's t of -1.54 (search) and +1.81 (confirmation) are ordinary draws. Limits: 200
+draws rule out an understatement of about 9% or more on the search rows and about 14% or more on the confirmation rows (upper 95%
+bounds of the standard deviation of t: 1.09 and 1.14), not a smaller one; signals shared across companies on one outcome day gave a standard
+deviation of 1.10 on the confirmation rows (not significant), a hint that dependence across companies on a date could matter
+for such signals. The check is listed in `looks.md`. The search and confirmation estimates of the kept strategy and the reference
+line, recomputed from the full cache with separate code, agreed to ten significant digits (the slope placebo's to nine); every
+other cell was checked against the ledger.
+
+**Notes.** The two halves of a strategy split at 2020-12-31, so in the confirmation the early half has no rows (two, too few to run, for
+`linreg_event_ols`) and the late half is the primary or nearly so: they are not independent support. A verdict made public in December 2022 whose 20-session window ends in 2023
+is a confirmation row, because its outcome was not visible to the search (rule 5). The capex guidance file stays a search result
+(t +2.32 on 211 company-days of 73 companies) that was never confirmed.
+
+**What follows.** No strategy of the exploration reached the bar of rule 7 and replicated, so none is proposed as a variant for
+the addendum and nothing here asks for the held-out read of ADR-0043 item 8. The search, its trial log and this ledger stay as
+the record of what was tried.
 
 ## 8. Change log
 
@@ -297,3 +376,4 @@ digits, alpha to nine, the same positions); that cache was removed again.
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | Rules 2, 3, 4, 6, 9 and 10 tightened after a second review of the lab (three reviewers; 40 findings, 3 blockers), before any strategy ran: look-ahead cuts inside a year, a quarter and a month; rows, measure calls, the primary and a position's last day compared as well as signals; the check repeated inside the confirmation period; an outcome accepted only on its public day and with the lab's values; every measure result returned and counted; no confirmation unless every search run reproduces; the definition of a seen result made exact | The reviewers showed, on the search rows and on a synthetic world, files that passed both mechanical checks and would have been read as replicated: a statistic over the issue year, a frame filtered on its own outcome, an in-file sweep that returns its best statistic |
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | Rule 12 added after round 1 and before round 2: a window longer than five sessions uses the betas-only three-factor return or the market-adjusted one; a slope within the month of its outcomes is available. Round 1's 20-session results stay in the trial log as they were run | The verdict-surprise researcher found that every |t| above 2 of round 1 on a 20-session three-factor return came with the return model: the fitted intercept of the year before, charged 20 times |
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | Rule 13 and a round 3 added after the closing review and before the confirmation batch: descriptions of the release (KIND `event`, `lab.reaction`), confirmed outside the corrected family; strategies held through the release or entered after the verdict | The owner's hypothesis that a near-certain claim moves the price little on the result day, and the request to study the result day and positions such as shorting a near-certain claim that missed. Run before the batch so that the batch confirms what round 3 keeps |
+| 2026-11-30 | juyuanjuyuan (owner; agent session) | Section 7 completed: round 3 in 7.1; 7.2 the one confirmation batch, the opened ledger, its reading and an independent check of the numbers and the standard errors | The batch ran and the ledger was opened once; two independent agents recomputed the estimates of the kept strategy and the reference line from the cache and every p, flag and report cell from the ledger |
