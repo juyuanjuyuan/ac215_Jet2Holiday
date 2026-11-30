@@ -1,8 +1,8 @@
 # Claim Ledger: application design document (MS4, course item C4.1)
 
 Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: MS4 draft (2026-11-30; earlier drafts 2026-11-19 and
-2026-11-24).** It describes `main` at `d42963fc` (2026-11-29) and three open pull requests, each named where it applies: #251 (API
-contract 1.4.0, implemented, not deployed), #247 and #248 (the React frontend). The deployed service is Cloud Run revision
+2026-11-24).** It describes `main` at `7770df77` (2026-11-30; API contract 1.4.0 implemented, not deployed yet) and two open pull
+requests, named where they apply: #247 and #248 (the React frontend). The deployed service is Cloud Run revision
 `claimledger-api-00017-cel` with contract 1.3.0. Screenshots of the five screens are added when the screens merge (M4-06). Nobody other
 than the author has verified this document yet (M4-08.8).
 
@@ -136,7 +136,7 @@ flowchart LR
 | ml-workflow and Vertex pipeline | on a pull request, evaluates a retrained candidate against the current model behind a promotion gate; on `main` and weekly, retrains on Vertex AI and promotes it only if it passes ([ADR-0047](../decisions/ADR-0047-promotion-gate-retrained-predictor.md)) | `.github/workflows/ml-workflow.yml`, `deploy/vertex/` | `deploy/vertex/README.md` |
 | api | read-only API over a bundle built offline from the label store and the serving tables; on Cloud Run with the bundle baked into the image | `src/api/`, `deploy/cloudrun/` | `docs/api/openapi.yaml` ([ADR-0021](../decisions/ADR-0021-api-contract-v1.md)) |
 | frontend | the MS2 page on nginx on `main`; the React app of the five screens (M4-06) in PRs #247 and #248, typed from the contract | `src/frontend/` | reads the API contract |
-| explain | LLM + RAG explanation of each served probability (M4-10, planned); until then the API serves a labelled template explanation from served values (contract 1.4.0, PR #251) | `src/explain` (planned) | `src/explain/schema/explanation.schema.json` (planned) |
+| explain | LLM + RAG explanation of each served probability (M4-10, planned); until then the API serves a labelled template explanation from served values (contract 1.4.0) | `src/explain` (planned) | `src/explain/schema/explanation.schema.json` (planned) |
 | selection | ladder, IPW and bounds (M4-03, planned) | `src/selection` (planned) | `src/selection/README.md` (planned) |
 
 The stages talk only through files under the GCS prefixes (or their local copies) and the documented contracts. No stage calls
@@ -225,7 +225,7 @@ flowchart TB
   WB -->|"consensus and prices known at the snapshot"| S
   F --> I["API bundle (offline, src/api/bundle.py)"]
   S --> I
-  I -->|"baked into the API image; candidate, smoke test, traffic"| J["API /v1 on Cloud Run, contract 1.3.0<br/>(1.4.0 in PR #251)"]
+  I -->|"baked into the API image; candidate, smoke test, traffic"| J["API /v1 on Cloud Run, contract 1.3.0<br/>(1.4.0 on main, next deploy)"]
   J -.->|"online: HTTP JSON"| K["frontend (nginx, /api proxy)"]
   K -.->|"online"| L["browser"]
 ```
@@ -290,7 +290,7 @@ sequenceDiagram
   end
 ```
 
-**Live-claim flow** (screens 3 to 5; contract 1.4.0, PR #251; the frontend screens are M4-06.4 to M4-06.6):
+**Live-claim flow** (screens 3 to 5; contract 1.4.0; the frontend screens are M4-06.4 to M4-06.6):
 
 ```mermaid
 sequenceDiagram
@@ -380,7 +380,7 @@ docs/              plans, work log, ADRs, STATUS, contracts, this document
 
 Separation rule: frontend, backend and data-science code do not import each other. They meet only through files and documented
 contracts (AGENTS.md section 3). The frontend talks to the API over HTTP only. The cross-stage Python imports on `main` (`grep` at
-`d42963fc`) go from later stages to earlier ones, never back:
+`7770df77`) go from later stages to earlier ones, never back:
 
 | Importer | Imports | Why |
 |---|---|---|

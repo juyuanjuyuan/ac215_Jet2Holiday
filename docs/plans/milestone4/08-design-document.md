@@ -29,7 +29,7 @@ updated: 2026-11-24
 
 ## Current state (as of 2026-11-30)
 
-- `docs/design/application-design.md`, MS4 draft (this branch, stacked on PR #251): parts 2, 3, 4 and 7 describe `main` at `d42963fc` plus the weekly cloud run (deployed revision `claimledger-api-00017-cel`, `serving_20261126_r2`); part 6 is generated from contract 1.4.0 (PR #251); part 5 has the ledger and live-claim sequence diagrams; part 1 has the primary flow, and its screenshots wait on PRs #247 and #248.
+- `docs/design/application-design.md`, MS4 draft (PR #253): parts 2, 3, 4 and 7 describe `main` at `7770df77` (contract 1.4.0 merged, PR #251) plus the weekly cloud run (deployed revision `claimledger-api-00017-cel`, `serving_20261126_r2`); part 6 is generated from contract 1.4.0; part 5 has the ledger and live-claim sequence diagrams; part 1 has the primary flow, and its screenshots wait on PRs #247 and #248.
 - `docs/architecture.md` links the design document; only `src/explain` and `src/recommend` are still proposed.
 - Left: final screenshots in part 1 and the frontend's versions in part 3 after #247 merges; the verification pass by another member (M4-08.8).
 
