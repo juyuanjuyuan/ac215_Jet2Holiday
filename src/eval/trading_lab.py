@@ -100,6 +100,9 @@ KINDS = ("slope", "alpha")
 OUTSIDE_FAMILY = ("placebo", "reference")                  # strategy families that never enter the corrected family of tests
 CAP = 12                                                   # at most this many strategies in the corrected family
 MIN_POSITIONS = 10                                         # a session enters an alpha when each leg in use holds this many
+CAR_MODELS = ("ff3", "ff3b", "market", "raw")
+ABNORMAL = ("ff3", "ff3b", "market")                       # the models whose return a primary slope may explain
+LONG_WINDOW = 5                                            # sessions: beyond this a named outcome may not use model `ff3`
 ALLOWED_IMPORTS = {"numpy", "pandas", "scipy", "sklearn", "lightgbm", "math", "itertools", "functools", "collections", "warnings",
                    "typing", "dataclasses", "datetime", "re", "statistics", "bisect", "operator", "__future__"}
 FORBIDDEN_SUBMODULES = {"io", "datasets", "externals", "compat", "testing"}
@@ -114,7 +117,7 @@ YEAR_TEXT = re.compile(r"(?<!\d)20[12]\d(?!\d)")            # a year or a date w
 YEAR_NUMBERS = range(2015, 2027)
 TEXT_NAMES = ("NAME", "FAMILY", "KIND", "SEEN", "PARENT", "DESCRIPTION")   # module texts the code checks of `guard` leave alone
 BRIEF = ("kind", "estimate", "se", "t", "p_value", "dof", "n", "clusters", "days", "held", "legs_in_use", "y", "x", "x_sd",
-         "realized", "cluster", "standardize", "cost_bps", "factors", "min_positions", "not_run")
+         "realized", "cluster", "standardize", "fe", "cost_bps", "factors", "min_positions", "not_run")
 
 
 def _f(x) -> float | None:
@@ -261,9 +264,12 @@ class Lab:
     def car(self, cik: str, first, last, model: str = "ff3") -> float:
         """The sum of daily abnormal returns over the sessions from `first` to `last` (days; a time of day is ignored). `ff3`:
         Test 1's model, (r - rf) - (a + b'F) with a and b on sessions -250 to -30 before the first session of the window
-        (market-adjusted with fewer than 120 returns there); `market`: r - (Mkt-RF + RF); `raw`: r - rf. NaN when a session of the
-        window has no return or lies after the lab's last day, or the company has no security."""
-        if model not in ("ff3", "market", "raw"):
+        (market-adjusted with fewer than 120 returns there); `ff3b`: the same betas without the intercept, (r - rf) - b'F;
+        `market`: r - (Mkt-RF + RF); `raw`: r - rf. NaN when a session of the window has no return or lies after the lab's last
+        day, or the company has no security. `ff3` charges every session of the window with the stock's mean abnormal return of
+        the year before: right for three sessions, and over 20 sessions a return that falls 4.5 pp per standard deviation of
+        that year's return whatever the signal. For a window longer than five sessions use `ff3b` or `market`."""
+        if model not in CAR_MODELS:
             raise Stop(f"unknown model {model!r}")
         if pd.isna(first) or pd.isna(last):
             return np.nan
@@ -285,12 +291,14 @@ class Lab:
         if model == "raw":
             return float((r - f.rf.to_numpy()).sum())
         i = self.cal.position(win[0])
-        if model == "ff3" and i + te.EST_FIRST >= 0:
+        if model in ("ff3", "ff3b") and i + te.EST_FIRST >= 0:
             est = s[(s.index >= self._days[i + te.EST_FIRST]) & (s.index <= self._days[i + te.EST_LAST])]
             fe = self._F.reindex(est.index)
             if len(est) >= te.EST_MIN and not fe[[*tt.FF3, "rf"]].isna().to_numpy().any():
                 X = np.column_stack([np.ones(len(est)), fe[tt.FF3].to_numpy()])
                 coef = np.linalg.lstsq(X, est.to_numpy(float) - fe.rf.to_numpy(), rcond=None)[0]
+                if model == "ff3b":
+                    return float(((r - f.rf.to_numpy()) - f[tt.FF3].to_numpy() @ coef[1:]).sum())
                 return float(((r - f.rf.to_numpy()) - np.column_stack([np.ones(len(win)), f[tt.FF3].to_numpy()]) @ coef).sum())
         return float((r - f.mktrf.to_numpy() - f.rf.to_numpy()).sum())
 
@@ -298,11 +306,19 @@ class Lab:
         """`car` for each row of `df` (columns `cik` and the two day columns named). With `name`, the lab notes that the column of
         that name is this return, public from its `last` day: it is then an outcome for the helpers, `realized` must be `last`,
         and the frame must keep `cik` and the two day columns (a measure checks that the column still holds these values). A
-        primary slope may explain only `car`, `car_mkt`, `car_first`, `car_mean` or such a column with model `ff3` or `market`."""
+        primary slope may explain only `car`, `car_mkt`, `car_first`, `car_mean` or such a column with model `ff3`, `ff3b` or
+        `market`. A named window longer than five sessions cannot use `ff3` (see `car`): `ff3b` or `market`."""
         self._need(df, ["cik", first, last])
         if name:
             if name in PUBLIC_FROM or name in T0_COLUMNS or self._car_names.get(name, (first, last, model)) != (first, last, model):
                 raise Stop(f"the name {name!r} is a column of the lab or already names another window: choose another name")
+            ns = self._days.to_numpy("datetime64[ns]")
+            a, b = (pd.to_datetime(df[col]).dt.normalize().to_numpy("datetime64[ns]") for col in (first, last))
+            span = (np.searchsorted(ns, b, side="right") - np.searchsorted(ns, a, side="left"))[~(np.isnat(a) | np.isnat(b))]
+            if model == "ff3" and len(span) and np.median(span) > LONG_WINDOW:
+                raise Stop(f"the outcome {name!r} is a window of {int(np.median(span))} sessions: model \"ff3\" charges each of them with "
+                           "the stock's mean abnormal return of the year before; use model=\"ff3b\" (the same betas, no intercept) "
+                           "or \"market\"")
             self._car_names[name] = (first, last, model)
         return pd.Series([self.car(c, a, b, model) for c, a, b in zip(df.cik, df[first], df[last])], index=df.index, dtype=float)
 
@@ -509,15 +525,20 @@ class Lab:
 
     # -- measure 1: a slope -------------------------------------------------------------------------------------------------------
     def slope(self, df: pd.DataFrame, y: str, x: str, *, realized: str, controls: list[str] | tuple = (), id: str | None = None,
-              t0: str = "t0_date", cluster: str = "cik", standardize: bool = True) -> dict:
+              t0: str = "t0_date", cluster: str = "cik", standardize: bool = True, fe: str | None = None) -> dict:
         """Least squares of `y` on `x` and the controls, errors clustered by `cluster` (Test 1's estimator). `realized` names the
         day each row's `y` became public (`day2` for `car`, `y_known` for `y`, `first_day2` for `car_first`, the `last` column of
         a `lab.cars(..., name=)` column; another day stops). `t0` names the day each row's signal `x` was complete: the look-ahead
         check compares the rows dated on or before its cuts. Rows counted: those with `y`, `x`, a cluster and a realised day; in
         confirmation mode only those realised after the search's last day. With `standardize`, the estimate is the change in `y`
         for one standard deviation of `x` (over the rows used). A missing control is 0 with an indicator column; controls are
-        scaled to unit standard deviation (the estimate does not depend on their units). Pass every row: the measure leaves out
-        what it cannot use, and a frame filtered on an outcome fails the look-ahead check."""
+        scaled to unit standard deviation (the estimate does not depend on their units). With `fe` (`"M"`, `"Q"` or `"Y"`), the
+        outcome, the signal and the controls are taken as deviations from their mean over the rows realised in the same
+        calendar month, quarter or year: a slope within the period, which a shock common to bunched outcome days cannot move
+        (the unit stays one standard deviation of `x` over all rows used). Pass every row: the measure leaves out what it cannot
+        use, and a frame filtered on an outcome fails the look-ahead check."""
+        if fe not in (None, "M", "Q", "Y"):
+            raise Stop(f"unknown fe {fe!r}: None, \"M\", \"Q\" or \"Y\"")
         self._need(df, [y, x, realized, t0, cluster, *controls])
         idc = self._id(df, id)
         self._realized(y, realized, "slope")
@@ -530,8 +551,9 @@ class Lab:
         if (when[df[y].notna()] > self.end).any() or (df[y].notna() & when.isna()).any():
             raise Stop(f"a row has an outcome {y!r} but its realised day {realized!r} is missing or after the lab's last day")
         period = (when > SEARCH_END) if self._mode == "confirm" else pd.Series(True, index=df.index)
-        d = df[(have & period & df[x].notna() & df[cluster].notna()).to_numpy()]
-        out = {"kind": "slope", "y": y, "x": x, "realized": realized, "cluster": cluster, "standardize": bool(standardize),
+        keep = (have & period & df[x].notna() & df[cluster].notna()).to_numpy()
+        d = df[keep]
+        out = {"kind": "slope", "y": y, "x": x, "realized": realized, "cluster": cluster, "standardize": bool(standardize), "fe": fe,
                "controls": list(controls), "rows": int(len(df)),
                "rows_without_y": int((~have).sum()), "rows_without_x": int((have & period & df[x].isna()).sum()),
                "rows_outside_the_period": int((have & ~period).sum()), "n": int(len(d)), "clusters": int(d[cluster].nunique())}
@@ -542,18 +564,25 @@ class Lab:
         for c in controls:
             s = float(z[c].std(ddof=1))
             z[c] = (z[c] - z[c].mean()) / s if s > 0 else z[c] * 0.0
+        yv = d[y].to_numpy(float)
+        y_mean, y_sd = _f(yv.mean()), _f(yv.std(ddof=1))
+        if fe:
+            codes = pd.factorize(pd.PeriodIndex(when.to_numpy()[keep], freq=fe))[0]
+            for c in ("x_", *controls):
+                z[c] = z[c] - z[c].groupby(codes).transform("mean")
+            yv = yv - pd.Series(yv).groupby(codes).transform("mean").to_numpy()
+            out["periods"] = int(codes.max() + 1)
         try:
             X, cols, dropped = tt.design(z, "x_", list(controls))
         except Stop as e:
             return self._issue({**out, "not_run": str(e)})
-        yv = d[y].to_numpy(float)
         beta, se, g = tt.ols_cluster(yv, X, d[cluster].to_numpy())
         q, u = float(stats.t.ppf(0.975, g - 1)), yv - X @ beta
         return self._issue({
             **out, "estimate": _f(beta[1]), "se": _f(se[1]), "t": _f(beta[1] / se[1]), "dof": g - 1,
             "p_value": _f(2 * stats.t.sf(abs(beta[1] / se[1]), g - 1)), "ci95": [_f(beta[1] - q * se[1]), _f(beta[1] + q * se[1])],
-            "unit": f"{y} per {'standard deviation' if standardize else 'unit'} of {x}", "x_sd": _f(sd), "y_mean": _f(yv.mean()),
-            "y_sd": _f(yv.std(ddof=1)), "r2": _f(1 - (u @ u) / ((yv - yv.mean()) @ (yv - yv.mean()))), "controls_left_out": dropped})
+            "unit": f"{y} per {'standard deviation' if standardize else 'unit'} of {x}", "x_sd": _f(sd), "y_mean": y_mean,
+            "y_sd": y_sd, "r2": _f(1 - (u @ u) / ((yv - yv.mean()) @ (yv - yv.mean()))), "controls_left_out": dropped})
 
     # -- measure 2: a calendar-time alpha -----------------------------------------------------------------------------------------
     def positions(self, df: pd.DataFrame, leg, *, entry: str = "entry_day", last: str = "day2", id: str | None = None,
@@ -799,9 +828,9 @@ def run_strategy(path: str | Path, lab: Lab) -> dict:
         raise Stop(f"{path.name}: a result was changed after the lab returned it")
     if mod.KIND == "slope":
         named = lab._car_names.get(primary["y"])
-        if primary["y"] not in RETURN_COLUMNS and not (named and named[2] in ("ff3", "market")):
+        if primary["y"] not in RETURN_COLUMNS and not (named and named[2] in ABNORMAL):
             raise Stop(f"{path.name}: a primary slope explains an abnormal return ({RETURN_COLUMNS} or a column of "
-                       f"lab.cars(..., name=) with model ff3 or market), not {primary['y']!r}")
+                       f"lab.cars(..., name=) with model ff3, ff3b or market), not {primary['y']!r}")
         if primary["cluster"] != "cik":
             raise Stop(f"{path.name}: a primary slope is clustered by company (cluster=\"cik\")")
     elif "positions" not in primary or primary["cost_bps"] != 0 or primary["factors"] != "ff3_mom" or primary["min_positions"] != MIN_POSITIONS:
@@ -1164,6 +1193,28 @@ def trial_table(trials: list[dict]) -> list[str]:
             f"| all | {len(t)} | {int(t.failed.sum())} | {t.sha256.nunique()} | {t.name.nunique()} | {int(t.stats.sum())} |", ""]
 
 
+def brief_line(label: str, r: dict, kind: str | None = None) -> str:
+    """One line for one result: the estimate, its standard error and t, and how much it rests on."""
+    k = 6 if (kind or r.get("kind")) == "slope" else 4
+    if "not_run" in r:
+        return f"{label}: not run ({r['not_run']})"
+    size = f"n {r['n']}, {r.get('clusters')} companies" if r.get("n") is not None else \
+        f"{r.get('days')} sessions, held {(r.get('held') or {}).get('long', '')}/{(r.get('held') or {}).get('short', '')}"
+    extra = "".join(f", {k_} {r[k_]}" for k_ in ("y", "fe") if r.get(k_)) if r.get("kind") == "slope" else ""
+    return f"{label}: {r['estimate']:+.{k}f} (se {r['se']:.{k}f}, t {r['t']:+.2f}; {size}{extra})"
+
+
+def record_lines(rec: dict, quiet: bool = False) -> list[str]:
+    """What a search run shows: the primary, the look-ahead check and, unless `quiet`, one line per secondary."""
+    look = rec["lookahead"]
+    cuts = "; ".join(f"{k}: " + (f"error {v['error']}" if "error" in v else
+                                 f"compared {v['compared']}, differ {v['differ']}, one_run_only {v['one_run_only']}, calls {v['calls']}")
+                     for k, v in look["cuts"].items())
+    out = [f"{rec['name']} | {rec['family']} | {rec['kind']} | {'SEEN' if rec.get('seen') else 'not seen'} | measure calls {rec.get('measure_calls', '')}",
+           brief_line("primary", rec["primary"], rec["kind"]), f"look-ahead ok: {look['ok']} ({cuts})"]
+    return out if quiet else out + [brief_line(f"  {k}", v) for k, v in rec["secondary"].items()]
+
+
 def trial_lines(trials: list[dict]) -> list[str]:
     """The search runs, one line each (the latest run of each file): what the `trials` command prints."""
     last = {}
@@ -1295,8 +1346,11 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("search")
     s.add_argument("files", nargs="+")
     s.add_argument("--quiet", action="store_true", help="print the primary result and the look-ahead check only")
+    s.add_argument("--full", action="store_true", help="print the whole record as json (several hundred lines)")
     sub.add_parser("confirm")
-    sub.add_parser("trials", help="the search runs so far, one line each, and what the search tried: reads the trial log only")
+    t = sub.add_parser("trials", help="the search runs so far, one line each, and what the search tried: reads the trial log only")
+    t.add_argument("--by", help="only the runs of this author")
+    t.add_argument("--name", help="the latest run of this strategy, with its secondary results")
     r = sub.add_parser("report")
     r.add_argument("--open-ledger", action="store_true", help="required: the ledger is opened once, after the batch of confirmation runs")
     for p in sub.choices.values():
@@ -1324,19 +1378,24 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"FAILED {Path(f).name}: {type(e).__name__}: {e}", file=sys.stderr)
                     failed += 1
                     continue
-                show = {k: rec[k] for k in ("name", "family", "kind", "seen", "sha256", "seconds")}
-                show["primary"] = _brief(rec["primary"]) if a.quiet else rec["primary"]
-                show["lookahead"] = rec["lookahead"]
-                if not a.quiet:
-                    show["secondary"] = rec["secondary"]
-                print(json.dumps(show, indent=1), flush=True)
+                if a.full:
+                    print(json.dumps({k: rec[k] for k in ("name", "family", "kind", "seen", "sha256", "seconds", "primary", "lookahead",
+                                                          "secondary")}, indent=1), flush=True)
+                else:
+                    print("\n".join(record_lines(rec, a.quiet)) + "\n", flush=True)
             return 1 if failed else 0
         elif a.cmd == "confirm":
             for name in confirm(explore, local):
                 print(f"recorded {name} (sealed; no number is shown before the ledger is opened)")
         elif a.cmd == "trials":
-            trials = _lines(explore / "trials.jsonl")
-            print("\n".join([*trial_lines(trials), "", *trial_table(trials)]))
+            trials = [t for t in _lines(explore / "trials.jsonl") if not a.by or t.get("by") == a.by]
+            if a.name:
+                runs = [t for t in trials if t["name"] == a.name]
+                if not runs:
+                    raise Stop(f"no run of {a.name} in the trial log")
+                print("\n".join([f"error: {runs[-1]['error']}"] if "error" in runs[-1] else record_lines(runs[-1])))
+            else:
+                print("\n".join([*trial_lines(trials), "", *trial_table(trials)]))
         elif a.cmd == "report":
             if not a.open_ledger:
                 raise Stop("the ledger is opened once, after the batch of confirmation runs: pass --open-ledger to do it")

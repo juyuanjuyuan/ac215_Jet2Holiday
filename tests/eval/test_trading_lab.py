@@ -494,7 +494,7 @@ def test_run_strategy_checks_the_file_and_its_primary(tmp_path, data):
     verdict = GOOD.replace('"primary": lab.slope(c, "car", "z", realized="day2")', '"primary": lab.slope(c, "y", "z", realized="y_known")')
     with pytest.raises(L.Stop, match="explains an abnormal return"):
         L.run_strategy(strategy(tmp_path, "verdict", verdict), lab())
-    drift = GOOD.replace('c["z"] = ', 'c["a"], c["b"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20)\n    c["drift"] = lab.cars(c, "a", "b", name="drift")\n    c["z"] = ') \
+    drift = GOOD.replace('c["z"] = ', 'c["a"], c["b"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20)\n    c["drift"] = lab.cars(c, "a", "b", model="ff3b", name="drift")\n    c["z"] = ') \
                 .replace('"primary": lab.slope(c, "car", "z", realized="day2")', '"primary": lab.slope(c, "drift", "z", realized="b")')
     assert L.run_strategy(strategy(tmp_path, "drift", drift), lab())["primary"]["y"] == "drift"
     short = GOOD.replace('against the abnormal return of\nits release; with the size control as a secondary. A test strategy.', "")
@@ -634,13 +634,21 @@ def test_cli_search_confirm_report(tmp_path, local, monkeypatch, capsys):
     broken = strategy(tmp_path, "broken", "import os\n" + GOOD)
     assert L.main(["search", str(broken), str(path), "--quiet", *common]) == 1       # one file fails, the other still runs
     out = capsys.readouterr()
-    assert "FAILED broken.py" in out.err and json.loads(out.out[out.out.index("{"):])["lookahead"]["ok"] is True
+    assert "FAILED broken.py" in out.err and "primary: " in out.out and "look-ahead ok: True" in out.out and "with_size" not in out.out
+    assert L.main(["search", str(path), "--full", *common]) == 0                     # the whole record, as json
+    assert json.loads(capsys.readouterr().out)["lookahead"]["ok"] is True
+    assert L.main(["search", str(path), *common]) == 0                               # by default: one line per result
+    out = capsys.readouterr().out
+    assert out.count("\n") < 8 and "  with_size: " in out and "measure calls 2" in out
     assert L.main(["confirm", *common]) == 1 and "no submissions.json" in capsys.readouterr().err
     assert L.main(["report", "--open-ledger", *common]) == 1 and "no ledger to open" in capsys.readouterr().err
     assert not (tmp_path / "ledger_opened.json").exists()      # opening nothing does not close the confirmation
     assert L.main(["trials", *common]) == 0
     out = capsys.readouterr().out
     assert "| `cli` | test |" in out and "| `broken` |" in out and "### What the search tried" in out
+    assert L.main(["trials", "--name", "cli", *common]) == 0 and "  with_size: " in capsys.readouterr().out
+    assert L.main(["trials", "--by", "nobody", *common]) == 0 and "`cli`" not in capsys.readouterr().out
+    assert L.main(["trials", "--name", "absent", *common]) == 1 and "no run of absent" in capsys.readouterr().err
     monkeypatch.delenv(L.AGENT_ENV, raising=False)             # the repository's trial log names the author of every line
     assert L.main(["search", str(path), "--local", str(local)]) == 1 and L.AGENT_ENV in capsys.readouterr().err
     submit(tmp_path, ["cli"])
@@ -704,6 +712,37 @@ def test_the_lookahead_check_sees_what_a_review_would_miss(tmp_path, data, monke
     assert look("year", year)["ok"] is True                    # why the cuts are not ends of a year
 
 
+def test_a_long_window_and_a_slope_within_the_period(labs, data):
+    lab = labs["search"]
+    c = lab.claims
+    c["a"], c["b"], c["e"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20), lab.shift(c.entry_day, 3)
+    with pytest.raises(L.Stop, match="window of 20 sessions"):                 # the intercept of the year before, charged 20 times
+        lab.cars(c, "a", "b", name="drift")
+    assert lab.cars(c, "a", "b").notna().any()                 # as a signal the column is the author's business
+    lab.cars(c, "a", "e", name="short")                        # three sessions: Test 1's model as it is
+    c["drift"] = lab.cars(c, "a", "b", model="ff3b", name="drift")
+    cik, day = CIKS[1], c.entry_day[c.cik == CIKS[1]].iloc[4]
+    win, s, F = CAL.between(CAL.shift(day, 1), CAL.shift(day, 20)), data[1][CIKS[1]]["90001"][0], data[2]
+    est = s[(s.index >= CAL.shift(win[0], -250)) & (s.index <= CAL.shift(win[0], -30))]
+    fe = F.reindex(est.index)
+    coef = np.linalg.lstsq(np.column_stack([np.ones(len(est)), fe[tt.FF3]]), est - fe.rf, rcond=None)[0]
+    f = F.reindex(win)
+    betas_only = float(((s.reindex(win) - f.rf) - f[tt.FF3].to_numpy() @ coef[1:]).sum())
+    assert lab.car(cik, win[0], win[-1], "ff3b") == pytest.approx(betas_only, abs=1e-15)
+    assert lab.car(cik, win[0], win[-1], "ff3") == pytest.approx(betas_only - 20 * coef[0], abs=1e-12)     # what the intercept takes
+    plain = lab.slope(c, "car", "p", realized="day2", controls=["log_revenue_q"])
+    within = lab.slope(c, "car", "p", realized="day2", controls=["log_revenue_q"], fe="M")
+    d = c[c.car.notna()].copy()                                # by hand: month indicators as regressors
+    d["month"] = d.day2.dt.to_period("M").astype(str)
+    X = np.column_stack([np.ones(len(d)), (d.p - d.p.mean()) / d.p.std(ddof=1), d.log_revenue_q, pd.get_dummies(d.month, drop_first=True).to_numpy(float)])
+    hand = np.linalg.lstsq(X, d.car.to_numpy(float), rcond=None)[0][1]
+    assert within["estimate"] == pytest.approx(hand, rel=1e-8) and within["fe"] == "M" and within["periods"] == d.month.nunique()
+    assert within["n"] == plain["n"] and within["estimate"] != pytest.approx(plain["estimate"], rel=1e-6) and plain["fe"] is None
+    assert within["y_sd"] == plain["y_sd"] and within["x_sd"] == plain["x_sd"]
+    with pytest.raises(L.Stop, match="unknown fe"):
+        lab.slope(c, "car", "p", realized="day2", fe="W")
+
+
 def test_compare_signals_reads_rows_values_and_positions():
     ts, limit = pd.Timestamp("2020-01-02"), pd.Timestamp("2020-12-31")
     sig = lambda ids, values, **kw: [{"measure": "slope", "name": "x", "ids": ids, "t0": [ts] * len(ids), "values": values, **kw}]   # noqa: E731
@@ -732,7 +771,7 @@ def test_an_outcome_is_used_on_the_day_it_became_public(labs, data):
     n1, n5 = lab.pit_history(c, "y", "y_known", by="cik", stat="count"), lab.pit_history(c, "y", "y_known", by="cik", stat="count", min_history=5)
     assert (n1 == n5).all() and ((n1 > 0) & (n1 < 5)).any()    # a count is a count whatever the minimum history of a mean
     c["a"], c["b"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20)
-    c["drift"] = lab.cars(c, "a", "b", name="drift")
+    c["drift"] = lab.cars(c, "a", "b", model="ff3b", name="drift")
     with pytest.raises(L.Stop, match="pit_history"):           # a named return and an event outcome have no history by issue date
         lab.pit_standardize(c, "drift")
     with pytest.raises(L.Stop, match="pit_history"):
@@ -766,7 +805,7 @@ def test_walk_forward_trains_on_what_was_public_before_the_block(labs):
     lab = labs["search"]
     c = lab.claims
     c["a"], c["b"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20)
-    c["drift"] = lab.cars(c, "a", "b", name="drift")
+    c["drift"] = lab.cars(c, "a", "b", model="ff3b", name="drift")
     seen = []
 
     def fit_predict(train, test):

@@ -20,11 +20,16 @@ bad faith.
 
     TRADING_LAB_AGENT=<your name> uv run --project src/eval --frozen python -m src.eval.trading_lab search docs/evidence/ms4/trading/exploration/strategies/<name>.py
     uv run --project src/eval --frozen python -m src.eval.trading_lab search --quiet <files...>     # the primary and the look-ahead check only
-    uv run --project src/eval --frozen python -m src.eval.trading_lab trials                        # every search run so far, one line each
+    uv run --project src/eval --frozen python -m src.eval.trading_lab trials --name <name>          # the latest run of one strategy, again
+    uv run --project src/eval --frozen python -m src.eval.trading_lab trials --by <your name>       # your runs, one line each
 
 A search run takes 5 to 30 seconds. It checks the file (a refused file is a failed run), runs it, runs it twice more on shorter
-data for the look-ahead check, prints the record and appends one line to `trials.jsonl`. `TRADING_LAB_AGENT=<your name>` is
-required: the line says who ran it. Nothing the file prints reaches the screen: what a run shows is its record. Explore only
+data for the look-ahead check, prints the record and appends one line to `trials.jsonl`. The record is short: the primary, the
+look-ahead check and one line per secondary (estimate, standard error, t, rows); `--full` prints everything as json (several
+hundred lines). A record you lost is printed again by `trials --name`: do not run a file twice to read it. `TRADING_LAB_AGENT=<your
+name>` is required: the line says who ran it. Nothing the file prints reaches the screen: what a run shows is its record. Keep
+scratch files in a folder of your own (several authors share the scratch directory), and start Python from the repository root
+(`uv run --project src/eval --frozen python`, then `from src.eval.trading_lab import Lab`). Explore only
 through `search`: do not compute statistics on outcomes in a shell of your own, do not pass `--explore`, do not run `confirm`,
 `report`, `build` or `check`, never set `TRADING_LAB_OPEN`, and open nothing under `ingest_outputs/` and no parquet file under
 `docs/evidence/ms4/trading/` (other folders of this machine hold the outcomes of 2023 and 2024).
@@ -174,8 +179,8 @@ release. Name your feature columns one by one; never select columns by a prefix 
 
 | Call | Returns |
 |---|---|
-| `lab.car(cik, first, last, model="ff3")` | the sum of daily abnormal returns over the sessions from `first` to `last`. `ff3`: Test 1's model with betas on sessions -250 to -30 before the window; `market`: minus the market; `raw`: minus the risk-free rate. NaN when a session has no return or lies after the lab's last day |
-| `lab.cars(df, "first_col", "last_col", model="ff3", name=None)` | the same for each row of `df` (needs `cik`). **Pass `name="<column>"` when the column is to be the outcome of a slope**: a primary slope may explain only `car`, `car_mkt`, `car_first`, `car_mean` or a column so named (model `ff3` or `market`). A named column is an outcome public from its `last` day: `realized` must be that column, the frame must keep `cik` and the two day columns, and one name is one window |
+| `lab.car(cik, first, last, model="ff3")` | the sum of daily abnormal returns over the sessions from `first` to `last`. `ff3`: Test 1's model, intercept and betas fitted on sessions -250 to -30 before the window; `ff3b`: the same betas without the intercept; `market`: minus the market; `raw`: minus the risk-free rate. NaN when a session has no return or lies after the lab's last day |
+| `lab.cars(df, "first_col", "last_col", model="ff3", name=None)` | the same for each row of `df` (needs `cik`). **Pass `name="<column>"` when the column is to be the outcome of a slope**: a primary slope may explain only `car`, `car_mkt`, `car_first`, `car_mean` or a column so named (model `ff3`, `ff3b` or `market`). A named column is an outcome public from its `last` day: `realized` must be that column, the frame must keep `cik` and the two day columns, and one name is one window. **A named window longer than five sessions needs `model="ff3b"` or `"market"`** (below) |
 | `lab.early(df, t0="t0_date")` | True for the rows dated on or before a fixed day in the middle of the search period (the same day in every run): `df[lab.early(df)]` and `df[~lab.early(df)]` are the two halves of a stability check. Do not split at a median or a quantile of the dates: it moves with the lab's end and fails the look-ahead check |
 | `lab.shift(days, k)` | a Series: for each day, the session `k` sessions after the first session on or after it (it can lie after `lab.end`; `cars` is then NaN) |
 | `lab.returns(cik, day)` | the daily returns of the company's security on that day, as a Series by session, or None |
@@ -187,9 +192,19 @@ A window after the entry close:
 
 ```python
 c["a"], c["b"] = lab.shift(c.entry_day, 1), lab.shift(c.entry_day, 20)
-c["drift"] = lab.cars(c, "a", "b", name="drift")                      # the 20 sessions after the entry close
+c["drift"] = lab.cars(c, "a", "b", model="ff3b", name="drift")        # the 20 sessions after the entry close
 res = lab.slope(c, "drift", "signal", realized="b")                    # realised on the window's last day
 ```
+
+**Which model for which window.** `ff3` subtracts, on every session of the window, the stock's mean abnormal return of the year
+before (the fitted intercept). Over the three sessions of a release that is small. Over 20 sessions it is not: round 1 of the
+search found that the `ff3` return of the 20 sessions after a verdict falls 4.5 pp per standard deviation of the stock's
+market-adjusted return of the year before (t -8.7), against 0.9 pp (t -1.7) for the market-adjusted return. Any signal that goes
+with the past year's return (a verdict does; a probability may) then gets a slope from the return model alone. So a named
+window longer than five sessions uses `ff3b` (the betas, no intercept) or `market`, and a strategy on such a window carries as
+secondaries the other of the two, a control for the past year's return
+(`lab.cars(c, "pa", "pb", model="market")` with `pa`, `pb` = `lab.shift(c.entry_day, -250)`, `lab.shift(c.entry_day, -30)`: a
+return known at t0, so a control like any other), and the slope within the month (`fe="M"`, below).
 
 Returns up to the entry day are known at the entry close: `lab.cars(c, "entry_day", "entry_day")` is the abnormal return of the
 entry day itself. For a signal that uses returns after t0 (the market's reaction over three sessions), date the row on the last
@@ -221,12 +236,24 @@ month of issue: later claims are in it, and the look-ahead check fails.
 
 A company has a median of 33 claims and 15 company-days in the search rows: `by="cik"` needs a small `min_history`.
 
+**The level of `p` moves with the issue year.** The model is refitted and recalibrated for each issue year, and the mean `p` of a
+family shifts from year to year (revenue company-days: 0.76, 0.82, 0.73, 0.71 for 2019 to 2022; `m_b0` does not remove it). A
+z-score or a rank against the whole history is therefore partly a year indicator. To compare a claim with its own fold, add the
+issue year as a column (`c["fold"] = c.t0_date.dt.year`, a T0 fact) and standardise against the earlier claims of the same
+family and fold: `lab.pit_standardize(c, "p", by=["family", "fold"], min_history=30)`; or against a recent window only
+(`lookback_days=90`). The capex base rate is about 0.30 and the other families' 0.75 to 0.81: never compare raw `p` across
+families. The guided width relative to the midpoint is comparable only within one `quantity` kind (a growth rate of 1% to 3% is
+"100% wide").
+
 ## The two measures
 
 **Slope** (Test 1's estimator):
-`lab.slope(df, y, x, *, realized=..., controls=[], id=None, t0="t0_date", cluster="cik", standardize=True)`; everything after
-`x` goes by keyword. Least squares of `y` on `x` and the controls, errors clustered by company (a primary keeps
-`cluster="cik"`). `realized` names the day each row's `y` became public. `t0` names the day each row's signal was complete; the
+`lab.slope(df, y, x, *, realized=..., controls=[], id=None, t0="t0_date", cluster="cik", standardize=True, fe=None)`; everything
+after `x` goes by keyword. Least squares of `y` on `x` and the controls, errors clustered by company (a primary keeps
+`cluster="cik"`). With `fe="M"` (or `"Q"`, `"Y"`) the slope is taken within the calendar month in which the outcomes were
+realised: a shock common to bunched outcome days (the spring of 2020) cannot move it. Clustering by company does not cover such a
+shock, so a slope that is there without `fe` and gone with it is not a finding; add the `fe="M"` slope as a secondary, or make
+it the primary and say so. `realized` names the day each row's `y` became public. `t0` names the day each row's signal was complete; the
 frame must hold that column, so a frame of your own (one row per company and month) needs `t0=` and `id=`. `x` is a column name;
 controls are numeric columns (a missing control is 0 plus an indicator). With `standardize` the estimate is the change in `y`
 for one standard deviation of `x`. The frame needs one row per id (`claim_id` or `event_id`, or pass `id=`). Returns `estimate`,
@@ -293,8 +320,9 @@ Search rows: 14,050 claims of 299 companies; 4,268 company-days of issue (1,688 
 an abnormal return, in 3,230 releases. By family (released): non-numeric 6,209, non-GAAP 2,670, revenue 1,598, capex 668,
 directional 205, gross margin 167. The standard deviation of `car` is about 0.09. A slope's standard error at search size, per
 standard deviation of the signal: about 0.09 pp for a signal that varies freely within a release, 0.15 for a company-day signal,
-0.22 for the reference z-score, 0.31 for a signal fixed per company. An alpha held to the release has a standard error near 5% a
-year; one held for 20 sessions, 13 to 17%. The later run is smaller: errors of roughly 0.3 pp and 6 to 10% a year. A search
+0.22 for the reference z-score, 0.31 for a signal fixed per company. For the 20 sessions after the entry close the outcome's
+standard deviation is about 0.13 at company-day level and a slope's standard error 0.2 to 0.4 pp. An alpha held to the release
+has a standard error near 5% a year; one held for 20 sessions, 8 to 17%, with about half of the sessions left out as thin. The later run is smaller: errors of roughly 0.3 pp and 6 to 10% a year. A search
 statistic with |t| below 2 will not be kept.
 
 The row set is conditional on later resolution (rule 8), and an open claim of the search is one that will be resolved by 2024.

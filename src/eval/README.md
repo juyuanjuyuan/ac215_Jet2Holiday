@@ -230,7 +230,7 @@ uv run --project src/eval --frozen python -m src.eval.trading_lab report --open-
 - **Reading.** One-sided p in the direction of the search estimate, Holm over at most 12 strategies; strategies that relate to a
   result already seen on all development rows (V5, V6), the placebos and the reference line are confirmed outside that family,
   without a verdict.
-- **Tests.** `tests/eval/test_trading_lab.py` (61 tests, offline, synthetic). One of them (`check` against the committed V6b
+- **Tests.** `tests/eval/test_trading_lab.py` (62 tests, offline, synthetic). One of them (`check` against the committed V6b
   numbers) needs the full local cache and skips without it; the cache is removed while a search runs.
 
 ## Not here
