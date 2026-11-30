@@ -11,7 +11,7 @@ depends_on: [M4-02, M4-15]
 course_reqs: []
 proposal_refs: ["detailed proposal: Trading-strategy test (Test 1 reaction at resolution, Test 2 long-short portfolio) - core, MS4", "team proposal: Objective 6 and also an Extension Goal"]
 created: 2026-10-08
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # M4-04 Trading-strategy test (decision D12: go, ADR-0031)
@@ -28,7 +28,7 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 - Detailed proposal rules: entry no earlier than the trading day after the filing's acceptance time; probabilities strictly point-in-time; only claims issued from 2025 count as out-of-sample evidence; every strategy variant tried is reported; costs and factor-adjusted alpha reported; confidence intervals because the number of events is small.
 - AGENTS.md section 6 item 1: adding a data source (prices, factors) is ask-first (the licensing item was removed by PR #145).
 
-## Current state (as of 2026-11-28)
+## Current state (as of 2026-11-29)
 
 - **Data, all in the bucket** (longtimenos decided on 2026-11-24 that juyuanjuyuan runs the test from there; checked there on 2026-11-28):
   - CRSP daily returns, security info and delistings for all 350 companies, 2015-01-02 to 2026-09-30 (`raw/crsp/`, layer
@@ -38,7 +38,9 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
   - So an event window that ends after 2026-09-30 has no prices or factors, and is counted as uncovered (protocol section 10).
 - **Pre-registration:** section 10 of `docs/experiments/ms4-heldout-protocol.md`, frozen with the protocol on 2026-11-24 (M4-04.3). Its
   data line names the earlier snapshots; by its own rule the newer ones, stored before M4-04.4 built the event table, are used, and the
-  table's manifest records them.
+  table's manifest records them. The protocol document cannot change any more (its sha256 is in the held-out run records), so what
+  section 10 calls "appended to this list" is appended in `docs/experiments/ms4-trading-addendum.md`: variant V5 (each family of M4-15
+  on its own, 2026-11-29) and the table of how each open point of section 10 is implemented.
 - **Event table (M4-04.4, M4-04.9):** `docs/evidence/ms4/trading/events.parquet`, built by `src/eval/trading_events.py`. One row per
   claim, 18,720 rows in one table:
   - **The rows of the registered tests** (`p` is set; revenue, the frozen A0 run): 2,607 development claims (issued 2019 to 2024,
@@ -58,7 +60,7 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
     it was fixed in the code before any return was joined. The choice is not neutral: a Platt map keeps the order of the raw
     probabilities inside a fold and not across folds, so 86 % of the claims are in the same pooled tercile under raw and `platt`,
     68 % under `fint`, 67 % under `fplatt` (`docs/evidence/ms4/trading/calibrations.txt`). A result on another calibration is
-    another variant: appended to section 10 before it runs, reported next to this one, never in its place.
+    another variant: appended in the addendum before it runs, reported next to this one, never in its place.
   - **Not there:** any held-out row of the other families (the two decisions below).
 - **Next:** Test 1 (.5) and Test 2 (.6), written and tested on the development rows, then run once on the held-out rows; the write-up (.8).
 - **Power:** 272 covered company x event days on held-out claims; only a large effect is detectable.
@@ -98,8 +100,8 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 | D12 | go / no-go on 11-17 | no-go unless the conditions in M4-04.1 hold | frees about 4 person-days for M4-06/M4-07 |
 | Terciles vs quintiles | terciles | terciles (few events) | proposal says thirds |
 | Cost model | flat bps; spread-based | flat, stated | affects net returns |
-| A variant of the trading test on every scored family (owner's request of 2026-11-28; M4-04.9). To be appended to section 10 before it runs, never replacing V1-V4. It must fix: the probability (`unified_tpfn35_platt`, the calibration M4-15 kept and serves, as stated under "Current state": rolling folds for the breakpoints, the bundle `m415_bundle_20261124_r1` for held-out claims); the families (all six, or only those whose probability is shown under ADR-0043 item 7); the event of a non-numeric claim (the development build uses the evidence its verdict cites; a web page has a date and no time); how capex is dated (its fact is often first in the 10-Q or 10-K); whether the terciles of Test 2 are pooled or within family (pooled, they mostly sort by family: the mean probability is 0.36 for capex and 0.69 to 0.76 for the others) | append the variant with these rules; append it for the period-target families only; not at all | not decided (juyuanjuyuan, with the team) | until it is appended, rows of the other families are development rows only and no result on them is evidence |
-| A held-out read for that variant: the held-out claims of the other families, scored once by the M4-15 bundle. ADR-0043 item 8: "A one-time held-out evaluation of these models needs its own freeze and a team decision"; AGENTS.md section 6 item 5 | the team decides yes, with a freeze record of the bundle and an ADR; no (the variant stays a development exercise) | no read until the team decides | a yes needs predict-stage work (the bundle scores open claims only, and no non-GAAP or non-numeric claim) and a new reader in the allow-list of `tests/resolve/test_split.py` |
+| The variant of the trading test on every scored family (M4-04.9) | decided | **Decided 2026-11-29 by the owner** ("这五类的结果也要算 分别记录就好了"): variant V5, appended in `docs/experiments/ms4-trading-addendum.md` before any return was joined. Each of the six families on its own, never pooled; the probability of M4-15's kept model (`unified_tpfn35_platt`: rolling folds on development claims, the bundle `m415_bundle_20261124_r1` on claims issued from 2025); the event rules of the development build (a non-numeric claim by the evidence its verdict cites; capex by the earnings release); Test 1 with the size control only; Test 2 with that family's development terciles | V5 has development results (`docs/evidence/ms4/trading/tests/`); they are not evidence. Its evidence rows wait for the row below |
+| The held-out read V5 needs: the held-out claims of the six families, scored once by the M4-15 bundle at t0. ADR-0043 item 8: "A one-time held-out evaluation of these models needs its own freeze and a team decision"; AGENTS.md section 6 item 5 | the team decides yes, with a freeze record of the bundle and an ADR; no (V5 stays a development result) | **open (the team; M4-15's owner longtimenos)**. The M4-04 owner wants these results to count (2026-11-29); that is one voice of the team decision, not the decision | a yes needs predict-stage work (the bundle scores open claims only, and no non-GAAP or non-numeric claim), the event rows of those claims (`src/eval/trading_events.py`) and a new reader in the allow-list of `tests/resolve/test_split.py`; then `trading_tests.py --split heldout` runs V5 once |
 
 ## Risks and fallbacks
 
