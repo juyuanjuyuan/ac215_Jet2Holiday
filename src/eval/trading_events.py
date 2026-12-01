@@ -26,9 +26,10 @@ Per claim:
   release      A claim with a target fiscal period (every family but non-numeric), by the rule of section 10: the first earnings 8-K
                (`8-K-2.02` or `8-K-earnings`, period not ambiguous) that reports the period, accepted after `t0_at` and after the
                period's end (`earnings_8k`); when there is none, the filing that first reported the fact (`fact_filing`:
-               `fact_accession` of the label store, or the processed run's first-reported accession of that period for a held-out or
-               a directional row), or for a non-GAAP claim the release M4-12 read (`company_release`). A directional claim's period
-               is its window; a four-quarter window ends with its last quarter.
+               `fact_accession` of the label store, also for the bundle's held-out rows; the processed run's first-reported
+               accession of that period for an A0 held-out row or a directional row), or for a non-GAAP claim the release M4-12
+               read (`company_release`). A directional claim's period is its window; a four-quarter window ends with its last
+               quarter (a development row without a window falls back to its target period; a held-out row does not).
                A non-numeric claim: the SEC filing its verdict cites, at its acceptance time (`evidence_filing`); when the evidence
                is a web page or a filing outside the processed run, only its date is known (`evidence_date`), and day 0 is that date
                when it is a session, else the next session. This rule is not in section 10: it is a development build, and a
@@ -184,7 +185,9 @@ def heldout_family_claims(labels_path: str | Path, predictions_path: str | Path,
     are read from that file. The predicates come from the label run in one final-evaluation read of HELDOUT_PREDICATE_COLUMNS (the
     reader adds the outcome date and reason to compute the split; they are dropped here). They are mapped as `family_claims` maps a
     development row: a directional claim's quantity and period are those of its window and it has no bounds; `fact_accession` is
-    kept for the XBRL families (the filing that first reported the fact, the fallback of section 10)."""
+    kept for the XBRL families (the filing that first reported the fact, the fallback of section 10). One difference: a directional
+    claim without a window gets no period here, where `family_claims` falls back to its target period (the table of 2026-11-30 was
+    built so; one held-out claim has no window, addendum section 5)."""
     have = pq.read_schema(predictions_path).names
     if any(c not in have for c in HELDOUT_FAMILY_FILE_COLUMNS):
         raise Stop(f"{predictions_path} has no column {[c for c in HELDOUT_FAMILY_FILE_COLUMNS if c not in have]}")

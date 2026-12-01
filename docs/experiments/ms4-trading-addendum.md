@@ -99,34 +99,48 @@ Appended 2026-11-30, before its code existed, on the owner's words "可以尝试
 ## 5. The held-out rows of V5 and V6, as implemented (M4-04.9 (c))
 
 Written 2026-11-30 (about 21:00 EST), after the event table with these rows was built (dates and coverage only) and before any
-return of a held-out claim of these families was computed. Sections 1 and 3 do not change; this section says what their "evidence
-rows" are now that the held-out read exists.
+return of a held-out claim of these families was computed; corrected before the run after an independent review (about 21:45
+EST). Sections 1 and 3 do not change; this section says what their "evidence rows" are now that the held-out read exists.
 
 - **The decision.** The team's decision of ADR-0043 item 8 (amendment of 2026-11-30, PR #261) made the one held-out evaluation of
-  M4-15's served bundle and names variant V5 of this test as a use of its probabilities. The owner, the same day, after PR #261:
-  "你看看可以继续".
+  M4-15's served bundle and names variant V5 of this test as a use of its probabilities. V6 (section 3, registered in PR #252, not
+  yet merged) uses the same claims and probabilities and needs no further read; it runs on the owner's go-ahead, not on a team
+  decision that names it. The owner, the same day, after PR #261: "你看看可以继续".
 - **The probability.** `p_fulfilled` of `docs/evidence/ms4/heldout_m415/unified/predictions.parquet` (protocol `m415_heldout_v1`,
   attempt 1; sha256 `4251978c813d…` as its `run.json` records): the bundle's probability at t0 of 928 held-out claims. Only the
   claim id, CIK, family, t0 date and that probability are read from the file.
 - **Four families, not six.** Revenue 585 claims, gross margin 71, capex 216, directional 56. M4-12's and M4-13's readers ran on
   development claims only, so non-GAAP and non-numeric have no held-out verdict, the bundle scored none of their claims, and they
   have no evidence row. V5 therefore has four families with evidence rows; V6 holds those four. V6a keeps its registered breakpoints
-  (the development probabilities of all six families together, 0.703506 and 0.820027); V6b has an indicator for each of the four
-  families present after the first.
+  (the development probabilities of all six families together, 0.703506 and 0.820027); V6b has indicators for gross margin, capex
+  and directional (revenue is the base).
+- **Which claims.** The bundle's evaluation scored only claims whose verdict was decided (fulfilled, not fulfilled or withdrawn),
+  so these rows, like V1 to V4's, are chosen by an outcome status a trader at t0 could not know. Test 2 is therefore a test of the
+  probability on these claims, not a strategy that could have been run at t0. PR #261's scores of these claims were public when this
+  section was written.
 - **The predicates.** The file holds no target period or guidance filing, so each claim's predicate comes from the label run of the
   freeze (`labels_20261123_r2`, the sha256 the bundle's evaluation read) in one final-evaluation read of predicate columns
   (`src/eval/trading_events.py`, `heldout_family_claims`; logged on 2026-12-01 01:48:49 UTC). No verdict, realized value or outcome
   date is kept. They are mapped as the development rows of the same family: a directional claim by its window, without bounds;
   the filing that first reported the fact (the fallback of section 10 when there is no earnings 8-K) from the label run for
-  revenue, gross margin and capex.
+  revenue, gross margin and capex. One difference: a development directional claim without a window falls back to its target
+  period (1 of 320 development directional claims, which then had no resolving release); the held-out mapping takes the window
+  only. One held-out directional claim (quantity `window_4q_yoy_pct`) has no window, so it has no target period
+  (`no_target_period`) and is counted, not used. Whether the fallback would have given it a period was not checked: that needs a
+  second held-out read.
 - **One row per claim.** 561 of the 585 revenue claims are A0's held-out claims (V1 to V4). Each keeps A0's row and gains the
   bundle's probability; every other field is equal, and the fact filing of the processed run that A0's rows use equals the label
   run's on 559 of 559 compared. Every development row and every A0 row of the table V1 to V4 ran on is unchanged
   (`tests/eval/test_trading_events.py`). The table: `docs/evidence/ms4/trading/families_heldout/`.
 - **Events.** With a resolving release: revenue 583, gross margin 71, capex 215 (212 by an earnings 8-K, 3 by the fact filing),
-  directional 55. With the returns Test 1 needs: 574, 71, 212 and 53 (910 claims). Of the others, 12 have their day +2 after the
-  price files end (2026-09-30) and 2 capex claims have no CRSP link: they are counted, not used.
-- **The run.** `python -m src.eval.trading_tests --split heldout --families-only` once, on committed code and the committed table:
+  directional 55: 924 of 928 (without one: 2 revenue and 1 capex without a resolving release, the directional claim above). With
+  the returns Test 1 needs: 574, 71, 212 and 53 (910 claims). Of the others, 12 have their day +2 after the price files end
+  (2026-09-30) and 2 capex claims have no CRSP link: they are counted, not used.
+- **The control.** Z is the log of the last quarterly revenue first reported by t0, by date: a quarter first reported on the t0
+  date counts even when its filing was accepted after the guidance filing that day. V1 to V4 and the development rows use the
+  same rule; it is not changed before the run.
+- **The run.** `python -m src.eval.trading_tests --split heldout --families-only --out docs/evidence/ms4/trading/tests` once (the
+  run-once check is the results file under `--out`), on committed code and the committed table:
   V5 and V6 only, written to `docs/evidence/ms4/trading/tests/results_heldout_families.json`; it refuses to run when that file
   exists. V1 to V4 do not run again. On development rows the same command reproduces the committed V5 and V6 development results
   exactly.
@@ -135,7 +149,7 @@ rows" are now that the held-out read exists.
   seen, so it is not an independent test of revenue.
 - **Expected widths**, from the development standard errors scaled by the counts (Test 1, by claims; Test 2, by days, a lower
   bound because the held-out legs are thinner): Test 1 half-width per 0.1 of p about 1.0 point (revenue), 2.6 (gross margin),
-  1.5 (capex), 2.4 (directional), 0.8 to 1.0 (V6); Test 2 alpha half-width at least 19% a year (revenue), 36% to 41% (the other
+  1.5 (capex), 2.4 (directional), 0.8 to 1.0 (V6); Test 2 alpha half-width at least 19% a year (revenue), 37% to 42% (the other
   three), 29% (V6). Only effects of about these sizes can be told from zero.
 
 ## 6. Change log
@@ -147,3 +161,4 @@ rows" are now that the held-out read exists.
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | Section 4: an exploration on development rows is declared, as not a variant. The change log is now section 5 | The owner's request to try combinations of the probabilities of a t0 and other strategies; written before the code and before any run, so that no result of it can be read as a registered variant |
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | Section 4: the kept-back part is what the search could not see (outcomes and sessions of 2023 and 2024), as the design was rewritten before any run; a line says the exploration has run and where its results are | The first bullet still described the earlier split by issue date |
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | Section 5: the held-out rows of V5 and V6, as implemented (the bundle's probabilities of PR #261, four families, the predicates from one logged read, one row per claim, the one run, the expected widths). The change log is now section 6 | The team's decision of ADR-0043 item 8 (2026-11-30) and the owner's "你看看可以继续"; written after the table's dates and coverage were built and before any held-out return of these families was computed |
+| 2026-11-30 | juyuanjuyuan (owner; agent session) | Section 5 corrected before the run: V6 runs on the owner's go-ahead (the team decision names V5); the rows are chosen by a decided verdict; one held-out directional claim has no window and no fallback period; the control's date rule; the four claims without an event; the run's `--out`; V6b's three indicators; the Test 2 widths | An independent review of the code, the table and this section before the run (three reviewers, each finding checked by a second; none blocking) |
