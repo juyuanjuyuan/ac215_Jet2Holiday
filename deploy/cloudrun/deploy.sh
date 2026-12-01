@@ -40,6 +40,8 @@ SERVING_MANIFEST_SHA256="${SERVING_MANIFEST_SHA256:-}"   # the sha256 of its man
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into the image (git-ignored; rebuilt from GCS by `bundle`)
 BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
 INCLUDE_HELDOUT="${INCLUDE_HELDOUT:-1}"        # 1: the API shows the held-out claims, predictions withheld (ADR-0025); 0: not served
+WEB_EVIDENCE="${WEB_EVIDENCE-docs/evidence/m4/non_numeric_pilot/v3_full/verdicts.csv.gz}"   # contract 1.4.0: M4-13's committed web
+                                                # evidence (retrieval time and hash of each web page a verdict cites); empty: none
 
 if [ -n "${GIT_COMMIT:-}" ]; then            # M5-04.9: the weekly refresh image has no .git; its build arg names the commit
   COMMIT="$GIT_COMMIT"; TAG="${TAG:-${GIT_COMMIT:0:12}}"
@@ -169,6 +171,12 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
     *) die "INCLUDE_HELDOUT must be 1 or 0, not $INCLUDE_HELDOUT" ;;
   esac
   local model_flags=()
+  if [ -n "$WEB_EVIDENCE" ]; then
+    [ -f "$WEB_EVIDENCE" ] || die "WEB_EVIDENCE=$WEB_EVIDENCE is not a file (set WEB_EVIDENCE= to build without web evidence)"
+    echo "web evidence: $WEB_EVIDENCE (committed, M4-13)"; model_flags+=(--web-evidence "$WEB_EVIDENCE")
+  else
+    echo "no WEB_EVIDENCE: web-sourced verdicts carry no retrieval time or hash"
+  fi
   if [ -n "$SERVING_RUN" ]; then
     echo "reading the prediction tables of gs://claimledger/models/${SERVING_RUN}/ (read-only)"
     # M4-11.6: predictions_analyst and predictions_combined map to --analyst and --combined like the dynamic table

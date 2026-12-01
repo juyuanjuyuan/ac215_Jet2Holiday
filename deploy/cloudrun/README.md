@@ -29,10 +29,15 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
   large downloads, and passes each table's sha256 and A0's model version from the manifest to the builder. Live since 2026-11-24:
   revision `claimledger-api-00009-84g` (commit `c8d2713d3f4f`) serves `labels_20261124_r1` with `serving_20261124_r1`, model version
   `m3-04-v0:m401_A0_frozen_20261123_r1` (`docs/evidence/m5/serving_20261124_r1/deploy_20261124.txt`).
-- M4-11.6 (contract 1.3.0, not deployed yet): when a serving run's manifest lists `predictions_analyst.parquet`, `bundle` passes it as
+- M4-11.6 (contract 1.3.0, deployed 2026-11-27 by the weekly run, revision `00017-cel`): when a serving run's manifest lists `predictions_analyst.parquet`, `bundle` passes it as
   `--analyst`, and the API shows `analyst_probability` (ADR-0041's consensus-only model) beside `dynamic`.
 - Likewise `predictions_combined.parquet` becomes `--combined` and the API's `combined_probability` (B2, B2px or B2p). A run without
   either table gives a bundle whose block says "no ... in this deployment"; the image always copies `analyst.parquet` and `combined.parquet`.
+- Contract 1.4.0 (M4-05, ADR-0048): `bundle` also writes `ladder.json` and `calibration.json` (from committed metric files) and, by
+  default, passes M4-13's committed web evidence (`WEB_EVIDENCE`, default `docs/evidence/m4/non_numeric_pilot/v3_full/verdicts.csv.gz`;
+  `WEB_EVIDENCE=` builds without it), so web-sourced verdicts carry their pages' retrieval time and hash. Live since 2026-11-30:
+  revision `claimledger-api-00019-baz` (commit `5694ecd7a410`), `labels_20261126_r5` with `serving_20261126_r2`, candidate then traffic,
+  smoke 17/17 (`docs/evidence/ms4/api_1_4_0/`).
 - Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs. The
   runtime service account `claimledger-api@ac215-508218.iam.gserviceaccount.com` has **no roles**, because the service reads no GCP resource.
 - Settings are environment variables of `deploy.sh`: `PROJECT` (`ac215-508218`), `REGION` (`us-central1`), `REPO` (`claimledger`),

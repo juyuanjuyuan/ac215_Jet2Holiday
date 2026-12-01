@@ -315,10 +315,10 @@ SCORERS: dict[str, Scorer] = {
 
 
 def all_scorers() -> dict[str, Scorer]:
-    """SCORERS plus the candidate scorers of `src/eval/candidates.py` (M4-02.6/.7/.8) and `src/eval/dynamic_scorers.py` (protocol row B2,
-    ADR-0041), imported here to avoid an import cycle."""
-    from . import candidates, dynamic_scorers
-    return {**SCORERS, **candidates.SCORERS, **dynamic_scorers.SCORERS}
+    """SCORERS plus the candidate scorers of `src/eval/candidates.py` (M4-02.6/.7/.8), `src/eval/dynamic_scorers.py` (protocol row B2,
+    ADR-0041) and `src/eval/family_scorers.py` (M4-15's bundle, ADR-0043 item 8), imported here to avoid an import cycle."""
+    from . import candidates, dynamic_scorers, family_scorers
+    return {**SCORERS, **candidates.SCORERS, **dynamic_scorers.SCORERS, **family_scorers.SCORERS}
 
 
 # ---- run ---------------------------------------------------------------------------------------------------------------------------

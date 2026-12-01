@@ -1,10 +1,10 @@
 openapi: 3.1.0
-# Claim Ledger API contract v1 (M3-05.1, ADR-0021). The service serves this file at /openapi.json and /docs.
+# Claim Ledger API contract v1 (M3-05.1, ADR-0021; 1.4.0: M4-05, ADR-0048). The service serves this file at /openapi.json and /docs.
 # Changing a field the frontend reads (x-frontend: true) is a breaking change: new contract version, ADR, frontend owner tagged.
 # tests/api/test_contract.py checks every /v1 response of the test suite against these schemas and that the app's /v1 routes equal `paths`.
 info:
   title: Claim Ledger API
-  version: 1.3.0
+  version: 1.4.0
   description: |
     Read-only API over the published Claim Ledger results: companies, claims extracted from SEC filings, their verdicts against
     first-reported XBRL facts, a per-company ledger (company x metric family x horizon, next to the peer base rate) and a prediction
@@ -15,12 +15,23 @@ info:
     development base rate of the claim's metric family as the probability, labelled as such (the D8 proposal). Since 1.1.0
     (ADR-0021 decision 7), the predictor's estimate of the realized value and its 80% interval are in `prediction.outcome`, and in
     the claim item's `prediction.model`. Held-out claims with a verdict are shown, and their predictions are `withheld` (ADR-0025).
+
     Since 1.2.0 (additive; the two blocks of the 1.2.0 draft, PR #176, that their producers deliver now), every claim item has `dynamic`
     (the frozen B2p's probability of a live claim at its current horizon, M4-11.5) and `family_probability` (M4-15's probability from
     the claim's metric-family model, with the family's base rate), and `POST /v1/predict` has `dynamic`.
     Since 1.3.0 (additive, M4-11.6), every claim item and `POST /v1/predict` also have `analyst_probability` (ADR-0041's
     consensus-only model) and `combined_probability` (the combined model B2, which also uses analyst consensus and daily prices), in
     the shape of `dynamic`, so the three probabilities of a live revenue claim can be shown side by side.
+
+    Since 1.4.0 (additive, M4-05, ADR-0048), the rest of what the five MS4 screens need, as precomputed tables in the serving bundle (the API
+    computes no statistic at request time): `GET /v1/claims` (search across companies), `GET /v1/companies/{cik}/peers`,
+    `GET /v1/calibration`, `GET /v1/ladder`, `GET /v1/claims/{claim_id}/explanation`; on the claim item the verdict's source and
+    evidence (ADR-0032), the resolvability tier, the directional verdict (ADR-0027) and a pointer to the explanation (M4-10);
+    per-source counts in the ledger; and a structured claim as an alternative body of `POST /v1/predict` (the Live claim screen). Every
+    new block has a `status`, so a block whose producer has not run yet is `unavailable` with a reason, never a made-up number.
+    Which probability the app shows is carried by the data (`dynamic.display`), not by the contract, so the contract does not depend
+    on the team's decision on ADR-0028 vs ADR-0041. Until M4-10 publishes cached explanations, the explanation is the labelled
+    `template` built from served values only; until M4-03 runs, the ladder's selection rows are `unavailable`.
 
     Not investment advice. A miss is not an accusation of bad faith.
 servers:
@@ -139,7 +150,13 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: "#/components/schemas/PredictRequest"}
+            schema:
+              description: >-
+                1.1.0's body (a served claim's id) or, added in 1.4.0, a structured claim the user enters on the Live claim screen
+                (M4-06.4). A 1.1.0 body is still valid.
+              oneOf:
+                - {$ref: "#/components/schemas/PredictRequest"}
+                - {$ref: "#/components/schemas/PredictClaimInput"}
             example: {claim_id: "003282994f52de5a4694#1"}
       responses:
         "200":
@@ -148,6 +165,131 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/PredictResponse"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "422": {$ref: "#/components/responses/Invalid"}
+  /v1/claims:
+    get:
+      summary: Search claims across companies (Live claim picker, filters); the same claim item as every other claim response
+      operationId: searchClaims
+      x-producer: "serving bundle claims.parquet (exists today)"
+      parameters:
+        - name: q
+          in: query
+          description: Case-insensitive match on ticker, company name or the claim's metric text; not on the filing text
+          schema: {type: string, minLength: 2, maxLength: 100}
+        - name: cik
+          in: query
+          schema: {type: string}
+        - name: metric
+          in: query
+          schema: {$ref: "#/components/schemas/MetricFamily"}
+        - name: horizon
+          in: query
+          schema: {$ref: "#/components/schemas/Horizon"}
+        - name: state
+          in: query
+          description: "open = no verdict yet (the live claims the predictor serves); resolved = any verdict status but not_resolved"
+          schema: {type: string, enum: [open, resolved, any], default: any}
+        - name: status
+          in: query
+          description: Verdict status; repeat the parameter for several
+          schema: {type: array, items: {$ref: "#/components/schemas/VerdictStatus"}}
+          style: form
+          explode: true
+        - name: source
+          in: query
+          description: The verdict's source (ADR-0032)
+          schema: {$ref: "#/components/schemas/VerdictSource"}
+        - name: issued_from
+          in: query
+          description: Earliest t0 date (inclusive), YYYY-MM-DD
+          schema: {type: string, format: date}
+        - name: issued_to
+          in: query
+          description: Latest t0 date (inclusive), YYYY-MM-DD
+          schema: {type: string, format: date}
+        - name: sort
+          in: query
+          schema: {type: string, enum: [t0_desc, t0_asc], default: t0_desc}
+        - name: limit
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+        - name: offset
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ClaimSearch"}
+        "422": {$ref: "#/components/responses/Invalid"}
+  /v1/claims/{claim_id}/explanation:
+    get:
+      summary: The explanation of the probability shown for one claim (M4-10), cached, template or unavailable with the reason
+      operationId: getClaimExplanation
+      x-producer: "M4-10 (paranxia919): cached explanations in the serving bundle; the template explanation is the MS4 fallback (D19 deferred)"
+      parameters:
+        - name: claim_id
+          in: path
+          required: true
+          description: As in `GET /v1/claims/{claim_id}`; percent-encode `#` as `%23`
+          schema: {type: string}
+      responses:
+        "200":
+          description: The explanation, or `status` unavailable with the reason (never a 5xx for a missing explanation)
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ExplanationResponse"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /v1/companies/{cik}/peers:
+    get:
+      summary: Who the company is compared with (the peer group behind the ledger's peer rate), and the rule that picked them
+      operationId: companyPeers
+      x-producer: "serving bundle companies.parquet (exists today; ff12 is already a column)"
+      parameters:
+        - {$ref: "#/components/parameters/Cik"}
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Peers"}
+        "404": {$ref: "#/components/responses/NotFound"}
+  /v1/calibration:
+    get:
+      summary: How accurate the served predictions and their uncertainty are, by evaluation set, model, year and horizon (precomputed)
+      operationId: calibration
+      x-producer: "M4-01.4 / M3-04.6 development tables (predict); M4-11 per-horizon tables; M4-02 held-out tables after the one evaluation"
+      parameters:
+        - name: metric
+          in: query
+          schema: {$ref: "#/components/schemas/MetricFamily"}
+        - name: set
+          in: query
+          description: "development = the rolling out-of-sample folds; heldout = the one M4-02 evaluation (unavailable until it has run)"
+          schema: {type: string, enum: [development, heldout], default: development}
+      responses:
+        "200":
+          description: The tables, each with `status`; a table not produced yet is `unavailable` with the reason
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Calibration"}
+        "422": {$ref: "#/components/responses/Invalid"}
+  /v1/ladder:
+    get:
+      summary: What can and cannot be checked, fulfilment by resolvability tier, and the selection-corrected rates (precomputed)
+      operationId: ladder
+      x-producer: "tier rows: the label store's dir_verdict (ADR-0027, exists in labels_20261112_r3); selection rows: M4-03 (emilyyyliuu)"
+      parameters:
+        - name: metric
+          in: query
+          schema: {$ref: "#/components/schemas/MetricFamily"}
+      responses:
+        "200":
+          description: The tables, each with `status`; a table not produced yet is `unavailable` with the reason
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Ladder"}
         "422": {$ref: "#/components/responses/Invalid"}
 components:
   parameters:
@@ -577,7 +719,7 @@ components:
       type: object
       description: One claim. The prediction and the actual are kept in separate blocks and never mixed.
       required: [claim_id, cik, ticker, claim, source, scorable, verdict, actual, prediction, dynamic, analyst_probability,
-                 combined_probability, family_probability, resolver_version]
+                 combined_probability, family_probability, resolver_version, explanation]
       additionalProperties: false
       properties:
         claim_id: {type: string, x-frontend: true}
@@ -587,7 +729,7 @@ components:
           type: object
           x-frontend: true
           required: [metric_family, metric_text, basis, target_period, target_period_kind, horizon, comparison, base_period, guidance,
-                     conditionality]
+                     conditionality, resolvability_tier]
           additionalProperties: false
           properties:
             metric_family: {$ref: "#/components/schemas/NullableString"}
@@ -603,6 +745,12 @@ components:
             base_period: {$ref: "#/components/schemas/NullableString"}
             guidance: {$ref: "#/components/schemas/Guidance"}
             conditionality: {$ref: "#/components/schemas/NullableString"}
+            resolvability_tier:
+              x-producer: "label store `extractor_tier` (exists)"
+              description: "Added in 1.4.0. The extractor's resolvability tier: 3 a magnitude and a period, 2 a direction, 1 a direction without a period, 0 nothing checkable"
+              type: [integer, "null"]
+              minimum: 0
+              maximum: 3
         source:
           type: object
           x-frontend: true
@@ -619,11 +767,36 @@ components:
         verdict:
           type: object
           x-frontend: true
-          required: [status, reason]
+          required: [status, reason, source, evidence, resolved_at, directional]
           additionalProperties: false
           properties:
             status: {type: string, enum: [fulfilled, not_fulfilled, withdrawn, indeterminate, not_scored, not_resolved]}
             reason: {$ref: "#/components/schemas/NullableString"}
+            source:
+              x-producer: "label store `verdict_source` (exists: `xbrl`, and `sec_filing_text` for withdrawals; M4-12 and M4-13 add the others)"
+              description: Added in 1.4.0. Where the verdict's evidence comes from (ADR-0032); null without a verdict
+              oneOf:
+                - {$ref: "#/components/schemas/VerdictSource"}
+                - {type: "null"}
+            evidence:
+              description: Added in 1.4.0. The evidence the verdict rests on, one entry per document; empty without a verdict
+              type: array
+              items: {$ref: "#/components/schemas/Evidence"}
+            resolved_at:
+              description: Added in 1.4.0. The date the evidence became public (YYYY-MM-DD); null without a verdict
+              $ref: "#/components/schemas/NullableString"
+            directional:
+              x-producer: "label store `dir_verdict`, `dir_reason`, `dir_direction` (ADR-0027, exists since labels_20261112_r3)"
+              description: >-
+                Added in 1.4.0. "Did the metric move in the stated direction", the common predicate the ladder compares tiers on.
+                Shown next to the main verdict, never instead of it.
+              type: object
+              required: [status, reason, direction]
+              additionalProperties: false
+              properties:
+                status: {type: string, enum: [fulfilled, not_fulfilled, withdrawn, indeterminate, not_scored, not_resolved]}
+                reason: {$ref: "#/components/schemas/NullableString"}
+                direction: {type: [string, "null"], enum: [increase, decrease, flat, null]}
         actual:
           type: object
           x-frontend: true
@@ -652,6 +825,7 @@ components:
             baselines: {type: array, items: {$ref: "#/components/schemas/Baseline"}}
             reason: {$ref: "#/components/schemas/NullableString"}
             model: {$ref: "#/components/schemas/ModelEstimate"}
+        resolver_version: {$ref: "#/components/schemas/NullableString", x-frontend: true}
         dynamic:
           description: Added in 1.2.0
           $ref: "#/components/schemas/DynamicProbability"
@@ -664,7 +838,7 @@ components:
         family_probability:
           description: Added in 1.2.0
           $ref: "#/components/schemas/FamilyProbability"
-        resolver_version: {$ref: "#/components/schemas/NullableString", x-frontend: true}
+        explanation: {$ref: "#/components/schemas/ExplanationRef"}
     ClaimList:
       type: object
       required: [data_version, model_version, cik, filters, counts, total, limit, offset, n, items, note, notice]
@@ -719,7 +893,8 @@ components:
         interval: {$ref: "#/components/schemas/NullableInterval"}
     LedgerRow:
       type: object
-      required: [metric_family, horizon, n_claims, n_scored, n_fulfilled, n_not_fulfilled, n_withdrawn, fulfilled_rate, interval, peer]
+      required: [metric_family, horizon, n_claims, n_scored, n_fulfilled, n_not_fulfilled, n_withdrawn, fulfilled_rate, interval, peer,
+                 by_source]
       additionalProperties: false
       properties:
         metric_family: {$ref: "#/components/schemas/NullableString"}
@@ -735,6 +910,13 @@ components:
         fulfilled_rate: {$ref: "#/components/schemas/NullableNumber"}
         interval: {$ref: "#/components/schemas/NullableInterval"}
         peer: {$ref: "#/components/schemas/PeerRate"}
+        by_source:
+          x-producer: "label store `verdict_source` (exists)"
+          description: >-
+            Added in 1.4.0. The same counts split by the verdict's source, because ADR-0032 reports rates per source and never pooled
+            without them. The row's own counts above stay the sum over sources.
+          type: array
+          items: {$ref: "#/components/schemas/SourceRate"}
     Ledger:
       type: object
       required: [data_version, model_version, cik, ticker, peer_group, n_rows, rows, note, notice]
@@ -758,7 +940,7 @@ components:
     PredictResponse:
       type: object
       required: [data_version, model_version, claim_id, status, target, threshold, prediction, dynamic, analyst_probability,
-                 combined_probability, reason, notice]
+                 combined_probability, reason, notice, input, explanation]
       additionalProperties: false
       properties:
         data_version: {$ref: "#/components/schemas/DataVersion"}
@@ -799,8 +981,17 @@ components:
                   description: "Added in 1.1.0: the M3-04 predictor's estimate of the realized value with its interval, or why there is none"
                   $ref: "#/components/schemas/ModelEstimate"
             - {type: "null"}
+        reason: {$ref: "#/components/schemas/NullableString"}
+        notice: {$ref: "#/components/schemas/Notice"}
+        input:
+          description: >-
+            Added in 1.4.0. The structured claim as the API normalised it, when the request was a PredictClaimInput; null for a
+            claim_id request. `claim_id` is then `input:<12 hex>`, a hash of this object, so the same input gives the same id.
+          oneOf:
+            - {$ref: "#/components/schemas/PredictClaimInput"}
+            - {type: "null"}
         dynamic:
-          description: Added in 1.2.0, as the claim item's `dynamic`
+          description: Added in 1.2.0, as the claim item's `dynamic`; `not_available` for a structured input (1.4.0)
           $ref: "#/components/schemas/DynamicProbability"
         analyst_probability:
           description: Added in 1.3.0 (M4-11.6), as the claim item's `analyst_probability`
@@ -808,5 +999,353 @@ components:
         combined_probability:
           description: Added in 1.3.0 (M4-11.6), as the claim item's `combined_probability`
           $ref: "#/components/schemas/CombinedProbability"
-        reason: {$ref: "#/components/schemas/NullableString"}
+        explanation:
+          description: Added in 1.4.0. As the claim item's `explanation`
+          $ref: "#/components/schemas/ExplanationRef"
+
+    # ---------------------------------------------------------------------------------------------------------------------------
+    # Added in 1.4.0 (M4-05, ADR-0048). Every schema below is new; above this line only properties marked "Added in 1.4.0" were
+    # added, and nothing was removed or changed.
+    # ---------------------------------------------------------------------------------------------------------------------------
+    VerdictStatus:
+      type: string
+      enum: [fulfilled, not_fulfilled, withdrawn, indeterminate, not_scored, not_resolved]
+    VerdictSource:
+      description: ADR-0032, in the order the resolver tries them
+      type: string
+      enum: [xbrl, company_release, sec_filing_text, web]
+    TableStatus:
+      description: >-
+        Every precomputed table carries this. `unavailable` means its producer has not run for the served data (the reason says
+        which plan produces it); the frontend shows the reason and no number.
+      type: object
+      required: [status, reason, producer, computed_at]
+      additionalProperties: false
+      properties:
+        status: {type: string, enum: [available, unavailable]}
+        reason: {$ref: "#/components/schemas/NullableString", x-frontend: true}
+        producer: {type: string, description: "plan id and artifact, e.g. `M4-03: src/selection ipw_v1`"}
+        computed_at: {$ref: "#/components/schemas/NullableString"}
+    Rate:
+      description: A proportion with its sample size and 95% Wilson interval; rate and interval are null when n is 0
+      type: object
+      required: [n, k, rate, interval]
+      additionalProperties: false
+      properties:
+        n: {type: integer, minimum: 0}
+        k: {type: integer, minimum: 0, description: "how many of n count (fulfilled, or in the share)"}
+        rate: {$ref: "#/components/schemas/NullableNumber"}
+        interval: {$ref: "#/components/schemas/NullableInterval"}
+    SourceRate:
+      type: object
+      required: [verdict_source, n_scored, n_fulfilled, n_not_fulfilled, n_withdrawn, fulfilled_rate, interval]
+      additionalProperties: false
+      properties:
+        verdict_source: {$ref: "#/components/schemas/VerdictSource"}
+        n_scored: {type: integer}
+        n_fulfilled: {type: integer}
+        n_not_fulfilled: {type: integer}
+        n_withdrawn: {type: integer}
+        fulfilled_rate: {$ref: "#/components/schemas/NullableNumber"}
+        interval: {$ref: "#/components/schemas/NullableInterval"}
+    Evidence:
+      x-producer: "label store evidence columns: xbrl (fact_accession, exists), withdrawals (accession, sent_id, exists), M4-12 and M4-13 (new)"
+      description: One document a verdict rests on (ADR-0032 decision 3). A web document has a URL, its retrieval time and a content hash.
+      type: object
+      required: [kind, accession, sent_id, quote, url, filing_url, retrieved_at, content_hash]
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [xbrl_fact, sec_sentence, web_page]}
+        accession: {$ref: "#/components/schemas/NullableString"}
+        sent_id: {$ref: "#/components/schemas/NullableString"}
+        quote:
+          description: The quoted sentence for sec_sentence and web_page (checked to occur in the document by the resolver); null for xbrl_fact
+          $ref: "#/components/schemas/NullableString"
+        url: {$ref: "#/components/schemas/NullableString"}
+        filing_url: {$ref: "#/components/schemas/NullableString"}
+        retrieved_at: {$ref: "#/components/schemas/NullableString"}
+        content_hash: {$ref: "#/components/schemas/NullableString"}
+    ExplanationRef:
+      x-frontend: true
+      description: >-
+        Added in 1.4.0. Whether an explanation exists for the probability shown, and where to get it. The full object is only in
+        `GET /v1/claims/{claim_id}/explanation`, so a list of claims stays small and keeps one item shape.
+      type: object
+      required: [status, kind, href]
+      additionalProperties: false
+      properties:
+        status: {type: string, enum: [available, unavailable]}
+        kind: {type: [string, "null"], enum: [llm, template, null]}
+        href: {$ref: "#/components/schemas/NullableString"}
+    Explanation:
+      x-producer: "M4-10 (paranxia919). PROVISIONAL: replaced by a $ref to src/explain/schema/explanation.schema.json once M4-10.1 commits it"
+      description: >-
+        The explanation of one served probability (M4-10.1). Every number in it is copied by code from the response it explains,
+        never parsed from the text. Nothing after the claim's t0 (or the snapshot's as_of) is used.
+      type: object
+      required: [kind, text, probability, threshold, drivers, track_record, citations, caveats, notice, versions]
+      additionalProperties: false
+      properties:
+        kind: {type: string, enum: [llm, template]}
+        text: {type: string, x-frontend: true}
+        probability:
+          type: object
+          required: [p_fulfilled, interval, source, as_of]
+          additionalProperties: false
+          properties:
+            p_fulfilled: {type: number, minimum: 0, maximum: 1}
+            interval: {$ref: "#/components/schemas/NullableInterval"}
+            source: {type: string, enum: [base_rate, dynamic]}
+            as_of: {type: string}
+        threshold: {$ref: "#/components/schemas/Guidance"}
+        drivers:
+          type: array
+          items:
+            type: object
+            required: [feature, label, sign]
+            additionalProperties: false
+            properties:
+              feature: {type: string}
+              label: {type: string}
+              sign: {type: string, enum: [raises, lowers]}
+        track_record:
+          type: object
+          required: [company, peer]
+          additionalProperties: false
+          properties:
+            company: {$ref: "#/components/schemas/Rate"}
+            peer: {$ref: "#/components/schemas/Rate"}
+        citations:
+          type: array
+          items:
+            type: object
+            required: [accession, sent_id, text, filing_url]
+            additionalProperties: false
+            properties:
+              accession: {type: string}
+              sent_id: {type: string}
+              text: {type: string}
+              filing_url: {$ref: "#/components/schemas/NullableString"}
+        caveats: {type: array, items: {type: string}}
+        notice: {type: string, x-frontend: true}
+        versions:
+          type: object
+          description: predictor, prompt, LLM id and release date, index, processed run, label run (null for the template where not used)
+          additionalProperties: {$ref: "#/components/schemas/NullableString"}
+    ExplanationResponse:
+      type: object
+      required: [data_version, model_version, claim_id, status, reason, explanation, notice]
+      additionalProperties: false
+      properties:
+        data_version: {$ref: "#/components/schemas/DataVersion"}
+        model_version: {$ref: "#/components/schemas/ModelVersion"}
+        claim_id: {type: string}
+        status: {type: string, enum: [available, unavailable]}
+        reason: {$ref: "#/components/schemas/NullableString", x-frontend: true}
+        explanation:
+          oneOf:
+            - {$ref: "#/components/schemas/Explanation"}
+            - {type: "null"}
         notice: {$ref: "#/components/schemas/Notice"}
+    ClaimSearch:
+      type: object
+      required: [data_version, model_version, filters, total, limit, offset, n, items, note, notice]
+      additionalProperties: false
+      properties:
+        data_version: {$ref: "#/components/schemas/DataVersion"}
+        model_version: {$ref: "#/components/schemas/ModelVersion"}
+        filters:
+          type: object
+          description: The filters as applied (defaults filled in)
+          additionalProperties: true
+        total: {type: integer, description: "claims after every filter, before the page"}
+        limit: {type: integer}
+        offset: {type: integer}
+        n: {type: integer}
+        items: {type: array, items: {$ref: "#/components/schemas/Claim"}}
+        note: {$ref: "#/components/schemas/NullableString", x-frontend: true}
+        notice: {$ref: "#/components/schemas/Notice"}
+    Peers:
+      type: object
+      required: [data_version, model_version, cik, peer_group, rule, n_companies, companies, note, notice]
+      additionalProperties: false
+      properties:
+        data_version: {$ref: "#/components/schemas/DataVersion"}
+        model_version: {$ref: "#/components/schemas/ModelVersion"}
+        cik: {type: string}
+        peer_group: {type: string, description: "the same string as the ledger's peer_group"}
+        rule:
+          type: string
+          enum: [all_other_served, same_ff12]
+          description: "all_other_served is ADR-0021 decision 4 (today); same_ff12 only if the team decides industry peers (an ADR)"
+        n_companies: {type: integer}
+        companies:
+          type: array
+          items:
+            type: object
+            required: [cik, ticker, name, ff12]
+            additionalProperties: false
+            properties:
+              cik: {type: string}
+              ticker: {$ref: "#/components/schemas/NullableString"}
+              name: {$ref: "#/components/schemas/NullableString"}
+              ff12:
+                description: "Fama-French 12 industry label from the D25 universe file (e.g. BusEq); null for the original 50"
+                $ref: "#/components/schemas/NullableString"
+        note: {type: string}
+        notice: {$ref: "#/components/schemas/Notice"}
+    NumericScore:
+      description: How close a model's predicted realized value was, on one evaluation cell (a fold year, or `all` pooled)
+      type: object
+      required: [model, model_label, year, n, unit, mae, pinball, coverage, mean_width, level]
+      additionalProperties: false
+      properties:
+        model: {type: string, description: "an id of the M4-01 protocol, e.g. A0 (served), B3 guidance midpoint, B4 prior surprise"}
+        model_label: {type: string}
+        year: {type: string, description: "a fold year (YYYY) or `all`"}
+        n: {type: integer}
+        unit: {type: string, enum: [pp, pct]}
+        mae: {$ref: "#/components/schemas/NullableNumber"}
+        pinball: {$ref: "#/components/schemas/NullableNumber"}
+        coverage: {$ref: "#/components/schemas/NullableNumber"}
+        mean_width: {$ref: "#/components/schemas/NullableNumber"}
+        level: {$ref: "#/components/schemas/NullableNumber"}
+    ProbabilityScore:
+      description: How well calibrated a probability source is on one cell; reliability bins feed the reliability diagram
+      type: object
+      required: [source, horizon, n, brier, brier_minus_base_rate, ece, bins]
+      additionalProperties: false
+      properties:
+        source: {type: string, enum: [base_rate, dynamic_B2, dynamic_B2p, llm_baseline]}
+        horizon: {type: [string, "null"], enum: [t0, "90", "30", "7", null]}
+        n: {type: integer}
+        brier: {$ref: "#/components/schemas/NullableNumber"}
+        brier_minus_base_rate:
+          description: The difference with its 95% interval; null for the base rate itself
+          oneOf:
+            - type: object
+              required: [value, low, high]
+              additionalProperties: false
+              properties:
+                value: {type: number}
+                low: {type: number}
+                high: {type: number}
+            - {type: "null"}
+        ece: {$ref: "#/components/schemas/NullableNumber"}
+        bins:
+          type: array
+          items:
+            type: object
+            required: [low, high, n, mean_p, observed]
+            additionalProperties: false
+            properties:
+              low: {type: number, minimum: 0, maximum: 1}
+              high: {type: number, minimum: 0, maximum: 1}
+              n: {type: integer}
+              mean_p: {$ref: "#/components/schemas/NullableNumber"}
+              observed: {$ref: "#/components/schemas/NullableNumber"}
+    Calibration:
+      type: object
+      required: [data_version, model_version, metric_family, set, numeric, probability, note, notice]
+      additionalProperties: false
+      properties:
+        data_version: {$ref: "#/components/schemas/DataVersion"}
+        model_version: {$ref: "#/components/schemas/ModelVersion"}
+        metric_family: {$ref: "#/components/schemas/MetricFamily"}
+        set: {type: string, enum: [development, heldout]}
+        numeric:
+          type: object
+          required: [table, rows]
+          additionalProperties: false
+          properties:
+            table: {$ref: "#/components/schemas/TableStatus"}
+            rows: {type: array, items: {$ref: "#/components/schemas/NumericScore"}}
+        probability:
+          type: object
+          required: [table, rows]
+          additionalProperties: false
+          properties:
+            table: {$ref: "#/components/schemas/TableStatus"}
+            rows: {type: array, items: {$ref: "#/components/schemas/ProbabilityScore"}}
+        note: {type: string, x-frontend: true, description: "which claims, which folds, and that development results are not the held-out test"}
+        notice: {$ref: "#/components/schemas/Notice"}
+    Estimate:
+      description: One selection-corrected or naive estimate of a family's fulfilment rate, with the assumption it needs
+      type: object
+      required: [method, label, value, low, high, n, assumption, status]
+      additionalProperties: false
+      properties:
+        method: {type: string, enum: [naive, ladder_extrapolated, ipw, bounds_worst_case, bounds_monotone]}
+        label: {type: string}
+        value: {$ref: "#/components/schemas/NullableNumber", description: "null for bounds, which have only low and high"}
+        low: {$ref: "#/components/schemas/NullableNumber"}
+        high: {$ref: "#/components/schemas/NullableNumber"}
+        n: {type: [integer, "null"]}
+        assumption: {type: [string, "null"], x-frontend: true, description: "shown beside the number (AGENTS.md section 5)"}
+        status: {$ref: "#/components/schemas/TableStatus"}
+    Ladder:
+      type: object
+      required: [data_version, model_version, metric_family, predicate, set, tiers, not_falsifiable, selection, by_source, note, notice]
+      additionalProperties: false
+      properties:
+        data_version: {$ref: "#/components/schemas/DataVersion"}
+        model_version: {$ref: "#/components/schemas/ModelVersion"}
+        metric_family: {$ref: "#/components/schemas/MetricFamily"}
+        predicate: {type: string, description: "the common directional predicate, e.g. `direction_v1` (ADR-0027)"}
+        set: {type: string, enum: [development, heldout], description: "development until M4-02 has run (M4-03.6)"}
+        tiers:
+          type: object
+          required: [table, rows]
+          additionalProperties: false
+          properties:
+            table: {$ref: "#/components/schemas/TableStatus"}
+            rows:
+              type: array
+              items:
+                type: object
+                required: [tier, n_claims, fulfilled]
+                additionalProperties: false
+                properties:
+                  tier: {type: integer, minimum: 0, maximum: 3}
+                  n_claims: {type: integer, description: "forward-looking claims of this tier, scored or not"}
+                  fulfilled: {$ref: "#/components/schemas/Rate", description: "on the directional predicate, among scored claims"}
+        not_falsifiable:
+          type: object
+          required: [table, share, definition]
+          additionalProperties: false
+          properties:
+            table: {$ref: "#/components/schemas/TableStatus"}
+            share: {$ref: "#/components/schemas/Rate"}
+            definition: {type: string, x-frontend: true}
+        selection:
+          type: array
+          description: "naive next to the corrected estimates and the bounds (M4-03); each has its own status"
+          items: {$ref: "#/components/schemas/Estimate"}
+        by_source:
+          type: array
+          items: {$ref: "#/components/schemas/SourceRate"}
+        note: {type: string, x-frontend: true, description: "e.g. checked claims overstate how often claims in general come true (M4-03.7)"}
+        notice: {$ref: "#/components/schemas/Notice"}
+    PredictClaimInput:
+      description: >-
+        A claim the user enters on the Live claim screen (M4-06.4). The API answers with the development base rate of the family
+        (and the company's track record through the ledger); the predictor's value and the dynamic probability are `not_available`
+        for it unless the M4-01 owner and the M4-11 owner provide request-time features (ADR-0048 decision 5).
+      type: object
+      required: [cik, metric_family, target_period, comparison, guidance]
+      additionalProperties: false
+      properties:
+        cik: {type: string, pattern: "^[0-9]{10}$"}
+        metric_family: {type: string, enum: [revenue, gross_margin, capex]}
+        target_period: {type: string, pattern: "^FY[0-9]{4}(Q[1-4])?$", description: "e.g. FY2026 or FY2026Q4"}
+        comparison: {type: string, enum: [level, yoy_pct]}
+        guidance:
+          type: object
+          required: [op]
+          additionalProperties: false
+          properties:
+            op: {type: string, enum: ["=", ">=", "<=", between]}
+            value: {type: number}
+            low: {type: number}
+            high: {type: number}
+            unit: {type: string, enum: [usd, pct]}

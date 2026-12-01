@@ -116,12 +116,18 @@ def test_claim_list_and_detail_share_one_shape(client):
     item = next(i for i in listed["items"] if i["claim_id"] == "p1")
     assert item == detail["item"]
     assert set(item) == {"claim_id", "cik", "ticker", "claim", "source", "scorable", "verdict", "actual", "prediction", "dynamic",
-                         "analyst_probability", "combined_probability", "family_probability", "resolver_version"}
+                         "analyst_probability", "combined_probability", "family_probability", "resolver_version", "explanation"}
 
 
 def test_fulfilled_claim_links_source_and_keeps_prediction_apart_from_actual(client):
     item = client.get("/claims/p1").json()["item"]
-    assert item["verdict"] == {"status": "fulfilled", "reason": None}
+    v = item["verdict"]
+    assert (v["status"], v["reason"], v["source"], v["resolved_at"]) == ("fulfilled", None, "xbrl", item["actual"]["reported_on"])
+    # contract 1.4.0: the evidence is the first-reported XBRL fact, linked to its filing (ADR-0032; sample mode has no other source)
+    assert v["evidence"] == [{"kind": "xbrl_fact", "accession": "0000000001-20-000009", "sent_id": None, "quote": None, "url": None,
+                              "filing_url": "https://www.sec.gov/Archives/edgar/data/1/000000000120000009/", "retrieved_at": None,
+                              "content_hash": None}]
+    assert v["directional"]["status"] == "not_scored"   # the resolver output has no directional verdict
     assert item["source"]["text"].startswith("We expect second quarter revenue")
     assert item["source"]["form"] == "8-K"
     assert item["source"]["filing_url"] == "https://www.sec.gov/Archives/edgar/data/1/000000000120000001/"
@@ -140,13 +146,15 @@ def test_fulfilled_claim_links_source_and_keeps_prediction_apart_from_actual(cli
 def test_unscorable_claim_is_returned_with_its_reason(client):
     item = client.get("/claims/p3").json()["item"]
     assert item["scorable"] is False
-    assert item["verdict"] == {"status": "not_scored", "reason": "non_gaap_basis"}
+    v = item["verdict"]
+    assert (v["status"], v["reason"], v["source"], v["evidence"], v["resolved_at"]) == ("not_scored", "non_gaap_basis", None, [], None)
     assert item["actual"]["status"] == "not_available"
 
 
 def test_missing_fact_and_missing_prediction_say_why(client):
     item = client.get("/claims/p2").json()["item"]
-    assert item["verdict"] == {"status": "indeterminate", "reason": "not_yet_reported"}
+    v = item["verdict"]
+    assert (v["status"], v["reason"], v["evidence"], v["resolved_at"]) == ("indeterminate", "not_yet_reported", [], None)
     assert item["actual"] == {"status": "not_available", "value": None, "base_value": None, "unit": "usd", "fact_accession": None,
                               "reported_on": None, "filing_url": None, "reason": "not_yet_reported"}
     assert item["prediction"]["status"] == "not_available" and item["prediction"]["baselines"] == []
