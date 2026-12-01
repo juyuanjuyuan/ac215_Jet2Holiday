@@ -121,6 +121,32 @@ def run(base: str, expect_commit: str | None = None, wait: float = 60) -> Smoke:
     s.check(f"POST /v1/predict for {claim_id} gives a probability with an interval", st == 200 and b.get("status") == "available"
             and pred.get("interval") is not None,
             f"{b.get('status')}, p={pred.get('p_fulfilled')}, interval={pred.get('interval')}, n={pred.get('n')}, model {b.get('model_version')}")
+    # contract 1.4.0 (M4-05, ADR-0048): search, peers, calibration, ladder, explanation, a typed claim
+    st, b, _ = s.call("GET", "/v1/claims?state=open&metric=revenue&limit=5")
+    s.check("GET /v1/claims?state=open finds open revenue claims", st == 200 and isinstance(b.get("items"), list) and b.get("total", 0) > 0,
+            f"total {b.get('total')}")
+    st, b, _ = s.call("GET", f"/v1/companies/{cik}/peers")
+    s.check(f"GET /v1/companies/{cik}/peers names the peer group and its rule", st == 200 and b.get("n_companies", 0) > 0
+            and bool(b.get("rule")), f"{b.get('n_companies')} peers")
+    # the sample stack (no serving bundle) has no precomputed tables: there they must be `unavailable` with a reason; a bundle has them
+    st, b, _ = s.call("GET", "/v1/calibration?metric=revenue&set=development")
+    sample = "profile=sample" in str(b.get("data_version", ""))
+    tables = [b.get(k, {}).get("table", {}) for k in ("numeric", "probability")]
+    ok = all(t.get("status") == "available" for t in tables) or (sample and all(t.get("reason") for t in tables))
+    s.check("GET /v1/calibration has the development tables" + (" (sample: unavailable with a reason)" if sample else ""),
+            st == 200 and ok, f"tables {[t.get('status') for t in tables]}")
+    st, b, _ = s.call("GET", "/v1/ladder?metric=revenue")
+    tiers = b.get("tiers", {})
+    ok = (tiers.get("table", {}).get("status") == "available" and bool(tiers.get("rows"))) or (sample and bool(tiers.get("table", {}).get("reason")))
+    s.check("GET /v1/ladder has the tier table" + (" (sample: unavailable with a reason)" if sample else ""), st == 200 and ok,
+            f"{len(tiers.get('rows') or [])} tiers")
+    st, b, _ = s.call("GET", f"/v1/claims/{urllib.parse.quote(claim_id, safe='')}/explanation")
+    s.check(f"GET /v1/claims/{claim_id}/explanation answers available or unavailable with a reason", st == 200
+            and (b.get("status") == "available" or bool(b.get("reason"))), f"{b.get('status')}")
+    st, b, _ = s.call("POST", "/v1/predict", {"cik": cik, "metric_family": "revenue", "target_period": "FY2027",
+                                              "comparison": "level", "guidance": {"op": ">=", "value": 1e9, "unit": "usd"}})
+    s.check("POST /v1/predict with a typed claim answers with the family's base rate", st == 200
+            and str(b.get("claim_id", "")).startswith("input:"), f"{b.get('status')}, p={(b.get('prediction') or {}).get('p_fulfilled')}")
     st, b, rid = s.call("GET", f"/v1/companies/{cik}/claims?metric=not_a_metric")
     err = b.get("error", {})
     s.check("a malformed request gets 422 in the uniform error shape", st == 422 and err.get("code") == "invalid_parameter"

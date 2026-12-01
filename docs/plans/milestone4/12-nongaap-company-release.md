@@ -3,7 +3,7 @@ title: Non-GAAP claims verified from the company's own earnings release (ADR-003
 plan_id: M4-12
 milestone: 4
 stage: resolve
-status: in-progress
+status: done
 owner: paranxia919
 reviewers: []
 internal_due: 2026-11-23
@@ -11,7 +11,7 @@ depends_on: [M3-01, M3-02]
 course_reqs: []
 proposal_refs: ["ADR-0032 (D26): order of work, steps 1 and 2"]
 created: 2026-11-12
-updated: 2026-11-20
+updated: 2026-11-30
 ---
 
 # M4-12 Non-GAAP claims verified from the company's earnings release
@@ -31,7 +31,7 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 - AGENTS.md section 5: point in time (`resolved_at` = acceptance time of the release), the issue-date split and purge, held-out use,
   no imputation; every verdict links to its source text.
 
-## Current state (as of 2026-11-19)
+## Current state (as of 2026-11-30)
 
 - Feasibility (`docs/experiments/ms3-nongaap-feasibility.md`, ewu18): 17,507 development non-GAAP claims with a magnitude and 1,525 with a
   direction only; the release for the target period is in `processed/` for 98 %; a keyword match finds the right sentence for about a
@@ -48,7 +48,9 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
   claims (90 companies), 109 fulfilled, 49 not fulfilled, 86 indeterminate (69.0 % of decided; "flat" 30.6 %). Margin claims (a change in
   points), tier 1 (no target period) and `qoq` claims are left out. Nothing published.
 - **Method spec (M4-12.1, 2026-11-18):** `src/resolve/README.md`, section "Non-GAAP verdicts from the company's earnings release".
-- **Label-store schema (M4-12.2, 2026-11-19, ADR-0042):** `label_store_v5` puts the step-1 verdicts in the main verdict columns and the step-2 verdicts in the directional ones (`verdict_source` / `dir_verdict_source` = `company_release`, `evidence_accession`, `evidence_quote`, `resolved_at` = the release's acceptance date, the XBRL verdict kept beside it); M4-13 fills the same columns. Local dry build: 15,866 main rows (8,053 claims and their earlier mentions) and 446 directional rows; no label run yet (M4-12.6).
+- **Label-store schema (M4-12.2, 2026-11-19, ADR-0042):** `label_store_v5` puts the step-1 verdicts in the main verdict columns and the step-2 verdicts in the directional ones (`verdict_source` / `dir_verdict_source` = `company_release`, `evidence_accession`, `evidence_quote`, `resolved_at` = the release's acceptance date, the XBRL verdict kept beside it); M4-13 fills the same columns. Local dry build: 15,866 main rows (8,053 claims and their earlier mentions) and 446 directional rows.
+- **Label run (M4-12.6, 2026-11-20):** `labels_20261120_r5`, one v5 run with M4-13's verdicts (13,130 rows from the company release).
+- **Plan `done` (2026-11-30):** every task is `done` or `cut` (M4-12.5); no accuracy of the release reader is claimed.
 
 ## Tasks
 
@@ -58,7 +60,7 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 | M4-12.2 | Label-store schema v2 with M4-13: `verdict_source`, evidence (accession, sentence id or quote), `resolved_at`; ADR-0023 amended | ADR + schema | none | done: ADR-0042, schema `label_store_v5` (`source_verdicts.py`, `label_store.py --company-release`), 9 offline tests; evidence columns shared with M4-13 ([1119](../../worklog/paranxia919/1119.md), PR #181) |
 | M4-12.3 | Actual extractor: an LLM reads the release and returns the reported value, unit, period and the quoted sentence; model, prompt and parameters fixed and logged in the run manifest; the quote must appear in the release text | code + tests | **[SIDE EFFECT]** LLM calls over the releases (approved by the team, 2026-11-12) | done: `src/resolve/nongaap_pilot.py` (`config/nongaap_actual_v1_full.yaml`, `prompts/nongaap_actual_v1.md`), 45 offline tests; run over all 7,916 development claims with a release, every answer with config, prompt and schema sha256 ([1118](../../worklog/paranxia919/1118.md)); the run manifest of the label run is M4-12.6 |
 | M4-12.4 | Verdicts for claims with a magnitude (step 1), then direction-only claims on the same actuals (step 2); counts by measure, source coverage and reasons for `indeterminate` | verdict table + counts | none | done: step 1 (5,321 fulfilled, 1,253 not fulfilled, 1,479 indeterminate of 8,053; `docs/experiments/m4-12-nongaap-full.md`, [1118](../../worklog/paranxia919/1118.md), PR #167); step 2 (109 fulfilled, 49 not fulfilled, 86 indeterminate of 244 direction-only claims; `docs/experiments/m4-12-nongaap-direction.md`, [1118](../../worklog/paranxia919/1118.md), PR #168) |
-| M4-12.5 | Hand-checked sample of extracted actuals and verdicts, recorded with its sample and checks so the number is reproducible (AGENTS.md section 5) | `docs/evidence/` file | none | todo |
+| M4-12.5 | Hand-checked sample of extracted actuals and verdicts, recorded with its sample and checks so the number is reproducible (AGENTS.md section 5) | `docs/evidence/` file | none | cut for MS4 (owner, 2026-11-30): no human checks (team decision 2026-11-12), as for M4-13.5; assumptions 1 and 2 stay unchecked and no accuracy is claimed. The automated checks stand: every quote occurs in its release, and 93 of the pilot's 100 claims get the same verdict on rerun (`docs/experiments/m4-12-nongaap-full.md`) |
 | M4-12.6 | New label run with the `company_release` verdicts, created with M4-13's | `labels/<run_id>/` | **[SIDE EFFECT]** create-only GCS write (ADR-0017) | done: `labels_20261120_r5`, built and published by longtimenos with M4-13.6 on the owner's agreement ([entry](../../worklog/longtimenos/1120.md), PR #190) |
 
 ## Acceptance
@@ -70,8 +72,8 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 
 | # | Assumption | How to check |
 |---|---|---|
-| 1 | The release states the full-year non-GAAP figure for FY claims | the hand-checked sample (M4-12.5) |
-| 2 | The reconciliation table names the excluded items, so a definition change is detectable | the same sample |
+| 1 | The release states the full-year non-GAAP figure for FY claims | unchecked (M4-12.5 cut) |
+| 2 | The reconciliation table names the excluded items, so a definition change is detectable | unchecked (M4-12.5 cut) |
 
 ## Decisions for the auditor
 
@@ -95,3 +97,4 @@ reach consumers in a new label run (`label_store_v2`), reported apart from XBRL 
 | 2026-11-18 | paranxia919 (owner; agent session) | modify | M4-12.1 `done`: method spec written in `src/resolve/README.md`. Status, dates and dependencies unchanged. |
 | 2026-11-19 | paranxia919 (owner; agent session) | modify | M4-12.2 `done`: ADR-0042, schema `label_store_v5`; Current state updated. Status, dates and dependencies unchanged. |
 | 2026-11-20 | longtimenos (M4-13 owner; agent session, on the M4-12 owner's agreement) | modify | M4-12.6 `done`: `labels_20261120_r5`, one v5 run with M4-13 (M4-13.6); current state updated. Status, dates and dependencies unchanged. |
+| 2026-11-30 | paranxia919 (owner; agent session) | modify | M4-12.5 cut for MS4 (no human checks, as M4-13.5); every task is `done` or `cut`, so the plan is `done`; current state updated; index and roadmap rows synced. Dates and dependencies unchanged. |

@@ -26,12 +26,14 @@ COPY src/api src/api
 COPY docs/api/openapi.yaml docs/api/openapi.yaml
 COPY --chmod=755 deploy/entrypoint.sh deploy/entrypoint.sh
 
-# the served data: every file of the serving bundle (src/api/bundle.py writes these nine; tests/api/test_bundle.py checks the list);
+# the served data: every file of the serving bundle (src/api/bundle.py writes these twelve; tests/api/test_bundle.py checks the list;
+# explanations.jsonl is M4-10's cached LLM explanations, empty without bundle.py --explanations, M4-05.9);
 # no M2-09 baselines file
 # (M2-09 ran on resolve_v0; the API says so in each claim's prediction block and answers POST /v1/predict with the base rate)
 COPY out/api_bundle/claims.parquet out/api_bundle/companies.parquet out/api_bundle/filings.parquet out/api_bundle/predictions.parquet \
      out/api_bundle/dynamic.parquet out/api_bundle/analyst.parquet out/api_bundle/combined.parquet out/api_bundle/families.parquet \
-     out/api_bundle/bundle.json /srv/data/bundle/
+     out/api_bundle/ladder.json out/api_bundle/calibration.json out/api_bundle/explanations.jsonl out/api_bundle/bundle.json \
+     /srv/data/bundle/
 
 USER api
 EXPOSE 8080
