@@ -62,6 +62,26 @@ uv run --project src/explain python -m src.explain.run check --run-dir $R
 The LLM runs as `claude -p` in an empty directory, as `src/resolve`'s readers do. A usage limit stops `bakeoff`, `judge` or `batch`
 with exit 2. Rerun the same command after the limit resets: done claims are kept.
 
+## Output for the API (M4-05.9 reads it)
+
+`run.py batch` writes `explanations.jsonl` in the run directory, one line per claim:
+
+| field | meaning |
+|---|---|
+| `claim_id` | the API's claim id (`proposition_id`) |
+| `as_of` | the as-of date of the probability explained |
+| `explanation` | the `Explanation` object of contract 1.4.0 (`schema/explanation.schema.json`), `kind` `llm` or `template` |
+| `first_pass`, `llm_shipped`, `fails`, `models`, `seconds`, `tokens` | the run's record (not served) |
+
+How the API should use it:
+- Serve a cached explanation only when `explanation.probability` (`p_fulfilled`, `interval`, `source`, `as_of`) equals the probability
+  the API shows now (`_shown_probability`). After a new serving run or label run, the old cache no longer matches, and the API falls back
+  to its own template until the explanations are regenerated.
+- `explanation.versions` names the strategy, the prompt, the LLM, the index and the predictor.
+- The numbers in the object were copied from a serving bundle built without held-out claims, so they equal what the API serves for the
+  same label and serving run.
+- `run.py check` verifies before publishing that every line validates against the schema and that its numbers equal the facts.
+
 ## Validators (`validate.py`)
 
 | Check | What fails it |
