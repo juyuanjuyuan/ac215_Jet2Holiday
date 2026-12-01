@@ -718,16 +718,51 @@ def _shown_probability(r: dict[str, Any], resolved: list[dict[str, Any]]) -> tup
             "n": n}, None
 
 
+_expl_cache: dict[str, Any] = {"key": None, "rows": {}}
+
+
+def _explanations() -> dict[str, dict[str, Any]]:
+    """M4-10's cached LLM explanations in the serving bundle (`explanations.jsonl`, bundle.py --explanations, M4-05.9) by claim id,
+    cached per modification time; empty in sample mode or without the file."""
+    bundle = _bundle_dir()
+    path = bundle / "explanations.jsonl" if bundle else None
+    if path is None or not path.is_file():
+        return {}
+    key = (str(path), path.stat().st_mtime)
+    if _expl_cache["key"] != key:
+        rows: dict[str, dict[str, Any]] = {}
+        with open(path) as f:
+            for raw in f:
+                if raw.strip():
+                    x = json.loads(raw)
+                    rows[x["claim_id"]] = x["explanation"]
+        _expl_cache.update(key=key, rows=rows)
+    return _expl_cache["rows"]
+
+
+def _cached_explanation(r: dict[str, Any], prob: dict[str, Any] | None) -> dict[str, Any] | None:
+    """M4-05.9: M4-10's LLM explanation of this claim, only while the API shows the probability it was written for (`p_fulfilled` to
+    4 decimals, `source` and `as_of`); None otherwise, and the template is served. Never an LLM call at request time."""
+    e = _explanations().get(r["proposition_id"]) if prob is not None else None
+    if e is None:
+        return None
+    p = e["probability"]
+    if p["source"] == prob["source"] and p["as_of"] == prob["as_of"] and round(p["p_fulfilled"], 4) == round(prob["p_fulfilled"], 4):
+        return e
+    return None
+
+
 def _explanation_ref(r: dict[str, Any]) -> dict[str, Any]:
     prob, _ = _shown_probability(r, _resolved() or [])
     if prob is None:
         return {"status": "unavailable", "kind": None, "href": None}
-    return {"status": "available", "kind": "template", "href": f"/v1/claims/{quote(r['proposition_id'], safe='')}/explanation"}
+    kind = "llm" if _cached_explanation(r, prob) is not None else "template"
+    return {"status": "available", "kind": kind, "href": f"/v1/claims/{quote(r['proposition_id'], safe='')}/explanation"}
 
 
 TEMPLATE_CAVEATS = [
-    "Template explanation (M4-05.9): written from the served values only; the model's drivers are not listed until M4-10 publishes "
-    "its explanations.",
+    "Template explanation (M4-05.9): written from the served values only, without the model's drivers; shown when M4-10 wrote no "
+    "explanation for the probability shown now.",
     "Rates count propositions: guidance repeated in later filings counts once per mention.",
     "Not investment advice. A miss is not an accusation of bad faith.",
 ]
@@ -1175,16 +1210,21 @@ def claim(claim_id: str) -> dict:
 
 @_route("GET", "/claims/{claim_id}/explanation")
 def claim_explanation(claim_id: str) -> dict:
-    """The explanation of the probability shown for one claim (ADR-0048 decision 4): the labelled template until M4-10 publishes
-    cached explanations, or `unavailable` with the reason; never an LLM call at request time."""
+    """The explanation of the probability shown for one claim (ADR-0048 decision 4): M4-10's cached LLM explanation when it was written
+    for the probability shown now (M4-05.9), else the labelled template, or `unavailable` with the reason; never an LLM call at
+    request time."""
     resolved = _resolved()
     if resolved is None:
         raise NotFound("no resolved claims yet: the resolver output (M2-06) does not exist")
     r = _index(resolved)["by_pid"].get(claim_id)
     if r is None:
         raise NotFound(f"claim {claim_id} not found")
-    tickers = {c["cik"]: c["ticker_2015"] for c in _companies()}
-    explanation, reason = _template_explanation(r, resolved, tickers)
+    cached = _cached_explanation(r, _shown_probability(r, resolved)[0])
+    if cached is not None:
+        explanation, reason = cached, None
+    else:
+        tickers = {c["cik"]: c["ticker_2015"] for c in _companies()}
+        explanation, reason = _template_explanation(r, resolved, tickers)
     return {**_versions(), "claim_id": claim_id, "status": "available" if explanation else "unavailable", "reason": reason,
             "explanation": explanation, "notice": _notice()}
 
