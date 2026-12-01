@@ -461,6 +461,47 @@ def test_a_heldout_run_uses_only_claims_issued_from_2025_and_development_breakpo
         tt.rows_of(ev, "live")
 
 
+def test_families_only_runs_v5_and_v6_alone_and_equals_the_full_run():
+    """M4-04.9 (c): V5 and V6 without the registered rows, with the same numbers as in a full run."""
+    ev, prices, F = _table()
+    bp = {"low": 0.5, "high": 0.75, "n": 72}
+    full, local_full = tt.run(ev, "development", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL)
+    alone, local = tt.run(ev, "development", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL, families_only=True)
+    assert "registered" not in alone and alone["families_only"] is True and full["families_only"] is False
+    assert alone["families"] == full["families"] and alone["pooled"] == full["pooled"] and list(alone["pooled"]) == ["one_sort", "within_family"]
+    assert set(local) == set(local_full) - {"car_registered", "daily_registered"}
+    for name, frame in local.items():
+        pd.testing.assert_frame_equal(frame, local_full[name])
+
+
+def _heldout_families(ev: pd.DataFrame) -> pd.DataFrame:
+    """The table with held-out rows of two families, as the bundle's held-out claims give them: `p_families` on every held-out row."""
+    late = ev.split == "heldout"
+    rng = np.random.default_rng(7)
+    out = ev.assign(p_families=ev.p_families.where(~late, rng.uniform(0.05, 0.95, len(ev))))
+    capex = late & (ev.claim_id.str[-1] == "7")
+    return out.assign(family=out.family.where(~capex, "capex"), p=out.p.where(~capex))
+
+
+def test_a_heldout_families_run_uses_the_bundles_rows_and_development_terciles():
+    ev, prices, F = _table()
+    held = _heldout_families(ev)
+    bp = {"low": 0.5, "high": 0.75, "n": 72}
+    res, local = tt.run(held, "heldout", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL, families_only=True)
+    assert res["evidence"] is True and "registered" not in res and list(res["families"]) == ["revenue", "capex"]
+    assert res["families"]["revenue"]["counts"]["claims"] == 12 and res["families"]["capex"]["counts"]["claims"] == 12
+    dev = held[held.split == "development"]
+    for f in ("revenue", "capex"):                                                 # each family's development terciles, not held-out p
+        want = te.breakpoints(dev.p_families[dev.family == f])
+        assert res["families"][f]["tercile_breakpoints"] == {k: want[k] for k in ("low", "high", "n")}
+    one = res["pooled"]["one_sort"]
+    assert one["counts"]["claims"] == 24 and one["tercile_breakpoints"] == {k: te.breakpoints(dev.p_families)[k] for k in ("low", "high", "n")}
+    assert res["pooled"]["within_family"]["controls"] == ["log_revenue_q", "family_capex"]
+    assert all(set(frame.split) == {"heldout"} for name, frame in local.items() if name.startswith("car_"))
+    with pytest.raises(tt.Stop, match="no heldout row has a family probability"):
+        tt.run(ev, "heldout", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL, families_only=True)
+
+
 def test_registered_rows_are_revenue_level_or_growth_claims():
     ev, prices, F = _table()
     bad = ev.assign(quantity=ev.quantity.where(ev.claim_id != "r010", "qoq_pct"))
@@ -592,6 +633,31 @@ def test_the_heldout_rows_run_once_and_only_on_committed_files(files, capsys, mo
     real = te._git
     monkeypatch.setattr(te, "_git", lambda repo, *a: "" if a == ("rev-parse", "HEAD") else real(repo, *a))
     assert tt.main(_argv(files, "development")) == 1 and "has no git commit" in capsys.readouterr().err
+
+
+def test_families_only_on_heldout_rows_runs_once_and_leaves_v1_to_v4_alone(files, capsys, monkeypatch):
+    """M4-04.9 (c): V5 and V6 on held-out rows write their own file, once; the file of V1 to V4 is not touched."""
+    ev = pd.read_parquet(files / "events.parquet")
+    ev = _heldout_families(ev.assign(t0_date=pd.to_datetime(ev.t0_date)))
+    ev["p_families_source"] = ev.p_families_source.where(ev.split == "development", te.HELDOUT_FAMILY_SOURCE)
+    import pyarrow.parquet as pq
+    pq.write_table(te.to_table(ev), files / "events.parquet")
+    m = json.loads((files / "manifest.json").read_text())
+    m["events"]["sha256"] = sha256(files / "events.parquet")
+    (files / "manifest.json").write_text(json.dumps(m))
+    monkeypatch.setattr(tt, "uncommitted", lambda repo, paths: [])
+    assert tt.main(_argv(files, "heldout")) == 0                                    # V1 to V4, as on 2026-11-29
+    first = (files / "out" / "results_heldout.json").read_bytes()
+    assert tt.main(_argv(files, "heldout", "--families-only")) == 0
+    res = json.loads((files / "out" / "results_heldout_families.json").read_text())
+    assert res["task"] == "M4-04.9 (c): V5 and V6" and res["evidence"] is True and res["families_only"] is True
+    assert "registered" not in res and sorted(res["families"]) == ["capex", "revenue"] and sorted(res["pooled"]) == ["one_sort", "within_family"]
+    assert res["heldout_access_log_lines"] == {"before": 4, "after": 4} and res["inputs"]["events"]["sha256"] == m["events"]["sha256"]
+    assert (files / "out" / "results_heldout.json").read_bytes() == first
+    names = {p.name for p in (files / "local").iterdir()}
+    assert {"heldout_car_registered.parquet", "heldout_families_car_revenue.parquet", "heldout_families_daily_pooled_one_sort.parquet"} <= names
+    assert not any(n.startswith("heldout_families_") and "registered" in n for n in names)
+    assert tt.main(_argv(files, "heldout", "--families-only")) == 1 and "run once" in capsys.readouterr().err
 
 
 def test_uncommitted_lists_changed_untracked_and_outside_paths(tmp_path, monkeypatch):

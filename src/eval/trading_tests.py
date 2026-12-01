@@ -14,7 +14,9 @@ hash is pinned by the held-out run records.
 
 Rows. `split` decides what a row is for. `development` rows are for writing and testing this code and are never evidence. `heldout`
 rows (claims issued from 2025-01-01) are the evidence rows and run once: `--split heldout` is refused with uncommitted changes under
-`src/` and when its output already exists. No label row of a held-out claim is read: its probability comes from the event table, its
+`src/` and when its output already exists. V1 to V4 ran on them on 2026-11-29 (`results_heldout.json`). `--families-only` runs V5 and
+V6 alone and writes `results_<split>_families.json`: on held-out rows (M4-04.9 (c), the bundle's probabilities of PR #261) it is the
+one run of V5 and V6, and the registered rows are not computed again. No label row of a held-out claim is read: its probability comes from the event table, its
 controls from its own predicate, from the processed run as of t0 and from the development claims (`features.track`'s history).
 
 What section 10 leaves open, fixed here on development rows before the held-out run (none changes a registered rule; the addendum,
@@ -417,20 +419,24 @@ def rows_of(ev: pd.DataFrame, which: str) -> pd.DataFrame:
 
 
 def run(ev: pd.DataFrame, which: str, fin: pd.DataFrame, history: pd.DataFrame, bp: dict, prices: dict, F: pd.DataFrame,
-        links: pd.DataFrame, cal: sessions.Sessions) -> tuple[dict, dict]:
+        links: pd.DataFrame, cal: sessions.Sessions, families_only: bool = False) -> tuple[dict, dict]:
     """(results, local frames) for one split of the event table: the registered rows (`p`, V1 to V4) and, where rows have
     `p_families`, each family on its own (V5) and, with more than one family, all of them in one test (V6: `one_sort` with the
     breakpoints of all the development `p_families` together; `within_family` with an indicator per family in Test 1 and each
     family's own breakpoints in Test 2). Tercile breakpoints always come from development rows: `bp` for `p` (the event table's
-    manifest), and the development `p_families`."""
+    manifest), and the development `p_families`. `families_only`: V5 and V6 alone (M4-04.9 (c)): the registered rows are neither
+    computed nor reported, so the held-out rows of V1 to V4, which ran once, do not run again."""
     d = rows_of(ev, which)
-    reg = d[d.p.notna()]
-    if not reg.quantity.isin(REGISTERED_QUANTITIES).all() or not (reg.family == te.REGISTERED_FAMILY).all():
-        raise Stop("a row with the registered probability is not a revenue level or growth claim")
-    res, local = {"split": which, "evidence": which == "heldout"}, {}
-    res["registered"], local["car_registered"], local["daily_registered"] = run_rows(
-        reg, "p", REGISTERED_CONTROLS, controls(reg, fin, history), bp, prices, F, links, cal, every_variant=True)
+    res, local = {"split": which, "evidence": which == "heldout", "families_only": families_only}, {}
+    if not families_only:
+        reg = d[d.p.notna()]
+        if not reg.quantity.isin(REGISTERED_QUANTITIES).all() or not (reg.family == te.REGISTERED_FAMILY).all():
+            raise Stop("a row with the registered probability is not a revenue level or growth claim")
+        res["registered"], local["car_registered"], local["daily_registered"] = run_rows(
+            reg, "p", REGISTERED_CONTROLS, controls(reg, fin, history), bp, prices, F, links, cal, every_variant=True)
     fam = d[d.p_families.notna()]
+    if families_only and fam.empty:
+        raise Stop(f"no {which} row has a family probability")
     res["families"], res["pooled"] = {}, {}
     dev = ev[(ev.split == "development") & ev.p_families.notna()]
     present = [f for f in te.families.FAMILIES if (fam.family == f).any()]
@@ -507,10 +513,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--access-log", default="ingest_outputs/heldout_access.jsonl")
     ap.add_argument("--out", required=True, help="statistics only: results_<split>.json")
     ap.add_argument("--local-out", required=True, help="per-claim and daily returns (licensed data inside): must be outside git")
+    ap.add_argument("--families-only", action="store_true", help="V5 and V6 only, to results_<split>_families.json (M4-04.9 (c)): "
+                                                                 "on held-out rows they run once and V1 to V4 do not run again")
     a = ap.parse_args(argv)
     repo = Path(__file__).resolve().parents[2]
     out, local = Path(a.out), Path(a.local_out)
-    target = out / f"results_{a.split}.json"
+    target = out / f"results_{a.split}{'_families' if a.families_only else ''}.json"
     manifest = Path(a.manifest) if a.manifest else Path(a.events).with_name("manifest.json")
     try:
         commit, dirty = te._git(repo, "rev-parse", "HEAD"), uncommitted(repo, [repo / "src"])
@@ -546,14 +554,15 @@ def main(argv: list[str] | None = None) -> int:
         F, folder = read_factors(a.factors_dir)
         if folder != m["market_data"]["factor_folder"]:
             raise Stop(f"the factor snapshot {folder} is not the one the event table was built with")
-        res, frames = run(ev, a.split, fin, history, bp, prices, F, te.read_links(a.links), sessions.Sessions())
+        res, frames = run(ev, a.split, fin, history, bp, prices, F, te.read_links(a.links), sessions.Sessions(), a.families_only)
         after = lines()
         if after != before:
             raise Stop(f"the held-out access log grew from {before} to {after} lines")
     except Stop as e:
         print(f"STOP: {e}", file=sys.stderr)
         return 1
-    res = {"task": "M4-04.5, M4-04.6", "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10", **res,
+    res = {"task": "M4-04.9 (c): V5 and V6" if a.families_only else "M4-04.5, M4-04.6",
+           "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10; V5 and V6: docs/experiments/ms4-trading-addendum.md", **res,
            "units": "returns as fractions (0.01 is 1%); b is the change in CAR from p = 0 to p = 1",
            "inputs": {"events": {"path": te._rel(a.events, repo), "sha256": m["events"]["sha256"]}, "manifest": te._file(manifest, repo),
                       "history": hist, "fin_periods": te._file(processed / "fin_periods.parquet", repo), "factors_folder": folder,
@@ -564,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True); local.mkdir(parents=True, exist_ok=True)
     for name, frame in frames.items():                       # the local frames first: the results file is what marks a run as done
         if frame is not None:
-            frame.to_parquet(local / f"{a.split}_{name}.parquet")
+            frame.to_parquet(local / f"{a.split}{'_families' if a.families_only else ''}_{name}.parquet")
     target.write_text(json.dumps(res, indent=1, sort_keys=True) + "\n")
     print(f"wrote {target}; local frames in {local}")
     return 0
