@@ -8,13 +8,16 @@ Both are built once, by the serving-bundle builder (`bundle.py`), never at reque
     `docs/evidence/ms4/predictor/m401r2_20261123/groupb_metrics.json` (B0, B2, B2p at t0 and 90, 30, 7 days before the release);
   - held-out: `docs/evidence/ms4/heldout/a0/run.json` and `b2/run.json` (M4-02's run records, byte-identical to its ledger).
 - **Ladder** counts the development rows of the label store by resolvability tier on the directional predicate of ADR-0027
-  (`direction_v1`, `src/resolve/tiers.py`); held-out and live rows are never counted (AGENTS.md section 5). The selection-corrected
-  rows of M4-03 are `unavailable` until M4-03 publishes them.
+  (`direction_v1`, `src/resolve/tiers.py`); held-out and live rows are never counted (AGENTS.md section 5). The selection rows
+  (naive, ladder extrapolation, IPW, worst-case and monotone bounds) are M4-03's committed estimates when
+  `docs/evidence/ms4/m4-03_selection/summary.csv` and `diagnostics.json` exist and have a row for the family (`selection_rows`); else
+  the naive row is counted here and the four corrected rows are `unavailable`.
 
 No FastAPI import here, so the builder does not need the web stack.
 """
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import math
@@ -44,6 +47,10 @@ SELECTION_METHODS = (("ladder_extrapolated", "Rate extrapolated down the ladder 
 NOT_FALSIFIABLE_DEFINITION = ("Tier 0: forward-looking statements that name no direction, no magnitude and no checkable period, so "
                               "no outcome can prove them wrong. The share is of all forward-looking claims of the family.")
 M403 = "M4-03: selection-corrected rates (src/selection)"
+# M4-03's committed output (src/selection/run.py): summary.csv (one row per family) and diagnostics.json (meta: label run, code, assumptions)
+SELECTION_DIR = REPO / "docs/evidence/ms4/m4-03_selection"
+SELECTION_FILES = ("summary.csv", "diagnostics.json")
+REPO_SELECTION = "repo"                      # default of `selection_dir`: SELECTION_DIR, read when the ladder is built
 
 
 def sha256(path: Path) -> str:
@@ -199,10 +206,67 @@ def _tier(v: Any) -> int | None:
     return t if 0 <= t <= 3 else None
 
 
-def ladder(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """The ladder by metric family, from flat claim rows (`rows.FLAT_COLUMNS` plus `split`): development rows only."""
+def _num(v: Any) -> float | None:
+    """A finite number from a summary.csv cell, else None (empty cells, `inf`, `nan`)."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return round(f, 4) if math.isfinite(f) else None
+
+
+def _int(v: Any) -> int | None:
+    f = _num(v)
+    return int(f) if f is not None else None
+
+
+def read_selection(selection_dir: Path | str | None) -> dict[str, Any] | None:
+    """M4-03's summary.csv rows by family and diagnostics.json's meta, or None when either file is missing."""
+    if selection_dir is None or not all((Path(selection_dir) / f).is_file() for f in SELECTION_FILES):
+        return None
+    selection_dir = Path(selection_dir)
+    with (selection_dir / "summary.csv").open(newline="") as f:
+        by_family = {r["family"]: r for r in csv.DictReader(f)}
+    meta = json.loads((selection_dir / "diagnostics.json").read_text())["meta"]
+    return {"families": by_family, "meta": meta, "sha256": {f: sha256(selection_dir / f) for f in SELECTION_FILES}}
+
+
+def selection_rows(row: dict[str, str], meta: dict[str, Any]) -> list[dict[str, Any]]:
+    """The five selection rows of the contract from one summary.csv row of M4-03 (column names: src/selection/run.py)."""
+    a = meta.get("assumptions", {})
+    producer = (f"M4-03: src/selection at {str(meta.get('code_commit', ''))[:12]} on {meta.get('label_run')} "
+                f"(development claims; docs/evidence/ms4/m4-03_selection/summary.csv)")
+    n_all, n_checkable = _int(row.get("rows_N")), _int(row.get("checkable_rows"))
+
+    def est(method: str, label: str, value: Any, low: Any, high: Any, n: int | None, assumption: str | None) -> dict[str, Any]:
+        ok = any(x is not None for x in (_num(value), _num(low), _num(high)))
+        return {"method": method, "label": label, "value": _num(value), "low": _num(low), "high": _num(high), "n": n if ok else None,
+                "assumption": assumption, "status": table_status(ok, producer, "M4-03 gives no value for this method and family")}
+    return [
+        est("naive", "Naive: fulfilled share of the scored claims", row.get("naive"), row.get("naive_low"), row.get("naive_high"),
+            _int(row.get("scored_n")), a.get("naive")),
+        est("ladder_extrapolated", "Rate extrapolated down the ladder to all claims (tiers 1-3)", row.get("ladder"), None, None, n_all,
+            a.get("ladder")),
+        est("ipw", "Inverse-probability weighted rate of the checkable claims (logistic; company bootstrap interval)",
+            row.get("ipw_logistic"), row.get("ipw_logistic_low"), row.get("ipw_logistic_high"), n_checkable, a.get("ipw")),
+        est("bounds_worst_case", "Worst-case bounds for all claims (no assumption)", None, row.get("manski_low"), row.get("manski_high"),
+            n_all, a.get("worst case")),
+        est("bounds_monotone", "Bounds for all claims under monotone selection", None, row.get("monotone_low"), row.get("monotone_high"),
+            n_all, a.get("monotone")),
+    ]
+
+
+def ladder(rows: list[dict[str, Any]], selection_dir: Path | str | None = REPO_SELECTION) -> dict[str, Any]:
+    """The ladder by metric family, from flat claim rows (`rows.FLAT_COLUMNS` plus `split`): development rows only. The selection
+    rows come from M4-03's committed files in `selection_dir` (default SELECTION_DIR; None: never) when they have the family."""
+    if selection_dir == REPO_SELECTION:
+        selection_dir = SELECTION_DIR
     dev = [r for r in rows if r.get("split") == "development"]
-    out: dict[str, Any] = {"predicate": LADDER_PREDICATE, "rows_counted": len(dev), "families": {}}
+    sel = read_selection(selection_dir)
+    out: dict[str, Any] = {"predicate": LADDER_PREDICATE, "rows_counted": len(dev), "families": {},
+                           "selection": None if sel is None else {"label_run": sel["meta"].get("label_run"),
+                                                                   "code_commit": sel["meta"].get("code_commit"),
+                                                                   "input": sel["sha256"], "families": []}}
     for family in sorted({r["metric_family"] for r in dev if r["metric_family"]}):
         fr = [r for r in dev if r["metric_family"] == family]
         tiered = [r for r in fr if _tier(r.get("extractor_tier")) is not None]
@@ -234,9 +298,15 @@ def ladder(rows: list[dict[str, Any]]) -> dict[str, Any]:
                  "n": len(checked) if naive_ok else None,
                  "assumption": "The checked claims stand for all claims; selection is ignored, so this overstates the rate (M4-03)",
                  "status": table_status(naive_ok, f"M4-05: {LADDER_PREDICATE} on development rows", tiers_reason)}
-        selection = [naive] + [{"method": m, "label": label, "value": None, "low": None, "high": None, "n": None, "assumption": None,
-                                "status": table_status(False, M403, "M4-03 has not published its estimates yet")}
-                               for m, label in SELECTION_METHODS]
+        if sel is not None and family in sel["families"]:
+            selection = selection_rows(sel["families"][family], sel["meta"])
+            out["selection"]["families"].append(family)
+        else:
+            reason = ("M4-03 has not published its estimates yet" if sel is None
+                      else f"M4-03 estimates no rate for this family (its population is the families {LADDER_PREDICATE} scores: "
+                      f"ADR-0027, ADR-0049)")
+            selection = [naive] + [{"method": m, "label": label, "value": None, "low": None, "high": None, "n": None, "assumption": None,
+                                    "status": table_status(False, M403, reason)} for m, label in SELECTION_METHODS]
         out["families"][family] = {
             "tiers": {"table": table_status(directional, f"M4-05: {LADDER_PREDICATE} on development rows (src/resolve/tiers.py)",
                                             tiers_reason), "rows": tiers if directional else []},

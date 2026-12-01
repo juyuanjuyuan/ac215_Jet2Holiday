@@ -1,0 +1,2409 @@
+[
+ {
+  "bh": 0.4194614851,
+  "compared": 189134,
+  "confirm": {
+   "cluster": "cik",
+   "clusters": 243,
+   "dof": 242,
+   "estimate": -0.0006704704754,
+   "fe": null,
+   "kind": "slope",
+   "n": 3610,
+   "p_value": 0.8389229703,
+   "realized": "b",
+   "se": 0.003294855168,
+   "standardize": true,
+   "t": -0.2034901206,
+   "x": "s",
+   "x_sd": 0.4437608062,
+   "y": "post"
+  },
+  "confirm_ci95": [
+   -0.007160726049,
+   0.005819785099
+  ],
+  "confirm_full": {
+   "description": "Unit: one claim of the families capex, gross_margin, directional and non_numeric (a selection on the family, known at t0), dated on the day its verdict was public (y_known). Signal: s = y - m_b0, the verdict minus the base rate of the claim's family and issue year; a claim without a verdict in the lab has no signal (every row of these families is passed). Nothing is fitted. Outcome: the abnormal return of sessions 1 to 20 after y_known, three-factor betas without the intercept (ff3b), realised on the 20th session; the window starts after the verdict day and never holds the release that resolved the claim. Primary: the slope of that return on s (per standard deviation of s), errors clustered by company, t0 = y_known. EXPECTED SIGN, written before this file's first run and after the all-claims run (verdict2_all_base_rate: -0.81 pp, t -3.3, and -0.28 pp, t -1.1, market-adjusted): NEGATIVE. Why the sign should differ from the headline families, where I expect drift (verdict2_headline_base_rate): a revenue or non-GAAP verdict is the earnings surprise against the company's own range, the one case where prices are known to go on in the direction of the news. A capex, margin, directional or worded verdict is not good or bad news for the value of the firm by itself (capex below the range is a \"miss\" and saves cash), so slow reading has nothing to drift on; what remains is what goes with a missed plan (a stock that fell and comes back), which shows as a negative slope. Round 1 saw this sign with the market-adjusted return (-0.70 pp, t -2.4), so the sign is not an independent prediction; the checks are what is new. Secondaries, the same calls whatever the data: the market-adjusted return; the slope within the calendar month of the outcome (fe=\"M\"), both models; controls one at a time: log_revenue_q, the stock's market-adjusted return of sessions -250 to -30 before y_known, the three-factor return of day 0 to day +2 of the resolving release (recomputed with lab.cars, public at y_known); all three within the month; the two halves by verdict day (lab.early on y_known), plain and within the month; sessions 2 to 20; two checks of a momentum rebound, both within the month: (a) controls past-year return, the momentum factor's return summed over the outcome window, and their product; (b) the past-year return with its own slope in every outcome month that has at least 30 usable rows (one control column per month). One row per company and verdict day (the mean of s over these families' claims with that verdict day), plain and within the month; a long-short alpha with one position per company and verdict day (long when that mean is above 0, short when below; entered at the close of y_known, held 20 sessions) and one with one position per claim (long fulfilled, short not), which weights as the slope does. Between earnings seasons a leg often holds fewer than 10 positions and those sessions are left out. Last, on ALL claims, the difference from the headline families: the slope on s times a non-headline indicator with s and the indicator as controls, plain and within the month (expected negative). ADDED AFTER THE FIRST RUN (the primary and every secondary above are unchanged; first run: -0.99 pp, t -3.2). The past-year control stops 30 sessions before the verdict day, so a one-month reversal (a stock that fell in the month up to the verdict day, release included, and comes back in the next) was not covered: the control `recent`, the market-adjusted return of sessions -29 to 0 around y_known (known at the close of y_known), alone and with the three other controls within the month. And the investment factor (a firm that carries out its capex and expansion plans is an \"aggressive\" firm): the alpha of the per-claim long-short on the five factors plus momentum. Each of the three also on ALL claims.",
+   "family": "after_verdict",
+   "kind": "slope",
+   "measure_calls": 27,
+   "name": "verdict2_nonheadline_base_rate",
+   "parent": "verdict2_all_base_rate",
+   "primary": {
+    "ci95": [
+     -0.007160726049,
+     0.005819785099
+    ],
+    "cluster": "cik",
+    "clusters": 243,
+    "controls": [],
+    "controls_left_out": [],
+    "dof": 242,
+    "estimate": -0.0006704704754,
+    "fe": null,
+    "kind": "slope",
+    "n": 3610,
+    "p_value": 0.8389229703,
+    "r2": 4.191494305e-05,
+    "realized": "b",
+    "rows": 10963,
+    "rows_outside_the_period": 7059,
+    "rows_realised_before_the_signal": 0,
+    "rows_without_x": 0,
+    "rows_without_y": 294,
+    "se": 0.003294855168,
+    "standardize": true,
+    "t": -0.2034901206,
+    "unit": "post per standard deviation of s",
+    "x": "s",
+    "x_sd": 0.4437608062,
+    "y": "post",
+    "y_mean": -0.008422503037,
+    "y_sd": 0.1035607574
+   },
+   "primary_call": 0,
+   "secondary": {
+    "all_claims_all_controls_recent_month_within_month": {
+     "ci95": [
+      -0.009445801158,
+      0.0006718791896
+     ],
+     "cluster": "cik",
+     "clusters": 246,
+     "controls": [
+      "log_revenue_q",
+      "past_year",
+      "release",
+      "recent"
+     ],
+     "controls_left_out": [],
+     "dof": 245,
+     "estimate": -0.004386960984,
+     "fe": "M",
+     "kind": "slope",
+     "n": 6516,
+     "p_value": 0.08888566921,
+     "periods": 24,
+     "r2": 0.01640820409,
+     "realized": "b",
+     "rows": 18149,
+     "rows_outside_the_period": 11290,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 343,
+     "se": 0.002568338218,
+     "standardize": true,
+     "t": -1.708093176,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4300977287,
+     "y": "post",
+     "y_mean": -0.006004784606,
+     "y_sd": 0.09295349578
+    },
+    "all_claims_control_recent_month": {
+     "ci95": [
+      -0.008262163783,
+      0.002281418639
+     ],
+     "cluster": "cik",
+     "clusters": 246,
+     "controls": [
+      "recent"
+     ],
+     "controls_left_out": [],
+     "dof": 245,
+     "estimate": -0.002990372572,
+     "fe": null,
+     "kind": "slope",
+     "n": 6516,
+     "p_value": 0.2649648792,
+     "r2": 0.005262193225,
+     "realized": "b",
+     "rows": 18149,
+     "rows_outside_the_period": 11290,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 343,
+     "se": 0.002676451989,
+     "standardize": true,
+     "t": -1.117289824,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4300977287,
+     "y": "post",
+     "y_mean": -0.006004784606,
+     "y_sd": 0.09295349578
+    },
+    "all_claims_long_short_claims_five_factors": {
+     "ci95": [
+      -0.1213063205,
+      0.3332978055
+     ],
+     "cost_bps": 0.0,
+     "days": 445,
+     "days_dropped_thin": 57,
+     "estimate": 0.1059957425,
+     "factors": "ff5_mom",
+     "first_day": "2023-01-03",
+     "kind": "alpha",
+     "last_day": "2024-12-31",
+     "legs_in_use": [
+      "long",
+      "short"
+     ],
+     "loadings": {
+      "cma": -0.09450908071,
+      "hml5": 0.08423652566,
+      "mktrf5": 0.02509316837,
+      "mom": 0.1721035862,
+      "rmw": -0.09174972565,
+      "smb5": -0.1590892706
+     },
+     "mean_annual": 0.1338161457,
+     "min_positions": 10,
+     "p_value": 0.3607312889,
+     "se": 0.1159725713,
+     "t": 0.9139725133,
+     "unit": "alpha a year (1.0 is 100%)"
+    },
+    "all_controls_recent_month_within_month": {
+     "ci95": [
+      -0.008422957488,
+      0.003872424456
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [
+      "log_revenue_q",
+      "past_year",
+      "release",
+      "recent"
+     ],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.002275266516,
+     "fe": "M",
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.4666879409,
+     "periods": 24,
+     "r2": 0.02078565037,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003120948187,
+     "standardize": true,
+     "t": -0.7290305317,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "all_controls_within_month": {
+     "ci95": [
+      -0.008399892897,
+      0.004271748934
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [
+      "log_revenue_q",
+      "past_year",
+      "release"
+     ],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.002064071981,
+     "fe": "M",
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.5216605922,
+     "periods": 24,
+     "r2": 0.0192089639,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003216454583,
+     "standardize": true,
+     "t": -0.6417227193,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "control_past_year": {
+     "ci95": [
+      -0.008261108249,
+      0.004858807406
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [
+      "past_year"
+     ],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.001701150421,
+     "fe": null,
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.6099433977,
+     "r2": 0.01203555246,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003330240343,
+     "standardize": true,
+     "t": -0.5108191141,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "control_recent_month": {
+     "ci95": [
+      -0.007378613021,
+      0.005198277648
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [
+      "recent"
+     ],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.001090167687,
+     "fe": null,
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.7330325434,
+     "r2": 0.003387830487,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003192403808,
+     "standardize": true,
+     "t": -0.3414880298,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "control_release": {
+     "ci95": [
+      -0.007346773372,
+      0.005553335283
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [
+      "release"
+     ],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.0008967190448,
+     "fe": null,
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.7844307095,
+     "r2": 0.002866543098,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003274446528,
+     "standardize": true,
+     "t": -0.2738536229,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "control_size": {
+     "ci95": [
+      -0.007358996818,
+      0.005921225939
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [
+      "log_revenue_q"
+     ],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.0007188854396,
+     "fe": null,
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.8313035708,
+     "r2": 0.0002868468452,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003370931243,
+     "standardize": true,
+     "t": -0.2132601907,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "difference_from_headline": {
+     "ci95": [
+      -0.005197784839,
+      0.01197008384
+     ],
+     "cluster": "cik",
+     "clusters": 246,
+     "controls": [
+      "s",
+      "nh"
+     ],
+     "controls_left_out": [],
+     "dof": 245,
+     "estimate": 0.003386149502,
+     "fe": null,
+     "kind": "slope",
+     "n": 6516,
+     "p_value": 0.4379109925,
+     "r2": 0.002084058812,
+     "realized": "b",
+     "rows": 18149,
+     "rows_outside_the_period": 11290,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 343,
+     "se": 0.004358004181,
+     "standardize": true,
+     "t": 0.7769954689,
+     "unit": "post per standard deviation of s_nh",
+     "x": "s_nh",
+     "x_sd": 0.3303934493,
+     "y": "post",
+     "y_mean": -0.006004784606,
+     "y_sd": 0.09295349578
+    },
+    "difference_from_headline_within_month": {
+     "ci95": [
+      -0.005157196586,
+      0.01094470881
+     ],
+     "cluster": "cik",
+     "clusters": 246,
+     "controls": [
+      "s",
+      "nh"
+     ],
+     "controls_left_out": [],
+     "dof": 245,
+     "estimate": 0.002893756114,
+     "fe": "M",
+     "kind": "slope",
+     "n": 6516,
+     "p_value": 0.4796383319,
+     "periods": 24,
+     "r2": 0.00155935667,
+     "realized": "b",
+     "rows": 18149,
+     "rows_outside_the_period": 11290,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 343,
+     "se": 0.004087413083,
+     "standardize": true,
+     "t": 0.7079676204,
+     "unit": "post per standard deviation of s_nh",
+     "x": "s_nh",
+     "x_sd": 0.3303934493,
+     "y": "post",
+     "y_mean": -0.006004784606,
+     "y_sd": 0.09295349578
+    },
+    "early_half": {
+     "cluster": "cik",
+     "clusters": 0,
+     "controls": [],
+     "fe": null,
+     "kind": "slope",
+     "n": 0,
+     "not_run": "fewer than 10 clusters, too few rows, or a signal that does not vary",
+     "realized": "b",
+     "rows": 2952,
+     "rows_outside_the_period": 2876,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 76,
+     "standardize": true,
+     "x": "s",
+     "y": "post"
+    },
+    "early_half_within_month": {
+     "cluster": "cik",
+     "clusters": 0,
+     "controls": [],
+     "fe": "M",
+     "kind": "slope",
+     "n": 0,
+     "not_run": "fewer than 10 clusters, too few rows, or a signal that does not vary",
+     "realized": "b",
+     "rows": 2952,
+     "rows_outside_the_period": 2876,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 76,
+     "standardize": true,
+     "x": "s",
+     "y": "post"
+    },
+    "late_half": {
+     "ci95": [
+      -0.007160726049,
+      0.005819785099
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.0006704704754,
+     "fe": null,
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.8389229703,
+     "r2": 4.191494305e-05,
+     "realized": "b",
+     "rows": 8011,
+     "rows_outside_the_period": 4183,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 218,
+     "se": 0.003294855168,
+     "standardize": true,
+     "t": -0.2034901206,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "late_half_within_month": {
+     "ci95": [
+      -0.006655897657,
+      0.00549915646
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.0005783705982,
+     "fe": "M",
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.8514583564,
+     "periods": 24,
+     "r2": 3.347828619e-05,
+     "realized": "b",
+     "rows": 8011,
+     "rows_outside_the_period": 4183,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 218,
+     "se": 0.003085328645,
+     "standardize": true,
+     "t": -0.1874583439,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "long_short_claims": {
+     "ci95": [
+      -0.164895557,
+      0.4354861916
+     ],
+     "cost_bps": 0.0,
+     "days": 411,
+     "days_dropped_thin": 91,
+     "estimate": 0.1352953173,
+     "factors": "ff3_mom",
+     "first_day": "2023-01-03",
+     "held": {
+      "long": 2457,
+      "short": 1201
+     },
+     "kind": "alpha",
+     "last_day": "2024-12-31",
+     "legs_in_use": [
+      "long",
+      "short"
+     ],
+     "loadings": {
+      "hml": 0.08073872854,
+      "mktrf": 0.04653942105,
+      "mom": 0.06120021178,
+      "smb": -0.1602430463
+     },
+     "mean_annual": 0.1443298186,
+     "mean_daily_turnover": {
+      "long": 0.2136792754,
+      "short": 0.2133523534
+     },
+     "mean_positions": {
+      "long": 97.27689243,
+      "short": 47.28685259
+     },
+     "merge_adjacent": true,
+     "min_positions": 10,
+     "net_10bps": {
+      "estimate": 0.02866182908,
+      "p_value": 0.8511243169,
+      "se": 0.1527131671,
+      "t": 0.1876840722
+     },
+     "p_value": 0.3770465842,
+     "positions": {
+      "ended_with_the_returns": 11,
+      "held": {
+       "long": 2457,
+       "short": 1201
+      },
+      "legs": [
+       "long",
+       "short"
+      ],
+      "merged": 4,
+      "no_leg": 2,
+      "not_held": {
+       "before_the_period": 7089,
+       "missing_return_in_window": 3,
+       "no_price_rows": 124,
+       "series_ends_before_holding_period": 83
+      },
+      "open_at_end": 41,
+      "rows": 10963
+     },
+     "se": 0.1531614237,
+     "t": 0.883351134,
+     "unit": "alpha a year (1.0 is 100%)"
+    },
+    "long_short_claims_five_factors": {
+     "ci95": [
+      -0.1687552412,
+      0.4312400893
+     ],
+     "cost_bps": 0.0,
+     "days": 411,
+     "days_dropped_thin": 91,
+     "estimate": 0.131242424,
+     "factors": "ff5_mom",
+     "first_day": "2023-01-03",
+     "kind": "alpha",
+     "last_day": "2024-12-31",
+     "legs_in_use": [
+      "long",
+      "short"
+     ],
+     "loadings": {
+      "cma": -0.1347051301,
+      "hml5": 0.1647622736,
+      "mktrf5": 0.006254787709,
+      "mom": 0.07432506663,
+      "rmw": -0.07927335577,
+      "smb5": -0.1715846832
+     },
+     "mean_annual": 0.1443298186,
+     "min_positions": 10,
+     "p_value": 0.3912009759,
+     "se": 0.1530628458,
+     "t": 0.857441421,
+     "unit": "alpha a year (1.0 is 100%)"
+    },
+    "long_short_verdict_day": {
+     "ci95": [
+      -0.1806118997,
+      0.1898062326
+     ],
+     "cost_bps": 0.0,
+     "days": 278,
+     "days_dropped_thin": 224,
+     "estimate": 0.004597166445,
+     "factors": "ff3_mom",
+     "first_day": "2023-02-02",
+     "held": {
+      "long": 905,
+      "short": 451
+     },
+     "kind": "alpha",
+     "last_day": "2024-12-10",
+     "legs_in_use": [
+      "long",
+      "short"
+     ],
+     "loadings": {
+      "hml": 0.05897615919,
+      "mktrf": 0.01566849774,
+      "mom": 0.04033240126,
+      "smb": -0.01898955011
+     },
+     "mean_annual": 0.006360083583,
+     "mean_daily_turnover": {
+      "long": 0.1964327864,
+      "short": 0.210081683
+     },
+     "mean_positions": {
+      "long": 35.78286853,
+      "short": 17.70916335
+     },
+     "merge_adjacent": true,
+     "min_positions": 10,
+     "net_10bps": {
+      "estimate": -0.08653308192,
+      "p_value": 0.3583559285,
+      "se": 0.09421106194,
+      "t": -0.9185023515
+     },
+     "p_value": 0.961198827,
+     "positions": {
+      "ended_with_the_returns": 5,
+      "held": {
+       "long": 905,
+       "short": 451
+      },
+      "legs": [
+       "long",
+       "short"
+      ],
+      "merged": 2,
+      "no_leg": 0,
+      "not_held": {
+       "before_the_period": 2723,
+       "missing_return_in_window": 1,
+       "no_price_rows": 55,
+       "series_ends_before_holding_period": 35
+      },
+      "open_at_end": 16,
+      "rows": 4172
+     },
+     "se": 0.09449615788,
+     "t": 0.04864924192,
+     "unit": "alpha a year (1.0 is 100%)"
+    },
+    "market_adjusted": {
+     "ci95": [
+      -0.005964921628,
+      0.005716612438
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.0001241545951,
+     "fe": null,
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.9666356719,
+     "r2": 1.428631276e-06,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.002965134612,
+     "standardize": true,
+     "t": -0.04187148693,
+     "unit": "post_mkt per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post_mkt",
+     "y_mean": -0.02068447507,
+     "y_sd": 0.1038730111
+    },
+    "market_adjusted_within_month": {
+     "ci95": [
+      -0.0055385734,
+      0.006429260848
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": 0.000445343724,
+     "fe": "M",
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.8835694667,
+     "periods": 24,
+     "r2": 1.979957529e-05,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003037806452,
+     "standardize": true,
+     "t": 0.1466004273,
+     "unit": "post_mkt per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post_mkt",
+     "y_mean": -0.02068447507,
+     "y_sd": 0.1038730111
+    },
+    "momentum_factor_within_month": {
+     "ci95": [
+      -0.008693986885,
+      0.004519373842
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [
+      "past_year",
+      "mom_win",
+      "py_x_mom"
+     ],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.002087306521,
+     "fe": "M",
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.5343036102,
+     "periods": 24,
+     "r2": 0.01955094954,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003353959592,
+     "standardize": true,
+     "t": -0.6223409866,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "past_year_by_month_within_month": {
+     "ci95": [
+      -0.008307322862,
+      0.003122460565
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [
+      "py_m0",
+      "py_m1",
+      "py_m2",
+      "py_m3",
+      "py_m4",
+      "py_m5",
+      "py_m6",
+      "py_m7",
+      "py_m8",
+      "py_m9",
+      "py_m10",
+      "py_m11",
+      "py_m12",
+      "py_m13",
+      "py_m14",
+      "py_m15",
+      "py_m16",
+      "py_m17",
+      "py_m18",
+      "py_m19",
+      "py_m20",
+      "py_m21",
+      "py_m22",
+      "py_m23",
+      "py_m24",
+      "py_m25",
+      "py_m26",
+      "py_m27",
+      "py_m28",
+      "py_m29",
+      "py_m30",
+      "py_m31",
+      "py_m32",
+      "py_m33",
+      "py_m34",
+      "py_m35",
+      "py_m36",
+      "py_m37",
+      "py_m38",
+      "py_m39",
+      "py_m40",
+      "py_m41",
+      "py_m42",
+      "py_m43",
+      "py_m44",
+      "py_m45",
+      "py_m46",
+      "py_m47",
+      "py_m48",
+      "py_m49",
+      "py_m50",
+      "py_m51",
+      "py_m52",
+      "py_m53",
+      "py_m54",
+      "py_m55",
+      "py_m56",
+      "py_m57",
+      "py_m58",
+      "py_m59"
+     ],
+     "controls_left_out": [
+      "py_m0",
+      "py_m1",
+      "py_m2",
+      "py_m3",
+      "py_m4",
+      "py_m5",
+      "py_m6",
+      "py_m7",
+      "py_m8",
+      "py_m9",
+      "py_m10",
+      "py_m11",
+      "py_m12",
+      "py_m13",
+      "py_m14",
+      "py_m15",
+      "py_m16",
+      "py_m17",
+      "py_m18",
+      "py_m19",
+      "py_m20",
+      "py_m21",
+      "py_m22",
+      "py_m23",
+      "py_m24",
+      "py_m25",
+      "py_m26",
+      "py_m27",
+      "py_m28",
+      "py_m29",
+      "py_m30",
+      "py_m31",
+      "py_m32",
+      "py_m33",
+      "py_m34",
+      "py_m35",
+      "py_m36",
+      "py_m37"
+     ],
+     "dof": 242,
+     "estimate": -0.002592431148,
+     "fe": "M",
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.3724440369,
+     "periods": 24,
+     "r2": 0.1233868525,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.002901232514,
+     "standardize": true,
+     "t": -0.8935620071,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    },
+    "sessions_2_to_20": {
+     "ci95": [
+      -0.00652948248,
+      0.006866402176
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": 0.0001684598478,
+     "fe": null,
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.9605276016,
+     "r2": 2.777375039e-06,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.00340028981,
+     "standardize": true,
+     "t": 0.04954279111,
+     "unit": "post_2_20 per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post_2_20",
+     "y_mean": -0.008849503402,
+     "y_sd": 0.1010832367
+    },
+    "verdict_day_level": {
+     "ci95": [
+      -0.008179216796,
+      0.002268763148
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.002955226824,
+     "fe": null,
+     "kind": "slope",
+     "n": 1337,
+     "p_value": 0.2662429671,
+     "r2": 0.0009414927356,
+     "realized": "b",
+     "rows": 4172,
+     "rows_outside_the_period": 2712,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 123,
+     "se": 0.002652020426,
+     "standardize": true,
+     "t": -1.11433034,
+     "unit": "post_day per standard deviation of s_mean",
+     "x": "s_mean",
+     "x_sd": 0.3660454343,
+     "y": "post_day",
+     "y_mean": -0.007926535398,
+     "y_sd": 0.09631242845
+    },
+    "verdict_day_level_within_month": {
+     "ci95": [
+      -0.007950373687,
+      0.002615159413
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.002667607137,
+     "fe": "M",
+     "kind": "slope",
+     "n": 1337,
+     "p_value": 0.3208826263,
+     "periods": 24,
+     "r2": 0.0007909794014,
+     "realized": "b",
+     "rows": 4172,
+     "rows_outside_the_period": 2712,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 123,
+     "se": 0.002681859053,
+     "standardize": true,
+     "t": -0.9946858073,
+     "unit": "post_day per standard deviation of s_mean",
+     "x": "s_mean",
+     "x_sd": 0.3660454343,
+     "y": "post_day",
+     "y_mean": -0.007926535398,
+     "y_sd": 0.09631242845
+    },
+    "within_month": {
+     "ci95": [
+      -0.006655897657,
+      0.00549915646
+     ],
+     "cluster": "cik",
+     "clusters": 243,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 242,
+     "estimate": -0.0005783705982,
+     "fe": "M",
+     "kind": "slope",
+     "n": 3610,
+     "p_value": 0.8514583564,
+     "periods": 24,
+     "r2": 3.347828619e-05,
+     "realized": "b",
+     "rows": 10963,
+     "rows_outside_the_period": 7059,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 294,
+     "se": 0.003085328645,
+     "standardize": true,
+     "t": -0.1874583439,
+     "unit": "post per standard deviation of s",
+     "x": "s",
+     "x_sd": 0.4437608062,
+     "y": "post",
+     "y_mean": -0.008422503037,
+     "y_sd": 0.1035607574
+    }
+   },
+   "seconds": 33.1,
+   "seen": "",
+   "sha256": "67be3cad954f494fc0ea9b288a8efd8d1758b60ec695a0adc278214e1dc1d77f"
+  },
+  "contradicted": true,
+  "failed": false,
+  "family": "after_verdict",
+  "holm": 0.4194614851,
+  "in_family": true,
+  "kind": "slope",
+  "name": "verdict2_nonheadline_base_rate",
+  "p_one_sided": 0.41946148515,
+  "same_sign": true,
+  "search": {
+   "cluster": "cik",
+   "clusters": 282,
+   "dof": 281,
+   "estimate": -0.009875771143,
+   "fe": null,
+   "kind": "slope",
+   "n": 7059,
+   "p_value": 0.001714203387,
+   "realized": "b",
+   "se": 0.003119093682,
+   "standardize": true,
+   "t": -3.166231011,
+   "x": "s",
+   "x_sd": 0.4436412271,
+   "y": "post"
+  },
+  "seen": "",
+  "sha256": "67be3cad954f494fc0ea9b288a8efd8d1758b60ec695a0adc278214e1dc1d77f",
+  "signal_changed": false,
+  "signals_inside_the_period": {
+   "2023-08-16": {
+    "calls": [
+     27,
+     27
+    ],
+    "compared": 227461,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   },
+   "2024-03-13": {
+    "calls": [
+     27,
+     27
+    ],
+    "compared": 259786,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   }
+  },
+  "signals_of_search_rows": {
+   "calls": [
+    27,
+    27
+   ],
+   "compared": 189134,
+   "differ": 0,
+   "one_run_only": 0,
+   "primary_call": [
+    0,
+    0
+   ]
+  },
+  "verdict": "contradicted"
+ },
+ {
+  "compared": 11020,
+  "confirm": {
+   "cluster": "cik",
+   "clusters": 247,
+   "dof": 246,
+   "estimate": 5.259796199e-05,
+   "fe": null,
+   "kind": "slope",
+   "n": 1893,
+   "p_value": 0.9805053595,
+   "realized": "first_day2",
+   "se": 0.002150348801,
+   "standardize": true,
+   "t": 0.02446020011,
+   "x": "z",
+   "x_sd": 0.845943328,
+   "y": "car_first"
+  },
+  "confirm_ci95": [
+   -0.004182845534,
+   0.004288041458
+  ],
+  "confirm_full": {
+   "description": "The owner's question, as designated before the search: when a company issues several claims at one t0, does a linear regression on the several probabilities predict the abnormal return? Unit: one company-day of issue (lab.events()). Features: the six columns p_revenue, p_gross_margin, p_capex, p_nongaap, p_directional, p_non_numeric (the mean p of that family's claims that day). A family the company-day does not have is filled, inside fit_predict, with the mean of that column over the training rows used in the fit (0 if no training row has it), so that the presence of a family is not a signal; no count and no indicator is used. Target: car_first, the three-day abnormal return of the first resolving release among the day's claims, public on first_day2. Fit: ordinary least squares with an intercept, through lab.walk_forward with yearly blocks of t0 (freq=\"Y\", min_train=200, realized=\"first_day2\"): the fit that scores a year uses the company-days whose first release was public before that year began, without those that have no car_first. The prediction is standardised against the predictions of the company-days of the 365 days before (lab.pit_standardize, kind z, min_history 50), because each yearly fit has its own scale. Primary: the slope of car_first on the standardised prediction, realised on first_day2, errors clustered by company. Secondary: the same slope on the two halves of lab.early; the same slope with the control log_revenue_q; a long-short alpha with legs from lab.pit_legs of the standardised prediction (long above the 2/3 quantile of the earlier ones, short at or below the 1/3 quantile, at least 100 earlier), each company-day held from the close of its entry_day to first_day2. A positive coefficient of a family would mean that the market, at t0, does not fully price how likely that family's guidance is to be met, and corrects at the release; the primary is positive if the coefficients learned on earlier releases carry over.",
+   "family": "linear_regression",
+   "kind": "slope",
+   "measure_calls": 5,
+   "name": "linreg_event_ols",
+   "parent": "",
+   "primary": {
+    "ci95": [
+     -0.004182845534,
+     0.004288041458
+    ],
+    "cluster": "cik",
+    "clusters": 247,
+    "controls": [],
+    "controls_left_out": [],
+    "dof": 246,
+    "estimate": 5.259796199e-05,
+    "fe": null,
+    "kind": "slope",
+    "n": 1893,
+    "p_value": 0.9805053595,
+    "r2": 3.794284397e-07,
+    "realized": "first_day2",
+    "rows": 5660,
+    "rows_outside_the_period": 3663,
+    "rows_realised_before_the_signal": 0,
+    "rows_without_x": 0,
+    "rows_without_y": 104,
+    "se": 0.002150348801,
+    "standardize": true,
+    "t": 0.02446020011,
+    "unit": "car_first per standard deviation of z",
+    "x": "z",
+    "x_sd": 0.845943328,
+    "y": "car_first",
+    "y_mean": -0.003157622058,
+    "y_sd": 0.08538940296
+   },
+   "primary_call": 0,
+   "secondary": {
+    "long_short_to_first_release": {
+     "ci95": [
+      -0.05475761698,
+      0.1314121569
+     ],
+     "cost_bps": 0.0,
+     "days": 473,
+     "days_dropped_thin": 20,
+     "estimate": 0.03832726996,
+     "factors": "ff3_mom",
+     "first_day": "2023-01-03",
+     "held": {
+      "long": 821,
+      "short": 530
+     },
+     "kind": "alpha",
+     "last_day": "2024-11-18",
+     "legs_in_use": [
+      "long",
+      "short"
+     ],
+     "loadings": {
+      "hml": 0.1304733172,
+      "mktrf": -0.08487051175,
+      "mom": 0.002207187075,
+      "smb": 0.1075485187
+     },
+     "mean_annual": 0.006135372844,
+     "mean_daily_turnover": {
+      "long": 0.04015761715,
+      "short": 0.04604418933
+     },
+     "mean_positions": {
+      "long": 177.6896552,
+      "short": 81.0872211
+     },
+     "merge_adjacent": true,
+     "min_positions": 10,
+     "net_10bps": {
+      "estimate": 0.0198102323,
+      "p_value": 0.6734989078,
+      "se": 0.04701600238,
+      "t": 0.4213508444
+     },
+     "p_value": 0.4196629862,
+     "positions": {
+      "ended_with_the_returns": 10,
+      "held": {
+       "long": 821,
+       "short": 530
+      },
+      "legs": [
+       "long",
+       "short"
+      ],
+      "merged": 3,
+      "no_leg": 2824,
+      "not_held": {
+       "before_the_period": 1460,
+       "missing_return_in_window": 1,
+       "no_price_rows": 19,
+       "series_ends_before_holding_period": 2
+      },
+      "open_at_end": 0,
+      "rows": 5660
+     },
+     "se": 0.04749316196,
+     "t": 0.8070060697,
+     "unit": "alpha a year (1.0 is 100%)"
+    },
+    "slope_early_half": {
+     "cluster": "cik",
+     "clusters": 2,
+     "controls": [],
+     "fe": null,
+     "kind": "slope",
+     "n": 2,
+     "not_run": "fewer than 10 clusters, too few rows, or a signal that does not vary",
+     "realized": "first_day2",
+     "rows": 2217,
+     "rows_outside_the_period": 2176,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 39,
+     "standardize": true,
+     "x": "z",
+     "y": "car_first"
+    },
+    "slope_late_half": {
+     "ci95": [
+      -0.003964512459,
+      0.004526546171
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": 0.0002810168561,
+     "fe": null,
+     "kind": "slope",
+     "n": 1891,
+     "p_value": 0.8963771972,
+     "r2": 1.083005451e-05,
+     "realized": "first_day2",
+     "rows": 3443,
+     "rows_outside_the_period": 1487,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 65,
+     "se": 0.002155469405,
+     "standardize": true,
+     "t": 0.1303738552,
+     "unit": "car_first per standard deviation of z",
+     "x": "z",
+     "x_sd": 0.8433507705,
+     "y": "car_first",
+     "y_mean": -0.003217826773,
+     "y_sd": 0.08539197325
+    },
+    "slope_size_control": {
+     "ci95": [
+      -0.003550492069,
+      0.005072139376
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [
+      "log_revenue_q"
+     ],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": 0.0007608236533,
+     "fe": null,
+     "kind": "slope",
+     "n": 1893,
+     "p_value": 0.7284472004,
+     "r2": 0.004280159973,
+     "realized": "first_day2",
+     "rows": 5660,
+     "rows_outside_the_period": 3663,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 104,
+     "se": 0.002188869383,
+     "standardize": true,
+     "t": 0.3475875076,
+     "unit": "car_first per standard deviation of z",
+     "x": "z",
+     "x_sd": 0.845943328,
+     "y": "car_first",
+     "y_mean": -0.003157622058,
+     "y_sd": 0.08538940296
+    }
+   },
+   "seconds": 1.4,
+   "seen": "V6a/V6b of the trading test (Test 1 and Test 2, six families together): probability columns only, the release as outcome",
+   "sha256": "716824879f6bfefc353cadd615d7e37b26473b9ee9415c641cb84fe5e8d855f7"
+  },
+  "contradicted": false,
+  "failed": false,
+  "family": "linear_regression",
+  "in_family": false,
+  "kind": "slope",
+  "name": "linreg_event_ols",
+  "p_one_sided": 0.50974732025,
+  "same_sign": false,
+  "search": {
+   "cluster": "cik",
+   "clusters": 272,
+   "dof": 271,
+   "estimate": -0.003213942782,
+   "fe": null,
+   "kind": "slope",
+   "n": 2509,
+   "p_value": 0.1556685655,
+   "realized": "first_day2",
+   "se": 0.002257375232,
+   "standardize": true,
+   "t": -1.423752124,
+   "x": "z",
+   "x_sd": 0.9179418122,
+   "y": "car_first"
+  },
+  "seen": "V6a/V6b of the trading test (Test 1 and Test 2, six families together): probability columns only, the release as outcome",
+  "sha256": "716824879f6bfefc353cadd615d7e37b26473b9ee9415c641cb84fe5e8d855f7",
+  "signal_changed": false,
+  "signals_inside_the_period": {
+   "2023-08-16": {
+    "calls": [
+     5,
+     5
+    ],
+    "compared": 13657,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   },
+   "2024-03-13": {
+    "calls": [
+     5,
+     5
+    ],
+    "compared": 15187,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   }
+  },
+  "signals_of_search_rows": {
+   "calls": [
+    5,
+    5
+   ],
+   "compared": 11020,
+   "differ": 0,
+   "one_run_only": 0,
+   "primary_call": [
+    0,
+    0
+   ]
+  },
+  "verdict": "no verdict (seen result)"
+ },
+ {
+  "compared": 86040,
+  "confirm": {
+   "absolute": false,
+   "cluster": "cik",
+   "clusters": 247,
+   "dof": 246,
+   "estimate": -0.002260328115,
+   "fe": null,
+   "kind": "reaction",
+   "n": 6102,
+   "p_value": 0.2338869038,
+   "realized": "day2",
+   "se": 0.001894123437,
+   "standardize": true,
+   "t": -1.193337283,
+   "x": "pz",
+   "x_sd": 1.009397159,
+   "y": "car"
+  },
+  "confirm_ci95": [
+   -0.005991096253,
+   0.001470440023
+  ],
+  "confirm_full": {
+   "description": "Designated description of the release (KIND event, not a strategy; no position can trade it, because the return and the verdict arrive together). The owner's hypothesis, written when the project started: a near-certain claim moves the price little when it comes true, because its fulfilment is already in the price, and a lot when it misses; so, given the verdict, the release return should fall as the probability rises (a hit of a near-certain claim adds little, a miss of one costs much). Unit: one claim (all claims of one release share its car, so a release is weighted by its number of claims). Signal: pz = the claim's probability p (M4-15's kept model) as a z-score against the earlier claims (strictly earlier t0_date) of the same family and the same issue year (fold = the calendar year of t0_date, a T0 fact), at least 30 of them, else NaN (lab.pit_standardize(c, \"p\", by=[\"family\", \"fold\"], kind=\"z\", min_history=30)). hit = a copy of the verdict y (1 fulfilled, 0 not), public on y_known. Primary: lab.reaction(c, \"car\", \"pz\", realized=\"day2\", t0=\"y_known\", controls=[\"hit\"]): the slope of the three-day abnormal return of the resolving release (day0 to day2, three-factor) on pz, with the verdict as a control, per standard deviation of pz, errors clustered by company. Expected sign NEGATIVE, written before the first run. Secondaries, in this order: (1) the same with the market-adjusted release return car_mkt; (2) the primary within the calendar month of the outcomes (fe=\"M\"); (3) the primary with controls hit and log_revenue_q; (4, 5) the primary on the two halves c[lab.early(c, t0=\"y_known\")] and c[~lab.early(c, t0=\"y_known\")]; (6) the size of the release return, |car| (absolute=True), on pz with hit as control: does a near-certain claim move the price less? (expected negative on balance, since about four claims in five are hits, but the hypothesis says it rises with p among misses); (7) the slope on pz among hits, without filtering rows: pz_hit = pz * hit, pz_miss = pz * (1 - hit), lab.reaction on pz_hit with controls hit and pz_miss (expected negative); (8) the slope on pz among misses: lab.reaction on pz_miss with controls hit and pz_hit (expected negative, and larger in size than (7) if a miss of a near-certain claim costs more than a hit of it adds). In (7) and (8) the slope is per standard deviation of pz_hit or pz_miss over all rows (zeros included for the other verdict), so their sizes are not directly comparable with the primary. Confirmed outside the corrected family, without a verdict, as a description of the release.",
+   "family": "release_reaction",
+   "kind": "event",
+   "measure_calls": 9,
+   "name": "react_priced_in",
+   "parent": "",
+   "primary": {
+    "absolute": false,
+    "ci95": [
+     -0.005991096253,
+     0.001470440023
+    ],
+    "cluster": "cik",
+    "clusters": 247,
+    "controls": [
+     "hit"
+    ],
+    "controls_left_out": [],
+    "dof": 246,
+    "estimate": -0.002260328115,
+    "fe": null,
+    "kind": "reaction",
+    "n": 6102,
+    "p_value": 0.2338869038,
+    "r2": 0.00142616662,
+    "realized": "day2",
+    "rows": 18149,
+    "rows_outside_the_period": 11385,
+    "rows_realised_before_the_signal": 0,
+    "rows_without_x": 450,
+    "rows_without_y": 212,
+    "se": 0.001894123437,
+    "standardize": true,
+    "t": -1.193337283,
+    "unit": "car per standard deviation of pz",
+    "x": "pz",
+    "x_sd": 1.009397159,
+    "y": "car",
+    "y_mean": -0.001942569704,
+    "y_sd": 0.08551475588
+   },
+   "primary_call": 0,
+   "secondary": {
+    "abs_size": {
+     "absolute": true,
+     "ci95": [
+      -0.004175100534,
+      0.004057322363
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [
+      "hit"
+     ],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": -5.888908528e-05,
+     "fe": null,
+     "kind": "reaction",
+     "n": 6102,
+     "p_value": 0.9775421533,
+     "r2": 0.0001239687439,
+     "realized": "day2",
+     "rows": 18149,
+     "rows_outside_the_period": 11385,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 450,
+     "rows_without_y": 212,
+     "se": 0.002089814292,
+     "standardize": true,
+     "t": -0.02817909969,
+     "unit": "|car| per standard deviation of pz",
+     "x": "pz",
+     "x_sd": 1.009397159,
+     "y": "car",
+     "y_mean": 0.05663478531,
+     "y_sd": 0.06409776149
+    },
+    "car_mkt": {
+     "absolute": false,
+     "ci95": [
+      -0.005107792897,
+      0.002449994905
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [
+      "hit"
+     ],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": -0.001328898996,
+     "fe": null,
+     "kind": "reaction",
+     "n": 6102,
+     "p_value": 0.4891791485,
+     "r2": 0.001933879255,
+     "realized": "day2",
+     "rows": 18149,
+     "rows_outside_the_period": 11385,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 450,
+     "rows_without_y": 212,
+     "se": 0.001918557047,
+     "standardize": true,
+     "t": -0.6926554504,
+     "unit": "car_mkt per standard deviation of pz",
+     "x": "pz",
+     "x_sd": 1.009397159,
+     "y": "car_mkt",
+     "y_mean": -0.003691871681,
+     "y_sd": 0.08612577187
+    },
+    "early_half": {
+     "absolute": false,
+     "cluster": "cik",
+     "clusters": 0,
+     "controls": [
+      "hit"
+     ],
+     "fe": null,
+     "kind": "reaction",
+     "n": 0,
+     "not_run": "fewer than 10 clusters, too few rows, or a signal that does not vary",
+     "realized": "day2",
+     "rows": 4697,
+     "rows_outside_the_period": 4652,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 0,
+     "rows_without_y": 45,
+     "standardize": true,
+     "x": "pz",
+     "y": "car"
+    },
+    "late_half": {
+     "absolute": false,
+     "ci95": [
+      -0.005991096253,
+      0.001470440023
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [
+      "hit"
+     ],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": -0.002260328115,
+     "fe": null,
+     "kind": "reaction",
+     "n": 6102,
+     "p_value": 0.2338869038,
+     "r2": 0.00142616662,
+     "realized": "day2",
+     "rows": 13452,
+     "rows_outside_the_period": 6733,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 450,
+     "rows_without_y": 167,
+     "se": 0.001894123437,
+     "standardize": true,
+     "t": -1.193337283,
+     "unit": "car per standard deviation of pz",
+     "x": "pz",
+     "x_sd": 1.009397159,
+     "y": "car",
+     "y_mean": -0.001942569704,
+     "y_sd": 0.08551475588
+    },
+    "pz_among_hits": {
+     "absolute": false,
+     "ci95": [
+      -0.005375470583,
+      0.002561024751
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [
+      "hit",
+      "pz_miss"
+     ],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": -0.001407222916,
+     "fe": null,
+     "kind": "reaction",
+     "n": 6102,
+     "p_value": 0.4855366911,
+     "r2": 0.001465809701,
+     "realized": "day2",
+     "rows": 18149,
+     "rows_outside_the_period": 11385,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 450,
+     "rows_without_y": 212,
+     "se": 0.002014692587,
+     "standardize": true,
+     "t": -0.6984802175,
+     "unit": "car per standard deviation of pz_hit",
+     "x": "pz_hit",
+     "x_sd": 0.7766577299,
+     "y": "car",
+     "y_mean": -0.001942569704,
+     "y_sd": 0.08551475588
+    },
+    "pz_among_misses": {
+     "absolute": false,
+     "ci95": [
+      -0.004127755513,
+      0.0004718372646
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [
+      "hit",
+      "pz_hit"
+     ],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": -0.001827959124,
+     "fe": null,
+     "kind": "reaction",
+     "n": 6102,
+     "p_value": 0.1187393327,
+     "r2": 0.001465809701,
+     "realized": "day2",
+     "rows": 18149,
+     "rows_outside_the_period": 11385,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 450,
+     "rows_without_y": 212,
+     "se": 0.001167614303,
+     "standardize": true,
+     "t": -1.565550472,
+     "unit": "car per standard deviation of pz_miss",
+     "x": "pz_miss",
+     "x_sd": 0.6186675646,
+     "y": "car",
+     "y_mean": -0.001942569704,
+     "y_sd": 0.08551475588
+    },
+    "size_control": {
+     "absolute": false,
+     "ci95": [
+      -0.00691650879,
+      0.0005349823838
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [
+      "hit",
+      "log_revenue_q"
+     ],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": -0.003190763203,
+     "fe": null,
+     "kind": "reaction",
+     "n": 6102,
+     "p_value": 0.09290364136,
+     "r2": 0.004686950296,
+     "realized": "day2",
+     "rows": 18149,
+     "rows_outside_the_period": 11385,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 450,
+     "rows_without_y": 212,
+     "se": 0.001891573471,
+     "standardize": true,
+     "t": -1.686830172,
+     "unit": "car per standard deviation of pz",
+     "x": "pz",
+     "x_sd": 1.009397159,
+     "y": "car",
+     "y_mean": -0.001942569704,
+     "y_sd": 0.08551475588
+    },
+    "within_month": {
+     "absolute": false,
+     "ci95": [
+      -0.005845473877,
+      0.00163822455
+     ],
+     "cluster": "cik",
+     "clusters": 247,
+     "controls": [
+      "hit"
+     ],
+     "controls_left_out": [],
+     "dof": 246,
+     "estimate": -0.002103624663,
+     "fe": "M",
+     "kind": "reaction",
+     "n": 6102,
+     "p_value": 0.2692384695,
+     "periods": 25,
+     "r2": 0.001595994832,
+     "realized": "day2",
+     "rows": 18149,
+     "rows_outside_the_period": 11385,
+     "rows_realised_before_the_signal": 0,
+     "rows_without_x": 450,
+     "rows_without_y": 212,
+     "se": 0.001899749336,
+     "standardize": true,
+     "t": -1.107316962,
+     "unit": "car per standard deviation of pz",
+     "x": "pz",
+     "x_sd": 1.009397159,
+     "y": "car",
+     "y_mean": -0.001942569704,
+     "y_sd": 0.08551475588
+    }
+   },
+   "seconds": 0.2,
+   "seen": "V5/V6 of the trading test: the signal is the claim's probability p alone (standardised within family and issue year) and the outcome is the release return car, both of which the seen Test 1 slopes hold; here the verdict is a control",
+   "sha256": "0b8ac2b8f13a0cfbcdd6f7120201212dd17e4b34b4bbcbae2db3ab8970fea764"
+  },
+  "contradicted": false,
+  "failed": false,
+  "family": "release_reaction",
+  "in_family": false,
+  "kind": "event",
+  "name": "react_priced_in",
+  "p_one_sided": 0.1169434519,
+  "same_sign": true,
+  "search": {
+   "absolute": false,
+   "cluster": "cik",
+   "clusters": 287,
+   "dof": 286,
+   "estimate": -0.003011376567,
+   "fe": null,
+   "kind": "reaction",
+   "n": 10637,
+   "p_value": 0.2541305567,
+   "realized": "day2",
+   "se": 0.002635381971,
+   "standardize": true,
+   "t": -1.142671764,
+   "x": "pz",
+   "x_sd": 0.9627941919,
+   "y": "car"
+  },
+  "seen": "V5/V6 of the trading test: the signal is the claim's probability p alone (standardised within family and issue year) and the outcome is the release return car, both of which the seen Test 1 slopes hold; here the verdict is a control",
+  "sha256": "0b8ac2b8f13a0cfbcdd6f7120201212dd17e4b34b4bbcbae2db3ab8970fea764",
+  "signal_changed": false,
+  "signals_inside_the_period": {
+   "2023-08-16": {
+    "calls": [
+     9,
+     9
+    ],
+    "compared": 105432,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   },
+   "2024-03-13": {
+    "calls": [
+     9,
+     9
+    ],
+    "compared": 122760,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   }
+  },
+  "signals_of_search_rows": {
+   "calls": [
+    9,
+    9
+   ],
+   "compared": 86040,
+   "differ": 0,
+   "one_run_only": 0,
+   "primary_call": [
+    0,
+    0
+   ]
+  },
+  "verdict": "no verdict (a description of the release, not a strategy)"
+ },
+ {
+  "compared": 22987,
+  "confirm": {
+   "cluster": "cik",
+   "clusters": 247,
+   "dof": 246,
+   "estimate": -0.003553069467,
+   "fe": null,
+   "kind": "slope",
+   "n": 6545,
+   "p_value": 0.06969981805,
+   "realized": "day2",
+   "se": 0.00195030815,
+   "standardize": true,
+   "t": -1.821799015,
+   "x": "z",
+   "x_sd": 1.09337772,
+   "y": "car"
+  },
+  "confirm_ci95": [
+   -0.007394502058,
+   0.0002883631252
+  ],
+  "confirm_full": {
+   "description": "Unit: one claim. Signal: the claim's probability p (M4-15's kept model) as a z-score against the earlier claims of its own family (every claim of that family with a strictly earlier t0; at least 50 of them). Primary: the slope of the three-day abnormal return at the claim's resolving release (`car`, realised on `day2`) on that z-score, with the size control `log_revenue_q`, errors clustered by company. Secondary: long the claims whose p is above the 2/3 quantile of the earlier p of their family, short those at or below the 1/3 quantile (at least 100 earlier claims), each held from the close of its entry day to the close of day +2 of its release. This is V6b with breakpoints and standardisation taken from earlier claims only. It is the reference line, not a discovery.",
+   "family": "reference",
+   "kind": "slope",
+   "measure_calls": 2,
+   "name": "ref_claim_p_within_family",
+   "parent": null,
+   "primary": {
+    "ci95": [
+     -0.007394502058,
+     0.0002883631252
+    ],
+    "cluster": "cik",
+    "clusters": 247,
+    "controls": [
+     "log_revenue_q"
+    ],
+    "controls_left_out": [],
+    "dof": 246,
+    "estimate": -0.003553069467,
+    "fe": null,
+    "kind": "slope",
+    "n": 6545,
+    "p_value": 0.06969981805,
+    "r2": 0.003118242879,
+    "realized": "day2",
+    "rows": 18149,
+    "rows_outside_the_period": 11392,
+    "rows_realised_before_the_signal": 0,
+    "rows_without_x": 0,
+    "rows_without_y": 212,
+    "se": 0.00195030815,
+    "standardize": true,
+    "t": -1.821799015,
+    "unit": "car per standard deviation of z",
+    "x": "z",
+    "x_sd": 1.09337772,
+    "y": "car",
+    "y_mean": -0.001940139096,
+    "y_sd": 0.08527475957
+   },
+   "primary_call": 0,
+   "secondary": {
+    "long_short_to_release": {
+     "ci95": [
+      -0.07204707515,
+      0.1968461811
+     ],
+     "cost_bps": 0.0,
+     "days": 491,
+     "days_dropped_thin": 11,
+     "estimate": 0.06239955297,
+     "factors": "ff3_mom",
+     "first_day": "2023-01-03",
+     "held": {
+      "long": 2524,
+      "short": 2131
+     },
+     "kind": "alpha",
+     "last_day": "2024-12-13",
+     "legs_in_use": [
+      "long",
+      "short"
+     ],
+     "loadings": {
+      "hml": -0.0348448969,
+      "mktrf": 0.07407632917,
+      "mom": 0.06299113563,
+      "smb": -0.09724255397
+     },
+     "mean_annual": 0.0869065259,
+     "mean_daily_turnover": {
+      "long": 0.04342725485,
+      "short": 0.03151072292
+     },
+     "mean_positions": {
+      "long": 465.063745,
+      "short": 579.187251
+     },
+     "merge_adjacent": true,
+     "min_positions": 10,
+     "net_10bps": {
+      "estimate": 0.04605744888,
+      "p_value": 0.5032374438,
+      "se": 0.06880360796,
+      "t": 0.6694045596
+     },
+     "p_value": 0.3630012304,
+     "positions": {
+      "ended_with_the_returns": 28,
+      "held": {
+       "long": 2524,
+       "short": 2131
+      },
+      "legs": [
+       "long",
+       "short"
+      ],
+      "merged": 4,
+      "no_leg": 6074,
+      "not_held": {
+       "before_the_period": 7357,
+       "missing_return_in_window": 8,
+       "no_price_rows": 50,
+       "series_ends_before_holding_period": 1
+      },
+      "open_at_end": 2,
+      "rows": 18149
+     },
+     "se": 0.0685964789,
+     "t": 0.9096611658,
+     "unit": "alpha a year (1.0 is 100%)"
+    }
+   },
+   "seconds": 3.1,
+   "seen": "V6b of the trading test (Test 1 and Test 2 within family), seen on all development rows of 2019 to 2024 before the exploration",
+   "sha256": "0204d32478606dcbe0f56afd9ff01445fb96844b3ced8a1f2b1f5e3a8f051a04"
+  },
+  "contradicted": false,
+  "failed": false,
+  "family": "reference",
+  "in_family": false,
+  "kind": "slope",
+  "name": "ref_claim_p_within_family",
+  "p_one_sided": 0.034849909025,
+  "same_sign": true,
+  "search": {
+   "cluster": "cik",
+   "clusters": 287,
+   "dof": 286,
+   "estimate": -0.002638292362,
+   "fe": null,
+   "kind": "slope",
+   "n": 11058,
+   "p_value": 0.2385396565,
+   "realized": "day2",
+   "se": 0.002233736786,
+   "standardize": true,
+   "t": -1.18111157,
+   "x": "z",
+   "x_sd": 1.038688874,
+   "y": "car"
+  },
+  "seen": "V6b of the trading test (Test 1 and Test 2 within family), seen on all development rows of 2019 to 2024 before the exploration",
+  "sha256": "0204d32478606dcbe0f56afd9ff01445fb96844b3ced8a1f2b1f5e3a8f051a04",
+  "signal_changed": false,
+  "signals_inside_the_period": {
+   "2023-08-16": {
+    "calls": [
+     2,
+     2
+    ],
+    "compared": 26704,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   },
+   "2024-03-13": {
+    "calls": [
+     2,
+     2
+    ],
+    "compared": 28802,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   }
+  },
+  "signals_of_search_rows": {
+   "calls": [
+    2,
+    2
+   ],
+   "compared": 22987,
+   "differ": 0,
+   "one_run_only": 0,
+   "primary_call": [
+    0,
+    0
+   ]
+  },
+  "verdict": "no verdict (seen result)"
+ },
+ {
+  "compared": 14050,
+  "confirm": {
+   "cluster": "cik",
+   "clusters": 247,
+   "dof": 246,
+   "estimate": 0.002003718486,
+   "fe": null,
+   "kind": "slope",
+   "n": 6545,
+   "p_value": 0.07097008835,
+   "realized": "day2",
+   "se": 0.001104877702,
+   "standardize": true,
+   "t": 1.813520612,
+   "x": "noise",
+   "x_sd": 1.005669048,
+   "y": "car"
+  },
+  "confirm_ci95": [
+   -0.0001725084935,
+   0.004179945465
+  ],
+  "confirm_full": {
+   "description": "Unit: one claim. Signal: a standard normal draw per claim from a generator seeded with 20261130, and the company's CIK, drawn in the order of the company's claims sorted by t0 date and then claim id, so that a claim has the same draw whatever later rows the lab holds. Primary: the slope of the three-day abnormal return at the claim's resolving release (`car`, realised on `day2`) on the draw, errors clustered by company. A placebo: its slope is zero by construction, and it is confirmed outside the corrected family to show what the machinery gives for noise.",
+   "family": "placebo",
+   "kind": "slope",
+   "measure_calls": 1,
+   "name": "placebo_claim_random",
+   "parent": null,
+   "primary": {
+    "ci95": [
+     -0.0001725084935,
+     0.004179945465
+    ],
+    "cluster": "cik",
+    "clusters": 247,
+    "controls": [],
+    "controls_left_out": [],
+    "dof": 246,
+    "estimate": 0.002003718486,
+    "fe": null,
+    "kind": "slope",
+    "n": 6545,
+    "p_value": 0.07097008835,
+    "r2": 0.0005521186312,
+    "realized": "day2",
+    "rows": 18149,
+    "rows_outside_the_period": 11392,
+    "rows_realised_before_the_signal": 0,
+    "rows_without_x": 0,
+    "rows_without_y": 212,
+    "se": 0.001104877702,
+    "standardize": true,
+    "t": 1.813520612,
+    "unit": "car per standard deviation of noise",
+    "x": "noise",
+    "x_sd": 1.005669048,
+    "y": "car",
+    "y_mean": -0.001940139096,
+    "y_sd": 0.08527475957
+   },
+   "primary_call": 0,
+   "secondary": {},
+   "seconds": 0.1,
+   "seen": "",
+   "sha256": "6c1179bb387c786487489b3038f354196c09b44f796707cdfb48d0c6fecf0ce9"
+  },
+  "contradicted": true,
+  "failed": false,
+  "family": "placebo",
+  "in_family": false,
+  "kind": "slope",
+  "name": "placebo_claim_random",
+  "p_one_sided": 0.964514955825,
+  "same_sign": false,
+  "search": {
+   "cluster": "cik",
+   "clusters": 288,
+   "dof": 287,
+   "estimate": -0.001256772944,
+   "fe": null,
+   "kind": "slope",
+   "n": 11392,
+   "p_value": 0.1248828495,
+   "realized": "day2",
+   "se": 0.0008165661334,
+   "standardize": true,
+   "t": -1.539095111,
+   "x": "noise",
+   "x_sd": 1.001764239,
+   "y": "car"
+  },
+  "seen": "",
+  "sha256": "6c1179bb387c786487489b3038f354196c09b44f796707cdfb48d0c6fecf0ce9",
+  "signal_changed": false,
+  "signals_inside_the_period": {
+   "2023-08-16": {
+    "calls": [
+     1,
+     1
+    ],
+    "compared": 16253,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   },
+   "2024-03-13": {
+    "calls": [
+     1,
+     1
+    ],
+    "compared": 17475,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   }
+  },
+  "signals_of_search_rows": {
+   "calls": [
+    1,
+    1
+   ],
+   "compared": 14050,
+   "differ": 0,
+   "one_run_only": 0,
+   "primary_call": [
+    0,
+    0
+   ]
+  },
+  "verdict": "no verdict (outside the family)"
+ },
+ {
+  "compared": 2804,
+  "confirm": {
+   "cost_bps": 0.0,
+   "days": 480,
+   "estimate": 0.007310585873,
+   "factors": "ff3_mom",
+   "held": {
+    "long": 642,
+    "short": 638
+   },
+   "kind": "alpha",
+   "legs_in_use": [
+    "long",
+    "short"
+   ],
+   "min_positions": 10,
+   "p_value": 0.866886362,
+   "se": 0.04361540748,
+   "t": 0.1676147557
+  },
+  "confirm_ci95": [
+   -0.07817404198,
+   0.09279521372
+  ],
+  "confirm_full": {
+   "description": "Unit: one company-day of issue (`lab.events()`). Signal: a uniform draw per company-day from a generator seeded with 20261130 and the company's CIK, drawn in the order of the company's t0 dates, so that a company-day has the same draw whatever later rows the lab holds. Long when the draw is above 2/3, short when at or below 1/3. Each position is entered at the close of the company-day's entry day and held to the close of day +2 of the earliest release among its claims. Primary: the gross alpha of long minus short. A placebo: its alpha is zero by construction, and it is confirmed outside the corrected family to show what the machinery gives for noise.",
+   "family": "placebo",
+   "kind": "alpha",
+   "measure_calls": 1,
+   "name": "placebo_event_random_alpha",
+   "parent": null,
+   "primary": {
+    "ci95": [
+     -0.07817404198,
+     0.09279521372
+    ],
+    "cost_bps": 0.0,
+    "days": 480,
+    "days_dropped_thin": 17,
+    "estimate": 0.007310585873,
+    "factors": "ff3_mom",
+    "first_day": "2023-01-03",
+    "held": {
+     "long": 642,
+     "short": 638
+    },
+    "kind": "alpha",
+    "last_day": "2024-11-29",
+    "legs_in_use": [
+     "long",
+     "short"
+    ],
+    "loadings": {
+     "hml": 0.002039389735,
+     "mktrf": 0.00439498167,
+     "mom": -0.007380291909,
+     "smb": -0.02378738155
+    },
+    "mean_annual": 0.008784829571,
+    "mean_daily_turnover": {
+     "long": 0.04177072,
+     "short": 0.04169469182
+    },
+    "mean_positions": {
+     "long": 120.9939638,
+     "short": 119.4929577
+    },
+    "merge_adjacent": true,
+    "min_positions": 10,
+    "net_10bps": {
+     "estimate": -0.00988396955,
+     "p_value": 0.8204256229,
+     "se": 0.04354218001,
+     "t": -0.2269975814
+    },
+    "p_value": 0.866886362,
+    "positions": {
+     "ended_with_the_returns": 14,
+     "held": {
+      "long": 642,
+      "short": 638
+     },
+     "legs": [
+      "long",
+      "short"
+     ],
+     "merged": 5,
+     "no_leg": 1892,
+     "not_held": {
+      "before_the_period": 2448,
+      "missing_return_in_window": 3,
+      "no_price_rows": 29,
+      "series_ends_before_holding_period": 3
+     },
+     "open_at_end": 0,
+     "rows": 5660
+    },
+    "se": 0.04361540748,
+    "t": 0.1676147557,
+    "unit": "alpha a year (1.0 is 100%)"
+   },
+   "primary_call": 0,
+   "secondary": {},
+   "seconds": 1.7,
+   "seen": "",
+   "sha256": "959dcf394a582629801148b0cf93ea4d085202c758e54dc580edad0d99a2fbb8"
+  },
+  "contradicted": false,
+  "failed": false,
+  "family": "placebo",
+  "in_family": false,
+  "kind": "alpha",
+  "name": "placebo_event_random_alpha",
+  "p_one_sided": 0.566556819,
+  "same_sign": false,
+  "search": {
+   "cost_bps": 0.0,
+   "days": 991,
+   "estimate": -0.02061109906,
+   "factors": "ff3_mom",
+   "held": {
+    "long": 1382,
+    "short": 1390
+   },
+   "kind": "alpha",
+   "legs_in_use": [
+    "long",
+    "short"
+   ],
+   "min_positions": 10,
+   "p_value": 0.3933075233,
+   "se": 0.0241451095,
+   "t": -0.853634524
+  },
+  "seen": "",
+  "sha256": "959dcf394a582629801148b0cf93ea4d085202c758e54dc580edad0d99a2fbb8",
+  "signal_changed": false,
+  "signals_inside_the_period": {
+   "2023-08-16": {
+    "calls": [
+     1,
+     1
+    ],
+    "compared": 3266,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   },
+   "2024-03-13": {
+    "calls": [
+     1,
+     1
+    ],
+    "compared": 3553,
+    "differ": 0,
+    "one_run_only": 0,
+    "primary_call": [
+     0,
+     0
+    ]
+   }
+  },
+  "signals_of_search_rows": {
+   "calls": [
+    1,
+    1
+   ],
+   "compared": 2804,
+   "differ": 0,
+   "one_run_only": 0,
+   "primary_call": [
+    0,
+    0
+   ]
+  },
+  "verdict": "no verdict (outside the family)"
+ }
+]

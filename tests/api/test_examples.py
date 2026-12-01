@@ -68,8 +68,8 @@ EXAMPLES = [
     ("The resolvability ladder", "Contract 1.4.0 (screen 5): development claims by tier on the directional predicate, the share no "
      "outcome can falsify, the naive rate next to M4-03's corrected rates (unavailable until M4-03 runs), and rates by source.",
      "get", "/v1/ladder", "/v1/ladder?metric=revenue", None),
-    ("Explanation of a probability", "Contract 1.4.0: the labelled template explanation of the probability shown (M4-05.9) until M4-10 "
-     "publishes its explanations.", "get", "/v1/claims/{claim_id}/explanation", "/v1/claims/a_open/explanation", None),
+    ("Explanation of a probability", "Contract 1.4.0: the explanation of the probability shown (M4-05.9): M4-10's cached LLM explanation "
+     "(`kind: llm`) when it was written for that probability, otherwise the labelled template, as here.", "get", "/v1/claims/{claim_id}/explanation", "/v1/claims/a_open/explanation", None),
     ("Predict a typed claim", "Contract 1.4.0 (screen 3): a claim the user types; the base rate of its family, and every model block "
      "not available with the reason (ADR-0048 decision 5).", "post", "/v1/predict", "/v1/predict",
      {"cik": CIK_A, "metric_family": "revenue", "target_period": "FY2026Q4", "comparison": "yoy_pct",

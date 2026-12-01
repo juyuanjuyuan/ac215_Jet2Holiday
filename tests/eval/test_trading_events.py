@@ -447,12 +447,25 @@ def test_claims_whose_filing_or_period_is_unknown_keep_their_row(tmp_path):
                                                         "no_target_period": 1, "ok": 3}
 
 
-def test_the_module_never_asks_for_heldout_label_rows():
-    """Held-out rows come from the A0 run record only; the reader allow-list of tests/resolve/test_split.py stays as it is."""
+OUTCOME_COLUMNS = {"verdict", "reason", "realized", "resolved_at", "within_range", "above_high", "target_revenue", "target_value",
+                   "dir_verdict", "dir_reason", "dir_realized", "dir_resolved_at", "verdict_xbrl", "evidence_quote", "evidence_computed",
+                   "withdrawn_at", "y", "p_raw", "base_rate"}
+
+
+def test_the_module_asks_for_heldout_label_rows_once_and_for_predicates_only():
+    """Held-out rows come from the A0 run record and, for V5 and V6 (M4-04.9 (c), ADR-0043 item 8), from one final-evaluation read
+    of predicate columns in `heldout_family_claims`; tests/resolve/test_split.py allows the file under ADR-0043."""
     text = (REPO / "src" / "eval" / "trading_events.py").read_text()
-    assert not re.search(r"final_evaluation\s*=", text) and '"heldout")' not in text
+    assert len(re.findall(r"final_evaluation\s*=\s*True", text)) == 1 and len(re.findall(r"final_evaluation\s*=", text)) == 1
     calls = re.findall(r"read_split\(([^)]*)", text)
-    assert len(calls) == 3 and all(c.startswith('labels_path, "development"') for c in calls)     # group A's claims, every family's
+    dev = [c for c in calls if c.startswith('labels_path, "development"')]
+    held = [c for c in calls if '"heldout"' in c]
+    assert len(dev) == 3 and len(held) == 1 and len(calls) == 4                    # group A's claims, every family's; the held-out read
+    assert "purpose=HELDOUT_READ_PURPOSE" in held[0] and "columns=HELDOUT_PREDICATE_COLUMNS" in held[0]
+    fn = text[text.index("def heldout_family_claims"):text.index("def with_heldout_families")]
+    assert "final_evaluation=True" in fn and "ADR-0043" in fn                       # the read is inside that function, naming its decision
+    assert not set(te.HELDOUT_PREDICATE_COLUMNS) & OUTCOME_COLUMNS and not set(te.HELDOUT_FAMILY_FILE_COLUMNS) & OUTCOME_COLUMNS
+    assert "ADR-0043" in te.HELDOUT_READ_PURPOSE and "M4-04.9 (c)" in te.HELDOUT_READ_PURPOSE
 
 
 def test_breakpoints_are_the_development_terciles(built):
@@ -644,6 +657,136 @@ def test_group_a_claims_must_equal_their_family_rows():
         te.with_group_a(fam, a0.assign(fact_accession="other"))
 
 
+# ---- the held-out claims of M4-15's bundle (M4-04.9 (c)) ------------------------------------------------------------------------------
+HELD_FAMILY_LABELS = [
+    _full("hg1", A, "A-g3", "FY2025Q1", "2025-02-03", fam="gross_margin", quantity="gm_level_pct", lo=40.0, hi=42.0,
+          resolved="2025-05-01"),                                                          # the earnings 8-K of 2025Q1
+    _full("hk1", A, "A-g3", "FY2025Q2", "2025-02-03", fam="capex", fact="A-10q-2025Q2", quantity="capex_level_usd",
+          resolved="2025-08-01"),                                                          # no earnings 8-K: the filing of its fact
+    _full("hx1", A, "A-g3", None, "2025-02-03", verdict="indeterminate", resolved=None, tier=2, dir_verdict="fulfilled",
+          dir_resolved="2026-02-02", dir_quantity="window_4q_yoy_pct", dir_window="FY2025Q1-FY2025Q4"),
+    _full("hr2", A, "A-g3", "FY2025", "2025-02-03", resolved="2026-02-02", fact="A-10k-2025"),   # revenue that A0 did not score
+    _full("hq9", A, "A-g3", "FY2025Q1", "2025-02-03", resolved="2025-05-01"),            # a held-out row the bundle did not score
+]
+# h1 is A0's held-out claim too: its label row carries the fields of A0's file
+BASE_HELD_LABELS = _swap(FULL_LABELS, "proposition_id", "h1", company_group="added_300", inclusion_prob=0.25)
+
+
+def heldout_families(path: Path, rows=None) -> Path:
+    """The bundle's held-out file (PR #261): ids, family, dates, the outcome (never read) and `p_fulfilled`."""
+    rows = rows if rows is not None else [("h1", A, "revenue", 0.66), ("hg1", A, "gross_margin", 0.55), ("hk1", A, "capex", 0.22),
+                                          ("hx1", A, "directional", 0.77), ("hr2", A, "revenue", 0.88)]
+    P = pd.DataFrame(rows, columns=["proposition_id", "cik", "family", "p_fulfilled"])
+    P["t0_date"], P["resolved_at"], P["verdict"], P["y"], P["p_raw"] = T("2025-02-03"), T("2025-06-01"), "fulfilled", 1, 0.5
+    P.to_parquet(path, index=False)
+    return path
+
+
+def make_heldout(tmp: Path, *, labels=None, **over) -> dict:
+    a = make_family(tmp / "in", labels=labels if labels is not None else BASE_HELD_LABELS + HELD_FAMILY_LABELS, **over)
+    return {**a, "family_predictions": family_predictions(tmp / "fp.parquet"), "access_log": tmp / "access.jsonl"}
+
+
+@pytest.fixture
+def held_family(tmp_path):
+    a = make_heldout(tmp_path)
+    ev, parts = te.build(**a, heldout_families=heldout_families(tmp_path / "hf.parquet"))
+    return ev.set_index("claim_id"), parts, a
+
+
+def test_heldout_family_rows_come_from_one_logged_read_of_predicates(held_family):
+    ev, parts, a = held_family
+    held = ev[ev.split == "heldout"]
+    assert sorted(held.index) == ["h1", "h2", "h3", "hg1", "hk1", "hr2", "hx1"]      # hq9 is not a claim the bundle scored
+    log = [json.loads(x) for x in a["access_log"].read_text().splitlines()]
+    assert len(log) == 1 and log[0]["purpose"] == te.HELDOUT_READ_PURPOSE and log[0]["rows"] == 6   # h1 and the five rows above
+    # A0's claim keeps its row and its registered probability, and gains the bundle's
+    assert (ev.loc["h1", "p"], ev.loc["h1", "p_source"], ev.loc["h1", "p_families"]) == (0.81, "heldout_a0", 0.66)
+    assert ev.loc["h1", "p_families_source"] == "heldout_m415" and ev.loc[["h2", "h3"]].p_families.isna().all()
+    fam = held[held.p_families_source == "heldout_m415"]
+    assert sorted(fam.index) == ["h1", "hg1", "hk1", "hr2", "hx1"] and fam.loc[["hg1", "hk1", "hr2", "hx1"]].p.isna().all()
+    # mapped as the development rows: a directional claim by its window, without bounds
+    r = ev.loc["hx1"]
+    assert (r.family, r.quantity, r.target_label, r.target_fy, r.target_fq) == ("directional", "window_4q_yoy_pct", "FY2025Q1-FY2025Q4", 2025, 4)
+    assert pd.isna(r.guided_low) and (r.release_accession, r.release_basis) == ("A-e-2025Q4", "earnings_8k")
+    assert (ev.loc["hg1", "quantity"], ev.loc["hg1", "guided_high"], ev.loc["hg1", "release_accession"]) == ("gm_level_pct", 42.0, "A-e-2025Q1")
+    assert (ev.loc["hk1", "release_accession"], ev.loc["hk1", "release_basis"]) == ("A-10q-2025Q2", "fact_filing")
+    assert (ev.loc["hr2", "release_accession"], ev.loc["hr2", "release_basis"]) == ("A-e-2025Q4", "earnings_8k")
+    hf = parts["heldout_families"]
+    assert hf["claims"] == {"revenue": 2, "gross_margin": 1, "capex": 1, "nongaap": 0, "directional": 1, "non_numeric": 0}
+    assert hf["a0_claims_also_scored"] == 1 and hf["processed_run"] == ["proc_test"] and hf["purpose"] == te.HELDOUT_READ_PURPOSE
+    assert hf["a0_rows_fact_accession_of_processed_run"] == {"compared": 0, "equal": 0}       # h1's label row has no fact filing
+    assert parts["counts"]["with_p_families"] == {"development": 15, "heldout": 5} and parts["counts"]["with_p"]["heldout"] == 3
+    assert set(parts["counts"]["by_family"]["heldout"]) == {"revenue", "gross_margin", "capex", "directional"}
+    assert parts["tercile_breakpoints_families"]["n"] == 15                         # the terciles stay those of development rows
+    assert not set(te.to_table(ev.reset_index()).schema.names) & FORBIDDEN
+    ok = held[held.status == "ok"]
+    assert (ok.release_at > ok.t0_at).all() and (ok.t0_date >= T("2025-01-01")).all()
+
+
+def test_the_earlier_rows_do_not_change_with_the_heldout_families(tmp_path, held_family):
+    ev, parts, a = held_family
+    before, before_parts = te.build(**{k: v for k, v in a.items() if k != "access_log"})
+    old = te.to_table(before).to_pandas().set_index("claim_id")
+    new = te.to_table(ev.reset_index()).to_pandas().set_index("claim_id").loc[old.index]
+    new.loc["h1", ["p_families", "p_families_source"]] = old.loc["h1", ["p_families", "p_families_source"]]
+    pd.testing.assert_frame_equal(new, old, check_dtype=False)                     # every development row and every A0 row
+    reg, reg_before = parts["counts"]["registered"], before_parts["counts"]["registered"]
+    assert reg["heldout"]["with_p_families"] == 1 and reg_before["heldout"]["with_p_families"] == 0   # h1 gains the bundle's
+    assert {**reg["heldout"], "with_p_families": 0} == reg_before["heldout"] and reg["development"] == reg_before["development"]
+    assert parts["tercile_breakpoints"] == before_parts["tercile_breakpoints"]
+    assert parts["tercile_breakpoints_families"] == before_parts["tercile_breakpoints_families"]
+
+
+def test_an_a0_row_reports_whether_its_fact_filing_is_the_label_runs(tmp_path):
+    labels = _swap(BASE_HELD_LABELS, "proposition_id", "h1", fact_accession="A-10q-2025Q1")
+    fin = FIN + [_fin(A, "Q", 2025, 1, "A-10q-2025Q1", "2025-05-05")]
+    a = make_heldout(tmp_path, labels=labels + HELD_FAMILY_LABELS, fin=fin)
+    _, parts = te.build(**a, heldout_families=heldout_families(tmp_path / "hf.parquet"))
+    assert parts["heldout_families"]["a0_rows_fact_accession_of_processed_run"] == {"compared": 1, "equal": 1}
+
+
+GOOD = [("h1", A, "revenue", 0.66), ("hg1", A, "gross_margin", 0.55), ("hk1", A, "capex", 0.22), ("hx1", A, "directional", 0.77)]
+
+
+@pytest.mark.parametrize("rows,labels,message", [
+    (GOOD + [("hz9", A, "revenue", 0.5)], None, "1 held-out family claims have no held-out label row"),
+    (GOOD + [("d2", B, "revenue", 0.5)], None, "no held-out label row"),          # a development claim is not held-out
+    (GOOD + [GOOD[0]], None, "repeat a claim"),
+    ([("h1", B, "revenue", 0.66)] + GOOD[1:], None, "CIK differs"),
+    ([("h1", A, "capex", 0.66)] + GOOD[1:], None, "not a revenue claim"),
+    (GOOD + [("hq9", A, "nongaap", 0.5)], None, "whose readers ran on development claims only"),
+    ([("h1", A, "revenue", 1.5)] + GOOD[1:], None, "missing or outside"),
+    (GOOD, _swap(BASE_HELD_LABELS, "proposition_id", "h1", guided_high=111.0), "differ in guided_high"),
+    (GOOD, _swap(BASE_HELD_LABELS, "proposition_id", "h1", processed_run="proc_other"), "resolved on .'proc_other', 'proc_test'., not on proc_test"),
+])
+def test_heldout_family_inputs_the_table_may_not_be_built_from(tmp_path, rows, labels, message):
+    a = make_heldout(tmp_path, labels=(labels or BASE_HELD_LABELS) + HELD_FAMILY_LABELS)
+    with pytest.raises(te.Stop, match=message):
+        te.build(**a, heldout_families=heldout_families(tmp_path / "hf.parquet", rows))
+
+
+def test_heldout_family_dates_must_agree(tmp_path):
+    a = make_heldout(tmp_path)
+    path = heldout_families(tmp_path / "hf.parquet")
+    P = pd.read_parquet(path)
+    P.loc[P.proposition_id == "hg1", "t0_date"] = T("2025-02-04")
+    P.to_parquet(path, index=False)
+    with pytest.raises(te.Stop, match="t0 date differs"):
+        te.build(**a, heldout_families=path)
+    P.loc[P.proposition_id == "hg1", "t0_date"] = T("2024-12-31")
+    P.to_parquet(path, index=False)
+    with pytest.raises(te.Stop, match="issued before 2025-01-01"):
+        te.build(**a, heldout_families=path)
+
+
+def test_heldout_families_need_the_development_probabilities(tmp_path):
+    a = make_heldout(tmp_path)
+    with pytest.raises(te.Stop, match="need the development ones"):
+        te.build(**{**a, "family_predictions": None}, heldout_families=heldout_families(tmp_path / "hf.parquet"))
+    assert not a["access_log"].exists()                                            # refused before any read
+
+
 # ---- the command --------------------------------------------------------------------------------------------------------------------
 def _argv(a: dict, out: Path, *extra: str) -> list[str]:
     return ["--labels", str(a["labels"]), "--predictions", str(a["predictions"]), "--heldout-claims", str(a["heldout_file"]),
@@ -742,6 +885,53 @@ def test_command_checks_the_family_predictions_against_the_run_record(tmp_path, 
     assert te.main(_family_argv(a, tmp_path / "bad", "--family-run", str(record))) == 1 and not (tmp_path / "bad").exists()
 
 
+def test_command_reads_the_heldout_predicates_once_and_checks_the_run_record(tmp_path, access_log, capsys):
+    a = make_heldout(tmp_path)
+    fp, hf = a["family_predictions"], heldout_families(tmp_path / "hf.parquet")
+    fam_run, m415_run = tmp_path / "fam_run.json", tmp_path / "m415_run.json"
+    fam_run.write_text(json.dumps({"runs": [{"run_id": "b", "predictions_sha256": sha256(fp)}]}))
+    record = {"status": "ok", "labels": {"sha256": sha256(a["labels"])}, "output_files": {"predictions.parquet": sha256(hf)}}
+    m415_run.write_text(json.dumps(record))
+    pins = ("--family-predictions", str(fp), "--family-run", str(fam_run), "--heldout-families", str(hf),
+            "--heldout-families-run", str(m415_run))
+    assert te.main(_family_argv(a, tmp_path / "ok", *pins)) == 0
+    m = json.loads((tmp_path / "ok" / "manifest.json").read_text())
+    assert m["heldout_access_log_lines"] == {"before": 1, "after": 2}
+    assert json.loads(access_log.read_text().splitlines()[-1])["purpose"] == te.HELDOUT_READ_PURPOSE
+    assert m["inputs"]["heldout_families"] == {"path": "hf.parquet", "sha256": sha256(hf)}
+    assert m["inputs"]["pinned_by"] == {"family_predictions": "fam_run.json", "heldout_families": "m415_run.json"}
+    assert m["counts"]["with_p_families"] == {"development": 15, "heldout": 5} and m["heldout_families"]["a0_claims_also_scored"] == 1
+    capsys.readouterr()
+    for change, message in ((("output_files", {"predictions.parquet": "0" * 64}), "is not the predictions file of"),
+                            (("labels", {"sha256": "0" * 64}), "is not the label file of"), (("status", "failed"), "did not finish")):
+        m415_run.write_text(json.dumps({**record, change[0]: change[1]}))
+        assert te.main(_family_argv(a, tmp_path / "bad", *pins)) == 1 and message in capsys.readouterr().err
+    assert access_log.read_text().count("\n") == 2 and not (tmp_path / "bad").exists()             # refused before any read
+    with pytest.raises(SystemExit):
+        te.main(_family_argv(a, tmp_path / "half", "--heldout-families", str(hf), "--heldout-families-run", str(m415_run)))
+    assert "need --family-predictions" in capsys.readouterr().err
+
+
+def test_command_stops_when_the_heldout_read_is_not_the_one_expected(tmp_path, access_log, monkeypatch, capsys):
+    a = make_heldout(tmp_path)
+    hf = heldout_families(tmp_path / "hf.parquet")
+    m415_run = tmp_path / "m415_run.json"
+    m415_run.write_text(json.dumps({"status": "ok", "labels": {"sha256": sha256(a["labels"])},
+                                    "output_files": {"predictions.parquet": sha256(hf)}}))
+    real = te.build
+
+    def build_and_read_twice(*args, **kw):
+        out = real(*args, **kw)
+        access_log.write_text(access_log.read_text() + '{"purpose": "another read"}\n')
+        return out
+
+    monkeypatch.setattr(te, "build", build_and_read_twice)
+    argv = _family_argv(a, tmp_path / "out", "--family-predictions", str(a["family_predictions"]), "--heldout-families", str(hf),
+                        "--heldout-families-run", str(m415_run))
+    assert te.main(argv) == 1 and "grew by 2 lines during the build, not 1" in capsys.readouterr().err
+    assert not (tmp_path / "out").exists()
+
+
 @pytest.mark.parametrize("extra", [("--non-numeric", "x.csv"), ("--family-predictions", "fp.parquet"), ("--family-run", "run.json")])
 def test_command_refuses_half_of_the_family_inputs(tmp_path, access_log, extra, capsys):
     a = make(tmp_path / "in")
@@ -825,3 +1015,40 @@ def test_committed_table_respects_the_timing_rules(committed):
     lo, hi = np.quantile(ev.p[dev & scored].to_numpy(), [1 / 3, 2 / 3])
     assert m["tercile_breakpoints"] == {**m["tercile_breakpoints"], "n": int((dev & scored).sum()), "low": round(float(lo), 6),
                                         "high": round(float(hi), 6)}
+
+
+# ---- the table with the held-out claims of M4-15's bundle (M4-04.9 (c)) ------------------------------------------------------------
+FAMILIES_HELDOUT = EVIDENCE / "families_heldout"
+M415_HELDOUT = REPO / "docs" / "evidence" / "ms4" / "heldout_m415" / "unified"
+
+
+def test_committed_heldout_family_table_adds_rows_and_changes_none(committed):
+    """The table V5 and V6 run on: every row of the first table unchanged (an A0 claim the bundle scored gains `p_families` only),
+    and one row per held-out claim of the bundle's evaluation, with its probability."""
+    if not (FAMILIES_HELDOUT / "events.parquet").is_file():
+        pytest.skip("docs/evidence/ms4/trading/families_heldout/ is not in this checkout")
+    old, _ = committed
+    new = pd.read_parquet(FAMILIES_HELDOUT / "events.parquet")
+    m = json.loads((FAMILIES_HELDOUT / "manifest.json").read_text())
+    assert m["events"]["sha256"] == sha256(FAMILIES_HELDOUT / "events.parquet") and m["events"]["rows"] == len(new)
+    assert pq.read_schema(FAMILIES_HELDOUT / "events.parquet").equals(te.SCHEMA) and not set(new.columns) & FORBIDDEN
+    assert m["code"]["uncommitted"] == [] and new.claim_id.is_unique
+    lines = m["heldout_access_log_lines"]
+    assert lines["after"] == lines["before"] + 1                                   # the one read of the held-out predicates
+    o, n = old.set_index("claim_id"), new.set_index("claim_id")
+    assert set(o.index) <= set(n.index)
+    same = n.loc[o.index].copy()
+    hit = same.p_families_source == te.HELDOUT_FAMILY_SOURCE
+    assert (same.split[hit] == "heldout").all() and same.p[hit].notna().all()     # only A0's held-out claims gain it
+    same.loc[hit, ["p_families", "p_families_source"]] = o.loc[hit[hit].index, ["p_families", "p_families_source"]]
+    pd.testing.assert_frame_equal(same, o)
+    added = n.drop(index=o.index)
+    assert (added.split == "heldout").all() and added.p.isna().all() and (added.p_families_source == te.HELDOUT_FAMILY_SOURCE).all()
+    P = pd.read_parquet(M415_HELDOUT / "predictions.parquet", columns=["proposition_id", "family", "p_fulfilled"])
+    fam = n[n.p_families_source == te.HELDOUT_FAMILY_SOURCE]
+    assert set(fam.index) == set(P.proposition_id) and fam.p_families.to_dict() == dict(zip(P.proposition_id, P.p_fulfilled))
+    assert fam.family.to_dict() == dict(zip(P.proposition_id, P.family)) and not fam.family.isin(te.NO_HELDOUT_FAMILIES).any()
+    assert m["inputs"]["heldout_families"] == {"path": "docs/evidence/ms4/heldout_m415/unified/predictions.parquet",
+                                               "sha256": sha256(M415_HELDOUT / "predictions.parquet")}
+    assert m["inputs"]["pinned_by"]["heldout_families"] == "docs/evidence/ms4/heldout_m415/unified/run.json"
+    assert m["tercile_breakpoints_families"] == json.loads((EVIDENCE / "manifest.json").read_text())["tercile_breakpoints_families"]

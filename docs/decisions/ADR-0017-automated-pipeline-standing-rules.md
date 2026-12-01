@@ -130,5 +130,6 @@ or `superseded`. Objects already written stay (create-only), identified by their
     (`claude-code-oauth-token`, us-central1); only `claimledger-refresh` may read it. The VM's startup script passes it to the container
     by name, so it is never in the repository, the image or a log. Without it the run skips extraction. The calls use the
     subscription's usage, not project billing; a usage-limit wait longer than 2 hours fails the extraction step and the run releases
-    nothing that week. The A4 cap (USD 30 at list price) still bounds a run. As A2 requires, this runner is compared with the current runner
+    nothing that week. A usage limit at the preflight's test call is waited out for at most 4 hours (added 2026-11-30, after the
+    first scheduled run stopped there). The A4 cap (USD 30 at list price) still bounds a run. As A2 requires, this runner is compared with the current runner
     on already-extracted filings before its first use, and the comparison is recorded.

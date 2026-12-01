@@ -3185,7 +3185,7 @@ Response `200`:
 
 ### Explanation of a probability
 
-Contract 1.4.0: the labelled template explanation of the probability shown (M4-05.9) until M4-10 publishes its explanations.
+Contract 1.4.0: the explanation of the probability shown (M4-05.9): M4-10's cached LLM explanation (`kind: llm`) when it was written for that probability, otherwise the labelled template, as here.
 
 ```http
 GET /v1/claims/a_open/explanation
@@ -3250,7 +3250,7 @@ Response `200`:
       }
     ],
     "caveats": [
-      "Template explanation (M4-05.9): written from the served values only; the model's drivers are not listed until M4-10 publishes its explanations.",
+      "Template explanation (M4-05.9): written from the served values only, without the model's drivers; shown when M4-10 wrote no explanation for the probability shown now.",
       "Rates count propositions: guidance repeated in later filings counts once per mention.",
       "Not investment advice. A miss is not an accusation of bad faith."
     ],

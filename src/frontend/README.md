@@ -1,29 +1,49 @@
 # frontend
 
-**Status: M2-07.3 (owner emilyyyliuu).** One static page (`index.html`, plain HTML and JS, no libraries) behind nginx on port 3000. It calls the API through `/api/` and shows, for one sample company at a time:
-- the counts first: propositions, scored, and by status (fulfilled, not fulfilled, withdrawn, indeterminate, not scored); a note when fewer than 5 claims are scored. There is **no single company score**, and the peer base rate is shown as "not available yet" (M3);
-- the ledger: claims by the date they were made, colored green (fulfilled), red (not fulfilled), grey (indeterminate / not scored); filters for metric family, horizon and "scored claims only";
-- the claim detail: the source sentence with a link to the filing on sec.gov, the claim as extracted, the verdict with its reason, the **actual** (first-reported XBRL value, when and in which filing) and the **baseline estimates** of M2-09 in separate boxes (always fulfilled, development base rate, guidance midpoint, prior surprise, each with its note). Claims without a baseline row say why (held-out period, before 2018, no row); nothing is filled in with a guess. When the API serves the M3-04 predictions (contract 1.1.0, `prediction.model`), a **model estimate** box shows the median of the realized value, its 80% interval, the date it was made as of and which fit made it, or why there is none (withheld for held-out claims with a verdict); in label-store mode it replaces the empty baseline box;
-- loading, empty and error states; a header that says "Sample data"; the footer: sample data, not investment advice, a miss is not an accusation of bad faith, that the claims were extracted by an LLM and not checked by a person (the figures are counts, not accuracy; ADR-0010 rejected), and the code and data versions from `/api/version`. The long banners were removed on 2026-10-18 to declutter the page; the required wording stays once, in the footer (AGENTS.md section 5).
+**Status: M4-06 (owner emilyyyliuu), first part.** The React application (TypeScript, Vite) that replaced the MS2 static page
+(M2-07.3) on 2026-11-29. It runs in its own container on port 3000 and calls the API on its own origin through `/api/` (nginx proxy),
+on contract 1.3.0 (`docs/api/openapi.yaml`, `/v1` paths).
 
-Text that comes from the data is written with `textContent`, never as HTML. React comes in M4-06. There is no Python here, so no `pyproject.toml`, no `uv.lock` and no unit test.
+Screens in this version (the five of `docs/design/wireframes/`; the rest follow in later M4-06 PRs):
 
-Files:
-- `index.html`: the page.
-- `nginx.conf.template` listens on port 3000, serves the page and proxies `/api/` to `${API_UPSTREAM}/` (same origin, so no CORS). The nginx
-  image renders it at start. `API_UPSTREAM` defaults to `http://api:9000` (the compose api, set in the Dockerfile); set it to the Cloud Run
-  URL to serve the page against the deployed API (M3-05.6).
-- `05-data-version.sh` prints the container's `DATA_VERSION` line at start-up, like the other containers.
+| Route | Screen | Shows |
+|---|---|---|
+| `/` | | opens the default company (AAPL when served, else the first by ticker) |
+| `/companies/:cik` | 1 Company ledger | a **company card** (ticker, name, CIK, filings; how many claims and how many scored, summed over the ledger rows; no company-wide outcome totals, which would read as one company score) with a **search box** that narrows the company list; **track record**: one card per metric family x horizon with scored claims, the company's fulfilled rate (n, 95% Wilson interval) next to the **peer base rate**, and a dot-and-whisker chart of both on one 0-100% axis; "fewer than 5 scored: says little" under small n; groups with no scored claims folded into one list; never one company score. **Claims** newest first, by year, coloured by verdict (green fulfilled, red not fulfilled, purple withdrawn, grey indeterminate or not scored), filters for metric family, horizon and scored only, counts by status; each claim links to its detail |
+| `/claims/:id` | 2 Claim detail | a **verdict banner** (claim date and form, company, metric, period, the guidance, the verdict and its reason); a **guidance vs outcome chart**: the guided range as a band, the first-reported figure as a diamond (green only when fulfilled, red when not fulfilled, grey for any other verdict) and the model's interval as a bar, on one number line in the claim's unit (only when the units agree); the source sentence and a link to the filing on sec.gov next to the claim as extracted; the **reported** figure and the **model estimate** in separate boxes (or why it is withheld or not available); for live claims the probabilities the guidance is met (family model or its base rate with n and interval, weekly estimate, analyst and combined models) when the API serves them; claim id and resolver version |
+| anything else | 404 | a page-not-found message with a link back |
+| | 3 Live claim, 4 Calibration, 5 Resolvability ladder | not built yet (M4-06.4, .5) |
 
-- Run: `make run` (frontend on `localhost:3000`; it waits for the API to be healthy).
-- Run against Cloud Run (M3-05.6): `docker build -f src/frontend/Dockerfile -t claimledger-frontend:dev .` from the repo root, then
-  `docker run --rm -e API_UPSTREAM=https://claimledger-api-y4o5dixf6a-uc.a.run.app -p 3000:3000 claimledger-frontend:dev`. Checked on
-  2026-11-06: `python3 scripts/smoke_cloudrun.py http://localhost:3000/api` 13 requests, 0 failed, and the page loads the companies, the
-  ledger, a claim detail and the footer versions from Cloud Run (`docs/evidence/ms3/frontend_cloudrun.txt`). The page still calls the
-  M2-07 paths (`/api/companies`, ...), which the API keeps as hidden aliases of `/v1`; moving it to `/v1` belongs to M4-06.
-- Data label (M3-05.2, 2026-11-07): the header label and the first footer line come from the API. The label shows "Sample data" when the
-  API's `notice` starts with it, else the number of companies served. The footer shows the API's `notice`, which carries the required
-  wording. Before that both said "Sample data" whatever the API served. The company list is sorted by ticker. Checked with the frontend
-  image against the label-store API image on localhost: the smoke test through `localhost:3001/api` gave 11 requests, 0 failed. The
-  page showed "339 companies", the label store's notice, and AAPL with 274 propositions (17 scored: 15 fulfilled, 2 not fulfilled).
-- Checked on 2026-10-18: `make run` (sample profile, Docker Desktop 29.8.0, Apple silicon / linux-aarch64, commit `bed1f9d`) built the four images and started the stack; `docker compose ps` shows api and frontend healthy, `curl localhost:9000/health` and `curl localhost:3000/api/health` return ok, `localhost:3000/` returns 200, and through nginx the API returns the same counts as the local run (AAPL 296 propositions, 17 scored). Not yet checked in a container: the M2-09 predictions (the file does not exist yet), a clean-machine build, and an amd64 build.
+Every data view has a loading state (spinner, `role="status"`), an empty state with a reason, and an error state (`role="alert"`) with
+the API's message, its request id and a "Try again" button; when the API is down the nginx proxy answers 502 and the page says "The
+API is not reachable." The footer shows the API's `notice` (data scope and the required wording), "Not investment advice. A miss is not
+an accusation of bad faith.", that the claims were extracted by an LLM and not checked by a person, and the code, data, model and
+contract versions from `/v1/version`. Text from the data is rendered by React (never as HTML). Charts are inline SVG (no chart
+library) with a text summary as their accessible name. The layout is fluid down to phone width (desktop is the target; checked at
+520 px, `docs/evidence/ms4/m4-06_narrow.png`). Font: Inter, bundled with the app (`@fontsource/inter`; no request to a font CDN), falling back to the system font. The "Sample
+data" label in the header comes from the `profile=` field of the API's data version line.
+
+## Files
+- `package.json`, `package-lock.json`: React 18, React Router 6; dev: Vite 5, TypeScript 5.6, ESLint 9 (typescript-eslint, react-hooks),
+  Vitest 2 with Testing Library and jsdom.
+- `src/api/types.ts`: types of the fields the page reads, written from `docs/api/openapi.yaml` 1.3.0; `src/api/client.ts`: the calls
+  (`API_BASE` is `/api`, or `VITE_API_BASE` at build time) and `ApiError` (message, status, request id); `src/api/useApi.ts`: load,
+  abort, retry.
+- `src/pages/`: `LedgerPage.tsx` (screen 1 and `/`), `ClaimPage.tsx` (screen 2), `NotFound.tsx`; `src/components/`: layout and footer,
+  loading / empty / error states, the verdict tag; `src/lib/format.ts`: rates, intervals, amounts, guidance.
+- Tests next to the code (`*.test.ts(x)`), fixtures and a fake `fetch` in `src/test/`.
+- `Dockerfile`: multi-stage, `node:22-alpine` runs `npm ci` and `npm run build`, `nginx:1.27-alpine` serves `dist/` on port 3000.
+  `nginx.conf.template` proxies `/api/` to `${API_UPSTREAM}/` (default `http://api:9000`, the compose api) and falls back to
+  `index.html` for client routes; `05-data-version.sh` prints the container's `DATA_VERSION` line at start.
+
+## Commands (in `src/frontend/`)
+```bash
+npm ci
+npm run lint        # ESLint, no warnings allowed (the CI `eslint` job)
+npm test            # Vitest
+npm run build       # tsc + vite build into dist/
+npm run dev         # http://localhost:3000, /api proxied to http://localhost:9000 (API_UPSTREAM to change it)
+```
+- The whole stack: `make run` from the repository root (frontend on `localhost:3000`, after the API is healthy).
+- Against Cloud Run: `docker build -f src/frontend/Dockerfile -t claimledger-frontend:dev .` from the repository root, then
+  `docker run --rm -e API_UPSTREAM=https://claimledger-api-y4o5dixf6a-uc.a.run.app -p 3000:3000 claimledger-frontend:dev`.

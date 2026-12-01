@@ -20,7 +20,7 @@ from src.resolve import split as splitmod
 
 HELD_OUT_IDS = {"a_heldout", "a_heldout_ind"}
 FILES = ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet", "dynamic.parquet", "families.parquet",
-         "analyst.parquet", "combined.parquet", "ladder.json", "calibration.json", "bundle.json")
+         "analyst.parquet", "combined.parquet", "ladder.json", "calibration.json", "explanations.jsonl", "bundle.json")
 
 
 def bundle_specs() -> list[dict]:
