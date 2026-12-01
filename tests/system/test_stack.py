@@ -5,10 +5,10 @@ credentials, no bucket). CI's `system` job starts the stack, waits for health an
     frontend's same-origin `/api` proxy, as the page calls it, with the checks of `scripts/smoke_cloudrun.py`;
   - the same checks directly against the API;
   - the page is served (and its client routes fall back to it), and the API behind the proxy is the API of this stack.
-The Playwright browser test of the same flow is the second part of M4-07.3, once the M4-06 React frontend exists.
+The same flow in a browser is the second part of M4-07.3: test_browser.py (Playwright, headless Chromium).
 
 Without SYSTEM_STACK=1 every test is skipped with that reason (a skipped test is not a passed test): start the stack with `make run`,
-then `SYSTEM_STACK=1 uv run --no-project --with pytest python -m pytest tests/system -q -rs`. Standard library HTTP only.
+then `make system-test` (both files). Standard library HTTP only.
 """
 import importlib.util
 import json
