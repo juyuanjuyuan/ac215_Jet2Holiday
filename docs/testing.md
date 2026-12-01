@@ -146,6 +146,8 @@ Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, 
 bundle records); 167 passed, 0 skipped; coverage unchanged (no change under `src/eval/*.py`).
 **2026-11-29 (PR #246, M4-04.5, .6, .7):** `trading_tests.py` (99%, 362/363) with `tests/eval/test_trading_tests.py` and
 `tests/eval/test_trading_timing.py`; the stage is at 91.7% (1900/2072), 213 passed, 0 skipped, measured locally in the same way.
+**2026-11-29 (PR #250, M4-04.8):** `tests/eval/test_trading_report.py` (5 tests) holds the report `docs/experiments/ms4-trading.md` to the
+committed result files; no code under `src/eval` changed, so the stage stays at 91.7% (1900/2072), 218 passed, 0 skipped.
 
 ## 5. Run the tests locally
 

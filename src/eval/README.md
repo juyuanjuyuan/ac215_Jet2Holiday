@@ -177,7 +177,9 @@ uv run --project src/eval --frozen python -m src.eval.trading_tests --split deve
 python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_development.json
 ```
 Protocol section 10 and its addendum `docs/experiments/ms4-trading-addendum.md` (variant V5, and how each open point of section 10
-is implemented). Results and their reading: `docs/evidence/ms4/trading/tests/README.md`.
+is implemented). Results and their reading: `docs/evidence/ms4/trading/tests/README.md`. **The write-up (M4-04.8):**
+`docs/experiments/ms4-trading.md`; its tables are printed by `tables.py` and its figures drawn by `figures.py` in that directory,
+from the two result files only, and `tests/eval/test_trading_report.py` holds the report to them.
 
 | | Where | Notes |
 |---|---|---|
@@ -202,4 +204,3 @@ is implemented). Results and their reading: `docs/evidence/ms4/trading/tests/REA
 - The library versions in `pyproject.toml` are those of `src/predict/uv.lock`, so a frozen predictor loads with the library it was built
   with. Change them only together with `src/predict`, before the freeze.
 - `src/eval/heldout.py` is in the held-out reader allow-list of `tests/resolve/test_split.py` (decision `M4-02`).
-- The write-up of the trading test (M4-04.8, `docs/experiments/ms4-trading.md`): not written yet.

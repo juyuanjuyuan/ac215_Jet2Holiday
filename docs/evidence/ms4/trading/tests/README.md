@@ -5,13 +5,17 @@ Written by `python -m src.eval.trading_tests` (command in `src/eval/README.md`) 
 each open point of section 10 is implemented). Plan: `docs/plans/milestone4/04-trading-backtest.md`. Work log:
 `docs/worklog/juyuanjuyuan/1129.md`, entry "M4-04.5, M4-04.6 Test 1 and Test 2 of the trading test".
 
+**The report is `docs/experiments/ms4-trading.md` (M4-04.8):** the reading of these results, every variant, what the sample
+could detect, and the limits. This file stays the record of the result files.
+
 Not investment advice. A guidance miss is not an accusation of bad faith.
 
 | Path | What |
 |---|---|
 | `results_heldout.json` | **the evidence**: V1 to V4 on the 561 held-out revenue claims (issued from 2025-01-01), run once |
 | `results_development.json` | the same code on development rows: V1 to V4 on the 2,607 claims the frozen candidate scored, and V5 on each family of M4-15. Never evidence |
-| `tables.py` | prints the tables below from a results file |
+| `tables.py` | prints the tables below from a results file and, for the registered rows, every coefficient of Test 1, the factor loadings of Test 2 and the precision of both (in the report) |
+| `figures.py`, `fig_heldout.svg`, `fig_v5_development.svg` | the two figures of the report: every estimate with its 95% interval, drawn from the two result files only (no price row), so they can be redrawn without the licensed data |
 | `event_day_check.py`, `event_day_check.txt` | on development rows, the mean absolute market-adjusted return by session around day 0, per family: the check that day 0 is the day the price moves |
 
 Both files hold statistics only: coefficients, intervals and counts. Per-claim abnormal returns and daily portfolio returns are
@@ -173,7 +177,9 @@ uv run --project src/eval --frozen python -m src.eval.trading_tests --split deve
     --crsp-dir ingest_outputs/raw_cache/raw/crsp --factors-dir ingest_outputs/raw_cache/raw/kenfrench/factors-daily \
     --out <a directory> --local-out ingest_outputs/trading_local/<run>
 python3 docs/evidence/ms4/trading/tests/tables.py <a directory>/results_development.json
+uv run --project src/eval --frozen --with matplotlib==3.11.2 python docs/evidence/ms4/trading/tests/figures.py
 ```
 The development file is byte-identical on a rerun of the same commit. It needs the local copies of `raw/crsp/` (licensed) and of
 the factor files, the label run `labels_20261123_r2`, the extraction records and `proc_20261122_r1`. The held-out file is not
-rerun.
+rerun. `tables.py` and `figures.py` read the committed result files only; `figures.py` writes the same bytes on a rerun
+(matplotlib 3.11.2, which is not a dependency of any stage and is added by `--with` for that command).

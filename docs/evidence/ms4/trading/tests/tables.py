@@ -2,7 +2,9 @@
 
     python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_development.json
 
-Returns are printed in percent; b in percentage points of CAR for a probability higher by 0.1 (ten points)."""
+Returns are printed in percent; b in percentage points of CAR for a probability higher by 0.1 (ten points). After the
+tables of every set of rows come three tables of the registered rows only: the coefficients of Test 1's regression, the factor
+loadings of Test 2's regressions, and the precision of both tests (written from the standard errors; no new estimate)."""
 import json
 import sys
 
@@ -77,6 +79,56 @@ def main(path):
             print(f"| {name} | {s['first_day']} | {s['last_day']} | {s['days_both_legs']:,} | {s['days_long_only']} | {s['days_short_only']} | "
                   f"{s['mean_positions']['long']:.1f} / {s['mean_positions']['short']:.1f} | "
                   f"{s['mean_daily_turnover']['long']:.3f} / {s['mean_daily_turnover']['short']:.3f} | {s['median_holding_sessions']:.0f} |")
+
+    registered_detail(r["registered"])
+
+
+TERMS = {"p": "p (the probability, from 0 to 1)", "is_growth": "growth claim (`yoy_pct`), 0 or 1",
+         "range_width": "guidance range width (% of the midpoint; points for a growth claim)",
+         "log_revenue_q": "log of the last first-reported quarterly revenue", "track_mean_surprise": "track-record mean surprise, %",
+         "const": "constant"}
+FACTORS = {"mktrf": "Mkt-RF", "smb": "SMB", "hml": "HML", "mom": "Mom", "mktrf5": "Mkt-RF", "smb5": "SMB", "hml5": "HML", "rmw": "RMW",
+           "cma": "CMA"}
+POWER = 2.8        # 1.96 + 0.84: an effect of 2.8 standard errors is found at the 5% level, two-sided, with a probability of 80%
+
+
+def registered_detail(x):
+    t1, t2 = x["test1"], x["test2"]
+    if "not_run" in t2 or any("not_run" in v for v in t1.values()):
+        return
+    print("\nTest 1, registered rows: every coefficient, in percentage points of CAR per unit of the term\n")
+    print("| Term | V1 coefficient | 95% interval | t | V2 coefficient | 95% interval | t |")
+    print("|---|---:|---|---:|---:|---|---:|")
+    names = list(t1["V1"]["coefficients"])
+    order = [n for n in TERMS if n in names] + sorted(n for n in names if n not in TERMS)
+    for n in order:
+        label = TERMS.get(n) or (f"{TERMS[n[:-8]].split(' (')[0].split(',')[0]}: missing, 0 or 1" if n.endswith("_missing") else n)
+        cells = []
+        for v in ("V1", "V2"):
+            c = t1[v]["coefficients"].get(n)
+            cells += [pct(c["coef"]), ci(c["ci95"]), f"{c['t']:+.2f}"] if c else ["left out", "", ""]
+        print(f"| {label} | " + " | ".join(cells) + " |")
+    print(f"\nR2: V1 {t1['V1']['r2']:.3f}, V2 {t1['V2']['r2']:.3f}. Standard deviation of the CAR: {pct(t1['V1']['car_sd'])[1:]}%; "
+          f"of p: {t1['V1']['p_sd']:.3f} (mean {t1['V1']['p_mean']:.3f}).")
+    print("\nTest 2, registered rows: factor loadings of the daily long-short return (gross)\n")
+    print("| Regression | Factor | Loading | 95% interval | t |")
+    print("|---|---|---:|---|---:|")
+    for v, label in (("V1", "V1, FF3 + momentum"), ("V4", "V4, FF5 + momentum")):
+        g = t2[v]["gross"]
+        for f in g["factors"]:
+            c = g["loadings"][f]
+            print(f"| {label} | {FACTORS.get(f, f)} | {c['coef']:+.2f} | {ci(c['ci95'], 1.0)} | {c['t']:+.2f} |")
+    print("\nPrecision, registered rows (from the standard errors of V1)\n")
+    print("| Test | Unit | Estimate | Standard error | Half-width of the 95% interval | Effect found with a probability of 80% (2.8 standard errors) |")
+    print("|---|---|---:|---:|---:|---:|")
+    b = t1["V1"]["b"]
+    print(f"| Test 1, V1 | points of CAR per 0.1 of p | {10 * b['coef']:+.2f} | {10 * b['se']:.2f} | "
+          f"{5 * (b['ci95'][1] - b['ci95'][0]):.2f} | {10 * POWER * b['se']:.2f} |")
+    g = t2["V1"]["gross"]
+    se = 252 * g["alpha_daily"]["se"]
+    a = g["alpha_annual"]
+    print(f"| Test 2, V1 gross | alpha, % a year | {pct(a['coef'])} | {100 * se:.2f} | {50 * (a['ci95'][1] - a['ci95'][0]):.2f} | "
+          f"{100 * POWER * se:.2f} |")
 
 
 if __name__ == "__main__":
