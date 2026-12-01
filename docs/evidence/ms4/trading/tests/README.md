@@ -13,12 +13,13 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
 | Path | What |
 |---|---|
 | `results_heldout.json` | **the evidence**: V1 to V4 on the 561 held-out revenue claims (issued from 2025-01-01), run once |
+| `results_heldout_families.json` | **the evidence of V5 and V6** (M4-04.9 (c)): each of four families on its own and the four in one test, on the 928 held-out claims M4-15's bundle scored (PR #261), run once with `--families-only` on the table `../families_heldout/`. No registered row |
 | `results_development.json` | the same code on development rows: V1 to V4 on the 2,607 claims the frozen candidate scored, V5 on each family of M4-15, and V6 on all six families in one test (block `pooled`: `one_sort`, `within_family`). Never evidence |
 | `tables.py` | prints the tables below from a results file and, for the registered rows, every coefficient of Test 1, the factor loadings of Test 2 and the precision of both (in the report) |
-| `figures.py`, `fig_heldout.svg`, `fig_families_development.svg` | the two figures of the report: every estimate with its 95% interval, drawn from the two result files only (no price row), so they can be redrawn without the licensed data |
+| `figures.py`, `fig_heldout.svg`, `fig_families_development.svg`, `fig_families_heldout.svg` | the three figures of the report: every estimate with its 95% interval, drawn from the three result files only (no price row), so they can be redrawn without the licensed data |
 | `event_day_check.py`, `event_day_check.txt` | on development rows, the mean absolute market-adjusted return by session around day 0, per family: the check that day 0 is the day the price moves |
 
-Both files hold statistics only: coefficients, intervals and counts. Per-claim abnormal returns and daily portfolio returns are
+The result files hold statistics only: coefficients, intervals and counts. Per-claim abnormal returns and daily portfolio returns are
 derived from licensed CRSP rows and stay in the gitignored `ingest_outputs/trading_local/` (ADR-0003).
 
 ## Use
@@ -26,8 +27,12 @@ derived from licensed CRSP rows and stay in the gitignored `ingest_outputs/tradi
 - **`results_heldout.json` is the evidence, and it ran once** (2026-11-29 20:42 EST, code `e1ca4fa7`, event table `40131d5a...`). The
   command refuses a second run while the file exists; another run would be a rerun, recorded and reported next to this one. Do not
   tune anything on these numbers.
+- **`results_heldout_families.json` is the evidence of V5 and V6, and it ran once** (2026-11-30 21:06 EST, code `d23c614e`, event
+  table `06234e32...`; the addendum's section 5 says how its rows were built). Twelve intervals, none excludes zero; its tables are in
+  section 9 of the report (`python3 tables.py results_heldout_families.json`).
 - **`results_development.json` is not evidence.** The code was written and tested on these rows; a development number can suggest
-  what to look at, never support a claim. This holds for every number of V5 and V6: neither has a held-out row yet.
+  what to look at, never support a claim. This holds for every development number of V5 and V6; their held-out numbers are in
+  `results_heldout_families.json`.
 - Units: returns in percent; `b` is the change in the three-day abnormal return, in percentage points, for a probability higher by
   0.1. In the JSON files returns are fractions and `b` is per unit of p.
 

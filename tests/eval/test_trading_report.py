@@ -1,7 +1,7 @@
 """M4-04.8: the report of the trading test (`docs/experiments/ms4-trading.md`) is held to the committed result files.
 
-The report's tables are printed by `docs/evidence/ms4/trading/tests/tables.py` from `results_heldout.json` and
-`results_development.json`. These tests read committed files only: no price row, no label row, no network."""
+The report's tables are printed by `docs/evidence/ms4/trading/tests/tables.py` from `results_heldout.json`,
+`results_development.json` and `results_heldout_families.json` (V5 and V6 on held-out rows, M4-04.9 (c)). These tests read committed files only: no price row, no label row, no network."""
 import hashlib
 import importlib.util
 import re
@@ -37,9 +37,21 @@ def test_every_development_row_of_v1_to_v6_is_in_the_report_as_the_result_file_g
     assert [line for line in rows if line not in report] == []
 
 
+def test_every_heldout_row_of_v5_and_v6_is_in_the_report_as_the_result_file_gives_it(capsys):
+    report = REPORT.read_text().splitlines()
+    printed = _printed("results_heldout_families.json", capsys)
+    rows = [line for line in printed if line.startswith("|")]
+    assert len(rows) == 38          # 4 tables (claims 6, Test 1 6, Test 2 12, portfolios 6) and their two header lines each
+    assert [line for line in rows if line not in report] == []
+    assert not any(line.startswith("| registered") for line in rows) and not any(line.startswith("R2:") for line in printed)
+    section = REPORT.read_text().split("## 9. Variants V5 and V6 on held-out rows (M4-04.9 (c))")[1].split("\n## ")[0]
+    assert all(line in section for line in rows if line.startswith(("| V5", "| V6")))
+    assert "None of the twelve intervals excludes zero" in section
+
+
 def test_the_report_names_the_result_files_by_their_sha256():
     text = REPORT.read_text()
-    for name in ("results_heldout.json", "results_development.json"):
+    for name in ("results_heldout.json", "results_development.json", "results_heldout_families.json"):
         assert hashlib.sha256((RESULTS / name).read_bytes()).hexdigest() in text
 
 
@@ -55,7 +67,7 @@ def test_the_report_opens_with_the_disclaimer_and_never_calls_development_rows_e
 def test_the_figures_and_files_the_report_links_exist():
     text = REPORT.read_text()
     images = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", text)
-    assert sorted(Path(i).name for i in images) == ["fig_families_development.svg", "fig_heldout.svg"]
+    assert sorted(Path(i).name for i in images) == ["fig_families_development.svg", "fig_families_heldout.svg", "fig_heldout.svg"]
     for image in images:
         assert (REPORT.parent / image).resolve().is_file()
     for path in re.findall(r"`((?:docs|src|tests)/[^`*<> ]+\.(?:md|py|json|txt|svg|parquet))`", text):

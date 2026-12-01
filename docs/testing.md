@@ -155,6 +155,11 @@ committed result files; no code under `src/eval` changed, so the stage stays at 
 locally in the same way after the confirmation batch. The data-level test compares the lab's full local cache with the committed
 V6b numbers; that cache holds licensed returns and outcomes of 2023 and 2024, was deliberately not on disk while the search ran
 (the test then skips), and was rebuilt for the batch. On a machine without it the count is 284 passed, 1 skipped.
+**2026-11-30 (branch `juyuanjuyuan/eval-m4-04-heldout-families`, M4-04.9 (c), no PR yet):** `trading_events.py` builds the held-out rows of
+M4-15's bundle (99%, 516/523) and `trading_tests.py` gains `--families-only` (99%, 386/387), with tests on synthetic data (the one
+held-out read of the predicates, A0's rows unchanged, the inputs that stop the build, the run-once guard) and a data-level test of the
+committed `families_heldout/` table; `tests/resolve/test_split.py` allows the module's read under ADR-0043. With main's PR #261 merged
+in (`family_scorers.py`), the stage is at 89.2% (3034/3403), 312 passed, 0 skipped, measured locally in the same way.
 
 ## 5. Run the tests locally
 

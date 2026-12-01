@@ -2,6 +2,8 @@
 
     python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_development.json
 
+A file of `--families-only` (`results_heldout_families.json`, M4-04.9 (c)) has no registered rows: its tables hold V5 and V6 only.
+
 Returns are printed in percent; b in percentage points of CAR for a probability higher by 0.1 (ten points). The sets of rows are
 the registered ones (V1 to V4), each family of V5 and the two forms of V6. After the
 tables of every set of rows come three tables of the registered rows only: the coefficients of Test 1's regression, the factor
@@ -48,7 +50,8 @@ POOLED = {"one_sort": "V6a all families, one sort (`p_families`)", "within_famil
 
 def main(path):
     r = json.load(open(path))
-    sets = [("registered (`p`)", r["registered"])] + [(f"V5 {f} (`p_families`)", x) for f, x in r["families"].items()]
+    sets = [("registered (`p`)", r["registered"])] if "registered" in r else []                # none in a `--families-only` file
+    sets += [(f"V5 {f} (`p_families`)", x) for f, x in r["families"].items()]
     sets += [(POOLED[k], x) for k, x in r.get("pooled", {}).items()]         # V6: the families in one test (addendum, section 3)
     print(f"split: {r['split']}; evidence: {r['evidence']}; code {r['code']['commit'][:8]}; events table {r['inputs']['events']['sha256'][:8]}\n")
     print("Claims\n")
@@ -85,7 +88,8 @@ def main(path):
                   f"{s['mean_positions']['long']:.1f} / {s['mean_positions']['short']:.1f} | "
                   f"{s['mean_daily_turnover']['long']:.3f} / {s['mean_daily_turnover']['short']:.3f} | {s['median_holding_sessions']:.0f} |")
 
-    registered_detail(r["registered"])
+    if "registered" in r:
+        registered_detail(r["registered"])
 
 
 TERMS = {"p": "p (the probability, from 0 to 1)", "is_growth": "growth claim (`yoy_pct`), 0 or 1",

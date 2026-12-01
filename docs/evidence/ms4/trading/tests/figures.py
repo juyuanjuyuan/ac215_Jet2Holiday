@@ -2,8 +2,8 @@
 
     uv run --project src/eval --frozen --with matplotlib==3.11.2 python docs/evidence/ms4/trading/tests/figures.py [--png <a directory>]
 
-Reads `results_heldout.json` and `results_development.json` next to this file and writes `fig_heldout.svg` and
-`fig_families_development.svg` there: every estimate with its 95% interval. No price row is read, so the figures can be redrawn without
+Reads `results_heldout.json`, `results_development.json` and `results_heldout_families.json` next to this file and writes
+`fig_heldout.svg`, `fig_families_development.svg` and `fig_families_heldout.svg` there: every estimate with its 95% interval. No price row is read, so the figures can be redrawn without
 the licensed data. With `--png` the same figures are also written as PNG files to that directory (for a look; not committed).
 matplotlib is not a dependency of any stage: `--with` adds it for this command only."""
 import json
@@ -20,7 +20,8 @@ SURFACE, INK, INK2, GRID, ZERO = "#fcfcfb", "#0b0b0b", "#52514e", "#e6e5e1", "#9
 EVIDENCE, DEVELOPMENT = "#2a78d6", "#7a7974"       # held-out rows; development rows (never evidence)
 FAMILIES = [("revenue", "revenue"), ("gross_margin", "gross margin"), ("capex", "capex"), ("nongaap", "non-GAAP"),
             ("directional", "directional"), ("non_numeric", "non-numeric")]
-POOLED = [("one_sort", "V6a  all six, one sort"), ("within_family", "V6b  all six, within family")]
+POOLED = [("one_sort", "V6a  all {n}, one sort"), ("within_family", "V6b  all {n}, within family")]
+NUMBER = {4: "four", 6: "six"}
 
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "svg.hashsalt": "m404", "axes.unicode_minus": True,
                      "text.color": INK, "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK})
@@ -91,24 +92,37 @@ def heldout(res):
     return fig
 
 
-def families_development(res):
+def families(res, colour, title):
+    """V5 (each family present) and V6 (the families in one test), Test 1 on the left and Test 2 on the right."""
     fam, pooled = res["families"], res.get("pooled", {})
-    sets = [(f"V5  {label}", fam[k]) for k, label in FAMILIES] + [None] + [(label, pooled[k]) for k, label in POOLED if k in pooled]
+    n = NUMBER.get(len(fam), str(len(fam)))
+    sets = [(f"V5  {label}", fam[k]) for k, label in FAMILIES if k in fam] + [None] + [
+        (label.format(n=n), pooled[k]) for k, label in POOLED if k in pooled]
     left = [s and b_row(f"{s[0]}  ({s[1]['test1']['V1']['claims']:,} claims)", s[1]["test1"]["V1"]) for s in sets]
     right = [s and alpha_row(s[0], s[1]["test2"]["V1"]["gross"]) for s in sets]
-    fig, (a, b) = plt.subplots(1, 2, figsize=(11.2, 4.6), facecolor=SURFACE)
-    panel(a, left, DEVELOPMENT, "Test 1: change in the three-day abnormal return\nfor a probability higher by 0.1, in percentage points")
-    panel(b, right, DEVELOPMENT, "Test 2: alpha of long the top tercile, short the\nbottom one, before costs, in % a year", labels=False)
-    fig.suptitle("Development rows, not evidence: each family on its own (V5) and all six in one test (V6), with 95% intervals",
-                 x=0.012, y=0.975, ha="left", fontsize=10.5, fontweight="bold")
-    fig.subplots_adjust(left=0.255, right=0.845, top=0.80, bottom=0.07, wspace=0.60)
+    height = 1.0 + 0.4 * len(sets)                         # 4.6 inches for the nine rows of the development figure
+    fig, (a, b) = plt.subplots(1, 2, figsize=(11.2, height), facecolor=SURFACE)
+    panel(a, left, colour, "Test 1: change in the three-day abnormal return\nfor a probability higher by 0.1, in percentage points")
+    panel(b, right, colour, "Test 2: alpha of long the top tercile, short the\nbottom one, before costs, in % a year", labels=False)
+    fig.suptitle(title.format(n=n), x=0.012, y=0.975, ha="left", fontsize=10.5, fontweight="bold")
+    fig.subplots_adjust(left=0.255, right=0.845, top=1 - 0.92 / height, bottom=0.07, wspace=0.60)
     return fig
+
+
+def families_development(res):
+    return families(res, DEVELOPMENT, "Development rows, not evidence: each family on its own (V5) and all {n} in one test (V6), with 95% "
+                                      "intervals")
+
+
+def families_heldout(res):
+    return families(res, EVIDENCE, "Held-out rows: each family on its own (V5) and all {n} in one test (V6), with 95% intervals")
 
 
 def main(argv):
     png = Path(argv[argv.index("--png") + 1]) if "--png" in argv else None
     figures = {"fig_heldout": heldout(json.loads((HERE / "results_heldout.json").read_text())),
-               "fig_families_development": families_development(json.loads((HERE / "results_development.json").read_text()))}
+               "fig_families_development": families_development(json.loads((HERE / "results_development.json").read_text())),
+               "fig_families_heldout": families_heldout(json.loads((HERE / "results_heldout_families.json").read_text()))}
     for name, fig in figures.items():
         fig.savefig(HERE / f"{name}.svg", format="svg", facecolor=SURFACE, metadata={"Date": None})
         if png:

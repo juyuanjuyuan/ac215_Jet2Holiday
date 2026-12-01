@@ -98,9 +98,9 @@ Appended 2026-11-30, before its code existed, on the owner's words "可以尝试
 
 ## 5. The held-out rows of V5 and V6, as implemented (M4-04.9 (c))
 
-Written 2026-11-30 (about 21:00 EST), after the event table with these rows was built (dates and coverage only) and before any
-return of a held-out claim of these families was computed; corrected before the run after an independent review (about 21:45
-EST). Sections 1 and 3 do not change; this section says what their "evidence rows" are now that the held-out read exists.
+Written 2026-11-30 (20:51 EST, commit `a8b79860`), after the event table with these rows was built (dates and coverage only) and
+before any return of a held-out claim of these families was computed; corrected before the run after an independent review
+(21:05 EST, commit `d23c614e`). The run followed at 21:06 (commit `973197e6`). Sections 1 and 3 do not change; this section says what their "evidence rows" are now that the held-out read exists.
 
 - **The decision.** The team's decision of ADR-0043 item 8 (amendment of 2026-11-30, PR #261) made the one held-out evaluation of
   M4-15's served bundle and names variant V5 of this test as a use of its probabilities. V6 (section 3, registered in PR #252, not
