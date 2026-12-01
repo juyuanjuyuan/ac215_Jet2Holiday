@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { Claim, PredictClaimInput, PredictResponse, SnapshotProbability } from "../api/types";
 import { useApi } from "../api/useApi";
 import { useNotice } from "../components/notice";
+import { ExplanationPanel } from "../components/ExplanationPanel";
 import { NumberLine } from "../components/OutcomeChart";
 import { Empty, ErrorState, Loading } from "../components/States";
 import { companyLabel, familyLabel, guidance, interval, pct, sortCompanies } from "../lib/format";
@@ -238,8 +239,11 @@ export function AnswerView({ r, label }: { r: PredictResponse; label: string }) 
   const typed = r.input !== null;
   const baseRate = p?.method.startsWith("baseline") ?? false;
   const fam = familyLabel(r.target.metric_family);
+  // The claim's probability is the weekly model's when the API marks it `shown` (contract 1.2.0, ADR-0041 addendum); otherwise the
+  // answer's own probability (today the family's base rate). The other served probabilities are listed below it.
+  const headline = r.dynamic?.status === "available" && r.dynamic.display === "shown" && r.dynamic.p_fulfilled !== null ? r.dynamic : null;
   const others = [
-    snapshot("latest weekly estimate from SEC filings", r.dynamic),
+    headline ? null : snapshot("latest weekly estimate from SEC filings", r.dynamic),
     snapshot("with analyst consensus", r.analyst_probability),
     snapshot("combined model", r.combined_probability),
   ].filter(Boolean);
@@ -252,18 +256,37 @@ export function AnswerView({ r, label }: { r: PredictResponse; label: string }) 
       </p>
       {r.status === "available" && p ? (
         <>
-          <div className="answer-figure">
-            <span className="rate">{pct(p.p_fulfilled)}</span>
-            <span>chance the guidance is met</span>
-          </div>
-          <p className="small">
-            {interval(p.interval)} · n = {p.n} · as of {p.as_of}
-          </p>
-          <p className="answer-basis">
-            {baseRate
-              ? `This is the base rate: of ${p.n} ${fam.toLowerCase()} claims checked before ${p.as_of}, ${pct(p.p_fulfilled)} came true. It is the same for every ${fam.toLowerCase()} claim and says nothing specific about this company or this number.`
-              : `From the model (${p.method}).`}
-          </p>
+          {headline ? (
+            <>
+              <div className="answer-figure">
+                <span className="rate">{pct(headline.p_fulfilled)}</span>
+                <span>chance the guidance is met</span>
+              </div>
+              <p className="small">
+                {headline.model ? `model ${headline.model}` : "model"}, from filings public by {headline.as_of ?? "then"}
+                {headline.horizon && headline.horizon !== "t0" ? ` (${headline.horizon} days before the expected release)` : ""}
+              </p>
+              <p className="answer-basis">
+                For reference, the base rate: of {p.n} {fam.toLowerCase()} claims checked before {p.as_of}, {pct(p.p_fulfilled)} came true (
+                {interval(p.interval)}).
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="answer-figure">
+                <span className="rate">{pct(p.p_fulfilled)}</span>
+                <span>chance the guidance is met</span>
+              </div>
+              <p className="small">
+                {interval(p.interval)} · n = {p.n} · as of {p.as_of}
+              </p>
+              <p className="answer-basis">
+                {baseRate
+                  ? `This is the base rate: of ${p.n} ${fam.toLowerCase()} claims checked before ${p.as_of}, ${pct(p.p_fulfilled)} came true. It is the same for every ${fam.toLowerCase()} claim and says nothing specific about this company or this number.`
+                  : `From the model (${p.method}).`}
+              </p>
+            </>
+          )}
           <details className="small">
             <summary>How the API describes the method</summary>
             <p>{p.method}</p>
@@ -291,6 +314,7 @@ export function AnswerView({ r, label }: { r: PredictResponse; label: string }) 
           <p>{r.reason ?? "No reason given."}</p>
         </div>
       )}
+      {!typed && r.explanation?.status === "available" && <ExplanationPanel claimId={r.claim_id} />}
       {!typed && (
         <p className="small">
           <Link to={`/claims/${encodeURIComponent(r.claim_id)}`}>Open this claim: its sentence and filing</Link>

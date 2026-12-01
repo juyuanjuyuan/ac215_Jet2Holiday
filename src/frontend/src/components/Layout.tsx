@@ -32,6 +32,8 @@ export function Layout() {
               Company ledger
             </NavLink>
             <NavLink to="/live">Live claim</NavLink>
+            <NavLink to="/calibration">Calibration</NavLink>
+            <NavLink to="/ladder">Ladder</NavLink>
           </nav>
           {profile === "sample" && <span className="scope-pill">Sample data</span>}
         </div>

@@ -1,4 +1,7 @@
-import type { ApiErrorBody, ClaimDetail, ClaimList, ClaimSearch, CompanyList, Ledger, PredictClaimInput, PredictResponse, Version } from "./types";
+import type {
+  ApiErrorBody, Calibration, ClaimDetail, ClaimList, ClaimSearch, CompanyList, ExplanationResponse, Ledger, LadderResponse, PredictClaimInput,
+  PredictResponse, Version,
+} from "./types";
 
 // The page calls the API on its own origin: nginx (nginx.conf.template) and the Vite dev server proxy /api to the API, so no CORS is
 // needed. VITE_API_BASE overrides it at build time (for example a full Cloud Run URL).
@@ -65,6 +68,9 @@ export const api = {
     if (q.trim().length >= 2) p.set("q", q.trim());
     return getJson<ClaimSearch>(`/v1/claims?${p.toString()}`, signal);
   },
+  calibration: (metric: string, signal?: AbortSignal) => getJson<Calibration>(`/v1/calibration?metric=${enc(metric)}&set=development`, signal),
+  ladder: (metric: string, signal?: AbortSignal) => getJson<LadderResponse>(`/v1/ladder?metric=${enc(metric)}`, signal),
+  explanation: (id: string, signal?: AbortSignal) => getJson<ExplanationResponse>(`/v1/claims/${enc(id)}/explanation`, signal),
   /** POST /v1/predict with a served claim's id or a typed claim (contract 1.4.0). */
   predict: (body: { claim_id: string } | PredictClaimInput, signal?: AbortSignal) =>
     getJson<PredictResponse>("/v1/predict", signal, {

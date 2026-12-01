@@ -67,3 +67,15 @@ export function companyLabel(c: Company): string {
 export function sortCompanies(items: Company[]): Company[] {
   return items.slice().sort((a, b) => (a.ticker ?? a.name ?? a.cik).localeCompare(b.ticker ?? b.name ?? b.cik));
 }
+
+const SOURCE_LABEL: Record<string, string> = {
+  base_rate: "Base rate",
+  dynamic_B2: "Combined model (B2)",
+  dynamic_B2p: "Filings-only model (B2p)",
+  llm_baseline: "LLM baseline",
+};
+
+/** A probability source of the calibration tables, in words. */
+export function sourceLabel(s: string): string {
+  return SOURCE_LABEL[s] ?? s;
+}

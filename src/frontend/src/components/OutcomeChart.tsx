@@ -65,9 +65,16 @@ export function NumberLine({ guidance: g, actual, actualTone = "neutral", model 
           <g className="model">
             <line x1={x(m.low as number)} x2={x(m.high as number)} y1={AXIS + 56} y2={AXIS + 56} className="model-bar" />
             <line x1={x(m.value as number)} x2={x(m.value as number)} y1={AXIS + 48} y2={AXIS + 64} className="model-mid" />
-            <text x={x(m.high as number) + 10} y={AXIS + 61} className="label">
-              model {Math.round((m.level ?? 0) * 100)}% interval
-            </text>
+            {/* the label goes right of the bar, else left of it, so it never runs off the chart */}
+            {x(m.high as number) + 10 + 260 <= W ? (
+              <text x={x(m.high as number) + 10} y={AXIS + 61} className="label">
+                model {Math.round((m.level ?? 0) * 100)}% interval
+              </text>
+            ) : (
+              <text x={Math.max(x(m.low as number) - 10, 260)} y={AXIS + 61} textAnchor="end" className="label">
+                model {Math.round((m.level ?? 0) * 100)}% interval
+              </text>
+            )}
           </g>
         )}
         {a !== null && (

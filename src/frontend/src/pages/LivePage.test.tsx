@@ -168,6 +168,20 @@ describe("Live claim", () => {
     expect(bodies).toEqual([{ claim_id: "5ec5dd2ac2e27a0309f1#1" }]);
   });
 
+  it("leads with the weekly model's probability when the API marks it shown, the base rate beside it", async () => {
+    const dyn = { ...predictResponse().dynamic, status: "available" as const, display: "shown" as const, p_fulfilled: 0.92, model: "B2p", as_of: "2026-11-30", horizon: "90" as const };
+    renderLive(
+      (u) => (isSearch(u) ? search([open]) : undefined),
+      (u, init) => (isPredict(u, init) ? { body: predictResponse({ dynamic: dyn }) } : undefined),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: /AMZN/ }));
+    const answer = await screen.findByRole("article");
+    expect(within(answer).getByText("92%")).toBeInTheDocument();
+    expect(answer).toHaveTextContent("model B2p, from filings public by 2026-11-30 (90 days before the expected release)");
+    expect(answer).toHaveTextContent("For reference, the base rate: of 168 revenue claims checked before 2026-07-30, 99% came true");
+    expect(answer).not.toHaveTextContent("latest weekly estimate");          // not listed twice
+  });
+
   it("is reachable from the header", async () => {
     mockApi(...standard);
     render(
