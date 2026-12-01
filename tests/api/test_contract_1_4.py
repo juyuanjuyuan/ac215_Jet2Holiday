@@ -99,7 +99,7 @@ def built14(tmp_path, monkeypatch):
     out = tmp_path / "bundle"
     meta = bundle.build(inputs["labels"], inputs["processed"], inputs["records"], out, inputs["label_manifest"], include_heldout=True,
                         dynamic=tmp_path / "dynamic.parquet", web_evidence=tmp_path / "verdicts.csv.gz")
-    return {"out": out, "meta": meta, "tmp": tmp_path}
+    return {"out": out, "meta": meta, "tmp": tmp_path, "inputs": inputs}
 
 
 @pytest.fixture()
@@ -368,3 +368,118 @@ def test_new_routes_answer_errors_in_the_uniform_shape(client):
         body = r.json()
         assert r.status_code in (404, 422) and body["error"]["request_id"] == "req-14" == r.headers["X-Request-ID"]
         assert set(body) == {"error", "data_version", "model_version"}
+
+
+# ---- M4-10's cached LLM explanations (M4-05.9) ----------------------------------------------------------------------
+
+def _llm(template: dict, **probability) -> dict:
+    """An LLM explanation shaped like M4-10's: the template's numbers, kind llm, a driver and the generator's versions."""
+    e = json.loads(json.dumps(template))
+    e.update(kind="llm", text="The company met most of its earlier revenue guidance; the base rate of its peers is lower.",
+             drivers=[{"feature": "own_hit_rate", "label": "the company's earlier hit rate", "sign": "raises"}],
+             caveats=["Not investment advice. A miss is not an accusation of bad faith."])
+    e["probability"].update(probability)
+    e["versions"].update(prompt="explain_v2", llm="claude-sonnet-5-5", index="bm25_v1")
+    return e
+
+
+@pytest.fixture()
+def with_explanations(built14, client, monkeypatch):
+    """The bundle of built14 rebuilt with an explanations.jsonl: a matching LLM explanation (a20), a stale one (the live claim, an
+    older as_of) and one line for each reason a line is dropped."""
+    get = lambda pid: _ok(client, "get", "/v1/claims/{claim_id}/explanation", f"/v1/claims/{pid}/explanation")["explanation"]
+    a20, live = get("a20"), get(LIVE)
+    bad_keys = _llm(get("a22"))
+    del bad_keys["drivers"]
+    bad_driver = _llm(get("a18"))
+    bad_driver["drivers"][0]["effect"] = 0.1                       # M4-10's internal driver field, not in the contract
+    bad_citation = _llm(get("a19"))
+    del bad_citation["citations"][0]["filing_url"]
+    lines = [
+        {"claim_id": "a20", "as_of": a20["probability"]["as_of"], "explanation": _llm(a20)},
+        {"claim_id": LIVE, "as_of": "2026-10-22", "explanation": _llm(live, as_of="2026-10-22")},
+        {"claim_id": "a_heldout", "as_of": "2025-03-01", "explanation": _llm(a20, as_of="2025-03-01")},
+        {"claim_id": "nope", "as_of": "2020-01-01", "explanation": _llm(a20, as_of="2020-01-01")},
+        {"claim_id": "a21", "as_of": get("a21")["probability"]["as_of"], "explanation": get("a21")},
+        {"claim_id": "a22", "as_of": get("a22")["probability"]["as_of"], "explanation": bad_keys},
+        {"claim_id": "a23", "as_of": "1999-01-01", "explanation": _llm(get("a23"))},
+        {"claim_id": "a18", "as_of": bad_driver["probability"]["as_of"], "explanation": bad_driver},
+        {"claim_id": "a19", "as_of": bad_citation["probability"]["as_of"], "explanation": bad_citation},
+    ]
+    path = built14["tmp"] / "explanations.jsonl"
+    path.write_text("".join(json.dumps(x) + "\n" for x in lines) + "\n")
+    out = built14["tmp"] / "bundle_expl"
+    meta = _rebuild(built14, out, explanations=path, explanations_sha256=bundle.sha256(path))
+    monkeypatch.setenv("BUNDLE_DIR", str(out))
+    return {"meta": meta, "out": out, "path": path, "lines": lines, "a20": a20, "live": live}
+
+
+def _rebuild(built14, out, **kw):
+    """built14's bundle call into another directory, with extra arguments."""
+    inp = built14["inputs"]
+    return bundle.build(inp["labels"], inp["processed"], inp["records"], out, inp["label_manifest"], include_heldout=True,
+                        dynamic=built14["tmp"] / "dynamic.parquet", web_evidence=built14["tmp"] / "verdicts.csv.gz", **kw)
+
+
+def test_bundle_keeps_servable_explanations_and_counts_the_rest(with_explanations):
+    meta, out = with_explanations["meta"], with_explanations["out"]
+    m = meta["explanations"]
+    assert m["input"] == {"explanations.jsonl": bundle.sha256(with_explanations["path"])} and m["lines"] == 9 and m["kept"] == 2
+    assert m["dropped"] == {"as_of_differs_from_probability": 1, "bad_citations": 1, "bad_drivers": 1, "heldout": 1,
+                            "not_a_served_claim": 1, "not_an_explanation_object": 1, "not_kind_llm": 1}
+    assert m["kept_by_source"] == {"base_rate": 1, "dynamic": 1} and m["llm"] == ["claude-sonnet-5-5"] and m["prompt"] == ["explain_v2"]
+    kept = [json.loads(x) for x in (out / "explanations.jsonl").read_text().splitlines()]
+    assert [x["claim_id"] for x in kept] == sorted(["a20", LIVE])
+    assert meta["outputs"]["explanations.jsonl"] == bundle.sha256(out / "explanations.jsonl")
+    assert f"explanations:{bundle.sha256(with_explanations['path'])[:12]}" in meta["data_version"]
+
+
+def test_cached_llm_explanation_is_served_when_its_probability_is_shown(with_explanations):
+    c = TestClient(main.app)
+    assert _item(c, "a20")["explanation"] == {"status": "available", "kind": "llm", "href": "/v1/claims/a20/explanation"}
+    body = _ok(c, "get", "/v1/claims/{claim_id}/explanation", "/v1/claims/a20/explanation")
+    assert body["status"] == "available" and body["reason"] is None
+    assert body["explanation"] == with_explanations["lines"][0]["explanation"]
+    assert body["explanation"]["probability"] == with_explanations["a20"]["probability"]
+
+
+def test_stale_llm_explanation_falls_back_to_the_template(with_explanations):
+    """The live claim's cached explanation was written for an older as_of: the template of the probability shown now is served."""
+    c = TestClient(main.app)
+    assert _item(c, LIVE)["explanation"]["kind"] == "template"
+    e = _ok(c, "get", "/v1/claims/{claim_id}/explanation", f"/v1/claims/{LIVE}/explanation")["explanation"]
+    assert e == with_explanations["live"] and e["kind"] == "template"
+
+
+def test_cached_explanation_needs_the_same_probability(with_explanations):
+    e = with_explanations["lines"][0]["explanation"]
+    r = {"proposition_id": "a20"}
+    shown = dict(e["probability"])
+    assert main._cached_explanation(r, shown) == e
+    assert main._cached_explanation(r, {**shown, "p_fulfilled": shown["p_fulfilled"] + 0.00004}) == e     # equal to 4 decimals
+    assert main._cached_explanation(r, {**shown, "p_fulfilled": shown["p_fulfilled"] + 0.0002}) is None
+    assert main._cached_explanation(r, {**shown, "source": "dynamic"}) is None
+    assert main._cached_explanation(r, None) is None
+
+
+def test_bundle_without_explanations_writes_an_empty_file(built14):
+    assert built14["meta"]["explanations"] is None and (built14["out"] / "explanations.jsonl").read_text() == ""
+
+
+def test_explanations_input_errors_stop_the_build(built14, with_explanations):
+    path, tmp = with_explanations["path"], built14["tmp"]
+    with pytest.raises(bundle.BundleError, match="published sha256"):
+        _rebuild(built14, tmp / "b1", explanations=path, explanations_sha256="0" * 64)
+    twice = tmp / "twice.jsonl"
+    twice.write_text(path.read_text().splitlines()[0] + "\n" + path.read_text().splitlines()[0] + "\n")
+    with pytest.raises(bundle.BundleError, match="twice"):
+        _rebuild(built14, tmp / "b2", explanations=twice)
+    broken = tmp / "broken.jsonl"
+    broken.write_text("{not json\n")
+    with pytest.raises(bundle.BundleError, match="not JSON"):
+        _rebuild(built14, tmp / "b3", explanations=broken)
+
+
+def test_cli_needs_the_explanations_sha256(tmp_path):
+    with pytest.raises(SystemExit):
+        bundle.main(["--labels", "l", "--processed", "p", "--records", "r", "--explanations", str(tmp_path / "e.jsonl")])

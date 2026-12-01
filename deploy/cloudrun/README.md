@@ -38,6 +38,10 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
   `WEB_EVIDENCE=` builds without it), so web-sourced verdicts carry their pages' retrieval time and hash. Live since 2026-11-30:
   revision `claimledger-api-00019-baz` (commit `5694ecd7a410`), `labels_20261126_r5` with `serving_20261126_r2`, candidate then traffic,
   smoke 17/17 (`docs/evidence/ms4/api_1_4_0/`).
+- M4-05.9: `EXPLANATIONS` (a local `explanations.jsonl` or its `gs://claimledger/...` URI, copied read-only) with
+  `EXPLANATIONS_SHA256` adds M4-10's cached LLM explanations to the bundle (`src/api/bundle.py --explanations`; the image copies
+  `explanations.jsonl`). The API serves one only while it shows the probability it was written for, else the template; `bundle.json`
+  key `explanations` counts the kept and dropped lines. Unset (the weekly refresh today): the template only.
 - Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs. The
   runtime service account `claimledger-api@ac215-508218.iam.gserviceaccount.com` has **no roles**, because the service reads no GCP resource.
 - Settings are environment variables of `deploy.sh`: `PROJECT` (`ac215-508218`), `REGION` (`us-central1`), `REPO` (`claimledger`),
