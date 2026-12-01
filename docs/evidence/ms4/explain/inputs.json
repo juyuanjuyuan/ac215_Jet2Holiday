@@ -1,0 +1,24 @@
+{
+  "claims": 16446,
+  "passages": 82186,
+  "with_drivers": 602,
+  "retrieval": {
+    "k": 5,
+    "min_words": 6,
+    "max_words": 90,
+    "max_boilerplate": 0.5,
+    "max_jaccard": 0.7
+  },
+  "inputs_sha256": {
+    "facts": "129da51b2152b2085e077d193b8d700963bbae2da136fc15df42f042c7dcdfa0",
+    "sentences": "2873dc30e6456be9eb00d0eccaf020878ec1b2e40019c5aa38ac78435a0e2afc",
+    "drivers": "f77644a91aea59abe131a653b67b4947d1364ce993a8d98c87daff08ab332b11"
+  },
+  "output_sha256": "e9f8e62ccdc99360372b20a90b64546b325189a0ee57b75d3dc7b94cefa8bd89",
+  "seconds": 810.9,
+  "drivers_gap_to_served_p": {
+    "max": 0.008644,
+    "median": 0.000187,
+    "allowed": 0.02
+  }
+}

@@ -1,0 +1,236 @@
+{
+  "config": "explain_v2.yaml",
+  "config_sha256": "97088b54482f493aa2797b7a056e403d33d24888b58e0613392eacb57f031af1",
+  "prompts_sha256": {
+    "generate": "92ca62aa41845cf4160204a16d0b67f0ce5f1a531d4ced993df013f4c3770f5f",
+    "edit": "eb32b9d0b1e3b1d782b75c2b49a6f956f5c1fdc3bb40a1efcfbbf5e4d87078d0",
+    "judge": "1ed457935cac5ef92d6a4f49a3bbf58c66b44e07295e27d08e6b142b2bbe7a64"
+  },
+  "rule": "Keep the strategies whose shipped texts all pass the validators (the template fallback included) and whose mean judge score (mean of the four criteria) is within 0.3 of the best strategy's. Among them, take the one with the lowest mean seconds per claim; a tie within 10 % goes to the one with fewer tokens per claim.",
+  "table": [
+    {
+      "strategy": "cascade:claude-sonnet-5-5,claude-opus-5-5",
+      "claims": 30,
+      "first_pass_rate": 0.933,
+      "llm_shipped_rate": 0.967,
+      "shipped_pass_rate": 1.0,
+      "judge_mean": 4.333,
+      "faithfulness_mean": 4.6,
+      "judged": 30,
+      "seconds_per_claim": 5.2,
+      "tokens_per_claim": 3691
+    },
+    {
+      "strategy": "edit:claude-sonnet-5-5,claude-opus-5-5",
+      "claims": 30,
+      "first_pass_rate": 0.933,
+      "llm_shipped_rate": 1.0,
+      "shipped_pass_rate": 1.0,
+      "judge_mean": 4.425,
+      "faithfulness_mean": 4.9,
+      "judged": 30,
+      "seconds_per_claim": 12.0,
+      "tokens_per_claim": 7184
+    },
+    {
+      "strategy": "norag:claude-sonnet-5-5",
+      "claims": 30,
+      "first_pass_rate": 0.9,
+      "llm_shipped_rate": 1.0,
+      "shipped_pass_rate": 1.0,
+      "judge_mean": 3.458,
+      "faithfulness_mean": 2.6,
+      "judged": 30,
+      "seconds_per_claim": 4.7,
+      "tokens_per_claim": 3379
+    },
+    {
+      "strategy": "single:claude-opus-5-5",
+      "claims": 30,
+      "first_pass_rate": 0.933,
+      "llm_shipped_rate": 1.0,
+      "shipped_pass_rate": 1.0,
+      "judge_mean": 4.242,
+      "faithfulness_mean": 4.167,
+      "judged": 30,
+      "seconds_per_claim": 8.6,
+      "tokens_per_claim": 4095
+    },
+    {
+      "strategy": "single:claude-sonnet-5-5",
+      "claims": 30,
+      "first_pass_rate": 0.933,
+      "llm_shipped_rate": 1.0,
+      "shipped_pass_rate": 1.0,
+      "judge_mean": 4.392,
+      "faithfulness_mean": 4.667,
+      "judged": 30,
+      "seconds_per_claim": 5.3,
+      "tokens_per_claim": 3819
+    },
+    {
+      "strategy": "template",
+      "claims": 30,
+      "first_pass_rate": 1.0,
+      "llm_shipped_rate": 0.0,
+      "shipped_pass_rate": 1.0,
+      "judge_mean": 3.525,
+      "faithfulness_mean": 3.2,
+      "judged": 30,
+      "seconds_per_claim": 0.0,
+      "tokens_per_claim": 0
+    }
+  ],
+  "by_source": {
+    "base_rate": [
+      {
+        "strategy": "cascade:claude-sonnet-5-5,claude-opus-5-5",
+        "claims": 20,
+        "first_pass_rate": 1.0,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 4.588,
+        "faithfulness_mean": 4.9,
+        "judged": 20,
+        "seconds_per_claim": 5.0,
+        "tokens_per_claim": 3403
+      },
+      {
+        "strategy": "edit:claude-sonnet-5-5,claude-opus-5-5",
+        "claims": 20,
+        "first_pass_rate": 1.0,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 4.625,
+        "faithfulness_mean": 5.0,
+        "judged": 20,
+        "seconds_per_claim": 12.8,
+        "tokens_per_claim": 7122
+      },
+      {
+        "strategy": "norag:claude-sonnet-5-5",
+        "claims": 20,
+        "first_pass_rate": 1.0,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 3.7,
+        "faithfulness_mean": 2.85,
+        "judged": 20,
+        "seconds_per_claim": 3.6,
+        "tokens_per_claim": 2919
+      },
+      {
+        "strategy": "single:claude-opus-5-5",
+        "claims": 20,
+        "first_pass_rate": 1.0,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 4.588,
+        "faithfulness_mean": 4.6,
+        "judged": 20,
+        "seconds_per_claim": 8.3,
+        "tokens_per_claim": 3791
+      },
+      {
+        "strategy": "single:claude-sonnet-5-5",
+        "claims": 20,
+        "first_pass_rate": 1.0,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 4.588,
+        "faithfulness_mean": 4.9,
+        "judged": 20,
+        "seconds_per_claim": 5.0,
+        "tokens_per_claim": 3403
+      },
+      {
+        "strategy": "template",
+        "claims": 20,
+        "first_pass_rate": 1.0,
+        "llm_shipped_rate": 0.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 3.6,
+        "faithfulness_mean": 3.05,
+        "judged": 20,
+        "seconds_per_claim": 0.0,
+        "tokens_per_claim": 0
+      }
+    ],
+    "dynamic": [
+      {
+        "strategy": "cascade:claude-sonnet-5-5,claude-opus-5-5",
+        "claims": 10,
+        "first_pass_rate": 0.8,
+        "llm_shipped_rate": 0.9,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 3.825,
+        "faithfulness_mean": 4.0,
+        "judged": 10,
+        "seconds_per_claim": 5.7,
+        "tokens_per_claim": 4268
+      },
+      {
+        "strategy": "edit:claude-sonnet-5-5,claude-opus-5-5",
+        "claims": 10,
+        "first_pass_rate": 0.8,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 4.025,
+        "faithfulness_mean": 4.7,
+        "judged": 10,
+        "seconds_per_claim": 10.2,
+        "tokens_per_claim": 7308
+      },
+      {
+        "strategy": "norag:claude-sonnet-5-5",
+        "claims": 10,
+        "first_pass_rate": 0.7,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 2.975,
+        "faithfulness_mean": 2.1,
+        "judged": 10,
+        "seconds_per_claim": 6.9,
+        "tokens_per_claim": 4297
+      },
+      {
+        "strategy": "single:claude-opus-5-5",
+        "claims": 10,
+        "first_pass_rate": 0.8,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 3.55,
+        "faithfulness_mean": 3.3,
+        "judged": 10,
+        "seconds_per_claim": 9.1,
+        "tokens_per_claim": 4703
+      },
+      {
+        "strategy": "single:claude-sonnet-5-5",
+        "claims": 10,
+        "first_pass_rate": 0.8,
+        "llm_shipped_rate": 1.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 4.0,
+        "faithfulness_mean": 4.2,
+        "judged": 10,
+        "seconds_per_claim": 6.0,
+        "tokens_per_claim": 4650
+      },
+      {
+        "strategy": "template",
+        "claims": 10,
+        "first_pass_rate": 1.0,
+        "llm_shipped_rate": 0.0,
+        "shipped_pass_rate": 1.0,
+        "judge_mean": 3.375,
+        "faithfulness_mean": 3.5,
+        "judged": 10,
+        "seconds_per_claim": 0.0,
+        "tokens_per_claim": 0
+      }
+    ]
+  },
+  "picked": "cascade:claude-sonnet-5-5,claude-opus-5-5",
+  "ships": "cascade:claude-sonnet-5-5,claude-opus-5-5"
+}

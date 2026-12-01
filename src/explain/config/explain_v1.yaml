@@ -1,0 +1,39 @@
+# M4-10 explainer configuration v1 (D19, owner 2026-11-30). Its sha256 and the prompts' are in every run manifest; a change is a new
+# file, never an edit of a file a run used.
+version: explain_v1
+models:
+  claude-sonnet-5-5:
+    effort: medium
+  claude-opus-5-5:
+    effort: medium
+prompts:
+  generate: explain_v1.md
+  edit: edit_v1.md
+  judge: judge_v1.md
+judge_model: claude-opus-5-5
+retrieval:
+  k: 5
+  min_words: 6
+  max_words: 90
+  max_boilerplate: 0.5
+  max_jaccard: 0.7
+max_words: 160          # validator limit (the prompt asks for at most 120)
+small_n: 5
+# the bake-off (M4-10.6): strategies and the rule, written before the run
+bakeoff:
+  sample: 30
+  seed: 20261130
+  strategies:
+    - "single:claude-sonnet-5-5"
+    - "single:claude-opus-5-5"
+    - "edit:claude-sonnet-5-5,claude-opus-5-5"
+  derived:
+    - "cascade:claude-sonnet-5-5,claude-opus-5-5"   # from the two single arms' first attempts; no extra call
+  rule: >-
+    Keep the strategies whose shipped texts all pass the validators (the template fallback included) and whose mean judge score (mean
+    of the four criteria) is within 0.3 of the best strategy's. Among them, take the one with the lowest mean seconds per claim; a tie
+    within 10 % goes to the one with fewer tokens per claim.
+runner:
+  flags: ["--tools", "", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--output-format", "json"]
+  timeout_s: 300
+  workers: 6

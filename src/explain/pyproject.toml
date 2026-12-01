@@ -1,0 +1,17 @@
+[project]
+name = "explain"
+version = "0.1.0"
+description = "Claim Ledger explain stage (M4-10): an LLM + RAG explanation of every served probability, with validators and the template fallback"
+requires-python = ">=3.12"
+# No LLM SDK: the generator runs `claude -p` (as src/extract and src/resolve's readers do). No embedding model: retrieval is BM25 (D19,
+# owner 2026-11-30). TabPFN stays in src/predict: `drivers.py` runs under `uv run --project src/predict`.
+dependencies = [
+    "jsonschema==4.26.0",
+    "numpy==2.5.4",
+    "pandas==3.0.6",
+    "pyarrow==26.0.0",
+    "pyyaml==6.0.3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
