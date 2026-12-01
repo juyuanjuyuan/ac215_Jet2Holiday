@@ -16,7 +16,7 @@ updated: 2026-12-01
 
 # M4-10 Explain each predicted probability with LLM + RAG (standard goal)
 
-> Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9). Scope decision: [ADR-0008](../../decisions/ADR-0008-explanation-and-recommendation-goals.md) (proposed), on top of [ADR-0005](../../decisions/ADR-0005-single-outcome-task.md).
+> Part of Milestone 4 ([index](README.md), [roadmap](../README.md)). Editing this file? Mirror status/owner/date/dependency changes in the index and the roadmap in the same PR (AGENTS.md section 9). Scope decision: [ADR-0008](../../decisions/ADR-0008-explanation-and-recommendation-goals.md) (accepted 2026-11-12), on top of [ADR-0005](../../decisions/ADR-0005-single-outcome-task.md).
 
 ## Goal
 

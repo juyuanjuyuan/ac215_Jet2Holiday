@@ -83,5 +83,5 @@ Cut trading and extra variants first, then on-request explanations (cached expla
 
 | Item | State |
 |---|---|
-| All ten plans | `proposed`, not yet audited (M4-10 added 2026-10-15) |
+| Plan status | the status column of the plan table above, copied from each plan's header |
 | Decisions needed before building | decided 2026-11-12: D12 (ADR-0031), D13 (ADR-0036), D5 USD 100 for LLM API calls in MS4 and D10 USD 10 for cloud experiment jobs (ADR-0039); D19 2026-11-30 (ADR-0049); D8 fixed in MS3 (ADR-0028, 2026-11-11) |
