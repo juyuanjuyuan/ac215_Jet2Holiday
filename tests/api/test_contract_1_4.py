@@ -9,6 +9,7 @@ import csv
 import gzip
 import hashlib
 import json
+from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -483,3 +484,74 @@ def test_explanations_input_errors_stop_the_build(built14, with_explanations):
 def test_cli_needs_the_explanations_sha256(tmp_path):
     with pytest.raises(SystemExit):
         bundle.main(["--labels", "l", "--processed", "p", "--records", "r", "--explanations", str(tmp_path / "e.jsonl")])
+
+
+# ---- M4-03's selection-corrected estimates in the ladder (M4-05.4 follow-up) ----------------------------------------------
+
+M403_SUMMARY = {"family": "revenue", "rows_N": "11564", "companies": "221", "scored_n": "7222", "coverage": "0.6245", "naive": "0.8724729991692052",
+                "naive_low": "0.8645814664216965", "naive_high": "0.8799684978502919", "ladder": "0.8696695078695121",
+                "manski_low": "0.5448806641300588", "manski_high": "0.9203562781044621", "monotone_low": "0.5448806641300588",
+                "monotone_high": "0.8724729991692052", "checkable_rows": "7321", "gamma_to_half": "inf", "ipw_logistic": "0.8708771122360464",
+                "ipw_logistic_low": "0.8510730093454065", "ipw_logistic_high": "0.8888377033996986"}
+M403_META = {"label_run": "labels_20261124_r1", "code_commit": "c746a5619b753e044a2c6f7655cb222c38164cb3",
+             "assumptions": {"naive": "none; describes scored claims only", "ladder": "within a tier ...", "ipw": "checkable claims only: MAR",
+                             "worst case": "none: claims without a verdict all false / all true", "monotone": "no more often"}}
+
+
+def _m403(directory: Path, rows=(M403_SUMMARY,)) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    cols = list(M403_SUMMARY)
+    (directory / "summary.csv").write_text(",".join(cols) + "\n" + "".join(",".join(r.get(c, "") for c in cols) + "\n" for r in rows))
+    (directory / "diagnostics.json").write_text(json.dumps({"meta": M403_META, "overlap": {}}))
+    return directory
+
+
+def test_ladder_serves_m403_estimates(built14, monkeypatch):
+    sel = _m403(built14["tmp"] / "m403")
+    out = built14["tmp"] / "bundle_m403"
+    meta = _rebuild(built14, out, selection_dir=sel)
+    assert meta["ladder"]["selection"] == {"label_run": "labels_20261124_r1", "code_commit": M403_META["code_commit"],
+                                           "input": {f: bundle.sha256(sel / f) for f in ("summary.csv", "diagnostics.json")},
+                                           "families": ["revenue"]}
+    monkeypatch.setenv("BUNDLE_DIR", str(out))
+    c = TestClient(main.app)
+    m = {e["method"]: e for e in _ok(c, "get", "/v1/ladder", "/v1/ladder?metric=revenue")["selection"]}
+    assert [m[k]["status"]["status"] for k in ("naive", "ladder_extrapolated", "ipw", "bounds_worst_case", "bounds_monotone")] == ["available"] * 5
+    assert (m["naive"]["value"], m["naive"]["low"], m["naive"]["high"], m["naive"]["n"]) == (0.8725, 0.8646, 0.88, 7222)
+    assert (m["ladder_extrapolated"]["value"], m["ladder_extrapolated"]["low"], m["ladder_extrapolated"]["n"]) == (0.8697, None, 11564)
+    assert (m["ipw"]["value"], m["ipw"]["low"], m["ipw"]["high"], m["ipw"]["n"]) == (0.8709, 0.8511, 0.8888, 7321)
+    assert (m["bounds_worst_case"]["value"], m["bounds_worst_case"]["low"], m["bounds_worst_case"]["high"]) == (None, 0.5449, 0.9204)
+    assert (m["bounds_monotone"]["low"], m["bounds_monotone"]["high"], m["bounds_monotone"]["n"]) == (0.5449, 0.8725, 11564)
+    assert m["ipw"]["assumption"] == "checkable claims only: MAR" and "labels_20261124_r1" in m["ipw"]["status"]["producer"]
+    gm = {e["method"]: e for e in _ok(c, "get", "/v1/ladder", "/v1/ladder?metric=gross_margin")["selection"]}
+    assert gm["ipw"]["status"]["status"] == "unavailable" and "estimates no rate for this family" in gm["ipw"]["status"]["reason"]
+
+
+def test_ladder_without_m403_files_keeps_the_unavailable_rows(built14):
+    assert built14["meta"]["ladder"]["selection"].startswith("M4-03's files absent")
+    lad = json.loads((built14["out"] / "ladder.json").read_text())
+    assert lad["selection"] is None
+    assert {e["method"]: e["status"]["status"] for e in lad["families"]["revenue"]["selection"]}["ipw"] == "unavailable"
+
+
+def test_selection_rows_skip_non_finite_and_empty_cells():
+    rows = tables.selection_rows({**M403_SUMMARY, "ipw_logistic": "", "ipw_logistic_low": "nan", "ipw_logistic_high": "inf"}, M403_META)
+    ipw = {e["method"]: e for e in rows}["ipw"]
+    assert ipw["status"]["status"] == "unavailable" and ipw["n"] is None and ipw["value"] is None
+
+
+def test_read_selection_needs_both_files(tmp_path):
+    assert tables.read_selection(None) is None and tables.read_selection(tmp_path) is None
+    (tmp_path / "summary.csv").write_text("family\nrevenue\n")
+    assert tables.read_selection(tmp_path) is None                      # diagnostics.json missing
+
+
+def test_cli_no_selection_builds_without_m403(built14, monkeypatch, tmp_path):
+    monkeypatch.setattr(tables, "SELECTION_DIR", _m403(tmp_path / "repo_m403"))
+    i = built14["inputs"]
+    args = ["--labels", str(i["labels"]), "--processed", str(i["processed"]), "--records", *map(str, i["records"]),
+            "--label-manifest", str(i["label_manifest"])]
+    assert bundle.main(args + ["--out", str(tmp_path / "with")]) == 0
+    assert bundle.main(args + ["--out", str(tmp_path / "without"), "--no-selection"]) == 0
+    assert json.loads((tmp_path / "with" / "ladder.json").read_text())["selection"]["families"] == ["revenue"]
+    assert json.loads((tmp_path / "without" / "ladder.json").read_text())["selection"] is None
