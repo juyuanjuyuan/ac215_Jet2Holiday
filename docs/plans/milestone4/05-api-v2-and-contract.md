@@ -29,8 +29,9 @@ The API serves every field the five screens need, the OpenAPI contract is frozen
 
 ## Current state (as of 2026-11-30)
 
-- Served: contract 1.4.0 (every addition the five screens need; PR #251, merged 2026-11-30) on Cloud Run revision
-  `claimledger-api-00019-baz` since 2026-11-30 (`docs/evidence/ms4/api_1_4_0/`). ADR-0048 is `accepted` (2026-11-30, emilyyyliuu and
+- Served: contract 1.4.0 (every addition the five screens need; PR #251, merged 2026-11-30), first on Cloud Run revision
+  `claimledger-api-00019-baz` (`docs/evidence/ms4/api_1_4_0/`), since the weekly rerun of 2026-11-30 on `claimledger-api-00021-zif`
+  (`serving_20261130_r1`, code `a7875290`, without PR #263). ADR-0048 is `accepted` (2026-11-30, emilyyyliuu and
   juyuanjuyuan); the frozen contract is tagged `api-contract-v2` (M4-05.2).
 - Left: M4-05.9: the API code for M4-10's cached explanations is written (entry "M4-05.9" of `docs/worklog/ewu18/1130.md`); a deploy
   with M4-10's published `explanations.jsonl` (`EXPLANATIONS`) closes it. Until then the template is served.
@@ -109,3 +110,4 @@ M4-05.1/.3/.5 must keep `prediction` outputs distinct from `actual` first-report
 | 2026-11-30 | ewu18 (owner; agent session) | follow | #228, #229, #251 merged after their checks; contract 1.4.0 deployed (revision `claimledger-api-00019-baz`, PR #256 and its record PR). "Current state" rewritten. Task statuses unchanged (.2 and .9 `doing`); plan status, owner, dates and dependencies unchanged. |
 | 2026-11-30 | ewu18 (owner; agent session) | follow | M4-05.2 `done`: ADR-0048 accepted by emilyyyliuu and juyuanjuyuan (team decision outside GitHub, recorded in `docs/worklog/ewu18/1130.md`); tag `api-contract-v2` at `7770df77`. "Current state" and the freeze-date decision row updated. Plan stays `in-progress` (M4-05.9 open); owner, dates and dependencies unchanged, so the index and the roadmap rows need no edit. |
 | 2026-11-30 | ewu18 (owner; agent session) | follow | M4-05.9: paranxia919 handed the API side of M4-10 to ewu18 (team chat, 2026-11-30); the API serves M4-10's cached explanations when their probability is the one shown (`bundle.py --explanations`, `deploy.sh` `EXPLANATIONS`). Row stays `doing` until a deploy serves the published file. Status, owner, dates and dependencies unchanged. |
+| 2026-11-30 | ewu18 (owner; agent session) | follow | "Current state" names the live revision `claimledger-api-00021-zif` (weekly rerun `refresh_20261130_r2`). Task statuses, plan status, owner, dates and dependencies unchanged. |
