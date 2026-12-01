@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../api/client";
 import { useApi } from "../api/useApi";
 import { DISCLAIMER, NoticeContext } from "./notice";
@@ -7,6 +7,7 @@ import { DISCLAIMER, NoticeContext } from "./notice";
 export function Layout() {
   const [notice, setNotice] = useState<string | null>(null);
   const version = useApi("version", (s) => api.version(s));
+  const { pathname } = useLocation();
   // the data version line's own profile field (docs/data-versioning.md), not the wording of the notice
   const profile = version.status === "ok" ? /\bprofile=(\S+)/.exec(version.data.data_version)?.[1] : undefined;
 
@@ -26,6 +27,12 @@ export function Layout() {
             Claim Ledger
           </Link>
           <p className="tagline">What companies said they expected, and what they reported later.</p>
+          <nav className="nav" aria-label="Screens">
+            <NavLink to="/" end className={({ isActive }) => (isActive || pathname.startsWith("/companies") ? "active" : "")}>
+              Company ledger
+            </NavLink>
+            <NavLink to="/live">Live claim</NavLink>
+          </nav>
           {profile === "sample" && <span className="scope-pill">Sample data</span>}
         </div>
       </header>

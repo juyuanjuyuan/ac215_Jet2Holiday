@@ -214,3 +214,56 @@ export interface Ledger {
   note: string;
   notice: string;
 }
+
+// ---- added in contract 1.4.0 (M4-05, ADR-0048): claim search and a typed claim for POST /v1/predict ----
+
+export interface ClaimSearch {
+  data_version: string;
+  model_version: string;
+  total: number;
+  limit: number;
+  offset: number;
+  n: number;
+  items: Claim[];
+  note: string | null;
+  notice: string;
+}
+
+export interface PredictClaimInput {
+  cik: string;
+  metric_family: "revenue" | "gross_margin" | "capex";
+  target_period: string;
+  comparison: "level" | "yoy_pct";
+  guidance: { op: "=" | ">=" | "<=" | "between"; value?: number; low?: number; high?: number; unit?: "usd" | "pct" };
+}
+
+export interface ExplanationRef {
+  status: string;
+  kind: string | null;
+  href: string | null;
+}
+
+export interface PredictResponse {
+  data_version: string;
+  model_version: string;
+  claim_id: string;
+  status: "available" | "insufficient_support" | "withheld";
+  target: { metric_family: string | null; target_period: string | null; horizon: Horizon | null; t0_date: string | null };
+  threshold: Guidance;
+  prediction: {
+    kind: "probability";
+    p_fulfilled: number;
+    interval: Interval;
+    n: number;
+    method: string;
+    as_of: string;
+    outcome: ModelEstimate;
+  } | null;
+  dynamic: SnapshotProbability;
+  analyst_probability: SnapshotProbability;
+  combined_probability: SnapshotProbability;
+  reason: string | null;
+  notice: string;
+  input: PredictClaimInput | null;
+  explanation?: ExplanationRef | null;
+}

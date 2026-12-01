@@ -156,6 +156,13 @@ export function ClaimView({ it }: { it: Claim }) {
 
       <Probabilities it={it} />
 
+      {v.status === "not_resolved" && (
+        <p>
+          <Link className="btn primary" to={`/live?claim=${encodeURIComponent(it.claim_id)}`}>
+            Ask the model about this open claim
+          </Link>
+        </p>
+      )}
       <p className="small">
         Claim id {it.claim_id}; resolver {it.resolver_version ?? "unknown"}.
       </p>

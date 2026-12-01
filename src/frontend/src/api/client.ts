@@ -1,4 +1,4 @@
-import type { ApiErrorBody, ClaimDetail, ClaimList, CompanyList, Ledger, Version } from "./types";
+import type { ApiErrorBody, ClaimDetail, ClaimList, ClaimSearch, CompanyList, Ledger, PredictClaimInput, PredictResponse, Version } from "./types";
 
 // The page calls the API on its own origin: nginx (nginx.conf.template) and the Vite dev server proxy /api to the API, so no CORS is
 // needed. VITE_API_BASE overrides it at build time (for example a full Cloud Run URL).
@@ -16,10 +16,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
+export async function getJson<T>(path: string, signal?: AbortSignal, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(API_BASE + path, { headers: { Accept: "application/json" }, signal });
+    response = await fetch(API_BASE + path, { ...init, signal, headers: { Accept: "application/json", ...(init?.headers ?? {}) } });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
     throw new ApiError("The API is not reachable.", 0, null);
@@ -59,4 +59,17 @@ export const api = {
   },
   // claim ids contain "#": percent-encoded in the path (openapi.yaml)
   claim: (id: string, signal?: AbortSignal) => getJson<ClaimDetail>(`/v1/claims/${enc(id)}`, signal),
+  /** Open claims across companies (contract 1.4.0); `q` matches ticker, company name or metric text (2 characters or more). */
+  openClaims: (q: string, signal?: AbortSignal) => {
+    const p = new URLSearchParams({ state: "open", limit: "50" });
+    if (q.trim().length >= 2) p.set("q", q.trim());
+    return getJson<ClaimSearch>(`/v1/claims?${p.toString()}`, signal);
+  },
+  /** POST /v1/predict with a served claim's id or a typed claim (contract 1.4.0). */
+  predict: (body: { claim_id: string } | PredictClaimInput, signal?: AbortSignal) =>
+    getJson<PredictResponse>("/v1/predict", signal, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
 };
