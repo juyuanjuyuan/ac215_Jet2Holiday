@@ -12,7 +12,7 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
 | `events.parquet` | one row per claim (first issue), 18,720 rows: 18,159 development claims issued 2019 to 2024, of six families (the claims of M4-15's table, `src.predict.families.build_table`), and the 561 held-out claims of `../heldout/a0/claims.parquet` (revenue). Identifiers, dates and probabilities; no verdict, and no return, price or factor value |
 | `manifest.json` | the inputs with their sha256, the code commit, the counts by split, family and reason, the check of the session rules against the price and factor files' dates, the held-out access log's line count before and after (equal: no held-out label row was read), and the tercile breakpoints |
 | `families_heldout/` | M4-04.9 (c): the table V5 and V6 run on: every row of `events.parquet` unchanged, and the 928 held-out claims M4-15's bundle scored in its one held-out evaluation (PR #261; revenue 585, of which 561 are the A0 claims above, which gain `p_families`; gross margin 71; capex 216; directional 56), 19,087 rows. Their predicates come from one logged final-evaluation read of the label run (addendum section 5); its `manifest.json` records the read (access log 4 to 5 lines) and the checks |
-| `tests/` | M4-04.5, M4-04.6: the results of Test 1 and Test 2 on this table (`tests/README.md`): the held-out result of V1 to V4, run once, and the development results, with V5 per family |
+| `tests/` | M4-04.5, M4-04.6: the results of Test 1 and Test 2 on this table (`tests/README.md`): the held-out result of V1 to V4, run once; the development results (V5 per family, V6 in the block `pooled`); and the held-out result of V5 and V6 on `families_heldout/` (`results_heldout_families.json`), run once |
 | `exploration/` | M4-04.10: an exploration of strategies on development rows, not evidence (`exploration/README.md` is the authors' guide): the strategy files, the trial log of every search run (statistics only), the committed list of strategies to confirm, and the report of the one confirmation batch. Design and results: `docs/experiments/ms4-trading-exploration.md` |
 | `calibrations.py`, `calibrations.txt` | which calibration of M4-15's unified model `p_families` is, checked against M4-15's records, and how the four calibrations in M4-15's file differ in rank and terciles (section "Calibration of `p_families`"). Aggregates over development claims; no outcome and no return is read |
 
@@ -48,7 +48,8 @@ Not investment advice. A guidance miss is not an accusation of bad faith.
   0.8482 (`manifest.json`, `tercile_breakpoints`). The same terciles of `p_families` over the 18,159 development claims are 0.703506
   and 0.820027 (`tercile_breakpoints_families`): **pooled over families**, so they mostly sort by family (the mean `p_families` is
   0.36 for capex and 0.69 to 0.76 for the others; 99.9 % of the capex claims are in the lowest pooled tercile). Variant V5
-  therefore uses each family's own terciles; the pooled breakpoints are in the manifest and are not used by a test.
+  therefore uses each family's own terciles. The pooled breakpoints are the Test 2 sort of V6a (addendum section 3), and V6b uses
+  each family's own.
 
 ## Calibration of `p_families`
 
@@ -111,7 +112,7 @@ Caveats that matter for a test on these rows:
 | `est_first`, `est_last` | sessions -250 and -30 from `day0` (the beta window of Test 1) |
 | `hold_sessions` | daily returns Test 2 holds: the sessions after `entry_day` up to `day2` |
 | `p`, `p_source` | the registered probability that the guidance is met, at t0 (group A), and its source (`fold_<year>` or `heldout_a0`); empty for a claim group A did not score |
-| `p_families`, `p_families_source` | the rolling-fold probability of M4-15's kept model (`unified_tpfn35_platt`) and its fold (`fold_<year>`): every development row, no held-out row |
+| `p_families`, `p_families_source` | the rolling-fold probability of M4-15's kept model (`unified_tpfn35_platt`) and its fold (`fold_<year>`): every development row, no held-out row; in `families_heldout/` also the 928 held-out rows, source `heldout_m415` (the bundle's held-out probability) |
 | `status` | `ok`, or why the claim has no event |
 | `permno` | the company's primary CRSP PERMNO on `day0` (`src/ingest/config/crsp_links*.csv`) |
 | `t1_cov`, `t1_model`, `n_est` | Test 1: `covered`, or why not (`after_price_end`: day +2 is after the last price date, 2026-09-30; `no_permno`; `series_ends_in_or_before_window`); for a covered event, `ff3` when the beta window has at least 120 returns (`n_est`), else `market_adjusted` |

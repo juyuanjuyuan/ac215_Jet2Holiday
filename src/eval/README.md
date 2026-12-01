@@ -157,7 +157,7 @@ arguments they are the claims group A scored (revenue), as the first build. Outp
 - **Development rows are not evidence.** They exist so that Test 1 and Test 2 are written and tested before held-out returns are
   joined; only claims issued from 2025-01-01 are evidence rows (section 10).
 - **Two probabilities.** `p` is the registered one (the frozen group A candidate, revenue; section 10, V1 to V4). `p_families` is
-  M4-15's kept model for every family, development rows only: of the four calibrations of the unified TabPFN 3.5 model in M4-15's
+  M4-15's kept model for every family. On development rows, of the four calibrations of the unified TabPFN 3.5 model in M4-15's
   file it is `platt` (`FAMILY_MODEL`), the one M4-15's rule kept and the served bundle is fitted with. M4-04 does not choose a
   calibration; a test checks the constant against M4-15's records, and `docs/evidence/ms4/trading/calibrations.py` shows how the
   four differ (`PYTHONPATH=. uv run --project src/eval --frozen python docs/evidence/ms4/trading/calibrations.py <predictions.parquet>`).
@@ -187,7 +187,7 @@ python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/test
 Protocol section 10 and its addendum `docs/experiments/ms4-trading-addendum.md` (variants V5 and V6, and how each open point of section 10
 is implemented). Results and their reading: `docs/evidence/ms4/trading/tests/README.md`. **The write-up (M4-04.8):**
 `docs/experiments/ms4-trading.md`; its tables are printed by `tables.py` and its figures drawn by `figures.py` in that directory,
-from the two result files only, and `tests/eval/test_trading_report.py` holds the report to them.
+from the three result files only, and `tests/eval/test_trading_report.py` holds the report to them.
 
 | | Where | Notes |
 |---|---|---|

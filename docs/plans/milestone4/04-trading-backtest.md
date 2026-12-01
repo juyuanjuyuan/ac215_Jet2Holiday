@@ -39,8 +39,9 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
 - **Pre-registration:** section 10 of `docs/experiments/ms4-heldout-protocol.md`, frozen with the protocol on 2026-11-24 (M4-04.3). Its
   data line names the earlier snapshots; by its own rule the newer ones, stored before M4-04.4 built the event table, are used, and the
   table's manifest records them. The protocol document cannot change any more (its sha256 is in the held-out run records), so what
-  section 10 calls "appended to this list" is appended in `docs/experiments/ms4-trading-addendum.md`: variant V5 (each family of M4-15
-  on its own, 2026-11-29) and the table of how each open point of section 10 is implemented.
+  section 10 calls "appended to this list" is appended in `docs/experiments/ms4-trading-addendum.md`: variants V5 (each family of M4-15
+  on its own, 2026-11-29) and V6 (all families in one test, section 3), the table of how each open point of section 10 is implemented,
+  and how the held-out rows of V5 and V6 are built (section 5).
 - **Event table (M4-04.4, M4-04.9):** `docs/evidence/ms4/trading/events.parquet`, built by `src/eval/trading_events.py`. One row per
   claim, 18,720 rows in one table:
   - **The rows of the registered tests** (`p` is set; revenue, the frozen A0 run): 2,607 development claims (issued 2019 to 2024,
@@ -80,7 +81,7 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
   negative).
 - **Write-up (M4-04.8):** `docs/experiments/ms4-trading.md`. It opens with the intervals and n, reports every variant, and says
   what the sample could detect: with a probability of 80%, only a slope of about 2.0 points per 0.1 of p (Test 1) and an alpha of
-  about 38% a year (Test 2). Two figures, drawn from the result files only.
+  about 38% a year (Test 2). Three figures (the third, V5 and V6 on held-out rows, since M4-04.9 (c)), drawn from the result files only.
 - **V6 on development rows** (all six families in one test, appended 2026-11-29 after V5's results were seen; not evidence):
   Test 1 on 17,939 claims gives -0.16 points per 0.1 of p (-0.33 to +0.01) with one sort and -0.24 (-0.47 to -0.01) within
   family; Test 2 gives +1.6% and +3.1% a year with intervals of about 15 points either side. Pooling makes Test 1 a little
@@ -92,7 +93,8 @@ D12 is "go" (ADR-0031, team, 2026-11-12): answer, with intervals and without ove
   - Every Test 1 slope is negative: revenue -0.92 points per 0.1 of p, gross margin -1.86, capex -1.05, directional -2.07. The
     four together give -0.45 (-0.94 to +0.03) with one sort and -1.12 (-2.37 to +0.14) within family.
   - Test 2's alphas run from -8.1% to +22.2% a year, with wide intervals.
-  - On the 561 revenue claims with both probabilities (correlation 0.48), V1 gives +1.03 and V5 gives -0.92.
+  - 561 revenue claims have both probabilities (correlation 0.48). V1 gives +1.03 on the 550 of them with prices; V5 gives -0.92
+    on 574 claims, those 550 and 24 without A0's probability.
 - **Exploration (M4-04.10), done 2026-11-30:** on the owner's request of 2026-11-30, strategies that combine the probabilities of
   one t0, and the owner's result-day hypothesis, were searched on development rows and the survivor confirmed once on outcomes of
   2023 and 2024 the search could not see (`docs/experiments/ms4-trading-exploration.md`, written before any run). It is not a

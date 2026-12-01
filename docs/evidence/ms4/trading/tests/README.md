@@ -1,9 +1,10 @@
 # M4-04.5, M4-04.6: results of Test 1 and Test 2 of the trading test
 
-Written by `python -m src.eval.trading_tests` (command in `src/eval/README.md`) on the event table `../events.parquet`. Rules: protocol
+Written by `python -m src.eval.trading_tests` (command in `src/eval/README.md`) on the event table `../events.parquet` (V5 and V6 on held-out rows: `../families_heldout/events.parquet`). Rules: protocol
 `docs/experiments/ms4-heldout-protocol.md`, section 10, and its addendum `docs/experiments/ms4-trading-addendum.md` (variants V5 and
 V6; how each open point of section 10 is implemented). Plan: `docs/plans/milestone4/04-trading-backtest.md`. Work log:
-`docs/worklog/juyuanjuyuan/1129.md`, entry "M4-04.5, M4-04.6 Test 1 and Test 2 of the trading test".
+`docs/worklog/juyuanjuyuan/1129.md`, entry "M4-04.5, M4-04.6 Test 1 and Test 2 of the trading test", and
+`docs/worklog/juyuanjuyuan/1130.md`, entry "M4-04.9 (c)".
 
 **The report is `docs/experiments/ms4-trading.md` (M4-04.8):** the reading of these results, every variant, what the sample
 could detect, and the limits. This file stays the record of the result files.

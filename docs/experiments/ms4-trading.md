@@ -36,23 +36,28 @@ section 1), and no number of this report is shown in the API or the frontend.
   families a probability at t0 (revenue, gross margin, capex, directional; non-GAAP and non-numeric have no held-out verdict).
   None of the twelve intervals excludes zero. Every Test 1 slope is negative: -0.92 points per 0.1 of p (revenue), -1.86 (gross
   margin), -1.05 (capex), -2.07 (directional); the four together -0.45 (-0.94 to +0.03) with one sort and -1.12 (-2.37 to +0.14)
-  within family. Test 2's alphas run from -8.1% to +22.2% a year, with intervals of 22 to 75 points either side (section 9).
-- **Two probabilities of the same claims point opposite ways.** 561 of the revenue claims have both the registered probability and
-  M4-15's (correlation 0.48). With the first, Test 1 gives +1.03; with the second, -0.92. Neither interval excludes zero, and the
-  sign depends on the model: there is no stable signal about returns in either (section 9).
+  within family. Test 2's alphas run from -8.1% to +22.2% a year, with intervals of 23 to 75 points either side (section 9).
+- **Two probabilities of nearly the same claims point opposite ways.** 561 of the revenue claims have both the registered
+  probability and M4-15's (correlation 0.48). With the first, Test 1 gives +1.03 (550 claims with prices); with the second, -0.92
+  (574 claims: those 550 and 24 that A0 did not score). Neither interval excludes zero, and each model has the sign it had on
+  development rows, so neither sign can be read as a finding about returns. Whether the two slopes differ from each other was not
+  tested (section 9).
 - **The other families on development rows (variant V5).** Never evidence. Of twelve intervals one excludes zero (non-GAAP, Test 1,
   a negative slope), which chance alone gives about half the time.
 - **All six families in one test (variant V6), on development rows.** Putting 17,939 claims into one Test 1 narrows its
   interval to about 0.2 points either side, per 0.1 of p, and the slope is slightly negative: -0.16 (-0.33 to +0.01) with one sort, -0.24
   (-0.47 to -0.01) within family. Test 2 gains nothing from the pooling: its alpha is +1.6% and +3.1% a year with intervals of
   about 15 points either side. Not evidence, and V6 was added after the results of V5 were seen (section 8).
-- **Every variant is here.** V1 to V4 as registered, V5 and V6 as appended. No variant was dropped or changed. V5 and V6 were
-  added after the held-out numbers of V1 to V4 were seen; each ran once on its held-out rows, and the held-out rows of V1 to V4
-  ran once.
-- **Taken together: no sign that the probability predicts abnormal returns.** The registered test is a null result with wide
-  intervals. On development rows, twenty times as many claims put the slope near zero or slightly below it. On the other families'
-  held-out rows the slopes are negative, not positive, and not significant. The large positive effects V1's interval left open
-  are not what the other rows show.
+- **Every variant is here.** V1 to V4 as registered, V5 and V6 as appended. No variant was dropped or changed. V5 was registered
+  before the held-out run of V1 to V4 (2026-11-29 20:13 against 20:42 EST); its held-out rows were fixed in the addendum's section 5
+  on 2026-11-30, after those numbers were seen. V6 was added after them (22:47 EST). Each ran once on its held-out rows, and the
+  held-out rows of V1 to V4 ran once.
+- **Taken together: no held-out sign either way, for either probability.** No held-out interval excludes zero. With the
+  registered probability (A0) the Test 1 slope is positive and wide: +1.03 (-0.36 to +2.42; V1). With M4-15's probability it is
+  negative in all four families and in both pooled forms: -0.45 (-0.94 to +0.03) with one sort, -1.12 (-2.37 to +0.14) within
+  family. On the revenue claims that have both, the two point opposite ways (section 9). Neither is evidence that a probability
+  predicts abnormal returns, nor that it does not. The development rows are not evidence (section 8). There, V6's 17,939 claims
+  with M4-15's probability give -0.16 and -0.24, and A0's 2,602 claims give +0.37 (-0.24 to +0.98).
 
 ![Held-out rows: every registered estimate with its 95% interval](../evidence/ms4/trading/tests/fig_heldout.svg)
 
@@ -215,12 +220,15 @@ held-out rows.
 
 ## 7. Limits
 
-- **Sample.** 20 months (2025-01-08 to 2026-09-08), 96 companies, 272 events, one market period. Prices end on 2026-09-30, so
+- **Sample (V1 to V4).** 20 months (2025-01-08 to 2026-09-08), 96 companies, 272 events, one market period. Prices end on 2026-09-30, so
   9 claims are outside Test 1 and 3 positions outside Test 2.
-- **The probability.** It is the frozen candidate's (A0). On the same held-out claims M4-02 found it under-confident and worse
+- **The probability (V1 to V4).** It is the frozen candidate's (A0). On the same held-out claims M4-02 found it under-confident and worse
   than the base rate on the Brier score (0.132 against 0.113), and it ranks claims weakly: its mean is 0.753 for fulfilled
   claims and 0.686 for missed ones (`docs/experiments/ms4-heldout.md`). A probability that separates outcomes weakly gives the
   tests little to work with.
+- **V5 and V6 on held-out rows.** These use M4-15's probability (`platt`) on 928 claims of four families. Test 1 covers 910 claims,
+  on 350 events of 152 companies. Prices end on 2026-09-30, so 12 claims are outside Test 1 and 9 positions outside Test 2, and
+  2 capex claims have no CRSP link. Their other limits are in section 9, "What these rows are".
 - **What a positive slope would mean.** A company that meets its guidance tends to see its price rise at the release, and a
   model with any skill gives such claims higher probabilities. So a positive slope in Test 1 would say that the model knew, at
   t0, something about the outcome that the price did not yet hold. It would not say why.
@@ -429,22 +437,29 @@ Figure 3. V5 and V6 on the held-out rows, before costs, each estimate with its 9
 - **None of the twelve intervals excludes zero.** By chance alone about one in twenty would.
 - **Every Test 1 slope is negative.** The pooled forms come closest to zero being excluded: -0.45 (t -1.84) with one sort and
   -1.12 (t -1.76) within family. They have the sign of the development rows (-0.16 and -0.24, section 8). They are not
-  independent tests: V6 is close to a weighted average of V5, and revenue is most of its claims. A higher probability did not go
-  with a higher abnormal return at the release.
+  independent tests: V6 is close to a weighted average of V5, and revenue is most of its claims. With M4-15's probability, a
+  higher probability did not go with a higher abnormal return at the release.
 - **Revenue, two probabilities.** V5's revenue rows are mostly V1's claims: 561 of them have both probabilities, with correlation
-  0.48 (rank 0.58). On them the registered probability gives +1.03 (-0.36 to +2.42) and M4-15's gives -0.92 (-2.40 to +0.56).
-  When two reasonable models of the same outcome point opposite ways on the same claims, the sign is noise, not a signal about
-  returns.
+  0.48 (rank 0.58).
+  - The registered probability gives +1.03 (-0.36 to +2.42) on the 550 of them that have prices.
+  - M4-15's gives -0.92 (-2.40 to +0.56) on 574 claims: those 550 and 24 that A0 did not score.
+  - Neither interval excludes zero, and each model has the sign it had on development rows (+0.37 and -0.29, section 8). So the two
+    probabilities give opposite signs on nearly the same claims, and neither sign can be read as a finding about returns.
+  - Whether the two slopes differ from each other was not tested: that needs the per-claim CARs of both regressions.
 - **Capex.** It is the one family where the bundle beat its base rate on held-out claims (PR #261: Brier -0.025, interval
   -0.045 to -0.006). Its Test 1 slope is -1.05 (-2.36 to +0.25) and its Test 2 alpha -8.1% a year (-40.6% to +24.4%). Separating
   capex outcomes better than a base rate did not turn into returns. Under V6a all held-out capex claims with an event are in the
   short leg, because their probabilities sit below the pooled breakpoints. The one sort sorts families more than claims, as
   section 8 says.
-- **Test 2 says little.** The alphas run from -8.1% to +22.2% a year. Their intervals are 22 to 75 points either side, about what
-  the addendum expected (at least 19% for revenue, 37% to 42% for the others, 29% for V6). Capex (32.5) and V6 (22.6 and 24.2)
-  came out narrower than that scaling, so the scaling was not a lower bound. Directional is the widest: 53 claims, 33 companies.
-- **Precision against the expectation.** Test 1 half-widths per 0.1 of p (expected in brackets): revenue 1.48 (1.0), gross margin
-  2.31 (2.6), capex 1.31 (1.5), directional 5.11 (2.4), V6 0.49 and 1.26 (0.8 to 1.0).
+- **Test 2 says little.** The alphas run from -8.1% to +22.2% a year.
+  - Half-widths of their intervals, in points: revenue 27.3, gross margin 74.5, capex 32.5, directional 63.8, V6 22.5 and 24.2.
+  - The addendum expected at least 19% for revenue, 37% to 42% for the other three and 29% for V6. Revenue is above its bound.
+    Gross margin and directional are 1.5 to 1.8 times wider than expected. Capex and V6 are narrower, so the scaling was not a
+    lower bound.
+  - Gross margin is the widest: 54 positions (31 long, 23 short).
+- **Precision against the expectation.** Test 1 half-widths per 0.1 of p (expected in brackets): revenue 1.48 (1.0), gross
+  margin 2.31 (2.6), capex 1.30 (1.5), directional 5.11 (2.4), V6 0.49 and 1.25 (0.8 to 1.0). Directional is the widest in Test 1:
+  53 claims, 33 companies.
 - **What these rows are.**
   - They are the claims whose verdict was decided: the bundle's evaluation scored only those, as M4-02 did for V1. Test 2 is
     therefore a test of the probability on these claims, not a strategy that could have run at t0.
@@ -460,9 +475,12 @@ Figure 3. V5 and V6 on the held-out rows, before costs, each estimate with its 9
   the claims are in the same pooled tercile under the other three; `docs/evidence/ms4/trading/calibrations.txt`). Another
   calibration would be another variant, appended before it runs.
 - **A second run on later prices.** The protocol allows it: "a snapshot stored after the first trading run gives a second run
-  reported next to the first, never a replacement". The 9 claims past 2026-09-30, and claims resolved later, would enter. No
-  such snapshot is stored and no such run is planned.
-- **Anything not registered:** value weights, other windows, other sorts, other cost models. None was run.
+  reported next to the first, never a replacement". The claims past 2026-09-30 (9 of V1; 12 of V5 and V6 in Test 1), and claims
+  resolved later, would enter. No such snapshot is stored and no such run is planned.
+- **Anything not registered:** value weights, other windows, other sorts, other cost models. None was run as a test or on held-out
+  rows. On development rows only, M4-04.10 searched other holding windows, quintile and decile sorts, a 10 bps cost and combinations
+  of the probabilities of one t0 (`docs/experiments/ms4-trading-exploration.md`; addendum, section 4). That search is not a variant
+  and never evidence: the one strategy in its corrected family did not replicate (t -0.20).
 - **A chart of the portfolio's daily return.** The daily series is derived from licensed CRSP rows and stays local.
 
 ## 11. Disclosures (protocol section 11)
@@ -480,8 +498,10 @@ Figure 3. V5 and V6 on the held-out rows, before costs, each estimate with its 9
   - Their held-out rows needed one read of the label run, of predicate columns only, at the build of their table. The access
     log went from 4 to 5 lines then and stayed at 5 through the run.
   - The bundle's held-out scores of these claims (PR #261) were public before the run.
-  - Seven independent agents reviewed the code, the table and the addendum's section 5 before the run, read-only. They found
-    nothing blocking, and every correction was made before the run. No teammate has reviewed them.
+  - Seven agents (three reviewers, each finding checked by a second agent) reviewed the code, the table and the addendum's
+    section 5 before the run, read-only. They found nothing blocking, and every correction was made before the run. After the
+    run, a second check of the write-up against the result files corrected the wording of section 9 and the summary. No teammate
+    has reviewed them.
 
 ## 12. Commands and provenance
 
@@ -517,3 +537,4 @@ is reproduced with the command in `docs/evidence/ms4/trading/tests/README.md`; t
 | 2026-11-29 | juyuanjuyuan (owner; agent session) | First version | M4-04.8, after the one held-out run of V1 to V4 |
 | 2026-11-29 | juyuanjuyuan (owner; agent session) | Variant V6 (the six families in one test) on development rows: summary, sections 1, 5, 8, 9 and 11, Figure 2 | The owner's "合并一下不同类别的试试" (M4-04.9); V6 is appended in the addendum, section 3 |
 | 2026-11-30 | juyuanjuyuan (owner; agent session) | V5 and V6 on held-out rows (M4-04.9 (c)): status, summary, sections 1, 5 and 8, new section 9 with Figure 3, Not done, Disclosures, provenance; sections 9 to 12 renumbered 10 to 13 | The team's held-out read of M4-15's bundle (ADR-0043 item 8, PR #261) and the owner's "你看看可以继续"; the one run of 2026-11-30 |
+| 2026-11-30 | juyuanjuyuan (owner; agent session) | After an independent check of the write-up: the rows behind V1's +1.03 (550) and V5's -0.92 (574) named; "the sign is noise" and "no sign that the probability predicts abnormal returns" replaced by what the intervals support; V5's registration time (before the run of V1 to V4); Test 2 widths and the widest family; section 7 for V5 and V6; section 10 on the M4-04.10 exploration | A read-only check of every number and claim against the result files (25 agents, each finding checked by a second) |
