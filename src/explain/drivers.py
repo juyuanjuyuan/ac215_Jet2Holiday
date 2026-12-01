@@ -65,11 +65,11 @@ def typical(context: pd.DataFrame, cols: list[str], cats: list[str]) -> pd.DataF
 def occlude(S: pd.DataFrame, predict: Callable[[pd.DataFrame], np.ndarray], fill: pd.DataFrame, cols: list[str],
             min_effect: float = 0.02) -> pd.DataFrame:
     """One row per (snapshot, group) with p, p without the group, the effect and its sign. `fill` holds the typical values per KEYS;
-    the single-quarter rows of a full-year context fall back to the context's own key."""
+    the single-quarter rows of a full-year context fall back to the context's own key. The snapshots and every occluded copy go
+    through one `predict` call: a TabPFN call costs about the same for 300 or 2,000 test rows, since its context dominates."""
     S = S.reset_index(drop=True)
-    p = np.asarray(predict(S), dtype=float)
     F = S[KEYS].merge(fill, on=KEYS, how="left")
-    out = []
+    copies, groups = [S], []
     for g in GROUPS:
         gc = [c for c in cols if group_of(c) == g and c in S]
         if not gc:
@@ -77,7 +77,12 @@ def occlude(S: pd.DataFrame, predict: Callable[[pd.DataFrame], np.ndarray], fill
         T = S.copy()
         for c in gc:
             T[c] = F[c].to_numpy()
-        q = np.asarray(predict(T), dtype=float)
+        copies.append(T)
+        groups.append(g)
+    allp = np.asarray(predict(pd.concat(copies, ignore_index=True)), dtype=float).reshape(len(copies), len(S))
+    p = allp[0]
+    out = []
+    for g, q in zip(groups, allp[1:]):
         for i in range(len(S)):
             e = p[i] - q[i]
             out.append({"row": i, "group": g, "label": GROUPS[g][0], "p": p[i], "p_typical": q[i], "effect": e,
@@ -109,7 +114,7 @@ def main(argv=None) -> int:
     R["proposition_id"] = S.proposition_id.to_numpy()[R.row.to_numpy()]
     R["served_p"] = S.p.to_numpy()[R.row.to_numpy()]
     gap = float((R.p - R.served_p).abs().max()) if len(R) else 0.0
-    if gap > 1e-6:
+    if gap > 1e-4:                                          # batch size can move the last float digits
         raise AssertionError(f"the refitted bundle does not reproduce the served probability (max gap {gap})")
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
