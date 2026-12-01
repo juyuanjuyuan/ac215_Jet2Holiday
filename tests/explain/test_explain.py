@@ -232,6 +232,16 @@ def test_report_rule(tmp_path, cfg, facts, monkeypatch):
     rep = json.loads((bo / "report.json").read_text())
     # Sonnet alone and the cascade (Sonnet passed every time, so it never called Opus) are within 0.3 of the best and the fastest
     assert rep["picked"] in ("single:claude-sonnet-5-5", "cascade:claude-sonnet-5-5,claude-opus-5-5")
+    assert rep["ships"] == rep["picked"]          # the template text is not judged here
+    # the template arm is reported, never picked; judged more faithful than every LLM strategy, it ships instead
+    tpl = template.text(rows[0])
+    judged += [{"claim_id": r["claim_id"], "text_sha256": generate.sha(template.text(r)),
+                "scores": {"faithfulness": 5, "support": 1, "clarity": 1, "wording": 1}} for r in rows]
+    (bo / "judged.jsonl").write_text("\n".join(json.dumps(x) for x in judged))
+    assert run.report(a, cfg, prov) == 0
+    rep = json.loads((bo / "report.json").read_text())
+    assert tpl and "template" in {t["strategy"] for t in rep["table"]} and rep["picked"] != "template"
+    assert rep["ships"] == "template" and set(rep["by_source"]) == {"base_rate"}
 
 
 def test_a_count_is_not_a_year(facts):

@@ -207,13 +207,43 @@ def bakeoff(a, cfg, prov) -> int:
     return 0
 
 
+NORAG = "norag:claude-sonnet-5-5"
+
+
+def arms(a, cfg, prov) -> int:
+    """The comparison arms of M4-10.6 on the bake-off sample: the LLM without retrieval (`norag:`, Sonnet with no passages, one
+    regeneration, no template fallback recorded as its text). The template arm needs no call: `derived` adds it."""
+    rows = read_jsonl(Path(a.run_dir) / "inputs.jsonl")
+    pick = sample(rows, cfg)
+    out = Path(a.run_dir) / "bakeoff" / "attempts.jsonl"
+    done = {(r["claim_id"], r["strategy"]) for r in read_jsonl(out)}
+    jobs = [r for r in pick if (r["claim_id"], NORAG) not in done]
+    call = generate.cli_runner(cfg)
+    print(f"arms: {len(pick)} claims, {len(jobs)} to run without retrieval")
+    with out.open("a") as fh:
+        try:
+            for r, res in _parallel(lambda f: generate.run_strategy(NORAG.replace("norag:", "single:"), {**f, "passages": []},
+                                                                    call, cfg), jobs, cfg["runner"]["workers"]):
+                fh.write(json.dumps({"claim_id": r["claim_id"], "source": r["probability"]["source"], **res,
+                                     "strategy": NORAG}) + "\n")
+                fh.flush()
+        except generate.UsageLimit as e:
+            print(f"usage limit: {e}; run arms again later (done claims are kept)")
+            return 2
+    return 0
+
+
+def _passages(r: dict, f: dict) -> list:
+    return [] if r["strategy"].startswith("norag:") else (f.get("passages") or [])
+
+
 def refresh(att: list[dict], rows: dict, cfg: dict) -> list[dict]:
     """The stored attempts re-checked with the current validator (a validator fix applies to every arm alike): `fails`,
     `first_pass` and the shipped text (the last attempt that passes, else the template)."""
     out = []
     for r in att:
         f = rows[r["claim_id"]]
-        atts = [{**x, "fails": validate.check(x["text"], generate.numbers_view(f), f.get("passages") or [], cfg["max_words"])
+        atts = [{**x, "fails": validate.check(x["text"], generate.numbers_view(f), _passages(r, f), cfg["max_words"])
                  if x.get("text") else x["fails"]} for x in r["attempts"]]
         # single / cascade ship the first attempt that passes; edit ships the editor's text
         cands = atts[-1:] if r["strategy"].startswith("edit:") else atts
@@ -231,6 +261,8 @@ def derived(att: list[dict]) -> list[dict]:
     for (cid, s), r in by.items():
         if not s.startswith("single:claude-sonnet"):
             continue
+        out.append({"claim_id": cid, "source": r["source"], "strategy": "template", "attempts": [], "first_pass": True,
+                    "kind": "template", "text": None, "llm": None, "seconds": 0.0, "tokens": 0})
         o = by.get((cid, "single:claude-opus-5-5"))
         if o is None:
             continue
@@ -282,30 +314,42 @@ def judge(a, cfg, prov) -> int:
     return 0
 
 
-def report(a, cfg, prov) -> int:
-    rows = {r["claim_id"]: r for r in read_jsonl(Path(a.run_dir) / "inputs.jsonl")}
-    bo_dir = Path(a.run_dir) / "bakeoff"
-    att = refresh(read_jsonl(bo_dir / "attempts.jsonl"), rows, cfg)
-    att += derived(att)
-    J = {(r["claim_id"], r["text_sha256"]): r["scores"] for r in read_jsonl(bo_dir / "judged.jsonl") if r["scores"]}
+def _table(att: list[dict], rows: dict, J: dict, cfg: dict) -> list[dict]:
     tab = []
     for s in sorted({r["strategy"] for r in att}):
         rs = [r for r in att if r["strategy"] == s]
-        scores, shipped_ok = [], 0
+        scores, faith, shipped_ok = [], [], 0
         for r in rs:
             f = rows[r["claim_id"]]
             text = r["text"] if r.get("text") else template.text(f)
             sc = J.get((r["claim_id"], generate.sha(text)))
             if sc:
                 scores.append(sum(sc[k] for k in ("faithfulness", "support", "clarity", "wording")) / 4)
-            shipped_ok += not validate.check(text, generate.numbers_view(f), f.get("passages") or [], cfg["max_words"])
+                faith.append(sc["faithfulness"])
+            shipped_ok += not validate.check(text, generate.numbers_view(f), _passages(r, f), cfg["max_words"])
         tab.append({"strategy": s, "claims": len(rs), "first_pass_rate": round(sum(r["first_pass"] for r in rs) / len(rs), 3),
                     "llm_shipped_rate": round(sum(r["kind"] == "llm" for r in rs) / len(rs), 3),
                     "shipped_pass_rate": round(shipped_ok / len(rs), 3),
-                    "judge_mean": round(sum(scores) / len(scores), 3) if scores else None, "judged": len(scores),
+                    "judge_mean": round(sum(scores) / len(scores), 3) if scores else None,
+                    "faithfulness_mean": round(sum(faith) / len(faith), 3) if faith else None, "judged": len(scores),
                     "seconds_per_claim": round(sum(r["seconds"] for r in rs) / len(rs), 1),
                     "tokens_per_claim": round(sum(r["tokens"] for r in rs) / len(rs))})
-    ok = [t for t in tab if t["shipped_pass_rate"] == 1.0 and t["judge_mean"] is not None]
+    return tab
+
+
+def report(a, cfg, prov) -> int:
+    """The strategy rule picks among the LLM strategies (the bake-off's and the cascade); the arms `template` and `norag:` are
+    reported but never picked. Ship rule (M4-10.6): the picked strategy ships if its mean faithfulness is not below the template's
+    and all its shipped texts pass the validators; otherwise the template ships."""
+    rows = {r["claim_id"]: r for r in read_jsonl(Path(a.run_dir) / "inputs.jsonl")}
+    bo_dir = Path(a.run_dir) / "bakeoff"
+    att = refresh(read_jsonl(bo_dir / "attempts.jsonl"), rows, cfg)
+    att += derived(att)
+    J = {(r["claim_id"], r["text_sha256"]): r["scores"] for r in read_jsonl(bo_dir / "judged.jsonl") if r["scores"]}
+    tab = _table(att, rows, J, cfg)
+    by_source = {src: _table([r for r in att if r["source"] == src], rows, J, cfg) for src in sorted({r["source"] for r in att})}
+    cands = set(cfg["bakeoff"]["strategies"]) | {"cascade:claude-sonnet-5-5,claude-opus-5-5"}
+    ok = [t for t in tab if t["strategy"] in cands and t["shipped_pass_rate"] == 1.0 and t["judge_mean"] is not None]
     best = max((t["judge_mean"] for t in ok), default=None)
     keep = [t for t in ok if best is not None and t["judge_mean"] >= best - 0.3]
     keep.sort(key=lambda t: t["seconds_per_claim"])
@@ -314,10 +358,15 @@ def report(a, cfg, prov) -> int:
         fastest = keep[0]
         close = [t for t in keep if t["seconds_per_claim"] <= fastest["seconds_per_claim"] * 1.1]
         pick = min(close, key=lambda t: t["tokens_per_claim"])["strategy"]
-    rep = {**prov, "rule": cfg["bakeoff"]["rule"], "table": tab, "picked": pick}
+    tpl = next((t for t in tab if t["strategy"] == "template"), None)
+    pk = next((t for t in tab if t["strategy"] == pick), None)
+    ships = "template"
+    if pk and (tpl is None or tpl["faithfulness_mean"] is None or pk["faithfulness_mean"] >= tpl["faithfulness_mean"]):
+        ships = pick
+    rep = {**prov, "rule": cfg["bakeoff"]["rule"], "table": tab, "by_source": by_source, "picked": pick, "ships": ships}
     (bo_dir / "report.json").write_text(json.dumps(rep, indent=2))
     print(pd.DataFrame(tab).to_string(index=False))
-    print(f"picked: {pick}")
+    print(f"picked: {pick}; ships: {ships}")
     return 0
 
 
@@ -398,7 +447,7 @@ def _unmark(e: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("step", choices=["retrieve", "attach", "bakeoff", "judge", "report", "batch", "check"])
+    ap.add_argument("step", choices=["retrieve", "attach", "bakeoff", "arms", "judge", "report", "batch", "check"])
     ap.add_argument("--run-dir", required=True)
     ap.add_argument("--config", default=str(DEFAULT_CONFIG))
     ap.add_argument("--facts")
@@ -414,7 +463,7 @@ def main(argv=None) -> int:
     cfg, prov = load_config(Path(a.config))
     if a.step in ("retrieve", "attach"):
         return {"retrieve": retrieve, "attach": attach}[a.step](a, cfg)
-    return {"bakeoff": bakeoff, "judge": judge, "report": report, "batch": batch, "check": check}[a.step](a, cfg, prov)
+    return {"bakeoff": bakeoff, "arms": arms, "judge": judge, "report": report, "batch": batch, "check": check}[a.step](a, cfg, prov)
 
 
 if __name__ == "__main__":
