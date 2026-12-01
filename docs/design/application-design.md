@@ -1,9 +1,11 @@
 # Claim Ledger: application design document (MS4, course item C4.1)
 
 Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: MS4 draft (2026-11-30; earlier drafts 2026-11-19 and
-2026-11-24).** It describes `main` at `5694ecd7` (2026-11-30; API contract 1.4.0; the React frontend with
-screens 1 and 2 merged in PR #247) and one open pull request, named where it applies: #248 (the frontend's visual design). The deployed
-service is Cloud Run revision `claimledger-api-00019-baz` (commit `5694ecd7a410`) with contract 1.4.0, since 2026-11-30. Screenshots of screens 3 to 5 are added when they merge
+2026-11-24).** It describes `main` at `a52fbee` (2026-11-30; API contract 1.4.0; the React frontend with
+screens 1 and 2 merged in PR #247; M4-05.9's cached LLM explanations in the API, PR #263) and one open pull request, named where it
+applies: #248 (the frontend's visual design). The deployed service is Cloud Run revision `claimledger-api-00021-zif` with contract
+1.4.0, released on 2026-11-30 by the weekly run's rerun `refresh_20261130_r2` (code `a7875290`, before PR #263, so it serves the
+template explanation only); the revision before it was `00019-baz`. Screenshots of screens 3 to 5 are added when they merge
 (M4-06.4 to .6). Nobody other than the author has verified this document yet (M4-08.8).
 
 How this document stays true to the code:
@@ -176,7 +178,8 @@ Around the code:
 - Docker Compose for the local stack (`docker-compose.yml`; `Makefile`: `make run` for the sample profile, `make run-full`), and uv for
   every Python environment (`uv sync --frozen` in each image).
 - GitHub Actions:
-  - `ci.yml`: ruff, pytest per stage in its locked environment, image builds, a system test of the compose stack, and a coverage gate.
+  - `ci.yml`: ruff, pytest per stage in its locked environment, image builds, a system test of the compose stack (with the primary
+    flow in headless Chromium driven by Playwright, `tests/system/test_browser.py`, M4-07.3), and a coverage gate.
     A scope job runs only lint on drafts and no ci job on Markdown-only changes (M4-07.10). `main` is branch-protected.
   - `worklog-check.yml`: AGENTS.md section 2.
   - `ml-workflow.yml`: the promotion gate (M5-03).
@@ -215,21 +218,23 @@ write rules is in `docs/architecture.md`, "GCS layout". The versions each contai
 ## 4. Data flow: from ingestion to the frontend
 
 Solid arrows are batch jobs; the dotted arrows at the end are the online request path. The ids are those of the deployed service
-(revision `claimledger-api-00019-baz`, contract 1.4.0, since 2026-11-30; the same tables as `00017-cel` of 2026-11-27): the weekly cloud run's test run 10, `refresh_20261126_r5`, built the boxes
-marked "weekly run"; the models were fitted earlier on development claims and are only rescored there. `data_versions.yaml` lists the
-current ids; the weekly run's audit, processed and label run ids are in its `serving` entry and in `docs/STATUS.md`.
+(revision `claimledger-api-00021-zif`, contract 1.4.0, since 2026-11-30): the weekly cloud run's rerun `refresh_20261130_r2`
+(`docs/worklog/longtimenos/1130.md`) built the boxes marked "weekly run", extracting the 10 new filings as `ext_doc_v1_vx20261130_r1`;
+the models were fitted earlier on development claims and are only rescored there. The weekly run's ids are in
+`docs/STATUS.md` and its work log entry; `data_versions.yaml`'s `serving` entry still names `serving_20261126_r2` (the rerun did not
+update it).
 
 ```mermaid
 flowchart TB
-  A["SEC EDGAR filings and XBRL"] -->|"batch: ingest, create-only; new filings only"| B["raw/ edgar-v0.5<br/>audited by audit_20261126_r5 (weekly run)"]
+  A["SEC EDGAR filings and XBRL"] -->|"batch: ingest, create-only; new filings only"| B["raw/ edgar-v0.5<br/>audited by the weekly run's audit stage"]
   W["WRDS: I/B/E/S, Compustat (licensed)"] -->|"batch: a member's local pull, private bucket"| WB["raw/ibes/2026-11-25, raw/compustat/2026-11-25"]
-  B -->|"batch: process; t0 = EDGAR acceptance time enters here"| C["processed/proc_20261126_r5 (weekly run)<br/>filings (t0), sentences, first-reported XBRL periods<br/>(revenue, gross profit, capex)"]
+  B -->|"batch: process; t0 = EDGAR acceptance time enters here"| C["processed/proc_20261130_r2 (weekly run)<br/>filings (t0), sentences, first-reported XBRL periods<br/>(revenue, gross profit, capex)"]
   C -->|"batch: LLM few-shot extraction + verifier, new filings only"| D["extractions/ ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b,<br/>and the increments: claims with metric, period, guidance, tier"]
   D --> E{"resolve (rules; release and filing text for non-GAAP and non-numeric)"}
   C -->|"facts first reported AFTER t0"| E
-  E -->|"batch: create-only, label gate"| F["labels/labels_20261126_r5 (weekly run)<br/>verdict, verdict_source, evidence, realized value, split"]
+  E -->|"batch: create-only, label gate"| F["labels/labels_20261130_r1 (weekly run)<br/>verdict, verdict_source, evidence, realized value, split"]
   T["labels_20261123_r2, development rows only"] -->|"fit and freeze once (M4-01, M4-11.6, M4-15)"| H["models/ m401_A0_frozen_20261123_r1, m401_B2p_frozen_20261123_r1,<br/>consensus-only and combined models, m415_bundle_20261124_r1"]
-  F -->|"live claims, rescored weekly"| S["serving tables: models/serving_20261126_r2<br/>A0 at t0, B2p, consensus-only, combined, families"]
+  F -->|"live claims, rescored weekly"| S["serving tables: models/serving_20261130_r1<br/>A0 at t0, B2p, consensus-only, combined, families"]
   H --> S
   WB -->|"consensus and prices known at the snapshot"| S
   F --> I["API bundle (offline, src/api/bundle.py)"]
@@ -255,7 +260,8 @@ Where information enters, and why the prediction cannot see the answer:
   gate (ADR-0041, addendum of 2026-11-24).
 - **The held-out set** (claims issued from 2025-01-01) is shown in the app with its verdicts ([ADR-0025](../decisions/ADR-0025-heldout-claims-shown-in-the-api.md)). It is used for no model work, and its predictions are `withheld` until the one
   evaluation. That evaluation (M4-02, protocol `ms4_heldout_v1`) has run once; its aggregate results are in
-  `docs/experiments/ms4-heldout.md`, and contract 1.4.0 serves them as the held-out calibration tables.
+  `docs/experiments/ms4-heldout.md`, and contract 1.4.0 serves them as the held-out calibration tables. The M4-15 family bundle has
+  its own one-time held-out result (M4-15.11, protocol `m415_heldout_v1`, `docs/evidence/ms4/heldout_m415/README.md`).
 
 ## 5. Sequence diagrams
 
