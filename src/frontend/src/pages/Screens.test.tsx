@@ -172,7 +172,7 @@ describe("Navigation", () => {
   it("reaches all four sections from the header", async () => {
     renderAt("/ladder", (u) => (u.pathname === "/api/v1/ladder" ? { body: ladder } : undefined), (u) => (u.pathname === "/api/v1/calibration" ? { body: calibration } : undefined));
     const nav = screen.getByRole("navigation", { name: "Screens" });
-    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Company ledger", "Live claim", "Calibration", "Ladder"]);
+    expect(within(nav).getAllByRole("link").map((a) => a.textContent)).toEqual(["Companies", "Live claim", "Calibration", "Ladder"]);
     await userEvent.click(within(nav).getByRole("link", { name: "Calibration" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Calibration" })).toBeInTheDocument();
   });

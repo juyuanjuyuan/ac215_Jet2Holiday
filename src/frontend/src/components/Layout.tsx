@@ -29,7 +29,7 @@ export function Layout() {
           <p className="tagline">What companies said they expected, and what they reported later.</p>
           <nav className="nav" aria-label="Screens">
             <NavLink to="/" end className={({ isActive }) => (isActive || pathname.startsWith("/companies") ? "active" : "")}>
-              Company ledger
+              Companies
             </NavLink>
             <NavLink to="/live">Live claim</NavLink>
             <NavLink to="/calibration">Calibration</NavLink>
