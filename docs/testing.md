@@ -9,7 +9,7 @@ current source. Other numbers in this file are as of 2026-11-18 (PR #169) unless
 
 | Workflow | Trigger | Jobs |
 |---|---|---|
-| `ci` (`ci.yml`) | every pull request to `main` (opened, pushed, reopened, marked ready for review), every push to `main`, manual; which jobs run depends on the change (below) | `scope`; `lint (ruff)`; `lint (eslint, frontend)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `system (sample stack, primary flow)`; `report`; `ci result` |
+| `ci` (`ci.yml`) | every pull request to `main` (opened, pushed, reopened, marked ready for review), every push to `main`, manual; which jobs run depends on the change (below) | `scope`; `lint (ruff)`; `frontend (eslint, vitest)`; `test (<stage>)` x 10; `build image (api\|frontend)`; `system (sample stack, primary flow)`; `report`; `ci result` |
 | `worklog-check` (`worklog-check.yml`) | every pull request to `main` | `scripts/check_worklog.py` on the PR's work log entries, then `pytest tests/scripts` |
 
 - One `test` job per stage, each in that stage's own locked uv environment: `api`, `audit`, `eval`, `extract`, `ingest`, `predict`, `process`, `resolve`,
@@ -58,7 +58,7 @@ A test pyramid: many fast offline unit tests, fewer integration tests on committ
 |---|---|---|
 | **Unit** | Pure logic on inline or `tmp_path` fixtures: rules, parsers, feature builders, metrics, schema checks. Most tests. | Every stage. Examples: resolver predicates and period mapping (`tests/resolve/test_rule.py`), XBRL periods and Q4 = FY - 9M (`tests/process/test_xbrl.py`), point-in-time feature builders (`tests/predict/test_features.py`), SGML and t0 parsing (`tests/process/test_sgml.py`, `test_t0.py`). |
 | **Integration** | Several modules together on a committed sample or a synthetic store: a CLI end to end, the API over a bundle, a pipeline chain. | API over a synthetic label store through FastAPI's `TestClient` and the OpenAPI contract test (`tests/api/`); label store build and publish on `data/sample/` with a fake `gcloud` (`tests/resolve/test_label_store*.py`); predictor chain prepare -> train -> evaluate -> export (`tests/predict/test_steps.py`); audit end to end on a synthetic raw state (`tests/audit/test_run.py`); the held-out entry point's guards in a temporary git repository with a synthetic label store and a fake `gcloud`, and a candidate written by the real `src/predict/predictor.py` scored end to end through it (`tests/eval/`); extraction replay of the committed sample (`tests/extract/test_replay.py`); Vertex pipeline compiles to the expected DAG (`tests/vertex/`). |
-| **System** | The compose stack started in CI: wait for `/health`, run the primary user flow against the frontend, plus a direct API smoke test. | `tests/system/test_stack.py` in the CI `system` job (M4-07.3, first part): the primary flow (companies -> a company's claims -> its ledger -> one claim -> a prediction, and two bad requests) through the frontend's same-origin `/api` proxy and directly against the API, with the checks of `scripts/smoke_cloudrun.py`; the page and its client-route fallback; the proxy reaches this stack's API. Not yet in a browser: the Playwright test joins with the M4-06 React frontend. |
+| **System** | The compose stack started in CI: wait for `/health`, run the primary user flow against the frontend, plus a direct API smoke test. | `tests/system/test_stack.py` in the CI `system` job (M4-07.3, first part): the primary flow (companies -> a company's claims -> its ledger -> one claim -> a prediction, and two bad requests) through the frontend's same-origin `/api` proxy and directly against the API, with the checks of `scripts/smoke_cloudrun.py`; the page and its client-route fallback; the proxy reaches this stack's API. `tests/system/test_browser.py` (M4-07.3, second part): the same flow in headless Chromium driven by Playwright: `/` opens a company's ledger (track record next to the peer base rate), the company picker and the metric filter, one claim and its detail page and back, the footer's disclaimer and versions, the error state and "Try again" while the API answers 502 (intercepted in the browser), an unknown claim and an unknown page; what the page shows is compared with the API's answer. Selectors are the frontend's stable hooks (headings, the claim links' accessible names, `role="alert"`, `data-testid="versions"`), so the test also passes on the redesign of PR #248. A failing browser test saves a screenshot to `reports/` (a CI artifact). |
 | **Data-level** | Checks on a real local run (a finished `processed/` run, the raw cache). Not part of the pyramid and not coverage evidence. | `tests/process/test_run_outputs.py`, the raw-cache checks in `tests/process/test_revenue_rules.py`, two seed / manifest checks. They skip when the local data is absent, which is always the case in CI. |
 
 Rules every test follows (AGENTS.md section 4, `skills/5-verify.md`):
@@ -84,8 +84,8 @@ Rules every test follows (AGENTS.md section 4, `skills/5-verify.md`):
 | FastAPI `TestClient` (httpx) | from `src/api/uv.lock` | API unit and integration tests |
 | ruff | 0.17.5 | Python lint; rules in the root `ruff.toml` (pyflakes `F` plus pycodestyle `E4`, `E7`, `E9`, minus four style rules). It covers what Flake8 would check with those rules; Flake8 itself is not used. |
 | Docker | runner default | builds the API and frontend images (no push) |
-| ESLint, Vitest | planned (M4-06) | the React frontend's lint and unit tests; the `eslint` CI job runs once `src/frontend/package.json` exists |
-| Playwright | planned (M4-07.3) | the system test of the primary flow |
+| ESLint 9, Vitest 2 | in `src/frontend/package.json` (M4-06, since 2026-11-29) | the React frontend's lint (`npm run lint`) and component tests (`npm test`, Testing Library + jsdom), both in the CI job `frontend (eslint, vitest)`; Vitest's JUnit is the `frontend` row of the summary table |
+| Playwright (Python) | 1.65.2, headless Chromium (`PLAYWRIGHT_VERSION` in `ci.yml`, `PLAYWRIGHT` in the `Makefile`) | the browser part of the system test (`tests/system/test_browser.py`) |
 
 **Lint rules** (`ruff.toml`): ruff's default set written out, `E4`, `E7`, `E9` (imports, statements, syntax) and `F` (pyflakes: unused
 imports and variables, undefined names, f-strings without placeholders), so a ruff upgrade cannot change it silently. Ignored, because the
@@ -144,6 +144,10 @@ Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, 
 (1538/1709), 166 passed, 0 skipped, measured locally in the same way.
 **2026-11-29 (M4-04.9, the calibration of `p_families`):** one test added (the constant `FAMILY_MODEL` against M4-15's selection and
 bundle records); 167 passed, 0 skipped; coverage unchanged (no change under `src/eval/*.py`).
+**2026-11-29 (PR #246, M4-04.5, .6, .7):** `trading_tests.py` (99%, 362/363) with `tests/eval/test_trading_tests.py` and
+`tests/eval/test_trading_timing.py`; the stage is at 91.7% (1900/2072), 213 passed, 0 skipped, measured locally in the same way.
+**2026-11-29 (PR #250, M4-04.8):** `tests/eval/test_trading_report.py` (5 tests) holds the report `docs/experiments/ms4-trading.md` to the
+committed result files; no code under `src/eval` changed, so the stage stays at 91.7% (1900/2072), 218 passed, 0 skipped.
 
 ## 5. Run the tests locally
 
@@ -162,8 +166,12 @@ for a stage outside the gated set):
 uv run --project src/api --frozen --with pytest-cov==7.1.0 python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing --cov-fail-under=50
 ```
 
-The system test (Docker running): start the sample stack, run `tests/system/` against it, stop it. Without `SYSTEM_STACK=1` the four
-tests skip with that reason.
+The system test (Docker running): start the sample stack, run `tests/system/` against it, stop it. Without `SYSTEM_STACK=1` the ten
+tests skip with that reason. The browser part needs Playwright's Chromium once:
+
+```bash
+uv run --no-project --with playwright==1.65.2 python -m playwright install chromium
+```
 
 ```bash
 make run
@@ -263,10 +271,11 @@ Two cautions:
 
 Honest list as of 2026-11-18; M5-02 works from it.
 
-- **Frontend:** no tests. The frontend is still the MS2 static page served by nginx; ESLint, Vitest and a component test arrive with the M4-06
-  React app.
-- **System test in a browser:** the CI `system` job starts the sample stack and runs the primary flow over HTTP through the frontend's
-  proxy (`tests/system/`), but no browser drives the page yet (Playwright waits for the M4-06 React frontend). Only the sample profile
+- **Frontend:** the React app (M4-06, 2026-11-29) has 16 Vitest component tests (`cd src/frontend && npm test`: ledger with peer rate,
+  filters, empty / error / retry, claim detail, withheld estimate, 404); ESLint and Vitest run in CI (2026-11-30). No coverage is measured
+  for the frontend, and no test checks layout, contrast or keyboard use.
+- **System test in a browser:** the CI `system` job runs the primary flow over HTTP and in headless Chromium (`tests/system/`, since
+  2026-11-30), on one browser and one desktop viewport; the API's failure is simulated in the browser, not by stopping the container. Only the sample profile
   runs; the label-store bundle the deployed API serves is tested in `tests/api`, not as a running stack. The cold run on a clean machine is M4-09.
 - **Skipped in CI (15):** 8 process data-level checks (no finished processed run), 5 revenue-selection checks (no raw cache), 1 extract check
   (no `proc_20261002_r2` seed file), 1 scripts check (no `proc_20261104_r1/manifest.json`). They run only on a machine with that local data.

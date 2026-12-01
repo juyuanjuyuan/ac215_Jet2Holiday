@@ -1,0 +1,267 @@
+# deploy/cloudrun/deploy.sh bundle and build, run by ewu18 on his machine (WSL) on 2026-11-30, main 5694ecd7; copied from his terminal.
+# The '...' lines are gcloud progress dots shortened in the copy. The first build attempt failed (docker not yet in WSL); it was rerun after Docker Desktop's WSL integration.
+
+ewu@EWU-hp-ZHAN:~/projects/ac215_Jet2Holiday$ export LABEL_RUN=labels_20261126_r5 SERVING_RUN=serving_20261126_r2 \
+  SERVING_MANIFEST_SHA256=694b4d5c87f7d4a6ac23fe2b1c94726e180b54d6f561263ac1fc20c953e313c6 \
+  CANDIDATE_TAG=cand-api140
+ewu@EWU-hp-ZHAN:~/projects/ac215_Jet2Holiday$ deploy/cloudrun/deploy.sh bundle
+reading gs://claimledger/models/serving_20261126_r2/manifest.json (read-only)
+Copying gs://claimledger/models/serving_20261126_r2/manifest.json to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/models/serving_20261126_r2/manifest.json
+  Completed files 1/1 | 2.5kiB/2.5kiB
+reading gs://claimledger/labels/labels_20261126_r5/ and the inputs its manifest names into ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5 (read-only, about 380 MB; kept files are not fetched again)
+Copying gs://claimledger/labels/labels_20261126_r5/labels.parquet to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/labels/labels.parquet
+Copying gs://claimledger/labels/labels_20261126_r5/manifest.json to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/labels/manifest.json
+  Completed files 2/2 | 22.0MiB/22.0MiB
+
+Average throughput: 18.8MiB/s
+Copying gs://claimledger/processed/proc_20261126_r5/dim_company.parquet to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/processed/dim_company.parquet
+Copying gs://claimledger/processed/proc_20261126_r5/filings.parquet to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/processed/filings.parquet
+  Completed files 2/2 | 4.6MiB/4.6MiB
+
+Average throughput: 19.9MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1/shard_1/shard_1.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1/shard_1.records.jsonl
+
+...
+
+Average throughput: 38.8MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1/shard_2/shard_2.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1/shard_2.records.jsonl
+
+...
+
+Average throughput: 34.2MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1/shard_3/shard_3.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1/shard_3.records.jsonl
+
+....
+
+Average throughput: 34.2MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1/shard_4/shard_4.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1/shard_4.records.jsonl
+
+...
+
+Average throughput: 35.4MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1/shard_5/shard_5.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1/shard_5.records.jsonl
+
+....
+
+Average throughput: 33.4MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_d25/shard_1/shard_1.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_d25/shard_1.records.jsonl
+
+...........
+
+Average throughput: 33.6MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_d25/shard_2/shard_2.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_d25/shard_2.records.jsonl
+
+............
+
+Average throughput: 38.1MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_d25/shard_3/shard_3.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_d25/shard_3.records.jsonl
+
+.................
+
+Average throughput: 13.1MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_d25/shard_4/shard_4.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_d25/shard_4.records.jsonl
+
+......................
+
+Average throughput: 17.0MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_d25/shard_5/shard_5.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_d25/shard_5.records.jsonl
+
+.
+
+Average throughput: 39.3MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_d25b/shard_1/shard_1.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_d25b/shard_1.records.jsonl
+
+.....
+
+Average throughput: 40.3MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_d25c/shard_1/shard_1.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_d25c/shard_1.records.jsonl
+
+...
+
+Average throughput: 30.0MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_d25d/shard_1/shard_1.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_d25d/shard_1.records.jsonl
+
+..
+
+Average throughput: 25.4MiB/s
+Copying gs://claimledger/extractions/ext_doc_v1_inc20261123/shard_1/shard_1.records.jsonl to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/extractions/ext_doc_v1_inc20261123/shard_1.records.jsonl
+
+..
+
+Average throughput: 26.2MiB/s
+held-out claims are included (ADR-0025); the read is logged to ingest_outputs/heldout_access.jsonl
+web evidence: docs/evidence/m4/non_numeric_pilot/v3_full/verdicts.csv.gz (committed, M4-13)
+reading the prediction tables of gs://claimledger/models/serving_20261126_r2/ (read-only)
+Copying gs://claimledger/models/serving_20261126_r2/predictions.parquet to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/models/serving_20261126_r2/predictions.parquet
+  Completed files 1/1 | 321.8kiB/321.8kiB
+Copying gs://claimledger/models/serving_20261126_r2/predictions_dynamic.parquet to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/models/serving_20261126_r2/predictions_dynamic.parquet
+  Completed files 1/1 | 122.5kiB/122.5kiB
+Copying gs://claimledger/models/serving_20261126_r2/predictions_analyst.parquet to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/models/serving_20261126_r2/predictions_analyst.parquet
+  Completed files 1/1 | 51.0kiB/51.0kiB
+Copying gs://claimledger/models/serving_20261126_r2/predictions_combined.parquet to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/models/serving_20261126_r2/predictions_combined.parquet
+  Completed files 1/1 | 31.0kiB/31.0kiB
+Copying gs://claimledger/models/serving_20261126_r2/predictions_families.parquet to file://ingest_outputs/scratch/api_bundle_inputs/labels_20261126_r5/models/serving_20261126_r2/predictions_families.parquet
+  Completed files 1/1 | 60.4kiB/60.4kiB
+Using CPython 3.12.3 interpreter at: /usr/bin/python3
+Creating virtual environment at: src/api/.venv
+Installed 35 packages in 177ms
+[held-out] 31728 held-out rows read for: M3-05 API serving, not an evaluation: the public API shows held-out claims and their verdicts by the M3-05 owner's decision of 2026-11-08 (ADR-0025); predictions for them stay withheld (logged to /home/ewu/projects/ac215_Jet2Holiday/ingest_outputs/heldout_access.jsonl)
+{
+ "label_run_id": "labels_20261126_r5",
+ "served_splits": [
+  "development",
+  "purged",
+  "live",
+  "heldout"
+ ],
+ "rows": 219041,
+ "rows_by_split": {
+  "development": 183505,
+  "purged": 2628,
+  "live": 1180,
+  "heldout": 31728
+ },
+ "companies_with_claims": 350,
+ "filings": 22196,
+ "predictions": {
+  "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1",
+  "input": {
+   "predictions.parquet": "0aa8e69e4cbfec3d8d74a9ec1a2b97ff748419c4b5f76f80a01df0111def8018"
+  },
+  "rows": 4993,
+  "rows_by_split": {
+   "development": 4391,
+   "live": 602
+  },
+  "claims": 2934,
+  "first_fold_year": 2019,
+  "interval_levels": [
+   0.8
+  ],
+  "units": [
+   "pct",
+   "usd"
+  ],
+  "shown": "value_q50 with the q10-q90 interval; the fulfilment probability stays the development base rate (D8 proposal)"
+ },
+ "dynamic": {
+  "model_version": "m4-11-b2p:m401_B2p_frozen_20261123_r1",
+  "input": {
+   "predictions_dynamic.parquet": "c0961142e68d63b2c197ad2c119e581d320bd2c51d2ccab774464c70ce09316b"
+  },
+  "rows": 602,
+  "rows_available": 602,
+  "display": "shown",
+  "display_rule": "ADR-0041's addendum of 2026-11-18 (accepted 2026-11-23): the dynamic probability is shown at every horizon",
+  "horizons": {
+   "t0": 0,
+   "90": 220,
+   "30": 340,
+   "7": 42
+  }
+ },
+ "analyst": {
+  "model_version": "m4-11-consensus:m401_cons_frozen_20261123_r1",
+  "input": {
+   "predictions_analyst.parquet": "2cf69b30f2b4c3060ac525675b876ef0c2ad22ba65187bfbca46eca1acabb856"
+  },
+  "rows": 602,
+  "rows_available": 385,
+  "display": "shown",
+  "display_rule": "M4-11.6: shown beside the dynamic probability; only the probability is served, no consensus or price value (ADR-0041)",
+  "horizons": {
+   "t0": 0,
+   "90": 20,
+   "30": 337,
+   "7": 28
+  }
+ },
+ "combined": {
+  "model_version": "m4-11-b2:m401_B2_frozen_20261123_r1",
+  "input": {
+   "predictions_combined.parquet": "5d67b58df8c20a2744cd55e59ee34faf13cabcff3635f40f12391cea0eeb0a4b"
+  },
+  "rows": 602,
+  "rows_available": 0,
+  "display": "shown",
+  "display_rule": "M4-11.6: shown beside the dynamic probability; only the probability is served, no consensus or price value (ADR-0041)",
+  "horizons": {
+   "t0": 0,
+   "90": 0,
+   "30": 0,
+   "7": 0
+  }
+ },
+ "families": {
+  "model_version": "m4-15-families:m415_bundle_20261124_r1",
+  "input": {
+   "predictions_families.parquet": "906f42db78a90fc063be8108f29595454aa94e5f0887cec3ce7a36b5c3f85128"
+  },
+  "rows": 1180,
+  "shown_rows": 653,
+  "families": [
+   "capex",
+   "gross_margin",
+   "revenue"
+  ],
+  "directional_rows_not_live_skipped": 65,
+  "display_rule": "ADR-0043 item 7: shown where the family's model beats its base rate, else reported next to it"
+ },
+ "ladder": {
+  "predicate": "direction_v1",
+  "development_rows": 183505,
+  "families": [
+   "capex",
+   "gross_margin",
+   "none",
+   "other",
+   "revenue"
+  ],
+  "selection": "M4-03 rows unavailable until M4-03 publishes them"
+ },
+ "calibration": {
+  "inputs": {
+   "development_a0": {
+    "path": "docs/evidence/ms4/freeze_20261123/A0/metrics.json",
+    "sha256": "39bb92c29aaea80a5595feff9eda20e3570a5924e59f3912b3cfcaad0e15bf53"
+   },
+   "development_b2": {
+    "path": "docs/evidence/ms4/predictor/m401r2_20261123/groupb_metrics.json",
+    "sha256": "6c446c8caceb27d96bb3aba51cf8509e9733b7877286d6d27cb17a493653eb48"
+   },
+   "heldout_a0": {
+    "path": "docs/evidence/ms4/heldout/a0/run.json",
+    "sha256": "52a8506f1225176b4e4ad0fc13f83adcc641e9d945004026f20d05a76481e790"
+   },
+   "heldout_b2": {
+    "path": "docs/evidence/ms4/heldout/b2/run.json",
+    "sha256": "efcebaede918476bc5bcc9306c4812023108d55556e31195edc3afd22997feeb"
+   }
+  },
+  "families": [
+   "revenue"
+  ]
+ },
+ "web_evidence": {
+  "input": {
+   "verdicts.csv.gz": "ec4b468d8fcd4b7035965a9ff0a4cb049662f7cc99472045664b9c6773cb5358"
+  },
+  "pages": 1386,
+  "joined_rows": 1386
+ },
+ "outputs": {
+  "claims.parquet": "598e71cef2c455a092376785db0a3fae24b0dfe04aac944d464c15d292861c0d",
+  "companies.parquet": "b68434fa8cf67907d8707dc9d9bcfeaf2afeee787e0ca07befd65b67f85c13e3",
+  "filings.parquet": "64e8d7db9f82d484b264e9bf3cb03d1d2e93ea9ed55d18ae0f18553f8759955e",
+  "predictions.parquet": "3256d5896947655c17e99a14b34a02fcf58c5a00d229ca45cc42ae8f55412785",
+  "dynamic.parquet": "ad63137839a82e654639c9f1d3addacab371ab0c8c1bb9b47c6957e729cbf53b",
+  "families.parquet": "79398b2e777879a8358dbd069138bb116bfc7d9ec45c275addc56dd1811ee392",
+  "analyst.parquet": "d798bc70dfe25f1f7dcb5713a96395dd777e1e5bbfcc679dd5239ebf8eb7a8d5",
+  "combined.parquet": "0aca842c8dd463059541c07a62c748bc1180c75d753ba9b37697499a8dfb0020",
+  "ladder.json": "57f6f3df0f01976c0ea23f068258ac58433d8613e6298e420c38d4e5ba119be4",
+  "calibration.json": "6e9a51bfdf2a5eca84c5075257003057f70d2b8673ee9b33341f0f73b5e72b0f"
+ },
+ "code_dirty": false
+}
+ewu@EWU-hp-ZHAN:~/projects/ac215_Jet2Holiday$ deploy/cloudrun/deploy.sh build
+building us-central1-docker.pkg.dev/ac215-508218/claimledger/api:5694ecd7a410 (linux/amd64) with: DATA_VERSION container=api profile=label_store reads=labels:labels_20261126_r5@afa45078f116,processed:proc_20261126_r5,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123,predictions:0aa8e69e4cbf,dynamic:c0961142e68d,analyst:2cf69b30f2b4,combined:5d67b58df8c2,families:906f42db78a9 writes=- bundle=api_bundle_v1@598e71cef2c4

@@ -154,7 +154,8 @@ arguments they are the claims group A scored (revenue), as the first build. Outp
   calibration; a test checks the constant against M4-15's records, and `docs/evidence/ms4/trading/calibrations.py` shows how the
   four differ (`PYTHONPATH=. uv run --project src/eval --frozen python docs/evidence/ms4/trading/calibrations.py <predictions.parquet>`).
   There is no held-out row and no held-out probability for the other
-  families: ADR-0043 item 8 reserves that read for a team decision, and a variant on them must first be appended to section 10.
+  families: ADR-0043 item 8 reserves that read for a team decision. The variant on them (V5) is appended in
+  `docs/experiments/ms4-trading-addendum.md`.
 - **A non-numeric claim's event** is the evidence its verdict cites (a filing's acceptance time, or only a date). That rule is not in
   section 10.
 - **Sessions** (`sessions.py`): NYSE sessions by rule (weekends, the exchange's holidays, the days of mourning of 2018-12-05 and
@@ -165,10 +166,41 @@ arguments they are the claims group A scored (revenue), as the first build. Outp
   fact (`fact_accession`; for held-out rows the processed run's first-reported accession, equal to `fact_accession` on all 2,603
   development rows that have one); else `no_resolving_release`, counted, the row kept.
 
+## Test 1 and Test 2 of the trading test (`trading_tests.py`, M4-04.5 and M4-04.6)
+
+```
+uv run --project src/eval --frozen python -m src.eval.trading_tests --split development \
+    --events docs/evidence/ms4/trading/events.parquet \
+    --frozen-run ingest_outputs/predict_m401/m401_A0_frozen_20261123_r1 \
+    --crsp-dir ingest_outputs/raw_cache/raw/crsp --factors-dir ingest_outputs/raw_cache/raw/kenfrench/factors-daily \
+    --out docs/evidence/ms4/trading/tests --local-out ingest_outputs/trading_local/<run>
+python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_development.json
+```
+Protocol section 10 and its addendum `docs/experiments/ms4-trading-addendum.md` (variant V5, and how each open point of section 10
+is implemented). Results and their reading: `docs/evidence/ms4/trading/tests/README.md`. **The write-up (M4-04.8):**
+`docs/experiments/ms4-trading.md`; its tables are printed by `tables.py` and its figures drawn by `figures.py` in that directory,
+from the two result files only, and `tests/eval/test_trading_report.py` holds the report to them.
+
+| | Where | Notes |
+|---|---|---|
+| reads | `events.parquet` and its `manifest.json` | the table's sha256 must be the manifest's; the tercile breakpoints of `p` come from the manifest (development rows) |
+| reads | the frozen candidate's training run (`--frozen-run`: `run.json`) | its label file and extraction records, each checked against the sha256 in `run.json`: the **development** claims, as the history of the track-record control (`dataset.development_claims`, the run's withdrawn handling) |
+| reads | the processed run's `fin_periods.parquet` | the size control as of t0 (`src.process.xbrl.as_of`); its sha256 must be the event table's |
+| reads | local copies of `raw/crsp/` and `raw/kenfrench/factors-daily/` | daily returns (licensed, ADR-0003) and the factor files; the factor snapshot must be the event table's |
+| writes | `--out` | `results_<split>.json`: statistics only (coefficients, intervals, counts). A rerun of the same inputs writes the same bytes |
+| writes | `--local-out` (refused inside the repository unless git ignores it) | per-claim abnormal returns and daily portfolio returns |
+
+- **`--split heldout` runs once.** It is refused with uncommitted changes under `src/` and when `results_heldout.json` exists. It reads
+  no label row of a held-out claim (no `read_split` call; the held-out access log must not grow): a probability, an event and
+  returns are enough.
+- **Rows.** The registered tests (V1 to V4) use the rows with `p`. V5 runs each family on its own on `p_families`, with that family's
+  development terciles and one control; it has development rows only until the held-out read of ADR-0043 item 8.
+- **No regression package.** The clustered and the Newey-West errors are a few lines of numpy, each tested against a second
+  computation; `scipy.stats` (a dependency of scikit-learn, in `uv.lock`) gives the quantiles.
+
 ## Not here
 
 - No Dockerfile: the held-out run is a one-off local run, not a service.
 - The library versions in `pyproject.toml` are those of `src/predict/uv.lock`, so a frozen predictor loads with the library it was built
   with. Change them only together with `src/predict`, before the freeze.
 - `src/eval/heldout.py` is in the held-out reader allow-list of `tests/resolve/test_split.py` (decision `M4-02`).
-- Test 1, Test 2 and the write-up of the trading test (M4-04.5, .6, .8): not built yet. They join returns to `events.parquet`.

@@ -30,6 +30,26 @@ REQUESTS = [
     *[("get", "/v1/claims/{claim_id}", f"/v1/claims/{pid}", None) for pid in ("a00", "a05", "a_open", "a_unscorable", "a_heldout", "nope")],
     *[("post", "/v1/predict", "/v1/predict", {"claim_id": pid}) for pid in ("a_open", "a20", "a00", "a_heldout", "a_unscorable", "nope")],
     ("post", "/v1/predict", "/v1/predict", {}),
+    # contract 1.4.0 (M4-05, ADR-0048), sample mode: no bundle, so the tables answer unavailable; tests/api/test_contract_1_4.py covers
+    # the same routes on a serving bundle
+    ("get", "/v1/claims", "/v1/claims", None),
+    ("get", "/v1/claims", f"/v1/claims?q=aa&cik={CIK_A}&metric=revenue&horizon=quarter&state=resolved&status=fulfilled&status=not_fulfilled"
+     "&source=xbrl&issued_from=2019-01-01&issued_to=2024-12-31&sort=t0_asc&limit=3&offset=1", None),
+    ("get", "/v1/claims", "/v1/claims?state=open", None),
+    ("get", "/v1/claims", "/v1/claims?status=bogus", None),
+    ("get", "/v1/companies/{cik}/peers", f"/v1/companies/{CIK_A}/peers", None),
+    ("get", "/v1/companies/{cik}/peers", "/v1/companies/9999999999/peers", None),
+    ("get", "/v1/calibration", "/v1/calibration", None),
+    ("get", "/v1/calibration", "/v1/calibration?metric=capex&set=heldout", None),
+    ("get", "/v1/ladder", "/v1/ladder?metric=revenue", None),
+    *[("get", "/v1/claims/{claim_id}/explanation", f"/v1/claims/{pid}/explanation", None)
+      for pid in ("a20", "a_open", "a_heldout", "a_unscorable", "nope")],
+    ("post", "/v1/predict", "/v1/predict", {"cik": CIK_A, "metric_family": "revenue", "target_period": "FY2026Q4",
+                                            "comparison": "yoy_pct", "guidance": {"op": ">=", "value": 5.0, "unit": "pct"}}),
+    ("post", "/v1/predict", "/v1/predict", {"cik": "9999999999", "metric_family": "revenue", "target_period": "FY2026",
+                                            "comparison": "level", "guidance": {"op": "between", "low": 1e9, "high": 2e9}}),
+    ("post", "/v1/predict", "/v1/predict", {"cik": CIK_A, "metric_family": "eps", "target_period": "FY2026",
+                                            "comparison": "level", "guidance": {"op": "="}}),
 ]
 
 

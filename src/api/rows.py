@@ -21,7 +21,14 @@ FLAT_COLUMNS = [
     "target_period", "target_period_kind", "comparison", "base_period", "op", "value", "low", "high", "unit", "conditionality",
     "unscorable_reason", "verdict", "verdict_reason", "realized_value", "base_value", "actual_unit", "fact_accession",
     "fact_filed_date", "resolver_version",
+    # contract 1.4.0 (M4-05, ADR-0048): the verdict's source and evidence (ADR-0032), the directional verdict (ADR-0027), the tier;
+    # null in sample mode (the resolver output has none of them) and for label stores older than the column
+    *("extractor_tier", "verdict_source", "evidence_accession", "evidence_url", "evidence_quote", "withdrawal_accession",
+      "withdrawal_sent_id", "withdrawal_quote", "dir_verdict", "dir_reason", "dir_direction", "retrieved_at", "content_hash"),
 ]
+# label store columns copied unchanged into the flat row when the label store has them (src/resolve/README.md, label_store_v3 to v5)
+OPTIONAL_LABEL_COLUMNS = ["extractor_tier", "verdict_source", "evidence_accession", "evidence_url", "evidence_quote",
+                          "withdrawal_accession", "withdrawal_sent_id", "withdrawal_quote", "dir_verdict", "dir_reason", "dir_direction"]
 
 
 _FlatBase = namedtuple("_FlatBase", FLAT_COLUMNS)
@@ -53,4 +60,8 @@ def flat_row(r: dict[str, Any], rec: dict[str, Any] | None) -> dict[str, Any]:
         "verdict": r["verdict"], "verdict_reason": r["reason"],
         "realized_value": r["realized"], "base_value": r["base_revenue"], "actual_unit": REALIZED_UNIT.get(r["quantity"]),
         "fact_accession": r["fact_accession"], "fact_filed_date": r["resolved_at"], "resolver_version": r["rule_version"],
+        **{c: r.get(c) for c in OPTIONAL_LABEL_COLUMNS},
+        # the label store copies the record's tier as extractor_tier; the resolver output (sample mode) has only the record's field
+        "extractor_tier": r.get("extractor_tier") if r.get("extractor_tier") is not None else rec.get("resolvability_tier"),
+        "retrieved_at": None, "content_hash": None,   # web evidence only: joined by the bundle builder from M4-13's evidence file
     }
