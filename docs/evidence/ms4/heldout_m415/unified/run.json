@@ -1,0 +1,422 @@
+{
+ "protocol_id": "m415_heldout_v1",
+ "candidate": "unified",
+ "kind": "families_bundle",
+ "attempt": 1,
+ "attempts_allowed": 1,
+ "reruns_approved": [],
+ "started_at": "2026-11-30T21:19:54+00:00",
+ "protocol_sha256": "360f8c72d96ca1eeee5517bda6bf8220f34281ecf336648719ff3691a2bdd9d4",
+ "doc_sha256": "d9c6a80ade62ed494302f4c4a91bfc404e1c688b8f7d46381ff66443b0b1b276",
+ "head": "db49fd6e62b9225f464b269000167e02afab346e",
+ "frozen_code_commit": "4531994e762d210750fd9dfa923ce561acc001e4",
+ "code_paths": [
+  "src/eval",
+  "src/predict",
+  "src/resolve/split.py"
+ ],
+ "protocol_commit": "db49fd6e62b9225f464b269000167e02afab346e",
+ "protocol_committed_at": "2026-11-30T16:19:40-05:00",
+ "labels": {
+  "label_run_id": "labels_20261123_r2",
+  "path": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+  "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"
+ },
+ "artifacts": {
+  "bundle/context_pooled.parquet": "bb0a5f8b9717242c7dea2e7f10f2f13a0b64a5ff4635280d207224071c61bd4a",
+  "bundle/run.json": "67982c00669fa7fc62a45b4aa37c1c214b5a8df8eaf2d674b0c9fb538fccb8c4",
+  "bundle/track.parquet": "ddc32e56b397cd4bec4bfb2ef3cf53176f4a7757f19458937e0eb74aa5bfa17c",
+  "evidence/non_numeric/1.csv": "93cf488a34504f5495d69c38df1b91e541975429a19bfcd6d07f8c7abc64470d",
+  "evidence/non_numeric/2.csv": "9237afdfdb8a938237d45ec36aa1b735edd57aa38eae4b57b63fd6f25fa82782",
+  "evidence/non_numeric/3.csv": "8732aca84504f56fd39ce7e7288ecc2fe948bb3ca94d3a674d3346265c57275a",
+  "evidence/nongaap_direction/1.csv": "03b4defa6b0a5d82c9cae4a34c7f26a0cf20d7b977844ce49bf341e26d01f90f",
+  "evidence/nongaap_direction/2.csv": "121e7eb8ae0e3a7fc7019561f65438c9268828ced45c70beffbc653e5151cc6d",
+  "evidence/nongaap_full/1.csv.gz": "6835f4ed79607d74803c4bc3addb9914817674726234f95c5e3da242830eae2a",
+  "evidence/nongaap_full/2.csv": "f4ccabe6cc1bb8d5dabf100973746e596e6e203dc59e334d7d92182383b8cea0",
+  "evidence/nongaap_full/3.csv": "42df317752c3849f91551fd19a42937d18f41d11f5f14ec5d49a30b7142c5983",
+  "processed/dim_company.parquet": "77006e1f1c1b8908e1f201e7ef8bd179ddebbe8f2416bf2da50948cab60f2ab3",
+  "processed/fin_periods.parquet": "c7b8e06648e46a861659fa17ec75ec7206c3b9aa102f008a5120947b4715977e",
+  "tabpfn/tabpfn-v3.5-20260909.safetensors": "ece4d67eadfea42eb0e610df5189bea60cb7f31073d81e9c7a019b76eacf0be3"
+ },
+ "preflight": {
+  "bundle": "m415_bundle_20261124_r1",
+  "model_version": "m4-15-families:m415_bundle_20261124_r1",
+  "groups": {
+   "pooled": "tabpfn35"
+  },
+  "tabpfn": {
+   "tpfn35": {
+    "weights": "v3.5",
+    "max_rows": 1000000,
+    "checkpoint": "tabpfn-v3.5-20260909.safetensors",
+    "checkpoint_sha256": "ece4d67eadfea42eb0e610df5189bea60cb7f31073d81e9c7a019b76eacf0be3",
+    "version": "10.2.0",
+    "license": "Prior Labs' tabpfn-3-5-license-v1.0, accepted by longtimenos on 2026-11-24"
+   }
+  },
+  "development_reader_runs": {
+   "nongaap_full": [
+    "nongaap_actual_v1_full"
+   ],
+   "nongaap_direction": [
+    "nongaap_direction_v1"
+   ],
+   "non_numeric": [
+    "non_numeric_v3_d25c",
+    "non_numeric_v3_d25d",
+    "non_numeric_v3_full"
+   ]
+  },
+  "history_claims": 30324
+ },
+ "outcome_cutoff": "2026-10-29",
+ "access_log": "/Users/brianfan/Desktop/Harvard/AC215/wt-m415ho/ingest_outputs/heldout_access.jsonl",
+ "access_log_lines_before": 0,
+ "access_log_lines_after": 1,
+ "access_log_line": "{\"at\": \"2026-11-30T21:19:56+00:00\", \"file\": \"ingest_outputs/labels/labels_20261123_r2/labels.parquet\", \"rows\": 29696, \"purpose\": \"M4-02 final evaluation: protocol m415_heldout_v1, candidate unified, attempt 1\", \"caller\": \"heldout.py:384\"}",
+ "counts": {
+  "heldout_rows": 29696,
+  "by_group": {
+   "scored": 1610,
+   "indeterminate": 28086,
+   "after_cutoff": 0,
+   "out_of_scope": 0
+  },
+  "by_group_and_quantity": {
+   "scored": {
+    "capex_level_usd": 463,
+    "capex_to_revenue_pct": 19,
+    "capex_yoy_pct": 7,
+    "gm_level_pct": 90,
+    "gm_yoy_bps": 15,
+    "gp_yoy_pct": 4,
+    "level": 570,
+    "qoq_pct": 28,
+    "yoy_pct": 411,
+    "yoy_usd": 3
+   },
+   "indeterminate": {
+    "capex_level_usd": 31,
+    "gm_level_pct": 7,
+    "gp_level_usd": 2,
+    "level": 47,
+    "yoy_pct": 25
+   },
+   "after_cutoff": {},
+   "out_of_scope": {}
+  },
+  "by_group_and_company_group": {
+   "scored": {
+    "added_300": 1184,
+    "original_50": 426
+   },
+   "indeterminate": {
+    "added_300": 21978,
+    "original_50": 6108
+   },
+   "after_cutoff": {},
+   "out_of_scope": {}
+  },
+  "indeterminate_by_reason": {
+   "basis_unclear": 10,
+   "capex_concept_suspect": 1,
+   "capex_definition_not_supported": 30,
+   "capex_no_concept": 22,
+   "capex_unit_not_supported": 7,
+   "comparison_not_supported_v0": 1,
+   "fact_missing": 5,
+   "half_year_not_mapped_v0": 2,
+   "non_gaap_basis": 1078,
+   "out_of_scope_metric": 26299,
+   "segment_metric": 8,
+   "target_period_ended_before_t0": 84,
+   "tier_below_3": 531,
+   "unit_not_supported_v1": 4,
+   "unscorable_by_extractor": 4
+  }
+ },
+ "status": "ok",
+ "metrics": {
+  "pooled": {
+   "n": 928,
+   "companies": 154,
+   "share_fulfilled": 0.735991,
+   "model": {
+    "brier": 0.146651,
+    "ece": 0.0826,
+    "auc": 0.815448,
+    "murphy": {
+     "reliability": 0.008118,
+     "resolution": 0.054598,
+     "uncertainty": 0.194308,
+     "within_bin": -0.001177
+    }
+   },
+   "b0": {
+    "brier": 0.149498,
+    "ece": 0.0723,
+    "auc": 0.762163,
+    "murphy": {
+     "reliability": 0.005302,
+     "resolution": 0.049596,
+     "uncertainty": 0.194308,
+     "within_bin": -0.000516
+    }
+   },
+   "model_minus_b0 [mean, 95% low, high]": [
+    -0.002847,
+    -0.014494,
+    0.009704
+   ]
+  },
+  "by_family": {
+   "revenue": {
+    "n": 585,
+    "companies": 96,
+    "share_fulfilled": 0.875214,
+    "model": {
+     "brier": 0.122159,
+     "ece": 0.1066,
+     "auc": 0.659808,
+     "murphy": {
+      "reliability": 0.016806,
+      "resolution": 0.004451,
+      "uncertainty": 0.109215,
+      "within_bin": 0.000589
+     }
+    },
+    "b0": {
+     "brier": 0.115333,
+     "ece": 0.0782,
+     "auc": null,
+     "murphy": {
+      "reliability": 0.006118,
+      "resolution": 0.0,
+      "uncertainty": 0.109215,
+      "within_bin": -0.0
+     }
+    },
+    "model_minus_b0 [mean, 95% low, high]": [
+     0.006826,
+     -0.006144,
+     0.019752
+    ]
+   },
+   "gross_margin": {
+    "n": 71,
+    "companies": 19,
+    "share_fulfilled": 0.788732,
+    "model": {
+     "brier": 0.173575,
+     "ece": 0.1411,
+     "auc": 0.688095,
+     "murphy": {
+      "reliability": 0.025689,
+      "resolution": 0.020368,
+      "uncertainty": 0.166634,
+      "within_bin": 0.00162
+     }
+    },
+    "b0": {
+     "brier": 0.17549,
+     "ece": 0.0941,
+     "auc": null,
+     "murphy": {
+      "reliability": 0.008856,
+      "resolution": 0.0,
+      "uncertainty": 0.166634,
+      "within_bin": -0.0
+     }
+    },
+    "model_minus_b0 [mean, 95% low, high]": [
+     -0.001915,
+     -0.052228,
+     0.05536
+    ]
+   },
+   "capex": {
+    "n": 216,
+    "companies": 95,
+    "share_fulfilled": 0.333333,
+    "model": {
+     "brier": 0.200887,
+     "ece": 0.0408,
+     "auc": 0.685764,
+     "murphy": {
+      "reliability": 0.004775,
+      "resolution": 0.020591,
+      "uncertainty": 0.222222,
+      "within_bin": -0.005519
+     }
+    },
+    "b0": {
+     "brier": 0.225771,
+     "ece": 0.0596,
+     "auc": null,
+     "murphy": {
+      "reliability": 0.003549,
+      "resolution": 0.0,
+      "uncertainty": 0.222222,
+      "within_bin": -0.0
+     }
+    },
+    "model_minus_b0 [mean, 95% low, high]": [
+     -0.024884,
+     -0.045367,
+     -0.005912
+    ]
+   },
+   "nongaap": {
+    "n": 0,
+    "companies": 0,
+    "share_fulfilled": null
+   },
+   "directional": {
+    "n": 56,
+    "companies": 35,
+    "share_fulfilled": 0.767857,
+    "model": {
+     "brier": 0.159176,
+     "ece": 0.1761,
+     "auc": 0.729875,
+     "murphy": {
+      "reliability": 0.038903,
+      "resolution": 0.054917,
+      "uncertainty": 0.178253,
+      "within_bin": -0.003063
+     }
+    },
+    "b0": {
+     "brier": 0.179259,
+     "ece": 0.0317,
+     "auc": null,
+     "murphy": {
+      "reliability": 0.001006,
+      "resolution": 0.0,
+      "uncertainty": 0.178253,
+      "within_bin": 0.0
+     }
+    },
+    "model_minus_b0 [mean, 95% low, high]": [
+     -0.020083,
+     -0.041786,
+     0.002966
+    ]
+   },
+   "non_numeric": {
+    "n": 0,
+    "companies": 0,
+    "share_fulfilled": null
+   }
+  },
+  "claims_by_group_and_family": {
+   "scored": {
+    "revenue": 585,
+    "gross_margin": 71,
+    "capex": 216,
+    "nongaap": 0,
+    "directional": 56,
+    "non_numeric": 0
+   },
+   "after_cutoff": {
+    "revenue": 0,
+    "gross_margin": 0,
+    "capex": 0,
+    "nongaap": 0,
+    "directional": 0,
+    "non_numeric": 0
+   }
+  },
+  "fit_by_family": {
+   "revenue": [
+    "tabpfn35"
+   ],
+   "gross_margin": [
+    "tabpfn35"
+   ],
+   "capex": [
+    "tabpfn35"
+   ],
+   "directional": [
+    "tabpfn35"
+   ]
+  },
+  "construction": {
+   "unmapped_rows": {
+    "verdict": {},
+    "dir_verdict": {}
+   },
+   "verdicts": {
+    "revenue": {
+     "fulfilled": 873,
+     "indeterminate": 1148,
+     "not_fulfilled": 114,
+     "withdrawn": 25
+    },
+    "gross_margin": {
+     "fulfilled": 84,
+     "indeterminate": 211,
+     "not_fulfilled": 25
+    },
+    "capex": {
+     "fulfilled": 163,
+     "indeterminate": 428,
+     "not_fulfilled": 317,
+     "withdrawn": 9
+    },
+    "directional": {
+     "fulfilled": 920,
+     "indeterminate": 28671,
+     "not_fulfilled": 80,
+     "withdrawn": 25
+    },
+    "nongaap": {},
+    "non_numeric": {}
+   },
+   "other_mentions_dropped": {
+    "nongaap": {},
+    "non_numeric": {}
+   },
+   "dropped_no_outcome_after_t0": {
+    "revenue": 0,
+    "gross_margin": 0,
+    "capex": 0,
+    "nongaap": 0,
+    "directional": 0,
+    "non_numeric": 0
+   },
+   "propositions_in_more_than_one_family": 942,
+   "conflicting_keys": {
+    "revenue": 0,
+    "gross_margin": 0,
+    "capex": 0,
+    "nongaap": 0,
+    "directional": 0,
+    "non_numeric": 0
+   },
+   "mentions_collapsed": 765,
+   "claims": {
+    "scored": {
+     "revenue": 585,
+     "gross_margin": 71,
+     "capex": 216,
+     "nongaap": 0,
+     "directional": 56,
+     "non_numeric": 0
+    },
+    "after_cutoff": {
+     "revenue": 0,
+     "gross_margin": 0,
+     "capex": 0,
+     "nongaap": 0,
+     "directional": 0,
+     "non_numeric": 0
+    }
+   }
+  }
+ },
+ "output_files": {
+  "predictions.parquet": "4251978c813d095941e142ec9d18c09ee0f5488a535cf6ba9da65c954f8a0c74"
+ },
+ "finished_at": "2026-11-30T21:36:52+00:00"
+}

@@ -411,7 +411,7 @@ layers:
 
   serving:
     id: serving_20261126_r2
-    status: current                    # published 2026-11-27 00:32 UTC by the weekly cloud run refresh_20261126_r5 (M5-04.9 / M4-11.6, test run 10); served by revision claimledger-api-00017-cel since 2026-11-27 00:34 UTC
+    status: current                    # published 2026-11-27 00:32 UTC by the weekly cloud run refresh_20261126_r5 (M5-04.9 / M4-11.6, test run 10); served by revision claimledger-api-00017-cel from 2026-11-27 00:34 UTC, by claimledger-api-00019-baz (contract 1.4.0, M4-05) since 2026-11-30 17:20 UTC
     location: gs://claimledger/models/serving_20261126_r2/ (predictions.parquet, run.json, predictions_dynamic.parquet, run_dynamic.json, predictions_families.parquet, predictions_analyst.parquet, run_analyst.json, predictions_combined.parquet, run_combined.json, manifest.json)
     hash_of: sha256 of manifest.json (every published file's sha256 and size)
     hash: 694b4d5c87f7d4a6ac23fe2b1c94726e180b54d6f561263ac1fc20c953e313c6

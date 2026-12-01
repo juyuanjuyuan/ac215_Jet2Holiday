@@ -13,6 +13,7 @@
         [--analyst <dir>/predictions_analyst.parquet --analyst-sha256 <hex>]   (M4-11.6: the consensus-only model, ADR-0041)
         [--combined <dir>/predictions_combined.parquet --combined-sha256 <hex>] (M4-11.6: B2, B2px or B2p)
         [--families <dir>/predictions_families.parquet --families-sha256 <hex>] (M4-15.8: the family models' predictions)
+        [--explanations <dir>/explanations.jsonl --explanations-sha256 <hex>]   (M4-05.9: M4-10's cached LLM explanations)
 
 Rows come only from `src.resolve.split.read_split`. Without --include-heldout: "development", "purged" and "live" only. The parquet
 reader filters on t0, so a held-out row (t0 from 2025-01-01, with an outcome or no outcome to wait for) is never loaded. With
@@ -42,6 +43,12 @@ version, probabilities in [0, 1], a snapshot not before the claim's t0. `--dynam
 read licensed I/B/E/S data (the combined one also daily prices); only the probability is kept. They are checked exactly like
 --dynamic, each with its own model names. A `not_available` row keeps its reason (e.g. the consensus freshness gate).
 
+--explanations (contract 1.4.0, M4-05.9): M4-10's cached LLM explanations, `explanations.jsonl` with one line per claim: `claim_id`,
+`as_of` and a contract 1.4.0 `Explanation` object under `explanation`. A line is kept when its claim is served and not held out
+(ADR-0025), its object has exactly the contract's keys, `kind` is `llm`, its probability block is well formed and its `as_of` equals
+the line's. Other lines are dropped and counted by reason in bundle.json; a non-JSON line or a claim listed twice stops the build.
+The API serves a kept explanation only while it shows the same probability (src/api/main.py `_cached_explanation`).
+
 Writes into --out (created; existing files with these names are replaced, nothing else is touched):
   claims.parquet     one flat row per served claim (rows.FLAT_COLUMNS, then `split` and `extraction_run`), sorted by proposition_id
   companies.parquet  the processed run's dim_company columns the API reads, plus ff12 and inclusion_prob, sorted by cik
@@ -51,12 +58,16 @@ Writes into --out (created; existing files with these names are replaced, nothin
   analyst.parquet    DYNAMIC_COLUMNS, sorted by claim_id (always written; no rows without --analyst)
   combined.parquet   DYNAMIC_COLUMNS, sorted by claim_id (always written; no rows without --combined)
   families.parquet   FAMILY_COLUMNS, sorted by claim_id (always written; no rows without --families)
+  explanations.jsonl M4-10's LLM explanations that can be served, one JSON object per line, sorted by claim_id (always written;
+                     empty without --explanations)
   bundle.json        input and output sha256s, counts by split, the data version line, the notice, code commit
 The same inputs and code give byte-identical files (no timestamps; fixed schemas; sorted rows).
 """
 from __future__ import annotations
 
 import argparse
+import csv
+import gzip
 import hashlib
 import datetime as dt
 import json
@@ -71,7 +82,8 @@ import pyarrow.parquet as pq
 
 from src.resolve import split as splitmod
 
-from .rows import FLAT_COLUMNS, RESOLVER_COLUMNS, flat_row
+from . import tables
+from .rows import FLAT_COLUMNS, OPTIONAL_LABEL_COLUMNS, RESOLVER_COLUMNS, flat_row
 
 BUNDLE_VERSION = "api_bundle_v1"
 SERVED_SPLITS = ("development", "purged", "live")
@@ -82,7 +94,8 @@ COMPANY_COLUMNS = ["cik", "ticker_2015", "name_universe", "name_sec_now", "fye_m
 FILING_COLUMNS = ["accession", "cik", "form", "filing_date", "t0_date"]
 _FLOAT = {"value", "low", "high", "realized_value", "base_value"}
 _DATE = {"t0_date", "fact_filed_date"}
-CLAIMS_SCHEMA = pa.schema([(c, pa.float64() if c in _FLOAT else pa.date32() if c in _DATE else pa.string())
+_INT = {"extractor_tier"}
+CLAIMS_SCHEMA = pa.schema([(c, pa.float64() if c in _FLOAT else pa.date32() if c in _DATE else pa.int64() if c in _INT else pa.string())
                            for c in FLAT_COLUMNS + ["split", "extraction_run"]])
 NOTICE = ("Claims from the label store {label_run_id} ({n_companies} companies, issued before 2025-01-01, plus open claims issued since). "
           "Claims issued from 2025-01-01 whose outcome is known are held out for the final evaluation and not shown. "
@@ -156,11 +169,13 @@ def served_label_rows(labels: Path, include_heldout: bool = False) -> list[dict[
     """The development, purged and live rows of a label store, plus the held-out rows when `include_heldout` (ADR-0025), through
     read_split only. Each row gets its `split`."""
     out: list[dict[str, Any]] = []
+    present = set(pq.read_schema(labels).names)
+    columns = LABEL_COLUMNS + [c for c in OPTIONAL_LABEL_COLUMNS if c in present]   # contract 1.4.0 columns, where the store has them
     for which in served_splits(include_heldout):
         if which == "heldout":
-            df = splitmod.read_split(labels, which, columns=LABEL_COLUMNS, final_evaluation=True, purpose=HELDOUT_PURPOSE)
+            df = splitmod.read_split(labels, which, columns=columns, final_evaluation=True, purpose=HELDOUT_PURPOSE)
         else:
-            df = splitmod.read_split(labels, which, columns=LABEL_COLUMNS)
+            df = splitmod.read_split(labels, which, columns=columns)
         for rec in df.to_dict("records"):
             row = {k: _scalar(v) for k, v in rec.items()}
             row["split"] = which
@@ -398,17 +413,119 @@ def _write(table: pa.Table, path: Path) -> None:
     pq.write_table(table, path, compression="zstd", write_statistics=True)
 
 
+WEB_EVIDENCE_COLUMNS = ("proposition_id", "evidence_url", "retrieved_at", "content_sha256")
+
+
+def load_web_evidence(path: Path) -> dict[str, tuple[str | None, str | None]]:
+    """M4-13's committed evidence file (`verdicts.csv.gz`): retrieval time and content hash of each web page a verdict rests on, by
+    proposition_id (ADR-0032 decision 3; ADR-0048 decision 2). Rows without a URL are skipped."""
+    opener = gzip.open if path.suffix == ".gz" else open
+    out: dict[str, tuple[str | None, str | None]] = {}
+    with opener(path, "rt", newline="") as f:
+        reader = csv.DictReader(f)
+        missing = [c for c in WEB_EVIDENCE_COLUMNS if c not in (reader.fieldnames or [])]
+        if missing:
+            raise BundleError(f"{path} lacks the columns {missing}")
+        for row in reader:
+            if row["evidence_url"]:
+                out[row["proposition_id"]] = (row["retrieved_at"] or None, row["content_sha256"] or None)
+    return out
+
+
+# contract 1.4.0's Explanation object (docs/api/openapi.yaml); the keys of its `probability` block
+EXPLANATION_KEYS = frozenset({"kind", "text", "probability", "threshold", "drivers", "track_record", "citations", "caveats", "notice",
+                              "versions"})
+EXPLANATION_PROBABILITY_KEYS = frozenset({"p_fulfilled", "interval", "source", "as_of"})
+EXPLANATION_SOURCES = ("base_rate", "dynamic")
+DRIVER_KEYS = frozenset({"feature", "label", "sign"})
+CITATION_KEYS = frozenset({"accession", "sent_id", "text", "filing_url"})
+EXPLANATIONS_FILE = "explanations.jsonl"
+
+
+def _explanation_problem(line: dict[str, Any], served: dict[str, dict[str, Any]]) -> str | None:
+    """Why one line of M4-10's explanations.jsonl cannot be served, or None. The reasons are the counts in bundle.json."""
+    e, cid = line.get("explanation"), line.get("claim_id")
+    if not isinstance(cid, str) or cid not in served:
+        return "not_a_served_claim"
+    if served[line["claim_id"]]["split"] == "heldout":
+        return "heldout"                          # ADR-0025: a held-out claim shows no probability, so it has no explanation
+    if not isinstance(e, dict) or set(e) != EXPLANATION_KEYS:
+        return "not_an_explanation_object"
+    if e["kind"] != "llm":
+        return "not_kind_llm"                     # the API writes the template itself
+    p = e["probability"]
+    if (not isinstance(p, dict) or set(p) != EXPLANATION_PROBABILITY_KEYS or p["source"] not in EXPLANATION_SOURCES
+            or not isinstance(p["p_fulfilled"], (int, float)) or isinstance(p["p_fulfilled"], bool)
+            or not 0 <= p["p_fulfilled"] <= 1 or not isinstance(p["as_of"], str)):
+        return "bad_probability_block"
+    if line.get("as_of") != p["as_of"]:
+        return "as_of_differs_from_probability"
+    if not isinstance(e["text"], str) or not e["text"].strip():
+        return "empty_text"
+    if not isinstance(e["drivers"], list) or any(
+            not isinstance(d, dict) or set(d) != DRIVER_KEYS or d["sign"] not in ("raises", "lowers")
+            or not isinstance(d["feature"], str) or not isinstance(d["label"], str) for d in e["drivers"]):
+        return "bad_drivers"
+    if not isinstance(e["citations"], list) or any(
+            not isinstance(c, dict) or set(c) != CITATION_KEYS or not all(isinstance(c[k], str) for k in ("accession", "sent_id", "text"))
+            or not isinstance(c["filing_url"], (str, type(None))) for c in e["citations"]):
+        return "bad_citations"
+    if (not isinstance(e["caveats"], list) or not all(isinstance(c, str) for c in e["caveats"]) or not isinstance(e["notice"], str)
+            or not isinstance(e["versions"], dict) or not all(isinstance(v, (str, type(None))) for v in e["versions"].values())
+            or not isinstance(e["track_record"], dict) or set(e["track_record"]) != {"company", "peer"}):
+        return "bad_fields"
+    return None
+
+
+def load_explanations(path: Path, served: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int], int]:
+    """M4-10's cached LLM explanations (M4-05.9): `explanations.jsonl`, one line per claim with `claim_id`, `as_of` and a contract
+    1.4.0 `Explanation` object under `explanation`. Lines that cannot be served are dropped and counted by reason; a line that is not
+    a JSON object or a claim that appears twice stops the build. Returns the kept lines sorted by claim_id, the drop counts and the
+    number of lines read."""
+    kept: dict[str, dict[str, Any]] = {}
+    dropped: dict[str, int] = {}
+    seen: set[Any] = set()
+    n = 0
+    with open(path) as f:
+        for i, raw in enumerate(f, 1):
+            if not raw.strip():
+                continue
+            n += 1
+            try:
+                line = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                raise BundleError(f"{path} line {i} is not JSON: {exc}") from exc
+            if not isinstance(line, dict):
+                raise BundleError(f"{path} line {i} is not a JSON object")
+            cid = line.get("claim_id")
+            if isinstance(cid, str) and cid in seen:
+                raise BundleError(f"{path} has claim {cid} twice")
+            seen.add(cid if isinstance(cid, str) else None)
+            problem = _explanation_problem(line, served)
+            if problem:
+                dropped[problem] = dropped.get(problem, 0) + 1
+                continue
+            kept[line["claim_id"]] = {"claim_id": line["claim_id"], "as_of": line["as_of"], "explanation": line["explanation"]}
+    return [kept[k] for k in sorted(kept)], dict(sorted(dropped.items())), n
+
+
 def build(labels: Path, processed: Path, records: list[Path], out: Path, label_manifest: Path | None = None,
           include_heldout: bool = False, predictions: Path | None = None, model_version: str | None = None,
           predictions_sha256: str | None = None, dynamic: Path | None = None, dynamic_sha256: str | None = None,
           dynamic_display: str = "shown", families: Path | None = None, families_sha256: str | None = None,
           analyst: Path | None = None, analyst_sha256: str | None = None, combined: Path | None = None,
-          combined_sha256: str | None = None) -> dict[str, Any]:
+          combined_sha256: str | None = None, web_evidence: Path | None = None,
+          calibration_inputs: dict[str, Path] | None = None, explanations: Path | None = None,
+          explanations_sha256: str | None = None) -> dict[str, Any]:
     """Build the bundle into `out` and return bundle.json's content. `include_heldout` adds the held-out claims (ADR-0025);
     `predictions` (with its `model_version`) adds the M3-04 predictions; `dynamic` and `families` add the contract 1.2.0 blocks;
-    `analyst` and `combined` add the contract 1.3.0 blocks (M4-11.6)."""
+    `analyst` and `combined` add the contract 1.3.0 blocks (M4-11.6). Contract 1.4.0 (ADR-0048): `web_evidence` (M4-13's
+    `verdicts.csv.gz`) adds the retrieval time and hash of web evidence; `calibration_inputs` (default: the committed M4-01 and M4-02
+    metric files, `tables.CALIBRATION_INPUTS`) feeds the calibration tables; the ladder is counted from the development rows.
+    `explanations` (M4-05.9) adds M4-10's cached LLM explanations (`load_explanations`)."""
     for path, want, flag in ((dynamic, dynamic_sha256, "--dynamic"), (families, families_sha256, "--families"),
-                             (analyst, analyst_sha256, "--analyst"), (combined, combined_sha256, "--combined")):
+                             (analyst, analyst_sha256, "--analyst"), (combined, combined_sha256, "--combined"),
+                             (explanations, explanations_sha256, "--explanations")):
         if path is not None and want and sha256(path) != want.lower():
             raise BundleError(f"{path} ({flag}) does not have the published sha256 {want}")
     if dynamic_display not in DYNAMIC_DISPLAY:
@@ -437,6 +554,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
 
     splits = served_splits(include_heldout)
     rows = served_label_rows(labels, include_heldout)
+    web = load_web_evidence(web_evidence) if web_evidence is not None else None
     recs = load_records(records, {r["proposition_id"] for r in rows})
     missing = [r["proposition_id"] for r in rows if r["proposition_id"] not in recs]
     if missing:
@@ -447,6 +565,12 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         f["split"], f["extraction_run"] = r["split"], r["extraction_run"]
         for c in _FLOAT:
             f[c] = None if f[c] is None else float(f[c])
+        f["extractor_tier"] = None if _scalar(f["extractor_tier"]) is None else int(f["extractor_tier"])
+        for c in OPTIONAL_LABEL_COLUMNS:   # strings, and "" as missing (the label store writes "" where a source has no value)
+            if c != "extractor_tier":
+                f[c] = None if _scalar(f[c]) in (None, "") else str(f[c])
+        if web is not None and f["evidence_url"] and f["proposition_id"] in web:
+            f["retrieved_at"], f["content_hash"] = web[f["proposition_id"]]
         flat.append(f)
     flat.sort(key=lambda f: f["proposition_id"])
     if len({f["proposition_id"] for f in flat}) != len(flat):
@@ -471,6 +595,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     fam, fam_version, fam_skipped = load_families(families, by_pid, label_run_id) if families is not None else ([], None, 0)
     ana, ana_version = load_dynamic(analyst, by_pid, label_run_id, "analyst", ANALYST_MODELS) if analyst is not None else ([], None)
     com, com_version = load_dynamic(combined, by_pid, label_run_id, "combined", COMBINED_MODELS) if combined is not None else ([], None)
+    expl, expl_dropped, expl_lines = load_explanations(explanations, by_pid) if explanations is not None else ([], {}, 0)
 
     out.mkdir(parents=True, exist_ok=True)
     _write(pa.Table.from_pylist(flat, schema=CLAIMS_SCHEMA), out / "claims.parquet")
@@ -483,6 +608,11 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     _write(pa.Table.from_pylist(fam, schema=FAMILY_SCHEMA), out / "families.parquet")
     _write(pa.Table.from_pylist(ana, schema=DYNAMIC_SCHEMA), out / "analyst.parquet")
     _write(pa.Table.from_pylist(com, schema=DYNAMIC_SCHEMA), out / "combined.parquet")
+    ladder = tables.ladder(flat)                         # development rows only
+    calibration = tables.calibration(calibration_inputs)
+    (out / "ladder.json").write_text(json.dumps(ladder, indent=1, sort_keys=True) + "\n")
+    (out / "calibration.json").write_text(json.dumps(calibration, indent=1, sort_keys=True) + "\n")
+    (out / EXPLANATIONS_FILE).write_text("".join(json.dumps(x, sort_keys=True, ensure_ascii=False) + "\n" for x in expl))
 
     by_split = {s: sum(f["split"] == s for f in flat) for s in splits}
     scored = {s: sum(f["split"] == s and f["verdict"] in ("fulfilled", "not_fulfilled") for f in flat) for s in splits}
@@ -491,7 +621,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         if published and published != by_split:
             raise BundleError(f"rows by split {by_split} differ from the label store manifest {published}")
     outputs = {name: sha256(out / name) for name in ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet",
-                                                     "dynamic.parquet", "families.parquet", "analyst.parquet", "combined.parquet")}
+                                                     "dynamic.parquet", "families.parquet", "analyst.parquet", "combined.parquet",
+                                                     "ladder.json", "calibration.json", EXPLANATIONS_FILE)}
     with_claims = len({f["cik"] for f in flat})
     extraction_runs = sorted({f["extraction_run"] for f in flat})
     commit = (_git("rev-parse", "HEAD") or "unknown").strip()
@@ -554,13 +685,27 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
                          f"{f',dynamic:{sha256(dynamic)[:12]}' if dynamic is not None else ''}"
                          f"{f',analyst:{sha256(analyst)[:12]}' if analyst is not None else ''}"
                          f"{f',combined:{sha256(combined)[:12]}' if combined is not None else ''}"
-                         f"{f',families:{sha256(families)[:12]}' if families is not None else ''} writes=- "
+                         f"{f',families:{sha256(families)[:12]}' if families is not None else ''}"
+                         f"{f',explanations:{sha256(explanations)[:12]}' if explanations is not None else ''} writes=- "
                          f"bundle={BUNDLE_VERSION}@{outputs['claims.parquet'][:12]}"),
         "predictions": model,
         "dynamic": dyn_meta,
         "analyst": ana_meta,
         "combined": com_meta,
         "families": fam_meta,
+        "ladder": {"predicate": ladder["predicate"], "development_rows": ladder["rows_counted"],
+                   "families": sorted(ladder["families"]), "selection": "M4-03 rows unavailable until M4-03 publishes them"},
+        "calibration": {"inputs": calibration["inputs"], "families": sorted(calibration["families"])},
+        "explanations": None if explanations is None else {
+            "input": {explanations.name: sha256(explanations)}, "lines": expl_lines, "kept": len(expl), "dropped": expl_dropped,
+            "kept_by_source": {s: sum(x["explanation"]["probability"]["source"] == s for x in expl) for s in EXPLANATION_SOURCES},
+            "llm": sorted({str(x["explanation"]["versions"].get("llm")) for x in expl if isinstance(x["explanation"]["versions"], dict)}),
+            "prompt": sorted({str(x["explanation"]["versions"].get("prompt")) for x in expl
+                              if isinstance(x["explanation"]["versions"], dict)}),
+            "served_when": "the API shows the probability the explanation was written for (p_fulfilled to 4 decimals, source and "
+                           "as_of); otherwise the template (M4-05.9)"},
+        "web_evidence": None if web is None else {"input": {web_evidence.name: sha256(web_evidence)}, "pages": len(web),
+                                                  "joined_rows": sum(bool(f["retrieved_at"]) for f in flat)},
         "notice": (NOTICE_WITH_HELDOUT if include_heldout else NOTICE).format(label_run_id=label_run_id, n_companies=with_claims),
         "code_commit": commit,
         "code_dirty": dirty,
@@ -594,20 +739,31 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--combined", type=Path, help="the combined model's probability of live claims (predictions_combined.parquet, "
                     "M4-11.6)")
     ap.add_argument("--combined-sha256", help="its published sha256 (required with --combined)")
+    ap.add_argument("--web-evidence", type=Path, help="M4-13's committed evidence file (docs/evidence/m4/non_numeric_pilot/<run>/"
+                    "verdicts.csv.gz): retrieval time and hash of the web pages verdicts rest on (contract 1.4.0)")
+    ap.add_argument("--explanations", type=Path, help="M4-10's cached LLM explanations (explanations.jsonl: claim_id, as_of, explanation; "
+                    "M4-05.9)")
+    ap.add_argument("--explanations-sha256", help="its published sha256 (required with --explanations)")
+    ap.add_argument("--no-calibration", action="store_true",
+                    help="leave the calibration tables out (they default to the committed M4-01 and M4-02 metric files)")
     a = ap.parse_args(argv)
     if a.predictions is not None and not a.predictions_sha256:
         ap.error("--predictions needs --predictions-sha256 (the published sha256 of the table; longtimenos, PR #112 review)")
     for flag, path, sha in (("--dynamic", a.dynamic, a.dynamic_sha256), ("--families", a.families, a.families_sha256),
-                            ("--analyst", a.analyst, a.analyst_sha256), ("--combined", a.combined, a.combined_sha256)):
+                            ("--analyst", a.analyst, a.analyst_sha256), ("--combined", a.combined, a.combined_sha256),
+                            ("--explanations", a.explanations, a.explanations_sha256)):
         if path is not None and not sha:
             ap.error(f"{flag} needs {flag}-sha256 (the published sha256 of the table)")
     meta = build(a.labels, a.processed, a.records, a.out, a.label_manifest, include_heldout=a.include_heldout,
                  predictions=a.predictions, model_version=a.model_version, predictions_sha256=a.predictions_sha256,
                  dynamic=a.dynamic, dynamic_sha256=a.dynamic_sha256, dynamic_display=a.dynamic_display,
                  families=a.families, families_sha256=a.families_sha256, analyst=a.analyst, analyst_sha256=a.analyst_sha256,
-                 combined=a.combined, combined_sha256=a.combined_sha256)
+                 combined=a.combined, combined_sha256=a.combined_sha256, web_evidence=a.web_evidence,
+                 calibration_inputs={} if a.no_calibration else None, explanations=a.explanations,
+                 explanations_sha256=a.explanations_sha256)
     print(json.dumps({k: meta[k] for k in ("label_run_id", "served_splits", "rows", "rows_by_split", "companies_with_claims",
-                                           "filings", "predictions", "dynamic", "analyst", "combined", "families", "outputs",
+                                           "filings", "predictions", "dynamic", "analyst", "combined", "families", "ladder",
+                                           "calibration", "explanations", "web_evidence", "outputs",
                                            "code_dirty")}, indent=1, default=str))
     return 0
 

@@ -20,7 +20,7 @@ from src.resolve import split as splitmod
 
 HELD_OUT_IDS = {"a_heldout", "a_heldout_ind"}
 FILES = ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet", "dynamic.parquet", "families.parquet",
-         "analyst.parquet", "combined.parquet", "bundle.json")
+         "analyst.parquet", "combined.parquet", "ladder.json", "calibration.json", "explanations.jsonl", "bundle.json")
 
 
 def bundle_specs() -> list[dict]:
@@ -190,7 +190,8 @@ def test_cli_prints_the_summary(tmp_path, capsys):
 
 def test_flat_row_reads_like_a_dict():
     r = FlatRow._make(range(len(FLAT_COLUMNS)))
-    assert r["proposition_id"] == 0 and r[1] == 1 and r.cik == 1 and r["resolver_version"] == len(FLAT_COLUMNS) - 1
+    assert r["proposition_id"] == 0 and r[1] == 1 and r.cik == 1 and r["resolver_version"] == FLAT_COLUMNS.index("resolver_version")
+    assert r["content_hash"] == len(FLAT_COLUMNS) - 1
 
 
 # ---- the API in label-store mode ------------------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 Two tables in the document are generated, between `<!-- BEGIN GENERATED: <name> -->` and `<!-- END GENERATED: <name> -->`:
 - `api-table` (part 6, M4-08.6): every operation of docs/api/openapi.yaml with its request body and responses;
 - `stack-table` (part 3, M4-08.3): per uv project, the Python requirement, the Docker base image and the locked versions of the main
-  libraries, read from pyproject.toml, uv.lock and the Dockerfile.
+  libraries, read from pyproject.toml, uv.lock and the Dockerfile; for the frontend, from package.json and its Dockerfile.
 
 `check` (the acceptance of plan M4-08) fails when
 - a generated table differs from what `write` would produce;
@@ -21,6 +21,7 @@ Needs only the standard library and pyyaml (the CI scripts job).
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import tomllib
@@ -39,6 +40,8 @@ PROJECTS = ["src/ingest", "src/audit", "src/process", "src/extract", "src/resolv
 # the libraries the stack table names when a project locks them
 KEY_PACKAGES = ["fastapi", "uvicorn", "pydantic", "pandas", "pyarrow", "numpy", "lightgbm", "tabpfn", "torch", "scikit-learn", "jsonschema",
                 "lxml", "google-cloud-storage", "wandb", "kfp", "google-cloud-aiplatform"]
+# the frontend packages the stack table names when package.json declares them
+FRONTEND_PACKAGES = ["react", "react-router-dom", "vite", "typescript", "vitest", "eslint"]
 METHODS = ("get", "post", "put", "patch", "delete")
 
 
@@ -98,10 +101,22 @@ def stack_table(root: Path) -> str:
             locked = {x["name"]: x.get("version", "?") for x in tomllib.loads((d / "uv.lock").read_text()).get("package", [])}
         libs = ", ".join(f"{k} {locked[k]}" for k in KEY_PACKAGES if k in locked) or "-"
         rows.append(f"| `{p}` | {project.get('requires-python', '-')} | {_docker_base(d)} | {libs} |")
-    front = root / "src/frontend/Dockerfile"
-    if front.exists():
-        rows.append(f"| `src/frontend` (no uv project) | - | {_docker_base(root / 'src/frontend')} | React app built with Vite (npm, `package-lock.json`), served by nginx |")
+    front = root / "src/frontend"
+    if (front / "Dockerfile").exists():
+        rows.append(f"| `src/frontend` (npm, no uv project) | - | {_docker_base(front)} | {_frontend_libs(front)} |")
     return "\n".join(rows)
+
+
+def _frontend_libs(front: Path) -> str:
+    """The Node requirement and the pinned versions of the main frontend packages, read from package.json."""
+    f = front / "package.json"
+    if not f.exists():
+        return "React app built with Vite, served by nginx (no `package.json`)"
+    pkg = json.loads(f.read_text())
+    deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
+    parts = [f"node {pkg['engines']['node']}"] if pkg.get("engines", {}).get("node") else []
+    parts += [f"{k} {deps[k]}" for k in FRONTEND_PACKAGES if k in deps]
+    return ", ".join(parts) + " (`package.json`; locked in `package-lock.json`)"
 
 
 def _block(name: str) -> re.Pattern:
