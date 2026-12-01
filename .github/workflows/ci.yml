@@ -2,12 +2,12 @@ name: ci
 
 # M4-07.1 / .2 / .4 / .5 / .6 (docs/plans/milestone4/07-ci-and-testing.md, docs/testing.md). On every pull request to main and every push to main:
 #   lint    ruff over src/, tests/, scripts/, deploy/ (rules: ruff.toml)
-#   eslint  the frontend, once src/frontend/package.json exists (the React scaffold is M4-06; it must provide `npm run lint`)
+#   eslint  the React frontend (src/frontend, M4-06): `npm run lint` (ESLint) and `npm test` (Vitest, JUnit kept as the `frontend` report)
 #   test    the pytest suite of each stage in its own locked uv environment, with JUnit and coverage XML kept as artifacts; the stages
 #           of the "API and backend" set (rows with a `gate`) fail below that line coverage (--cov-fail-under, M4-07.2)
 #   build   the two deployable images (API, frontend) from a clean checkout; nothing is pushed
 #   system  M4-07.3: the sample stack as `make run` starts it (no credentials), then tests/system/: the primary flow through the
-#           frontend's /api proxy and directly against the API (the Playwright browser test joins once M4-06 exists)
+#           frontend's /api proxy and directly against the API, and the same flow in headless Chromium driven by Playwright
 #   report  one table of passed / failed / errors / skipped and line coverage per stage in the job summary (scripts/ci_report.py)
 # Every stage's coverage is reported; only the gated set (api, eval, resolve, predict; src/selection joins with gate 50 when its
 # directory exists) is enforced. Never lower a gate to merge (skills/4-service-and-deploy.md 4.3). No job reads the bucket or uses a secret;
@@ -44,6 +44,7 @@ env:
   UV_VERSION: "0.12.5"        # as in the Dockerfiles
   RUFF_VERSION: "0.17.5"
   PYTEST_COV_VERSION: "7.1.0" # as in src/api/uv.lock; overlaid with --with, so no stage lockfile changes
+  PLAYWRIGHT_VERSION: "1.65.2" # tests/system/test_browser.py; as in the Makefile's system-test
   UV_PYTHON: "3.13"
 
 jobs:
@@ -95,32 +96,32 @@ jobs:
       - run: ruff check --output-format=github
 
   eslint:
-    name: lint (eslint, frontend)
+    name: frontend (eslint, vitest)
     needs: scope
     if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - name: Is there a frontend package yet?
-        id: pkg
-        run: |
-          if [ -f src/frontend/package.json ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "ESLint not run: no src/frontend/package.json yet (the React scaffold is M4-06)." >> "$GITHUB_STEP_SUMMARY"
-          fi
       - uses: actions/setup-node@v7
-        if: steps.pkg.outputs.present == 'true'
         with:
           node-version: "22"
       - name: npm ci and npm run lint
-        if: steps.pkg.outputs.present == 'true'
         working-directory: src/frontend
         run: |
           npm ci
           npm run lint
+      - name: npm test (Vitest)
+        working-directory: src/frontend
+        run: |
+          mkdir -p ../../reports
+          npm test -- --reporter=default --reporter=junit --outputFile.junit=../../reports/junit-frontend.xml
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports-frontend
+          path: reports/
+          if-no-files-found: warn
 
   test:
     name: test (${{ matrix.stage }})
@@ -216,14 +217,17 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: python -m pip install --quiet "uv==$UV_VERSION"
+      - name: Install Playwright's headless Chromium and its system libraries (tests/system/test_browser.py)
+        run: uv run --no-project --with "playwright==$PLAYWRIGHT_VERSION" python -m playwright install --with-deps --only-shell chromium
       - name: Start the sample stack (make run; waits for the api and frontend health checks)
         run: make run
-      - name: pytest tests/system
+      - name: pytest tests/system (HTTP and browser)
         env:
           SYSTEM_STACK: "1"
         run: |
           mkdir -p reports
-          uv run --no-project --with pytest python -m pytest tests/system -q -rs --junitxml=reports/junit-system.xml
+          uv run --no-project --with pytest --with "playwright==$PLAYWRIGHT_VERSION" \
+            python -m pytest tests/system -q -rs --junitxml=reports/junit-system.xml
       - name: Stack logs
         if: failure()
         run: make logs
@@ -239,7 +243,7 @@ jobs:
 
   report:
     name: report (tests and coverage per stage)
-    needs: [scope, test, system]
+    needs: [scope, eslint, test, system]
     if: always() && needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -254,7 +258,7 @@ jobs:
       - name: Summary table
         run: |
           python3 scripts/ci_report.py reports \
-            --expect api,audit,eval,extract,ingest,predict,process,resolve,vertex,scripts,system \
+            --expect api,audit,eval,extract,ingest,predict,process,resolve,vertex,scripts,system,frontend \
             --gated api,eval,predict,resolve --gate 50 >> "$GITHUB_STEP_SUMMARY"
 
   result:
