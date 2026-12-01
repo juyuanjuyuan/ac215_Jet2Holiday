@@ -1,0 +1,1751 @@
+{
+ "code": {
+  "commit": "d23c614e29e42cc77a28b0d457449cd44452517e",
+  "uncommitted_under_src": []
+ },
+ "evidence": true,
+ "families": {
+  "capex": {
+   "controls": [
+    "log_revenue_q"
+   ],
+   "counts": {
+    "claims": 216,
+    "status": {
+     "no_resolving_release": 1,
+     "ok": 215
+    },
+    "t1_cov": {
+     "after_price_end": 1,
+     "covered": 212,
+     "no_permno": 2
+    },
+    "t2_cov": {
+     "after_price_end": 1,
+     "covered": 212,
+     "no_permno": 2
+    }
+   },
+   "probability": "p_families",
+   "tercile_breakpoints": {
+    "high": 0.398777,
+    "low": 0.3089,
+    "n": 1104
+   },
+   "test1": {
+    "V1": {
+     "b": {
+      "ci95": [
+       -0.2355249387,
+       0.02508535478
+      ],
+      "coef": -0.105219792,
+      "p_value": 0.1121990858,
+      "se": 0.06560900482,
+      "t": -1.6037401
+     },
+     "car_mean": 0.007450747884,
+     "car_model": {
+      "ff3": 212
+     },
+     "car_sd": 0.1029839787,
+     "claims": 212,
+     "coefficients": {
+      "const": {
+       "ci95": [
+        -0.1939518922,
+        0.2597367435
+       ],
+       "coef": 0.03289242566,
+       "p_value": 0.7740078862,
+       "se": 0.1142167467,
+       "t": 0.2879825122
+      },
+      "log_revenue_q": {
+       "ci95": [
+        -0.01054267282,
+        0.01167142533
+       ],
+       "coef": 0.0005643762553,
+       "p_value": 0.9198352488,
+       "se": 0.00559243019,
+       "t": 0.1009178901
+      },
+      "p": {
+       "ci95": [
+        -0.2355249387,
+        0.02508535478
+       ],
+       "coef": -0.105219792,
+       "p_value": 0.1121990858,
+       "se": 0.06560900482,
+       "t": -1.6037401
+      }
+     },
+     "companies": 93,
+     "controls_left_out": [],
+     "degrees_of_freedom": 92,
+     "events": 106,
+     "p_mean": 0.3547428203,
+     "p_sd": 0.1089965096,
+     "r2": 0.01162493339
+    }
+   },
+   "test2": {
+    "V1": {
+     "gross": {
+      "alpha_annual": {
+       "ci95": [
+        -0.4062644132,
+        0.2444122021
+       ],
+       "coef": -0.08092610557
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.00161216037,
+        0.0009698896907
+       ],
+       "coef": -0.0003211353396,
+       "p_value": 0.6258826419,
+       "se": 0.0006586983437,
+       "t": -0.4875302066
+      },
+      "cost_bps_per_side": 0.0,
+      "days": 400,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.2279810228,
+         0.1679511844
+        ],
+        "coef": -0.03001491918,
+        "p_value": 0.7663422251,
+        "se": 0.1010049701,
+        "t": -0.2971627947
+       },
+       "mktrf": {
+        "ci95": [
+         -0.4536290647,
+         -0.03828112522
+        ],
+        "coef": -0.245955095,
+        "p_value": 0.02027337437,
+        "se": 0.105958054,
+        "t": -2.321249642
+       },
+       "mom": {
+        "ci95": [
+         -0.2243621457,
+         0.0627857767
+        ],
+        "coef": -0.08078818447,
+        "p_value": 0.270088109,
+        "se": 0.07325336706,
+        "t": -1.102859673
+       },
+       "smb": {
+        "ci95": [
+         -0.8474597917,
+         -0.2788070512
+        ],
+        "coef": -0.5631334214,
+        "p_value": 0.0001036514642,
+        "se": 0.1450671403,
+        "t": -3.881881317
+       }
+      },
+      "mean_annual": -0.117331078,
+      "mean_daily": -0.0004655995159,
+      "sd_daily": 0.01488463217
+     },
+     "net_10bps": {
+      "alpha_annual": {
+       "ci95": [
+        -0.430483206,
+        0.2214855454
+       ],
+       "coef": -0.1044988303
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.00170826669,
+        0.0008789108945
+       ],
+       "coef": -0.0004146778979,
+       "p_value": 0.5298115294,
+       "se": 0.0006600064096,
+       "t": -0.6282937436
+      },
+      "cost_bps_per_side": 10.0,
+      "days": 400,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.2262215274,
+         0.1713678732
+        ],
+        "coef": -0.0274268271,
+        "p_value": 0.7868467112,
+        "se": 0.1014277313,
+        "t": -0.2704075774
+       },
+       "mktrf": {
+        "ci95": [
+         -0.4558162359,
+         -0.03845106778
+        ],
+        "coef": -0.2471336519,
+        "p_value": 0.02028147038,
+        "se": 0.1064726626,
+        "t": -2.321099574
+       },
+       "mom": {
+        "ci95": [
+         -0.2249028514,
+         0.06248377472
+        ],
+        "coef": -0.08120953834,
+        "p_value": 0.2679953456,
+        "se": 0.07331426199,
+        "t": -1.107690866
+       },
+       "smb": {
+        "ci95": [
+         -0.8467618327,
+         -0.2771120967
+        ],
+        "coef": -0.5619369647,
+        "p_value": 0.0001102483339,
+        "se": 0.1453214805,
+        "t": -3.866854114
+       }
+      },
+      "mean_annual": -0.1408908894,
+      "mean_daily": -0.000559090831,
+      "sd_daily": 0.01491697529
+     }
+    },
+    "portfolio": {
+     "companies": {
+      "long": 47,
+      "short": 62
+     },
+     "days": 400,
+     "days_both_legs": 398,
+     "days_long_only": 0,
+     "days_no_position": 1,
+     "days_short_only": 1,
+     "first_day": "2025-01-21",
+     "last_day": "2026-08-24",
+     "mean_daily_turnover": {
+      "long": 0.05243452829,
+      "short": 0.04105678686
+     },
+     "mean_holding_sessions": 170.7483871,
+     "mean_positions": {
+      "long": 18.345,
+      "short": 47.82
+     },
+     "median_holding_sessions": 196.0
+    },
+    "positions": {
+     "claims": 216,
+     "delisted_in_holding_period": 0,
+     "delisted_without_delisting_return": 0,
+     "held": {
+      "long": 72,
+      "short": 83
+     },
+     "middle_tercile": 58,
+     "no_event": 1,
+     "not_held": {
+      "after_price_end": 1,
+      "no_permno": 1
+     }
+    }
+   }
+  },
+  "directional": {
+   "controls": [
+    "log_revenue_q"
+   ],
+   "counts": {
+    "claims": 56,
+    "status": {
+     "no_target_period": 1,
+     "ok": 55
+    },
+    "t1_cov": {
+     "after_price_end": 2,
+     "covered": 53
+    },
+    "t2_cov": {
+     "after_price_end": 2,
+     "covered": 53
+    }
+   },
+   "probability": "p_families",
+   "tercile_breakpoints": {
+    "high": 0.747759,
+    "low": 0.661799,
+    "n": 320
+   },
+   "test1": {
+    "V1": {
+     "b": {
+      "ci95": [
+       -0.7177630485,
+       0.3037051949
+      ],
+      "coef": -0.2070289268,
+      "p_value": 0.4150978896,
+      "se": 0.2507367869,
+      "t": -0.8256822996
+     },
+     "car_mean": 0.01287080372,
+     "car_model": {
+      "ff3": 53
+     },
+     "car_sd": 0.1237640375,
+     "claims": 53,
+     "coefficients": {
+      "const": {
+       "ci95": [
+        -0.6124818984,
+        0.1215398544
+       ],
+       "coef": -0.245471022,
+       "p_value": 0.1825908889,
+       "se": 0.1801781475,
+       "t": -1.362379542
+      },
+      "log_revenue_q": {
+       "ci95": [
+        -0.004308832188,
+        0.04430053929
+       ],
+       "coef": 0.01999585355,
+       "p_value": 0.1035195691,
+       "se": 0.01193199857,
+       "t": 1.675817629
+      },
+      "p": {
+       "ci95": [
+        -0.7177630485,
+        0.3037051949
+       ],
+       "coef": -0.2070289268,
+       "p_value": 0.4150978896,
+       "se": 0.2507367869,
+       "t": -0.8256822996
+      }
+     },
+     "companies": 33,
+     "controls_left_out": [],
+     "degrees_of_freedom": 32,
+     "events": 48,
+     "p_mean": 0.7190722964,
+     "p_sd": 0.093891147,
+     "r2": 0.08621080631
+    }
+   },
+   "test2": {
+    "V1": {
+     "gross": {
+      "alpha_annual": {
+       "ci95": [
+        -0.5752054283,
+        0.701587615
+       ],
+       "coef": 0.06319109336
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.002282561224,
+        0.002784077837
+       ],
+       "coef": 0.000250758307,
+       "p_value": 0.846171783,
+       "se": 0.001292533715,
+       "t": 0.1940052349
+      },
+      "cost_bps_per_side": 0.0,
+      "days": 412,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.6044644887,
+         0.09009351929
+        ],
+        "coef": -0.2571854847,
+        "p_value": 0.1466416333,
+        "se": 0.1771864211,
+        "t": -1.451496582
+       },
+       "mktrf": {
+        "ci95": [
+         -0.7124502075,
+         -0.219964007
+        ],
+        "coef": -0.4662071072,
+        "p_value": 0.0002066376343,
+        "se": 0.1256365434,
+        "t": -3.710760377
+       },
+       "mom": {
+        "ci95": [
+         -0.629313099,
+         -0.01546367151
+        ],
+        "coef": -0.3223883852,
+        "p_value": 0.03952182573,
+        "se": 0.1565971192,
+        "t": -2.058712107
+       },
+       "smb": {
+        "ci95": [
+         -0.6406948694,
+         0.3595071987
+        ],
+        "coef": -0.1405938353,
+        "p_value": 0.5816293102,
+        "se": 0.2551582774,
+        "t": -0.5510063666
+       }
+      },
+      "mean_annual": -0.05091996862,
+      "mean_daily": -0.0002020633676,
+      "sd_daily": 0.02611452164
+     },
+     "net_10bps": {
+      "alpha_annual": {
+       "ci95": [
+        -0.593665157,
+        0.683395229
+       ],
+       "coef": 0.04486503601
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.002355814115,
+        0.002711885829
+       ],
+       "coef": 0.0001780358572,
+       "p_value": 0.8904673113,
+       "se": 0.001292804354,
+       "t": 0.1377129159
+      },
+      "cost_bps_per_side": 10.0,
+      "days": 412,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.6021477654,
+         0.09289273648
+        ],
+        "coef": -0.2546275145,
+        "p_value": 0.1509845924,
+        "se": 0.1773095086,
+        "t": -1.436062378
+       },
+       "mktrf": {
+        "ci95": [
+         -0.7139182616,
+         -0.2204749459
+        ],
+        "coef": -0.4671966038,
+        "p_value": 0.0002060970953,
+        "se": 0.12588071,
+        "t": -3.71142333
+       },
+       "mom": {
+        "ci95": [
+         -0.6277361382,
+         -0.0142687155
+        ],
+        "coef": -0.3210024268,
+        "p_value": 0.04025350191,
+        "se": 0.1564996672,
+        "t": -2.051138079
+       },
+       "smb": {
+        "ci95": [
+         -0.6388002794,
+         0.3610074984
+        ],
+        "coef": -0.1388963905,
+        "p_value": 0.5860503078,
+        "se": 0.2550576913,
+        "t": -0.544568524
+       }
+      },
+      "mean_annual": -0.06905306659,
+      "mean_daily": -0.0002740201055,
+      "sd_daily": 0.02611510413
+     }
+    },
+    "portfolio": {
+     "companies": {
+      "long": 16,
+      "short": 10
+     },
+     "days": 412,
+     "days_both_legs": 391,
+     "days_long_only": 5,
+     "days_no_position": 1,
+     "days_short_only": 15,
+     "first_day": "2025-01-07",
+     "last_day": "2026-08-28",
+     "mean_daily_turnover": {
+      "long": 0.0413896244,
+      "short": 0.03056711358
+     },
+     "mean_holding_sessions": 121.4444444,
+     "mean_positions": {
+      "long": 5.509708738,
+      "short": 5.101941748
+     },
+     "median_holding_sessions": 72.0
+    },
+    "positions": {
+     "claims": 56,
+     "delisted_in_holding_period": 0,
+     "delisted_without_delisting_return": 0,
+     "held": {
+      "long": 23,
+      "short": 13
+     },
+     "middle_tercile": 18,
+     "no_event": 1,
+     "not_held": {
+      "after_price_end": 1
+     }
+    }
+   }
+  },
+  "gross_margin": {
+   "controls": [
+    "log_revenue_q"
+   ],
+   "counts": {
+    "claims": 71,
+    "status": {
+     "ok": 71
+    },
+    "t1_cov": {
+     "covered": 71
+    },
+    "t2_cov": {
+     "covered": 71
+    }
+   },
+   "probability": "p_families",
+   "tercile_breakpoints": {
+    "high": 0.73128,
+    "low": 0.650767,
+    "n": 268
+   },
+   "test1": {
+    "V1": {
+     "b": {
+      "ci95": [
+       -0.4169808687,
+       0.04542144355
+      ],
+      "coef": -0.1857797126,
+      "p_value": 0.1086266792,
+      "se": 0.1100474704,
+      "t": -1.688177946
+     },
+     "car_mean": 0.01045264306,
+     "car_model": {
+      "ff3": 71
+     },
+     "car_sd": 0.1372301085,
+     "claims": 71,
+     "coefficients": {
+      "const": {
+       "ci95": [
+        -0.06801869275,
+        0.3399437952
+       ],
+       "coef": 0.1359625512,
+       "p_value": 0.1784081697,
+       "se": 0.09709129614,
+       "t": 1.400357773
+      },
+      "log_revenue_q": {
+       "ci95": [
+        -0.01216353487,
+        0.01183935649
+       ],
+       "coef": -0.0001620891889,
+       "p_value": 0.9776755793,
+       "se": 0.00571246598,
+       "t": -0.02837464406
+      },
+      "p": {
+       "ci95": [
+        -0.4169808687,
+        0.04542144355
+       ],
+       "coef": -0.1857797126,
+       "p_value": 0.1086266792,
+       "se": 0.1100474704,
+       "t": -1.688177946
+      }
+     },
+     "companies": 19,
+     "controls_left_out": [],
+     "degrees_of_freedom": 18,
+     "events": 56,
+     "p_mean": 0.658156203,
+     "p_sd": 0.1466006552,
+     "r2": 0.03960422716
+    }
+   },
+   "test2": {
+    "V1": {
+     "gross": {
+      "alpha_annual": {
+       "ci95": [
+        -0.5233397247,
+        0.9668519175
+       ],
+       "coef": 0.2217560964
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.002076744939,
+        0.003836713958
+       ],
+       "coef": 0.0008799845095,
+       "p_value": 0.5596736847,
+       "se": 0.001508563153,
+       "t": 0.5833262648
+      },
+      "cost_bps_per_side": 0.0,
+      "days": 392,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.1288060323,
+         0.607553905
+        ],
+        "coef": 0.2393739364,
+        "p_value": 0.2025642754,
+        "se": 0.1878503746,
+        "t": 1.274279793
+       },
+       "mktrf": {
+        "ci95": [
+         0.3506609565,
+         0.7753523924
+        ],
+        "coef": 0.5630066744,
+        "p_value": 2.029816175e-07,
+        "se": 0.1083416428,
+        "t": 5.196586093
+       },
+       "mom": {
+        "ci95": [
+         0.5665974233,
+         1.226520391
+        ],
+        "coef": 0.896558907,
+        "p_value": 1.006534144e-07,
+        "se": 0.1683507892,
+        "t": 5.325540267
+       },
+       "smb": {
+        "ci95": [
+         -0.6698542998,
+         0.1417777074
+        ],
+        "coef": -0.2640382962,
+        "p_value": 0.2022306283,
+        "se": 0.2070527861,
+        "t": -1.275222136
+       }
+      },
+      "mean_annual": 0.4353015119,
+      "mean_daily": 0.001727386952,
+      "sd_daily": 0.0286967602
+     },
+     "net_10bps": {
+      "alpha_annual": {
+       "ci95": [
+        -0.5460919064,
+        0.9448576704
+       ],
+       "coef": 0.199382882
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.002167031374,
+        0.0037494352
+       ],
+       "coef": 0.0007912019128,
+       "p_value": 0.6001344183,
+       "se": 0.001509330432,
+       "t": 0.524207222
+      },
+      "cost_bps_per_side": 10.0,
+      "days": 392,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.1300805381,
+         0.6061012104
+        ],
+        "coef": 0.2380103362,
+        "p_value": 0.2050382119,
+        "se": 0.1878049174,
+        "t": 1.267327498
+       },
+       "mktrf": {
+        "ci95": [
+         0.3482539677,
+         0.7730748996
+        ],
+        "coef": 0.5606644336,
+        "p_value": 2.298849631e-07,
+        "se": 0.1083746781,
+        "t": 5.173389609
+       },
+       "mom": {
+        "ci95": [
+         0.5656290608,
+         1.22596621
+        ],
+        "coef": 0.8957976354,
+        "p_value": 1.050982097e-07,
+        "se": 0.1684564498,
+        "t": 5.31768084
+       },
+       "smb": {
+        "ci95": [
+         -0.6673075162,
+         0.1455428257
+        ],
+        "coef": -0.2608823452,
+        "p_value": 0.2083587134,
+        "se": 0.2073635915,
+        "t": -1.258091372
+       }
+      },
+      "mean_annual": 0.412323643,
+      "mean_daily": 0.001636204933,
+      "sd_daily": 0.02870408975
+     }
+    },
+    "portfolio": {
+     "companies": {
+      "long": 6,
+      "short": 10
+     },
+     "days": 392,
+     "days_both_legs": 381,
+     "days_long_only": 6,
+     "days_no_position": 1,
+     "days_short_only": 4,
+     "first_day": "2025-01-24",
+     "last_day": "2026-08-17",
+     "mean_daily_turnover": {
+      "long": 0.05744655005,
+      "short": 0.0337354693
+     },
+     "mean_holding_sessions": 111.3333333,
+     "mean_positions": {
+      "long": 5.06122449,
+      "short": 10.2755102
+     },
+     "median_holding_sessions": 65.5
+    },
+    "positions": {
+     "claims": 71,
+     "delisted_in_holding_period": 0,
+     "delisted_without_delisting_return": 0,
+     "held": {
+      "long": 31,
+      "short": 23
+     },
+     "middle_tercile": 17,
+     "no_event": 0,
+     "not_held": {}
+    }
+   }
+  },
+  "revenue": {
+   "controls": [
+    "log_revenue_q"
+   ],
+   "counts": {
+    "claims": 585,
+    "status": {
+     "no_resolving_release": 2,
+     "ok": 583
+    },
+    "t1_cov": {
+     "after_price_end": 9,
+     "covered": 574
+    },
+    "t2_cov": {
+     "after_price_end": 9,
+     "covered": 574
+    }
+   },
+   "probability": "p_families",
+   "tercile_breakpoints": {
+    "high": 0.833087,
+    "low": 0.733125,
+    "n": 2648
+   },
+   "test1": {
+    "V1": {
+     "b": {
+      "ci95": [
+       -0.2396224399,
+       0.0558403017
+      ],
+      "coef": -0.09189106909,
+      "p_value": 0.2199299462,
+      "se": 0.07441445466,
+      "t": -1.234855103
+     },
+     "car_mean": -0.0001963550709,
+     "car_model": {
+      "ff3": 574
+     },
+     "car_sd": 0.1142973505,
+     "claims": 574,
+     "coefficients": {
+      "const": {
+       "ci95": [
+        -0.1690134638,
+        0.3162180531
+       ],
+       "coef": 0.07360229465,
+       "p_value": 0.5484324467,
+       "se": 0.1222091101,
+       "t": 0.6022652042
+      },
+      "log_revenue_q": {
+       "ci95": [
+        -0.008494263636,
+        0.008183709623
+       ],
+       "coef": -0.0001552770067,
+       "p_value": 0.9705892191,
+       "se": 0.004200469671,
+       "t": -0.03696658205
+      },
+      "p": {
+       "ci95": [
+        -0.2396224399,
+        0.0558403017
+       ],
+       "coef": -0.09189106909,
+       "p_value": 0.2199299462,
+       "se": 0.07441445466,
+       "t": -1.234855103
+      }
+     },
+     "companies": 96,
+     "controls_left_out": [],
+     "degrees_of_freedom": 95,
+     "events": 277,
+     "p_mean": 0.767915146,
+     "p_sd": 0.114576489,
+     "r2": 0.008576945835
+    }
+   },
+   "test2": {
+    "V1": {
+     "gross": {
+      "alpha_annual": {
+       "ci95": [
+        -0.2488523719,
+        0.2970678587
+       ],
+       "coef": 0.02410774339
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.0009875094124,
+        0.001178840709
+       ],
+       "coef": 9.566564838e-05,
+       "p_value": 0.8625701963,
+       "se": 0.0005526504922,
+       "t": 0.1731033442
+      },
+      "cost_bps_per_side": 0.0,
+      "days": 422,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.4300542857,
+         -0.08144640882
+        ],
+        "coef": -0.2557503473,
+        "p_value": 0.004030181339,
+        "se": 0.088932215,
+        "t": -2.875789693
+       },
+       "mktrf": {
+        "ci95": [
+         0.0699219313,
+         0.241709002
+        ],
+        "coef": 0.1558154666,
+        "p_value": 0.0003772903846,
+        "se": 0.0438240376,
+        "t": 3.555479485
+       },
+       "mom": {
+        "ci95": [
+         0.06906223962,
+         0.3459772043
+        ],
+        "coef": 0.207519722,
+        "p_value": 0.003307751832,
+        "se": 0.0706428707,
+        "t": 2.937589029
+       },
+       "smb": {
+        "ci95": [
+         -0.4016410274,
+         0.06492301882
+        ],
+        "coef": -0.1683590043,
+        "p_value": 0.1572149421,
+        "se": 0.1190236274,
+        "t": -1.414500699
+       }
+      },
+      "mean_annual": 0.04441587831,
+      "mean_daily": 0.0001762534854,
+      "sd_daily": 0.01293918321
+     },
+     "net_10bps": {
+      "alpha_annual": {
+       "ci95": [
+        -0.2799593978,
+        0.2700017082
+       ],
+       "coef": -0.004978844757
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.001110949991,
+        0.00107143535
+       ],
+       "coef": -1.975732046e-05,
+       "p_value": 0.97169106,
+       "se": 0.0005567411847,
+       "t": -0.03548744194
+      },
+      "cost_bps_per_side": 10.0,
+      "days": 422,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.4288394428,
+         -0.07918070632
+        ],
+        "coef": -0.2540100746,
+        "p_value": 0.004404511597,
+        "se": 0.08920029635,
+        "t": -2.847637115
+       },
+       "mktrf": {
+        "ci95": [
+         0.06962790202,
+         0.2422714551
+        ],
+        "coef": 0.1559496785,
+        "p_value": 0.0003987826312,
+        "se": 0.04404253201,
+        "t": 3.540888124
+       },
+       "mom": {
+        "ci95": [
+         0.06787879478,
+         0.3453210081
+        ],
+        "coef": 0.2065999015,
+        "p_value": 0.003511444031,
+        "se": 0.07077737539,
+        "t": 2.919010494
+       },
+       "smb": {
+        "ci95": [
+         -0.3993415515,
+         0.06699183562
+        ],
+        "coef": -0.1661748579,
+        "p_value": 0.1624614683,
+        "se": 0.1189647848,
+        "t": -1.39684074
+       }
+      },
+      "mean_annual": 0.01535834444,
+      "mean_daily": 6.094581125e-05,
+      "sd_daily": 0.01294554866
+     }
+    },
+    "portfolio": {
+     "companies": {
+      "long": 54,
+      "short": 68
+     },
+     "days": 422,
+     "days_both_legs": 408,
+     "days_long_only": 5,
+     "days_no_position": 1,
+     "days_short_only": 8,
+     "first_day": "2025-01-08",
+     "last_day": "2026-09-15",
+     "mean_daily_turnover": {
+      "long": 0.06711345995,
+      "short": 0.04819421416
+     },
+     "mean_holding_sessions": 118.2565947,
+     "mean_positions": {
+      "long": 34.23696682,
+      "short": 82.61848341
+     },
+     "median_holding_sessions": 68.0
+    },
+    "positions": {
+     "claims": 585,
+     "delisted_in_holding_period": 0,
+     "delisted_without_delisting_return": 0,
+     "held": {
+      "long": 223,
+      "short": 194
+     },
+     "middle_tercile": 159,
+     "no_event": 2,
+     "not_held": {
+      "after_price_end": 7
+     }
+    }
+   }
+  }
+ },
+ "families_only": true,
+ "heldout_access_log_lines": {
+  "after": 5,
+  "before": 5
+ },
+ "inputs": {
+  "events": {
+   "path": "docs/evidence/ms4/trading/families_heldout/events.parquet",
+   "sha256": "06234e3295041b3dd216e1e4f5b42b271febee751a3cb835c46f125c355d9a99"
+  },
+  "factors_folder": "2026-11-24",
+  "fin_periods": {
+   "path": "ingest_outputs/processed_local/proc_20261122_r1/fin_periods.parquet",
+   "sha256": "c7b8e06648e46a861659fa17ec75ec7206c3b9aa102f008a5120947b4715977e"
+  },
+  "history": {
+   "development_claims": 4064,
+   "frozen_run": "ingest_outputs/predict_m401/m401_A0_frozen_20261123_r1",
+   "label_run_id": "labels_20261123_r2",
+   "labels": {
+    "path": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+    "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"
+   },
+   "processed_run": "proc_20261122_r1",
+   "records": 13,
+   "withdrawn_handling": "reported_value"
+  },
+  "links": [
+   {
+    "path": "src/ingest/config/crsp_links.csv",
+    "sha256": "d52a58f7db24ab65c87be96f259332fda2508537bc648800ab2941e891b56352"
+   },
+   {
+    "path": "src/ingest/config/crsp_links_d25.csv",
+    "sha256": "01b60fd4a03adca06dfab2be583800e80a4a31bbf81f383ffead38b0db8523cb"
+   }
+  ],
+  "manifest": {
+   "path": "docs/evidence/ms4/trading/families_heldout/manifest.json",
+   "sha256": "62d748a2f4717fbb33c57e95239b8e12ac0d936bb70643b5926a807cd3c65bac"
+  },
+  "price_files": "local copies of raw/crsp/ (licensed, ADR-0003): the newest row of each day over these folders",
+  "price_files_by_folder": {
+   "2026-10-14": 35,
+   "2026-10-30": 119,
+   "2026-11-18": 147
+  }
+ },
+ "pooled": {
+  "one_sort": {
+   "controls": [
+    "log_revenue_q"
+   ],
+   "counts": {
+    "claims": 928,
+    "status": {
+     "no_resolving_release": 3,
+     "no_target_period": 1,
+     "ok": 924
+    },
+    "t1_cov": {
+     "after_price_end": 12,
+     "covered": 910,
+     "no_permno": 2
+    },
+    "t2_cov": {
+     "after_price_end": 12,
+     "covered": 910,
+     "no_permno": 2
+    }
+   },
+   "families": [
+    "revenue",
+    "gross_margin",
+    "capex",
+    "directional"
+   ],
+   "probability": "p_families",
+   "tercile_breakpoints": {
+    "high": 0.820027,
+    "low": 0.703506,
+    "n": 18159
+   },
+   "test1": {
+    "V1": {
+     "b": {
+      "ci95": [
+       -0.09367554351,
+       0.003400401227
+      ],
+      "coef": -0.04513757114,
+      "p_value": 0.06811927633,
+      "se": 0.02456625104,
+      "t": -1.837381335
+     },
+     "car_mean": 0.003177078017,
+     "car_model": {
+      "ff3": 910
+     },
+     "car_sd": 0.114211846,
+     "claims": 910,
+     "coefficients": {
+      "const": {
+       "ci95": [
+        -0.1265669624,
+        0.2054367847
+       ],
+       "coef": 0.03943491117,
+       "p_value": 0.6394858526,
+       "se": 0.08401759489,
+       "t": 0.4693649137
+      },
+      "log_revenue_q": {
+       "ci95": [
+        -0.0078275391,
+        0.007206439396
+       ],
+       "coef": -0.0003105498518,
+       "p_value": 0.9350519773,
+       "se": 0.003804531502,
+       "t": -0.08162630578
+      },
+      "p": {
+       "ci95": [
+        -0.09367554351,
+        0.003400401227
+       ],
+       "coef": -0.04513757114,
+       "p_value": 0.06811927633,
+       "se": 0.02456625104,
+       "t": -1.837381335
+      }
+     },
+     "companies": 152,
+     "controls_left_out": [],
+     "degrees_of_freedom": 151,
+     "events": 350,
+     "p_mean": 0.6602513119,
+     "p_sd": 0.2061115088,
+     "r2": 0.006730388115
+    }
+   },
+   "test2": {
+    "V1": {
+     "gross": {
+      "alpha_annual": {
+       "ci95": [
+        -0.2562800029,
+        0.1947107574
+       ],
+       "coef": -0.03078462273
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.001016984138,
+        0.0007726617358
+       ],
+       "coef": -0.0001221612013,
+       "p_value": 0.7890270724,
+       "se": 0.0004565507041,
+       "t": -0.267574226
+      },
+      "cost_bps_per_side": 0.0,
+      "days": 433,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.5528366603,
+         -0.2906979296
+        ],
+        "coef": -0.4217672949,
+        "p_value": 2.845768596e-10,
+        "se": 0.06687335399,
+        "t": -6.306955906
+       },
+       "mktrf": {
+        "ci95": [
+         0.09674274437,
+         0.2736861561
+        ],
+        "coef": 0.1852144502,
+        "p_value": 4.075434609e-05,
+        "se": 0.04513945489,
+        "t": 4.103160986
+       },
+       "mom": {
+        "ci95": [
+         -0.08177544928,
+         0.1247333713
+        ],
+        "coef": 0.021478961,
+        "p_value": 0.6834856394,
+        "se": 0.05268178961,
+        "t": 0.4077113014
+       },
+       "smb": {
+        "ci95": [
+         -0.3825050337,
+         0.01199699955
+        ],
+        "coef": -0.1852540171,
+        "p_value": 0.06565716798,
+        "se": 0.1006401231,
+        "t": -1.84075706
+       }
+      },
+      "mean_annual": -0.03485754583,
+      "mean_daily": -0.0001383235946,
+      "sd_daily": 0.01063603029
+     },
+     "net_10bps": {
+      "alpha_annual": {
+       "ci95": [
+        -0.2873590498,
+        0.1663275776
+       ],
+       "coef": -0.06051573611
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.00114031369,
+        0.0006600300698
+       ],
+       "coef": -0.00024014181,
+       "p_value": 0.6010674843,
+       "se": 0.0004592798066,
+       "t": -0.5228660318
+      },
+      "cost_bps_per_side": 10.0,
+      "days": 433,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.5519863492,
+         -0.2887872707
+        ],
+        "coef": -0.42038681,
+        "p_value": 3.825483709e-10,
+        "se": 0.06714385585,
+        "t": -6.26098702
+       },
+       "mktrf": {
+        "ci95": [
+         0.0964315593,
+         0.2737192356
+        ],
+        "coef": 0.1850753975,
+        "p_value": 4.274496207e-05,
+        "se": 0.0452272791,
+        "t": 4.092118764
+       },
+       "mom": {
+        "ci95": [
+         -0.08202692903,
+         0.1246131223
+        ],
+        "coef": 0.02129309665,
+        "p_value": 0.6862667246,
+        "se": 0.05271526747,
+        "t": 0.40392656
+       },
+       "smb": {
+        "ci95": [
+         -0.3794833101,
+         0.01413035525
+        ],
+        "coef": -0.1826764774,
+        "p_value": 0.06887447071,
+        "se": 0.1004134944,
+        "t": -1.819242308
+       }
+      },
+      "mean_annual": -0.06462690806,
+      "mean_daily": -0.0002564559844,
+      "sd_daily": 0.01063644713
+     }
+    },
+    "portfolio": {
+     "companies": {
+      "long": 58,
+      "short": 133
+     },
+     "days": 433,
+     "days_both_legs": 413,
+     "days_long_only": 0,
+     "days_no_position": 1,
+     "days_short_only": 19,
+     "first_day": "2025-01-07",
+     "last_day": "2026-09-29",
+     "mean_daily_turnover": {
+      "long": 0.06489507086,
+      "short": 0.05323731892
+     },
+     "mean_holding_sessions": 135.1871345,
+     "mean_positions": {
+      "long": 39.38799076,
+      "short": 174.1639723
+     },
+     "median_holding_sessions": 78.0
+    },
+    "positions": {
+     "claims": 928,
+     "delisted_in_holding_period": 0,
+     "delisted_without_delisting_return": 0,
+     "held": {
+      "long": 256,
+      "short": 428
+     },
+     "middle_tercile": 229,
+     "no_event": 4,
+     "not_held": {
+      "after_price_end": 9,
+      "no_permno": 2
+     }
+    }
+   }
+  },
+  "within_family": {
+   "controls": [
+    "log_revenue_q",
+    "family_gross_margin",
+    "family_capex",
+    "family_directional"
+   ],
+   "counts": {
+    "claims": 928,
+    "status": {
+     "no_resolving_release": 3,
+     "no_target_period": 1,
+     "ok": 924
+    },
+    "t1_cov": {
+     "after_price_end": 12,
+     "covered": 910,
+     "no_permno": 2
+    },
+    "t2_cov": {
+     "after_price_end": 12,
+     "covered": 910,
+     "no_permno": 2
+    }
+   },
+   "families": [
+    "revenue",
+    "gross_margin",
+    "capex",
+    "directional"
+   ],
+   "probability": "p_families",
+   "tercile_breakpoints": {
+    "capex": {
+     "high": 0.398777,
+     "low": 0.3089,
+     "n": 1104
+    },
+    "directional": {
+     "high": 0.747759,
+     "low": 0.661799,
+     "n": 320
+    },
+    "gross_margin": {
+     "high": 0.73128,
+     "low": 0.650767,
+     "n": 268
+    },
+    "revenue": {
+     "high": 0.833087,
+     "low": 0.733125,
+     "n": 2648
+    }
+   },
+   "test1": {
+    "V1": {
+     "b": {
+      "ci95": [
+       -0.2368928691,
+       0.01365296468
+      ],
+      "coef": -0.1116199522,
+      "p_value": 0.08035357771,
+      "se": 0.06340367705,
+      "t": -1.760464967
+     },
+     "car_mean": 0.003177078017,
+     "car_model": {
+      "ff3": 910
+     },
+     "car_sd": 0.114211846,
+     "claims": 910,
+     "coefficients": {
+      "const": {
+       "ci95": [
+        -0.1179785973,
+        0.2493239076
+       ],
+       "coef": 0.06567265515,
+       "p_value": 0.480944544,
+       "se": 0.09295037579,
+       "t": 0.7065345846
+      },
+      "family_capex": {
+       "ci95": [
+        -0.09751771138,
+        0.02013819165
+       ],
+       "coef": -0.03868975987,
+       "p_value": 0.1957745942,
+       "se": 0.02977426033,
+       "t": -1.299436474
+      },
+      "family_directional": {
+       "ci95": [
+        -0.02612448108,
+        0.04223788174
+       ],
+       "coef": 0.008056700333,
+       "p_value": 0.6420961683,
+       "se": 0.01729992916,
+       "t": 0.4657071286
+      },
+      "family_gross_margin": {
+       "ci95": [
+        -0.0354622146,
+        0.03388187867
+       ],
+       "coef": -0.000790167965,
+       "p_value": 0.964144481,
+       "se": 0.01754836801,
+       "t": -0.04502800285
+      },
+      "log_revenue_q": {
+       "ci95": [
+        -0.006079299849,
+        0.007984971368
+       ],
+       "coef": 0.0009528357594,
+       "p_value": 0.7892836358,
+       "se": 0.003559135256,
+       "t": 0.2677155238
+      },
+      "p": {
+       "ci95": [
+        -0.2368928691,
+        0.01365296468
+       ],
+       "coef": -0.1116199522,
+       "p_value": 0.08035357771,
+       "se": 0.06340367705,
+       "t": -1.760464967
+      }
+     },
+     "companies": 152,
+     "controls_left_out": [],
+     "degrees_of_freedom": 151,
+     "events": 350,
+     "p_mean": 0.6602513119,
+     "p_sd": 0.2061115088,
+     "r2": 0.01366250159
+    }
+   },
+   "test2": {
+    "V1": {
+     "gross": {
+      "alpha_annual": {
+       "ci95": [
+        -0.2509633557,
+        0.2330170834
+       ],
+       "coef": -0.008973136124
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.0009958863321,
+        0.000924670966
+       ],
+       "coef": -3.560768303e-05,
+       "p_value": 0.9420634789,
+       "se": 0.0004899470891,
+       "t": -0.0726765886
+      },
+      "cost_bps_per_side": 0.0,
+      "days": 423,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.3981596427,
+         -0.07280178824
+        ],
+        "coef": -0.2354807155,
+        "p_value": 0.004552768515,
+        "se": 0.08300097783,
+        "t": -2.83708363
+       },
+       "mktrf": {
+        "ci95": [
+         0.003211364316,
+         0.1494078668
+        ],
+        "coef": 0.07630961558,
+        "p_value": 0.04074953894,
+        "se": 0.03729571147,
+        "t": 2.046069442
+       },
+       "mom": {
+        "ci95": [
+         0.02483723581,
+         0.2710847054
+        ],
+        "coef": 0.1479609706,
+        "p_value": 0.01850579861,
+        "se": 0.06281938637,
+        "t": 2.355339318
+       },
+       "smb": {
+        "ci95": [
+         -0.4725238993,
+         -0.06346051322
+        ],
+        "coef": -0.2679922063,
+        "p_value": 0.01022616453,
+        "se": 0.1043548222,
+        "t": -2.568086464
+       }
+      },
+      "mean_annual": -0.001605734839,
+      "mean_daily": -6.371963649e-06,
+      "sd_daily": 0.01132527273
+     },
+     "net_10bps": {
+      "alpha_annual": {
+       "ci95": [
+        -0.2830552575,
+        0.206216769
+       ],
+       "coef": -0.03841924422
+      },
+      "alpha_daily": {
+       "ci95": [
+        -0.001123235149,
+        0.000818320512
+       ],
+       "coef": -0.0001524573183,
+       "p_value": 0.7582302597,
+       "se": 0.0004953039128,
+       "t": -0.3078056006
+      },
+      "cost_bps_per_side": 10.0,
+      "days": 423,
+      "factors": [
+       "mktrf",
+       "smb",
+       "hml",
+       "mom"
+      ],
+      "loadings": {
+       "hml": {
+        "ci95": [
+         -0.3968361012,
+         -0.07050206627
+        ],
+        "coef": -0.2336690838,
+        "p_value": 0.005003077256,
+        "se": 0.08325000805,
+        "t": -2.80683557
+       },
+       "mktrf": {
+        "ci95": [
+         0.002539612758,
+         0.1497272164
+        ],
+        "coef": 0.07613341458,
+        "p_value": 0.04260114728,
+        "se": 0.03754854803,
+        "t": 2.02759943
+       },
+       "mom": {
+        "ci95": [
+         0.02414151808,
+         0.270988638
+        ],
+        "coef": 0.1475650781,
+        "p_value": 0.01911242532,
+        "se": 0.0629723612,
+        "t": 2.343330872
+       },
+       "smb": {
+        "ci95": [
+         -0.4693823618,
+         -0.06081522004
+        ],
+        "coef": -0.2650987909,
+        "p_value": 0.01097652506,
+        "se": 0.1042282269,
+        "t": -2.543445272
+       }
+      },
+      "mean_annual": -0.03102221338,
+      "mean_daily": -0.0001231040214,
+      "sd_daily": 0.01133479919
+     }
+    },
+    "portfolio": {
+     "companies": {
+      "long": 98,
+      "short": 106
+     },
+     "days": 423,
+     "days_both_legs": 408,
+     "days_long_only": 5,
+     "days_no_position": 1,
+     "days_short_only": 9,
+     "first_day": "2025-01-07",
+     "last_day": "2026-09-15",
+     "mean_daily_turnover": {
+      "long": 0.06381601705,
+      "short": 0.05291604067
+     },
+     "mean_holding_sessions": 130.1555891,
+     "mean_positions": {
+      "long": 61.56028369,
+      "short": 142.1347518
+     },
+     "median_holding_sessions": 75.5
+    },
+    "positions": {
+     "claims": 928,
+     "delisted_in_holding_period": 0,
+     "delisted_without_delisting_return": 0,
+     "held": {
+      "long": 349,
+      "short": 313
+     },
+     "middle_tercile": 252,
+     "no_event": 4,
+     "not_held": {
+      "after_price_end": 9,
+      "no_permno": 1
+     }
+    }
+   }
+  }
+ },
+ "protocol": "docs/experiments/ms4-heldout-protocol.md, section 10; V5 and V6: docs/experiments/ms4-trading-addendum.md",
+ "split": "heldout",
+ "task": "M4-04.9 (c): V5 and V6",
+ "units": "returns as fractions (0.01 is 1%); b is the change in CAR from p = 0 to p = 1"
+}
