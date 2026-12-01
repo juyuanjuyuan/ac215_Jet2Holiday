@@ -19,7 +19,15 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from src.api import tables  # noqa: E402
 from src.api.main import app  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _no_repo_selection(tmp_path, monkeypatch):
+    """Bundles built in tests never read M4-03's committed estimates (docs/evidence/ms4/m4-03_selection/), so the tests do not change
+    when M4-03 publishes or reruns; tests of that input pass their own directory."""
+    monkeypatch.setattr(tables, "SELECTION_DIR", tmp_path / "no_m4_03_selection")
 
 CIK_A, CIK_B, CIK_C = "0000000011", "0000000012", "0000000013"
 DV1 = "DATA_VERSION container=api profile=test-v1"
