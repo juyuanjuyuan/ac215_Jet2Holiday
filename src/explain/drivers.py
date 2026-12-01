@@ -39,6 +39,11 @@ GROUPS: dict[str, tuple[str, tuple[str, ...]]] = {
 KEYS = ["year", "point", "target_is_fy"]
 
 
+# TabPFN's p moves with the size of the predict batch (0.008 measured for 327 vs 2,289 rows on one machine); same bound as
+# run.py attach uses against the served p.
+MAX_GAP = 0.02
+
+
 def group_of(col: str) -> str | None:
     for g, (_, cols) in GROUPS.items():
         if any(col == c or (c.endswith("_") and col.startswith(c)) for c in cols):
@@ -114,8 +119,6 @@ def main(argv=None) -> int:
     R["proposition_id"] = S.proposition_id.to_numpy()[R.row.to_numpy()]
     R["served_p"] = S.p.to_numpy()[R.row.to_numpy()]
     gap = float((R.p - R.served_p).abs().max()) if len(R) else 0.0
-    if gap > 1e-4:                                          # batch size can move the last float digits
-        raise AssertionError(f"the refitted bundle does not reproduce the served probability (max gap {gap})")
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     R.drop(columns="row").to_parquet(out, index=False)
@@ -123,6 +126,8 @@ def main(argv=None) -> int:
             "listed": int(R.listed.sum()), "min_effect": a.min_effect, "max_gap_to_served_p": gap, "seconds": round(time.time() - t, 1)}
     out.with_suffix(".json").write_text(json.dumps(meta, indent=2))
     print(json.dumps(meta))
+    if gap > MAX_GAP:                                       # written first, so a failed check keeps the hour of TabPFN work
+        raise AssertionError(f"the refitted bundle does not reproduce the served probability (max gap {gap} > {MAX_GAP})")
     return 0
 
 
