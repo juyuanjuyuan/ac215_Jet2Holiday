@@ -7,7 +7,8 @@
 #   deploy/cloudrun/deploy.sh bundle                read-only on GCS: fetch the label store LABEL_RUN and its inputs, then build the
 #                                                   serving bundle out/api_bundle (src/api/bundle.py; held-out claims included while
 #                                                   INCLUDE_HELDOUT=1, ADR-0025; the read is logged to ingest_outputs/heldout_access.jsonl;
-#                                                   with SERVING_RUN set, the prediction tables of models/SERVING_RUN/; or PREDICT_RUN's)
+#                                                   with SERVING_RUN set, the prediction tables of models/SERVING_RUN/; or PREDICT_RUN's;
+#                                                   with EXPLANATIONS set, M4-10's cached LLM explanations, M4-05.9)
 #   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (bakes in out/api_bundle: run bundle first)
 #   deploy/cloudrun/deploy.sh push                  [SIDE EFFECT] push the image to Artifact Registry
 #   deploy/cloudrun/deploy.sh deploy                [SIDE EFFECT] deploy it as a new revision and send all traffic to it
@@ -42,6 +43,9 @@ BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ig
 INCLUDE_HELDOUT="${INCLUDE_HELDOUT:-1}"        # 1: the API shows the held-out claims, predictions withheld (ADR-0025); 0: not served
 WEB_EVIDENCE="${WEB_EVIDENCE-docs/evidence/m4/non_numeric_pilot/v3_full/verdicts.csv.gz}"   # contract 1.4.0: M4-13's committed web
                                                 # evidence (retrieval time and hash of each web page a verdict cites); empty: none
+EXPLANATIONS="${EXPLANATIONS:-}"                # M4-05.9: M4-10's cached LLM explanations (explanations.jsonl), a local path or a
+                                                # gs://claimledger/... URI (read-only copy); empty: the API serves the template only
+EXPLANATIONS_SHA256="${EXPLANATIONS_SHA256:-}"  # its published sha256 (required with EXPLANATIONS)
 
 if [ -n "${GIT_COMMIT:-}" ]; then            # M5-04.9: the weekly refresh image has no .git; its build arg names the commit
   COMMIT="$GIT_COMMIT"; TAG="${TAG:-${GIT_COMMIT:0:12}}"
@@ -176,6 +180,19 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
     echo "web evidence: $WEB_EVIDENCE (committed, M4-13)"; model_flags+=(--web-evidence "$WEB_EVIDENCE")
   else
     echo "no WEB_EVIDENCE: web-sourced verdicts carry no retrieval time or hash"
+  fi
+  if [ -n "$EXPLANATIONS" ]; then
+    [ -n "$EXPLANATIONS_SHA256" ] || die "EXPLANATIONS needs EXPLANATIONS_SHA256 (the sha256 M4-10 published for the file)"
+    local expl="$EXPLANATIONS"
+    case "$EXPLANATIONS" in
+      gs://*) mkdir -p "$in/explanations"; echo "reading $EXPLANATIONS (read-only)"
+              gcloud storage cp --no-clobber "$EXPLANATIONS" "$in/explanations/"; expl="$in/explanations/$(basename "$EXPLANATIONS")" ;;
+    esac
+    [ -f "$expl" ] || die "EXPLANATIONS=$EXPLANATIONS is not a file"
+    echo "explanations: $EXPLANATIONS (M4-10; served only while the probability shown is the one explained)"
+    model_flags+=(--explanations "$expl" --explanations-sha256 "$EXPLANATIONS_SHA256")
+  else
+    echo "no EXPLANATIONS: the API serves the template explanation"
   fi
   if [ -n "$SERVING_RUN" ]; then
     echo "reading the prediction tables of gs://claimledger/models/${SERVING_RUN}/ (read-only)"
