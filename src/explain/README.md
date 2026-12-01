@@ -94,7 +94,8 @@ Run `explain_20261130_r1_p2` (inputs `explain_20261130_r1`), configuration `expl
 - `run.py check`: 0 errors.
 
 Results and every variant tried: `docs/experiments/ms4-explanations.md`. Evidence: `docs/evidence/ms4/explain/`.
-The file is local (`ingest_outputs/explain_local/`) until it is published to GCS.
+Published create-only to `gs://claimledger/explanations/explain_20261130_r1_p2/`: `explanations.jsonl` (sha256 `7ff1d66c…`), `check.json`,
+`inputs.json`, `explanations.sha256`. A rerun publishes under a new run id.
 
 ## Validators (`validate.py`)
 

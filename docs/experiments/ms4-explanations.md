@@ -133,7 +133,8 @@ template (a base-rate claim) failed twice on years (2035, then 2028) quoted from
 `run.py check` validates every line against `schema/explanation.schema.json`. It checks that the probability block and the threshold
 equal the facts byte for byte, and re-runs the validators on each shipped LLM text. Result (`docs/evidence/ms4/explain/check.json`):
 16,446 explanations for 16,446 claims, 16,445 `llm` and 1 `template`, **0 errors**. The file `explanations.jsonl` has sha256
-`7ff1d66c…` (full value in `docs/evidence/ms4/explain/explanations.sha256`).
+`7ff1d66c…` (full value in `docs/evidence/ms4/explain/explanations.sha256`). It is published create-only at
+`gs://claimledger/explanations/explain_20261130_r1_p2/`; the downloaded copy has the same sha256.
 
 ## What this does not show
 
