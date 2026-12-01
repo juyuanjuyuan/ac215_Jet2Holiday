@@ -65,15 +65,11 @@ export function LedgerPage() {
 }
 
 function Hero({ cik, company, ledger, picker }: { cik: string; company?: Company; ledger: Ledger | null; picker: React.ReactNode }) {
+  // Only how many claims there are and how many could be scored: outcomes summed over every metric family and horizon would read as one
+  // company-level score (AGENTS.md section 5); they are shown per family x horizon below.
   const t = ledger?.rows.reduce(
-    (acc, r) => ({
-      claims: acc.claims + r.n_claims,
-      scored: acc.scored + r.n_scored,
-      fulfilled: acc.fulfilled + r.n_fulfilled,
-      missed: acc.missed + r.n_not_fulfilled,
-      withdrawn: acc.withdrawn + r.n_withdrawn,
-    }),
-    { claims: 0, scored: 0, fulfilled: 0, missed: 0, withdrawn: 0 },
+    (acc, r) => ({ claims: acc.claims + r.n_claims, scored: acc.scored + r.n_scored }),
+    { claims: 0, scored: 0 },
   );
   return (
     <section className="hero card" aria-label="Company">
@@ -102,20 +98,9 @@ function Hero({ cik, company, ledger, picker }: { cik: string; company?: Company
             <b>{t.scored}</b>
             <span>scored</span>
           </li>
-          <li className="fulfilled">
-            <b>{t.fulfilled}</b>
-            <span>fulfilled</span>
+          <li className="stat-note">
+            <span>Outcomes are shown per metric family and horizon below, next to the peer base rate.</span>
           </li>
-          <li className="not_fulfilled">
-            <b>{t.missed}</b>
-            <span>not fulfilled</span>
-          </li>
-          {t.withdrawn > 0 && (
-            <li className="withdrawn">
-              <b>{t.withdrawn}</b>
-              <span>withdrawn</span>
-            </li>
-          )}
         </ul>
       )}
     </section>

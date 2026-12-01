@@ -7,6 +7,8 @@ import { DISCLAIMER, NoticeContext } from "./notice";
 export function Layout() {
   const [notice, setNotice] = useState<string | null>(null);
   const version = useApi("version", (s) => api.version(s));
+  // the data version line's own profile field (docs/data-versioning.md), not the wording of the notice
+  const profile = version.status === "ok" ? /\bprofile=(\S+)/.exec(version.data.data_version)?.[1] : undefined;
 
   return (
     <NoticeContext.Provider value={setNotice}>
@@ -24,7 +26,7 @@ export function Layout() {
             Claim Ledger
           </Link>
           <p className="tagline">What companies said they expected, and what they reported later.</p>
-          {notice?.startsWith("Sample data") && <span className="scope-pill">Sample data</span>}
+          {profile === "sample" && <span className="scope-pill">Sample data</span>}
         </div>
       </header>
       <main id="main" className="wrap">

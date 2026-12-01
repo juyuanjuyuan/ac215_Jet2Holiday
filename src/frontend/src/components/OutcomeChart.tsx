@@ -28,7 +28,8 @@ export function OutcomeChart({ it }: { it: Claim }) {
   lo -= span * 0.2;
   hi += span * 0.2;
   const x = (v: number) => PAD + ((v - lo) / (hi - lo)) * (W - 2 * PAD);
-  const missed = it.verdict.status === "not_fulfilled";
+  // the diamond says what the verdict says: green only for fulfilled, red for not fulfilled, neutral for every other verdict
+  const tone = it.verdict.status === "fulfilled" ? "met" : it.verdict.status === "not_fulfilled" ? "missed" : "neutral";
   const range = gHigh > gLow;
   const H = model ? 150 : 124;
 
@@ -69,7 +70,7 @@ export function OutcomeChart({ it }: { it: Claim }) {
         )}
         {/* reported */}
         {actual !== null && (
-          <g className={missed ? "actual missed" : "actual met"}>
+          <g className={`actual ${tone}`}>
             <line x1={x(actual)} x2={x(actual)} y1={30} y2={AXIS - 12} className="actual-stem" />
             <path d={`M ${x(actual)} ${AXIS - 13} l 11 13 l -11 13 l -11 -13 z`} className="actual-mark" />
             <text x={x(actual)} y={22} textAnchor="middle" className="label strong">

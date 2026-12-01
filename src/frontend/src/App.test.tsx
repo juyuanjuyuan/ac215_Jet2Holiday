@@ -28,7 +28,10 @@ describe("Company ledger", () => {
     const gm = screen.getByRole("article", { name: "Gross margin, quarter" });
     expect(gm).toHaveTextContent("fewer than 5 scored");
     expect(gm).toHaveTextContent("no peer claims scored");
-    expect(screen.getByRole("list", { name: "Claim counts" })).toHaveTextContent("35claims");   // 30 + 5 over the two rows
+    const counts = screen.getByRole("list", { name: "Claim counts" });
+    expect(counts).toHaveTextContent("35claims");                  // 30 + 5 over the two rows
+    expect(counts).toHaveTextContent("20scored");
+    expect(counts).not.toHaveTextContent(/fulfilled/);             // no company-wide outcome totals (AGENTS.md section 5)
   });
 
   it("narrows the company list with the search box", async () => {
@@ -149,7 +152,40 @@ describe("Claim detail", () => {
   });
 });
 
+describe("Outcome chart", () => {
+  const withVerdict = (status: "fulfilled" | "not_fulfilled" | "not_scored" | "withdrawn") => {
+    const it = makeClaim({ verdict: { status, reason: null } });
+    mockApi((u) => (u.pathname.startsWith("/api/v1/claims/") ? { body: { data_version: "d", model_version: "m", notice: NOTICE, item: it } } : undefined), ...standard);
+    renderAt("/claims/x");
+  };
+
+  it.each([
+    ["fulfilled", "met"],
+    ["not_fulfilled", "missed"],
+    ["not_scored", "neutral"],
+    ["withdrawn", "neutral"],
+  ] as const)("colours the reported figure of a %s claim as %s", async (status, tone) => {
+    withVerdict(status);
+    await screen.findByRole("img", { name: /^Guidance/ });
+    expect(document.querySelector("g.actual")).toHaveClass(tone);
+  });
+});
+
 describe("Layout", () => {
+  it("labels sample data from the data version's profile, not from the notice's wording", async () => {
+    mockApi((u) => (u.pathname === "/api/v1/version" ? { body: { ...version, data_version: "DATA_VERSION container=api profile=sample reads=x" } } : undefined), ...standard);
+    renderAt("/companies/0000320193");
+    expect(await screen.findByText("Sample data")).toHaveClass("scope-pill");
+  });
+
+  it("shows no sample label for the published label store", async () => {
+    mockApi((u) => (u.pathname === "/api/v1/version" ? { body: { ...version, data_version: "DATA_VERSION container=api profile=label_store" } } : undefined), ...standard);
+    renderAt("/companies/0000320193");
+    await screen.findByTestId("versions");
+    await screen.findByText(/profile=label_store/);
+    expect(screen.queryByText("Sample data")).not.toBeInTheDocument();
+  });
+
   it("shows the disclaimer, the API's notice and the versions in the footer", async () => {
     mockApi(...standard);
     renderAt("/companies/0000320193");
