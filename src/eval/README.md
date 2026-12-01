@@ -123,7 +123,11 @@ uv run --project src/eval python -m src.eval.trading_events \
     --nongaap-direction docs/evidence/m4/nongaap_direction/v1/verdicts.csv docs/evidence/m4/nongaap_direction/v1_d25c/verdicts.csv \
     --family-predictions ingest_outputs/predict_local/m415_unified_20261124_b/predictions.parquet \
     --family-run docs/evidence/m4/multi_family/m415_unified_20261124_r1/run.json \
+    [--heldout-families docs/evidence/ms4/heldout_m415/unified/predictions.parquet \
+     --heldout-families-run docs/evidence/ms4/heldout_m415/unified/run.json] \
     --out <a new directory>
+# the two bracketed arguments (M4-04.9 (c)) add the held-out claims of M4-15's bundle and read the label run's held-out predicates
+# once (a logged final-evaluation read); the table with them is docs/evidence/ms4/trading/families_heldout/ (built 2026-11-30)
 # the predictions file first, into the gitignored local folder (it holds development outcomes: never commit it):
 #   gcloud storage cp "gs://claimledger/runs/m415/m415_unified_20261124_b/*" ingest_outputs/predict_local/m415_unified_20261124_b/
 ```
@@ -135,7 +139,8 @@ arguments they are the claims group A scored (revenue), as the first build. Outp
 
 | | Where | Notes |
 |---|---|---|
-| reads | the frozen label run's `labels.parquet` | **development rows only** (`read_split(..., "development")`, also inside `src.predict.families.build_table`); `--protocol` checks its sha256 |
+| reads | the frozen label run's `labels.parquet` | development rows (`read_split(..., "development")`, also inside `src.predict.families.build_table`); `--protocol` checks its sha256. With `--heldout-families`, one final-evaluation read of the held-out rows' **predicate columns** (`HELDOUT_PREDICATE_COLUMNS`; no verdict, realized value or outcome date is kept), logged |
+| reads | `docs/evidence/ms4/heldout_m415/unified/predictions.parquet` (`--heldout-families`, optional; PR #261) | the claim id, CIK, family, t0 date and `p_fulfilled` only (the file also holds outcomes); `--heldout-families-run` checks its sha256 and the label file against that evaluation's `run.json` |
 | reads | the M4-12 and M4-13 evidence tables (`--non-numeric`, `--nongaap-full`, `--nongaap-direction`; the files M4-15's run read) | which label row is a non-GAAP or non-numeric claim's first issue, and M4-12's quantity and bounds; no verdict of theirs is used. The first file is the gzip of the merged table M4-15 read (the same bytes when unzipped) |
 | reads | `predictions.parquet` of the M4-15 run that fitted the kept model (`--family-predictions`, optional; `gs://claimledger/runs/m415/m415_unified_20261124_b/`, copied to `ingest_outputs/predict_local/`) | the claim id, family, fold and the column `p_uni_tpfn35_platt` only (the file also holds outcomes); stops unless it covers exactly the development claims, each in its issue year's fold; `--family-run` checks its sha256 against M4-15's run record |
 | reads | `predictions.parquet` of the frozen group A run | split `development` only; stops unless every probability is its issue year's fold; `live` rows are not read; `--freeze-manifest` checks its sha256 |
@@ -144,18 +149,21 @@ arguments they are the claims group A scored (revenue), as the first build. Outp
 | reads | local copies of `raw/crsp/` and `raw/kenfrench/factors-daily/` (optional) | **dates only**, and whether a return is missing: coverage reasons, the last date of each source, the session check. CRSP rows are licensed (ADR-0003): no value is read into the table |
 | writes | `--out` (refused when it already holds a table) | `events.parquet`, `manifest.json`; a rebuild of the same inputs is byte-identical |
 
-- **No held-out label row is read.** The module never sets the final-evaluation flag of `read_split`, is not in the reader allow-list of
-  `tests/resolve/test_split.py`, and stops if `ingest_outputs/heldout_access.jsonl` grew during the build.
+- **Held-out label rows: predicates only, once.** Without `--heldout-families` the build reads no held-out label row and stops if
+  `ingest_outputs/heldout_access.jsonl` grew. With it (M4-04.9 (c); ADR-0043 item 8, amendment of 2026-11-30, names V5), the one
+  final-evaluation read in `heldout_family_claims` takes the predicates of the bundle's held-out claims, and the build stops unless the
+  log grew by exactly that read. The module is in the reader allow-list of `tests/resolve/test_split.py` under ADR-0043. A claim A0
+  also scored keeps A0's row (its fields must be equal) and gains `p_families`; every earlier row is unchanged.
 - **Development rows are not evidence.** They exist so that Test 1 and Test 2 are written and tested before held-out returns are
   joined; only claims issued from 2025-01-01 are evidence rows (section 10).
 - **Two probabilities.** `p` is the registered one (the frozen group A candidate, revenue; section 10, V1 to V4). `p_families` is
-  M4-15's kept model for every family, development rows only: of the four calibrations of the unified TabPFN 3.5 model in M4-15's
+  M4-15's kept model for every family. On development rows, of the four calibrations of the unified TabPFN 3.5 model in M4-15's
   file it is `platt` (`FAMILY_MODEL`), the one M4-15's rule kept and the served bundle is fitted with. M4-04 does not choose a
   calibration; a test checks the constant against M4-15's records, and `docs/evidence/ms4/trading/calibrations.py` shows how the
   four differ (`PYTHONPATH=. uv run --project src/eval --frozen python docs/evidence/ms4/trading/calibrations.py <predictions.parquet>`).
-  There is no held-out row and no held-out probability for the other
-  families: ADR-0043 item 8 reserves that read for a team decision. The variant on them (V5) is appended in
-  `docs/experiments/ms4-trading-addendum.md`.
+  On held-out rows `p_families` is the bundle's probability from its one held-out evaluation (`heldout_m415`; PR #261): revenue,
+  gross margin, capex and directional. Non-GAAP and non-numeric have none (their readers ran on development claims only). The
+  variants on them (V5, V6) are appended in `docs/experiments/ms4-trading-addendum.md`; section 5 says how their held-out rows are built.
 - **A non-numeric claim's event** is the evidence its verdict cites (a filing's acceptance time, or only a date). That rule is not in
   section 10.
 - **Sessions** (`sessions.py`): NYSE sessions by rule (weekends, the exchange's holidays, the days of mourning of 2018-12-05 and
@@ -176,10 +184,10 @@ uv run --project src/eval --frozen python -m src.eval.trading_tests --split deve
     --out docs/evidence/ms4/trading/tests --local-out ingest_outputs/trading_local/<run>
 python3 docs/evidence/ms4/trading/tests/tables.py docs/evidence/ms4/trading/tests/results_development.json
 ```
-Protocol section 10 and its addendum `docs/experiments/ms4-trading-addendum.md` (variant V5, and how each open point of section 10
+Protocol section 10 and its addendum `docs/experiments/ms4-trading-addendum.md` (variants V5 and V6, and how each open point of section 10
 is implemented). Results and their reading: `docs/evidence/ms4/trading/tests/README.md`. **The write-up (M4-04.8):**
 `docs/experiments/ms4-trading.md`; its tables are printed by `tables.py` and its figures drawn by `figures.py` in that directory,
-from the two result files only, and `tests/eval/test_trading_report.py` holds the report to them.
+from the three result files only, and `tests/eval/test_trading_report.py` holds the report to them.
 
 | | Where | Notes |
 |---|---|---|
@@ -187,16 +195,56 @@ from the two result files only, and `tests/eval/test_trading_report.py` holds th
 | reads | the frozen candidate's training run (`--frozen-run`: `run.json`) | its label file and extraction records, each checked against the sha256 in `run.json`: the **development** claims, as the history of the track-record control (`dataset.development_claims`, the run's withdrawn handling) |
 | reads | the processed run's `fin_periods.parquet` | the size control as of t0 (`src.process.xbrl.as_of`); its sha256 must be the event table's |
 | reads | local copies of `raw/crsp/` and `raw/kenfrench/factors-daily/` | daily returns (licensed, ADR-0003) and the factor files; the factor snapshot must be the event table's |
-| writes | `--out` | `results_<split>.json`: statistics only (coefficients, intervals, counts). A rerun of the same inputs writes the same bytes |
+| writes | `--out` | `results_<split>.json`, or `results_<split>_families.json` with `--families-only`: statistics only (coefficients, intervals, counts). A rerun of the same inputs writes the same bytes |
 | writes | `--local-out` (refused inside the repository unless git ignores it) | per-claim abnormal returns and daily portfolio returns |
 
 - **`--split heldout` runs once.** It is refused with uncommitted changes under `src/` and when `results_heldout.json` exists. It reads
   no label row of a held-out claim (no `read_split` call; the held-out access log must not grow): a probability, an event and
-  returns are enough.
+  returns are enough. V1 to V4 ran on 2026-11-29.
+- **`--families-only`** (M4-04.9 (c)) runs V5 and V6 alone, without the registered rows, and writes `results_<split>_families.json`. On
+  held-out rows (`--events docs/evidence/ms4/trading/families_heldout/events.parquet`) it is the one run of V5 and V6, refused when
+  that file exists; V1 to V4 do not run again. On development rows it reproduces the V5 and V6 blocks of `results_development.json`.
 - **Rows.** The registered tests (V1 to V4) use the rows with `p`. V5 runs each family on its own on `p_families`, with that family's
-  development terciles and one control; it has development rows only until the held-out read of ADR-0043 item 8.
+  development terciles and one control. V6 runs all the families in one test (results block `pooled`): `one_sort` with one pair of
+  breakpoints for all the claims, `within_family` with a family indicator in Test 1 and each family's own breakpoints in Test 2.
+  Their held-out rows are the bundle's held-out claims of four families (addendum section 5).
 - **No regression package.** The clustered and the Newey-West errors are a few lines of numpy, each tested against a second
   computation; `scipy.stats` (a dependency of scikit-learn, in `uv.lock`) gives the quantiles.
+
+## A lab for exploring strategies on development rows (`trading_lab.py`, M4-04.10)
+
+Not a test and not evidence: a controlled search for strategies on development claims, after the registered tests showed
+nothing conclusive. Design and rules: `docs/experiments/ms4-trading-exploration.md`; the authors' guide, the strategy files, the
+trial log and the report: `docs/evidence/ms4/trading/exploration/`.
+Result (2026-11-30): three rounds of search and one confirmation batch; nothing replicated (section 7 of the design document).
+
+```bash
+uv run --project src/eval --frozen python -m src.eval.trading_lab build [--search-only]   # the local caches (licensed returns: gitignored)
+uv run --project src/eval --frozen python -m src.eval.trading_lab check                   # the full cache against the committed V6b numbers
+TRADING_LAB_AGENT=<who> uv run --project src/eval --frozen python -m src.eval.trading_lab search <strategy files>
+uv run --project src/eval --frozen python -m src.eval.trading_lab trials                  # the search runs so far
+uv run --project src/eval --frozen python -m src.eval.trading_lab confirm                 # the committed submissions.json, once
+uv run --project src/eval --frozen python -m src.eval.trading_lab report --open-ledger    # once, after the batch
+```
+
+- **Two modes.** `search` reads a cache cut on disk at 2022-12-30 (claims issued to 2022-12-31, nothing later of any kind).
+  `confirm` reads everything to 2024-12-31 and counts only what the search could not see: for a slope the rows whose outcome
+  was realised after the cut, for an alpha the sessions after it. No mode holds a day from 2025-01-01 on (`all`, for `check`
+  only, excepted), and the lab stops on a claim that is not a development claim: no held-out row is read.
+- **A strategy** is one file with `NAME`, `FAMILY`, `KIND`, `SEEN`, `DESCRIPTION` and `run(lab)`. It reads data only through the
+  lab (a code check refuses anything else) and returns one primary result of `lab.slope` (Test 1's estimator) or
+  `lab.long_short` (Test 2's), or, for a description of the release that no position can trade, `lab.reaction` (KIND `event`,
+  outside the corrected family) and its secondary results; every measure result must be returned, unchanged, so that every
+  statistic is in the trial log.
+- **Mechanical checks.** Each search run is repeated on labs cut at 2021-08-17 and 2020-10-13; signals, rows, measure calls, the
+  primary and each position's last day must be the same for the rows dated before a cut. An outcome is accepted only on the day
+  it became public and with the lab's own values. The confirmation batch first repeats every search run (all must reproduce),
+  then runs each strategy once, silenced, into a sealed ledger, and repeats the look-ahead check inside the confirmation period.
+- **Reading.** One-sided p in the direction of the search estimate, Holm over at most 12 strategies; strategies that relate to a
+  result already seen on all development rows (V5, V6), the placebos and the reference line are confirmed outside that family,
+  without a verdict.
+- **Tests.** `tests/eval/test_trading_lab.py` (64 tests, offline, synthetic). One of them (`check` against the committed V6b
+  numbers) needs the full local cache and skips without it; the cache is removed while a search runs.
 
 ## Not here
 

@@ -192,6 +192,13 @@ def test_legs_are_the_terciles_of_the_development_breakpoints():
     assert leg.tolist() == ["long", None, None, "short", "short"]
 
 
+def test_legs_inside_each_family_use_that_familys_breakpoints():
+    d = pd.DataFrame({"family": ["a", "a", "b", "b", "b"], "p": [0.9, 0.3, 0.35, 0.1, 0.2]}, index=[7, 3, 9, 1, 5])
+    by_family = {"a": {"low": 0.4, "high": 0.8}, "b": {"low": 0.15, "high": 0.3}}
+    assert tt.legs(d, "p", by_family).tolist() == ["long", "short", "long", "short", None]          # V6b: 0.35 is high for family b
+    assert tt.legs(d, "p", {"low": 0.4, "high": 0.8}).tolist() == ["long", "short", "short", "short", "short"]
+
+
 def test_a_claim_is_held_from_the_session_after_entry_to_day_2():
     prices = {A: {PERMNO[A]: series()}, B: {PERMNO[B]: series(last="2023-05-15", delisting=True)},
               C: {PERMNO[C]: series(last="2023-01-10")}, D: {PERMNO[D]: (series()[0].drop(T("2023-03-01")), set())}}
@@ -396,11 +403,53 @@ def test_a_development_run_reports_the_registered_rows_and_each_family():
     assert "car" not in json.dumps(res).replace("car_mean", "").replace("car_sd", "").replace("car_model", "")
 
 
+def test_v6_puts_the_families_in_one_test_with_one_sort_and_within_family():
+    ev, prices, F = _table()
+    res, local = tt.run(ev, "development", FIN_ALL, HIST_ALL, {"low": 0.5, "high": 0.75, "n": 72}, prices, F, LINKS_ALL, CAL)
+    assert list(res["pooled"]) == ["one_sort", "within_family"]
+    one, within, fams = res["pooled"]["one_sort"], res["pooled"]["within_family"], res["families"]
+    dev = ev[(ev.split == "development") & ev.p_families.notna()]
+    held = lambda x: x["test2"]["positions"]["held"]   # noqa: E731
+    # V6a: every claim with p_families, V5's control, one pair of breakpoints from all the development probabilities together
+    assert one["families"] == ["revenue", "capex"] and one["probability"] == "p_families" and one["controls"] == ["log_revenue_q"]
+    assert one["counts"]["claims"] == 144 and one["tercile_breakpoints"] == {k: te.breakpoints(dev.p_families)[k] for k in ("low", "high", "n")}
+    assert one["test1"]["V1"]["claims"] == 144 and one["test1"]["V1"]["events"] == 72 and one["test1"]["V1"]["companies"] == 12
+    assert held(one)["long"] + held(one)["short"] + one["test2"]["positions"]["middle_tercile"] == 144
+    assert set(one["test1"]) == {"V1"} and set(one["test2"]) == {"positions", "portfolio", "V1"}
+    # V6b: an indicator per family after the first in Test 1; each claim sorted by its own family's breakpoints in Test 2
+    assert within["controls"] == ["log_revenue_q", "family_capex"] and "family_capex" in within["test1"]["V1"]["coefficients"]
+    assert within["tercile_breakpoints"] == {f: fams[f]["tercile_breakpoints"] for f in ("revenue", "capex")}
+    for leg in tt.LEGS:
+        assert held(within)[leg] == held(fams["revenue"])[leg] + held(fams["capex"])[leg]
+    mean = lambda x: x["test2"]["V1"]["gross"]["mean_daily"]   # noqa: E731
+    assert mean(one) != mean(within)             # the legs hold other claims: capex probabilities are lower, so the one sort shorts more of them
+    # the slope of V6b is the slope inside the families: the same number from the regression on family-demeaned columns
+    d = local["car_pooled_within_family"]
+    miss = d.log_revenue_q.isna()
+    cols = pd.DataFrame({"p": d.p_families, "size": d.log_revenue_q.fillna(0.0), "missing": miss.astype(float), "y": d.car_V1})
+    cols = cols - cols.groupby(d.family).transform("mean")
+    b = np.linalg.lstsq(cols[["p", "size", "missing"]].to_numpy(), cols.y.to_numpy(), rcond=None)[0][0]
+    assert within["test1"]["V1"]["b"]["coef"] == pytest.approx(b, rel=1e-6)
+    assert one["test1"]["V1"]["b"]["coef"] != pytest.approx(b, rel=1e-6)
+    # V5 is unchanged by V6: a family's block is what the family gives on its own
+    g = ev[(ev.split == "development") & (ev.family == "capex")]
+    alone = tt.run_rows(g, "p_families", tt.FAMILY_CONTROLS, tt.controls(g, FIN_ALL, None), te.breakpoints(g.p_families), prices, F,
+                        LINKS_ALL, CAL, every_variant=False)[0]
+    assert alone == fams["capex"]
+    assert {"car_pooled_one_sort", "daily_pooled_one_sort", "daily_pooled_within_family"} <= set(local)
+
+
+def test_one_family_alone_is_not_pooled():
+    ev, prices, F = _table()
+    res, _ = tt.run(ev[ev.family == "revenue"], "development", FIN_ALL, HIST_ALL, {"low": 0.5, "high": 0.75, "n": 72}, prices, F, LINKS_ALL, CAL)
+    assert list(res["families"]) == ["revenue"] and res["pooled"] == {}
+
+
 def test_a_heldout_run_uses_only_claims_issued_from_2025_and_development_breakpoints():
     ev, prices, F = _table()
     bp = {"low": 0.5, "high": 0.75, "n": 72}
     res, local = tt.run(ev, "heldout", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL)
-    assert res["evidence"] is True and res["registered"]["counts"]["claims"] == 24 and res["families"] == {}
+    assert res["evidence"] is True and res["registered"]["counts"]["claims"] == 24 and res["families"] == {} and res["pooled"] == {}
     assert res["registered"]["tercile_breakpoints"] == bp                                  # not the terciles of the held-out p
     assert set(local["car_registered"].split) == {"heldout"} and local["daily_registered"].index.min() >= T("2025-01-01")
     moved = ev.assign(t0_date=ev.t0_date.where(ev.claim_id != "r017", T("2024-12-30")))    # a held-out row issued before 2025
@@ -410,6 +459,47 @@ def test_a_heldout_run_uses_only_claims_issued_from_2025_and_development_breakpo
         tt.rows_of(ev.assign(split="development"), "development")
     with pytest.raises(tt.Stop, match="unknown split"):
         tt.rows_of(ev, "live")
+
+
+def test_families_only_runs_v5_and_v6_alone_and_equals_the_full_run():
+    """M4-04.9 (c): V5 and V6 without the registered rows, with the same numbers as in a full run."""
+    ev, prices, F = _table()
+    bp = {"low": 0.5, "high": 0.75, "n": 72}
+    full, local_full = tt.run(ev, "development", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL)
+    alone, local = tt.run(ev, "development", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL, families_only=True)
+    assert "registered" not in alone and alone["families_only"] is True and full["families_only"] is False
+    assert alone["families"] == full["families"] and alone["pooled"] == full["pooled"] and list(alone["pooled"]) == ["one_sort", "within_family"]
+    assert set(local) == set(local_full) - {"car_registered", "daily_registered"}
+    for name, frame in local.items():
+        pd.testing.assert_frame_equal(frame, local_full[name])
+
+
+def _heldout_families(ev: pd.DataFrame) -> pd.DataFrame:
+    """The table with held-out rows of two families, as the bundle's held-out claims give them: `p_families` on every held-out row."""
+    late = ev.split == "heldout"
+    rng = np.random.default_rng(7)
+    out = ev.assign(p_families=ev.p_families.where(~late, rng.uniform(0.05, 0.95, len(ev))))
+    capex = late & (ev.claim_id.str[-1] == "7")
+    return out.assign(family=out.family.where(~capex, "capex"), p=out.p.where(~capex))
+
+
+def test_a_heldout_families_run_uses_the_bundles_rows_and_development_terciles():
+    ev, prices, F = _table()
+    held = _heldout_families(ev)
+    bp = {"low": 0.5, "high": 0.75, "n": 72}
+    res, local = tt.run(held, "heldout", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL, families_only=True)
+    assert res["evidence"] is True and "registered" not in res and list(res["families"]) == ["revenue", "capex"]
+    assert res["families"]["revenue"]["counts"]["claims"] == 12 and res["families"]["capex"]["counts"]["claims"] == 12
+    dev = held[held.split == "development"]
+    for f in ("revenue", "capex"):                                                 # each family's development terciles, not held-out p
+        want = te.breakpoints(dev.p_families[dev.family == f])
+        assert res["families"][f]["tercile_breakpoints"] == {k: want[k] for k in ("low", "high", "n")}
+    one = res["pooled"]["one_sort"]
+    assert one["counts"]["claims"] == 24 and one["tercile_breakpoints"] == {k: te.breakpoints(dev.p_families)[k] for k in ("low", "high", "n")}
+    assert res["pooled"]["within_family"]["controls"] == ["log_revenue_q", "family_capex"]
+    assert all(set(frame.split) == {"heldout"} for name, frame in local.items() if name.startswith("car_"))
+    with pytest.raises(tt.Stop, match="no heldout row has a family probability"):
+        tt.run(ev, "heldout", FIN_ALL, HIST_ALL, bp, prices, F, LINKS_ALL, CAL, families_only=True)
 
 
 def test_registered_rows_are_revenue_level_or_growth_claims():
@@ -543,6 +633,31 @@ def test_the_heldout_rows_run_once_and_only_on_committed_files(files, capsys, mo
     real = te._git
     monkeypatch.setattr(te, "_git", lambda repo, *a: "" if a == ("rev-parse", "HEAD") else real(repo, *a))
     assert tt.main(_argv(files, "development")) == 1 and "has no git commit" in capsys.readouterr().err
+
+
+def test_families_only_on_heldout_rows_runs_once_and_leaves_v1_to_v4_alone(files, capsys, monkeypatch):
+    """M4-04.9 (c): V5 and V6 on held-out rows write their own file, once; the file of V1 to V4 is not touched."""
+    ev = pd.read_parquet(files / "events.parquet")
+    ev = _heldout_families(ev.assign(t0_date=pd.to_datetime(ev.t0_date)))
+    ev["p_families_source"] = ev.p_families_source.where(ev.split == "development", te.HELDOUT_FAMILY_SOURCE)
+    import pyarrow.parquet as pq
+    pq.write_table(te.to_table(ev), files / "events.parquet")
+    m = json.loads((files / "manifest.json").read_text())
+    m["events"]["sha256"] = sha256(files / "events.parquet")
+    (files / "manifest.json").write_text(json.dumps(m))
+    monkeypatch.setattr(tt, "uncommitted", lambda repo, paths: [])
+    assert tt.main(_argv(files, "heldout")) == 0                                    # V1 to V4, as on 2026-11-29
+    first = (files / "out" / "results_heldout.json").read_bytes()
+    assert tt.main(_argv(files, "heldout", "--families-only")) == 0
+    res = json.loads((files / "out" / "results_heldout_families.json").read_text())
+    assert res["task"] == "M4-04.9 (c): V5 and V6" and res["evidence"] is True and res["families_only"] is True
+    assert "registered" not in res and sorted(res["families"]) == ["capex", "revenue"] and sorted(res["pooled"]) == ["one_sort", "within_family"]
+    assert res["heldout_access_log_lines"] == {"before": 4, "after": 4} and res["inputs"]["events"]["sha256"] == m["events"]["sha256"]
+    assert (files / "out" / "results_heldout.json").read_bytes() == first
+    names = {p.name for p in (files / "local").iterdir()}
+    assert {"heldout_car_registered.parquet", "heldout_families_car_revenue.parquet", "heldout_families_daily_pooled_one_sort.parquet"} <= names
+    assert not any(n.startswith("heldout_families_") and "registered" in n for n in names)
+    assert tt.main(_argv(files, "heldout", "--families-only")) == 1 and "run once" in capsys.readouterr().err
 
 
 def test_uncommitted_lists_changed_untracked_and_outside_paths(tmp_path, monkeypatch):

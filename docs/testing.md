@@ -148,6 +148,18 @@ bundle records); 167 passed, 0 skipped; coverage unchanged (no change under `src
 `tests/eval/test_trading_timing.py`; the stage is at 91.7% (1900/2072), 213 passed, 0 skipped, measured locally in the same way.
 **2026-11-29 (PR #250, M4-04.8):** `tests/eval/test_trading_report.py` (5 tests) holds the report `docs/experiments/ms4-trading.md` to the
 committed result files; no code under `src/eval` changed, so the stage stays at 91.7% (1900/2072), 218 passed, 0 skipped.
+**2026-11-29 (PR #252, M4-04.9, variant V6):** `trading_tests.py` gains the pooled variant (99%, 382/383) with three tests; the stage is at
+91.8% (1920/2092), 221 passed, 0 skipped, measured locally in the same way.
+**2026-11-30 (branch `juyuanjuyuan/eval-m4-04-explore`, M4-04.10, PR #269):** `trading_lab.py` (94%, 933/997) with
+`tests/eval/test_trading_lab.py` (64 tests, synthetic data); the stage is at 92.4% (2853/3089), 285 passed, 0 skipped, measured
+locally in the same way after the confirmation batch. The data-level test compares the lab's full local cache with the committed
+V6b numbers; that cache holds licensed returns and outcomes of 2023 and 2024, was deliberately not on disk while the search ran
+(the test then skips), and was rebuilt for the batch. On a machine without it the count is 284 passed, 1 skipped.
+**2026-11-30 (branch `juyuanjuyuan/eval-m4-04-heldout-families`, M4-04.9 (c), PR #269):** `trading_events.py` builds the held-out rows of
+M4-15's bundle (99%, 516/523) and `trading_tests.py` gains `--families-only` (99%, 386/387), with tests on synthetic data (the one
+held-out read of the predicates, A0's rows unchanged, the inputs that stop the build, the run-once guard) and a data-level test of the
+committed `families_heldout/` table; `tests/resolve/test_split.py` allows the module's read under ADR-0043. With main's PR #261 merged
+in (`family_scorers.py`), the stage is at 89.2% (3034/3403), 312 passed, 0 skipped, measured locally in the same way.
 
 ## 5. Run the tests locally
 

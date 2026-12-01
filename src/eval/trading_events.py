@@ -7,10 +7,18 @@ One row per claim (its first issue), development and held-out in one table (`spl
                - With them (M4-04.9): the claims of M4-15's table (`families.build_table`: revenue, gross margin, capex, non-GAAP,
                  directional and non-numeric; development rows only) issued in a fold year, 2019 to 2024. The group A claims are among
                  the revenue claims and keep their probability; the build stops if one is missing or differs.
-  heldout      the claims of `docs/evidence/ms4/heldout/a0/claims.parquet` (`candidate_p`), the file the one allowed A0 run wrote for
-               this test: revenue only. This module does not ask the label store for held-out rows and never sets the
-               final-evaluation flag of `read_split`; the `live` rows of `predictions.parquet` are refused. The other families have
-               no held-out row: ADR-0043 item 8 reserves that read for a team decision.
+  heldout      - the claims of `docs/evidence/ms4/heldout/a0/claims.parquet` (`candidate_p`), the file the one allowed A0 run wrote
+                 for this test: revenue only. The `live` rows of `predictions.parquet` are refused.
+               - With `--heldout-families` (M4-04.9 (c)): the claims M4-15's served bundle scored in its one held-out evaluation
+                 (protocol `m415_heldout_v1`, PR #261: `docs/evidence/ms4/heldout_m415/unified/predictions.parquet`), with
+                 `p_families` = its `p_fulfilled`; from that file only the claim id, CIK, family, t0 date and that probability are
+                 read (it also holds outcomes). Revenue, gross margin, capex and directional: M4-12's and M4-13's readers ran on
+                 development claims only, so non-GAAP and non-numeric have no held-out claim. The team's decision of ADR-0043 item 8
+                 (amendment of 2026-11-30) names variant V5 of this test as a use of these probabilities. Each claim's predicate is
+                 not in that file, so it comes from the label run of the freeze in ONE logged final-evaluation read
+                 (`heldout_family_claims`): predicate columns only, mapped as the development rows of the same family; no verdict,
+                 realized value or outcome date is kept. A claim A0 also scored keeps A0's row (its fields must be equal) and gains
+                 `p_families`; so the rows of V1 to V4 do not change.
 
 Per claim:
   t0_at        the guidance filing's EDGAR acceptance time (naive US/Eastern, `filings.acceptance_et`)
@@ -18,9 +26,10 @@ Per claim:
   release      A claim with a target fiscal period (every family but non-numeric), by the rule of section 10: the first earnings 8-K
                (`8-K-2.02` or `8-K-earnings`, period not ambiguous) that reports the period, accepted after `t0_at` and after the
                period's end (`earnings_8k`); when there is none, the filing that first reported the fact (`fact_filing`:
-               `fact_accession` of the label store, or the processed run's first-reported accession of that period for a held-out or
-               a directional row), or for a non-GAAP claim the release M4-12 read (`company_release`). A directional claim's period
-               is its window; a four-quarter window ends with its last quarter.
+               `fact_accession` of the label store, also for the bundle's held-out rows; the processed run's first-reported
+               accession of that period for an A0 held-out row or a directional row), or for a non-GAAP claim the release M4-12
+               read (`company_release`). A directional claim's period is its window; a four-quarter window ends with its last
+               quarter (a development row without a window falls back to its target period; a held-out row does not).
                A non-numeric claim: the SEC filing its verdict cites, at its acceptance time (`evidence_filing`); when the evidence
                is a web page or a filing outside the processed run, only its date is known (`evidence_date`), and day 0 is that date
                when it is a session, else the next session. This rule is not in section 10: it is a development build, and a
@@ -31,7 +40,8 @@ Per claim:
   p, p_source  the registered probability at t0 (section 10: the frozen candidate, group A) and where it comes from (`fold_2019` ..
                `fold_2024`, or `heldout_a0`); empty for a claim group A did not score
   p_families, p_families_source   the rolling-fold probability of the model M4-15.10 kept (FAMILY_MODEL), from `--family-predictions`
-               (`predictions.parquet` of the run that fitted it; local on its owner's machine, never published); empty without it
+               (`predictions.parquet` of the run that fitted it; local on its owner's machine, never published); on a held-out claim
+               the served bundle's probability at t0 (`heldout_m415`); empty without them
 With `--crsp-dir` and `--factors-dir`, coverage reasons from the DATES of the price and factor files (`t1_cov`, `t1_model`, `n_est`,
 `t2_cov`, `permno`). No return, price or factor value is read into the table or written anywhere: CRSP rows are licensed (ADR-0003).
 
@@ -68,7 +78,15 @@ HELDOUT_START = pd.Timestamp(split.HELDOUT_START)
 WINDOW_LAST = 2                                   # the event window is day 0 to day +2
 EST_FIRST, EST_LAST, EST_MIN = -250, -30, 120     # beta window of Test 1 and the returns it needs; fewer: market-adjusted, counted
 HELDOUT_SOURCE = "heldout_a0"
-REGISTERED_FAMILY = "revenue"                     # the family of the frozen candidate (group A, ADR-0028) and of section 10
+HELDOUT_FAMILY_SOURCE = "heldout_m415"            # p_families_source of a held-out claim: the bundle's one held-out evaluation
+HELDOUT_FAMILY_FILE_COLUMNS = ["proposition_id", "cik", "family", "t0_date", "p_fulfilled"]   # of PR #261's file; nothing else is read
+HELDOUT_PREDICATE_COLUMNS = ["proposition_id", "cik", "accession", "t0_date", "target_label", "quantity", "guided_low", "guided_high",
+                             "company_group", "inclusion_prob", "fact_accession", "dir_quantity", "dir_window", "processed_run"]
+HELDOUT_READ_PURPOSE = ("M4-04.9 (c) final evaluation: predicate columns of the held-out claims M4-15's bundle scored "
+                        "(m415_heldout_v1), for variants V5 and V6 of the trading test (ADR-0043 item 8, amendment of 2026-11-30); "
+                        "no verdict column")
+NO_HELDOUT_FAMILIES = ("nongaap", "non_numeric")  # their readers (M4-12, M4-13) ran on development claims only
+REGISTERED_FAMILY = "revenue"                    # the family of the frozen candidate (group A, ADR-0028) and of section 10
 FACT_FAMILIES = families.XBRL_FAMILIES            # their label rows carry the accession that first reported the fact
 EVIDENCE_FAMILY = "non_numeric"                   # its event is the evidence its verdict cites, not a fiscal period's release
 FAMILY_MODEL = "unified_tpfn35_platt"             # the model M4-15.10 kept (ADR-0043, amendment of 2026-11-24)
@@ -158,6 +176,81 @@ def heldout_claims(claims_path: str | Path) -> pd.DataFrame:
         "evidence_date": pd.NaT, "p": h.candidate_p.astype(float), "p_source": HELDOUT_SOURCE, "p_families": np.nan,
         "p_families_source": None})
     return claims[CLAIM_COLUMNS]
+
+
+def heldout_family_claims(labels_path: str | Path, predictions_path: str | Path,
+                          log_path: Path | None = None) -> tuple[pd.DataFrame, dict]:
+    """(claims, info): the held-out claims M4-15's served bundle scored (protocol `m415_heldout_v1`; ADR-0043 item 8, amendment of
+    2026-11-30, which names variant V5 of this test), with `p_families` = the bundle's `p_fulfilled`. Only HELDOUT_FAMILY_FILE_COLUMNS
+    are read from that file. The predicates come from the label run in one final-evaluation read of HELDOUT_PREDICATE_COLUMNS (the
+    reader adds the outcome date and reason to compute the split; they are dropped here). They are mapped as `family_claims` maps a
+    development row: a directional claim's quantity and period are those of its window and it has no bounds; `fact_accession` is
+    kept for the XBRL families (the filing that first reported the fact, the fallback of section 10). One difference: a directional
+    claim without a window gets no period here, where `family_claims` falls back to its target period (the table of 2026-11-30 was
+    built so; one held-out claim has no window, addendum section 5)."""
+    have = pq.read_schema(predictions_path).names
+    if any(c not in have for c in HELDOUT_FAMILY_FILE_COLUMNS):
+        raise Stop(f"{predictions_path} has no column {[c for c in HELDOUT_FAMILY_FILE_COLUMNS if c not in have]}")
+    P = pd.read_parquet(predictions_path, columns=HELDOUT_FAMILY_FILE_COLUMNS)
+    if not P.proposition_id.is_unique:
+        raise Stop("the held-out family probabilities repeat a claim")
+    if (pd.to_datetime(P.t0_date) < HELDOUT_START).any():
+        raise Stop("a held-out family claim is issued before 2025-01-01")
+    p = P.p_fulfilled.to_numpy(dtype=float)
+    if np.isnan(p).any() or (p < 0).any() or (p > 1).any():
+        raise Stop("a held-out family probability is missing or outside [0, 1]")
+    if not P.family.isin(families.FAMILIES).all() or P.family.isin(NO_HELDOUT_FAMILIES).any():
+        raise Stop(f"a held-out claim's family is unknown or one of {NO_HELDOUT_FAMILIES}, whose readers ran on development claims only")
+    L = split.read_split(labels_path, "heldout", final_evaluation=True, purpose=HELDOUT_READ_PURPOSE,   # ADR-0043 item 8
+                         columns=HELDOUT_PREDICATE_COLUMNS, log_path=log_path)[HELDOUT_PREDICATE_COLUMNS]
+    L = L[L.proposition_id.isin(set(P.proposition_id))]
+    if not L.proposition_id.is_unique:
+        raise Stop("a held-out claim has more than one label row")
+    m = P.merge(L, on="proposition_id", how="left", validate="1:1", suffixes=("", "_label"), indicator=True)
+    if (m._merge != "both").any():
+        raise Stop(f"{int((m._merge != 'both').sum())} held-out family claims have no held-out label row")
+    if (m.cik != m.cik_label).any():
+        raise Stop("a held-out claim's CIK differs between the probabilities and the label run")
+    t0 = pd.to_datetime(m.t0_date).dt.normalize()
+    if (t0 != pd.to_datetime(m.t0_date_label).dt.normalize()).any():
+        raise Stop("a held-out claim's t0 date differs between the probabilities and the label run")
+    fam, directional = m.family, m.family == "directional"
+    claims = pd.DataFrame({
+        "claim_id": m.proposition_id, "split": "heldout", "family": fam, "cik": m.cik, "company_group": m.company_group,
+        "inclusion_prob": m.inclusion_prob.astype(float), "quantity": m.dir_quantity.where(directional, m.quantity),
+        "target_label": m.dir_window.where(directional, m.target_label),
+        "guided_low": m.guided_low.astype(float).where(~directional), "guided_high": m.guided_high.astype(float).where(~directional),
+        "guidance_accession": m.accession, "t0_date": t0, "fact_accession": m.fact_accession.where(fam.isin(FACT_FAMILIES)),
+        "evidence_accession": None, "evidence_date": pd.NaT, "p": np.nan, "p_source": None, "p_families": p,
+        "p_families_source": HELDOUT_FAMILY_SOURCE})
+    info = {"file": "the one held-out evaluation of M4-15's served bundle (protocol m415_heldout_v1, PR #261)",
+            "columns_read": HELDOUT_FAMILY_FILE_COLUMNS, "predicate_columns": HELDOUT_PREDICATE_COLUMNS,
+            "claims": {f: int((fam == f).sum()) for f in families.FAMILIES},
+            "processed_run": sorted(m.processed_run.dropna().unique()), "purpose": HELDOUT_READ_PURPOSE}
+    return claims[CLAIM_COLUMNS], info
+
+
+def with_heldout_families(held: pd.DataFrame, fam: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+    """The A0 held-out claims and the bundle's, one row per claim. A claim in both keeps A0's row and gains `p_families`; it must be a
+    revenue claim with the same fields (A0's file has no `fact_accession`: its rows keep none, as in the first build). The fact
+    filing the label run gives such a claim is returned for a check against the processed run's (`build`)."""
+    both = held.claim_id[held.claim_id.isin(set(fam.claim_id))]
+    f = fam.set_index("claim_id")
+    if len(both):
+        a, g = held.set_index("claim_id").loc[both], f.loc[both]
+        if not (g.family == REGISTERED_FAMILY).all():
+            raise Stop("a claim A0 scored is not a revenue claim of the bundle's held-out claims")
+        for col in [c for c in SHARED_WITH_GROUP_A if c != "fact_accession"]:
+            if not _same(a[col], g[col]).all():
+                raise Stop(f"the A0 held-out claims and the bundle's differ in {col}")
+    out = held.copy()
+    hit = out.claim_id.isin(set(both))
+    out.loc[hit, "p_families"] = out.loc[hit, "claim_id"].map(f.p_families).to_numpy(dtype=float)
+    out.loc[hit, "p_families_source"] = HELDOUT_FAMILY_SOURCE
+    rest = fam[~fam.claim_id.isin(set(both))]
+    facts = f.loc[both, "fact_accession"] if len(both) else pd.Series(dtype=object)
+    return pd.concat([out, rest], ignore_index=True)[CLAIM_COLUMNS], {"a0_claims_also_scored": int(len(both)),
+                                                                       "a0_fact_accession_from_label_run": facts}
 
 
 def family_claims(labels_path: str | Path, non_numeric, nongaap_full, nongaap_direction) -> tuple[pd.DataFrame, dict]:
@@ -562,10 +655,13 @@ def _file(path: str | Path, repo: Path) -> dict:
 def build(labels: str | Path, predictions: str | Path, heldout_file: str | Path, processed: str | Path, *,
           crsp_dir: str | Path | None = None, factors_dir: str | Path | None = None, links: list[str | Path] | None = None,
           cal: sessions.Sessions | None = None, family_tables: dict | None = None,
-          family_predictions: str | Path | None = None) -> tuple[pd.DataFrame, dict]:
+          family_predictions: str | Path | None = None, heldout_families: str | Path | None = None,
+          access_log: Path | None = None) -> tuple[pd.DataFrame, dict]:
     """(events, manifest parts) from the inputs named in the module text. `family_tables`: the evidence tables of M4-12 and M4-13
     (`non_numeric`, `nongaap_full`, `nongaap_direction`: a path or a list of paths each); with them the development rows are the
-    claims of every family, without them the group A claims only. `family_predictions` needs `family_tables`."""
+    claims of every family, without them the group A claims only. `family_predictions` needs `family_tables`; `heldout_families`
+    (the bundle's held-out probabilities, M4-04.9 (c)) needs `family_predictions`, and reads the label run's held-out predicates once
+    (logged to `access_log`, by default the shared log)."""
     cal = cal or sessions.Sessions()
     P = Path(processed)
     filings = pd.read_parquet(P / "filings.parquet", columns=["cik", "accession", "source_type", "fiscal_year", "fiscal_quarter",
@@ -576,9 +672,12 @@ def build(labels: str | Path, predictions: str | Path, heldout_file: str | Path,
     dev, info = development_claims(labels, predictions)
     if info["processed_run"] != [P.name]:
         raise Stop(f"the labels were resolved on {info['processed_run']}, not on the processed run {P.name}")
-    parts: dict = {"claims": info, "families": None, "family_probabilities": None, "tercile_breakpoints_families": None}
+    parts: dict = {"claims": info, "families": None, "family_probabilities": None, "tercile_breakpoints_families": None,
+                   "heldout_families": None}
     if family_predictions and not family_tables:
         raise Stop("family predictions need the evidence tables of the family claims")
+    if heldout_families and not family_predictions:
+        raise Stop("held-out family probabilities need the development ones (their terciles come from development rows)")
     if family_tables:
         fam, parts["families"] = family_claims(labels, family_tables["non_numeric"], family_tables["nongaap_full"],
                                                family_tables["nongaap_direction"])
@@ -589,6 +688,21 @@ def build(labels: str | Path, predictions: str | Path, heldout_file: str | Path,
             dev, parts["family_probabilities"] = with_family_p(dev, family_predictions)
             parts["tercile_breakpoints_families"] = breakpoints(dev.p_families)
     held = heldout_claims(heldout_file)
+    if heldout_families:
+        hf, parts["heldout_families"] = heldout_family_claims(labels, heldout_families, access_log)
+        if parts["heldout_families"]["processed_run"] != [P.name]:
+            raise Stop(f"the held-out family claims were resolved on {parts['heldout_families']['processed_run']}, not on {P.name}")
+        held, overlap = with_heldout_families(held, hf)
+        facts, fye, own = fact_filings(fin), dict(zip(dim.cik, dim.fye_month)), overlap.pop("a0_fact_accession_from_label_run")
+        compared = equal = 0
+        H = held.set_index("claim_id")
+        for cid, acc in own.items():                          # A0's rows keep the processed run's fact filing; is it the label run's?
+            r = H.loc[cid]
+            fy, fq, is_fy, _ = _target(r.target_label, fye.get(r.cik))
+            if isinstance(acc, str) and fy is not None:
+                compared += 1
+                equal += int(facts.get((r.cik, fy, "FY" if is_fy else fq)) == acc)
+        parts["heldout_families"].update(overlap, a0_rows_fact_accession_of_processed_run={"compared": compared, "equal": equal})
     if set(dev.claim_id) & set(held.claim_id):
         raise Stop("a claim is in both splits")
     ev, checks = add_events(pd.concat([dev, held], ignore_index=True), filings, fin, dim, cal)
@@ -625,6 +739,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--family-predictions", help=f"predictions.parquet of the `families run` that fitted {FAMILY_MODEL} (local, never "
                                                  "published; only the claim id, family, fold and that model's column are read)")
     ap.add_argument("--family-run", help="run.json of the M4-15 run record that lists that file: it must have a sha256 listed there")
+    ap.add_argument("--heldout-families", help="predictions.parquet of M4-15's one held-out evaluation (m415_heldout_v1, PR #261): the "
+                                               "held-out rows of V5 and V6; reads the label run's held-out predicates once (logged)")
+    ap.add_argument("--heldout-families-run", help="run.json of that evaluation: the file must have the sha256 it records, and the "
+                                                   "labels the label file it read")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
     repo = Path(__file__).resolve().parents[2]
@@ -637,6 +755,8 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--non-numeric, --nongaap-full and --nongaap-direction go together")
     if (a.family_predictions or a.family_run) and not all(tables.values()):
         ap.error("--family-predictions needs the three evidence tables")
+    if bool(a.heldout_families) != bool(a.heldout_families_run) or (a.heldout_families and not a.family_predictions):
+        ap.error("--heldout-families and --heldout-families-run go together, and need --family-predictions")
     log = split.ACCESS_LOG
     lines_before = len(log.read_text().splitlines()) if log.is_file() else 0
     try:
@@ -656,15 +776,25 @@ def main(argv: list[str] | None = None) -> int:
             if not a.family_predictions or sha256(a.family_predictions) not in listed:
                 raise Stop(f"{a.family_predictions} is not a predictions file of {a.family_run}")
             pins["family_predictions"] = _rel(a.family_run, repo)
+        if a.heldout_families_run:
+            rec = json.loads(Path(a.heldout_families_run).read_text())
+            if sha256(a.heldout_families) != rec["output_files"]["predictions.parquet"]:
+                raise Stop(f"{a.heldout_families} is not the predictions file of {a.heldout_families_run}")
+            if sha256(a.labels) != rec["labels"]["sha256"] or rec.get("status") != "ok":
+                raise Stop(f"{a.labels} is not the label file of {a.heldout_families_run}, or that evaluation did not finish")
+            pins["heldout_families"] = _rel(a.heldout_families_run, repo)
         ev, parts = build(a.labels, a.predictions, a.heldout_claims, a.processed, crsp_dir=a.crsp_dir, factors_dir=a.factors_dir,
                           links=a.links, family_tables=tables if all(tables.values()) else None,
-                          family_predictions=a.family_predictions)
+                          family_predictions=a.family_predictions, heldout_families=a.heldout_families)
     except Stop as e:
         print(f"stopped: {e}", file=sys.stderr)
         return 1
-    lines_after = len(log.read_text().splitlines()) if log.is_file() else 0
-    if lines_after != lines_before:
-        print("stopped: the held-out access log grew during the build", file=sys.stderr)
+    lines = log.read_text().splitlines() if log.is_file() else []
+    lines_after = len(lines)
+    reads = 1 if a.heldout_families else 0                   # the one read of the held-out predicates, and nothing else
+    if lines_after != lines_before + reads or (reads and json.loads(lines[-1]).get("purpose") != HELDOUT_READ_PURPOSE):
+        print(f"stopped: the held-out access log grew by {lines_after - lines_before} lines during the build, not {reads}",
+              file=sys.stderr)
         return 1
     out.mkdir(parents=True, exist_ok=True)
     pq.write_table(to_table(ev), out / "events.parquet")
@@ -681,6 +811,7 @@ def main(argv: list[str] | None = None) -> int:
                    "heldout_claims": _file(a.heldout_claims, repo), "processed_run": P.name,
                    "family_tables": {k: [_file(f, repo) for f in v] for k, v in tables.items()} if all(tables.values()) else None,
                    "family_predictions": _file(a.family_predictions, repo) if a.family_predictions else None,
+                   "heldout_families": _file(a.heldout_families, repo) if a.heldout_families else None,
                    "processed": {n: sha256(P / n) for n in ("dim_company.parquet", "filings.parquet", "fin_periods.parquet")},
                    "links": [_file(p, repo) for p in a.links] if a.crsp_dir else [], "pinned_by": pins},
         "heldout_access_log_lines": {"before": lines_before, "after": lines_after},
