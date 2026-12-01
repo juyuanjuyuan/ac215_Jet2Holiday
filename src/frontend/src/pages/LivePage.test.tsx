@@ -175,7 +175,9 @@ describe("Live claim", () => {
         <App />
       </MemoryRouter>,
     );
-    expect(screen.getByRole("link", { name: "Company ledger" })).toHaveClass("active");
+    expect(screen.getByRole("link", { name: "Companies" })).toHaveClass("active");
+    // tests/system/test_browser.py clicks the only link whose name ends in "ledger" (the claim page's back link): keep the header clear of it
+    expect(screen.getAllByRole("link").filter((a) => /ledger$/.test(a.getAttribute("aria-label") ?? a.textContent ?? ""))).toHaveLength(0);
     await userEvent.click(screen.getByRole("link", { name: "Live claim" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Live claim" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Live claim" })).toHaveClass("active");
