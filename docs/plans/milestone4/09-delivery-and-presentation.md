@@ -3,7 +3,7 @@ title: MS4 deployment-readiness check, README, submission and TF presentation
 plan_id: M4-09
 milestone: 4
 stage: docs
-status: proposed
+status: in-progress
 owner: team
 reviewers: []
 internal_due: 2026-11-30
@@ -11,7 +11,7 @@ depends_on: [M4-05, M4-06, M4-07, M4-08]
 course_reqs: [C4.6, C4.7]
 proposal_refs: []
 created: 2026-10-08
-updated: 2026-11-12
+updated: 2026-12-03
 ---
 
 # M4-09 Delivery, deployment-readiness and presentation
@@ -38,8 +38,8 @@ A clean clone starts every service with one command and no manual configuration,
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
 | M4-09.1 | Ask the TF: rubric; whether the live-claim form counts as the model interaction (the course examples are chat and upload); whether a cloud-hosted API is acceptable alongside the local stack; presentation slot | answers in the Audit log and the roadmap Calendar | none | todo |
-| M4-09.2 | Deployment-readiness test, three checks, on a clean clone on a machine with only Docker and make: (1) `make run` starts API, frontend and the pipeline pieces with one command; (2) the frontend at `http://localhost:3000` shows data from the API at `http://localhost:9000`; (3) no file needs editing and no environment variable needs setting (defaults work in the `sample` profile) | transcript in `docs/evidence/ms4/cold_run.md` | none | todo |
-| M4-09.3 | README: application components, setup, usage guide with the documented URLs, the three profiles, test commands (link to `docs/testing.md`), CI status, "what changed since MS3", known gaps | root `README.md` | none | todo |
+| M4-09.2 | Deployment-readiness test, three checks, on a clean clone on a machine with only Docker and make: (1) `make run` starts API, frontend and the pipeline pieces with one command; (2) the frontend at `http://localhost:3000` shows data from the API at `http://localhost:9000`; (3) no file needs editing and no environment variable needs setting (defaults work in the `sample` profile) | transcript in `docs/evidence/ms4/cold_run.md` | none | done ([entry](../../worklog/juyuanjuyuan/1203.md), PR #270): clean clone of `main` `d0c5b4d8` on the owner's Mac (2026-12-03), the three checks pass, `tests/system` 10 passed; not on a teammate's machine |
+| M4-09.3 | README: application components, setup, usage guide with the documented URLs, the three profiles, test commands (link to `docs/testing.md`), CI status, "what changed since MS3", known gaps | root `README.md` | none | done ([entry](../../worklog/juyuanjuyuan/1203.md), PR #270) |
 | M4-09.4 | Evidence pack: frontend screenshots (all five screens plus loading / empty / error states), recording or GIF of the primary flow, CI run link with coverage, design document link, cold-run transcript. Each file records the date and commit | `docs/evidence/ms4/README.md` | none | todo |
 | M4-09.5 | Branch and tag: snapshot `main` as `milestone4`, tag `ms4-submit`; no direct commits; no force-push | branch + tag | pushes a branch and a tag | todo |
 | M4-09.6 | Slides: what was built and why (design document in 3 slides); live demo of the flow (4); testing and CI (2); evaluation results with caveats (3); selection-bias finding (1); what is next for MS5 (2). Demo fallback: the recording | `docs/slides/ms4.md` outline + link | none | todo |
@@ -76,4 +76,5 @@ A clean clone starts every service with one command and no manual configuration,
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
+| 2026-12-03 | juyuanjuyuan (agent session) | follow | To be submitted with 2 late days (course rule: at most 2 per milestone, so the last time is 2026-12-03 10:00 PM ET). M4-09.2 and M4-09.3 done in PR #270; status `in-progress` (M4-09.1, .4 to .8 open). |
 | 2026-11-12 | paranxia919 (agent session) | follow | Owner set to team by the team's MS4 split of 2026-11-12 (was TBD). The whole team owns it: each plan owner writes their README part, evidence and slides; the cold run, tag and Canvas hash are done by whoever is free that day. |
