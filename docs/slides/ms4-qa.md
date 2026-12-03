@@ -12,7 +12,7 @@ should be able to answer every area (teach-back).
    outcome, so it cannot move far (87.0-87.1%). *Open:* `src/selection/ipw.py`, `docs/evidence/ms4/m4-03_selection/diagnostics.json`.
 3. **Why is IPW not applied to the claims you cannot verify?** Their chance of a verdict is zero by construction (non-GAAP not tried,
    no direction, ...), so there is nothing to reweight; inventing a weight would invent an answer. Only the bounds speak to them.
-   *Open:* ADR-0049, `src/selection/data.py` (`UNVERIFIABLE`).
+   *Open:* ADR-0050, `src/selection/data.py` (`UNVERIFIABLE`).
 4. **What do the bounds assume?** The worst-case bounds (54.5-92.0%) assume nothing: unverifiable claims all false or all true. The
    monotone bounds (54.5-87.2%) assume unverified claims come true no more often than verified ones. *Open:* `src/selection/bounds.py`.
 5. **How do you know the code is right?** Tests on synthetic data with a known truth: IPW recovers it under missing at random and

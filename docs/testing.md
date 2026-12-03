@@ -96,7 +96,7 @@ assignment), `E741` (the variable name `l`). Linted: `src/`, `tests/`, `scripts/
 ## 4. Coverage gate
 
 **Gated set ("API and backend code", the course's 50% requirement):** `src/api`, `src/resolve`, `src/predict`, `src/eval` (M4-02), and
-`src/selection` (M4-03) as soon as its directory exists. These are the code that serves results and computes every verdict, prediction and
+`src/selection` (M4-03, since 2026-11-29). These are the code that serves results and computes every verdict, prediction and
 reported number. Measured but not gated: `src/ingest`, `src/process`, `src/extract` (inference-only preprocessing; its checks cover schema,
 cache and parser behaviour), `src/audit`, `deploy/vertex/pipeline`, `scripts/`. MS5 decides whether they join (M5-02).
 

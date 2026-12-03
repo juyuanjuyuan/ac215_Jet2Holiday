@@ -1,0 +1,15 @@
+[project]
+name = "selection"
+version = "0.1.0"
+description = "Claim Ledger selection stage (M4-03): how far the fulfilment rate of scored claims is from the rate of all claims (ladder, IPW, bounds)"
+requires-python = ">=3.12"
+# The versions locked in src/eval and src/predict, so the stages agree on pandas and scikit-learn behaviour.
+dependencies = [
+    "numpy==2.5.4",
+    "pandas==3.0.6",
+    "pyarrow==26.0.0",
+    "scikit-learn==1.9.1",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
