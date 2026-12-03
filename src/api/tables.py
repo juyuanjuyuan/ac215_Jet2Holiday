@@ -304,7 +304,7 @@ def ladder(rows: list[dict[str, Any]], selection_dir: Path | str | None = REPO_S
         else:
             reason = ("M4-03 has not published its estimates yet" if sel is None
                       else f"M4-03 estimates no rate for this family (its population is the families {LADDER_PREDICATE} scores: "
-                      f"ADR-0027, ADR-0049)")
+                      f"ADR-0027, ADR-0050)")
             selection = [naive] + [{"method": m, "label": label, "value": None, "low": None, "high": None, "n": None, "assumption": None,
                                     "status": table_status(False, M403, reason)} for m, label in SELECTION_METHODS]
         out["families"][family] = {

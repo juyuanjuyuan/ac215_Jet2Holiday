@@ -1,7 +1,9 @@
-# ADR-0049: Population, outcome and missingness of the selection correction (M4-03)
+# ADR-0050: Population, outcome and missingness of the selection correction (M4-03)
 
 - Status: proposed
 - Date: 2026-11-29
+- Number: ADR-0050 from 2026-12-02. It was ADR-0049 in PR #249 until then; ADR-0049 went to D19 (M4-10), which reached
+  `main` first. Work log entries written before 2026-12-02 call this ADR-0049.
 - Raised by: emilyyyliuu, in `docs/worklog/emilyyyliuu/1129.md` (plan M4-03.1)
 - Decided by: pending (team; the plan's "Decisions for the auditor")
 

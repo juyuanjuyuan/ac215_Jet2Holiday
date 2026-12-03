@@ -66,7 +66,7 @@ Footer on every slide: *Not investment advice. A miss is not an accusation of ba
   - 36.7% cannot be verified by the current rules (mostly non-GAAP guidance no source has tried);
   - **without any assumption, the rate of all revenue guidance is anywhere in 54.5%-92.0%.**
 - **Say:** "the selection is real, but it is not something reweighting can fix; the honest number is a range".
-- **Source:** `docs/experiments/ms4-selection.md`, `docs/evidence/ms4/m4-03_selection/summary.md`, ADR-0049 (proposed).
+- **Source:** `docs/experiments/ms4-selection.md`, `docs/evidence/ms4/m4-03_selection/summary.md`, ADR-0050 (proposed).
 
 ### Sections for the team to fill
 - **0 Title; 1-3 design; 8-9 testing and CI; 10-12 evaluation; 14-15 MS5:** see the running order's source column. M4-09.6 asks for

@@ -1,6 +1,6 @@
 # M4-03 selection correction on development claims
 
-- **Plan:** M4-03 (`docs/plans/milestone4/03-selection-correction.md`), definitions in ADR-0049 (proposed) and `src/selection/README.md`.
+- **Plan:** M4-03 (`docs/plans/milestone4/03-selection-correction.md`), definitions in ADR-0050 (proposed) and `src/selection/README.md`.
 - **Work log:** `docs/worklog/emilyyyliuu/1129.md`, PR #249.
 - **Input:** `gs://claimledger/labels/labels_20261124_r1/labels.parquet` (the newest label run, M5-04; sha256 `5be82a3003e8...`),
   development rows only (`split.read_split(..., "development", resolved_col="dir_resolved_at", reason_col="dir_reason")`): 185,474 rows
