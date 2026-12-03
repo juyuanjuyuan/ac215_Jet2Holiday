@@ -1,0 +1,11 @@
+{
+  "explanations": 16446,
+  "claims_in_inputs": 16446,
+  "kinds": {
+    "llm": 16445,
+    "template": 1
+  },
+  "first_pass": 16255,
+  "errors": 0,
+  "first_errors": []
+}

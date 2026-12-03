@@ -43,6 +43,9 @@ version, probabilities in [0, 1], a snapshot not before the claim's t0. `--dynam
 read licensed I/B/E/S data (the combined one also daily prices); only the probability is kept. They are checked exactly like
 --dynamic, each with its own model names. A `not_available` row keeps its reason (e.g. the consensus freshness gate).
 
+--no-selection: the ladder without M4-03's committed estimates (by default `tables.SELECTION_DIR`,
+docs/evidence/ms4/m4-03_selection/summary.csv and diagnostics.json, are read when both exist).
+
 --explanations (contract 1.4.0, M4-05.9): M4-10's cached LLM explanations, `explanations.jsonl` with one line per claim: `claim_id`,
 `as_of` and a contract 1.4.0 `Explanation` object under `explanation`. A line is kept when its claim is served and not held out
 (ADR-0025), its object has exactly the contract's keys, `kind` is `llm`, its probability block is well formed and its `as_of` equals
@@ -516,12 +519,13 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
           analyst: Path | None = None, analyst_sha256: str | None = None, combined: Path | None = None,
           combined_sha256: str | None = None, web_evidence: Path | None = None,
           calibration_inputs: dict[str, Path] | None = None, explanations: Path | None = None,
-          explanations_sha256: str | None = None) -> dict[str, Any]:
+          explanations_sha256: str | None = None, selection_dir: Path | str | None = tables.REPO_SELECTION) -> dict[str, Any]:
     """Build the bundle into `out` and return bundle.json's content. `include_heldout` adds the held-out claims (ADR-0025);
     `predictions` (with its `model_version`) adds the M3-04 predictions; `dynamic` and `families` add the contract 1.2.0 blocks;
     `analyst` and `combined` add the contract 1.3.0 blocks (M4-11.6). Contract 1.4.0 (ADR-0048): `web_evidence` (M4-13's
     `verdicts.csv.gz`) adds the retrieval time and hash of web evidence; `calibration_inputs` (default: the committed M4-01 and M4-02
-    metric files, `tables.CALIBRATION_INPUTS`) feeds the calibration tables; the ladder is counted from the development rows.
+    metric files, `tables.CALIBRATION_INPUTS`) feeds the calibration tables; the ladder is counted from the development rows, and its
+    selection rows come from M4-03's committed files in `selection_dir` (default `tables.SELECTION_DIR`; None: without them).
     `explanations` (M4-05.9) adds M4-10's cached LLM explanations (`load_explanations`)."""
     for path, want, flag in ((dynamic, dynamic_sha256, "--dynamic"), (families, families_sha256, "--families"),
                              (analyst, analyst_sha256, "--analyst"), (combined, combined_sha256, "--combined"),
@@ -608,7 +612,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     _write(pa.Table.from_pylist(fam, schema=FAMILY_SCHEMA), out / "families.parquet")
     _write(pa.Table.from_pylist(ana, schema=DYNAMIC_SCHEMA), out / "analyst.parquet")
     _write(pa.Table.from_pylist(com, schema=DYNAMIC_SCHEMA), out / "combined.parquet")
-    ladder = tables.ladder(flat)                         # development rows only
+    ladder = tables.ladder(flat, selection_dir)          # development rows only; selection rows from M4-03's files
     calibration = tables.calibration(calibration_inputs)
     (out / "ladder.json").write_text(json.dumps(ladder, indent=1, sort_keys=True) + "\n")
     (out / "calibration.json").write_text(json.dumps(calibration, indent=1, sort_keys=True) + "\n")
@@ -694,7 +698,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
         "combined": com_meta,
         "families": fam_meta,
         "ladder": {"predicate": ladder["predicate"], "development_rows": ladder["rows_counted"],
-                   "families": sorted(ladder["families"]), "selection": "M4-03 rows unavailable until M4-03 publishes them"},
+                   "families": sorted(ladder["families"]),
+                   "selection": ladder["selection"] or "M4-03's files absent: its four corrected rows are unavailable"},
         "calibration": {"inputs": calibration["inputs"], "families": sorted(calibration["families"])},
         "explanations": None if explanations is None else {
             "input": {explanations.name: sha256(explanations)}, "lines": expl_lines, "kept": len(expl), "dropped": expl_dropped,
@@ -744,6 +749,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--explanations", type=Path, help="M4-10's cached LLM explanations (explanations.jsonl: claim_id, as_of, explanation; "
                     "M4-05.9)")
     ap.add_argument("--explanations-sha256", help="its published sha256 (required with --explanations)")
+    ap.add_argument("--no-selection", action="store_true",
+                    help="build the ladder without M4-03's committed estimates (docs/evidence/ms4/m4-03_selection/)")
     ap.add_argument("--no-calibration", action="store_true",
                     help="leave the calibration tables out (they default to the committed M4-01 and M4-02 metric files)")
     a = ap.parse_args(argv)
@@ -760,7 +767,7 @@ def main(argv: list[str] | None = None) -> int:
                  families=a.families, families_sha256=a.families_sha256, analyst=a.analyst, analyst_sha256=a.analyst_sha256,
                  combined=a.combined, combined_sha256=a.combined_sha256, web_evidence=a.web_evidence,
                  calibration_inputs={} if a.no_calibration else None, explanations=a.explanations,
-                 explanations_sha256=a.explanations_sha256)
+                 explanations_sha256=a.explanations_sha256, selection_dir=None if a.no_selection else tables.REPO_SELECTION)
     print(json.dumps({k: meta[k] for k in ("label_run_id", "served_splits", "rows", "rows_by_split", "companies_with_claims",
                                            "filings", "predictions", "dynamic", "analyst", "combined", "families", "ladder",
                                            "calibration", "explanations", "web_evidence", "outputs",

@@ -17,23 +17,40 @@ describe("Company ledger", () => {
   it("opens AAPL from / and shows the track record next to the peer base rate, with n and interval", async () => {
     mockApi(...standard);
     renderAt("/");
-    const table = await screen.findByRole("table");
+    const revenue = await screen.findByRole("article", { name: "Revenue, quarter" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("AAPL – Apple Inc");
-    const revenue = within(table).getByRole("row", { name: /Revenue/ });
     expect(revenue).toHaveTextContent("88%");                // 15 of 17
     expect(revenue).toHaveTextContent("n = 17 scored");
     expect(revenue).toHaveTextContent("95% interval 66%–97%");
     expect(revenue).toHaveTextContent("87%");                // peers: 780 of 900
     expect(revenue).toHaveTextContent("40 companies");
-    const gm = within(table).getByRole("row", { name: /Gross margin/ });
+    expect(within(revenue).getByRole("img")).toHaveAccessibleName("This company: 88% (n = 17); Peers: 87% (n = 900)");
+    const gm = screen.getByRole("article", { name: "Gross margin, quarter" });
     expect(gm).toHaveTextContent("fewer than 5 scored");
-    expect(gm).toHaveTextContent("no scored claims");        // no peers
+    expect(gm).toHaveTextContent("no peer claims scored");
+    const counts = screen.getByRole("list", { name: "Claim counts" });
+    expect(counts).toHaveTextContent("35claims");                  // 30 + 5 over the two rows
+    expect(counts).toHaveTextContent("20scored");
+    expect(counts).not.toHaveTextContent(/fulfilled/);             // no company-wide outcome totals (AGENTS.md section 5)
+  });
+
+  it("narrows the company list with the search box", async () => {
+    mockApi(...standard);
+    renderAt("/companies/0000320193");
+    const select = await screen.findByRole("combobox", { name: "Company" });
+    expect(within(select).getAllByRole("option")).toHaveLength(2);
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "micro");
+    const names = within(select).getAllByRole("option").map((o) => o.textContent);
+    expect(names).toEqual(["AAPL – Apple Inc (296 claims)", "MSFT – Microsoft Corp (40 claims)"]);   // the open company stays
+    await userEvent.clear(screen.getByRole("searchbox", { name: "Search" }));
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "zzz");
+    expect(within(select).getAllByRole("option")).toHaveLength(1);
   });
 
   it("never shows a single company score", async () => {
     mockApi(...standard);
     renderAt("/companies/0000320193");
-    await screen.findByRole("table");
+    await screen.findByRole("article", { name: "Revenue, quarter" });
     expect(document.body.textContent?.toLowerCase()).not.toMatch(/trust score|company score:|overall score/);
     expect(screen.getByText(/There is no single company score/)).toBeInTheDocument();
   });
@@ -78,7 +95,7 @@ describe("Company ledger", () => {
     expect(alert).toHaveTextContent("Request id: req-123");
     failing = false;
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("table")).toBeInTheDocument();
+    expect(await screen.findByRole("article", { name: "Revenue, quarter" })).toBeInTheDocument();
   });
 
   it("says the API is not reachable when the proxy answers 502 without JSON", async () => {
@@ -101,6 +118,9 @@ describe("Claim detail", () => {
     expect(screen.getByText("$51.20 billion")).toBeInTheDocument();          // model median
     expect(screen.getByText("$49.00 billion to $54.00 billion")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /AAPL ledger/ })).toHaveAttribute("href", "/companies/0000320193");
+    expect(screen.getByRole("img", { name: /^Guidance/ })).toHaveAccessibleName(
+      "Guidance $50.00 billion to $53.00 billion; reported $50.56 billion; model $49.00 billion to $54.00 billion",
+    );
   });
 
   it("says why the model estimate is withheld for a held-out claim", async () => {
@@ -132,7 +152,40 @@ describe("Claim detail", () => {
   });
 });
 
+describe("Outcome chart", () => {
+  const withVerdict = (status: "fulfilled" | "not_fulfilled" | "not_scored" | "withdrawn") => {
+    const it = makeClaim({ verdict: { status, reason: null } });
+    mockApi((u) => (u.pathname.startsWith("/api/v1/claims/") ? { body: { data_version: "d", model_version: "m", notice: NOTICE, item: it } } : undefined), ...standard);
+    renderAt("/claims/x");
+  };
+
+  it.each([
+    ["fulfilled", "met"],
+    ["not_fulfilled", "missed"],
+    ["not_scored", "neutral"],
+    ["withdrawn", "neutral"],
+  ] as const)("colours the reported figure of a %s claim as %s", async (status, tone) => {
+    withVerdict(status);
+    await screen.findByRole("img", { name: /^Guidance/ });
+    expect(document.querySelector("g.actual")).toHaveClass(tone);
+  });
+});
+
 describe("Layout", () => {
+  it("labels sample data from the data version's profile, not from the notice's wording", async () => {
+    mockApi((u) => (u.pathname === "/api/v1/version" ? { body: { ...version, data_version: "DATA_VERSION container=api profile=sample reads=x" } } : undefined), ...standard);
+    renderAt("/companies/0000320193");
+    expect(await screen.findByText("Sample data")).toHaveClass("scope-pill");
+  });
+
+  it("shows no sample label for the published label store", async () => {
+    mockApi((u) => (u.pathname === "/api/v1/version" ? { body: { ...version, data_version: "DATA_VERSION container=api profile=label_store" } } : undefined), ...standard);
+    renderAt("/companies/0000320193");
+    await screen.findByTestId("versions");
+    await screen.findByText(/profile=label_store/);
+    expect(screen.queryByText("Sample data")).not.toBeInTheDocument();
+  });
+
   it("shows the disclaimer, the API's notice and the versions in the footer", async () => {
     mockApi(...standard);
     renderAt("/companies/0000320193");

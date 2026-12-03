@@ -1,0 +1,10 @@
+{
+  "config": "explain_v2.yaml",
+  "config_sha256": "97088b54482f493aa2797b7a056e403d33d24888b58e0613392eacb57f031af1",
+  "prompts_sha256": {
+    "generate": "92ca62aa41845cf4160204a16d0b67f0ce5f1a531d4ced993df013f4c3770f5f",
+    "edit": "eb32b9d0b1e3b1d782b75c2b49a6f956f5c1fdc3bb40a1efcfbbf5e4d87078d0",
+    "judge": "1ed457935cac5ef92d6a4f49a3bbf58c66b44e07295e27d08e6b142b2bbe7a64"
+  },
+  "sample": 30
+}

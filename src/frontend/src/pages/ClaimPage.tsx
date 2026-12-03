@@ -3,6 +3,8 @@ import { api } from "../api/client";
 import type { Claim, FamilyProbability, SnapshotProbability } from "../api/types";
 import { useApi } from "../api/useApi";
 import { useNotice } from "../components/notice";
+import { ExplanationPanel } from "../components/ExplanationPanel";
+import { OutcomeChart } from "../components/OutcomeChart";
 import { ErrorState, Loading } from "../components/States";
 import { VerdictTag } from "../components/VerdictTag";
 import { familyLabel, guidance, interval, money, pct } from "../lib/format";
@@ -46,20 +48,38 @@ export function ClaimPage() {
 export function ClaimView({ it }: { it: Claim }) {
   const { claim: c, source: s, verdict: v, actual: a, prediction: p } = it;
   const m = p.model;
+  // an open claim: the label store marks it indeterminate with reason not_yet_reported (the sample data uses not_resolved)
+  const open = v.status === "not_resolved" || v.reason === "not_yet_reported";
   return (
     <article className="detail">
       <p className="crumbs">
         <Link to={`/companies/${it.cik}`}>← {it.ticker ?? it.cik} ledger</Link>
       </p>
-      <header className="detail-head">
-        <h1 className="page-title">
-          {it.ticker ?? it.cik}: {familyLabel(c.metric_family)} {c.target_period ?? ""}
-        </h1>
-        <VerdictTag status={v.status} />
+      <header className={`verdict-banner ${v.status}`}>
+        <div>
+          <p className="eyebrow">
+            Claim made {s.t0_date ?? "on an unknown date"} · {s.form ?? "filing"}
+          </p>
+          <h1 className="page-title">
+            {it.ticker ?? it.cik}: {familyLabel(c.metric_family)} {c.target_period ?? ""}
+          </h1>
+          <p className="guided">Guided {guidance(c.guidance)}</p>
+          {open ? (
+            <p className="why">Open: the outcome is not reported yet.</p>
+          ) : (
+            v.reason && <p className="why">Why: {v.reason}</p>
+          )}
+        </div>
+        <div className="verdict-side">
+          <span className="small">Verdict</span>
+          <VerdictTag status={v.status} />
+        </div>
       </header>
-      {v.reason && <p className="hint">Why: {v.reason}</p>}
 
-      <section className="section">
+      <OutcomeChart it={it} />
+
+      <div className="two-col">
+        <section className="section">
         <h2>What was said</h2>
         <blockquote>{s.text ?? "Source sentence not available."}</blockquote>
         <dl>
@@ -93,6 +113,8 @@ export function ClaimView({ it }: { it: Claim }) {
           <Row k="Conditions">{c.conditionality}</Row>
         </dl>
       </section>
+
+      </div>
 
       <section className="section">
         <h2>Later outcome and model</h2>
@@ -140,7 +162,15 @@ export function ClaimView({ it }: { it: Claim }) {
       </section>
 
       <Probabilities it={it} />
+      {it.explanation?.status === "available" && <ExplanationPanel claimId={it.claim_id} />}
 
+      {open && (
+        <p>
+          <Link className="btn primary" to={`/live?claim=${encodeURIComponent(it.claim_id)}`}>
+            Ask the model about this open claim
+          </Link>
+        </p>
+      )}
       <p className="small">
         Claim id {it.claim_id}; resolver {it.resolver_version ?? "unknown"}.
       </p>

@@ -159,6 +159,7 @@ export interface Claim {
   combined_probability: SnapshotProbability;
   family_probability: FamilyProbability;
   resolver_version: string | null;
+  explanation?: ExplanationRef | null;      // added in 1.4.0
 }
 
 export interface ClaimList {
@@ -212,5 +213,166 @@ export interface Ledger {
   n_rows: number;
   rows: LedgerRow[];
   note: string;
+  notice: string;
+}
+
+// ---- added in contract 1.4.0 (M4-05, ADR-0048): claim search and a typed claim for POST /v1/predict ----
+
+export interface ClaimSearch {
+  data_version: string;
+  model_version: string;
+  total: number;
+  limit: number;
+  offset: number;
+  n: number;
+  items: Claim[];
+  note: string | null;
+  notice: string;
+}
+
+export interface PredictClaimInput {
+  cik: string;
+  metric_family: "revenue" | "gross_margin" | "capex";
+  target_period: string;
+  comparison: "level" | "yoy_pct";
+  guidance: { op: "=" | ">=" | "<=" | "between"; value?: number; low?: number; high?: number; unit?: "usd" | "pct" };
+}
+
+export interface ExplanationRef {
+  status: string;
+  kind: string | null;
+  href: string | null;
+}
+
+export interface PredictResponse {
+  data_version: string;
+  model_version: string;
+  claim_id: string;
+  status: "available" | "insufficient_support" | "withheld";
+  target: { metric_family: string | null; target_period: string | null; horizon: Horizon | null; t0_date: string | null };
+  threshold: Guidance;
+  prediction: {
+    kind: "probability";
+    p_fulfilled: number;
+    interval: Interval;
+    n: number;
+    method: string;
+    as_of: string;
+    outcome: ModelEstimate;
+  } | null;
+  dynamic: SnapshotProbability;
+  analyst_probability: SnapshotProbability;
+  combined_probability: SnapshotProbability;
+  reason: string | null;
+  notice: string;
+  input: PredictClaimInput | null;
+  explanation?: ExplanationRef | null;
+}
+
+// ---- screens 4 and 5 and the explanation panel (contract 1.4.0) ----
+
+export interface TableStatus {
+  status: "available" | "unavailable";
+  reason: string | null;
+  producer: string;
+  computed_at: string | null;
+}
+
+export interface NumericScore {
+  model: string;
+  model_label: string;
+  year: string;
+  n: number;
+  unit: "pp" | "pct";
+  mae: number | null;
+  pinball: number | null;
+  coverage: number | null;
+  mean_width: number | null;
+  level: number | null;
+}
+
+export interface ProbabilityScore {
+  source: "base_rate" | "dynamic_B2" | "dynamic_B2p" | "llm_baseline";
+  horizon: "t0" | "90" | "30" | "7" | null;
+  n: number;
+  brier: number | null;
+  brier_minus_base_rate: { value: number; low: number; high: number } | null;
+  ece: number | null;
+  bins: { low: number; high: number; n: number; mean_p: number | null; observed: number | null }[];
+}
+
+export interface Calibration {
+  data_version: string;
+  model_version: string;
+  metric_family: string;
+  set: "development" | "heldout";
+  numeric: { table: TableStatus; rows: NumericScore[] };
+  probability: { table: TableStatus; rows: ProbabilityScore[] };
+  note: string;
+  notice: string;
+}
+
+export interface Rate {
+  n: number;
+  k: number;
+  rate: number | null;
+  interval: Interval | null;
+}
+
+export interface Estimate {
+  method: "naive" | "ladder_extrapolated" | "ipw" | "bounds_worst_case" | "bounds_monotone";
+  label: string;
+  value: number | null;
+  low: number | null;
+  high: number | null;
+  n: number | null;
+  assumption: string | null;
+  status: TableStatus;
+}
+
+export interface SourceRate {
+  verdict_source: string;
+  n_scored: number;
+  n_fulfilled: number;
+  n_not_fulfilled: number;
+  n_withdrawn: number;
+  fulfilled_rate: number | null;
+  interval: Interval | null;
+}
+
+export interface LadderResponse {
+  data_version: string;
+  model_version: string;
+  metric_family: string;
+  predicate: string;
+  set: "development" | "heldout";
+  tiers: { table: TableStatus; rows: { tier: number; n_claims: number; fulfilled: Rate }[] };
+  not_falsifiable: { table: TableStatus; share: Rate; definition: string };
+  selection: Estimate[];
+  by_source: SourceRate[];
+  note: string;
+  notice: string;
+}
+
+export interface Explanation {
+  kind: "llm" | "template";
+  text: string;
+  probability: { p_fulfilled: number; interval: Interval | null; source: string; as_of: string };
+  threshold: Guidance;
+  drivers: { feature: string; label: string; sign: "raises" | "lowers" }[];
+  track_record: { company: Rate; peer: Rate };
+  citations: { accession: string; sent_id: string; text: string; filing_url: string | null }[];
+  caveats: string[];
+  notice: string;
+  versions: Record<string, string | null>;
+}
+
+export interface ExplanationResponse {
+  data_version: string;
+  model_version: string;
+  claim_id: string;
+  status: "available" | "unavailable";
+  reason: string | null;
+  explanation: Explanation | null;
   notice: string;
 }

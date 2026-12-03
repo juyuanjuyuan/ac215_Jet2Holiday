@@ -1,9 +1,11 @@
 # Claim Ledger: application design document (MS4, course item C4.1)
 
-Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: MS4 draft (2026-11-30; earlier drafts 2026-11-19 and
-2026-11-24).** It describes `main` at `5694ecd7` (2026-11-30; API contract 1.4.0; the React frontend with
-screens 1 and 2 merged in PR #247) and one open pull request, named where it applies: #248 (the frontend's visual design). The deployed
-service is Cloud Run revision `claimledger-api-00019-baz` (commit `5694ecd7a410`) with contract 1.4.0, since 2026-11-30. Screenshots of screens 3 to 5 are added when they merge
+Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: MS4 draft (2026-12-01; earlier drafts 2026-11-19, 2026-11-24 and
+2026-11-30).** It describes `main` at `77bdcf5` (2026-12-01; API contract 1.4.0; the React frontend with screens 1 and 2 (PR #247)
+and its visual design (PR #248); M4-05.9's cached LLM explanations in the API (PR #263); the ladder reading M4-03's committed estimates
+once they are on `main` (PR #267)). The deployed service is Cloud Run revision `claimledger-api-00021-zif` with contract
+1.4.0, released on 2026-11-30 by the weekly run's rerun `refresh_20261130_r2` (code `a7875290`, before PRs #263 and #267, so it
+serves the template explanation only and no M4-03 ladder rows); the revision before it was `00019-baz`. Screenshots of screens 3 to 5 are added when they merge
 (M4-06.4 to .6). Nobody other than the author has verified this document yet (M4-08.8).
 
 How this document stays true to the code:
@@ -36,14 +38,20 @@ Where the UI stands:
 - **MS2 page:** a static page on nginx that called the API through `/api/`; the React app replaced it on `main` (PR #247, merged
   2026-11-30).
 - **React app (M4-06):** React, TypeScript and Vite (`src/frontend/`), served by nginx, which proxies `/api` to the API, so the page needs
-  no CORS. Screens 1 and 2 are on `main` (PR #247); PR #248 (visual design: rate charts, guidance-versus-outcome chart, company search)
-  is a draft; screens 3 to 5 follow (M4-06.4 to .6).
+  no CORS. Screens 1 and 2 are on `main` (PR #247) with the visual design of PR #248 (merged 2026-12-01: company search, track-record
+  cards with a rate chart against the peer base rate, the guidance-versus-outcome chart, a layout that reflows on narrow screens);
+  screens 3 to 5 follow (M4-06.4 to .6).
 
-Screenshots of `main`, taken for PR #247 on the sample stack (`make run`; entry `docs/worklog/emilyyyliuu/1129.md`):
+Screenshots of `main` on the sample stack (`make run`; the "Sample data" badge), taken for PRs #247 and #248 (entries
+`docs/worklog/emilyyyliuu/1129.md` and `1130.md`):
 
-| Screen 1, company ledger | Screen 2, claim detail | Error state, API unreachable |
-|---|---|---|
-| ![Company ledger](../evidence/ms4/m4-06_ledger.png) | ![Claim detail](../evidence/ms4/m4-06_claim_detail.png) | ![API unreachable](../evidence/ms4/m4-06_error_api_down.png) |
+| Screen 1, company ledger | Screen 2, claim detail |
+|---|---|
+| ![Company ledger: AAPL, revenue x quarter 88% (n = 17, interval 66%-97%) next to the peer base rate 100% (n = 187)](../evidence/ms4/m4-06_ledger.png) | ![Claim detail: AAPL revenue FY2019Q1, guided $89-93 billion, reported $84.31 billion, not fulfilled](../evidence/ms4/m4-06_claim_detail.png) |
+
+| Screen 1 on a narrow (phone-width) screen | Error state, API unreachable |
+|---|---|
+| ![Company ledger on a narrow screen](../evidence/ms4/m4-06_narrow.png) | ![API unreachable: error states with retry and request id](../evidence/ms4/m4-06_error_api_down.png) |
 
 Screens 3 to 5 have no screenshot yet; the flow below describes them from the contract (part 6) and the wireframes.
 
@@ -144,7 +152,7 @@ flowchart LR
 | weekly cloud run | every Monday 08:00 UTC Cloud Scheduler starts a VM that runs the refresh image as the service account `claimledger-refresh`: new filings, audit, processed run, extraction of the new filings, label run, rescoring, a create-only serving run, a Cloud Run candidate with no traffic, a smoke test, then traffic only if every check passes (M5-04.9) | `deploy/refresh/`, `scripts/weekly_refresh.py` | `docs/runbooks/incremental-update.md` |
 | ml-workflow and Vertex pipeline | on a pull request, evaluates a retrained candidate against the current model behind a promotion gate; on `main` and weekly, retrains on Vertex AI and promotes it only if it passes ([ADR-0047](../decisions/ADR-0047-promotion-gate-retrained-predictor.md)) | `.github/workflows/ml-workflow.yml`, `deploy/vertex/` | `deploy/vertex/README.md` |
 | api | read-only API over a bundle built offline from the label store and the serving tables; on Cloud Run with the bundle baked into the image | `src/api/`, `deploy/cloudrun/` | `docs/api/openapi.yaml` ([ADR-0021](../decisions/ADR-0021-api-contract-v1.md)) |
-| frontend | the React app (M4-06) on nginx: screens 1 and 2 on `main` (PR #247), screens 3 to 5 and the visual design (PR #248) to follow; typed from the contract (`src/frontend/src/api/types.ts`) | `src/frontend/` | reads the API contract |
+| frontend | the React app (M4-06) on nginx: screens 1 and 2 with the visual design on `main` (PRs #247, #248), screens 3 to 5 to follow; typed from the contract (`src/frontend/src/api/types.ts`) | `src/frontend/` | reads the API contract |
 | explain | LLM + RAG explanation of each served probability (M4-10, PR #255); the API serves its cached explanation while the probability shown is the one explained, else a labelled template from served values (contract 1.4.0, M4-05.9) | `src/explain` (planned) | `src/explain/schema/explanation.schema.json` (planned) |
 | selection | ladder, IPW and bounds (M4-03, planned) | `src/selection` (planned) | `src/selection/README.md` (planned) |
 
@@ -176,7 +184,8 @@ Around the code:
 - Docker Compose for the local stack (`docker-compose.yml`; `Makefile`: `make run` for the sample profile, `make run-full`), and uv for
   every Python environment (`uv sync --frozen` in each image).
 - GitHub Actions:
-  - `ci.yml`: ruff, pytest per stage in its locked environment, image builds, a system test of the compose stack, and a coverage gate.
+  - `ci.yml`: ruff, pytest per stage in its locked environment, image builds, a system test of the compose stack (with the primary
+    flow in headless Chromium driven by Playwright, `tests/system/test_browser.py`, M4-07.3), and a coverage gate.
     A scope job runs only lint on drafts and no ci job on Markdown-only changes (M4-07.10). `main` is branch-protected.
   - `worklog-check.yml`: AGENTS.md section 2.
   - `ml-workflow.yml`: the promotion gate (M5-03).
@@ -215,21 +224,23 @@ write rules is in `docs/architecture.md`, "GCS layout". The versions each contai
 ## 4. Data flow: from ingestion to the frontend
 
 Solid arrows are batch jobs; the dotted arrows at the end are the online request path. The ids are those of the deployed service
-(revision `claimledger-api-00019-baz`, contract 1.4.0, since 2026-11-30; the same tables as `00017-cel` of 2026-11-27): the weekly cloud run's test run 10, `refresh_20261126_r5`, built the boxes
-marked "weekly run"; the models were fitted earlier on development claims and are only rescored there. `data_versions.yaml` lists the
-current ids; the weekly run's audit, processed and label run ids are in its `serving` entry and in `docs/STATUS.md`.
+(revision `claimledger-api-00021-zif`, contract 1.4.0, since 2026-11-30): the weekly cloud run's rerun `refresh_20261130_r2`
+(`docs/worklog/longtimenos/1130.md`) built the boxes marked "weekly run", extracting the 10 new filings as `ext_doc_v1_vx20261130_r1`;
+the models were fitted earlier on development claims and are only rescored there. The weekly run's ids are in
+`docs/STATUS.md` and its work log entry; `data_versions.yaml`'s `serving` entry still names `serving_20261126_r2` (the rerun did not
+update it).
 
 ```mermaid
 flowchart TB
-  A["SEC EDGAR filings and XBRL"] -->|"batch: ingest, create-only; new filings only"| B["raw/ edgar-v0.5<br/>audited by audit_20261126_r5 (weekly run)"]
+  A["SEC EDGAR filings and XBRL"] -->|"batch: ingest, create-only; new filings only"| B["raw/ edgar-v0.5<br/>audited by the weekly run's audit stage"]
   W["WRDS: I/B/E/S, Compustat (licensed)"] -->|"batch: a member's local pull, private bucket"| WB["raw/ibes/2026-11-25, raw/compustat/2026-11-25"]
-  B -->|"batch: process; t0 = EDGAR acceptance time enters here"| C["processed/proc_20261126_r5 (weekly run)<br/>filings (t0), sentences, first-reported XBRL periods<br/>(revenue, gross profit, capex)"]
+  B -->|"batch: process; t0 = EDGAR acceptance time enters here"| C["processed/proc_20261130_r2 (weekly run)<br/>filings (t0), sentences, first-reported XBRL periods<br/>(revenue, gross profit, capex)"]
   C -->|"batch: LLM few-shot extraction + verifier, new filings only"| D["extractions/ ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b,<br/>and the increments: claims with metric, period, guidance, tier"]
   D --> E{"resolve (rules; release and filing text for non-GAAP and non-numeric)"}
   C -->|"facts first reported AFTER t0"| E
-  E -->|"batch: create-only, label gate"| F["labels/labels_20261126_r5 (weekly run)<br/>verdict, verdict_source, evidence, realized value, split"]
+  E -->|"batch: create-only, label gate"| F["labels/labels_20261130_r1 (weekly run)<br/>verdict, verdict_source, evidence, realized value, split"]
   T["labels_20261123_r2, development rows only"] -->|"fit and freeze once (M4-01, M4-11.6, M4-15)"| H["models/ m401_A0_frozen_20261123_r1, m401_B2p_frozen_20261123_r1,<br/>consensus-only and combined models, m415_bundle_20261124_r1"]
-  F -->|"live claims, rescored weekly"| S["serving tables: models/serving_20261126_r2<br/>A0 at t0, B2p, consensus-only, combined, families"]
+  F -->|"live claims, rescored weekly"| S["serving tables: models/serving_20261130_r1<br/>A0 at t0, B2p, consensus-only, combined, families"]
   H --> S
   WB -->|"consensus and prices known at the snapshot"| S
   F --> I["API bundle (offline, src/api/bundle.py)"]
@@ -255,7 +266,8 @@ Where information enters, and why the prediction cannot see the answer:
   gate (ADR-0041, addendum of 2026-11-24).
 - **The held-out set** (claims issued from 2025-01-01) is shown in the app with its verdicts ([ADR-0025](../decisions/ADR-0025-heldout-claims-shown-in-the-api.md)). It is used for no model work, and its predictions are `withheld` until the one
   evaluation. That evaluation (M4-02, protocol `ms4_heldout_v1`) has run once; its aggregate results are in
-  `docs/experiments/ms4-heldout.md`, and contract 1.4.0 serves them as the held-out calibration tables.
+  `docs/experiments/ms4-heldout.md`, and contract 1.4.0 serves them as the held-out calibration tables. The M4-15 family bundle has
+  its own one-time held-out result (M4-15.11, protocol `m415_heldout_v1`, `docs/evidence/ms4/heldout_m415/README.md`).
 
 ## 5. Sequence diagrams
 
@@ -298,6 +310,13 @@ sequenceDiagram
     W-->>U: "the API is not reachable" (nginx 502, not JSON)
   end
 ```
+
+What the user sees at the two ends of this flow (sample stack; the screenshots of part 1): the ledger after "pick a company", and the
+claim card after "open a claim", with the guided range, the first-reported figure and the model's estimate in its own box.
+
+| After `GET /v1/companies/{cik}/ledger` and `/claims` | After `GET /v1/claims/{claim_id}` |
+|---|---|
+| ![Company ledger](../evidence/ms4/m4-06_ledger.png) | ![Claim detail](../evidence/ms4/m4-06_claim_detail.png) |
 
 **Live-claim flow** (screens 3 to 5; contract 1.4.0; the frontend screens are M4-06.4 to M4-06.6):
 

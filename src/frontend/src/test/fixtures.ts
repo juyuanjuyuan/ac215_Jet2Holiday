@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { Claim, ClaimList, CompanyList, Ledger, SnapshotProbability, Version } from "../api/types";
+import type { Claim, ClaimList, CompanyList, Ledger, PredictResponse, SnapshotProbability, Version } from "../api/types";
 
 export const NOTICE = "Sample data. Not investment advice. A miss is not an accusation of bad faith.";
 
@@ -85,23 +85,25 @@ export function claimList(items: Claim[]): ClaimList {
   };
 }
 
-type Handler = (url: URL) => { status?: number; body: unknown } | undefined;
+type Handler = (url: URL, init?: RequestInit) => { status?: number; body: unknown } | undefined;
 
 /** Replaces fetch: each handler sees the request URL and may answer; unanswered paths are a 404 in the API's error shape. */
 export function mockApi(...handlers: Handler[]) {
   const calls: string[] = [];
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  const bodies: unknown[] = [];
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), "http://localhost");
     calls.push(url.pathname + url.search);
+    if (init?.body) bodies.push(JSON.parse(String(init.body)));
     for (const h of handlers) {
-      const r = h(url);
+      const r = h(url, init);
       if (r) return new Response(JSON.stringify(r.body), { status: r.status ?? 200, headers: { "Content-Type": "application/json" } });
     }
     const body = { error: { status: 404, code: "not_found", message: `no route ${url.pathname}`, request_id: "req-404" }, data_version: "d", model_version: "m" };
     return new Response(JSON.stringify(body), { status: 404, headers: { "Content-Type": "application/json" } });
   });
   vi.stubGlobal("fetch", fetchMock);
-  return { calls, fetchMock };
+  return { calls, bodies, fetchMock };
 }
 
 export const standard: Handler[] = [
@@ -111,3 +113,20 @@ export const standard: Handler[] = [
   (u) => (u.pathname === "/api/v1/companies/0000320193/claims" ? { body: claimList([makeClaim()]) } : undefined),
   (u) => (u.pathname === "/api/v1/claims/003282994f52de5a4694%231" ? { body: { data_version: "d", model_version: "m", notice: NOTICE, item: makeClaim() } } : undefined),
 ];
+
+export function predictResponse(over: Partial<PredictResponse> = {}): PredictResponse {
+  const c = makeClaim();
+  return {
+    data_version: "d", model_version: "m", claim_id: "5ec5dd2ac2e27a0309f1#1", status: "available",
+    target: { metric_family: "revenue", target_period: "FY2026Q3", horizon: "quarter", t0_date: "2026-07-30" },
+    threshold: { op: "between", value: null, low: 197e9, high: 202e9, unit: "usd" },
+    prediction: {
+      kind: "probability", p_fulfilled: 0.9881, interval: { low: 0.9576, high: 0.9967, level: 0.95, method: "wilson" }, n: 168,
+      method: "baseline: development base rate of the metric family (claims issued before 2025-01-01)", as_of: "2026-07-30",
+      outcome: { ...c.prediction.model, status: "not_available", value: null, low: null, high: null, reason: "no M3-04 predictions in this deployment" },
+    },
+    dynamic: c.dynamic, analyst_probability: c.analyst_probability, combined_probability: c.combined_probability,
+    reason: null, notice: NOTICE, input: null, explanation: null,
+    ...over,
+  };
+}

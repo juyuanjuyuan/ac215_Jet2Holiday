@@ -138,6 +138,7 @@ jobs:
           - { stage: api, project: src/api, cov: src/api, gate: 50 }
           - { stage: audit, project: src/audit, cov: src/audit }
           - { stage: eval, project: src/eval, cov: src/eval, gate: 50 }
+          - { stage: explain, project: src/explain, cov: src/explain }
           - { stage: extract, project: src/extract, cov: src/extract }
           - { stage: ingest, project: src/ingest, cov: src/ingest }
           - { stage: predict, project: src/predict, cov: src/predict, gate: 50 }
@@ -259,7 +260,7 @@ jobs:
       - name: Summary table
         run: |
           python3 scripts/ci_report.py reports \
-            --expect api,audit,eval,extract,ingest,predict,process,resolve,selection,vertex,scripts,system,frontend \
+            --expect api,audit,eval,explain,extract,ingest,predict,process,resolve,selection,vertex,scripts,system,frontend \
             --gated api,eval,predict,resolve,selection --gate 50 >> "$GITHUB_STEP_SUMMARY"
 
   result:

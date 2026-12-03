@@ -1,0 +1,10 @@
+{
+  "bundle": "m401_B2p_frozen_20261123_r1",
+  "model": "tpfnt_dyn_xg",
+  "snapshots": 327,
+  "rows": 1962,
+  "listed": 660,
+  "min_effect": 0.02,
+  "max_gap_to_served_p": 0.00991755723953247,
+  "seconds": 41076.3
+}

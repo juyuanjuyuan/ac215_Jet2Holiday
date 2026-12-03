@@ -334,7 +334,7 @@ def test_the_cli_defaults_and_dispatch(monkeypatch):
     d = vars(got["dynamic"])
     assert d == {"cmd": "dynamic", "labels": "L", "processed_dir": "P", "records": ["r1", "r2"], "bundle": "B", "as_of": AS_OF,
                  "verify": 20, "threads": 4, "sample": 0, "ibes_dir": None, "price_dir": None, "consensus_max_age_days": 45,
-                 "max_days_to_release": None, "out": "O"}
+                 "max_days_to_release": None, "out": "O", "snapshots_out": None, "snapshots_only": False}
     assert serve.main(["t0", "--labels", "L", "--processed-dir", "P", "--records", "r", "--model-run", "M", "--out", "O"]) == 0
     assert vars(got["t0"]) == {"cmd": "t0", "labels": "L", "processed_dir": "P", "records": ["r"], "model_run": "M", "out": "O"}
     with pytest.raises(SystemExit):

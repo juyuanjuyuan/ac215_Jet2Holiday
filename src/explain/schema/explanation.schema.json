@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "explanation.schema.json",
+  "title": "Explanation (contract 1.4.0, M4-10.1)",
+  "description": "The explanation of one served probability (M4-10.1). Every number in it is copied by code from the response it explains, never parsed from the text. Nothing after the claim's t0 (or the snapshot's as_of) is used.",
+  "type": "object",
+  "required": [
+    "kind",
+    "text",
+    "probability",
+    "threshold",
+    "drivers",
+    "track_record",
+    "citations",
+    "caveats",
+    "notice",
+    "versions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "llm",
+        "template"
+      ]
+    },
+    "text": {
+      "type": "string"
+    },
+    "probability": {
+      "type": "object",
+      "required": [
+        "p_fulfilled",
+        "interval",
+        "source",
+        "as_of"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "p_fulfilled": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "interval": {
+          "$ref": "#/$defs/NullableInterval"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "base_rate",
+            "dynamic"
+          ]
+        },
+        "as_of": {
+          "type": "string"
+        }
+      }
+    },
+    "threshold": {
+      "$ref": "#/$defs/Guidance"
+    },
+    "drivers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "feature",
+          "label",
+          "sign"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sign": {
+            "type": "string",
+            "enum": [
+              "raises",
+              "lowers"
+            ]
+          }
+        }
+      }
+    },
+    "track_record": {
+      "type": "object",
+      "required": [
+        "company",
+        "peer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "company": {
+          "$ref": "#/$defs/Rate"
+        },
+        "peer": {
+          "$ref": "#/$defs/Rate"
+        }
+      }
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "accession",
+          "sent_id",
+          "text",
+          "filing_url"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "accession": {
+            "type": "string"
+          },
+          "sent_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "filing_url": {
+            "$ref": "#/$defs/NullableString"
+          }
+        }
+      }
+    },
+    "caveats": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notice": {
+      "type": "string"
+    },
+    "versions": {
+      "type": "object",
+      "description": "predictor, prompt, LLM id and release date, index, processed run, label run (null for the template where not used)",
+      "additionalProperties": {
+        "$ref": "#/$defs/NullableString"
+      }
+    }
+  },
+  "$defs": {
+    "Guidance": {
+      "type": "object",
+      "required": [
+        "op",
+        "value",
+        "low",
+        "high",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "$ref": "#/$defs/NullableString"
+        },
+        "value": {
+          "$ref": "#/$defs/NullableNumber"
+        },
+        "low": {
+          "$ref": "#/$defs/NullableNumber"
+        },
+        "high": {
+          "$ref": "#/$defs/NullableNumber"
+        },
+        "unit": {
+          "$ref": "#/$defs/NullableString"
+        }
+      }
+    },
+    "Interval": {
+      "type": "object",
+      "description": "A 95% Wilson score interval for a proportion",
+      "required": [
+        "low",
+        "high",
+        "level",
+        "method"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "low": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "high": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "level": {
+          "type": "number",
+          "const": 0.95
+        },
+        "method": {
+          "type": "string",
+          "const": "wilson"
+        }
+      }
+    },
+    "NullableInterval": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Interval"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "NullableNumber": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "NullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "Rate": {
+      "description": "A proportion with its sample size and 95% Wilson interval; rate and interval are null when n is 0",
+      "type": "object",
+      "required": [
+        "n",
+        "k",
+        "rate",
+        "interval"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "how many of n count (fulfilled, or in the share)"
+        },
+        "rate": {
+          "$ref": "#/$defs/NullableNumber"
+        },
+        "interval": {
+          "$ref": "#/$defs/NullableInterval"
+        }
+      }
+    }
+  }
+}
