@@ -1,40 +1,102 @@
 # ac215_Jet2Holiday
 
 Claim Ledger (Harvard AC215): extract forward-looking statements from SEC filings, turn each into a machine-resolvable claim,
-resolve it against later-reported XBRL facts, and predict open claims with calibrated uncertainty.
+resolve it against what the company later reported, predict open claims with calibrated uncertainty, and show per-company track
+records next to a peer base rate.
 
 **Not investment advice. A missed claim is not an accusation of bad faith.** The track records count resolved claims per company,
 metric family and horizon, next to a peer rate; there is never a single company-level score.
 
-Live API (Milestone 3): https://claimledger-api-y4o5dixf6a-uc.a.run.app/docs (the root `/` is not a route).
+Live API: https://claimledger-api-y4o5dixf6a-uc.a.run.app/docs (contract 1.4.0; the root `/` is not a route).
+
+## The application (Milestone 4)
+
+A React web app over a read-only FastAPI service. The API serves a bundle built offline from the label store (the verdicts) and the
+serving tables of the frozen models; the app never calls a model or an LLM at request time. Design document (wireframes,
+architecture, data flow, sequence diagrams, API contract, code organization): [`docs/design/application-design.md`](docs/design/application-design.md).
+
+| Component | What it does | Where |
+|---|---|---|
+| frontend | React 18 + TypeScript + Vite, served by nginx on port 3000; nginx proxies `/api/` to the API, so the browser needs no CORS | [`src/frontend/`](src/frontend/README.md) |
+| api | FastAPI, contract 1.4.0 ([ADR-0048](docs/decisions/ADR-0048-api-contract-1-4-freeze.md)), port 9000; companies, claims, ledgers, predictions, explanations, calibration, ladder | [`src/api/`](src/api/README.md), [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
+| batch pipeline | ingest -> process -> extract -> resolve -> predict, one container and one uv project per stage; locally the committed five-company sample runs extract (replay) -> resolve -> predict before the API starts | `src/<stage>/`, [`docs/pipeline.md`](docs/pipeline.md) |
+| data science | trained models and their evaluation: outcome predictor, held-out evaluation, selection correction, explanations, trading test | `src/predict/`, `src/eval/`, `src/selection/`, `src/explain/` |
+
+### Run it locally (one command)
+
+Needs only Docker (with Compose v2) and `make`. No credentials, no environment variable, no file to edit.
+
+```bash
+make run
+```
+
+| What | URL |
+|---|---|
+| Web app | http://localhost:3000 |
+| API (health) | http://localhost:9000/health |
+| API through the web app's proxy | http://localhost:3000/api/v1/companies |
+
+`make run` builds the images, runs the sample pipeline, waits for the API and frontend health checks and prints both URLs. Stop it with
+`make down`; `make clean` also deletes `out/`. Ports 3000 and 9000 must be free. Transcript of a clean-clone run (2026-12-03):
+[`docs/evidence/ms4/cold_run.md`](docs/evidence/ms4/cold_run.md).
+
+### Use it
+
+| Screen | Route | What it shows | API calls |
+|---|---|---|---|
+| 1 Company ledger | `/companies/:cik` (the start page) | pick a company; its track record per metric family x horizon, with n and a 95% interval, next to the peer base rate; its claims by verdict | `GET /v1/companies`, `/v1/companies/{cik}/ledger`, `/v1/companies/{cik}/claims` |
+| 2 Claim detail | `/claims/:id` | the guidance sentence with a link to the SEC filing, the verdict with its source and evidence, the reported figure, the model's estimate made at t0 | `GET /v1/claims/{claim_id}` |
+| 3 Live claim | `/live` | pick an open claim or type one; the probability that the guidance is met with its interval, what changed since the last snapshot, and why (the explanation with its sources) | `GET /v1/claims?state=open`, `POST /v1/predict`, `GET /v1/claims/{claim_id}/explanation` |
+| 4 Calibration | `/calibration` | how far the predicted values were from what was reported, how often the 80% intervals held, and a reliability diagram of the probabilities | `GET /v1/calibration` |
+| 5 Resolvability ladder | `/ladder` | the fulfilled rate by tier, the share of statements no outcome can prove wrong, the naive rate next to the selection-corrected ones | `GET /v1/ladder` |
+
+Every screen shows a loading indicator while a call runs and an error state with a retry and the request id when it fails; lists
+show an empty state, and a table the API cannot serve shows its reason. Every screen carries the notice "Not investment advice. A miss
+is not an accusation of bad faith." Screenshots of all five screens and the error state: part 1 of the design document
+and `docs/evidence/ms4/m4-06_*.png`.
+
+**The local stack serves sample data** (badge "Sample data"): five companies (AAPL, GOOG, MSFT, AMZN, FB) and the M2-09 baselines. Its
+calibration and ladder tables are `unavailable` with the reason (no serving bundle), and the live claim shows the development base rate
+with a template explanation. The full data (350 companies, the frozen models, the tables) are on the deployed API. To see them in the
+local web app, run the frontend image against it (read-only GETs and `POST /v1/predict`):
+
+```bash
+make down
+docker run --rm -e API_UPSTREAM=https://claimledger-api-y4o5dixf6a-uc.a.run.app -p 3000:3000 claimledger-frontend:dev
+```
 
 ## Architecture
 
 ![Claim Ledger architecture: data, models, product and operations layers](docs/design/architecture.png)
 
 Four layers: **data** (ingest SEC filings into the write-once `raw/` layer, process them into `processed/<run id>`), **models**
-(LLM few-shot extractor -> resolver against first-reported XBRL -> label store -> outcome predictor, with the baselines used for evaluation only),
-**product** (API and web app, track records, selection correction, explanation; trading test and recommendation are research-only extensions),
-and **operations** (incremental updates, retraining on Vertex AI, a promotion gate, serving on Cloud Run and later GKE, CI/CD).
-Source: [`docs/design/architecture.pdf`](docs/design/architecture.pdf). The status dots are a snapshot taken when the diagram was added
-(2026-10-28); the current state of each stage is in [`docs/STATUS.md`](docs/STATUS.md), and the stage contracts are in
-[`docs/architecture.md`](docs/architecture.md).
+(LLM few-shot extractor -> resolver against first-reported XBRL, the company's own filings and public sources -> label store ->
+outcome predictors, with the baselines used for evaluation only), **product** (API and web app, track records, selection correction,
+explanation; the trading test is a research extension), and **operations** (weekly incremental updates, retraining on Vertex AI behind
+a promotion gate, serving on Cloud Run, CI). Source: [`docs/design/architecture.pdf`](docs/design/architecture.pdf). The status dots
+are a snapshot of 2026-10-28; where the picture and the design document differ, the design document is the reference. Current state of
+each stage: [`docs/STATUS.md`](docs/STATUS.md); stage contracts: [`docs/architecture.md`](docs/architecture.md).
 
-## What changed since Milestone 2
+## What changed since Milestone 3
 
-| Area | Milestone 2 (2026-10-20) | Milestone 3 (2026-11-12) | Where |
+| Area | Milestone 3 (2026-11-12) | Milestone 4 | Where |
 |---|---|---|---|
-| Companies | the 50 largest Nasdaq companies of 2015 | **350**: the 50 plus 300 drawn by a fixed rule (D25, keyed by CIK, delisted companies kept); all 350 in the current processed run `proc_20261122_r1` (none held; 7 periods quarantined, ADR-0046) | [ADR-0020](docs/decisions/ADR-0020-d25-add-300-companies.md), [STATUS](docs/STATUS.md) |
-| Extraction | `ext_doc_v1` over the 50 | the same frozen extractor over the new companies: `ext_doc_v1_d25` (5 shards) and `ext_doc_v1_d25b` (41 companies a later processed run brought back); since 2026-11-12 it also runs in a container (`src/extract/Dockerfile.run`) with each operator's own Claude credential | [`src/extract/`](src/extract/README.md), [M3-02 plan](docs/plans/milestone3/02-llm-batch-extraction.md) |
-| Labels | resolver v0 verdicts (`labels/resolve_v0`) | a **label store** `labels_20261106_r1` over all three extraction runs: one shared issue-date split with the purge and a held-out guard, claim lineage, tiers | [`src/resolve/`](src/resolve/README.md), [label coverage](docs/experiments/ms3-label-coverage.md) |
-| Outcome model | baselines only (M2-09) | **predictor v0**: one LightGBM quantile model per level 0.05 ... 0.95 on the surprise against the guidance midpoint, split-conformal (CQR) 80% intervals per claim kind | [ADR-0028](docs/decisions/ADR-0028-outcome-predictor-target-and-architecture.md), [results](docs/experiments/ms3-predictor.md) |
-| Training | local only | **Vertex AI** custom job and a four-step pipeline (leakage gate, train, quality gate, export), tracked in **W&B**, reproduced within 1e-6 | [`deploy/vertex/`](deploy/vertex/README.md) |
-| Serving | API and page in the local Docker stack | API contract v1 (OpenAPI, 1.1.0) on **Cloud Run**, public read-only, serving the label store and the v0 predictions; Cloud Logging; scripted redeploy and rollback, run once by a second person | [`deploy/cloudrun/`](deploy/cloudrun/README.md), [ADR-0021](docs/decisions/ADR-0021-api-contract-v1.md), [ADR-0024](docs/decisions/ADR-0024-d11-public-read-only-api-ms3.md) |
+| Web app | the MS2 static page behind nginx | **React app with five screens** (ledger, claim detail, live claim with explanation, calibration, resolvability ladder), loading / empty / error states, 43 Vitest tests | [`src/frontend/`](src/frontend/README.md), PRs #247, #248, #266 |
+| API | contract 1.1.0 | **contract 1.4.0**: claim search, peers, calibration, ladder, explanations, typed claims in `POST /v1/predict`; the dynamic, analyst-implied and combined probabilities next to the base rate; verdict source and evidence on every claim | [ADR-0048](docs/decisions/ADR-0048-api-contract-1-4-freeze.md), [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
+| CI and tests | the first CI jobs | **GitHub Actions on every pull request and push to `main`**: ruff and ESLint, the pytest suite of 12 stages, Vitest, no-push image builds, the system test (sample stack, HTTP and headless Chromium), coverage per stage with a 50% gate on the API and backend set; branch protection requires it | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [`docs/testing.md`](docs/testing.md) |
+| Verdicts | XBRL revenue | also capex (M4-14), non-GAAP claims from the company's earnings release (M4-12) and non-numeric claims from later SEC filings and public web sources (M4-13); every verdict carries its source | [ADR-0032](docs/decisions/ADR-0032-d26-verify-every-verifiable-claim.md) |
+| Models | predictor v0 (A0) | A0 frozen after predeclared experiments (M4-01); **B2p**, a dynamic probability that updates as new filings arrive (M4-11); the consensus-only and combined models (ADR-0041); one model for every scored metric family (M4-15) | [`docs/experiments/ms4-predictor.md`](docs/experiments/ms4-predictor.md), [ADR-0041](docs/decisions/ADR-0041-analyst-consensus-benchmark.md), [ADR-0043](docs/decisions/ADR-0043-multi-family-outcome-predictor.md) |
+| Evaluation | development folds only | the **held-out evaluation, run once** on claims issued from 2025 with the frozen candidates (M4-02); the selection correction (M4-03); the trading test (M4-04) | [`ms4-heldout.md`](docs/experiments/ms4-heldout.md), [`ms4-selection.md`](docs/experiments/ms4-selection.md), [`ms4-trading.md`](docs/experiments/ms4-trading.md) |
+| Explanations | none | an LLM + RAG explanation of every served probability, grounded in point-in-time sources; the number shown is always the model's (M4-10) | [`docs/experiments/ms4-explanations.md`](docs/experiments/ms4-explanations.md), [ADR-0049](docs/decisions/ADR-0049-d19-explanation-stack.md) |
 
-Results in one line (development, rolling folds 2019-2024, 2,501 test claims at 131 companies): the forecast's median absolute error
-is 4.38 against 4.63 for the guidance midpoint (-0.26 [-0.46, -0.08]) with 80% intervals covering 0.80; its probability of the claim
-being met is **no better than the base rate** (Brier 0.159 against 0.163, interval spanning zero), so the API shows the base rate as the
-probability. Details and caveats: [`docs/experiments/ms3-predictor.md`](docs/experiments/ms3-predictor.md).
+Results in brief (details and caveats in the linked files):
+- **Held-out test** (M4-02, 561 claims at 96 companies, issued from 2025): the frozen A0's forecast of the reported value beats both
+  numeric baselines; its 80% interval covers 0.78 of the outcomes. Its probability that the claim is met is **worse than the base
+  rate** (Brier 0.132 against 0.113), so the API keeps the base rate as `prediction.p_fulfilled`.
+- **Development** (rolling folds 2019-2024): the dynamic probability B2p has a lower Brier score than the base rate (0.143 against
+  0.170 on 2,603 claims; the calibration screen). It is shown on the live-claim screen as the model's probability.
+- **Selection** (M4-03): the claims that can be checked are not a random sample: specific claims come true more often than vague ones
+  (tier 3 88.8% against tier 1 73.1% on development revenue claims).
 
 ## Reproduce a training run
 
@@ -51,8 +113,8 @@ WANDB_MODE=disabled uv run --project src/predict python -m src.predict.train \
 ```
 
 Compare `out/repro_1/metrics.json` with `gs://claimledger/models/pipe_20261109_044759_616523332004/metrics.json` (tolerance 1e-6 on
-every metric). The M3-04 predictor itself (with the processed run and the extraction records as inputs) is run with
-`python -m src.predict.predictor`; the command and its inputs are in [`src/predict/README.md`](src/predict/README.md).
+every metric). The predictor itself (with the processed run and the extraction records as inputs) is run with
+`python -m src.predict.predictor`; the command, its inputs and the MS4 models are in [`src/predict/README.md`](src/predict/README.md).
 
 On Vertex AI (one custom job; image tag = the last commit that changed `src/predict`, `src/resolve` or `src/process`):
 
@@ -64,7 +126,6 @@ deploy/vertex/train.sh sync <RUN_ID>   # download models/<RUN_ID>/ and upload it
 ```
 
 Every run records its config, seed, label store, processed run, code commit and metrics (`run_record.json`, W&B project `claimledger`).
-Budget: USD 10 for all Vertex jobs in MS3, every submission confirmed by the M3-03 owner ([ADR-0026](docs/decisions/ADR-0026-tracker-and-vertex-training-budget-ms3.md)).
 
 ## Reproduce the extraction
 
@@ -105,17 +166,9 @@ deploy/vertex/train.sh pipeline-submit    # [SIDE EFFECT] one pipeline run
 ```
 
 Recorded runs, with their W&B ids, and the pipeline graph: [`deploy/vertex/README.md`](deploy/vertex/README.md) and
-`docs/evidence/ms3/m3-04_vertex_pipeline_graph.png`.
-
-The data pipeline before training (ingest -> process -> extract -> resolve -> label store) runs stage by stage from each stage's
-README; locally, the committed five-company sample runs end to end in containers:
-
-```bash
-make run     # needs only Docker and make: extract (replay) -> resolve -> predict -> api :9000 -> frontend :3000
-make down
-```
-
-What each container reads and writes: [`docs/pipeline.md`](docs/pipeline.md). Setting up a machine: [`docs/setup.md`](docs/setup.md).
+`docs/evidence/ms3/m3-04_vertex_pipeline_graph.png`. The data pipeline before training (ingest -> process -> extract -> resolve ->
+label store) runs stage by stage from each stage's README, and weekly in the cloud ([`docs/runbooks/incremental-update.md`](docs/runbooks/incremental-update.md)).
+What each local container reads and writes: [`docs/pipeline.md`](docs/pipeline.md). Setting up a machine: [`docs/setup.md`](docs/setup.md).
 
 ## Deploy the service
 
@@ -141,35 +194,34 @@ python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --expect-co
 deploy/cloudrun/deploy.sh latest                     # [SIDE EFFECT] back to the newest revision
 ```
 
-Transcripts of a redeploy and rollback by the owner and by a second person: `docs/evidence/ms3/redeploy_rollback.txt`,
-`docs/evidence/ms3/second_run_paranxia919.txt`.
+Full cloud deployment of the web app, scaling and deploy-on-merge are Milestone 5 work ([`docs/plans/milestone5/`](docs/plans/milestone5/)).
 
 ## Use the API
 
-Contract: [`docs/api/openapi.yaml`](docs/api/openapi.yaml) (version 1.1.0, [ADR-0021](docs/decisions/ADR-0021-api-contract-v1.md));
+Contract: [`docs/api/openapi.yaml`](docs/api/openapi.yaml) (version 1.4.0, [ADR-0048](docs/decisions/ADR-0048-api-contract-1-4-freeze.md));
 the service renders it at `/docs`. Every response carries `data_version` and `model_version`; errors have one shape with a `request_id`.
-Endpoint reference: [`src/api/README.md`](src/api/README.md).
+Endpoint reference and response examples: [`src/api/README.md`](src/api/README.md), [`docs/api/README.md`](docs/api/README.md). The
+same paths work on the local stack at `http://localhost:9000/v1/...`.
 
 ```bash
 URL=https://claimledger-api-y4o5dixf6a-uc.a.run.app
 curl -s "$URL/v1/health"
 curl -s "$URL/v1/version"                                            # code commit, data and model versions
-curl -s "$URL/v1/companies"                                          # 339 companies with filing and claim counts
-curl -s "$URL/v1/companies/0000320193/claims?scored=true&limit=5"    # Apple's scored claims (CIK, not ticker)
-curl -s "$URL/v1/companies/0000320193/ledger"                        # per metric family x horizon, with the peer rate
+curl -s "$URL/v1/companies"                                          # 350 companies with filing and claim counts
+curl -s "$URL/v1/companies/0000320193/ledger"                        # Apple, per metric family x horizon, with the peer rate
 curl -s "$URL/v1/claims/aa92b2ea71eaa78b0f5d%231"                    # one claim (Apple FY2020Q2, not met); '#' is sent as %23
+curl -s "$URL/v1/claims?state=open&limit=5"                          # open claims, newest first
 curl -s -X POST "$URL/v1/predict" -H 'Content-Type: application/json' \
-  -d '{"claim_id": "aa92b2ea71eaa78b0f5d#1"}'                        # base-rate probability + the model's value and 80% interval
-python3 scripts/smoke_cloudrun.py "$URL"                             # 11 requests over every endpoint, checks each answer
+  -d '{"claim_id": "aa92b2ea71eaa78b0f5d#1"}'                        # probability, value and 80% interval
+curl -s "$URL/v1/calibration?metric=revenue&set=development"
+python3 scripts/smoke_cloudrun.py "$URL"                             # every endpoint, checks each answer
 ```
 
-In the `POST /v1/predict` answer, `prediction.p_fulfilled` is the development base rate of the metric family (with its Wilson interval
-and `n`), and `prediction.outcome` is the M3-04 model's forecast of the reported value with its 80% interval and the fold that made it
-(`not_available`, with a reason, for claims issued before 2019).
-
-Held-out claims (issued from 2025-01-01) are served with their verdicts, and their predictions are `withheld`
-([ADR-0025](docs/decisions/ADR-0025-heldout-claims-shown-in-the-api.md)). The MS2 web page can be run against the live API:
-`src/frontend/README.md`, "Run against Cloud Run".
+In the `POST /v1/predict` answer, `prediction.p_fulfilled` is the development base rate of the metric family (with its interval and
+`n`), `prediction.outcome` is A0's forecast of the reported value with its 80% interval, and `dynamic` is B2p's probability at the
+claim's current horizon with its history; `analyst_probability` and `combined_probability` sit next to it (probabilities only, never
+a consensus or price value, ADR-0041). Held-out claims (issued from 2025-01-01) are served with their verdicts, and their predictions
+are `withheld` ([ADR-0025](docs/decisions/ADR-0025-heldout-claims-shown-in-the-api.md)).
 
 ## Monitoring
 
@@ -181,44 +233,48 @@ deploy/cloudrun/deploy.sh logs 20     # the last requests: revision, status, rou
 deploy/cloudrun/deploy.sh errors 20   # warnings and errors only
 ```
 
-What is monitored and where to look (Logs Explorer query, Cloud Run metrics, start-up failures):
-[`deploy/cloudrun/README.md`](deploy/cloudrun/README.md), "Monitoring". Training jobs log to Cloud Logging under `workerpool0-0`
-([`deploy/vertex/README.md`](deploy/vertex/README.md), "Logs").
+What is monitored and where to look: [`deploy/cloudrun/README.md`](deploy/cloudrun/README.md), "Monitoring".
 
-## Tests
+## Tests and CI
+
+Strategy (unit, integration, system), tools, every local command, the coverage gate and what is not tested:
+[`docs/testing.md`](docs/testing.md).
 
 ```bash
-make test     # the pytest suites of ingest, process, resolve, predict, api, extract, audit and scripts, offline
-uv run --project src/api python -m pytest tests/api -q -rs --cov=src/api --cov-report=term-missing   # one stage, with coverage
-uvx ruff@0.17.5 check   # lint with the CI rules (ruff.toml)
+make test                                    # pytest of ingest, process, resolve, predict, api, extract, audit, eval, scripts (needs uv)
+uv run --project src/selection python -m pytest tests/selection -q -rs   # the same for explain; vertex: --project deploy/vertex/pipeline
+cd src/frontend && npm ci && npm run lint && npm test && cd -   # ESLint and Vitest (Node 22)
+make run && make system-test && make down    # the system test against the running stack (Playwright's Chromium once: see the Makefile)
+uvx ruff@0.17.5 check                        # lint with the CI rules (ruff.toml)
 ```
 
-CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), M4-07) runs on every pull request to `main` and every push to `main`: ruff,
-the tests of every stage in its locked uv environment (`tests/vertex` included), and no-push builds of the API and frontend images. The
-run's summary page shows passed / failed / errors / skipped and line coverage per stage. The API and backend set (`src/api`, `src/resolve`,
-`src/predict`, `src/eval`) fails CI under 50% line coverage. Strategy, every local command and what is not tested: [`docs/testing.md`](docs/testing.md).
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every pull request to `main` and every push to `main`: ruff, ESLint,
+the pytest suite of each stage in its locked uv environment with coverage, Vitest, no-push builds of the API and frontend images, and
+the system test on the sample stack. The run's summary page has one table of passed / failed / errors / skipped and line coverage per
+stage. The API and backend set (`src/api`, `src/resolve`, `src/predict`, `src/eval`, `src/selection`) fails CI under 50% line coverage.
+Branch protection on `main` requires the `ci result` and `worklog-check` checks.
 
-Unit tests run offline with no GCS and no gitignored inputs. Data-level tests that need a local run skip when it is absent: a skipped
-test is not a passed test, so report the skipped count.
+On the submitted code (`main` at `d0c5b4d8`, CI run 47040147509, 2026-12-03): every job green; **2,250 tests passed, 0 failed, 16
+skipped** (they need local data that is not in the repository: a processed run, the raw cache, the licensed trading rows); line
+coverage of the gated set **87.7%** (api 96.7%, eval 88.5%, predict 84.4%, resolve 87.7%, selection 97.1%); Vitest 43 passed; system
+test 10 passed. Frontend coverage is not measured. A skipped test is not a passed test.
 
-## Known gaps (as of 2026-11-12)
+## Known gaps (as of 2026-12-03)
 
-- **The probability has no skill beyond the base rate** at t0, on development and on the held-out research evaluation; the API shows the
-  base rate as the probability. The forecast and its interval are the model's contribution. Only numeric GAAP revenue claims (level and
-  growth) are predicted; gross margin and capex are extracted and counted, not predicted.
-- **No accuracy figure for extraction or verdicts:** the `ext_doc_v1` output was reviewed by team members, but the review is not yet
-  documented ([ADR-0016](docs/decisions/ADR-0016-extraction-output-reviewed-by-people.md)), so the figures reported are automated checks
-  (schema validity, quote grounding, verifier-call counts). The human audit of verdicts (M3-01.9) is not done.
-- **Interval coverage** holds pooled (0.80) but not in every year (about 0.5 in 2020): the intervals assume the calibration year
-  resembles the next one.
-- **Not built yet:** withdrawn detection (ADR-0022, draft PR #98), tiers beyond the proposed rule (ADR-0027), the 11 held companies (D7),
-  selection-bias correction, explanations; the web page is still the MS2 page and runs locally, not on Cloud Run.
-- **Not run:** a cold run of these recipes on a clean machine by someone who did not write them (M3-06.5). Vertex costs are estimates
-  until the billed amount appears (`docs/experiments/ms3-costs.md`).
+- **The local stack shows sample data only** (above): calibration and ladder are `unavailable` there, and the live claim shows the base
+  rate. The deployed API has the full data.
+- **The deployed revision lags `main`**: `claimledger-api-00021-zif` (code `a7875290`, 2026-11-30) serves the template explanation, not
+  M4-10's cached LLM explanations, and no M4-03 rows on the ladder. Both reach Cloud Run with the next bundle build (the weekly run, or
+  `make deploy-cloudrun`).
+- **The t0 probability has no skill beyond the base rate** on the held-out test, so the API keeps the base rate as
+  `prediction.p_fulfilled`. B2p beats the base rate on development folds; see the held-out write-up for what was evaluated there.
+- **No human-audited accuracy figure for extraction or verdicts**: the figures reported are automated checks (schema validity, quote
+  grounding, verifier-call counts) ([ADR-0016](docs/decisions/ADR-0016-extraction-output-reviewed-by-people.md)).
+- **Interval coverage** holds pooled but not in every year (0.49 in 2020, 0.92 in 2022; the calibration screen).
+- **Not done for MS4:** a check of the design document by someone who did not write it (M4-08.8); a wording review of the app
+  (M4-06.9); a demo recording (M4-06.8, the screenshots are the fallback); the cold run on a teammate's machine (the transcript is from
+  the owner's Mac).
 - **Serving data is baked into the image** (a data change needs a new revision); loading from GCS is planned for MS5.
-- **Extraction batches were run on hosts:** `ext_doc_v1`, `_d25` and `_d25b` were made on the team's hosts through the Claude Code CLI,
-  before the extraction image existed. Since 2026-11-12 the same extraction runs in a container ("Reproduce the extraction"), checked on
-  one filing; it needs each operator's own Claude credential and is not a scheduled or hosted service.
 
 ## Layout
 
@@ -227,42 +283,49 @@ AGENTS.md            rules for every agent and teammate (CLAUDE.md imports it)
 skills/              task playbooks: log-first (plan-first), data stage, model experiment, service/deploy, verify, handoff
 docs/                shared project memory
   STATUS.md          stage board, data-layer state, known data caveats, open decisions
-  architecture.md    pipeline map and stage contracts
+  design/            the application design document (MS4), wireframes, architecture picture
   api/openapi.yaml   the API contract
+  testing.md         how everything is tested and how to run it
   plans/             only plans: README.md = roadmap for course milestones MS2-MS5; milestone2/ ... milestone5/ = detailed plans
   worklog/           what was done: <handle>/MMDD.md = one directory per person, one file per day, one entry per task
   decisions/         ADRs
   experiments/       experiment write-ups and cost tables
-  evidence/          course evidence per milestone (ms2/, ms3/)
+  evidence/          course evidence per milestone (ms2/, ms3/, ms4/)
+  slides/            presentation outlines and the Q&A bank
   requirements/      the project proposals
-src/                 code, one directory per pipeline stage
+src/                 code, one directory per pipeline stage, each its own uv (or npm) project with a README; the stages that run as
+                     containers also have a Dockerfile
   ingest/            SEC EDGAR, market and macro data -> GCS raw layer
   audit/             independent audit of a raw state (expected counts for process)
   process/           raw -> cleaned text, sentence features, XBRL periods (the processed/ layer)
   extract/           LLM few-shot extraction with a verifier call -> proposition records (shard runner, runbooks)
-  resolve/           verdicts from first-reported XBRL, split and purge, lineage, tiers, the label store
-  predict/           M2-09 baselines, the M3-04 predictor, the Vertex training entry point and pipeline steps
-  api/               FastAPI service, contract v1 (sample mode and label-store mode)
-  frontend/          the MS2 static page behind nginx
-deploy/              cloudrun/ (API image and deploy.sh), vertex/ (training image runbook, train.sh, KFP pipeline), container entrypoint
-tests/               pytest tests, one directory per stage (tests/scripts/ covers the work log check)
-scripts/             repo tooling (check_worklog.py, smoke_cloudrun.py, data_version_line.py, make_sample.py)
-docker-compose.yml   the sample pipeline as containers; Makefile = run, test, deploy-cloudrun, train-vertex, smoke
+  resolve/           verdicts (XBRL, company releases, later filings, web sources), split and purge, lineage, tiers, the label store
+  predict/           baselines, the outcome predictors (A0, B2p, family model), serving tables, the Vertex training entry point
+  eval/              the held-out evaluation and the trading test
+  selection/         the resolvability ladder, IPW and bounds (M4-03)
+  explain/           LLM + RAG explanations of the served probabilities (M4-10)
+  api/               FastAPI service, contract 1.4.0 (sample mode and bundle mode)
+  frontend/          the React app (Vite, TypeScript) behind nginx, with its Vitest tests
+deploy/              cloudrun/ (API image and deploy.sh), vertex/ (training image, train.sh, KFP pipeline), refresh/ (weekly run), entrypoint
+tests/               pytest tests, one directory per stage; tests/system/ = the primary flow against the running stack
+scripts/             repo tooling (check_worklog.py, ci_report.py, design_doc.py, smoke_cloudrun.py, data_version_line.py, ...)
+docker-compose.yml   the sample stack as containers; Makefile = run, test, system-test, deploy-cloudrun, train-vertex, smoke
 ingest_outputs/      reports, their scripts and the audit inputs src/process reads (selectively tracked, see .gitignore);
                      raw_cache/ and processed_local/ are large, local and rebuilt by code
 data/                small versioned data files only, no code: universe/, sample/, extraction/
-.github/             PR template, the worklog-check workflow and ci.yml (lint, tests per stage, image builds; M4-07)
+.github/             PR template, ci.yml, worklog-check.yml, ml-workflow.yml, gcp-credentials.yml
 ```
 
 Filings themselves live in GCS (`claimledger` bucket), not in this repo; see `src/ingest/README.md`.
 
-## The sample stack (Milestone 2)
+## Earlier milestones
 
-As of 2026-10-18 all eight images are built and `make run` ran green from a fresh local clone after a no-cache rebuild on the owner's
-Mac (`docs/evidence/ms2/run.log`), and on teammates' Macs and one real `linux/amd64` host; one claim is traced from its sentence to the
-API response in `docs/evidence/ms2/sample_trace.md`. `make run-full` (owner's Mac, needs credentials, `SEC_USER_AGENT` and the raw
-cache) ran once, on 2026-10-10: ingest as `--dry-run`, `process` reproduced `proc_20261002_r2` (`docs/evidence/ms2/run_full_check.md`).
-The committed sample `data/sample/` is the first five companies of `proc_20261002_r2` (7.5 MB) and their `ext_doc_v1` extraction records.
+- **MS3** (2026-11-12, branch `milestone3`): 350 companies (D25), the label store, predictor v0 on Vertex AI with W&B, API contract
+  1.1.0 on Cloud Run. Its README is the `milestone3` branch's.
+- **MS2** (2026-10-20): the sample stack. `make run` ran green from a fresh clone on 2026-10-18 on the owner's Mac, teammates' Macs and
+  one `linux/amd64` host (`docs/evidence/ms2/run.log`); one claim traced from its sentence to the API (`docs/evidence/ms2/sample_trace.md`).
+  `make run-full` (needs credentials, `SEC_USER_AGENT` and the raw cache) ran once on 2026-10-10 (`docs/evidence/ms2/run_full_check.md`).
+  The committed sample `data/sample/` is the first five companies of `proc_20261002_r2` (7.5 MB) and their `ext_doc_v1` records.
 
 ## Working on this repo (people and agents)
 

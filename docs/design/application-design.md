@@ -5,8 +5,10 @@ Plan M4-08 (`docs/plans/milestone4/08-design-document.md`). **Status: MS4 draft 
 and its visual design (PR #248); M4-05.9's cached LLM explanations in the API (PR #263); the ladder reading M4-03's committed estimates
 once they are on `main` (PR #267)). The deployed service is Cloud Run revision `claimledger-api-00021-zif` with contract
 1.4.0, released on 2026-11-30 by the weekly run's rerun `refresh_20261130_r2` (code `a7875290`, before PRs #263 and #267, so it
-serves the template explanation only and no M4-03 ladder rows); the revision before it was `00019-baz`. Screenshots of screens 3 to 5 are added when they merge
-(M4-06.4 to .6). Nobody other than the author has verified this document yet (M4-08.8).
+serves the template explanation only and no M4-03 ladder rows); the revision before it was `00019-baz`. Screens 3 to 5 merged on
+2026-12-03 (PR #266, M4-06.4 to .6) and M4-03's selection stage on the same day (PR #249); part 1 shows their screenshots and parts 2
+and 7 name their directories (updated 2026-12-03 for the MS4 submission, M4-09). Nobody other than the author has verified this
+document yet (M4-08.8).
 
 How this document stays true to the code:
 - The two tables between `BEGIN GENERATED` / `END GENERATED` markers are written by `scripts/design_doc.py write` from
@@ -39,8 +41,9 @@ Where the UI stands:
   2026-11-30).
 - **React app (M4-06):** React, TypeScript and Vite (`src/frontend/`), served by nginx, which proxies `/api` to the API, so the page needs
   no CORS. Screens 1 and 2 are on `main` (PR #247) with the visual design of PR #248 (merged 2026-12-01: company search, track-record
-  cards with a rate chart against the peer base rate, the guidance-versus-outcome chart, a layout that reflows on narrow screens);
-  screens 3 to 5 follow (M4-06.4 to .6).
+  cards with a rate chart against the peer base rate, the guidance-versus-outcome chart, a layout that reflows on narrow screens).
+  Screens 3 to 5 (live claim with the explanation panel, calibration, resolvability ladder) merged on 2026-12-03 (PR #266, M4-06.4
+  to .6).
 
 Screenshots of `main` on the sample stack (`make run`; the "Sample data" badge), taken for PRs #247 and #248 (entries
 `docs/worklog/emilyyyliuu/1129.md` and `1130.md`):
@@ -53,7 +56,20 @@ Screenshots of `main` on the sample stack (`make run`; the "Sample data" badge),
 |---|---|
 | ![Company ledger on a narrow screen](../evidence/ms4/m4-06_narrow.png) | ![API unreachable: error states with retry and request id](../evidence/ms4/m4-06_error_api_down.png) |
 
-Screens 3 to 5 have no screenshot yet; the flow below describes them from the contract (part 6) and the wireframes.
+Screens 3 to 5, taken for PR #266 (entry `docs/worklog/emilyyyliuu/1201.md`) with the frontend image run locally against the deployed
+Cloud Run API (`API_UPSTREAM`, read-only GETs), because the sample stack has no serving bundle: there the calibration and ladder tables
+are `unavailable` with their reason, and the live claim shows the base rate only (last image):
+
+| Screen 3, live claim: the probability and why | Screen 4, calibration |
+|---|---|
+| ![Live claim on the deployed API: an open ANF revenue claim, 92% from model B2p, the base rate next to it, the template explanation with its source](../evidence/ms4/m4-06_live_claim_deployed.png) | ![Calibration on the deployed API: A0's error by fold year against the guidance midpoint and prior surprise, 80% interval coverage, the reliability diagram and Brier scores against the base rate](../evidence/ms4/m4-06_calibration.png) |
+
+| Screen 5, resolvability ladder | Screen 3 typed-claim form, and screen 4 on the sample stack (empty state) |
+|---|---|
+| ![Resolvability ladder on the deployed API: the fulfilled rate by tier, the share that cannot be falsified, the naive rate next to the corrected methods, rates by verdict source](../evidence/ms4/m4-06_ladder.png) | ![Live claim, typed-claim form](../evidence/ms4/m4-06_live_claim_form.png) ![Calibration on the sample stack: tables unavailable with the reason](../evidence/ms4/m4-06_calibration_sample_unavailable.png) |
+
+The ladder screenshot predates PR #249: its corrected rows say M4-03 has not published its estimates. The API reads them at the next
+bundle build (M4-05, PR #267).
 
 **Primary flow** (the demo script, from `docs/design/wireframes/00-demo-flow.svg`); each step names the screen and the API call behind
 it (contract 1.4.0, part 6):
@@ -152,9 +168,9 @@ flowchart LR
 | weekly cloud run | every Monday 08:00 UTC Cloud Scheduler starts a VM that runs the refresh image as the service account `claimledger-refresh`: new filings, audit, processed run, extraction of the new filings, label run, rescoring, a create-only serving run, a Cloud Run candidate with no traffic, a smoke test, then traffic only if every check passes (M5-04.9) | `deploy/refresh/`, `scripts/weekly_refresh.py` | `docs/runbooks/incremental-update.md` |
 | ml-workflow and Vertex pipeline | on a pull request, evaluates a retrained candidate against the current model behind a promotion gate; on `main` and weekly, retrains on Vertex AI and promotes it only if it passes ([ADR-0047](../decisions/ADR-0047-promotion-gate-retrained-predictor.md)) | `.github/workflows/ml-workflow.yml`, `deploy/vertex/` | `deploy/vertex/README.md` |
 | api | read-only API over a bundle built offline from the label store and the serving tables; on Cloud Run with the bundle baked into the image | `src/api/`, `deploy/cloudrun/` | `docs/api/openapi.yaml` ([ADR-0021](../decisions/ADR-0021-api-contract-v1.md)) |
-| frontend | the React app (M4-06) on nginx: screens 1 and 2 with the visual design on `main` (PRs #247, #248), screens 3 to 5 to follow; typed from the contract (`src/frontend/src/api/types.ts`) | `src/frontend/` | reads the API contract |
-| explain | LLM + RAG explanation of each served probability (M4-10, PR #255); the API serves its cached explanation while the probability shown is the one explained, else a labelled template from served values (contract 1.4.0, M4-05.9) | `src/explain` (planned) | `src/explain/schema/explanation.schema.json` (planned) |
-| selection | ladder, IPW and bounds (M4-03, planned) | `src/selection` (planned) | `src/selection/README.md` (planned) |
+| frontend | the React app (M4-06) on nginx: the five screens (PRs #247, #248, #266); typed from the contract (`src/frontend/src/api/types.ts`) | `src/frontend/` | reads the API contract |
+| explain | LLM + RAG explanation of each served probability (M4-10, PR #255); the API serves its cached explanation while the probability shown is the one explained, else a labelled template from served values (contract 1.4.0, M4-05.9) | `src/explain/` | `src/explain/schema/explanation.schema.json` |
+| selection | ladder, IPW and bounds on development claims (M4-03, PR #249) | `src/selection/` | `src/selection/README.md` |
 
 The stages talk only through files under the GCS prefixes (or their local copies) and the documented contracts. No stage calls
 another stage's service. The one online call is browser -> frontend -> API.
@@ -394,9 +410,12 @@ Every version after 1.1.0 is additive, so `/v1` stays (ADR-0021 decision 7):
 src/<stage>/       one directory per stage, each its own uv project (pyproject.toml, uv.lock), Dockerfile and README
   ingest/ audit/ process/          data
   extract/ resolve/ predict/ eval/ data science (predict holds every trained model and writes the serving tables)
+  explain/ selection/              data science: M4-10 explanations, M4-03 selection correction
   api/                             backend
-  frontend/                        frontend (the React app, Vite and TypeScript behind nginx; PR #247)
-tests/<stage>/     pytest per stage, offline (no GCS, no gitignored inputs); run in CI in the stage's own environment
+  frontend/                        frontend (the React app, Vite and TypeScript behind nginx; PRs #247, #248, #266); its Vitest
+                                   tests sit next to the pages (src/frontend/src/**/*.test.tsx)
+tests/<stage>/     pytest per stage, offline (no GCS, no gitignored inputs); run in CI in the stage's own environment;
+                   tests/system/ = the primary flow against the running sample stack (HTTP and Playwright)
 deploy/            Cloud Run (deploy/cloudrun/), Vertex AI (deploy/vertex/), the weekly cloud run's VM script (deploy/refresh/),
                    the container entrypoint
 .github/workflows/ ci, worklog-check, ml-workflow (retraining behind the promotion gate), gcp-credentials
