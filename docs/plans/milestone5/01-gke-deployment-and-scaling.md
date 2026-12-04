@@ -11,7 +11,7 @@ depends_on: [M4-07, M4-09]
 course_reqs: [C5.1]
 proposal_refs: ["team proposal MS5: Google Kubernetes Engine", "detailed proposal: services containerized and deployed on Kubernetes (GKE) with CI/CD"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-12-03
 ---
 
 # M5-01 GKE deployment and scaling
@@ -43,6 +43,7 @@ The API and the frontend run on a GKE cluster from images in Artifact Registry, 
 | M5-01.5 | Scaling demonstration: with a load generator (k6 or hey, script committed in `deploy/loadtest/`) run steady traffic; `kubectl scale deployment/api --replicas=1`, then 4, then 1; capture pods, request rate, latency and error rate at each step; logs and screenshots with timestamps; a short table of what scaled and what did not | `docs/evidence/ms5/scaling/` | load against our own service, small spend | todo |
 | M5-01.6 | `docs/deployment.md`: prerequisites, one-time setup, deploy, update, rollback, scale, debug, teardown; each command was executed by a second person | doc + that person's record | none | todo |
 | M5-01.7 | Stretch: a HorizontalPodAutoscaler on CPU or request rate with a short demonstration | manifest + evidence | none | todo |
+| M5-01.8 | Serve M4-10's cached LLM explanations in the deployed app (moved from M4-05.9 on 2026-12-03; owner ewu18): build the bundle with `EXPLANATIONS` (`bundle.py --explanations`) on the serving bundle being deployed and count the explanations the API serves against those that fall back to the template (its match rule: `p_fulfilled` to 4 decimals, `source`, `as_of`); paranxia919 regenerates the stale ones with `src/explain` (`run.py batch` resumes); deploy, smoke; the weekly run passes `EXPLANATIONS` (M5-04) so a weekly release keeps them | bundle counts, deploy evidence | deploy (Cloud Run or GKE) | todo |
 
 M5-01.2/.3 deploy the trained outcome predictor in the API and read versioned serving snapshots of structured claims/actuals. Extraction is offline LLM few-shot preprocessing; serving loads the outcome artifact and published data snapshots. M5-01.5 load-tests ledger reads and numerical predictor calls using cached claims, with no paid LLM call per request. Record predictor/data/extraction versions in deployment and smoke evidence.
 
@@ -84,4 +85,5 @@ M5-01.2/.3 deploy the trained outcome predictor in the API and read versioned se
 |---|---|---|---|
 | 2026-11-07 | juyuanjuyuan (M3-05 owner; agent session) | follow | D11 decided for MS3 (ADR-0024: public, unauthenticated, read-only, accepted by the TF). Current state notes that the GKE deployment keeps public read-only as its default, to be re-confirmed with the TF at the 11-17 MS5 audit. Owner, status, dates and dependencies unchanged. |
 | 2026-11-12 | longtimenos (team decisions; agent session) | follow | D10 GKE line decided (ADR-0039): M5-01.1 sets the cap and the teardown date before creating the cluster. Owner, status, dates and dependencies unchanged. |
+| 2026-12-03 | ewu18 (M4-05 owner; agent session) | follow | Added M5-01.8 (owner ewu18): M4-05.9's deploy of M4-10's explanations, moved from MS4. Header unchanged (status, owner, dates, dependencies), so no index or roadmap row changes. |
 | | | | |
