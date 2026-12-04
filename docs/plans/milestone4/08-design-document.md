@@ -3,7 +3,7 @@ title: Application design document (the seven parts the course asks for), verifi
 plan_id: M4-08
 milestone: 4
 stage: docs
-status: in-progress
+status: done
 owner: ewu18
 reviewers: []
 internal_due: 2026-11-28
@@ -11,7 +11,7 @@ depends_on: [M4-05, M4-06]
 course_reqs: [C4.1]
 proposal_refs: ["docs/architecture.md", "detailed proposal: Technical Approach and Application Mock Design"]
 created: 2026-10-08
-updated: 2026-11-30
+updated: 2026-12-03
 ---
 
 # M4-08 Application design document
@@ -27,24 +27,24 @@ updated: 2026-11-30
 - C4.1, part by part: UI mockups / wireframes (screenshots from MS1 / MS2 plus the primary user flows across the key screens); solution architecture (components and interactions); technical architecture (technologies, frameworks, design patterns); data flow diagram (ingestion -> preprocessing -> model / inference -> API -> frontend); sequence diagram of at least one primary user flow; API contract summary (endpoints, methods, request / response shapes; may reference the OpenAPI spec); code organization (frontend, backend, data science kept separate).
 - `skills/4-service-and-deploy.md` 4.4 A: docs match code; contracts and schemas checked.
 
-## Current state (as of 2026-12-01)
+## Current state (as of 2026-12-03)
 
 - `docs/design/application-design.md`, MS4 draft (PR #253, then the follow-up after PR #247 merged): it describes `main` at `77bdcf5` (contract 1.4.0; the React frontend with screens 1 and 2 and its visual design, PRs #247 and #248; M4-05.9's cached explanations in the API; the ladder reading M4-03's estimates, PR #267) plus the weekly cloud run (deployed revision `claimledger-api-00021-zif`, `serving_20261130_r1`). Part 1 has the primary flow and the screenshots of screens 1 and 2 (also on a narrow screen) and the error state; part 5 shows the ledger flow's two screens; part 3's stack table reads the frontend's versions from `src/frontend/package.json`; part 5 has the ledger and live-claim sequence diagrams; part 6 is generated from contract 1.4.0.
 - `docs/architecture.md` links the design document; only `src/explain` and `src/recommend` are still proposed.
-- Left: screenshots of screens 3 to 5 and a check of part 5's live-claim diagram against them (M4-06.4 to .6, PR #248); the revision and contract in parts 3 and 4 after the 1.4.0 deploy; the verification pass by another member (M4-08.8).
+- Closed 2026-12-03: the team accepted the document as M4-08's deliverable (team decision outside GitHub, recorded in `docs/worklog/ewu18/1203.md`); M4-08.8 cut. Screens 3 to 5 in part 1 come with PR #270.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M4-08.1 | Part 1, UI: the MS1 / MS2 screenshots and the wireframes; final screenshots of the five screens; the primary flows as numbered steps across screens (the demo script) | section + images in `docs/design/` | none | doing |
-| M4-08.2 | Part 2, solution architecture: components (ingest, process, extract, resolve, predict, selection, API, frontend, pipeline, storage layers) and the interactions between them, as a Mermaid diagram generated from or checked against `docker-compose.yml` service names | section | none | doing |
-| M4-08.3 | Part 3, technical architecture: language and framework versions read from the `pyproject.toml` / `package.json` files, storage layout (`raw/`, `processed/`, `annotations/`, `runs/`, plus the prefixes from D17), patterns (immutable layers, create-only writes, point-in-time reads, versioned artifacts), the reasons for each | section | none | doing |
-| M4-08.4 | Part 4, data flow diagram from ingestion to the frontend with the data version at each hop and where t0 enters; mark which hops are batch and which are online | diagram | none | doing |
-| M4-08.5 | Part 5, sequence diagram of the live-claim flow (browser -> frontend -> API -> predictor artifact -> API -> frontend) and of the ledger flow; include error and "insufficient support" branches | diagrams | none | doing |
-| M4-08.6 | Part 6, API contract summary generated from `docs/api/openapi.yaml` (a script writes the table so it cannot drift), with a link to the spec | generated table + script | none | doing |
-| M4-08.7 | Part 7, code organization: the tree of `src/`, `tests/`, `deploy/`, `docs/`, the rule that frontend / backend / data science code do not import each other except through documented contracts; cross-stage imports listed (for example the resolver importing `xbrl.as_of`) | section | none | doing |
-| M4-08.8 | Verification pass by someone who did not write it: for each claim in the document, open the file it points to; list discrepancies and fix them; record the pass in the Audit log | verification record | none | todo |
+| M4-08.1 | Part 1, UI: the MS1 / MS2 screenshots and the wireframes; final screenshots of the five screens; the primary flows as numbered steps across screens (the demo script) | section + images in `docs/design/` | none | done ([entry](../../worklog/ewu18/1203.md), team decision 2026-12-03; PRs #253, #257, #264, #268, #270 for screens 3 to 5) |
+| M4-08.2 | Part 2, solution architecture: components (ingest, process, extract, resolve, predict, selection, API, frontend, pipeline, storage layers) and the interactions between them, as a Mermaid diagram generated from or checked against `docker-compose.yml` service names | section | none | done ([entry](../../worklog/ewu18/1203.md), team decision 2026-12-03; PRs #253, #257, #264, #268) |
+| M4-08.3 | Part 3, technical architecture: language and framework versions read from the `pyproject.toml` / `package.json` files, storage layout (`raw/`, `processed/`, `annotations/`, `runs/`, plus the prefixes from D17), patterns (immutable layers, create-only writes, point-in-time reads, versioned artifacts), the reasons for each | section | none | done ([entry](../../worklog/ewu18/1203.md), team decision 2026-12-03; PRs #253, #257, #264, #268) |
+| M4-08.4 | Part 4, data flow diagram from ingestion to the frontend with the data version at each hop and where t0 enters; mark which hops are batch and which are online | diagram | none | done ([entry](../../worklog/ewu18/1203.md), team decision 2026-12-03; PRs #253, #257, #264, #268) |
+| M4-08.5 | Part 5, sequence diagram of the live-claim flow (browser -> frontend -> API -> predictor artifact -> API -> frontend) and of the ledger flow; include error and "insufficient support" branches | diagrams | none | done ([entry](../../worklog/ewu18/1203.md), team decision 2026-12-03; PRs #253, #257, #264, #268) |
+| M4-08.6 | Part 6, API contract summary generated from `docs/api/openapi.yaml` (a script writes the table so it cannot drift), with a link to the spec | generated table + script | none | done ([entry](../../worklog/ewu18/1203.md), team decision 2026-12-03; PRs #253, #257, #264, #268) |
+| M4-08.7 | Part 7, code organization: the tree of `src/`, `tests/`, `deploy/`, `docs/`, the rule that frontend / backend / data science code do not import each other except through documented contracts; cross-stage imports listed (for example the resolver importing `xbrl.as_of`) | section | none | done ([entry](../../worklog/ewu18/1203.md), team decision 2026-12-03; PRs #253, #257, #264, #268) |
+| M4-08.8 | Verification pass by someone who did not write it: for each claim in the document, open the file it points to; list discrepancies and fix them; record the pass in the Audit log | verification record | none | cut ([entry](../../worklog/ewu18/1203.md)): the team accepted the document on 2026-12-03 without a separate file-by-file pass by a member who did not write it |
 | M4-08.9 | Update `docs/architecture.md` (remove "proposed" for stages that now exist; add the new prefixes and contracts) and link the two documents | edit | none | done ([entry](../../worklog/ewu18/1124.md), PR #177) |
 
 M4-08.2/.3/.4 must document ADR-0005's single learned task: processed sentences -> LLM few-shot structured claims; claims plus t0 history -> outcome predictor inputs; later first-reported XBRL facts -> numerical training/evaluation labels. Human annotations supply examples/audits, and ordinary-LLM outcome responses supply baseline predictions. Show separate inference caches/configs and the trained predictor artifact. M4-08.5/.6 use numerical forecast/unit/period outputs and keep resolved actuals separate from open-claim inputs. The explanation layer (M4-10, ADR-0008 proposed) is drawn as its own component in M4-08.2/.4: point-in-time retrieval index, generator, validators, template fallback and cache. It is separate from the trained predictor and has no learned weights. M4-08.5's live-claim sequence shows the explanation call separately from the prediction call.
@@ -90,3 +90,4 @@ M4-08.2/.3/.4 must document ADR-0005's single learned task: processed sentences 
 | 2026-11-30 | ewu18 (owner; agent session) | follow | After PR #247 merged: part 1 embeds the screenshots of screens 1 and 2 and the error state, the document no longer calls #247 open, and `scripts/design_doc.py` reads the frontend row of part 3 from `src/frontend/package.json` (test added). Task statuses, plan status, owner, dates and dependencies unchanged. |
 | 2026-11-30 | ewu18 (owner; agent session) | follow | The document names the live revision `claimledger-api-00021-zif` and its run ids (part 4), PR #263 (cached explanations), the Playwright browser test in CI (M4-07.3) and M4-15.11's held-out result. Task statuses, plan status, owner, dates and dependencies unchanged. |
 | 2026-12-01 | ewu18 (owner; agent session) | follow | PR #248's screenshots (emilyyyliuu's request): part 1 adds the narrow-screen screenshot and says #248 merged; part 5 shows the ledger flow's two screens; header describes `main` `77bdcf5`. Task statuses unchanged (.1 and .5 wait for screens 3 to 5); plan status, owner, dates and dependencies unchanged. |
+| 2026-12-03 | ewu18 (owner; agent session) | follow | Plan `done` by team decision (2026-12-03, outside GitHub): .1 to .7 `done`, .8 `cut` (no file-by-file pass by a non-author). Acceptance: seven headings present; the API table regenerates with no diff (`scripts/design_doc.py check`); the verification pass is not recorded (cut). Index and roadmap rows synced. |
