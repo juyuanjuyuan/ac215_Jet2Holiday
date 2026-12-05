@@ -1,0 +1,181 @@
+{
+ "old": "proc_20261122_r1",
+ "new": "proc_20261123_r1",
+ "allowed_to_change": [
+  "restated_flag",
+  "revenue_latest",
+  "revenue_latest_filed_date",
+  "revenue_n_reports"
+ ],
+ "tables": {
+  "filings": {
+   "rows_old": 24964,
+   "rows_new": 25202,
+   "rows_added": 238,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_removed": [],
+   "columns_differing": {
+    "period_end": {
+     "rows": 4,
+     "allowed": false
+    },
+    "period_basis": {
+     "rows": 29,
+     "allowed": false
+    }
+   },
+   "old_rows_unchanged": false
+  },
+  "filing_context": {
+   "rows_old": 24964,
+   "rows_new": 25202,
+   "rows_added": 238,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_removed": [],
+   "columns_differing": {
+    "last_rev_yoy": {
+     "rows": 4,
+     "allowed": false
+    },
+    "rev_yoy_mean_last4": {
+     "rows": 4,
+     "allowed": false
+    },
+    "rev_yoy_std_last8": {
+     "rows": 4,
+     "allowed": false
+    },
+    "n_quarters_history": {
+     "rows": 4,
+     "allowed": false
+    },
+    "last_period_end": {
+     "rows": 4,
+     "allowed": false
+    },
+    "asof_max_known_date": {
+     "rows": 4,
+     "allowed": false
+    }
+   },
+   "old_rows_unchanged": false
+  },
+  "sentences": {
+   "rows_old": 11178391,
+   "rows_new": 11287700,
+   "rows_added": 109309,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_removed": [],
+   "columns_differing": {},
+   "old_rows_unchanged": true
+  },
+  "fin_periods": {
+   "rows_old": 31359,
+   "rows_new": 31588,
+   "rows_added": 229,
+   "old_rows_missing": 0,
+   "duplicate_keys": {
+    "old": 0,
+    "new": 0
+   },
+   "columns_removed": [],
+   "columns_differing": {
+    "revenue_latest": {
+     "rows": 11,
+     "allowed": true
+    },
+    "revenue_latest_filed_date": {
+     "rows": 345,
+     "allowed": true
+    },
+    "revenue_n_reports": {
+     "rows": 233,
+     "allowed": true
+    },
+    "restated_flag": {
+     "rows": 8,
+     "allowed": true
+    },
+    "gp_first_reported": {
+     "rows": 3,
+     "allowed": false
+    },
+    "gm_source": {
+     "rows": 3,
+     "allowed": false
+    },
+    "gm_concept": {
+     "rows": 3,
+     "allowed": false
+    },
+    "gm_first_accn": {
+     "rows": 3,
+     "allowed": false
+    },
+    "gm_first_filed_date": {
+     "rows": 3,
+     "allowed": false
+    },
+    "gross_margin": {
+     "rows": 3,
+     "allowed": false
+    },
+    "gm_status": {
+     "rows": 3,
+     "allowed": false
+    },
+    "gm_reason": {
+     "rows": 3,
+     "allowed": false
+    },
+    "gm_qoq_delta": {
+     "rows": 3,
+     "allowed": false
+    },
+    "known_date_gm": {
+     "rows": 3,
+     "allowed": false
+    },
+    "known_date_gm_qoq": {
+     "rows": 3,
+     "allowed": false
+    }
+   },
+   "old_rows_unchanged": false
+  }
+ },
+ "first_reported_changed": {},
+ "new_filings_by_source_type": {
+  "8-K-2.02": 108,
+  "10-Q": 119,
+  "10-K": 9,
+  "8-K-guidance": 1,
+  "8-K-earnings": 1
+ },
+ "t0_vs_audit": {
+  "new_filings": 238,
+  "equal_to_audit": 238,
+  "not_in_audit": [],
+  "differ_from_audit": [],
+  "old_filings_t0_moved": [],
+  "ok": true
+ },
+ "audit_t0": {
+  "run": "audit_20261123_r1",
+  "object": "audit/audit_20261123_r1/t0_acceptance.csv",
+  "sha256": "21cc148032aa8b67f03fa54909f128ca8db2176073c547522eb1fa5ae2bc1fbb"
+ },
+ "command": "APPEND_ONLY_OLD_RUN=<proc_20261122_r1 dir> APPEND_ONLY_NEW_RUN=<proc_20261123_r1 dir> APPEND_ONLY_AUDIT_T0=<t0_acceptance.csv> APPEND_ONLY_OUT=<this file> uv run --project src/process pytest tests/process/test_append_only.py -k full_data"
+}

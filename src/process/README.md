@@ -79,6 +79,15 @@ run) and `A3.acceptance_time_equals_audit` (every acceptance time and t0 equals 
 reading, with the same set of filings; `t0_basis = audit_t0_acceptance`). On the raw state of 2026-10-29 (`audit_20261029_r1`) every t0
 of the 4,059 r2 filings is unchanged.
 
+## Append-only check of an incremental run (M5-04.3)
+`append_only.py` compares a new run with the previous one: every old row of `filings`, `filing_context`, `sentences` and `fin_periods` must
+come back with every column equal, except `xbrl.FUTURE_COLS` (`revenue_latest`, `revenue_latest_filed_date`, `revenue_n_reports`,
+`restated_flag`); no first-reported value that existed may change; every new filing's acceptance time and t0 must equal the audit run's
+`t0_acceptance.csv`, and no old t0 may move. `tests/process/test_append_only.py` runs it offline on a synthetic company and, with
+`APPEND_ONLY_OLD_RUN`, `APPEND_ONLY_NEW_RUN` and `APPEND_ONLY_AUDIT_T0` set, on two real runs
+(`docs/evidence/m5/proc_20261123_r1/append_only.json`). Differences SEC's newer snapshots legitimately cause (a fact the older snapshot
+lacked; an 8-K's period matched once its 10-Q arrives) are listed, not failed.
+
 ## Held companies (ADR-0017 D2, `process-0.3.0`)
 A gate may name the companies its failures belong to (`held` in `qc/gates.json`). When every failure of a gate belongs to a company, the
 failure is *contained*: those companies are **held** and the run goes on; a failure that belongs to no company stops the run as before,
