@@ -139,9 +139,9 @@ def frozen_model(ctx: heldout.Context, prefix: str = "") -> Frozen:
         raise heldout.Refused(f"unexpected files in {prefix}model/: {extra}")
     P, repo = ctx.protocol, ctx.repo or Path.cwd()
     inp = run.get("inputs") or {}
-    if inp.get("labels_sha256") != P["labels"]["sha256"]:
+    if inp.get("labels_sha256") != heldout.training_sha256(P):
         raise heldout.Refused(f"{prefix}run.json: the model was trained on labels with sha256 {inp.get('labels_sha256')}, the protocol "
-                              f"freezes {P['labels']['sha256']} ({P['labels'].get('label_run_id')})")
+                              f"freezes {heldout.training_sha256(P)} ({(P.get('training_labels') or P['labels']).get('label_run_id')})")
     over = ctx.candidate.get("inputs") or {}
     pdir = _path(repo, over.get("processed_dir") or inp.get("processed_dir") or "")
     want = inp.get("processed_sha256") or {}
@@ -199,10 +199,11 @@ def preflight(ctx: heldout.Context) -> dict:
     log = split.ACCESS_LOG
     before = sum(1 for _ in open(log)) if log.exists() else 0
     handling = cand.record["withdrawn_handling"]
-    dev, dcounts, _, _ = dataset.development_claims(str(ctx.labels), [str(r) for r in cand.records], handling)
+    dev, dcounts, _, _ = dataset.development_claims(str(heldout.development_labels(ctx)), [str(r) for r in cand.records], handling)
     ref_dev = dev
     if ref is not None and ref.record["withdrawn_handling"] != handling:
-        ref_dev = dataset.development_claims(str(ctx.labels), [str(r) for r in ref.records], ref.record["withdrawn_handling"])[0]
+        ref_dev = dataset.development_claims(str(heldout.development_labels(ctx)), [str(r) for r in ref.records],
+                                             ref.record["withdrawn_handling"])[0]
     if (sum(1 for _ in open(log)) if log.exists() else 0) != before:
         raise AssertionError("the development read wrote to the held-out access log")
     f = dataset.folds(dev, years=(2025,))[2025]

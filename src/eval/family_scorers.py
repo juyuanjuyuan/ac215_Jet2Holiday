@@ -48,6 +48,7 @@ WEIGHTS = "tabpfn/tabpfn-v3.5-20260909.safetensors"
 PROCESSED = ("processed/dim_company.parquet", "processed/fin_periods.parquet")
 EVIDENCE_TABLES = ("nongaap_full", "nongaap_direction", "non_numeric")
 N_BOOT, BOOT_SEED = fam.N_BOOT, fam.BOOT_SEED
+GROUPS = ("scored", "after_cutoff", "before_window")   # before_window only with a window start (protocol `outcome_after`)
 TABLE_COLUMNS = ["proposition_id", "cik", "family", "t0_date", "resolved_at", "eval_group", "verdict", "y", "p_fulfilled", "p_raw",
                  "base_rate", "fit", "shown_in_api"]
 
@@ -92,8 +93,9 @@ def prepare(ctx: heldout.Context) -> dict:
     files = evidence_files(ctx)
     B = json.loads((d / "bundle/run.json").read_text())
     sha = B.get("inputs_sha256") or {}
-    if sha.get("labels") != [ctx.protocol["labels"]["sha256"]]:
-        raise heldout.Refused(f"bundle/run.json: labels sha256 {sha.get('labels')}, the protocol freezes {ctx.protocol['labels']['sha256']}")
+    if sha.get("labels") != [heldout.training_sha256(ctx.protocol)]:
+        raise heldout.Refused(f"bundle/run.json: labels sha256 {sha.get('labels')}, the protocol freezes "
+                              f"{heldout.training_sha256(ctx.protocol)}")
     for rel, key in zip(PROCESSED, ("dim_company_sha256", "fin_periods_sha256")):
         if heldout.sha256(d / rel) != B.get(key):
             raise heldout.Refused(f"{rel}: sha256 differs from the bundle's {key}")
@@ -109,7 +111,7 @@ def prepare(ctx: heldout.Context) -> dict:
     history["resolved_at"] = fam._date(history.resolved_at)
     paths = {k: [str(d / r) for r in rels] for k, rels in files.items()}
     ev = fam.read_evidence(paths["nongaap_full"], paths["nongaap_direction"], paths["non_numeric"])
-    runs = development_runs(ctx.labels, ev, {k: len(v) for k, v in files.items()})
+    runs = development_runs(heldout.development_labels(ctx), ev, {k: len(v) for k, v in files.items()})
     record = {"bundle": B.get("bundle_id"), "model_version": B.get("model_version"), "groups": {g: v["kind"] for g, v in B["groups"].items()},
               "tabpfn": info, "development_reader_runs": runs, "history_claims": int(len(history))}
     return {"record": record, "state": State(d / "bundle", B, large, dim, fin, history, ev, runs, record)}
@@ -181,9 +183,10 @@ def heldout_candidates(main: pd.DataFrame, ev: dict, runs: dict) -> tuple[pd.Dat
     return c, counts
 
 
-def heldout_table(c: pd.DataFrame, cutoff, start=fam.DEV_END) -> tuple[pd.DataFrame, dict]:
+def heldout_table(c: pd.DataFrame, cutoff, start=fam.DEV_END, after=None) -> tuple[pd.DataFrame, dict]:
     """`families.resolve_claims` for held-out rows: t0 on or after `start`, an outcome after t0; one family per proposition; first
-    issues by key, keys with conflicting outcomes dropped; `eval_group` scored (outcome on or before `cutoff`) or after_cutoff."""
+    issues by key, keys with conflicting outcomes dropped; `eval_group` scored (outcome on or before `cutoff`) or after_cutoff, and
+    before_window when `after` is set (outcome on or before it: an earlier protocol's claims, counted and not scored, ADR-0036)."""
     counts: dict = {}
     rank = {f: i for i, f in enumerate(fam.FAMILIES)}
     bad = (c.t0_date < start) | c.resolved_at.isna() | (c.resolved_at <= c.t0_date)
@@ -204,8 +207,11 @@ def heldout_table(c: pd.DataFrame, cutoff, start=fam.DEV_END) -> tuple[pd.DataFr
     T = c.drop_duplicates("key", keep="first").drop(columns=["rank"])
     T = T.sort_values(["t0_date", "cik", "proposition_id"], kind="mergesort").reset_index(drop=True)
     T["eval_group"] = np.where(T.resolved_at <= pd.Timestamp(cutoff), "scored", "after_cutoff")
+    if after not in (None, ""):
+        T.loc[T.resolved_at <= pd.Timestamp(after), "eval_group"] = "before_window"
     counts["mentions_collapsed"] = int(len(c) - len(T))
-    counts["claims"] = {g: {f: int(((T.eval_group == g) & (T.family == f)).sum()) for f in fam.FAMILIES} for g in ("scored", "after_cutoff")}
+    counts["claims"] = {g: {f: int(((T.eval_group == g) & (T.family == f)).sum()) for f in fam.FAMILIES}
+                        for g in GROUPS if g != "before_window" or after not in (None, "")}
     return T, counts
 
 
@@ -263,21 +269,21 @@ def metrics(D: pd.DataFrame, n_boot: int = N_BOOT, seed: int = BOOT_SEED) -> dic
     S = D[D.eval_group == "scored"]
     out = {"pooled": block(S, n_boot, seed), "by_family": {f: block(S[S.family == f], n_boot, seed) for f in fam.FAMILIES}}
     out["claims_by_group_and_family"] = {g: {f: int(((D.eval_group == g) & (D.family == f)).sum()) for f in fam.FAMILIES}
-                                         for g in ("scored", "after_cutoff")}
+                                         for g in GROUPS if g != "before_window" or (D.eval_group == g).any()}
     out["fit_by_family"] = {f: sorted(set(D.loc[D.family == f, "fit"].astype(str))) for f in fam.FAMILIES if (D.family == f).any()}
     return out
 
 
-def score_rows(rows: pd.DataFrame, S: State, cutoff, start=fam.DEV_END, n_boot: int = N_BOOT) -> dict:
+def score_rows(rows: pd.DataFrame, S: State, cutoff, start=fam.DEV_END, n_boot: int = N_BOOT, after=None) -> dict:
     c, cnt = heldout_candidates(rows, S.ev, S.runs)
-    T, cnt2 = heldout_table(c, cutoff, start)
+    T, cnt2 = heldout_table(c, cutoff, start, after)
     D = probabilities(T, S)
     tab = D.reindex(columns=TABLE_COLUMNS).sort_values(["t0_date", "proposition_id"]).reset_index(drop=True)
     return {"metrics": {**metrics(D, n_boot), "construction": {**cnt, **cnt2}}, "tables": {"predictions": tab}}
 
 
 def score(rows: pd.DataFrame, ctx: heldout.Context, *, n_boot: int = N_BOOT) -> dict:
-    return score_rows(rows, ctx.prepared, ctx.protocol["outcome_cutoff"], fam.DEV_END, n_boot)
+    return score_rows(rows, ctx.prepared, ctx.protocol["outcome_cutoff"], fam.DEV_END, n_boot, ctx.protocol.get("outcome_after"))
 
 
 SCORERS = {"families_bundle": heldout.Scorer(columns=None, score=score, preflight=prepare)}
