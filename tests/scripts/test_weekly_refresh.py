@@ -93,3 +93,40 @@ def test_cli_extraction_and_gate_exit_codes(tmp_path):
                                   "smoke_total": 11, "rows": {}}))
     prev.write_text("{}")
     assert wr.main(["gate", "--checks", str(checks), "--previous-rows", str(prev)]) == 3
+
+
+def test_model_a0_serves_the_newest_pointer_else_the_state():
+    """M5-03.6 (ADR-0047 item 6): the weekly run serves the run the newest promotion pointer names."""
+    assert wr.model_a0(BASELINE, [], None) == {"a0": BASELINE["models"]["a0"], "source": "state", "pointer": None}
+    names = ["gs://claimledger/models/_pointers/predictor/20261127T224504Z_m503_ci_20261127_1.json",
+             "gs://claimledger/models/_pointers/predictor/20261201T190223Z_m503_ci_20261201_2.json", ""]
+    r = wr.model_a0(BASELINE, names, {"run_id": "m503_ci_20261201_2", "model_version": "m3-04-v0:m503_ci_20261201_2"})
+    assert r["a0"] == "m503_ci_20261201_2" and r["source"] == "pointer" and r["pointer"].startswith("20261201T190223Z")
+    with pytest.raises(SystemExit, match="does not end with"):        # a pointer whose content and name disagree stops the run
+        wr.model_a0(BASELINE, names, {"run_id": "m503_ci_20261127_1"})
+    with pytest.raises(SystemExit, match="not read"):
+        wr.model_a0(BASELINE, names, None)
+
+
+def test_frozen_extraction_configs_are_unchanged():
+    """M5-03.3: a frozen extraction configuration's model, prompts, examples and schema match frozen.lock.json."""
+    import check_extract_frozen as cf
+    lock = json.loads((ROOT / "src" / "extract" / "config" / "frozen.lock.json").read_text())
+    assert cf.check(lock) == []
+    assert set(lock) == {p.name for p in cf.frozen_configs()}
+
+
+def test_frozen_extraction_check_catches_an_edit(tmp_path):
+    import shutil
+    import check_extract_frozen as cf
+    for d in ("src/extract/config", "src/extract/prompts", "src/extract/schema", "data/annotation"):
+        (tmp_path / d).mkdir(parents=True)
+    cfg = ROOT / "src/extract/config/extraction_inc20261123.yaml"
+    shutil.copy(cfg, tmp_path / "src/extract/config" / cfg.name)
+    for f in ("src/extract/prompts/extract_task_v1.md", "src/extract/prompts/rules_v1.md", "src/extract/prompts/examples_header_v1.md",
+              "src/extract/prompts/verify_task_v1.md", "src/extract/schema/proposition.schema.json", "data/annotation/examples_v1.jsonl"):
+        shutil.copy(ROOT / f, tmp_path / f)
+    lock = {cfg.name: cf.fingerprint(tmp_path / "src/extract/config" / cfg.name, tmp_path)}
+    assert cf.check(lock, tmp_path / "src/extract/config", tmp_path) == []
+    (tmp_path / "src/extract/prompts/rules_v1.md").write_text("edited")
+    assert any("rules_v1.md changed" in p for p in cf.check(lock, tmp_path / "src/extract/config", tmp_path))
