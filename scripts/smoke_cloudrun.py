@@ -76,13 +76,16 @@ def wait_for_commit(s: Smoke, expect: str, seconds: float) -> None:
         time.sleep(2)
 
 
-def run(base: str, expect_commit: str | None = None, wait: float = 60) -> Smoke:
+def run(base: str, expect_commit: str | None = None, wait: float = 60, expect_model: str | None = None) -> Smoke:
     s = Smoke(base)
     if expect_commit:
         wait_for_commit(s, expect_commit, wait)
     st, b, _ = s.call("GET", "/v1/health")
     s.check("GET /v1/health is ok with data and model version", st == 200 and b.get("status") == "ok"
             and "data_version" in b and "model_version" in b, f"HTTP {st}, model_version {b.get('model_version')}")
+    if expect_model:   # M5-03.6: the model the newest promotion pointer names is the one served
+        s.check(f"GET /v1/health serves model {expect_model}", expect_model in str(b.get("model_version") or ""),
+                f"model_version {b.get('model_version')}")
     st, b, _ = s.call("GET", "/v1/ready")
     s.check("GET /v1/ready says ready", st == 200 and b.get("ready") is True, f"HTTP {st}")
     st, b, _ = s.call("GET", "/v1/version")
@@ -163,8 +166,9 @@ def main() -> int:
     ap.add_argument("--expect-commit", help="the commit (or its first characters) that must answer; waits for it first "
                     "(the COMMIT column of deploy.sh revisions)")
     ap.add_argument("--wait", type=float, default=60, help="seconds to wait for --expect-commit (default 60)")
+    ap.add_argument("--expect-model", help="a run id that /v1/health's model_version must contain (M5-03.6: the promoted model)")
     args = ap.parse_args()
-    s = run(args.base_url, args.expect_commit, args.wait)
+    s = run(args.base_url, args.expect_commit, args.wait, args.expect_model)
     if args.out:
         with open(args.out, "w") as f:
             f.write(f"# smoke test of {s.base}, {RUN} UTC, scripts/smoke_cloudrun.py\n\n" + "\n".join(s.transcript))

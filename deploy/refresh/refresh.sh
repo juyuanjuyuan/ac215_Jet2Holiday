@@ -2,7 +2,8 @@
 # M5-04.9: the weekly refresh, run inside the refresh image (deploy/refresh/Dockerfile) on a VM that runs as the service account
 # claimledger-refresh (no key file; ADR-0017 as amended 2026-11-24). New SEC filings -> audit -> processed run -> extraction of the new
 # filings -> withdrawal readers -> label run -> rescoring (A0, B2p, unified TabPFN 3.5) -> create-only serving run -> Cloud Run
-# candidate with no traffic -> smoke test -> traffic only if every check passes. Decisions: scripts/weekly_refresh.py.
+# candidate with no traffic -> smoke test -> traffic only if every check passes. Decisions: scripts/weekly_refresh.py. The value model
+# (A0's specification) is the run the newest promotion pointer names (M5-03.6, ADR-0047).
 # Every bucket write is create-only (--no-clobber or the stage's own create-only upload); the run record is written first (E1).
 #   env: SEC_USER_AGENT and CLAUDE_CODE_OAUTH_TOKEN (from Secret Manager, set by the VM's startup script), GIT_COMMIT (the image's build arg)
 #   args: [--date YYYY-MM-DD] [--no-release]   (default: today, UTC; --no-release stops after the candidate's smoke test)
@@ -160,7 +161,14 @@ step label_publish uv run --project src/resolve --frozen python -m src.resolve.l
 outcome labels "{\"label_run\": \"$LAB\"}"
 
 # ---- 7. rescoring --------------------------------------------------------------------------------------------------------------------
-A0=$($PYY -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['a0'])")
+# the value model: the run the newest promotion pointer names (M5-03.6, ADR-0047 item 6; a rollback is a newer pointer), else the state's a0
+PTRS=$B/models/_pointers/predictor
+gcloud storage ls "$PTRS/" 2>/dev/null | grep '\.json$' > $W/pointers.txt || true
+NEWEST_PTR=$(sort $W/pointers.txt | tail -1); : > $W/pointer.json
+[ -n "$NEWEST_PTR" ] && gcloud storage cp "$NEWEST_PTR" $W/pointer.json > /dev/null
+$PYS model-a0 --state $W/state_in.yaml --pointers $W/pointers.txt --pointer $W/pointer.json > $W/model_a0.json || { finish "failed at model_a0"; exit 1; }
+A0=$(python3 -c "import json; print(json.load(open('/work/model_a0.json'))['a0'])")
+outcome model_a0 "$(cat $W/model_a0.json)"
 B2P=$($PYY -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['b2p'])")
 FAM=$($PYY -c "import yaml; print(yaml.safe_load(open('/work/state_in.yaml'))['models']['families'])")
 mkdir -p ingest_outputs/predict_m401/$A0 ingest_outputs/predict_local/$B2P ingest_outputs/predict_local/$FAM $W/ckpt
@@ -225,8 +233,10 @@ rows = {t: pq.ParquetFile(f"{s}/{t}").metadata.num_rows for t in ("predictions.p
 def tab(t, n):   # deploy.sh bundle reads predictions.parquet's model_version here; each table's run record has it
     rec = "run.json" if t == "predictions.parquet" else "run_" + t[len("predictions_"):-len(".parquet")] + ".json"
     return {"record": rec, "model_version": json.load(open(f"{s}/{rec}"))["model_version"], "rows": n}
+ptr = json.load(open("/work/model_a0.json"))      # M5-03.6: which pointer named the value model (None: the state's a0)
 print(json.dumps({"kind": "serving tables of the live claims (weekly refresh, M5-04.9)", "label_run_id": lab, "processed_run": proc,
                   "refresh_run": rid, "as_of": asof, "models": {"a0": a0, "b2p": b2p, "families": fam},
+                  "a0_source": {"source": ptr["source"], "pointer": ptr["pointer"]},
                   "tables": {t: tab(t, n) for t, n in rows.items()}, "heldout_rows_read": 0}))
 EOF
 step publish python3 docs/evidence/m5/serving_20261124_r1/publish_dir.py $S $W/meta_serving.json --execute
@@ -241,7 +251,7 @@ step api_build deploy/cloudrun/deploy.sh build
 step api_push deploy/cloudrun/deploy.sh push
 step api_candidate bash -c "deploy/cloudrun/deploy.sh candidate | tail -1 > $W/candidate_url.txt"
 CURL=$(cat $W/candidate_url.txt)
-python3 scripts/smoke_cloudrun.py "$CURL" --expect-commit "$GIT_COMMIT" > $W/logs/smoke.log 2>&1
+python3 scripts/smoke_cloudrun.py "$CURL" --expect-commit "$GIT_COMMIT" --expect-model "$A0" > $W/logs/smoke.log 2>&1
 SMOKE_FAILED=$(grep -c '^FAIL' $W/logs/smoke.log); SMOKE_TOTAL=$(grep -cE '^(PASS|FAIL)' $W/logs/smoke.log)
 $PYA - "$HELD0" "$HELD1" "$SMOKE_FAILED" "$SMOKE_TOTAL" "$S" <<'EOF' > $W/checks.json
 import json, sys, pyarrow.parquet as pq
