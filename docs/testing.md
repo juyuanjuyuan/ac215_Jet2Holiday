@@ -38,6 +38,10 @@ the `testing-gaps` artifact of that run is the current list of untested code. Ot
     `test (api)` would block every Markdown-only PR.
   - Why: each push ran about 16 jobs, each billed at least a minute, and the account's Actions minutes ran out on 2026-11-20 (2,000 a
     month on GitHub Free, 3,000 on Pro).
+- **What blocks a merge (M5-02.8, checked 2026-12-07).** Branch protection on `main` requires `ci result` and `worklog-check`
+  (enforcement `non_admins`: a repository admin can still merge past them). `ci result` needs every job of `ci`, so a failing ESLint
+  (`--max-warnings 0`), Vitest, Playwright browser test (`system`, headless Chromium), stage test, coverage gate or image build stops the
+  merge. Example: CI run 47730766499 (PR #277): ESLint clean, Vitest 4 files / 43 tests passed, `system` 10 passed and 0 skipped.
 - **A pull request into another branch** (a stacked PR) starts neither workflow, so it shows no check at all. Once its base branch is
   merged, change the base to `main` and push a commit (changing the base alone starts nothing); only then do `ci result` and
   `worklog-check` report, and branch protection lets it merge.
@@ -309,6 +313,15 @@ Two cautions:
 - No real secrets, no `.env`, no bucket paths that a test would write to. Publishing code is tested against a fake bucket.
 - Held-out rows in a fixture carry sentinel values and the test asserts they are never read (section 2).
 - A test that needs local data must skip with a reason that says what is missing and how to produce it.
+
+**Test data policy (M5-02.7, checked 2026-12-07).**
+- The `ci` and `worklog-check` workflows read only what is in the checkout: the fixtures above, `data/sample/` and the committed evidence.
+  None of their jobs reads the bucket, calls a paid API or holds a credential: `grep -rn "id-token\|credentials_json\|gcloud\|gsutil\|gs://"
+  .github/workflows/ci.yml .github/workflows/worklog-check.yml` finds nothing. These two are the checks that branch protection requires.
+- Two other workflows read the bucket, through keyless workload identity federation (`docs/ci-credentials.md`), and neither is required
+  for a merge: `ml-workflow.yml` (M5-03; on a pull request that changes `src/predict` or `deploy/vertex` it evaluates the candidate as
+  `gha-eval`, which holds only `roles/storage.objectViewer`; on `main` and weekly it starts the Vertex AI pipeline as `gha-retrain`) and
+  `gcp-credentials.yml` (it checks that `gha-eval` can read and fails if it could write).
 
 ## 8. What is not tested
 
