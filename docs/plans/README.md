@@ -11,7 +11,7 @@ Implementation plans remain **proposals for the team to audit**. The learning sc
 
 1. **Core (unchanged).** The trained outcome predictor returns a numerical outcome, a conformal interval and the implied probability that the claim holds (M3-04, M4-01, M4-02).
 2. **Standard goal (added; part of the final deliverable).** For every probability the app shows, a pretrained LLM writes a short explanation. It works from retrieval over point-in-time filings, the label store and the predictor's attributions, cites its sources, and never changes the number (M4-10, done with MS4; D19 decided 2026-11-30, ADR-0049).
-3. **Ultimate goal (stretch; not required by 2026-12-11).** An LLM is fine-tuned to turn the probability, the company's stock data up to `t0` and macro data published by `t0` (raw acquisition is separately approved under D21; feature policy decided by D23, ADR-0038) into an investment recommendation. Its labels are the company's and the market's returns after the target period (M5-09; D20 decided (a), ADR-0037; no fine-tuning for now, D22, ADR-0040; raw acquisition has its own D21 approval).
+3. **Ultimate goal (stretch; not required by 2026-12-15).** An LLM is fine-tuned to turn the probability, the company's stock data up to `t0` and macro data published by `t0` (raw acquisition is separately approved under D21; feature policy decided by D23, ADR-0038) into an investment recommendation. Its labels are the company's and the market's returns after the target period (M5-09; D20 decided (a), ADR-0037; no fine-tuning for now, D22, ADR-0040; raw acquisition has its own D21 approval).
 
 Goal 3 and AGENTS.md section 5 ("not investment advice") are reconciled by D20 (a), ADR-0037: the output of goal 3 is a research statistic, never shown as advice.
 
@@ -27,17 +27,17 @@ A milestone plan does **not** replace a work log entry. Work flows: roadmap row 
 When the entry reaches `done`, flip that task's status in the milestone plan and roll the plan's status up (section 9).
 `scripts/check_worklog.py` validates the entries in `docs/worklog/` and does not look at `docs/plans/`; the plans are kept consistent by the sync rule (section 9).
 
-## 2. Calendar (course pages, fetched 2026-10-08)
+## 2. Calendar (course pages, fetched 2026-10-08; the MS5 page again on 2026-12-06)
 
 | Milestone | Due (10:00 PM ET, Canvas commit hash / portal) | Branch | Course focus | Days from 2026-10-08 |
 |---|---|---|---|---|
 | MS2 | Tue 2026-10-20 | `milestone2` | containers, one-command pipeline, data versioning, baseline, app skeleton | 12 |
 | MS3 | Thu 2026-11-12 | `milestone3` | W&B, Vertex AI training and pipelines, Cloud Run, monitoring, working API | 35 |
 | MS4 | Tue 2026-12-01 | `milestone4` | frontend, GitHub Actions CI, unit/integration/system tests (>= 50% coverage on API/backend), design document | 54 |
-| MS5 | Showcase Thu 2026-12-10; due Fri 2026-12-11 (no late submissions) | `main` | Kubernetes, CI/CD deploy on merge (>= 70% coverage), ML workflow with gates, video, blog, peer review, booth | 64 |
+| MS5 | Showcase Mon 2026-12-14; due Tue 2026-12-15 (no late submissions) | `main` | Kubernetes, CI/CD deploy on merge (>= 70% coverage), ML workflow with gates, video, blog, peer review, booth | 68 |
 
 Each of MS2-MS4 is a 15-minute TF presentation with Q&A on the slides **and the repository**; every member must be able to answer on every part. No rubric is published for MS2-MS4: confirm it with the TF.
-MS5 weights: repository 10, video 7, blog 4, showcase 5 (26 points).
+MS5 weights (course page of 2026-12-06): video 12 (50%), blog 7.2 (30%), repository 2.4 (10%), group flair 1.2 (5%), peer evaluation 1.2 (5%), 24 points; the showcase carries no points of its own (Best of Show is judged there).
 The course template repo link is still "[ADD LINK]" on all four pages. If it appears, map our layout onto it in a PR; do not restructure silently.
 The proposals' milestone dates were "TBD (course calendar)"; the table above closes that open question.
 
@@ -94,21 +94,21 @@ Goal: React frontend with the five screens; API v2 with a frozen contract; GitHu
 | M4-13 Non-numeric claims verified from later SEC filing text, then public web sources (ADR-0032 steps 3-4) | `milestone4/13-non-numeric-claims.md` | resolve | longtimenos | 2026-11-26 | M3-01, M3-02 | (project) | done |
 | M4-14 Capex as the third scored family, and the bundled processed run it needs | `milestone4/14-capex-and-processed-run.md` | resolve | ewu18 | 2026-11-20 | M3-01 | (project) | done |
 | M4-15 Outcome predictor for every scored metric family (gross margin, capex, non-GAAP, non-numeric, directional) | `milestone4/15-multi-family-predictor.md` | predict | longtimenos | 2026-11-27 | M4-11, M4-12, M4-13, M4-14 | (project) | done |
-### MS5 — showcase 2026-12-10, due 2026-12-11: "deployed, automated, shown"
+### MS5 — showcase 2026-12-14, due 2026-12-15: "deployed, automated, shown"
 
 Goal: GKE deployment with a scaling demo; CI/CD that deploys on merge with >= 70% coverage; retraining and promotion gated by thresholds; incremental ingest and rescoring with Q3-2026 claims; final evaluation; booth with public URL and QR code; 6-minute video, blog, peer review. Ultimate goal (stretch, may continue after the course): M5-09.
 
 | Plan | File | Stage | Owner | Internal due | Depends on | Course | Status |
 |---|---|---|---|---|---|---|---|
-| M5-01 Deploy the application on GKE, document the commands, and demonstrate manual scaling | `milestone5/01-gke-deployment-and-scaling.md` | mlops | TBD | 2026-12-04 | M4-07, M4-09 | C5.1 | proposed |
-| M5-02 CI/CD - tests on every container and PR, 70% coverage, deploy to GKE on merge to main | `milestone5/02-cicd-and-coverage.md` | mlops | TBD | 2026-12-04 | M4-07, M5-01 | C5.2 | proposed |
-| M5-03 ML workflow - automated retraining and a promotion gate so only qualifying models deploy | `milestone5/03-ml-workflow-retrain-and-gates.md` | mlops | longtimenos | 2026-12-04 | M3-03, M5-02, M5-04 | C5.3 | in-progress |
-| M5-04 Incremental ingest of new filings, a new processed run, extraction of new filings only, resolution and rescoring | `milestone5/04-incremental-ingest-and-rescoring.md` | ingest/process | longtimenos | 2026-12-04 | M3-01, M3-02, M3-03 | C5.3 | in-progress |
-| M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | `milestone5/05-final-evaluation-and-report.md` | eval | TBD | 2026-12-06 | M4-02, M4-03, M5-04 | (project) | proposed |
-| M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | `milestone5/06-showcase.md` | web/mlops | TBD | 2026-12-09 | M5-01, M5-05 | C5.8 | proposed |
-| M5-07 Six-minute video, 600-800 word Medium post, self and peer review forms, and the submission package | `milestone5/07-video-blog-peer-review.md` | docs | TBD | 2026-12-09 | M5-05, M5-06 | C5.5, C5.6, C5.7 | proposed |
-| M5-08 Release gate, final README, repository hygiene and teardown plan | `milestone5/08-release-gate-and-final-repo.md` | docs | TBD | 2026-12-09 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | C5.4 | proposed |
-| M5-09 Ultimate goal (stretch) - an LLM fine-tuned to turn the predicted probability, point-in-time stock data and macro data into an investment recommendation | `milestone5/09-investment-recommendation-llm-stretch.md` | predict | TBD | 2026-12-09 | M3-04, M4-02 | (project) | proposed |
+| M5-01 Deploy the application on GKE, document the commands, and demonstrate manual scaling | `milestone5/01-gke-deployment-and-scaling.md` | mlops | juyuanjuyuan | 2026-12-09 | M4-07, M4-09 | C5.1 | proposed |
+| M5-02 CI/CD - tests on every container and PR, 70% coverage, deploy to GKE on merge to main | `milestone5/02-cicd-and-coverage.md` | mlops | ewu18 | 2026-12-09 | M4-07, M5-01 | C5.2 | proposed |
+| M5-03 ML workflow - automated retraining and a promotion gate so only qualifying models deploy | `milestone5/03-ml-workflow-retrain-and-gates.md` | mlops | longtimenos | 2026-12-09 | M3-03, M5-02, M5-04 | C5.3 | in-progress |
+| M5-04 Incremental ingest of new filings, a new processed run, extraction of new filings only, resolution and rescoring | `milestone5/04-incremental-ingest-and-rescoring.md` | ingest/process | longtimenos | 2026-12-08 | M3-01, M3-02, M3-03 | C5.3 | in-progress |
+| M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | `milestone5/05-final-evaluation-and-report.md` | eval | longtimenos | 2026-12-09 | M4-02, M4-03, M5-04 | (project) | proposed |
+| M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | `milestone5/06-showcase.md` | web/mlops | emilyyyliuu | 2026-12-13 | M5-01, M5-05 | C5.8, C5.9 | proposed |
+| M5-07 Six-minute video, 600-800 word blog post, self and peer review forms, and the submission package | `milestone5/07-video-blog-peer-review.md` | docs | paranxia919 (video), ewu18 (blog) | 2026-12-13 | M5-05, M5-06 | C5.5, C5.6, C5.7 | proposed |
+| M5-08 Release gate, final README, repository hygiene and teardown plan | `milestone5/08-release-gate-and-final-repo.md` | docs | longtimenos | 2026-12-12 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | C5.4 | proposed |
+| M5-09 Ultimate goal (stretch) - an LLM fine-tuned to turn the predicted probability, point-in-time stock data and macro data into an investment recommendation | `milestone5/09-investment-recommendation-llm-stretch.md` | predict | TBD | 2026-12-13 | M3-04, M4-02 | (project) | proposed |
 ## 4. Critical path and dependencies
 
 ```mermaid
@@ -391,3 +391,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-12-03 | M4-08 `done` by team decision (outside GitHub, recorded by ewu18): .1 to .7 `done`, .8 `cut` (no separate pass by a non-author). MS4 index row synced. | ewu18 | #272 |
 | 2026-12-03 | M4-05 `done`: M4-05.9 `cut` and moved to M5-01.8 (deploy with M4-10's explanations; MS4 asks for no cloud deployment). M5-01 gains task M5-01.8 (owner ewu18). MS4 index row synced. | ewu18 | #273 |
 | 2026-12-03 | M4-09 `in-progress`: MS4 is to be submitted with 2 late days (course rule: at most 2 per milestone, so the last time is 2026-12-03 10:00 PM ET); M4-09.2 (cold run, `docs/evidence/ms4/cold_run.md`) and M4-09.3 (README) done. MS4 index row synced. | juyuanjuyuan (`docs/worklog/juyuanjuyuan/1203.md`) | #270 |
+| 2026-12-06 | MS5 course page refetched: showcase Mon 2026-12-14, due Tue 2026-12-15; weights video 12, blog 7.2, repository 2.4, group flair 1.2 (new, C5.9), peer evaluation 1.2 (24 points); the blog platform is no longer named. MS5 owners assigned: M5-01 juyuanjuyuan (with M5-01.8, was ewu18), M5-02 ewu18, M5-05 and M5-08 longtimenos (M5-03 and M5-04 unchanged), M5-06 emilyyyliuu (with group flair, new task M5-06.13), M5-07 paranxia919 (video) and ewu18 (blog); M5-09 not staffed. New internal dues and schedule (code freeze 12-10); the data cut-off moves to the weekly refresh of 12-07. MS5 index, all nine plans and `docs/STATUS.md` synced. | juyuanjuyuan | this PR |

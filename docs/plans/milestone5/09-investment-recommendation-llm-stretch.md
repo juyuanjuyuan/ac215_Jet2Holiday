@@ -6,12 +6,12 @@ stage: predict
 status: proposed
 owner: TBD
 reviewers: []
-internal_due: 2026-12-09
+internal_due: 2026-12-13
 depends_on: [M3-04, M4-02]
 course_reqs: []
 proposal_refs: ["owner request 2026-10-15: ultimate goal, not required by the project deadline (ADR-0008)", "team proposal: Extension Goals (trading-strategy backtest; fine-tune an open-weight model on our labels) and Interpretation (give no investment advice)", "detailed proposal: Trading-strategy test"]
 created: 2026-10-15
-updated: 2026-10-15
+updated: 2026-12-06
 ---
 
 # M5-09 Ultimate goal (stretch): investment-recommendation LLM
@@ -27,7 +27,7 @@ An LLM is fine-tuned to produce an investment recommendation for a claim. It tak
 
 It outputs a recommendation for the company's stock over a declared horizon relative to the market (for example overweight / neutral / underweight), with a confidence and a short rationale. Training labels come from the company's and the market's returns **after the target period**. The model must beat cheaper baselines on development folds before anyone calls it useful; a null result is a result.
 
-**By 2026-12-09** this plan delivers the label and input protocol and, if time allows, baselines on development folds (D20, D21, D22 and the macro data are decided: ADR-0037, ADR-0009, ADR-0040, ADR-0038). There is no fine-tuning for now (D22). The held-out and prospective evaluation may continue after 2026-12-11. They are not part of any course deliverable.
+**By 2026-12-13** this plan delivers the label and input protocol and, if time allows, baselines on development folds (D20, D21, D22 and the macro data are decided: ADR-0037, ADR-0009, ADR-0040, ADR-0038). There is no fine-tuning for now (D22). The held-out and prospective evaluation may continue after 2026-12-15. They are not part of any course deliverable.
 
 **D20 is decided (a) (ADR-0037): the output is a research signal reported as statistics. It is never shown to users as advice** (AGENTS.md section 5).
 
@@ -58,11 +58,11 @@ It outputs a recommendation for the company's stock over a declared horizon rela
 | M5-09.5 | Baselines on development folds before any fine-tuning: (1) always neutral; (2) a probability-only rule (tercile sort, as in M4-04); (3) logistic regression or gradient boosting on the same inputs; (4) a zero-shot LLM with the same output schema, counting only windows after its release. If no baseline beats always-neutral, record that and decide with D22 whether fine-tuning is still worth its cost | tracked runs + note | API calls under the D5 cap | todo |
 | M5-09.6 | Fine-tune, only after D22: LoRA on an open-weights instruction model in our GCP project. The prompt holds the structured inputs; the target is the class plus a short templated rationale built from the inputs, never from the outcome. Chronological folds. Every run logs config, seed, data versions, code commit and metrics | adapter + tracked runs | **[SIDE EFFECT]** GPU/Vertex spend under D10/D22 | not now: D22 decided no fine-tuning for now (ADR-0040) |
 | M5-09.7 | Evaluation. **Selection:** development folds only. **Held-out** (claims issued from 2025): once per frozen candidate through the M4-02.3 harness, with its own access-log entry. **Prospective claims** (D13): as their windows close. **Metrics:** class accuracy and Brier vs always-neutral; rank correlation of the score with the realized label; tercile long-short return net of a stated cost, with intervals; factor-adjusted alpha. Every variant is reported, and windows after the base model's training cutoff are shown separately | `docs/experiments/m5-09-results.md` | none | todo |
-| M5-09.8 | Write-up: what ran and what did not by 2026-12-11, the null-result interpretation, the D20 framing and the disclaimer. The final report (M5-05.9) carries one paragraph | section | none | todo |
+| M5-09.8 | Write-up: what ran and what did not by 2026-12-15, the null-result interpretation, the D20 framing and the disclaimer. The final report (M5-05.9) carries one paragraph | section | none | todo |
 
 ## Acceptance
 
-- By 2026-12-09: D20, D21 and D22 are recorded (decided, or deferred with a reason); the protocol file is committed; and either development-fold baseline results exist or a written reason says why they were not run.
+- By 2026-12-13: D20, D21 and D22 are recorded (decided, or deferred with a reason); the protocol file is committed; and either development-fold baseline results exist or a written reason says why they were not run.
 - When finished (possibly after the course): every variant is reported with n and intervals; leakage tests pass offline; no CRSP rows are in git, images, the app or third-party requests; held-out is accessed once per frozen candidate.
 - Nothing is shown in the app as investment advice (D20 (a), ADR-0037).
 
@@ -104,3 +104,4 @@ It outputs a recommendation for the company's stock over a declared horizon rela
 | 2026-10-15 | juyuanjuyuan (owner approval, Codex) | follow | Owner selected the original-source table and approved acquisition/upload of those 22 indicators. M5-09.2 narrowed accordingly and linked to work-log/PR evidence; other 5 indicators deferred. D23 remains TBD. This does not authorize training, held-out access or M5-09 fine-tuning. |
 | 2026-10-17 | ewu18 (M2-09 owner; team discussion) | modify | Section 5 summary follows ADR-0013 (proposed): LLM eligibility by documented pretraining cutoff. |
 | 2026-11-12 | longtimenos (team decisions; agent session) | modify | D20 decided (a) (ADR-0037): M5-09.1 done; Goal and Acceptance say the output is never shown as advice. D23 decided (ADR-0038). D22 decided (ADR-0040): no fine-tuning for now, M5-09.6 not done. Section 6 item numbers follow AGENTS.md since PR #145. Owner, status, dates and dependencies unchanged. |
+| 2026-12-06 | juyuanjuyuan (team plan for MS5; agent session) | modify | Course page fetched 2026-12-06: due Tue 2026-12-15, so the dates move by four days (internal due 2026-12-13). Not staffed in the MS5 split of 2026-12-06: it is cut first by the index's cut order, and its state is written by M5-05.9. Owner TBD, status unchanged. Index and roadmap rows synced. |

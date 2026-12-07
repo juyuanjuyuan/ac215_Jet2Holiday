@@ -4,14 +4,14 @@ plan_id: M5-05
 milestone: 5
 stage: eval
 status: proposed
-owner: TBD
+owner: longtimenos
 reviewers: []
-internal_due: 2026-12-06
+internal_due: 2026-12-09
 depends_on: [M4-02, M4-03, M5-04]
 course_reqs: []
 proposal_refs: ["team proposal MS5: final evaluation adding Q3 2026 claims resolved during the semester", "AGENTS.md section 5: every layer evaluated separately; naive rate next to IPW and bounds"]
 created: 2026-10-08
-updated: 2026-10-15
+updated: 2026-12-06
 ---
 
 # M5-05 Final evaluation and report
@@ -30,7 +30,7 @@ The final numbers exist, each with its sample size and interval, computed on dat
 
 ## Current state (as of 2026-10-08)
 
-- Nothing exists. M4-02 produces the held-out result and the evaluation harness with its access log; M5-04 produces the data cut-off (2026-12-04), the new label-store version and the frozen prospective manifest.
+- Nothing exists. M4-02 produces the held-out result and the evaluation harness with its access log; M5-04 produces the data cut-off (the weekly refresh of 2026-12-07), the new label-store version and the frozen prospective manifest.
 - Expected sizes are small (the held-out set has on the order of 100-190 tier-3 revenue sentences before de-duplication; the prospective set probably tens of claims). The report must be built to say "insufficient" rather than to inflate.
 
 ## Tasks
@@ -45,7 +45,7 @@ The final numbers exist, each with its sample size and interval, computed on dat
 | M5-05.6 | Final report `docs/report/final-report.md`: problem, data and its caveats (the nine-CIK timezone issue, missed 8-Ks, concept switches), methods per layer (few-shot extraction as preprocessing, XBRL labels, the sole trained outcome task), numerical outcome results plus preprocessing/resolver audits with intervals, calibration and coverage by year and family, comparison with baselines and with existing models, selection bias, limitations (50 large firms, small n, period), wording rules, reproduction commands and run ids, costs, model cards; nulls stated plainly | report | none | todo |
 | M5-05.7 | `docs/report/numbers.md`: one table of every number quoted outside the report (name, value, interval, n, source file, commit); the video script and the blog take numbers only from here; a script checks that each number in the blog draft appears in the table | table + `scripts/check_numbers.py` | none | todo |
 | M5-05.8 | Figures for the video and the blog exported from the report scripts (reliability diagram, coverage by year, ladder, an example ledger) with alt text; no figure shows a statistic without n | `docs/report/figures/` | none | todo |
-| M5-05.9 | Report section for the goals added by ADR-0008. **Explanation layer (M4-10):** automated check rates over all served explanations, the development human audit and the ship decision. A spot audit of explanations for 2025+ claims is reported separately, and only if it was done after M4-02. **Ultimate goal (M5-09):** one paragraph on the D20-D22 decisions, what ran and what did not, any results with every variant, and what continues after the course. It is not presented as advice | report section | none | todo |
+| M5-05.9 | Report section for the goals added by ADR-0008 (written by paranxia919, the M4-10 owner). **Explanation layer (M4-10):** automated check rates over all served explanations, the development human audit and the ship decision. A spot audit of explanations for 2025+ claims is reported separately, and only if it was done after M4-02. **Ultimate goal (M5-09):** one paragraph on the D20-D22 decisions, what ran and what did not, any results with every variant, and what continues after the course. It is not presented as advice | report section | none | todo |
 
 ## Acceptance
 
@@ -89,3 +89,4 @@ The final numbers exist, each with its sample size and interval, computed on dat
 | 2026-11-17 | longtimenos (agent session) | modify | D27 (ADR-0041, proposed) added to Decisions for the auditor. Tasks, dates and owner unchanged. |
 | 2026-11-18 | longtimenos (agent session) | modify | D27 revised (ADR-0041, still proposed): licensed features may feed the served model, which shows only its probability; the prospective-set headline is against B1, with B0 also reported. Tasks, dates and owner unchanged. |
 | 2026-11-23 | longtimenos (agent session) | follow | D27 decided: ADR-0041 accepted by longtimenos after asking the team; the decision row says so. Tasks, dates and owner unchanged. |
+| 2026-12-06 | juyuanjuyuan (team plan for MS5; agent session) | modify | Course page fetched 2026-12-06: video 50% and blog 30% of the grade, due Tue 2026-12-15. Owner longtimenos (was TBD); M5-05.9 written by paranxia919; internal due 2026-12-09 (was 2026-12-06). `numbers.md` (.7) and the figures (.8) come first on 12-09, because the video and the blog quote only them; the report (.6) may stay short. Index and roadmap rows synced. |
