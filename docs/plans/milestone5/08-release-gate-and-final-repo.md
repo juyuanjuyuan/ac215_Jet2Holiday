@@ -4,14 +4,14 @@ plan_id: M5-08
 milestone: 5
 stage: docs
 status: proposed
-owner: TBD
+owner: longtimenos
 reviewers: []
-internal_due: 2026-12-09
+internal_due: 2026-12-12
 depends_on: [M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07]
 course_reqs: [C5.4]
 proposal_refs: ["skills/4-service-and-deploy.md 4.4 release gate A-D", "AGENTS.md section 8 definition of done"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-12-06
 ---
 
 # M5-08 Release gate and final repository
@@ -24,7 +24,7 @@ updated: 2026-10-09
 
 ## Requirement trace
 
-- C5.4: well-structured, modular codebase; README with prerequisites and setup, deployment instructions, usage with examples, known issues and limitations; submit the `main` branch. The repository is 10 of 26 points (technical depth, final code quality, 70% coverage, ML workflow validation, coding style, repository structure).
+- C5.4: well-structured, modular codebase; README with prerequisites and setup, deployment instructions, usage with examples, known issues and limitations; submit the `main` branch. The repository is 2.4 of 24 points, 10% (technical depth, final code quality, 70% coverage, ML workflow validation, coding style, repository structure).
 - `skills/4-service-and-deploy.md` 4.4 (release gate) and `skills/5-verify.md` 5.4 (report faithfully: a skip is not a pass; "Dockerfile written" is not "image built" is not "cold-run").
 
 ## Current state (as of 2026-10-08)
@@ -37,14 +37,14 @@ updated: 2026-10-09
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M5-08.1 | Final root README: what it is (one paragraph and the disclaimers), architecture diagram, prerequisites and setup (Docker, uv, make, gcloud, node), running locally (one command), deployment (GKE and the CI/CD route; link to `docs/deployment.md`), usage with API examples and UI tour, testing (link to `docs/testing.md`), reproducing results (commands and run ids from the report), known issues and limitations (honest list), repository map, links to the design document, report, ADRs and STATUS | `README.md` | none | todo |
+| M5-08.1 | Final root README (longtimenos assembles; each section from its plan owner: deployment juyuanjuyuan, ML workflow longtimenos, usage and screenshots emilyyyliuu; final 12-12): what it is (one paragraph and the disclaimers), architecture diagram, prerequisites and setup (Docker, uv, make, gcloud, node), running locally (one command), deployment (GKE and the CI/CD route; link to `docs/deployment.md`), usage with API examples and UI tour, testing (link to `docs/testing.md`), reproducing results (commands and run ids from the report), known issues and limitations (honest list), repository map, links to the design document, report, ADRs and STATUS | `README.md` | none | todo |
 | M5-08.2 | Repository structure and modularity pass: every stage has the same shape (`README.md`, `pyproject.toml`, `uv.lock`, `Dockerfile`, `config/`, tests); delete dead code and scratch; stale text fixed or removed (the examples above); the course template layout is mapped if the template was released; consistent coding style enforced by the linters | PR(s) | none | todo |
 | M5-08.3 | Release gate, on a clean checkout and a clean environment, recorded in `docs/release/release-gate-<date>.md`: **A** docs match code, contracts and schemas checked, no secrets in git or logs; **B** images build from a clean checkout, tests green with skipped counts, image tags recorded; **C** cold run on a clean machine or cluster: `/health` OK, the demo path (ledger, a red claim, an open claim, calibration, resolvability) works, a restart keeps state, no uncaught errors in the logs; **D** limitations and disclaimers are visible, data and model versions shown, known gaps listed in STATUS. Anything not run is written "not released" with the reason | release record | none | todo |
 | M5-08.4 | Secrets and privacy scan of the full history (a secret-scanning tool or targeted `git grep` / `git log -S` patterns for keys, tokens, service-account JSON, `.env`, e-mail addresses, the SEC contact); fix by rotating the secret and rewriting history only with the owner's decision (history rewriting is ask-first; AGENTS.md section 6) | scan record | none | todo |
 | M5-08.5 | Licences and attributions: repository licence decision (the team decides); third-party model/provider licences (FinBERT-FLS checks, extraction and outcome LLM terms, any trained outcome model dependencies); SEC data notes (public filings; no transcripts or podcasts); a `docs/licences.md` table | doc | none | todo |
 | M5-08.6 | Final `docs/STATUS.md`: every stage row current (state, run id, model version, latest plan), caveats updated, open decisions closed or carried, reproducibility gaps closed or listed (DVC decision, the audit files, Docker builds), costs; the "as of" date on each fact | edit | none | todo |
 | M5-08.7 | Close the loop: every milestone plan's status and Audit log final; every D-item decided with an ADR or carried as "not decided"; the roadmap Change log updated; every work log entry for this milestone is `done`, `abandoned`, or `continued` with a later entry that finishes it | doc edits | none | todo |
-| M5-08.8 | Freeze and tag: protect `main`, merge freeze after 2026-12-09 evening except explicit fixes, tag `v1.0-final` on the submitted commit; record the hash | tag | pushes a tag | todo |
+| M5-08.8 | Freeze and tag: protect `main`, merge freeze from the code freeze on 2026-12-10 except explicit fixes, tag `v1.0-final` on the submitted commit on 2026-12-15; record the hash | tag | pushes a tag | todo |
 | M5-08.9 | Teardown and handover plan: the list of cloud resources (GKE cluster, static IP, Cloud Run service, Artifact Registry, Vertex artifacts, monitoring, Secret Manager entries, W&B project) with owner, monthly cost, and the date and command to remove each after grades are final; what stays (the bucket and its write-once layers) | `docs/deployment.md` section | later deletions are the owner's decision | todo |
 
 ## Acceptance
@@ -73,7 +73,7 @@ updated: 2026-10-09
 
 ## Risks and fallbacks
 
-- The gate is run on the last day and fails: run it once on 12-07 (code freeze) and again on 12-09.
+- The gate is run on the last day and fails: run it on 12-11, after the code freeze, and again on 12-13.
 - Documentation drift: M5-08.2 and the sync rule between roadmap and milestone plans exist for this reason; treat a doc that disagrees with code as a bug.
 - Unlabelled gaps are the worst failure: anything unrun is labelled "not released".
 
@@ -82,4 +82,4 @@ updated: 2026-10-09
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-10-08 | juyuan (owner) | modify | D9 decided in ADR-0001; final privacy scan must distinguish the approved selected bundle from excluded `full/` data and any new embedded contacts. |
-| | | | |
+| 2026-12-06 | juyuanjuyuan (team plan for MS5; agent session) | modify | Course page fetched 2026-12-06: the repository is 2.4 of 24 points (10%); due Tue 2026-12-15. Owner longtimenos (was TBD); internal due 2026-12-12 (was 2026-12-09); M5-08.1 names the section writers; M5-08.8 and the gate risk moved to the new dates (code freeze 12-10, tag 12-15). Index and roadmap rows synced. |

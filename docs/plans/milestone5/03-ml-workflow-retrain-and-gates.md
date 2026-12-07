@@ -6,12 +6,12 @@ stage: mlops
 status: in-progress
 owner: longtimenos
 reviewers: []
-internal_due: 2026-12-04
+internal_due: 2026-12-09
 depends_on: [M3-03, M5-02, M5-04]
 course_reqs: [C5.3]
 proposal_refs: ["team proposal MS5: scheduled retraining that ships a new model only if it beats the current one", "skills/4-service-and-deploy.md 4.3: never on the held-out test"]
 created: 2026-10-08
-updated: 2026-11-23
+updated: 2026-12-06
 ---
 
 # M5-03 ML workflow: retraining and promotion gates
@@ -86,4 +86,4 @@ The Vertex pipeline from MS3 (prepare, train, evaluate) gains a gate and a promo
 | 2026-11-23 | longtimenos (agent session) | modify | longtimenos takes M5-03 (owner was TBD) and starts it: status `in-progress`; the gate's thresholds go to ADR-0047 (proposed) before any automated run. Tasks unchanged. |
 | 2026-11-23 | longtimenos (owner; agent session) | follow | ADR-0047 accepted by longtimenos before any automated run; M5-03.1 done. Status, dates and dependencies unchanged. |
 | 2026-11-23 | longtimenos (agent session) | follow | M5-03 rows brought up to date after the first runs on `main`: M5-03.4 done (the local demonstration); M5-03.2, .7 and .8 `in-progress` with what is built and what is not; M5-03.3 adds the `ready_for_review` trigger (PR #219). Plan status, owner, dates and dependencies unchanged. |
-| | | | |
+| 2026-12-06 | juyuanjuyuan (team plan for MS5; agent session) | modify | Course page fetched 2026-12-06: due moved to Tue 2026-12-15. Internal due 2026-12-09 (was 2026-12-04): M5-03.6 (the API loads the promoted pointer) is needed on the GKE deployment of M5-01 by then. Owner and status unchanged. Index and roadmap rows synced. |

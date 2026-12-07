@@ -1,17 +1,17 @@
 ---
-title: Six-minute video, 600-800 word Medium post, self and peer review forms, and the submission package
+title: Six-minute video, 600-800 word blog post, self and peer review forms, and the submission package
 plan_id: M5-07
 milestone: 5
 stage: docs
 status: proposed
-owner: TBD
+owner: paranxia919 (video), ewu18 (blog)
 reviewers: []
-internal_due: 2026-12-09
+internal_due: 2026-12-13
 depends_on: [M5-05, M5-06]
 course_reqs: [C5.5, C5.6, C5.7]
 proposal_refs: []
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-12-06
 ---
 
 # M5-07 Video, blog and peer review
@@ -20,31 +20,31 @@ updated: 2026-10-09
 
 ## Goal
 
-The video (7 points), the blog post (4 points) and the review forms are finished, accurate and consistent with the final report, and the submission package is checked by an upload test before the deadline (Friday 2026-12-11, 10:00 PM ET, no late submissions).
+The video (12 of 24 points, 50%), the blog post (7.2 points, 30%) and the review forms (peer evaluation 1.2 points, 5%) are finished, accurate and consistent with the final report, and the submission package is checked by an upload test before the deadline (Tuesday 2026-12-15, 10:00 PM ET, no late submissions). Video lead: paranxia919. Blog lead: ewu18. Both start from one story outline (problem, solution, architecture, demo, challenges), shared on 12-08, so the video and the blog say the same thing.
 
 ## Requirement trace
 
 - C5.5: 6-minute video covering the problem and proposed solution, the technical architecture and key components, a live demo, and challenges with solutions; MP4, at least 720p.
-- C5.6: blog post of 600-800 words, published on Medium, for a general audience; problem, solution, technical approach, impact; visuals where appropriate.
+- C5.6: blog post of 600-800 words for a general audience (the course page of 2026-12-06 asks for a link and names no platform); problem, solution, technical approach, impact; visuals where appropriate.
 - C5.7: self-assessment and peer evaluation forms. Submission through the course portal: repository link, video file, blog link, forms.
 
 ## Current state (as of 2026-10-08)
 
 - Nothing exists. The numbers come from `docs/report/numbers.md` (M5-05.7); the demo footage comes from the final application (M5-01, M5-06).
-- Publishing on Medium is outward-facing and public: it needs the explicit agreement of every team member and a decision about whose account publishes.
+- Publishing the blog is outward-facing and public: it needs the explicit agreement of every team member and a decision about whose account publishes.
 
 ## Tasks
 
 | Id | Task | Output | Side effect | Status |
 |---|---|---|---|---|
-| M5-07.1 | Video script and storyboard (hard limit 6:00): 0:00-1:00 problem (a company says revenue will grow; did it?) and the solution; 1:00-2:30 architecture and key components (three layers, pipeline, model, conformal, selection bias, CI/CD on GKE); 2:30-5:00 live demo with narration (ledger, red claim and its source sentence, open claim interval, calibration, ladder, then a glimpse of the CI/CD run and the scaling demo); 5:00-6:00 challenges and solutions (timezone-mislabelled timestamps, selection bias, small samples, LLM inference cost, leakage control) and what is next. Every number from the numbers table | `docs/video/script.md` | none | todo |
+| M5-07.1 | Video script and storyboard (paranxia919; hard limit 6:00; each member presents the part they built): 0:00-1:00 problem (a company says revenue will grow; did it?) and the solution; 1:00-2:30 architecture and key components (three layers, pipeline, model, conformal, selection bias, CI/CD on GKE); 2:30-5:00 live demo with narration (ledger, red claim and its source sentence, open claim interval, calibration, ladder, then a glimpse of the CI/CD run and the scaling demo); 5:00-6:00 challenges and solutions (timezone-mislabelled timestamps, selection bias, small samples, LLM inference cost, leakage control) and what is next. Every number from the numbers table | `docs/video/script.md` | none | todo |
 | M5-07.2 | Recording: screen capture at 1920x1080 or at least 1280x720, clean desktop and browser profile, no secrets or personal accounts on screen, microphone check, one take per section; edit to the time limit; optional captions | MP4 | none | todo |
 | M5-07.3 | Format check: `ffprobe` shows H.264/AAC MP4, resolution >= 1280x720, duration <= 360 s; record the output in the Audit log; file size within the portal's limit (ask or test) | check record | none | todo |
-| M5-07.4 | Blog draft (text only) in `docs/blog/draft.md`: a hook a non-specialist understands; the problem; the solution in plain words (a scoreboard for corporate forecasts that checks statements against later-reported financial data); how it works without jargon (three steps, one diagram); the honest part (small samples, selection bias, what it cannot do, not investment advice); impact and what is next; links to the repository and the demo. 600-800 words by a counting script; visuals: the architecture diagram, one ledger screenshot, one calibration or ladder figure with alt text | draft + `scripts/count_words.py` or a one-line check | none | todo |
+| M5-07.4 | Blog draft (ewu18; text only; due 12-10) in `docs/blog/draft.md`: a hook a non-specialist understands; the problem; the solution in plain words (a scoreboard for corporate forecasts that checks statements against later-reported financial data); how it works without jargon (three steps, one diagram); the honest part (small samples, selection bias, what it cannot do, not investment advice); impact and what is next; links to the repository and the demo. 600-800 words by a counting script; visuals: the architecture diagram, one ledger screenshot, one calibration or ladder figure with alt text | draft + `scripts/count_words.py` or a one-line check | none | todo |
 | M5-07.5 | Review of the draft by two people outside the team (general audience test) and by one team member for factual accuracy against the report; the number check (`scripts/check_numbers.py`) passes | review notes | none | todo |
-| M5-07.6 | Publish on Medium **only after every member agrees** and the account is chosen; the published link is recorded; the post is public, so it contains no private data, no member's information beyond names they approve, and no claim beyond the report | the link | **[SIDE EFFECT]** public publication | todo |
+| M5-07.6 | Publish on 12-13 (platform and account chosen by the team) **only after every member agrees**; the published link is recorded; the post is public, so it contains no private data, no member's information beyond names they approve, and no claim beyond the report | the link | **[SIDE EFFECT]** public publication | todo |
 | M5-07.7 | Self and peer review forms: each member completes the self assessment and the peer evaluation individually; a contribution aid built from `git shortlog`, plan owners and PR authorship is shared as a starting point, with the caveat that commits do not measure contribution | forms submitted | personal data stays in the forms, not in the repo | todo |
-| M5-07.8 | Submission package and upload test on 12-09: repository link (`main`, tagged `v1.0-final`), the MP4, the blog link, the form confirmations; test the file upload path and size; submit on 12-11 by 12:00 ET; record the receipt | `docs/submission/ms5.md` (links and receipt, no personal data) | none | todo |
+| M5-07.8 | Submission package and upload test on 12-13: repository link (`main`, tagged `v1.0-final`), the MP4, the blog link, the form confirmations; test the file upload path and size; submit on 12-15 by 12:00 ET; record the receipt | `docs/submission/ms5.md` (links and receipt, no personal data) | none | todo |
 
 ## Acceptance
 
@@ -56,22 +56,22 @@ The video (7 points), the blog post (4 points) and the review forms are finished
 
 | # | Assumption | How to check |
 |---|---|---|
-| 1 | The portal accepts the file size we produce | ask staff or test the upload on 12-09 |
-| 2 | Medium allows publishing under a team or personal account within the course expectations | course announcement; ask staff |
-| 3 | The final numbers are ready by 12-06 | M5-05 |
+| 1 | The portal accepts the file size we produce | ask staff or test the upload on 12-13 |
+| 2 | The chosen blog platform allows publishing under a team or personal account within the course expectations | course announcement; ask staff |
+| 3 | The final numbers are ready by 12-09 | M5-05 |
 | 4 | The demo footage can be captured against the public deployment without exposing credentials | rehearsal |
 
 ## Decisions for the auditor
 
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
-| Voice | one narrator; several | one narrator, with a second reading the Q&A in the booth | consistency |
-| Medium account | a member's; a team publication | decided with the whole team | the post is public and attributable |
+| Voice | one narrator; several | each member presents the part they built, with one narrator for the opening and the transitions | every member is seen; the shared script keeps it consistent |
+| Blog platform and account | a member's; a team publication | decided with the whole team (the course names no platform) | the post is public and attributable |
 | Footage | live capture of the deployed app; local stack | the deployed app, with a local fallback | the course wants a live demo |
 
 ## Risks and fallbacks
 
-- Recording slips past 12-08: the script is final on 12-07; the video uses screen capture without face cam.
+- Recording slips past 12-11: the script is final on 12-10; the video uses screen capture without face cam.
 - Numbers drift between report, video and blog: the numbers table and the check script are the guard.
 - A reviewer reads the blog as investment advice: the disclaimer is in the text, not only in a footnote.
 
@@ -79,4 +79,4 @@ The video (7 points), the blog post (4 points) and the review forms are finished
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-12-06 | juyuanjuyuan (team plan for MS5; agent session) | modify | Course page fetched 2026-12-06: video 12 points (50%), blog 7.2 (30%), peer evaluation 1.2 (5%); due Tue 2026-12-15; the blog platform is not named. Owners paranxia919 (video) and ewu18 (blog), were TBD; internal due 2026-12-13 (was 2026-12-09); title, goal, C5.6, current state, M5-07.1, .4, .6, .8, assumptions 1-3, the voice and platform decisions and the recording risk replaced in place. Index and roadmap rows synced. |

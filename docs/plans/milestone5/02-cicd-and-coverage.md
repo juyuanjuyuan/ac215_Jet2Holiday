@@ -4,14 +4,14 @@ plan_id: M5-02
 milestone: 5
 stage: mlops
 status: proposed
-owner: TBD
+owner: ewu18
 reviewers: []
-internal_due: 2026-12-04
+internal_due: 2026-12-09
 depends_on: [M4-07, M5-01]
 course_reqs: [C5.2]
 proposal_refs: ["team proposal MS5: CI/CD that deploys on merge (>= 70% test coverage)", "skills/4-service-and-deploy.md 4.3"]
 created: 2026-10-08
-updated: 2026-10-09
+updated: 2026-12-06
 ---
 
 # M5-02 CI/CD and 70% coverage
@@ -27,9 +27,10 @@ Every pull request runs unit tests for every container and integration tests aga
 - C5.2: unit tests across every container; integration tests against the exposed API on every PR; deploy to the Kubernetes cluster when changes merge into the main branch; at least 70% line coverage for API and backend code; document which functions and modules lack tests.
 - `skills/4-service-and-deploy.md` 4.3: deploy on merge only from `main`; CI jobs must not need GCS access unless a CI-specific least-privilege identity exists (ask first); never lower a threshold to merge.
 
-## Current state (as of 2026-10-08)
+## Current state (as of 2026-12-06)
 
-- Only `worklog-check`. MS4 (M4-07) adds `ci.yml` with lint, per-stage unit tests, image builds, system tests and a 50% gate on the defined set. The deployment target exists after M5-01.
+- `ci.yml` (M4-07) runs ruff, ESLint and Vitest, pytest per stage in its locked environment, no-push image builds, the system test of the sample stack (HTTP and browser) and a per-stage coverage summary; `ml-workflow.yml` (M5-03) and `worklog-check` run beside it. The gated set (`src/api`, `src/resolve`, `src/predict`, `src/eval`, `src/selection`) is held at 50% per stage. On 2026-11-25 it was at 86.0% together, every gated stage above 83% (`docs/testing.md` section 4), and `src/selection` at 97% (M4-03.5): raising the gate to 70% should pass without new tests; confirm on the latest run.
+- No `deploy.yml`. The deployment target comes from M5-01 (juyuanjuyuan): the cluster, the manifests and the deploy identity by 2026-12-08. M5-02.1-.3 need none of them and start first.
 - Repository-level settings (branch protection, environments, secrets) are owner-only.
 
 ## Tasks
@@ -41,7 +42,7 @@ Every pull request runs unit tests for every container and integration tests aga
 | M5-02.3 | Document untested code: a script turns the coverage data into `docs/testing-gaps.md` (modules and functions with no coverage, with a short reason next to each: live provider/network, cloud jobs, data-level test that skips locally, etc.); regenerated before release. Cached extraction/baseline parsing and predictor logic are tested offline rather than treated as unavailable cloud coverage | script + doc | none | todo |
 | M5-02.4 | Continuous deployment: `deploy.yml` on push to `main`: build and push images tagged with the commit SHA -> apply the manifests (`kubectl set image` or kustomize) -> wait for rollout -> smoke test the public URL (`/v1/health`, one ledger call, one predict call) -> on failure `kubectl rollout undo` and fail the run. Authentication with Workload Identity Federation (no long-lived keys in GitHub secrets) | `.github/workflows/deploy.yml` | **[SIDE EFFECT]** creates the identity pool / provider and a deploy service account (IAM change; ask first); the workflow changes the cluster | todo |
 | M5-02.5 | Safety: deploy only from `main`; the WIF condition restricts to this repository and branch; pull requests from forks get no cloud credentials; branch protection requires `worklog-check`, `ci`, and the integration job; a `production` environment with an optional required reviewer | repo settings | **[SIDE EFFECT]** repository settings; owner approves | todo |
-| M5-02.6 | Prove it by Thu 2026-12-03 (needs M5-01.1-.3): merge a trivial, harmless change; record the run link, the rollout, and `/v1/version` showing the new commit; also merge one change that fails the smoke test on a scratch namespace to show the rollback (never on the showcase namespace) | evidence in `docs/evidence/ms5/cicd/` | deploys | todo |
+| M5-02.6 | Prove it by Wed 2026-12-09 (needs M5-01.1-.3, due 2026-12-08): merge a trivial, harmless change; record the run link, the rollout, and `/v1/version` showing the new commit; also merge one change that fails the smoke test on a scratch namespace to show the rollback (never on the showcase namespace) | evidence in `docs/evidence/ms5/cicd/` | deploys | todo |
 | M5-02.7 | Test data policy: CI uses fixtures only; no job reads the bucket; the one job that may (a nightly check of the published manifest) uses a read-only identity and is not required for merge | workflow notes | none | todo |
 | M5-02.8 | Frontend in CI: ESLint, Vitest, and the Playwright system test from M4-07; failures block the merge | workflow | none | todo |
 
@@ -76,11 +77,11 @@ M5-02.1/.4/.7 cover inference-only extraction and ordinary-LLM prediction contai
 ## Risks and fallbacks
 
 - Coverage short of 70% in the last week: write contract and error-path tests first; if some module cannot reach it, it leaves the gated set only by an explicit ADR and a line in `docs/testing-gaps.md` (not by editing the threshold).
-- Auto-deploy during the showcase breaks the demo: freeze merges to `main` after 2026-12-09 evening (a repository rule agreed in the team), with fixes only by explicit decision.
+- Auto-deploy during the showcase breaks the demo: freeze merges to `main` from the code freeze on Thu 2026-12-10 (a repository rule agreed in the team), with fixes only by explicit decision.
 - Cloud credentials in CI are a security risk: WIF with a repository / branch condition and least-privilege roles.
 
 ## Audit log
 
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
-| | | | |
+| 2026-12-06 | juyuanjuyuan (team plan for MS5; agent session) | modify | Course page fetched 2026-12-06: showcase Mon 2026-12-14, due Tue 2026-12-15. Owner ewu18 (was TBD); internal due 2026-12-09 (was 2026-12-04). Current state replaced (CI of M4-07 exists, coverage already above 70% per gated stage); M5-02.6 and the merge-freeze risk moved to the new dates. Index and roadmap rows synced. |
