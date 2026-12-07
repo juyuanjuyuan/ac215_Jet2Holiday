@@ -1,0 +1,283 @@
+# Reasons for docs/testing-gaps.md (M5-02.3). scripts/testing_gaps.py lists every module and function that no test covers and takes the
+# reason from here: `match` is a glob over the module path ("src/api/main.py") or "path::function" ("src/api/main.py::_http_error",
+# methods as "Class.method", nested functions as "outer.inner"); the FIRST matching entry wins, so specific entries go before general
+# ones. An item with no matching entry is printed as "no reason recorded" and counted. Write what makes the code hard to test offline
+# and what checks it instead; "not tested yet" is an honest reason when nothing does.
+
+# Why a stage is outside the gated "API and backend" set (docs/testing.md section 4; M5-02 decision "what counts as API and backend code").
+[stages]
+audit = "Raw-layer audit run on the owner's machine against the bucket and SEC; reported, not gated (M4-07 set)."
+explain = "Offline batch that writes explanation files with the Claude CLI (M4-10); the API serves its output, which tests/api covers. Added after the MS4 set was fixed; joining the gate is a team decision."
+extract = "Inference-only preprocessing through the Claude CLI (ADR-0011); its checks cover schema, cache replay and parsers."
+ingest = "Raw-layer acquisition from SEC, WRDS and macro providers; network clients and CLIs need live services."
+process = "Data-heavy stage drivers that need the raw bucket; the logic modules are unit tested, the drivers by data-level tests on a real run (13 skip in CI)."
+scripts = "Repository tooling and one-off scripts; CI helpers (ci_report, ci_scope, check_worklog, testing_gaps) are tested."
+vertex = "Vertex AI pipeline definition: compiled and its DAG checked in CI, never executed there."
+
+# ---- gated set -------------------------------------------------------------------------------------------------------------------------
+
+[[reason]]
+match = "src/eval/dynamic_scorers.py*"
+reason = "Held-out scorers of B2 and the analyst benchmark: they read I/B/E/S and CRSP (licensed, member's machine only, ADR-0003) and run once in the final evaluation through heldout.py; held-out rows cannot be test inputs (AGENTS.md section 5). Their record is checked by tests/eval/test_heldout.py."
+
+[[reason]]
+match = "src/eval/family_scorers.py*"
+reason = "Held-out scorer of M4-15's family bundle: needs the licensed TabPFN weights and the published bundle, and runs once in the final evaluation (ADR-0043 item 8); its record is checked by tests/eval/test_heldout.py."
+
+[[reason]]
+match = "src/eval/trading_lab.py*"
+reason = "Builds and checks the lab's cache from licensed CRSP rows (not on CI); the lab's methods are tested, and the full-cache test skips without the cache."
+
+[[reason]]
+match = "src/predict/ibes_pull.py"
+reason = "Pulls I/B/E/S consensus from WRDS with a member's licensed account (ADR-0041); I/B/E/S never enters git or CI."
+
+[[reason]]
+match = "src/predict/compustat.py*"
+reason = "Compustat daily prices from WRDS (licensed, member's account); the layout conversion is tested, the fetch and CLI are not."
+
+[[reason]]
+match = "src/predict/ci.py*"
+reason = "M5-03's ml-workflow helper: the gcloud listing and the candidate run on the real label run, in GitHub Actions with workload identity; the retrain decision (should_retrain) is tested, these are not yet (M5-03, longtimenos)."
+
+[[reason]]
+match = "src/predict/steps.py::*"
+reason = "M5-03: the current model from the newest pointer and its rerun on the candidate's labels, run by ml-workflow.yml on the real label run; the gate and promote steps are tested, these two are not yet (M5-03, longtimenos)."
+
+[[reason]]
+match = "src/predict/*.py::tabpfn_classifier"
+reason = "Loads the TabPFN v2 weights (large download, Prior Labs' licence); the code around the classifier is tested without them."
+
+[[reason]]
+match = "src/predict/*.py::large_tabpfn_classifier"
+reason = "Loads the TabPFN v2 weights (large download, Prior Labs' licence); the code around the classifier is tested without them."
+
+[[reason]]
+match = "src/predict/consensus.py*"
+reason = "ADR-0041 benchmark on development data with I/B/E/S (licensed, member's machine); the consensus block and the models are tested, the rolling run and the CLI are not."
+
+[[reason]]
+match = "src/predict/points.py*"
+reason = "ADR-0041 per-point TabPFN research run with I/B/E/S on the member's machine; the tables, the fit and the metrics are tested, the development tables and the CLI are not."
+
+[[reason]]
+match = "src/predict/stacks.py*"
+reason = "ADR-0041 hill-climb stack research run on the member's machine with I/B/E/S; the stack itself is tested, its CLI is not."
+
+[[reason]]
+match = "src/predict/dynamic.py::*"
+reason = "Fits and rolls the M4-11 dynamic model over every development fold of the real label store (research run); the snapshots, features, calibration and model class are tested."
+
+[[reason]]
+match = "src/predict/llm.py::*"
+reason = "LLM baseline: the HTTP call to the model provider and the report writers of the one-time runs (M2-09, ADR-0013); prompt building, parsing and the call loop are tested without the HTTP call."
+
+[[reason]]
+match = "src/predict/groupb.py::company_groups"
+reason = "Reads the development split of a real label store through read_split. Not tested yet."
+
+[[reason]]
+match = "src/predict/freeze.py*"
+reason = "Freezes B2 / B2p / consensus on the real development data (M4-11, M4-02); fit, predict, save and load are tested, the CLI and the licensed-data paths are not."
+
+[[reason]]
+match = "src/predict/variants.py*"
+reason = "CLI main runs the whole variant study on real label stores (M4-01); the functions it calls are tested."
+
+[[reason]]
+match = "src/predict/publish.py::gcloud"
+reason = "Runs the gcloud CLI against the bucket; publish(), which calls it, is tested without it."
+
+[[reason]]
+match = "src/resolve/*::claude_cli_runner*"
+reason = "Calls the Claude CLI (live, paid); the readers' prompts, answer checks and verdicts are tested without it."
+
+[[reason]]
+match = "src/resolve/non_numeric_pilot.py::stratum_weighted.share"
+reason = "Weighted share for the pilot's report on its real samples. Not tested yet."
+
+[[reason]]
+match = "src/resolve/*::summary_md"
+reason = "Markdown summary of a real run for docs/evidence; the counts it prints are tested."
+
+[[reason]]
+match = "src/api/*"
+reason = "Not tested yet."
+
+# ---- reported-only stages ------------------------------------------------------------------------------------------------------------
+
+[[reason]]
+match = "src/audit/inventory.py::list_bucket"
+reason = "Lists the live bucket (GCS credentials); the selection over an inventory is tested."
+
+[[reason]]
+match = "src/audit/sec.py::SecClient.get"
+reason = "Live SEC request with the declared User-Agent and rate limit; index-page parsing and the referee cache are tested."
+
+[[reason]]
+match = "src/audit/run.py::*"
+reason = "CLI subcommands over a full raw state and SEC index pages (owner's machine); the gates and tables they call are tested."
+
+[[reason]]
+match = "src/explain/facts.py"
+reason = "Builds the explanation inputs from the published serving bundle and label run (M4-10.1). Not tested yet."
+
+[[reason]]
+match = "src/explain/generate.py::cli_runner*"
+reason = "Calls the Claude CLI (live, paid); prompt, strategies and assembly are tested without it."
+
+[[reason]]
+match = "src/explain/run.py*"
+reason = "M4-10 runner over the real bundle with the Claude CLI (retrieval, bake-off, judge, batch); config, sampling, refresh and report are tested, the rest ran for M4-10 (docs/worklog/paranxia919/1201.md)."
+
+[[reason]]
+match = "src/explain/drivers.py*"
+reason = "CLI over the frozen TabPFN model (licensed weights); the occlusion itself is tested."
+
+[[reason]]
+match = "src/explain/index.py::query_for"
+reason = "Query string of one claim for BM25; the index and ranking are tested, this helper is not. Not tested yet."
+
+[[reason]]
+match = "src/extract/examples/*"
+reason = "One-off few-shot example tools of M2-04 (examples_v1 is frozen); no further use."
+
+[[reason]]
+match = "src/extract/trial/*"
+reason = "One-off extraction trial of MS2; superseded by ext_doc_v1."
+
+[[reason]]
+match = "src/extract/run.py*"
+reason = "Shard runner around the Claude CLI and the bucket (documents and prompts from a processed run, shards, preflight, status); chunking, messages, grounding, review and the run loop are tested, and the sample reproduction is in docs/evidence/ms3/extract_container_repro.txt."
+
+[[reason]]
+match = "src/extract/repro_compare.py::main"
+reason = "CLI over two extraction outputs; its comparison function is tested."
+
+[[reason]]
+match = "src/extract/annotate/__main__.py::cmd_score"
+reason = "Scores imported annotation sheets; the sheets were never all imported (M2-04 cut, ADR-0010 rejected)."
+
+[[reason]]
+match = "src/ingest/rebuild_manifest.py*"
+reason = "One-off repair of a raw manifest from the bucket listing (GCS credentials)."
+
+[[reason]]
+match = "src/ingest/*"
+reason = "Network clients (SEC, WRDS, macro providers) and CLI entry points need live services and credentials; parsing, classification and the create-only store are tested."
+
+[[reason]]
+match = "src/process/gcs.py*"
+reason = "Bucket I/O (list, download, create-only upload) needs GCS credentials, which CI does not have."
+
+[[reason]]
+match = "src/process/upload.py*"
+reason = "Create-only upload of a processed run to the bucket (GCS credentials); runs only when a run is published."
+
+[[reason]]
+match = "src/process/fetch_raw.py"
+reason = "Downloads the raw layer from the bucket (GCS credentials, up to 80 GB)."
+
+[[reason]]
+match = "src/process/auditrun.py::*"
+reason = "Downloads the matching audit run from the bucket (GCS credentials); selection and the table checks are tested on local manifests."
+
+[[reason]]
+match = "src/process/qc_revenue_audit.py*"
+reason = "One-off revenue-concept audit of 2026-10-08 over the raw cache (not in CI); the production rule it led to (revenue_rules.py) is fully covered."
+
+[[reason]]
+match = "src/process/qc_capex_survey.py::*"
+reason = "Capex survey over the real processed run (ADR-0044 evidence); the survey's classification is tested."
+
+[[reason]]
+match = "src/process/qc_checks.py*"
+reason = "Gates over a finished processed run (expectations, MD&A, 8-K, sentences, known gaps); checked by the data-level tests, which skip in CI without a local run."
+
+[[reason]]
+match = "src/process/manifest.py*"
+reason = "Manifest of a real run (git tree hash, input and table summaries); checked by the data-level tests on a real run."
+
+[[reason]]
+match = "src/process/*.py::lexicon_versions"
+reason = "Hash of the committed lexicon files for the manifest; runs only in a real run. Not tested yet."
+
+[[reason]]
+match = "src/process/fiscal.py::*"
+reason = "Pure date helpers used by stage C; no unit test yet (testable offline), exercised by every processed run."
+
+[[reason]]
+match = "src/process/horizon.py::*"
+reason = "Branch of the B3 horizon heuristic for a quarter without a year; no unit test yet (testable offline)."
+
+[[reason]]
+match = "src/process/htmltext.py::*"
+reason = "Fallback for payloads without any HTML tag (rare in EDGAR); no unit test yet (testable offline)."
+
+[[reason]]
+match = "src/process/common.py::*"
+reason = "Small I/O helpers over a real run's directory (inputs present, block files, JSON dump); exercised by every processed run."
+
+[[reason]]
+match = "src/process/qc_fin_diff.py::*"
+reason = "Row writer of the --compare-with report over two real runs; the diff logic is tested."
+
+[[reason]]
+match = "src/process/*"
+reason = "Stage driver over the raw cache or a processed run (stages A-D and their reports); the rules it calls are unit tested and the driver by the data-level tests on a real run (13 skip in CI)."
+
+[[reason]]
+match = "scripts/smoke_cloudrun.py"
+reason = "Smoke test of a deployed service; its checks run in CI against the sample stack in tests/system, not through this file's coverage."
+
+[[reason]]
+match = "scripts/make_sample*.py"
+reason = "Builds data/sample/; covered in tests/process and tests/resolve, whose coverage counts only their own stage."
+
+[[reason]]
+match = "scripts/d25_*"
+reason = "One-off D25 universe draw and shards (ADR-0020, done 2026-10-29) over CRSP and the bucket; the draw and the shard assignment are tested."
+
+[[reason]]
+match = "scripts/a2_runner_compare.py"
+reason = "One-off ADR-0017 A2 comparison of two extraction runs over real outputs."
+
+[[reason]]
+match = "scripts/extract_repro_cache.py"
+reason = "One-off builder of data/extraction/repro_cache from the bucket."
+
+[[reason]]
+match = "scripts/raw_digest.py*"
+reason = "Lists the live bucket for the raw digest (GCS credentials); the digest function is tested."
+
+[[reason]]
+match = "scripts/weekly_refresh.py::_read_jsonl"
+reason = "Reads the refresh's JSONL records from a real run; the decisions are tested on in-memory records. Not tested yet."
+
+# ---- general patterns (last) ---------------------------------------------------------------------------------------------------------
+
+[[reason]]
+match = "*::main"
+reason = "CLI entry point that runs the whole step on real inputs (bucket, a processed run or a label store); the functions it calls are tested."
+
+[[reason]]
+match = "*::main.*"
+reason = "Helper nested in a CLI entry point; see main."
+
+# ---- not measured by line coverage ---------------------------------------------------------------------------------------------------
+
+[[not_measured]]
+what = "Frontend (`src/frontend`)"
+reason = "No coverage is measured. Vitest component tests and ESLint run in the `frontend (eslint, vitest)` job; the `system` job drives the primary flow in headless Chromium. No test checks layout, contrast or keyboard use."
+
+[[not_measured]]
+what = "Containers"
+reason = "The API and frontend images are built on every full CI run; the other Dockerfiles are not built in CI (M5-02.1 adds a check that every container has a test job)."
+
+[[not_measured]]
+what = "Live services"
+reason = "No test calls GCS, SEC, WRDS, the Claude CLI, Vertex AI or a deployed service; fakes stand in for them. The deployed API is checked by the smoke test of the deploy workflow (M5-02.4, not built yet)."
+
+[[not_measured]]
+what = "Tests that skip in CI"
+reason = "They need local data that is not in the repository: a processed run (process), the raw cache (process), the proc_20261002_r2 seed file (extract), a run manifest (scripts) and the licensed trading cache (eval)."
