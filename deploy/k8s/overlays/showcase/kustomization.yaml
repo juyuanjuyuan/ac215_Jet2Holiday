@@ -1,0 +1,29 @@
+# The showcase deployment (M5-01): cluster claimledger (Autopilot, us-central1, project ac215-508218), namespace claimledger.
+# The image tags below are the last ones deployed from this file; deploy/gke/gke.sh apply overrides api-code and frontend with the
+# current commit and keeps the bundle image the cluster already runs (BUNDLE_IMAGE=... to change the data).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: api-code
+    newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code
+    newTag: 094f6b90dc49
+  - name: frontend
+    newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend
+    newTag: 094f6b90dc49
+  - name: api-bundle
+    newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle
+    newTag: labels_20261207_r1-09b680b52fe8   # the cut-off run of 2026-12-07 (M5-01.8)
+patches:
+  - path: zones.yaml
+  - target: {kind: FrontendConfig, name: claimledger}   # the certificate is Active since 2026-12-08: http:// redirects to https://
+    patch: |-
+      - op: replace
+        path: /spec/redirectToHttps
+        value: {enabled: true, responseCodeName: MOVED_PERMANENTLY_DEFAULT}
+  - target: {kind: ManagedCertificate, name: claimledger-cert}
+    patch: |-
+      - op: replace
+        path: /spec/domains
+        value: [8-233-109-244.sslip.io]          # claimledger-ip = 8.233.109.244, reserved 2026-12-08

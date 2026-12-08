@@ -54,7 +54,7 @@ Run serving the bundle with explanations.
 ## Reproduce
 
 ```bash
-python3 deploy/loadtest/load.py "$(deploy/cloudrun/deploy.sh url)" --workers 24 --duration 300 --out <dir>   # load.py: PR #279
+python3 deploy/loadtest/load.py "$(deploy/cloudrun/deploy.sh url)" --workers 24 --duration 300 --out <dir>   # load.py: on main since PR #279
 deploy/cloudrun/deploy.sh errors 50                                                                        # warnings and errors
 gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="claimledger-api" AND textPayload:"Memory limit"' --project ac215-508218 --freshness 1d
 python3 deploy/cloudrun/metrics.py --start <UTC start> --end <UTC end> --out <dir>                        # memory, instances, 2xx/4xx/5xx per minute

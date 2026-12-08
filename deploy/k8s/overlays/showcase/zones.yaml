@@ -1,0 +1,33 @@
+# Keep the pods in ONE zone, us-central1-a, so its network endpoint group always holds at least one endpoint (rollouts add the new pod
+# before the old one stops) and stays attached to the load balancer's backend service. Measured 2026-12-08 on this Autopilot cluster
+# (docs/deployment.md section 10): when a zone's NEG had no endpoints the Ingress controller detached it; the next pod in that zone
+# then passed its load-balancer readiness gate at once ("NEG is not attached to any BackendService with health checking") although
+# the load balancer could not reach it, the old pod in the other zone stopped, and the load balancer answered 502
+# failed_to_pick_backend until the NEG was attached again. One zone trades zone redundancy (not needed for the showcase) for that.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  template:
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: topology.kubernetes.io/zone, operator: In, values: [us-central1-a]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  template:
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: topology.kubernetes.io/zone, operator: In, values: [us-central1-a]}

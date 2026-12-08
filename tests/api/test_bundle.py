@@ -99,6 +99,13 @@ def test_cloud_run_image_copies_every_bundle_file(built):
     assert written <= set(re.findall(r"out/api_bundle/([\w.]+)", copy))
 
 
+
+def test_gke_bundle_image_copies_every_bundle_file(built):
+    """deploy/gke/bundle.Dockerfile (M5-01, the bundle image of the GKE init container) copies the same files as the Cloud Run image."""
+    dockerfile = (Path(__file__).resolve().parents[2] / "deploy" / "gke" / "bundle.Dockerfile").read_text()
+    copy = " ".join(re.findall(r"(?ms)^COPY [^\n]*out/api_bundle/.*?/bundle/", dockerfile))
+    assert {p.name for p in built["out"].iterdir()} <= set(re.findall(r"out/api_bundle/([\w.]+)", copy))
+
 def test_bundle_serves_no_heldout_row(built):
     t = pq.read_table(built["out"] / "claims.parquet")
     ids = set(t.column("proposition_id").to_pylist())

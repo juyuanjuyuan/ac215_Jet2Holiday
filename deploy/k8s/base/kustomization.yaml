@@ -1,0 +1,12 @@
+# Claim Ledger on GKE (M5-01.2). Render: kubectl kustomize deploy/k8s/overlays/showcase. Deploy: deploy/gke/gke.sh apply.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: claimledger
+labels:
+  - pairs: {app.kubernetes.io/part-of: claimledger}
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - api.yaml
+  - frontend.yaml
+  - ingress.yaml

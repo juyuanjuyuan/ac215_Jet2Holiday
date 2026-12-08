@@ -28,6 +28,9 @@ import yaml
 CONTAINERS: dict[str, tuple[str, str, str]] = {
     "src/api/Dockerfile": ("test:api", "tests/api", "API (compose `api`); also built in CI and run by the `system` job"),
     "deploy/cloudrun/Dockerfile": ("test:api", "tests/api", "API with the serving bundle baked in, for Cloud Run; same code as `src/api`"),
+    "deploy/gke/bundle.Dockerfile": ("test:api", "tests/api/test_bundle.py",
+                                     "serving bundle only (no code), copied by the GKE api pod's init container (M5-01); "
+                                     "the GKE api image is `deploy/cloudrun/Dockerfile --target code`"),
     "src/frontend/Dockerfile": ("job:eslint", "src/frontend/src", "React frontend (compose `frontend`); also built in CI and run by `system`"),
     "src/extract/Dockerfile": ("test:extract", "tests/extract", "extraction sample replay (compose `extract`)"),
     "src/extract/Dockerfile.run": ("test:extract", "tests/extract", "LLM extraction run with the Claude Code CLI"),

@@ -1,0 +1,3 @@
+# the bundle image needs only out/api_bundle
+*
+!out/api_bundle

@@ -1,0 +1,23 @@
+# Scaling demonstration (M5-01.5)
+url: https://8-233-109-244.sslip.io
+started: 2026-12-08T07:04:06Z
+context: gke_ac215-508218_us-central1_claimledger
+api image: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904
+bundle image: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8
+api pod requests: {"cpu":"500m","ephemeral-storage":"1Gi","memory":"2Gi"}
+workers: 24, hold: 180 s per steady phase
+version: 112031811904f4d7d1fb684d08976f16f9498b6d DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100
+2026-12-08T07:04:07Z  kubectl scale deployment/api --replicas=1
+deployment.apps/api scaled
+2026-12-08T07:04:08Z  deployment/api: 1 of 1 ready, no other api pod left (1 s after the scale command)
+2026-12-08T07:04:08Z  load started (24 workers); holding 180 s at 1 replica
+2026-12-08T07:07:08Z  kubectl scale deployment/api --replicas=4
+deployment.apps/api scaled
+2026-12-08T07:07:43Z  deployment/api: 4 of 4 ready, no other api pod left (35 s after the scale command)
+2026-12-08T07:07:43Z  holding 180 s at 4 replicas
+2026-12-08T07:10:43Z  kubectl scale deployment/api --replicas=1
+deployment.apps/api scaled
+2026-12-08T07:11:04Z  deployment/api: 1 of 1 ready, no other api pod left (21 s after the scale command)
+2026-12-08T07:11:04Z  holding 180 s at 1 replica
+2026-12-08T07:14:04Z  stopping the load generator
+2026-12-08T07:14:05Z  done; per-phase table: docs/evidence/ms5/scaling/20261208/summary.md
