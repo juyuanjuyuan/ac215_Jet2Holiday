@@ -8,13 +8,13 @@ resources:
 images:
   - name: api-code
     newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code
-    newTag: TAG
+    newTag: 094f6b90dc49
   - name: frontend
     newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend
-    newTag: TAG
+    newTag: 094f6b90dc49
   - name: api-bundle
     newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle
-    newTag: TAG
+    newTag: labels_20261207_r1-09b680b52fe8   # the cut-off run of 2026-12-07 (M5-01.8)
 patches:
   - target: {kind: ManagedCertificate, name: claimledger-cert}
     patch: |-

@@ -3,7 +3,7 @@ title: Deploy the application on GKE, document the commands, and demonstrate man
 plan_id: M5-01
 milestone: 5
 stage: mlops
-status: proposed
+status: in-progress
 owner: juyuanjuyuan
 reviewers: []
 internal_due: 2026-12-09
@@ -11,7 +11,7 @@ depends_on: [M4-07, M4-09]
 course_reqs: [C5.1]
 proposal_refs: ["team proposal MS5: Google Kubernetes Engine", "detailed proposal: services containerized and deployed on Kubernetes (GKE) with CI/CD"]
 created: 2026-10-08
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 
 # M5-01 GKE deployment and scaling
@@ -70,7 +70,7 @@ M5-01.2/.3 deploy the trained outcome predictor in the API and read versioned se
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Cluster type | Autopilot; Standard zonal | Autopilot | simpler operations, per-pod billing |
-| Hostname | own domain; wildcard DNS on the IP (sslip.io, nip.io); raw IP | the owner decides by 12-07; an own domain should not use an HSTS-preloaded TLD (.app, .dev), so plain HTTP stays possible while the certificate is pending | the QR code must point at a stable HTTPS URL; a Google-managed certificate needs a hostname, not an IP |
+| Hostname | own domain; wildcard DNS on the IP (sslip.io, nip.io); raw IP | decided 2026-12-08 by the owner: `8-233-109-244.sslip.io` on the reserved IP `claimledger-ip`; a bought domain (not an HSTS-preloaded TLD such as .app, .dev) can be added later as a second certificate | the QR code must point at a stable HTTPS URL; a Google-managed certificate needs a hostname, not an IP |
 | Ingress | GKE managed Ingress; Gateway API | managed Ingress | fewer moving parts |
 | Where model files come from | baked in the image; read from GCS by pointer (M5-03) | pointer (M5-03) | pod restart picks up a promoted model |
 

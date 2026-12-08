@@ -217,8 +217,9 @@ cmd_apply() {
     bundle="$(kubectl kustomize "$OVERLAY" | sed -n 's/^ *- image: \(.*api-bundle:.*\)$/\1/p' | head -1)"
   fi
   case "$bundle" in *:TAG|"") die "no bundle image: set BUNDLE_IMAGE=$REGISTRY/api-bundle:<tag> (deploy/gke/gke.sh build-bundle prints it)" ;; esac
-  local render; render="$(mktemp -d "deploy/k8s/overlays/.render.XXXXXX")"
-  trap 'rm -rf "$render"' EXIT
+  RENDER_DIR="$(mktemp -d "deploy/k8s/overlays/.render.XXXXXX")"   # global: the EXIT trap runs after this function returns
+  trap 'rm -rf "${RENDER_DIR:-}"' EXIT
+  local render="$RENDER_DIR"
   cat > "$render/kustomization.yaml" <<EOF
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
