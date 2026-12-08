@@ -30,7 +30,7 @@ SA_NAME="${SA_NAME:-claimledger-api}"      # runtime identity with no roles: the
 AUTH="${AUTH:-public}"                     # public: anyone may call the read-only API (D11 default) | iam: only granted principals
 MIN_INSTANCES="${MIN_INSTANCES:-0}"        # 0 = no cost while idle; 1 only for demo days (cold starts), then back to 0
 MAX_INSTANCES="${MAX_INSTANCES:-2}"        # caps cost and load on a public URL
-MEMORY="${MEMORY:-1Gi}"
+MEMORY="${MEMORY:-1Gi}"                    # 2026-12-08, 24 workers: at most 0.38 of 1 GiB (docs/evidence/ms5/cloudrun_memory/)
 LABEL_RUN="${LABEL_RUN:-labels_20261106_r1}"   # the label store the image serves (M3-05.2; data_versions.yaml layer labels)
 PREDICT_RUN="${PREDICT_RUN:-}"                  # the M3-04 predictions run under gs://claimledger/models/ (empty: no model, model_version baseline)
 PREDICTIONS_SHA256="${PREDICTIONS_SHA256:-}"    # the sha256 its owner published for predictions.parquet (required with PREDICT_RUN; checked by the builder)
