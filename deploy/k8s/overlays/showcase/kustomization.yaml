@@ -1,0 +1,23 @@
+# The showcase deployment (M5-01): cluster claimledger (Autopilot, us-central1, project ac215-508218), namespace claimledger.
+# The image tags below are the last ones deployed from this file; deploy/gke/gke.sh apply overrides api-code and frontend with the
+# current commit and keeps the bundle image the cluster already runs (BUNDLE_IMAGE=... to change the data).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: api-code
+    newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code
+    newTag: TAG
+  - name: frontend
+    newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend
+    newTag: TAG
+  - name: api-bundle
+    newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle
+    newTag: TAG
+patches:
+  - target: {kind: ManagedCertificate, name: claimledger-cert}
+    patch: |-
+      - op: replace
+        path: /spec/domains
+        value: [HOSTNAME.sslip.io]
