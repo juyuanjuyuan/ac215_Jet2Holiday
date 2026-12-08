@@ -2,8 +2,8 @@
 
 Offline, on the SYNTHETIC label store of test_bundle.py (one live claim a_open, t0 2026-07-30; a held-out claim a_heldout; a development
 claim a05) and SYNTHETIC serving-run folders with the dynamic table's columns. The builder checks each run's table against its
-manifest, keeps a point only for a claim served as live now, before its current probability and not before t0, and lets the later
-run win a shared as_of. The API serves the points on the live claim only, never on a held-out claim (ADR-0025)."""
+manifest, keeps a point only for a claim served as live now, before its current probability and not before t0, keeps the first
+publication of a date published twice (a same-day rerun replaces its run), and counts republished values that moved. The API serves the points on the live claim only, never on a held-out claim (ADR-0025)."""
 import json
 
 import pyarrow as pa
@@ -34,7 +34,8 @@ def serving_run(root, run_id: str, rows: list[dict], sha: str | None = None):
 
 
 def earlier_runs(root) -> list:
-    """Four earlier runs: two kept points for a_open (10-15; 10-22, where r2 wins over r1), and one point of each dropped kind."""
+    """Five earlier runs: two kept points for a_open (10-15, first published by 10-15_r1 and republished, moved, on 10-23; 10-22,
+    where the same-day rerun r2 replaces r1), and one point of each dropped kind."""
     return [
         serving_run(root, "serving_20261015_r1", [run_row(LIVE, "2026-10-15", 0.79),
                                                   run_row("a_heldout", "2026-10-15", 0.5),     # held out now: never served
@@ -43,7 +44,8 @@ def earlier_runs(root) -> list:
                                                   run_row("a_open", "2026-10-08", 0.0, status="not_available")]),
         serving_run(root, "serving_20261022_r1", [run_row(LIVE, "2026-10-22", 0.8)]),
         serving_run(root, "serving_20261022_r2", [run_row(LIVE, "2026-10-22", 0.81)]),
-        serving_run(root, "serving_20261029_r1", [run_row(LIVE, "2026-10-29", 0.83)]),   # the current as_of: not repeated
+        serving_run(root, "serving_20261023_r1", [run_row(LIVE, "2026-10-15", 0.75)]),   # a later recomputation of 10-15: not shown
+        serving_run(root, "serving_20261029_r1", [run_row(LIVE, "2026-10-29", 0.84)]),   # the current as_of: not repeated
     ]
 
 
@@ -71,11 +73,14 @@ def test_bundle_keeps_published_points_of_live_claims_only(built):
     m = built["meta"]["published"]
     assert m["points"] == 2 and m["claims"] == 1
     assert m["dropped"] == {"not_available": 1, "not_live_now": 2, "no_current_probability": 0, "not_before_current": 1,
-                            "before_t0": 1, "same_day_superseded": 1}
-    assert list(m["runs"]) == ["serving_20261015_r1", "serving_20261022_r1", "serving_20261022_r2", "serving_20261029_r1"]
+                            "before_t0": 1, "replaced_by_same_day_rerun": 1, "republished_by_later_run": 1}
+    assert m["republished_value_moved"] == 2 and m["current_value_moved"] == 1
+    assert list(m["runs"]) == ["serving_20261015_r1", "serving_20261022_r1", "serving_20261022_r2", "serving_20261023_r1",
+                               "serving_20261029_r1"]
+    assert m["runs"]["serving_20261023_r1"]["points_kept"] == 0
     assert m["runs"]["serving_20261022_r2"]["points_kept"] == 1 and m["runs"]["serving_20261022_r1"]["points_kept"] == 0
     assert m["runs"]["serving_20261015_r1"]["as_of"] == ["2026-07-01", "2026-10-15"]
-    assert "published.parquet" in built["meta"]["outputs"] and ",published_runs:4" in built["meta"]["data_version"]
+    assert "published.parquet" in built["meta"]["outputs"] and ",published_runs:5" in built["meta"]["data_version"]
 
 
 def test_live_claim_serves_its_published_points(client):

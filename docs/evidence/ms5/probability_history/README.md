@@ -1,0 +1,28 @@
+# Claim page: probability over time (contract 1.5.0, ADR-0051), local run of 2026-12-08
+
+Run by juyuanjuyuan's agent session (`docs/worklog/juyuanjuyuan/1208.md`, PR #281) on this machine. Nothing was deployed.
+
+## How it was run
+- Bundle: `LABEL_RUN=labels_20261207_r1 SERVING_RUN=serving_20261207_r1 SERVING_MANIFEST_SHA256=a3beda31... deploy/cloudrun/deploy.sh bundle`
+  (read-only on GCS; held-out claims included, ADR-0025; no `EXPLANATIONS`). `PUBLISHED_RUNS=auto` picked the five earlier serving runs:
+  `serving_20261124_r1`, `_r2`, `serving_20261126_r1`, `_r2`, `serving_20261130_r1`.
+- `bundle.json` `published`: 1,759 points for 589 live claims (585 from `serving_20261124_r2`, 585 from `serving_20261126_r2`, 589 from
+  `serving_20261130_r1`). Dropped: 72 because the claim is no longer live (resolved since, so held out), 15 dated on the claim's current
+  `as_of`, and 1,170 replaced by the same day's rerun (`_r2`). No date was republished with a different value
+  (`republished_value_moved` 0, `current_value_moved` 0). 14 of the 603 live claims have only the current point.
+- API: `BUNDLE_DIR=out/api_bundle uv run --project src/api uvicorn src.api.main:app --port 9051`; frontend:
+  `API_UPSTREAM=http://localhost:9051 npm --prefix src/frontend run dev -- --port 3051`.
+
+## The cases
+| Case | Claim | What the page shows | Screenshot |
+|---|---|---|---|
+| Open, several points | `97cdeb3be61033e86afe#1` (t0 2026-06-09) | The line through 70% (11-20, `serving_20261124_r2`), 71% (11-24, `serving_20261126_r2`), 72% (11-30, `serving_20261130_r1`) and 22% (12-04, served now). The issue date is marked. The caption says the first published value is from 2026-11-20. The hover readout and the table of the four values are shown. | `open_claim.jpg`, `open_claim_hover_and_table.jpg` |
+| Open, phone width (375 px) | same | The same chart at its measured width. Text keeps its size. The first two dots touch; the table and the hover readout carry their values. | `open_claim_375px.jpg` |
+| Open, one point | `0445acfb872ad4c843f1#1` (t0 2026-12-03) | "93%", as of 2026-12-04, 90-day model, as a plain value with no chart. | `open_claim_single_point.jpg` |
+| Resolved | `b1c2e3140f42d84a0ca9#1` (development) | "No weekly probability was published for this claim: the dynamic probability covers open (live) claims only." Then "Issued 2024-09-11; resolved 2024-12-12, not fulfilled." | `resolved_claim.jpg` |
+| Held out | `297669fa4d1a8c1e35b2#1` (t0 2026-09-03) | "Withheld: ..." with the issue and verdict dates, and no number. This claim was live and published on 2026-11-24 (`serving_20261124_r2`). It resolved on 2026-12-03, so the bundle dropped its points (`not_live_now`) and the API answers `published: []`. | `heldout_claim.jpg` |
+
+Every case also shows "Not investment advice. A miss is not an accusation of bad faith." under the section.
+
+The drop from 72% to 22% on `97cdeb3be61033e86afe#1` is the frozen B2p's own output in `serving_20261207_r1`. This work did not
+examine why it dropped.

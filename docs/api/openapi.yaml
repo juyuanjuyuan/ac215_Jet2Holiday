@@ -568,8 +568,9 @@ components:
           x-frontend: true
           description: >-
             Added in 1.5.0 (ADR-0051). The probabilities that earlier weekly serving runs published for this claim, oldest first,
-            one per published `as_of`, as each run wrote it to gs://claimledger/models/serving_*/ (never recomputed). The current
-            point is this block's own `p_fulfilled` and `as_of`, and is not repeated here. Empty unless the claim is live and the
+            one per published `as_of`, as each run wrote it to gs://claimledger/models/serving_*/ (never recomputed; a date two
+            runs published keeps its first publication). The current point is this block's own `p_fulfilled` and `as_of`, and is
+            not repeated here. Empty unless the claim is live and the
             block is `available` (so always empty for held-out claims, ADR-0025), and empty when the deployment's bundle was built
             without earlier runs.
           type: array

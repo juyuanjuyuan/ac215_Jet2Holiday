@@ -240,8 +240,9 @@ export function ProbabilityHistory({ it }: { it: Claim }) {
         <PublishedChart points={points} t0={t0} resolved={resolved} />
         <figcaption className="small">
           Each point is the probability a weekly run published on that date, as it was shown then; no earlier point is recomputed.
-          The vertical lines mark when the claim was issued{resolved ? " and when it was resolved" : ""}. Model{" "}
-          {versions.join(", ") || "not stated"}.
+          The vertical lines mark when the claim was issued{resolved ? " and when it was resolved" : ""}.
+          {t0 && day(points[0].as_of) - day(t0) > 14 * DAY ? ` The first value published for this claim is dated ${points[0].as_of}.` : ""}{" "}
+          Model {versions.join(", ") || "not stated"}.
         </figcaption>
         <details className="history-table">
           <summary>The {points.length} values</summary>

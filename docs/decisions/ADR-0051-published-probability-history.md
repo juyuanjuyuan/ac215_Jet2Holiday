@@ -16,7 +16,8 @@
   label store and processed run. They were never shown at their dates, and they change between runs. Across the six serving runs,
   99.3% of past points are the same, but 104 to 117 points per pair of runs moved (median |d| 0.019, max 0.26).
 - What the weekly runs did publish is the latest point of each run's `predictions_dynamic.parquet` under
-  `gs://claimledger/models/serving_*/` (create-only):
+  `gs://claimledger/models/serving_*/` (create-only). Its `as_of` is per claim: the claim's latest weekly snapshot up to the run's
+  date, which stays fixed once the expected release has passed. The table gives each run's latest date:
 
   | run | label run | dynamic as_of |
   |---|---|---|
@@ -46,8 +47,11 @@ Option 1. Contract **1.5.0**, additive over 1.4.0 (`/v1` stays):
 1. `DynamicProbability.published` (required, an array, oldest first) has one entry per earlier published `as_of`:
    `{as_of, horizon, p_fulfilled, model_version, serving_run}`. "Published" means written by a serving run to
    `gs://claimledger/models/serving_*/predictions_dynamic.parquet` (the create-only published layer), whether or not that run was
-   deployed. When two runs published the same `as_of` for a claim, the run that sorts later (`serving_<date>_r<N>`, by date then N)
-   wins. The current point is the `dynamic` block itself (`p_fulfilled`, `as_of`) and is not repeated in `published`.
+   deployed. When several runs published the same `as_of` for a claim, the first publication stays (a later run's value for that
+   date is a recomputation). The exception is a rerun on the same day (`serving_<date>_r<N>` with a higher N), which replaces that
+   day's earlier run, as `_r2` did on 2026-11-24 and 2026-11-26. Republished values that moved are counted in `bundle.json`. On the
+   runs above, 14 claim-dates were republished on a later date, all with the same value (largest difference 6e-8). The current point
+   is the `dynamic` block itself (`p_fulfilled`, `as_of`) and is not repeated in `published`.
 2. It is filled only for claims served as **live** now. It is `[]` when the block is `withheld` (held-out claims, ADR-0025),
    `not_available`, or the claim is not live. Only `dynamic` has it: the analyst and combined blocks are unchanged.
 3. `src/api/bundle.py --published <serving run dir> ...` reads each run's `manifest.json` (`run_id`, and the table's sha256 under

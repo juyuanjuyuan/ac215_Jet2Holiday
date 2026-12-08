@@ -57,8 +57,9 @@ The API serves a kept explanation only while it shows the same probability (src/
 `predictions_dynamic.parquet` under `files`, checked) and that table. Each available row is a probability the run published for a
 claim at its `as_of`. A point is kept only for a claim served as live now that has an available --dynamic probability (never held-out,
 purged or development: ADR-0025), dated before the current probability's as_of and not before the claim's t0; other points are
-dropped and counted by reason in bundle.json. When two runs published the same as_of for a claim, the run that sorts later
-(`serving_<date>_r<N>`, by date then N) wins. Needs --dynamic.
+dropped and counted by reason in bundle.json. When several runs published the same as_of for a claim, the first publication wins
+(never a later recomputation), except that a rerun of the same day (`serving_<date>_r<N>`, higher N) replaces the earlier one;
+republished values that moved are counted. Needs --dynamic.
 
 Writes into --out (created; existing files with these names are replaced, nothing else is touched):
   claims.parquet     one flat row per served claim (rows.FLAT_COLUMNS, then `split` and `extraction_run`), sorted by proposition_id
@@ -145,7 +146,8 @@ PUBLISHED_INPUT = ["claim_id", "status", "p_fulfilled", "horizon", "as_of", "mod
 PUBLISHED_COLUMNS = ["claim_id", "as_of", "horizon", "p_fulfilled", "model_version", "serving_run"]
 PUBLISHED_SCHEMA = pa.schema([(c, pa.float64() if c == "p_fulfilled" else pa.string()) for c in PUBLISHED_COLUMNS])
 PUBLISHED_DROPS = ("not_available", "not_live_now", "no_current_probability", "not_before_current", "before_t0",
-                   "same_day_superseded")
+                   "replaced_by_same_day_rerun", "republished_by_later_run")
+REPUBLISHED_TOLERANCE = 1e-6     # a republished date whose value moved by more than this is counted in bundle.json
 _SERVING_RUN = re.compile(r"serving_(\d{8})_r(\d+)")
 CHANGE_KINDS = ("guidance_reaffirmed", "guidance_updated", "quarter_reported")
 # M4-15's family probabilities of live claims (ADR-0043): one row per mention, keyed by claim_id
@@ -433,6 +435,7 @@ def load_published(runs: list[Path], served: dict[str, dict[str, Any]],
     now = {r["claim_id"]: r for r in current if r["status"] == "available"}
     best: dict[tuple[str, str], tuple[tuple[str, int], dict[str, Any]]] = {}
     dropped = dict.fromkeys(PUBLISHED_DROPS, 0)
+    moved = {"republished_value_moved": 0, "current_value_moved": 0}      # diagnostics, not drop reasons
     meta_runs: dict[str, dict[str, Any]] = {}
     for d in runs:
         man_path, path = d / "manifest.json", d / "predictions_dynamic.parquet"
@@ -472,6 +475,8 @@ def load_published(runs: list[Path], served: dict[str, dict[str, Any]],
                 dropped["no_current_probability"] += 1
             elif as_of >= _as_date(cur["as_of"]):
                 dropped["not_before_current"] += 1
+                if as_of == _as_date(cur["as_of"]) and abs(float(r["p_fulfilled"]) - float(cur["p_fulfilled"])) > REPUBLISHED_TOLERANCE:
+                    moved["current_value_moved"] += 1
             elif f["t0_date"] is not None and as_of < _as_date(f["t0_date"]):
                 dropped["before_t0"] += 1
             else:
@@ -479,18 +484,27 @@ def load_published(runs: list[Path], served: dict[str, dict[str, Any]],
                 point = {"claim_id": cid, "as_of": str(as_of), "horizon": r["horizon"], "p_fulfilled": float(r["p_fulfilled"]),
                          "model_version": r["model_version"], "serving_run": run_id}
                 held = best.get(key)
-                if held is not None:
-                    dropped["same_day_superseded"] += 1
-                if held is None or order > held[0]:
+                if held is None:
+                    best[key] = (order, point)
+                    continue
+                if abs(held[1]["p_fulfilled"] - point["p_fulfilled"]) > REPUBLISHED_TOLERANCE:
+                    moved["republished_value_moved"] += 1
+                if order[0] == held[0][0]:                      # the same day: the later rerun replaces the earlier one
+                    dropped["replaced_by_same_day_rerun"] += 1
+                    keep_new = order > held[0]
+                else:                                           # another day: the first publication stays (ADR-0051)
+                    dropped["republished_by_later_run"] += 1
+                    keep_new = order < held[0]
+                if keep_new:
                     best[key] = (order, point)
         meta_runs[run_id] = {"input": {"predictions_dynamic.parquet": got}, "rows": len(rows), "as_of": sorted(dates)}
     out = sorted((p for _, p in best.values()), key=lambda p: (p["claim_id"], p["as_of"]))
     for run_id, m in meta_runs.items():
         m["points_kept"] = sum(p["serving_run"] == run_id for p in out)
     meta = {"runs": dict(sorted(meta_runs.items(), key=lambda kv: _run_order(kv[0]))), "points": len(out),
-            "claims": len({p["claim_id"] for p in out}), "dropped": dropped,
-            "rule": "ADR-0051: probabilities earlier serving runs published, for claims live now, before the current as_of; the "
-                    "later run wins a shared as_of"}
+            "claims": len({p["claim_id"] for p in out}), "dropped": dropped, **moved,
+            "rule": "ADR-0051: probabilities earlier serving runs published, for claims live now, before the current as_of; a "
+                    "date published twice keeps its first publication, except that a same-day rerun replaces the earlier run"}
     return out, meta
 
 
