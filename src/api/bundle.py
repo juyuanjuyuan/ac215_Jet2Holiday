@@ -14,6 +14,7 @@
         [--combined <dir>/predictions_combined.parquet --combined-sha256 <hex>] (M4-11.6: B2, B2px or B2p)
         [--families <dir>/predictions_families.parquet --families-sha256 <hex>] (M4-15.8: the family models' predictions)
         [--explanations <dir>/explanations.jsonl --explanations-sha256 <hex>]   (M4-05.9: M4-10's cached LLM explanations)
+        [--published <serving run dir> ...]              (ADR-0051: earlier weekly runs' manifest.json + predictions_dynamic.parquet)
 
 Rows come only from `src.resolve.split.read_split`. Without --include-heldout: "development", "purged" and "live" only. The parquet
 reader filters on t0, so a held-out row (t0 from 2025-01-01, with an outcome or no outcome to wait for) is never loaded. With
@@ -52,6 +53,13 @@ docs/evidence/ms4/m4-03_selection/summary.csv and diagnostics.json, are read whe
 the line's. Other lines are dropped and counted by reason in bundle.json; a non-JSON line or a claim listed twice stops the build.
 The API serves a kept explanation only while it shows the same probability (src/api/main.py `_cached_explanation`).
 
+--published (contract 1.5.0, ADR-0051): earlier serving runs' folders, each with its `manifest.json` (`run_id`, and the sha256 of
+`predictions_dynamic.parquet` under `files`, checked) and that table. Each available row is a probability the run published for a
+claim at its `as_of`. A point is kept only for a claim served as live now that has an available --dynamic probability (never held-out,
+purged or development: ADR-0025), dated before the current probability's as_of and not before the claim's t0; other points are
+dropped and counted by reason in bundle.json. When two runs published the same as_of for a claim, the run that sorts later
+(`serving_<date>_r<N>`, by date then N) wins. Needs --dynamic.
+
 Writes into --out (created; existing files with these names are replaced, nothing else is touched):
   claims.parquet     one flat row per served claim (rows.FLAT_COLUMNS, then `split` and `extraction_run`), sorted by proposition_id
   companies.parquet  the processed run's dim_company columns the API reads, plus ff12 and inclusion_prob, sorted by cik
@@ -63,6 +71,7 @@ Writes into --out (created; existing files with these names are replaced, nothin
   families.parquet   FAMILY_COLUMNS, sorted by claim_id (always written; no rows without --families)
   explanations.jsonl M4-10's LLM explanations that can be served, one JSON object per line, sorted by claim_id (always written;
                      empty without --explanations)
+  published.parquet  PUBLISHED_COLUMNS, sorted by claim_id then as_of (always written; no rows without --published)
   bundle.json        input and output sha256s, counts by split, the data version line, the notice, code commit
 The same inputs and code give byte-identical files (no timestamps; fixed schemas; sorted rows).
 """
@@ -131,6 +140,13 @@ DYNAMIC_MODELS = ("B2", "B2p")
 ANALYST_MODELS = ("consensus",)            # ADR-0041's consensus-only model
 COMBINED_MODELS = ("B2", "B2px", "B2p")    # B2; B2 without the consensus block (B2px); B2p as the fallback
 DYNAMIC_DISPLAY = ("shown", "reported_only")
+# contract 1.5.0 (ADR-0051): the probabilities earlier weekly serving runs published, from their predictions_dynamic.parquet
+PUBLISHED_INPUT = ["claim_id", "status", "p_fulfilled", "horizon", "as_of", "model_version"]
+PUBLISHED_COLUMNS = ["claim_id", "as_of", "horizon", "p_fulfilled", "model_version", "serving_run"]
+PUBLISHED_SCHEMA = pa.schema([(c, pa.float64() if c == "p_fulfilled" else pa.string()) for c in PUBLISHED_COLUMNS])
+PUBLISHED_DROPS = ("not_available", "not_live_now", "no_current_probability", "not_before_current", "before_t0",
+                   "same_day_superseded")
+_SERVING_RUN = re.compile(r"serving_(\d{8})_r(\d+)")
 CHANGE_KINDS = ("guidance_reaffirmed", "guidance_updated", "quarter_reported")
 # M4-15's family probabilities of live claims (ADR-0043): one row per mention, keyed by claim_id
 FAMILY_COLUMNS = ["claim_id", "family", "p_fulfilled", "shown", "base_rate", "base_rate_low", "base_rate_high", "base_rate_n", "as_of",
@@ -404,6 +420,80 @@ def load_families(path: Path, served: dict[str, dict[str, Any]], label_run_id: s
     return out, version, skipped
 
 
+def _run_order(run_id: str) -> tuple[str, int]:
+    """serving_<date>_r<N> sorts by date, then N as a number (r10 after r9)."""
+    m = _SERVING_RUN.fullmatch(run_id)
+    return (m.group(1), int(m.group(2))) if m else (run_id, 0)
+
+
+def load_published(runs: list[Path], served: dict[str, dict[str, Any]],
+                   current: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Contract 1.5.0 (ADR-0051): the probabilities earlier serving runs published, as rows in PUBLISHED_COLUMNS, and bundle.json's
+    block. `current` is the --dynamic table's rows (load_dynamic): a point must be dated before the claim's current probability."""
+    now = {r["claim_id"]: r for r in current if r["status"] == "available"}
+    best: dict[tuple[str, str], tuple[tuple[str, int], dict[str, Any]]] = {}
+    dropped = dict.fromkeys(PUBLISHED_DROPS, 0)
+    meta_runs: dict[str, dict[str, Any]] = {}
+    for d in runs:
+        man_path, path = d / "manifest.json", d / "predictions_dynamic.parquet"
+        if not man_path.is_file() or not path.is_file():
+            raise BundleError(f"{d} (--published) needs manifest.json and predictions_dynamic.parquet")
+        man = json.loads(man_path.read_text())
+        run_id = man.get("run_id")
+        if not run_id:
+            raise BundleError(f"{man_path} has no run_id")
+        if run_id in meta_runs:
+            raise BundleError(f"serving run {run_id} is given twice to --published")
+        want = (man.get("files", {}).get("predictions_dynamic.parquet") or {}).get("sha256")
+        if not want:
+            raise BundleError(f"{man_path} lists no sha256 for predictions_dynamic.parquet")
+        got = sha256(path)
+        if got != want.lower():
+            raise BundleError(f"{path} has sha256 {got}, not the {want} its manifest ({run_id}) published")
+        missing = [c for c in PUBLISHED_INPUT if c not in pq.read_schema(path).names]
+        if missing:
+            raise BundleError(f"{path} has no column(s) {missing}")
+        rows = pq.read_table(path, columns=PUBLISHED_INPUT).to_pylist()
+        dates = set()
+        for r in rows:
+            cid = r["claim_id"]
+            if r["status"] != "available":
+                dropped["not_available"] += 1
+                continue
+            if not _prob(r["p_fulfilled"]) or r["horizon"] not in HORIZONS or not r["as_of"] or not r["model_version"]:
+                raise BundleError(f"{run_id} {cid}: a published probability needs p_fulfilled in [0, 1], a horizon in {HORIZONS}, "
+                                  "as_of and model_version")
+            as_of = _as_date(r["as_of"])
+            dates.add(str(as_of))
+            f, cur = served.get(cid), now.get(cid)
+            if f is None or f["split"] != "live":             # resolved since (held out: ADR-0025), or no longer extracted
+                dropped["not_live_now"] += 1
+            elif cur is None:
+                dropped["no_current_probability"] += 1
+            elif as_of >= _as_date(cur["as_of"]):
+                dropped["not_before_current"] += 1
+            elif f["t0_date"] is not None and as_of < _as_date(f["t0_date"]):
+                dropped["before_t0"] += 1
+            else:
+                key, order = (cid, str(as_of)), _run_order(run_id)
+                point = {"claim_id": cid, "as_of": str(as_of), "horizon": r["horizon"], "p_fulfilled": float(r["p_fulfilled"]),
+                         "model_version": r["model_version"], "serving_run": run_id}
+                held = best.get(key)
+                if held is not None:
+                    dropped["same_day_superseded"] += 1
+                if held is None or order > held[0]:
+                    best[key] = (order, point)
+        meta_runs[run_id] = {"input": {"predictions_dynamic.parquet": got}, "rows": len(rows), "as_of": sorted(dates)}
+    out = sorted((p for _, p in best.values()), key=lambda p: (p["claim_id"], p["as_of"]))
+    for run_id, m in meta_runs.items():
+        m["points_kept"] = sum(p["serving_run"] == run_id for p in out)
+    meta = {"runs": dict(sorted(meta_runs.items(), key=lambda kv: _run_order(kv[0]))), "points": len(out),
+            "claims": len({p["claim_id"] for p in out}), "dropped": dropped,
+            "rule": "ADR-0051: probabilities earlier serving runs published, for claims live now, before the current as_of; the "
+                    "later run wins a shared as_of"}
+    return out, meta
+
+
 def _probability_meta(rows: list[dict[str, Any]], version: str | None, path: Path, name: str, display: str,
                       rule: str) -> dict[str, Any]:
     """bundle.json's block for a table in DYNAMIC_COLUMNS (dynamic, and since M4-11.6 analyst and combined)."""
@@ -519,14 +609,16 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
           analyst: Path | None = None, analyst_sha256: str | None = None, combined: Path | None = None,
           combined_sha256: str | None = None, web_evidence: Path | None = None,
           calibration_inputs: dict[str, Path] | None = None, explanations: Path | None = None,
-          explanations_sha256: str | None = None, selection_dir: Path | str | None = tables.REPO_SELECTION) -> dict[str, Any]:
+          explanations_sha256: str | None = None, selection_dir: Path | str | None = tables.REPO_SELECTION,
+          published: list[Path] | None = None) -> dict[str, Any]:
     """Build the bundle into `out` and return bundle.json's content. `include_heldout` adds the held-out claims (ADR-0025);
     `predictions` (with its `model_version`) adds the M3-04 predictions; `dynamic` and `families` add the contract 1.2.0 blocks;
     `analyst` and `combined` add the contract 1.3.0 blocks (M4-11.6). Contract 1.4.0 (ADR-0048): `web_evidence` (M4-13's
     `verdicts.csv.gz`) adds the retrieval time and hash of web evidence; `calibration_inputs` (default: the committed M4-01 and M4-02
     metric files, `tables.CALIBRATION_INPUTS`) feeds the calibration tables; the ladder is counted from the development rows, and its
     selection rows come from M4-03's committed files in `selection_dir` (default `tables.SELECTION_DIR`; None: without them).
-    `explanations` (M4-05.9) adds M4-10's cached LLM explanations (`load_explanations`)."""
+    `explanations` (M4-05.9) adds M4-10's cached LLM explanations (`load_explanations`). `published` (contract 1.5.0, ADR-0051)
+    adds the probabilities earlier serving runs published (`load_published`; needs `dynamic`)."""
     for path, want, flag in ((dynamic, dynamic_sha256, "--dynamic"), (families, families_sha256, "--families"),
                              (analyst, analyst_sha256, "--analyst"), (combined, combined_sha256, "--combined"),
                              (explanations, explanations_sha256, "--explanations")):
@@ -534,6 +626,8 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
             raise BundleError(f"{path} ({flag}) does not have the published sha256 {want}")
     if dynamic_display not in DYNAMIC_DISPLAY:
         raise BundleError(f"--dynamic-display must be one of {DYNAMIC_DISPLAY}")
+    if published and dynamic is None:
+        raise BundleError("--published needs --dynamic: a published point is shown before the claim's current probability")
     if predictions is not None:
         if not model_version:
             raise BundleError("--predictions needs --model-version (the artifact version the API reports as model_version)")
@@ -600,6 +694,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     ana, ana_version = load_dynamic(analyst, by_pid, label_run_id, "analyst", ANALYST_MODELS) if analyst is not None else ([], None)
     com, com_version = load_dynamic(combined, by_pid, label_run_id, "combined", COMBINED_MODELS) if combined is not None else ([], None)
     expl, expl_dropped, expl_lines = load_explanations(explanations, by_pid) if explanations is not None else ([], {}, 0)
+    pub, pub_meta = load_published(published, by_pid, dyn) if published else ([], None)
 
     out.mkdir(parents=True, exist_ok=True)
     _write(pa.Table.from_pylist(flat, schema=CLAIMS_SCHEMA), out / "claims.parquet")
@@ -617,6 +712,7 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
     (out / "ladder.json").write_text(json.dumps(ladder, indent=1, sort_keys=True) + "\n")
     (out / "calibration.json").write_text(json.dumps(calibration, indent=1, sort_keys=True) + "\n")
     (out / EXPLANATIONS_FILE).write_text("".join(json.dumps(x, sort_keys=True, ensure_ascii=False) + "\n" for x in expl))
+    _write(pa.Table.from_pylist(pub, schema=PUBLISHED_SCHEMA), out / "published.parquet")
 
     by_split = {s: sum(f["split"] == s for f in flat) for s in splits}
     scored = {s: sum(f["split"] == s and f["verdict"] in ("fulfilled", "not_fulfilled") for f in flat) for s in splits}
@@ -626,8 +722,9 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
             raise BundleError(f"rows by split {by_split} differ from the label store manifest {published}")
     outputs = {name: sha256(out / name) for name in ("claims.parquet", "companies.parquet", "filings.parquet", "predictions.parquet",
                                                      "dynamic.parquet", "families.parquet", "analyst.parquet", "combined.parquet",
-                                                     "ladder.json", "calibration.json", EXPLANATIONS_FILE)}
+                                                     "ladder.json", "calibration.json", EXPLANATIONS_FILE, "published.parquet")}
     with_claims = len({f["cik"] for f in flat})
+    n_pub_runs = len(pub_meta["runs"]) if pub_meta else 0
     extraction_runs = sorted({f["extraction_run"] for f in flat})
     commit = (_git("rev-parse", "HEAD") or "unknown").strip()
     dirty = bool((_git("status", "--porcelain", "--", "src/api", "src/resolve") or "").strip())
@@ -690,13 +787,15 @@ def build(labels: Path, processed: Path, records: list[Path], out: Path, label_m
                          f"{f',analyst:{sha256(analyst)[:12]}' if analyst is not None else ''}"
                          f"{f',combined:{sha256(combined)[:12]}' if combined is not None else ''}"
                          f"{f',families:{sha256(families)[:12]}' if families is not None else ''}"
-                         f"{f',explanations:{sha256(explanations)[:12]}' if explanations is not None else ''} writes=- "
+                         f"{f',explanations:{sha256(explanations)[:12]}' if explanations is not None else ''}"
+                         f"{f',published_runs:{n_pub_runs}' if pub_meta else ''} writes=- "
                          f"bundle={BUNDLE_VERSION}@{outputs['claims.parquet'][:12]}"),
         "predictions": model,
         "dynamic": dyn_meta,
         "analyst": ana_meta,
         "combined": com_meta,
         "families": fam_meta,
+        "published": pub_meta,
         "ladder": {"predicate": ladder["predicate"], "development_rows": ladder["rows_counted"],
                    "families": sorted(ladder["families"]),
                    "selection": ladder["selection"] or "M4-03's files absent: its four corrected rows are unavailable"},
@@ -749,6 +848,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--explanations", type=Path, help="M4-10's cached LLM explanations (explanations.jsonl: claim_id, as_of, explanation; "
                     "M4-05.9)")
     ap.add_argument("--explanations-sha256", help="its published sha256 (required with --explanations)")
+    ap.add_argument("--published", type=Path, nargs="+",
+                    help="earlier serving runs' folders (manifest.json + predictions_dynamic.parquet): the probabilities they published "
+                    "(contract 1.5.0, ADR-0051; needs --dynamic)")
     ap.add_argument("--no-selection", action="store_true",
                     help="build the ladder without M4-03's committed estimates (docs/evidence/ms4/m4-03_selection/)")
     ap.add_argument("--no-calibration", action="store_true",
@@ -767,9 +869,10 @@ def main(argv: list[str] | None = None) -> int:
                  families=a.families, families_sha256=a.families_sha256, analyst=a.analyst, analyst_sha256=a.analyst_sha256,
                  combined=a.combined, combined_sha256=a.combined_sha256, web_evidence=a.web_evidence,
                  calibration_inputs={} if a.no_calibration else None, explanations=a.explanations,
-                 explanations_sha256=a.explanations_sha256, selection_dir=None if a.no_selection else tables.REPO_SELECTION)
+                 explanations_sha256=a.explanations_sha256, selection_dir=None if a.no_selection else tables.REPO_SELECTION,
+                 published=a.published)
     print(json.dumps({k: meta[k] for k in ("label_run_id", "served_splits", "rows", "rows_by_split", "companies_with_claims",
-                                           "filings", "predictions", "dynamic", "analyst", "combined", "families", "ladder",
+                                           "filings", "predictions", "dynamic", "analyst", "combined", "families", "published", "ladder",
                                            "calibration", "explanations", "web_evidence", "outputs",
                                            "code_dirty")}, indent=1, default=str))
     return 0

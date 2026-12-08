@@ -38,11 +38,13 @@ FROM code
 ARG DATA_VERSION_API="DATA_VERSION container=api profile=label_store (no line passed at build)"
 ENV DATA_VERSION_API=${DATA_VERSION_API}
 
-# the served data: every file of the serving bundle (src/api/bundle.py writes these twelve; tests/api/test_bundle.py checks the list;
-# explanations.jsonl is M4-10's cached LLM explanations, empty without bundle.py --explanations, M4-05.9);
+# the served data: every file of the serving bundle (src/api/bundle.py writes these thirteen; tests/api/test_bundle.py checks the list;
+# explanations.jsonl is M4-10's cached LLM explanations, empty without bundle.py --explanations, M4-05.9; published.parquet is the
+# probabilities earlier weekly runs published, empty without bundle.py --published, ADR-0051);
 # no M2-09 baselines file
 # (M2-09 ran on resolve_v0; the API says so in each claim's prediction block and answers POST /v1/predict with the base rate)
 COPY out/api_bundle/claims.parquet out/api_bundle/companies.parquet out/api_bundle/filings.parquet out/api_bundle/predictions.parquet \
      out/api_bundle/dynamic.parquet out/api_bundle/analyst.parquet out/api_bundle/combined.parquet out/api_bundle/families.parquet \
-     out/api_bundle/ladder.json out/api_bundle/calibration.json out/api_bundle/explanations.jsonl out/api_bundle/bundle.json \
+     out/api_bundle/ladder.json out/api_bundle/calibration.json out/api_bundle/explanations.jsonl out/api_bundle/published.parquet \
+     out/api_bundle/bundle.json \
      /srv/data/bundle/

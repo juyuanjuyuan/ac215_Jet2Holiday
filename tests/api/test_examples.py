@@ -3,7 +3,8 @@
 Offline, on the SYNTHETIC serving bundle of the other bundle tests: the label store of test_bundle.py, the M3-04 predictions of
 test_model_predictions.py, and the dynamic, analyst, combined and family tables of test_dynamic_families.py; since contract 1.4.0
 the label store has the v5 columns and the web evidence file of test_contract_1_4.py, and the calibration tables come from the
-committed M4-01 and M4-02 metric files. Every example response validates against
+committed M4-01 and M4-02 metric files; since contract 1.5.0 one earlier serving run of test_published.py gives the open claim a
+published point. Every example response validates against
 docs/api/openapi.yaml, every contract path has an example, and the README's example section must equal what the code returns now.
 
 To regenerate the section after a deliberate change of the API or the synthetic data:
@@ -25,6 +26,7 @@ from test_contract_1_4 import _web_evidence, _with_v5
 from test_contract import _response_schema, _validator
 from test_dynamic_families import analyst_rows, combined_rows, dynamic_rows, family_rows
 from test_model_predictions import MODEL_VERSION, prediction_rows
+from test_published import run_row, serving_run
 import src.api.bundle as bundle
 import src.api.main as main
 from src.resolve import split as splitmod
@@ -46,7 +48,8 @@ EXAMPLES = [
      "get", "/v1/companies/{cik}/claims", f"/v1/companies/{CIK_A}/claims?limit=2", None),
     ("A company's ledger", "Company x metric family x horizon, with the Wilson interval and the peer rate; never one company score "
      "(screen 1).", "get", "/v1/companies/{cik}/ledger", f"/v1/companies/{CIK_A}/ledger", None),
-    ("An open (live) claim", "The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`), the "
+    ("An open (live) claim", "The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`, with "
+     "the probabilities earlier weekly runs published in `dynamic.published`, contract 1.5.0), the "
      "analyst and combined probabilities (`analyst_probability`, `combined_probability`; probabilities only, no consensus value) and "
      "the family model (`family_probability`); no `actual` yet (screens 2 and 3).", "get", "/v1/claims/{claim_id}", "/v1/claims/a_open",
      None),
@@ -94,7 +97,8 @@ def example_client(tmp_path, monkeypatch):
                  include_heldout=True, predictions=tmp_path / "predictions.parquet", model_version=MODEL_VERSION,
                  dynamic=tmp_path / "dynamic.parquet", families=tmp_path / "families.parquet",
                  analyst=tmp_path / "analyst.parquet", combined=tmp_path / "combined.parquet",
-                 web_evidence=tmp_path / "verdicts.csv.gz")
+                 web_evidence=tmp_path / "verdicts.csv.gz",
+                 published=[serving_run(tmp_path / "runs", "serving_20261022_r1", [run_row("a_open", "2026-10-22", 0.8)])])
     monkeypatch.setenv("BUNDLE_DIR", str(tmp_path / "bundle"))
     for var in ("DATA_VERSION_API", "DATA_NOTICE", "MODEL_VERSION", "GIT_COMMIT"):
         monkeypatch.delenv(var, raising=False)
