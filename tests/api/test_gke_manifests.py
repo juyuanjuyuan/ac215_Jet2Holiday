@@ -42,6 +42,8 @@ def test_api_probes_ports_and_bundle_path():
     port = int(re.search(r"PORT=(\d+)", dockerfile).group(1))
     assert api["ports"][0]["containerPort"] == port == int(docs[("ConfigMap", "api-config")]["data"]["PORT"])
     assert {api["readinessProbe"]["httpGet"]["path"], api["livenessProbe"]["httpGet"]["path"]} <= _routes()
+    # a busy pod must not fail its probes by answering in more than the 1 s default (2026-12-08: 502 failed_to_pick_backend)
+    assert api["readinessProbe"]["timeoutSeconds"] >= 5 and api["livenessProbe"]["timeoutSeconds"] >= 5
     assert docs[("BackendConfig", "api")]["spec"]["healthCheck"]["requestPath"] in _routes()
     assert docs[("BackendConfig", "api")]["spec"]["healthCheck"]["port"] == port
     # the init container writes where the API reads: the volume, the ConfigMap and the image's BUNDLE_DIR agree

@@ -17,6 +17,7 @@ import argparse
 import csv
 import http.client
 import json
+import signal
 import ssl
 import sys
 import threading
@@ -142,6 +143,8 @@ def main() -> int:
     ap.add_argument("--out", help="directory for intervals.csv and summary.md")
     a = ap.parse_args()
 
+    # a script that started this in the background stops it with SIGTERM (background jobs of a non-interactive shell ignore SIGINT)
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     t = Target(a.base_url, a.timeout)
     mix = discover(t, a.cik)
     print(f"run {RUN}: {a.workers} workers for {a.duration:.0f} s against {a.base_url}; mix: "

@@ -1,0 +1,31 @@
+# Keep the pods in the zones whose network endpoint groups are attached to the load balancer's backend services (us-central1-a and
+# us-central1-b on 2026-12-08). A pod in a zone whose NEG is not attached yet passes its load-balancer readiness gate at once
+# ("NEG without health check") but receives no traffic; when it was the only pod left, the load balancer answered
+# 502 failed_to_pick_backend (docs/deployment.md section 10). Check: gcloud compute backend-services describe <k8s1-...> --global.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  template:
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: topology.kubernetes.io/zone, operator: In, values: [us-central1-a, us-central1-b]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  template:
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: topology.kubernetes.io/zone, operator: In, values: [us-central1-a, us-central1-b]}

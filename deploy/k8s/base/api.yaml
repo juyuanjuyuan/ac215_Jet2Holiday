@@ -56,11 +56,13 @@ spec:
           readinessProbe:                    # 200 only when the bundle's required files are there
             httpGet: {path: /ready, port: http}
             periodSeconds: 5
-            failureThreshold: 3
+            timeoutSeconds: 5                # not the 1 s default: a busy 0.5-vCPU pod answered late, was marked unready and
+            failureThreshold: 3              # left the load balancer with no backend (2026-12-08, docs/deployment.md section 10)
           livenessProbe:
             httpGet: {path: /health, port: http}
             initialDelaySeconds: 20
             periodSeconds: 15
+            timeoutSeconds: 5
             failureThreshold: 4
           lifecycle:
             preStop:                         # let the load balancer drop this endpoint before uvicorn stops (no 502 on scale-down)
@@ -90,7 +92,7 @@ metadata:
 spec:
   timeoutSec: 30                             # as Cloud Run's request timeout
   connectionDraining: {drainingTimeoutSec: 30}
-  healthCheck: {type: HTTP, requestPath: /ready, port: 8080, checkIntervalSec: 10, timeoutSec: 5}
+  healthCheck: {type: HTTP, requestPath: /ready, port: 8080, checkIntervalSec: 10, timeoutSec: 5, healthyThreshold: 1, unhealthyThreshold: 3}
   logging: {enable: true, sampleRate: 1.0}  # load balancer request logs: the per-backend request rate of the scaling evidence
 ---
 apiVersion: policy/v1

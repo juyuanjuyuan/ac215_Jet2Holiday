@@ -5,7 +5,7 @@ repository root. The commands live in `deploy/gke/gke.sh` (run it with no argume
 Plan: `docs/plans/milestone5/01-gke-deployment-and-scaling.md`. The Cloud Run deployment of the API (M3-05) stays as it was and has its
 own runbook, `deploy/cloudrun/README.md`.
 
-**Public URL:** `PUBLIC_URL` (the frontend at `/`, the API at `/v1/...`, the contract at `/docs`).
+**Public URL: https://8-233-109-244.sslip.io** (the frontend at `/`, the API at `/v1/...`, the contract at `/docs`). Static IP `claimledger-ip` = 8.233.109.244.
 
 Not investment advice. A miss is not an accusation of bad faith. The app says so in its footer and in every API response's `notice`.
 

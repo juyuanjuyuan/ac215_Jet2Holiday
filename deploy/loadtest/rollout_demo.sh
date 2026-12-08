@@ -17,13 +17,21 @@ k() { kubectl --namespace "$NAMESPACE" "$@"; }
 step() { echo "$1" > "$PHASE"; echo; echo "=== $(date -u +%FT%TZ)  $1" | tee -a "$LOG"; }
 run() { echo "\$ $*" | tee -a "$LOG"; "$@" 2>&1 | tee -a "$LOG"; }
 served() { curl -s --max-time 10 "$URL/v1/version" | python3 -c 'import json,sys; print("served commit:", json.load(sys.stdin)["code_commit"][:12])' | tee -a "$LOG"; }
-wait_commit() { for _ in $(seq 1 60); do curl -s --max-time 10 "$URL/v1/version" | grep -q "\"code_commit\":\"$1" && break; sleep 5; done; served; }
+wait_commit() {  # 10 answers in a row from <commit>: the old pods have left the load balancer (preStop 15 s + draining 30 s)
+  local n=0 t0; t0=$(date +%s)
+  while [ $n -lt 10 ] && [ $(( $(date +%s) - t0 )) -lt 300 ]; do
+    if curl -s --max-time 10 "$URL/v1/version" | grep -q "\"code_commit\":\"$1"; then n=$((n + 1)); else n=0; fi; sleep 1
+  done
+  echo "only $1 answers since $(( $(date +%s) - t0 )) s after the rollout finished (10 answers in a row)" | tee -a "$LOG"; served
+}
 
-echo "steady on $OLD" > "$PHASE"
 echo "# Rollout, undo, restart, pod loss; url $URL; old $OLD; new $NEW; started $(date -u +%FT%TZ)" | tee "$LOG"
+echo "first: $OLD is deployed (no load yet)" | tee -a "$LOG"
+TAG="$OLD" deploy/gke/gke.sh apply >> "$LOG" 2>&1; wait_commit "$OLD"
+echo "steady on $OLD" > "$PHASE"
 python3 deploy/loadtest/load.py "$URL" --workers "$WORKERS" --duration 3600 --interval 10 --phase-file "$PHASE" --out "$OUT" \
   > "$OUT/load.log" 2>&1 & LOAD=$!
-trap 'kill -INT $LOAD 2>/dev/null || true' EXIT
+trap 'kill -TERM $LOAD 2>/dev/null || true' EXIT
 
 step "steady on $OLD"; served; sleep 30
 step "rollout to $NEW"; run deploy/gke/gke.sh apply; wait_commit "$NEW"; run k rollout history deployment/api
@@ -39,6 +47,6 @@ sleep 5; until [ "$(k get deployment api -o jsonpath='{.status.readyReplicas}')"
 run k get pods -l app.kubernetes.io/name=api -o wide; sleep 20
 step "scale back to 1"; run deploy/gke/gke.sh scale 1
 until [ "$(k get pods -l app.kubernetes.io/name=api --no-headers | wc -l | tr -d ' ')" = 1 ]; do sleep 3; done; sleep 30
-step "end"; kill -INT "$LOAD"; wait "$LOAD" 2>/dev/null || true; trap - EXIT; rm -f "$PHASE"
+step "end"; kill -TERM "$LOAD"; wait "$LOAD" 2>/dev/null || true; trap - EXIT; rm -f "$PHASE"
 run k get deploy,pods -o wide
 cat "$OUT/summary.md" | tee -a "$LOG"

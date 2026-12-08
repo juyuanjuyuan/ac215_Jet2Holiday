@@ -71,14 +71,14 @@ trap 'kill $POLLER 2>/dev/null || true' EXIT
 # load generator gets a generous duration and is stopped at the end)
 python3 deploy/loadtest/load.py "$URL" --workers "$WORKERS" --duration $(( HOLD * 3 + 900 )) --phase-file "$PHASE" --out "$OUT" \
   > "$OUT/load.log" 2>&1 & LOAD=$!
-trap 'kill $POLLER 2>/dev/null || true; kill -INT $LOAD 2>/dev/null || true' EXIT
+trap 'kill $POLLER 2>/dev/null || true; kill -TERM $LOAD 2>/dev/null || true' EXIT
 
 log "load started ($WORKERS workers); holding $HOLD s at 1 replica"; sleep "$HOLD"
 scale_to 4 "4 replicas"; log "holding $HOLD s at 4 replicas"; sleep "$HOLD"
 scale_to 1 "1 replica (after scale-down)"; log "holding $HOLD s at 1 replica"; sleep "$HOLD"
 
 log "stopping the load generator"
-kill -INT "$LOAD" 2>/dev/null || true; wait "$LOAD" 2>/dev/null || true
+kill -TERM "$LOAD" 2>/dev/null || true; wait "$LOAD" 2>/dev/null || true
 kill "$POLLER" 2>/dev/null || true
 k get events --sort-by=.lastTimestamp > "$OUT/events.log" 2>&1 || true
 rm -f "$PHASE"
