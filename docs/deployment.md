@@ -261,6 +261,8 @@ owner deletes them. M5-08.9 lists every cloud resource of the project with its o
 - Deploy evidence (`docs/evidence/ms5/gke/`): `status_fbab111ebf00.txt` (kubectl, `/v1/version`, redirect, certificate),
   `smoke_112031811904.txt` and `smoke_fbab111ebf00.txt` (17/17 each), `rollout_20261208/` (rollout, undo, restart, pod loss),
   `keepalive_check_fbab111ebf00/`, `explanations_labels_20261207_r1.md` (M5-01.8 counts).
+- Redeploy for contract 1.5.0 (ADR-0051, 2026-12-08, PR #282): `status_36b84a3cc1b1.txt`, `smoke_36b84a3cc1b1.txt` (16/16 on the second
+  run; the first ran while the old pod drained); the live chart: `docs/evidence/ms5/probability_history/live_*.jpg`.
 - Scaling evidence: `docs/evidence/ms5/scaling/README.md` (table, chart, run 1 with the OOM).
 - Work log: `docs/worklog/juyuanjuyuan/1208.md`.
 - Second-person redeploy (M5-01.6): not done yet.

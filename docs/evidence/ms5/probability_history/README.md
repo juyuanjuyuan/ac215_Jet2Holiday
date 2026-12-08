@@ -26,3 +26,17 @@ Every case also shows "Not investment advice. A miss is not an accusation of bad
 
 The drop from 72% to 22% on `97cdeb3be61033e86afe#1` is the frozen B2p's own output in `serving_20261207_r1`. This work did not
 examine why it dropped.
+
+## Live on GKE, 2026-12-08 (PR #282)
+Redeployed after #281 merged: code `36b84a3cc1b1`, bundle image `api-bundle:labels_20261207_r1-f8f3f47f67a7`, built with
+`EXPLANATIONS` (sha256 `7ff1d66c...`, the LLM explanations the site already served). The rebuilt bundle has the same `published`
+counts as the local run above (1,759 points, 589 claims, 5 runs). The live API gives the same answers as the local run:
+`97cdeb3be61033e86afe#1` has three published points plus the current one; `0445acfb872ad4c843f1#1` has none plus the current one;
+`b1c2e3140f42d84a0ca9#1` is `not_available`; `297669fa4d1a8c1e35b2#1` is `withheld` with `published: []`.
+
+| Case | Screenshot (https://8-233-109-244.sslip.io, 800 px wide) |
+|---|---|
+| Open, several points | `live_open_claim.jpg` |
+| Held out | `live_heldout_claim.jpg` |
+| Resolved (development) | `live_resolved_claim.jpg` (the LLM explanation is still shown under it) |
+
