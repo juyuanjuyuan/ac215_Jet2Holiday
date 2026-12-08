@@ -1,0 +1,33 @@
+# A scratch copy of the showcase deployment for the second-person redeploy of M5-01.6 (and for trying changes): namespace
+# claimledger-scratch, no Ingress, no certificate (the static IP belongs to the showcase); reach it with kubectl port-forward.
+#   OVERLAY=deploy/k8s/overlays/scratch NAMESPACE=claimledger-scratch BUNDLE_IMAGE=<the showcase's> deploy/gke/gke.sh apply
+# Delete it afterwards: kubectl delete namespace claimledger-scratch
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: claimledger-scratch
+resources:
+  - ../showcase
+patches:
+  - target: {kind: Namespace, name: claimledger}
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: claimledger-scratch
+  - target: {kind: Ingress}
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata: {name: claimledger}
+  - target: {kind: ManagedCertificate}
+    patch: |-
+      $patch: delete
+      apiVersion: networking.gke.io/v1
+      kind: ManagedCertificate
+      metadata: {name: claimledger-cert}
+  - target: {kind: FrontendConfig}
+    patch: |-
+      $patch: delete
+      apiVersion: networking.gke.io/v1beta1
+      kind: FrontendConfig
+      metadata: {name: claimledger}

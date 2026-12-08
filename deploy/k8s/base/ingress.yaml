@@ -1,0 +1,36 @@
+# One public address for the app (M5-01.4): the reserved global static IP claimledger-ip, a Google-managed certificate for the hostname
+# (the overlay sets it), the frontend at / and the API's contract paths straight to the api Service. No host in the rule, so the plain
+# IP answers too (HTTP only) while the certificate is provisioning.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: claimledger
+  annotations:
+    kubernetes.io/ingress.class: gce                                  # external Application Load Balancer
+    kubernetes.io/ingress.global-static-ip-name: claimledger-ip       # deploy/gke/gke.sh ip reserves it
+    networking.gke.io/managed-certificates: claimledger-cert
+    networking.gke.io/v1beta1.FrontendConfig: claimledger
+spec:
+  defaultBackend:
+    service: {name: frontend, port: {number: 3000}}
+  rules:
+    - http:
+        paths:
+          - {path: /v1, pathType: Prefix, backend: {service: {name: api, port: {number: 8080}}}}
+          - {path: /docs, pathType: Exact, backend: {service: {name: api, port: {number: 8080}}}}
+          - {path: /openapi.json, pathType: Exact, backend: {service: {name: api, port: {number: 8080}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: frontend, port: {number: 3000}}}}
+---
+apiVersion: networking.gke.io/v1
+kind: ManagedCertificate
+metadata:
+  name: claimledger-cert
+spec:
+  domains: [HOSTNAME]                        # set by the overlay: <ip with dashes>.sslip.io (owner's decision, 2026-12-08)
+---
+apiVersion: networking.gke.io/v1beta1
+kind: FrontendConfig
+metadata:
+  name: claimledger
+spec:
+  redirectToHttps: {enabled: false}          # the showcase overlay turns it on once the certificate is Active

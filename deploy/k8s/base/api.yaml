@@ -1,0 +1,129 @@
+# The Claim Ledger API on GKE (M5-01.2). Code image api-code:<commit> (deploy/cloudrun/Dockerfile --target code); data from the bundle
+# image api-bundle:<label run>-<hash> (deploy/gke/bundle.Dockerfile), copied by the init container into an emptyDir.
+# Read-only, public, unauthenticated (D11, ADR-0024). The pod reads no GCP resource today; its Kubernetes service account is bound by
+# Workload Identity to claimledger-api@ (no roles), so M5-03.6 can grant the model pointer read later without changing the pod.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: claimledger-api
+  annotations:
+    iam.gke.io/gcp-service-account: claimledger-api@ac215-508218.iam.gserviceaccount.com
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: api-config
+data:
+  BUNDLE_DIR: /srv/data/bundle               # where the init container puts the bundle
+  GOOGLE_CLOUD_PROJECT: ac215-508218         # only to link log lines to Cloud Trace (the load balancer sends X-Cloud-Trace-Context)
+  PORT: "8080"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels: {app.kubernetes.io/name: api}
+spec:
+  replicas: 1                                # the scaling demonstration (M5-01.5) and the showcase change it with kubectl scale
+  revisionHistoryLimit: 5                    # kubectl rollout undo goes back through these
+  selector:
+    matchLabels: {app.kubernetes.io/name: api}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}   # a new pod is ready behind the load balancer before an old one stops
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: api}
+    spec:
+      serviceAccountName: claimledger-api
+      terminationGracePeriodSeconds: 45
+      volumes:
+        - name: bundle
+          emptyDir: {sizeLimit: 1Gi}
+      initContainers:
+        - name: bundle
+          image: api-bundle                  # set by the overlay / deploy/gke/gke.sh apply
+          volumeMounts: [{name: bundle, mountPath: /srv/data/bundle}]
+          resources:
+            requests: {cpu: 250m, memory: 256Mi, ephemeral-storage: 256Mi}
+            limits: {cpu: 250m, memory: 256Mi, ephemeral-storage: 256Mi}
+      containers:
+        - name: api
+          image: api-code                    # set by the overlay / deploy/gke/gke.sh apply
+          # the image's command plus --timeout-keep-alive 620: longer than the load balancer's 600 s backend keep-alive, so uvicorn never
+          # closes a connection the load balancer is about to reuse (502 backend_connection_closed_before_data_sent_to_client on
+          # POST /v1/predict, which the load balancer does not retry; 2026-12-08)
+          args: ["sh", "-c", "exec /opt/venv/bin/uvicorn src.api.main:app --host 0.0.0.0 --port ${PORT} --no-access-log --timeout-keep-alive 620"]
+          ports: [{name: http, containerPort: 8080}]
+          envFrom: [{configMapRef: {name: api-config}}]
+          volumeMounts: [{name: bundle, mountPath: /srv/data/bundle, readOnly: true}]
+          readinessProbe:                    # 200 only when the bundle's required files are there
+            httpGet: {path: /ready, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5                # not the 1 s default: a busy 0.5-vCPU pod answered late, was marked unready and
+            failureThreshold: 3              # left the load balancer with no backend (2026-12-08, docs/deployment.md section 10)
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          lifecycle:
+            postStart:                       # warm the lazily loaded tables once, before probes start (the pod is not ready
+              exec:                          # until this returns); a new replica then never meets traffic cold (2026-12-08:
+                command:                     # concurrent first requests loaded the same tables twice and hit the memory limit)
+                  - python3
+                  - -c
+                  - |
+                    import time, urllib.request
+                    base = "http://127.0.0.1:8080"
+                    for _ in range(120):
+                        try:
+                            urllib.request.urlopen(base + "/health", timeout=2).read(); break
+                        except Exception:
+                            time.sleep(1)
+                    for p in ("/v1/companies", "/v1/companies/0000320193/ledger", "/v1/companies/0000320193/claims?limit=50",
+                              "/v1/companies/0000320193/peers", "/v1/claims?state=open&limit=5",
+                              "/v1/calibration?metric=revenue&set=development", "/v1/ladder?metric=revenue"):
+                        try:
+                            urllib.request.urlopen(base + p, timeout=60).read()
+                        except Exception:
+                            pass
+            preStop:                         # let the load balancer drop this endpoint before uvicorn stops (no 502 on scale-down)
+              exec: {command: ["sleep", "15"]}
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:                         # Autopilot bills the requests; limits = requests. 2 GiB: a warm pod holds about
+            requests: {cpu: 500m, memory: 2Gi, ephemeral-storage: 1Gi}   # 830 MiB, and 1 GiB was OOM-killed under the scaling
+            limits: {cpu: 500m, memory: 2Gi, ephemeral-storage: 1Gi}     # demonstration's load (2026-12-08)
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'              # container-native load balancing
+    cloud.google.com/backend-config: '{"default": "api"}'
+spec:
+  type: ClusterIP
+  selector: {app.kubernetes.io/name: api}
+  ports: [{name: http, port: 8080, targetPort: http}]
+---
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: api
+spec:
+  timeoutSec: 30                             # as Cloud Run's request timeout
+  connectionDraining: {drainingTimeoutSec: 30}
+  healthCheck: {type: HTTP, requestPath: /ready, port: 8080, checkIntervalSec: 10, timeoutSec: 5, healthyThreshold: 1, unhealthyThreshold: 3}
+  logging: {enable: true, sampleRate: 1.0}  # load balancer request logs: the per-backend request rate of the scaling evidence
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: api
+spec:
+  minAvailable: 1                            # a node upgrade never takes the last api pod away
+  selector:
+    matchLabels: {app.kubernetes.io/name: api}

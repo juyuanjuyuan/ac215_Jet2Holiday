@@ -1,0 +1,171 @@
+# Rollout, undo, restart, pod loss; url https://8-233-109-244.sslip.io; old 094f6b90dc49; new 06343f28b546; started 2026-12-08T06:44:28Z
+first: 094f6b90dc49 is deployed (no load yet)
+[SIDE EFFECT] applying deploy/k8s/overlays/showcase to gke_ac215-508218_us-central1_claimledger: api-code:094f6b90dc49, frontend:094f6b90dc49, bundle api-bundle:labels_20261207_r1-09b680b52fe8
+namespace/claimledger unchanged
+serviceaccount/claimledger-api unchanged
+configmap/api-config unchanged
+service/api unchanged
+service/frontend unchanged
+deployment.apps/api configured
+deployment.apps/frontend configured
+poddisruptionbudget.policy/api configured
+poddisruptionbudget.policy/frontend configured
+backendconfig.cloud.google.com/api unchanged
+backendconfig.cloud.google.com/frontend unchanged
+managedcertificate.networking.gke.io/claimledger-cert unchanged
+frontendconfig.networking.gke.io/claimledger unchanged
+ingress.networking.k8s.io/claimledger unchanged
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+deployment "frontend" successfully rolled out
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           22m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           22m   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:094f6b90dc49   app.kubernetes.io/name=frontend
+
+NAME                            READY   STATUS        RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+pod/api-bcf598f78-px57m         1/1     Terminating   0          98s   10.96.128.29   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/api-c9d7786b9-5gdtx         1/1     Running       0          16s   10.96.128.30   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/frontend-78c4bf7c7f-ttx88   1/1     Running       0          16s   10.96.128.31   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/frontend-7c55fbdd68-xcl7z   1/1     Terminating   0          98s   10.96.128.28   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+only 094f6b90dc49 answers since 15 s after the rollout finished (10 answers in a row)
+served commit: 094f6b90dc49
+=== 2026-12-08T06:45:01Z  steady on 094f6b90dc49
+served commit: 094f6b90dc49
+=== 2026-12-08T06:45:31Z  rollout to 06343f28b546
+$ deploy/gke/gke.sh apply
+[SIDE EFFECT] applying deploy/k8s/overlays/showcase to gke_ac215-508218_us-central1_claimledger: api-code:06343f28b546, frontend:06343f28b546, bundle api-bundle:labels_20261207_r1-09b680b52fe8
+namespace/claimledger unchanged
+serviceaccount/claimledger-api unchanged
+configmap/api-config unchanged
+service/api unchanged
+service/frontend unchanged
+deployment.apps/api configured
+deployment.apps/frontend configured
+poddisruptionbudget.policy/api configured
+poddisruptionbudget.policy/frontend configured
+backendconfig.cloud.google.com/api unchanged
+backendconfig.cloud.google.com/frontend unchanged
+managedcertificate.networking.gke.io/claimledger-cert unchanged
+frontendconfig.networking.gke.io/claimledger unchanged
+ingress.networking.k8s.io/claimledger unchanged
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+deployment "frontend" successfully rolled out
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           23m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           23m   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:06343f28b546   app.kubernetes.io/name=frontend
+
+NAME                            READY   STATUS        RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+pod/api-bcf598f78-f66kq         1/1     Running       0          18s   10.96.128.32   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/api-c9d7786b9-5gdtx         1/1     Terminating   0          81s   10.96.128.30   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/frontend-78c4bf7c7f-ttx88   1/1     Terminating   0          81s   10.96.128.31   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/frontend-7c55fbdd68-vpcjx   1/1     Running       0          17s   10.96.128.33   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+only 06343f28b546 answers since 16 s after the rollout finished (10 answers in a row)
+served commit: 06343f28b546
+$ k rollout history deployment/api
+deployment.apps/api 
+REVISION  CHANGE-CAUSE
+4         <none>
+5         <none>
+6         <none>
+7         <none>
+9         <none>
+10        <none>
+
+=== 2026-12-08T06:46:08Z  undo to 094f6b90dc49
+$ deploy/gke/gke.sh rollback api
+[SIDE EFFECT] rolling deployment/api back to its previous revision
+Warning: resource deployments/api was previously managed with 'kubectl apply'. Rolling back will not update the kubectl.kubernetes.io/last-applied-configuration annotation, which may cause unexpected behavior on future 'kubectl apply' operations. Consider using 'kubectl apply' with your previous configuration file instead.
+deployment.apps/api rolled back
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+now serving                    us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49
+only 094f6b90dc49 answers since 19 s after the rollout finished (10 answers in a row)
+served commit: 094f6b90dc49
+=== 2026-12-08T06:46:44Z  forward to 06343f28b546
+$ deploy/gke/gke.sh apply
+[SIDE EFFECT] applying deploy/k8s/overlays/showcase to gke_ac215-508218_us-central1_claimledger: api-code:06343f28b546, frontend:06343f28b546, bundle api-bundle:labels_20261207_r1-09b680b52fe8
+namespace/claimledger unchanged
+serviceaccount/claimledger-api unchanged
+configmap/api-config unchanged
+service/api unchanged
+service/frontend unchanged
+deployment.apps/api configured
+deployment.apps/frontend unchanged
+poddisruptionbudget.policy/api configured
+poddisruptionbudget.policy/frontend configured
+backendconfig.cloud.google.com/api unchanged
+backendconfig.cloud.google.com/frontend unchanged
+managedcertificate.networking.gke.io/claimledger-cert unchanged
+frontendconfig.networking.gke.io/claimledger unchanged
+ingress.networking.k8s.io/claimledger unchanged
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+deployment "frontend" successfully rolled out
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           25m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           25m   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:06343f28b546   app.kubernetes.io/name=frontend
+
+NAME                            READY   STATUS        RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+pod/api-bcf598f78-q5lv4         1/1     Running       0          17s   10.96.128.35   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/api-c9d7786b9-vb9sq         1/1     Terminating   0          55s   10.96.128.34   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/frontend-7c55fbdd68-vpcjx   1/1     Running       0          89s   10.96.128.33   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+only 06343f28b546 answers since 15 s after the rollout finished (10 answers in a row)
+served commit: 06343f28b546
+=== 2026-12-08T06:47:18Z  rollout restart
+$ k rollout restart deployment/api
+deployment.apps/api restarted
+$ k rollout status deployment/api --timeout 10m
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+deployment "api" successfully rolled out
+=== 2026-12-08T06:48:02Z  scale to 2
+$ deploy/gke/gke.sh scale 2
+[SIDE EFFECT] 2026-12-08T06:48:02Z scaling deployment/api to 2 replicas
+deployment.apps/api scaled
+$ k get pods -l app.kubernetes.io/name=api -o wide
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-9zl7r   1/1     Running   0          60s   10.96.128.36   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-cmrtg   1/1     Running   0          16s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+=== 2026-12-08T06:48:19Z  delete one api pod (2 replicas)
+$ k delete pod api-6596987cf9-9zl7r --wait=false
+pod "api-6596987cf9-9zl7r" deleted from claimledger namespace
+$ k get pods -l app.kubernetes.io/name=api -o wide
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          38s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-npdmv   1/1     Running   0          21s   10.96.128.38   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+=== 2026-12-08T06:49:01Z  scale back to 1
+$ deploy/gke/gke.sh scale 1
+[SIDE EFFECT] 2026-12-08T06:49:01Z scaling deployment/api to 1 replicas
+deployment.apps/api scaled
+=== 2026-12-08T06:49:52Z  end
+$ k get deploy,pods -o wide
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           27m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           27m   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:06343f28b546   app.kubernetes.io/name=frontend
+
+NAME                            READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+pod/api-6596987cf9-cmrtg        1/1     Running   0          109s    10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+pod/frontend-7c55fbdd68-vpcjx   1/1     Running   0          4m18s   10.96.128.33   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+# Load summary, run 20261208T064501
+
+Target https://8-233-109-244.sslip.io; 4 workers (closed loop); 288 s; started 2026-12-08T06:45:04Z.
+
+Requests per second are over the whole phase (including the time pods were starting or stopping).
+
+| phase | requests | errors | error rate | p50 ms | p95 ms | p99 ms |
+|---|---|---|---|---|---|---|
+| steady on 094f6b90dc49 | 789 | 0 | 0.00% | 97.3 | 397.3 | 461.4 |
+| rollout to 06343f28b546 | 745 | 0 | 0.00% | 104.2 | 524.2 | 2098.3 |
+| undo to 094f6b90dc49 | 354 | 0 | 0.00% | 74.3 | 624.2 | 5301.9 |
+| forward to 06343f28b546 | 707 | 0 | 0.00% | 117.9 | 510.8 | 3163.6 |
+| rollout restart | 590 | 0 | 0.00% | 99.5 | 531.1 | 3926.1 |
+| scale to 2 | 332 | 0 | 0.00% | 84.5 | 665.2 | 1597.1 |
+| delete one api pod (2 replicas) | 867 | 0 | 0.00% | 72.4 | 485.9 | 1826.4 |
+| scale back to 1 | 1278 | 0 | 0.00% | 91.2 | 418.4 | 506.3 |

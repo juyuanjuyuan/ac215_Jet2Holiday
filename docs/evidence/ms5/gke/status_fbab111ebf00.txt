@@ -1,0 +1,46 @@
+# GKE deployment status (M5-01), 2026-12-08T07:21:44Z, context gke_ac215-508218_us-central1_claimledger
+
+$ kubectl get deploy,svc,ingress,managedcertificate -n claimledger
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api        1/1     1            1           59m
+deployment.apps/frontend   1/1     1            1           59m
+
+NAME               TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE
+service/api        ClusterIP   34.118.226.164   <none>        8080/TCP   59m
+service/frontend   ClusterIP   34.118.236.160   <none>        3000/TCP   59m
+
+NAME                                    CLASS    HOSTS   ADDRESS         PORTS   AGE
+ingress.networking.k8s.io/claimledger   <none>   *       8.233.109.244   80      59m
+
+NAME                                                    AGE   STATUS
+managedcertificate.networking.gke.io/claimledger-cert   59m   Active
+
+$ kubectl get pods -n claimledger -o wide
+NAME                        READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-858b5fbfd7-pj7zc        1/1     Running   0          6m19s   10.96.129.9    gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           1/1
+frontend-84f868fd4b-nfj76   1/1     Running   0          6m19s   10.96.129.10   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           1/1
+
+$ deploy/gke/gke.sh status (images)
+api image                      us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:fbab111ebf00
+bundle image                   us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8
+frontend image                 us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:fbab111ebf00
+url                            https://8-233-109-244.sslip.io
+
+$ curl -s https://8-233-109-244.sslip.io/v1/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100","model_version":"m3-04-v0:m401_A0_frozen_20261123_r1"}
+$ curl -s https://8-233-109-244.sslip.io/v1/version
+{"api_version":"0.6.0","contract_version":"1.4.0","code_commit":"fbab111ebf00d70719b247bebab2539b1d4c8f82","data_version":"DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100","model_version":"m3-04-v0:m401_A0_frozen_20261123_r1","processed_run":"proc_20261207_r1","resolved_file":true,"predictions_file":true,"stages":{},"note":"M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the label store labels_20261207_r1 (ADR-0023), held-out claims served with predictions withheld (ADR-0025); value and 80% interval from the M3-04 predictor m3-04-v0:m401_A0_frozen_20261123_r1, fulfilment probability from the development base rate"}
+
+$ curl -sI https://8-233-109-244.sslip.io/ | head -3
+HTTP/2 200 
+server: nginx/1.27.5
+date: Tue, 08 Dec 2026 07:21:50 GMT
+$ curl -sI http://8-233-109-244.sslip.io/ | head -3
+HTTP/1.1 301 Moved Permanently
+Cache-Control: private
+Location: https://8-233-109-244.sslip.io:443/
+$ certificate
+subject=CN=8-233-109-244.sslip.io
+issuer=C=US, O=Google Trust Services, CN=WR3
+notBefore=Dec  8 05:30:15 2026 GMT
+notAfter=Mar  8 06:22:08 2027 GMT

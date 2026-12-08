@@ -62,6 +62,7 @@ job, and it checks that the table below is the script's output (`python3 scripts
 | Container (Dockerfile) | CI job that tests it | Tests | What it is |
 |---|---|---|---|
 | `deploy/cloudrun/Dockerfile` | `test (api)` | `tests/api` | API with the serving bundle baked in, for Cloud Run; same code as `src/api` |
+| `deploy/gke/bundle.Dockerfile` | `test (api)` | `tests/api/test_bundle.py` | serving bundle only (no code), copied by the GKE api pod's init container (M5-01); the GKE api image is `deploy/cloudrun/Dockerfile --target code` |
 | `deploy/refresh/Dockerfile` | `test (scripts)` | `tests/scripts/test_weekly_refresh.py` | weekly refresh (M5-04.9): the decisions of `scripts/weekly_refresh.py`; it runs the stages, whose jobs test their code; `refresh.sh` and `label_gate.py` themselves have no test |
 | `deploy/versions.Dockerfile` | `test (scripts)` | `tests/scripts/test_data_versions.py` | `make versions` helper: runs `scripts/data_version_line.py` (compose `versions`) |
 | `src/api/Dockerfile` | `test (api)` | `tests/api` | API (compose `api`); also built in CI and run by the `system` job |
