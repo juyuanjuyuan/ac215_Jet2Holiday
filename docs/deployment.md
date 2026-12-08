@@ -29,7 +29,7 @@ Not investment advice. A miss is not an accusation of bad faith. The app says so
 | Namespace | `claimledger` (the scratch copy for trials: `claimledger-scratch`, section 9) |
 | Images (Artifact Registry `us-central1-docker.pkg.dev/ac215-508218/claimledger/`) | `api-code:<commit>` (the API code: `deploy/cloudrun/Dockerfile --target code`); `frontend:<commit>` (`src/frontend/Dockerfile`); `api-bundle:<label run>-<hash>` (the served data: `deploy/gke/bundle.Dockerfile`) |
 | Data | the serving bundle built by `deploy/cloudrun/deploy.sh bundle` (`src/api/bundle.py`), the same as on Cloud Run: label store, serving tables, explanations; held-out claims shown with predictions withheld (ADR-0025) |
-| Pods | api: 0.5 vCPU, 1 GiB, 1 GiB ephemeral; frontend: 0.25 vCPU, 0.5 GiB. Requests = limits (Autopilot bills the requests). One replica each, except during the scaling demonstration and the showcase |
+| Pods | api: 0.5 vCPU, 2 GiB (a warm pod holds about 830 MiB; 1 GiB was OOM-killed under load, section 10), 1 GiB ephemeral; frontend: 0.25 vCPU, 0.5 GiB. Requests = limits (Autopilot bills the requests). One replica each, except during the scaling demonstration and the showcase |
 | Probes | api: readiness `/ready` (200 only when the bundle's files are there), liveness `/health`; frontend: `/`; timeouts 5 s (api) and 3 s (frontend), not the 1 s default. The load balancer's health checks use the same paths (BackendConfig) |
 | Placement | both Deployments in zone `us-central1-a` only (`deploy/k8s/overlays/showcase/zones.yaml`; section 10 says why) |
 | Rollouts | `maxSurge: 1, maxUnavailable: 0`; `preStop` sleep (15 s api, 10 s frontend) and connection draining, so a stopping pod leaves the load balancer first |
@@ -56,12 +56,12 @@ the running pods' requests and the same estimate):
 
 | Item | Per day | Note |
 |---|---|---|
-| Autopilot pods, api 0.5 vCPU / 1 GiB + frontend 0.25 vCPU / 0.5 GiB | about USD 1.0 | USD 0.0445 per vCPU-hour, USD 0.0049 per GiB-hour; each extra api replica about USD 0.65/day |
+| Autopilot pods, api 0.5 vCPU / 2 GiB + frontend 0.25 vCPU / 0.5 GiB | about USD 1.1 | USD 0.0445 per vCPU-hour, USD 0.0049 per GiB-hour; each extra api replica about USD 0.77/day |
 | Load balancer forwarding rules (HTTP and HTTPS) | about USD 0.6 | plus USD 0.008/GB processed (negligible) |
 | Cluster management fee | USD 2.40 | covered by GKE's monthly free-tier credit (USD 74.40 per billing account) when no other zonal or Autopilot cluster uses it |
 | Static IP, managed certificate, Cloud Logging at this volume | about 0 | the IP is billed only while unused |
 
-So about USD 1.6/day (USD 4/day without the free tier): about USD 15 (USD 36) from 2026-12-08 to the teardown. The scaling demonstration
+So about USD 1.7/day (USD 4.1/day without the free tier): about USD 15 (USD 36) from 2026-12-08 to the teardown. The scaling demonstration
 adds cents. Above USD 50: scale both Deployments to 1, stop the scaling work, and tell the team.
 
 ## 3. Prerequisites (once per machine)

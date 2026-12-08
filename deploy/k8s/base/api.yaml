@@ -65,13 +65,33 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 4
           lifecycle:
+            postStart:                       # warm the lazily loaded tables once, before probes start (the pod is not ready
+              exec:                          # until this returns); a new replica then never meets traffic cold (2026-12-08:
+                command:                     # concurrent first requests loaded the same tables twice and hit the memory limit)
+                  - python3
+                  - -c
+                  - |
+                    import time, urllib.request
+                    base = "http://127.0.0.1:8080"
+                    for _ in range(120):
+                        try:
+                            urllib.request.urlopen(base + "/health", timeout=2).read(); break
+                        except Exception:
+                            time.sleep(1)
+                    for p in ("/v1/companies", "/v1/companies/0000320193/ledger", "/v1/companies/0000320193/claims?limit=50",
+                              "/v1/companies/0000320193/peers", "/v1/claims?state=open&limit=5",
+                              "/v1/calibration?metric=revenue&set=development", "/v1/ladder?metric=revenue"):
+                        try:
+                            urllib.request.urlopen(base + p, timeout=60).read()
+                        except Exception:
+                            pass
             preStop:                         # let the load balancer drop this endpoint before uvicorn stops (no 502 on scale-down)
               exec: {command: ["sleep", "15"]}
           securityContext:
             allowPrivilegeEscalation: false
-          resources:                         # Autopilot bills the requests; limits = requests
-            requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 1Gi}
-            limits: {cpu: 500m, memory: 1Gi, ephemeral-storage: 1Gi}
+          resources:                         # Autopilot bills the requests; limits = requests. 2 GiB: a warm pod holds about
+            requests: {cpu: 500m, memory: 2Gi, ephemeral-storage: 1Gi}   # 830 MiB, and 1 GiB was OOM-killed under the scaling
+            limits: {cpu: 500m, memory: 2Gi, ephemeral-storage: 1Gi}     # demonstration's load (2026-12-08)
 ---
 apiVersion: v1
 kind: Service
