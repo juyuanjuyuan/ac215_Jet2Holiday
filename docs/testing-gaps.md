@@ -4,7 +4,7 @@
      docs/testing-gaps-reasons.toml and rerun. -->
 
 Course requirement C5.2: document which functions and modules lack tests (M5-02.3). Strategy and the gate: [`testing.md`](testing.md).
-Coverage data: the `ci.yml` test commands run locally (Linux, Python 3.13.18, uv 0.11.32, pytest-cov 7.1.0) on branch `ewu18/mlops-m5-02-coverage` (`main` at `c00a8a7` plus PR #276), 2026-12-06; every stage's tests passed, 16 skipped (process 13, eval 1, extract 1, scripts 1).
+Coverage data: the `ci.yml` test commands run locally (Linux, Python 3.13.18, uv 0.11.32, pytest-cov 7.1.0) on `main` at `c00a8a7` plus PR #276, 2026-12-06 (`scripts` rerun with PR #277); every stage's tests passed, 16 skipped (process 13, eval 1, extract 1, scripts 1).
 Regenerate (repo root, after the stage tests wrote `reports/coverage-<stage>.xml` as in `ci.yml`): `python3 scripts/testing_gaps.py reports --out docs/testing-gaps.md --source-note "..."`. The CI `report` job writes the same file for every full run (artifact `testing-gaps`).
 
 Line coverage counts statements (pytest-cov). A module is listed when no statement of it runs, or when it is under 70%; a function is listed when it has statements and none of them runs (its `def` line runs at import and does not count). Partly covered functions are not listed: their lines are in the stage's term report.
@@ -22,7 +22,7 @@ Line coverage counts statements (pytest-cov). A module is listed when no stateme
 | predict | yes | 84.4% (4792/5677) | 29 | 1 | 7 | 35 |  |
 | process | no | 60.5% (2389/3952) | 35 | 7 | 10 | 72 | Data-heavy stage drivers that need the raw bucket; the logic modules are unit tested, the drivers by data-level tests on a real run (13 skip in CI). |
 | resolve | yes | 87.6% (3598/4106) | 19 | 0 | 0 | 19 |  |
-| scripts | no | 61.7% (1131/1833) | 17 | 6 | 3 | 14 | Repository tooling and one-off scripts; CI helpers (ci_report, ci_scope, check_worklog, testing_gaps) are tested. |
+| scripts | no | 63.3% (1223/1931) | 18 | 6 | 3 | 14 | Repository tooling and one-off scripts; CI helpers (ci_report, ci_scope, check_worklog, testing_gaps) are tested. |
 | selection | yes | 97.1% (300/309) | 5 | 0 | 0 | 0 |  |
 | vertex | no | 94.7% (89/94) | 1 | 0 | 0 | 0 | Vertex AI pipeline definition: compiled and its DAG checked in CI, never executed there. |
 
@@ -277,7 +277,7 @@ Line coverage counts statements (pytest-cov). A module is listed when no stateme
 | What | Reason and what tests it instead |
 |---|---|
 | Frontend (`src/frontend`) | No coverage is measured. Vitest component tests and ESLint run in the `frontend (eslint, vitest)` job; the `system` job drives the primary flow in headless Chromium. No test checks layout, contrast or keyboard use. |
-| Containers | The API and frontend images are built on every full CI run; the other Dockerfiles are not built in CI (M5-02.1 adds a check that every container has a test job). |
+| Containers | The API and frontend images are built on every full CI run; the other Dockerfiles are not built in CI. Every Dockerfile has a unit-test job (checked by scripts/check_containers_tested.py, docs/testing.md section 1). |
 | Live services | No test calls GCS, SEC, WRDS, the Claude CLI, Vertex AI or a deployed service; fakes stand in for them. The deployed API is checked by the smoke test of the deploy workflow (M5-02.4, not built yet). |
 | Tests that skip in CI | They need local data that is not in the repository: a processed run (process), the raw cache (process), the proc_20261002_r2 seed file (extract), a run manifest (scripts) and the licensed trading cache (eval). |
 

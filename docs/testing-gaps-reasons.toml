@@ -272,7 +272,7 @@ reason = "No coverage is measured. Vitest component tests and ESLint run in the 
 
 [[not_measured]]
 what = "Containers"
-reason = "The API and frontend images are built on every full CI run; the other Dockerfiles are not built in CI (M5-02.1 adds a check that every container has a test job)."
+reason = "The API and frontend images are built on every full CI run; the other Dockerfiles are not built in CI. Every Dockerfile has a unit-test job (checked by scripts/check_containers_tested.py, docs/testing.md section 1)."
 
 [[not_measured]]
 what = "Live services"

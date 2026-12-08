@@ -50,6 +50,39 @@ the `testing-gaps` artifact of that run is the current list of untested code. Ot
   read the bucket without a secret, through keyless workload identity federation with least-privilege service accounts
   (`docs/ci-credentials.md`); the grep above cannot see that, `grep -rn "id-token" .github/workflows` lists them.
 
+### Containers and the jobs that test them (M5-02.1)
+
+Course requirement C5.2 asks for unit tests across every container and integration tests against the exposed API on every pull request.
+`scripts/check_containers_tested.py` finds every Dockerfile and every `docker-compose.yml` service that builds one and checks each
+against its map: the CI job that tests the code the image runs must be in `ci.yml`, and its tests must exist.
+`tests/scripts/test_containers_tested.py` runs it on the repository, so `test (scripts)` fails when an image is added without a test
+job, and it checks that the table below is the script's output (`python3 scripts/check_containers_tested.py --markdown`).
+
+<!-- containers:start -->
+| Container (Dockerfile) | CI job that tests it | Tests | What it is |
+|---|---|---|---|
+| `deploy/cloudrun/Dockerfile` | `test (api)` | `tests/api` | API with the serving bundle baked in, for Cloud Run; same code as `src/api` |
+| `deploy/refresh/Dockerfile` | `test (scripts)` | `tests/scripts/test_weekly_refresh.py` | weekly refresh (M5-04.9): the decisions of `scripts/weekly_refresh.py`; it runs the stages, whose jobs test their code; `refresh.sh` and `label_gate.py` themselves have no test |
+| `deploy/versions.Dockerfile` | `test (scripts)` | `tests/scripts/test_data_versions.py` | `make versions` helper: runs `scripts/data_version_line.py` (compose `versions`) |
+| `src/api/Dockerfile` | `test (api)` | `tests/api` | API (compose `api`); also built in CI and run by the `system` job |
+| `src/audit/Dockerfile` | `test (audit)` | `tests/audit` | raw-layer audit |
+| `src/extract/Dockerfile` | `test (extract)` | `tests/extract` | extraction sample replay (compose `extract`) |
+| `src/extract/Dockerfile.run` | `test (extract)` | `tests/extract` | LLM extraction run with the Claude Code CLI |
+| `src/frontend/Dockerfile` | `frontend (eslint, vitest)` | `src/frontend/src` | React frontend (compose `frontend`); also built in CI and run by `system` |
+| `src/ingest/Dockerfile` | `test (ingest)` | `tests/ingest` | ingest (compose `ingest-edgar`, `ingest-market`) |
+| `src/predict/Dockerfile` | `test (predict)` | `tests/predict` | predictor (compose `predict`) |
+| `src/predict/Dockerfile.train` | `test (predict)` | `tests/predict` | training image of the Vertex AI pipeline (`steps.py`) |
+| `src/process/Dockerfile` | `test (process)` | `tests/process` | processed layer (compose `process`) |
+| `src/resolve/Dockerfile` | `test (resolve)` | `tests/resolve` | resolver (compose `resolve`) |
+<!-- containers:end -->
+
+**Integration tests against the exposed API:** the `system` job (above) starts the sample stack, which publishes the API on
+`http://localhost:9000` and the frontend on `http://localhost:3000`, and `tests/system/test_stack.py` runs the checks of
+`scripts/smoke_cloudrun.py` against both: every path of `docs/api/openapi.yaml` (`/v1/health`, `ready`, `version`, `companies`, a
+company's `claims`, `ledger` and `peers`, `/v1/claims`, a claim and its `explanation`, `/v1/predict` by claim id and as a typed claim,
+`calibration`, `ladder`), plus a malformed request (422) and an unknown claim (404) in the uniform error shape; `test_browser.py` repeats
+the primary flow in headless Chromium. It runs on every pull request that is not a draft, and on every push to `main`.
+
 ## 2. Strategy
 
 A test pyramid: many fast offline unit tests, fewer integration tests on committed fixtures, one system test of the primary user flow.
