@@ -30,7 +30,8 @@ Not investment advice. A miss is not an accusation of bad faith. The app says so
 | Images (Artifact Registry `us-central1-docker.pkg.dev/ac215-508218/claimledger/`) | `api-code:<commit>` (the API code: `deploy/cloudrun/Dockerfile --target code`); `frontend:<commit>` (`src/frontend/Dockerfile`); `api-bundle:<label run>-<hash>` (the served data: `deploy/gke/bundle.Dockerfile`) |
 | Data | the serving bundle built by `deploy/cloudrun/deploy.sh bundle` (`src/api/bundle.py`), the same as on Cloud Run: label store, serving tables, explanations; held-out claims shown with predictions withheld (ADR-0025) |
 | Pods | api: 0.5 vCPU, 1 GiB, 1 GiB ephemeral; frontend: 0.25 vCPU, 0.5 GiB. Requests = limits (Autopilot bills the requests). One replica each, except during the scaling demonstration and the showcase |
-| Probes | api: readiness `/ready` (200 only when the bundle's files are there), liveness `/health`; frontend: `/`. The load balancer's health checks use the same paths (BackendConfig) |
+| Probes | api: readiness `/ready` (200 only when the bundle's files are there), liveness `/health`; frontend: `/`; timeouts 5 s (api) and 3 s (frontend), not the 1 s default. The load balancer's health checks use the same paths (BackendConfig) |
+| Placement | both Deployments in zone `us-central1-a` only (`deploy/k8s/overlays/showcase/zones.yaml`; section 10 says why) |
 | Rollouts | `maxSurge: 1, maxUnavailable: 0`; `preStop` sleep (15 s api, 10 s frontend) and connection draining, so a stopping pod leaves the load balancer first |
 | Availability | PodDisruptionBudget `minAvailable: 1` for each Deployment |
 | Identity | the api pod runs as Kubernetes service account `claimledger-api`, bound by Workload Identity to `claimledger-api@ac215-508218.iam.gserviceaccount.com`, which has **no roles**: the pod reads no GCP resource (its data comes in the bundle image). M5-03.6 grants read on the model pointer when the API loads it |
@@ -218,6 +219,19 @@ Known behaviour:
   `https://` fails and `http://` works; the HTTP to HTTPS redirect is turned on after that (FrontendConfig in the showcase overlay).
 - A new Ingress needs about 5 to 10 minutes before the load balancer answers; 502 or 404 from Google's front end before then is normal.
 - `kubectl scale` up on Autopilot can leave pods `Pending` for one to three minutes while capacity is added.
+- **502 `failed_to_pick_backend` when the only reachable pod went away (found 2026-12-08, fixed).** The first rollout check had 0 errors
+  for rollout, undo and restart, but 2,864 of these 502s when one of 2 api pods was deleted and when scaling 2 -> 1. The load
+  balancer's request log (`resource.type="http_load_balancer" AND httpRequest.status>=500`, field `jsonPayload.statusDetails`) and
+  `kubectl -n claimledger get events` showed why. Autopilot had placed the second pod in another zone. That zone's network endpoint
+  group (NEG) was not attached to the backend service yet, so the pod's load-balancer readiness gate passed at once (event
+  `LoadBalancerNegWithoutHealthCheck`) although the load balancer could not reach it. When the pods the load balancer could reach
+  stopped, it had none. The Ingress controller also detached a zone's NEG once it had no endpoints, so the same happened later in a
+  zone that had been attached before. Fix: both Deployments stay in `us-central1-a` (the NEG never goes empty, because a rollout adds
+  the new pod before the old one stops), and the probes wait 5 s, because a busy 0.5-vCPU pod had failed the 1 s default readiness
+  timeout and been removed. Check: `gcloud compute backend-services get-health <k8s1-...-api-8080-...> --global` lists the pod IPs
+  as `HEALTHY`.
+- A rollback leaves both versions answering for up to about 45 s: the old pods keep serving during their `preStop` sleep and the
+  load balancer's connection draining. `deploy/loadtest/rollout_demo.sh` waits for 10 answers in a row from the expected commit.
 
 ## 11. Teardown (D10: Wed 2026-12-16, owner juyuanjuyuan)
 
