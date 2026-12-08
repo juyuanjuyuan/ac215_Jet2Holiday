@@ -44,7 +44,10 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
   `EXPLANATIONS_SHA256` adds M4-10's cached LLM explanations to the bundle (`src/api/bundle.py --explanations`; the image copies
   `explanations.jsonl`). The API serves one only while it shows the probability it was written for, else the template; `bundle.json`
   key `explanations` counts the kept and dropped lines. Unset (the weekly refresh today): the template only.
-- Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs. The
+- Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs.
+  Load-tested 2026-12-08 (revision `00023-lut`, 24 workers for 300 s from fresh instances): 22,078 requests, 0 errors, memory at most
+  0.38 of 1 GiB, no OOM kill, so 1 GiB stays (`docs/evidence/ms5/cloudrun_memory/`; the GKE pods needed 2 GiB because their bundle adds
+  M4-10's explanations, about +150 MiB, and their figure is measured differently). The
   runtime service account `claimledger-api@ac215-508218.iam.gserviceaccount.com` has **no roles**, because the service reads no GCP resource.
 - Settings are environment variables of `deploy.sh`: `PROJECT` (`ac215-508218`), `REGION` (`us-central1`), `REPO` (`claimledger`),
   `SERVICE` (`claimledger-api`), `AUTH` (`public` or `iam`), `MIN_INSTANCES` (0), `MAX_INSTANCES` (2), `MEMORY` (`1Gi`).
@@ -130,7 +133,7 @@ with `jsonPayload.message="request"`.
 | The last requests (revision, status, route, latency, request id) | Cloud Logging | `deploy/cloudrun/deploy.sh logs 20` |
 | Warnings and errors (bad requests, 5xx with stack) | Cloud Logging, `severity>=WARNING` | `deploy/cloudrun/deploy.sh errors 20` |
 | One request a user reports | Cloud Logging, by `jsonPayload.request_id` | query below with `jsonPayload.request_id="<id>"` |
-| Request count, latency percentiles, 4xx/5xx counts, instance count, CPU and memory | Cloud Run console, service `claimledger-api`, tab **Metrics** (built in, no setup) | console |
+| Request count, latency percentiles, 4xx/5xx counts, instance count, CPU and memory | Cloud Run console, service `claimledger-api`, tab **Metrics** (built in, no setup) | console, or per minute from the shell: `python3 deploy/cloudrun/metrics.py --start <UTC> --end <UTC>` (memory utilisation p50/p95/p99/max, instances, 2xx/4xx/5xx, latency) |
 | Start-up failures, crashes, cold starts | Cloud Run console, tabs **Revisions** and **Logs** | `deploy/cloudrun/deploy.sh revisions` |
 | Which code and data are live | the service itself | `curl -s <url>/v1/version` |
 
@@ -160,7 +163,7 @@ with the same `request_id`.
 | `/v1/ready` returns 503 | the image lacks a bundle file: run `deploy.sh bundle`, rebuild, redeploy |
 | `deploy.sh bundle` stops on the predictions table ("not a served claim", "the heldout claim", "fold of its first issue year", ...) | the table does not fit the label store it is served with (`src/api/README.md`, "M3-04 predictions in the bundle"); ask the M3-04 owner, never edit the table |
 | `deploy.sh bundle` stops: "does not match the label store manifest" | a downloaded input differs from what the label store was built from: delete that file under `ingest_outputs/scratch/api_bundle_inputs/<label run>/` and run `bundle` again (it fetches only missing files) |
-| the service restarts with "Memory limit exceeded" | a bigger label store: raise `MEMORY=2Gi` for the deploy (cost noted under D10); 2026-11-07 the container used 446 MiB of 1 GiB |
+| the service restarts with "Memory limit exceeded" | a bigger bundle: raise `MEMORY=2Gi` for the deploy (cost noted under D10); 2026-11-07 the container used 446 MiB of 1 GiB; 2026-12-08 under 24 workers at most 0.38 of 1 GiB (`docs/evidence/ms5/cloudrun_memory/`). A bundle built with `EXPLANATIONS` adds about 150 MiB: after such a deploy, check the peak with `metrics.py` and use 2 GiB above about 0.7. The weekly run bakes `deploy.sh` into its image, so a new default reaches it only after that image is rebuilt |
 | `deploy.sh build` refuses: uncommitted changes | commit first: the image tag is the commit. `ALLOW_DIRTY=1` builds a `-dirty` image for a local test, and `push` refuses it |
 
 ## Local test of the same image (no cloud)

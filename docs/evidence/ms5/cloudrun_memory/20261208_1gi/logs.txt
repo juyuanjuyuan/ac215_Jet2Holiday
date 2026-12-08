@@ -1,0 +1,18 @@
+# Cloud Logging, service claimledger-api, 2026-12-08T16:39:00Z to 16:47:00Z (load test 16:39:52Z to 16:44:54Z)
+# queried 2026-12-08T16:46:33Z with gcloud logging read --project ac215-508218
+
+## lines with severity>=WARNING (deploy.sh errors): 0
+## lines containing 'Memory limit' (OOM kill message): 0
+## application request lines by status (jsonPayload.message="request", X-Request-ID load-20261208T163952-*):
+22079 200
+## instances that served them (revision, instance id):
+10128 claimledger-api-00023-lut 00e8a408bd83c55e...
+11951 claimledger-api-00023-lut 00e8a408bd94b37f...
+## system and startup lines (not request lines):
+2026-12-08T16:39:55.013245Z	INFO	run.googleapis.com%2Fvarlog%2Fsystem	Starting new instance. Reason: AUTOSCALING - Instance started due to configured scaling factors (e.g. CPU utilization, request throughput, etc.) or no
+2026-12-08T16:39:55.243207Z		run.googleapis.com%2Fstdout	DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_do
+2026-12-08T16:40:00.483398Z		run.googleapis.com%2Fstderr	INFO:     Started server process [1]
+2026-12-08T16:40:00.483517Z		run.googleapis.com%2Fstderr	INFO:     Waiting for application startup.
+2026-12-08T16:40:07.873555Z		run.googleapis.com%2Fstderr	INFO:     Application startup complete.
+2026-12-08T16:40:07.875346Z		run.googleapis.com%2Fstderr	INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+2026-12-08T16:40:07.875525Z	INFO	run.googleapis.com%2Fvarlog%2Fsystem	Default STARTUP TCP probe succeeded after 1 attempt for container "api-1" on port 8080.

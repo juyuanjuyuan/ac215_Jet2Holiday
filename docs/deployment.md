@@ -28,7 +28,7 @@ Not investment advice. A miss is not an accusation of bad faith. The app says so
 | Cluster | `claimledger`: GKE **Autopilot**, regional, release channel `regular`; Workload Identity on (always in Autopilot) |
 | Namespace | `claimledger` (the scratch copy for trials: `claimledger-scratch`, section 9) |
 | Images (Artifact Registry `us-central1-docker.pkg.dev/ac215-508218/claimledger/`) | `api-code:<commit>` (the API code: `deploy/cloudrun/Dockerfile --target code`); `frontend:<commit>` (`src/frontend/Dockerfile`); `api-bundle:<label run>-<hash>` (the served data: `deploy/gke/bundle.Dockerfile`) |
-| Data | the serving bundle built by `deploy/cloudrun/deploy.sh bundle` (`src/api/bundle.py`), the same as on Cloud Run: label store, serving tables, explanations; held-out claims shown with predictions withheld (ADR-0025) |
+| Data | the serving bundle built by `deploy/cloudrun/deploy.sh bundle` (`src/api/bundle.py`), built the same way as Cloud Run's: label store, serving tables, explanations (the weekly run's Cloud Run bundle has no explanations); held-out claims shown with predictions withheld (ADR-0025) |
 | Pods | api: 0.5 vCPU, 2 GiB (a warm pod holds about 830 MiB; 1 GiB was OOM-killed under load, section 10), 1 GiB ephemeral; frontend: 0.25 vCPU, 0.5 GiB. Requests = limits (Autopilot bills the requests). One replica each, except during the scaling demonstration and the showcase |
 | Probes | api: readiness `/ready` (200 only when the bundle's files are there), liveness `/health`; frontend: `/`; timeouts 5 s (api) and 3 s (frontend), not the 1 s default. The load balancer's health checks use the same paths (BackendConfig) |
 | Placement | both Deployments in zone `us-central1-a` only (`deploy/k8s/overlays/showcase/zones.yaml`; section 10 says why) |
@@ -238,8 +238,10 @@ Known behaviour:
 - **OOM-killed api pods (found 2026-12-08, fixed).** With 1 GiB, the first scaling run did not scale (24.0 requests/s at 1 replica,
   22.7 at 4, 105 errors): new pods met the load before their lazily loaded tables were in memory, loaded them concurrently and were
   killed (`TaskOOM` in the node log, restarts in `kubectl get pods`). A warm pod holds about 830 MiB. Now 2 GiB, and a `postStart`
-  warm-up calls each heavy route once before the pod can become ready. The Cloud Run service still runs with 1 GiB and concurrency 20
-  (`deploy/cloudrun/deploy.sh`); it has not been load-tested.
+  warm-up calls each heavy route once before the pod can become ready. The Cloud Run service runs with 1 GiB and concurrency 20
+  (`deploy/cloudrun/deploy.sh`); load-tested the same way on 2026-12-08 it is not OOM-killed (24 workers, 0 errors in 22,078
+  requests, memory at most 0.38 of 1 GiB): its bundle, from the weekly run, has no explanations, which add about 150 MiB
+  (`docs/evidence/ms5/cloudrun_memory/`).
 - **502 `backend_connection_closed_before_data_sent_to_client` on `POST /v1/predict` (fixed).** uvicorn closes an idle connection
   after 5 s, the load balancer keeps backend connections for 600 s and retries GETs but not POSTs. On GKE the api runs with
   `--timeout-keep-alive 620` (`args` in `deploy/k8s/base/api.yaml`; the image's own command is unchanged for Cloud Run).
