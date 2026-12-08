@@ -1,0 +1,605 @@
+=== 2026-12-08T06:50:08Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           28m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE    IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          2m6s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   356m         823Mi           
+
+=== 2026-12-08T06:50:19Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           28m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          2m16s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   356m         823Mi           
+
+=== 2026-12-08T06:50:30Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           28m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          2m27s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   349m         806Mi           
+
+=== 2026-12-08T06:50:41Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           28m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          2m38s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   349m         806Mi           
+
+=== 2026-12-08T06:50:52Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           28m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          2m49s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   349m         806Mi           
+
+=== 2026-12-08T06:51:02Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           29m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          3m    10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         808Mi           
+
+=== 2026-12-08T06:51:13Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           29m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          3m11s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         808Mi           
+
+=== 2026-12-08T06:51:24Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           29m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          3m22s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         808Mi           
+
+=== 2026-12-08T06:51:35Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           29m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          3m33s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   501m         812Mi           
+
+=== 2026-12-08T06:51:46Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           29m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          3m43s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   501m         812Mi           
+
+=== 2026-12-08T06:51:57Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           29m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          3m54s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   501m         812Mi           
+
+=== 2026-12-08T06:52:08Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           30m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE    IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          4m5s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   497m         815Mi           
+
+=== 2026-12-08T06:52:19Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           30m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          4m16s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   497m         815Mi           
+
+=== 2026-12-08T06:52:29Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           30m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          4m27s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         816Mi           
+
+=== 2026-12-08T06:52:40Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           30m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          4m38s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         816Mi           
+
+=== 2026-12-08T06:52:51Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           30m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          4m49s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         816Mi           
+
+=== 2026-12-08T06:53:02Z  phase: 1 replica
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           31m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          5m    10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   499m         816Mi           
+
+=== 2026-12-08T06:53:14Z  phase: scaling to 4
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/4     4            1           31m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          5m12s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Pending   0          6s      <none>         <none>                                       <none>           0/1
+api-6596987cf9-jrmbh   0/1     Running   0          6s      10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           0/1
+api-6596987cf9-ksz7h   0/1     Running   0          6s      10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           0/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   499m         816Mi           
+
+=== 2026-12-08T06:53:26Z  phase: scaling to 4
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/4     4            1           31m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          5m23s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Pending   0          17s     <none>         <none>                                       <none>           0/1
+api-6596987cf9-jrmbh   0/1     Running   0          17s     10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           0/1
+api-6596987cf9-ksz7h   0/1     Running   0          17s     10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   499m         816Mi           
+
+=== 2026-12-08T06:53:37Z  phase: scaling to 4
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/4     4            1           31m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          5m35s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Pending   0          29s     <none>         <none>                                       <none>           0/1
+api-6596987cf9-jrmbh   1/1     Running   0          29s     10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           0/1
+api-6596987cf9-ksz7h   0/1     Running   0          29s     10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   464m         818Mi           
+api-6596987cf9-jrmbh   495m         429Mi           
+api-6596987cf9-ksz7h   440m         409Mi           
+
+=== 2026-12-08T06:53:48Z  phase: scaling to 4
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    2/4     4            2           31m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS     RESTARTS     AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running    0            5m46s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Init:0/1   0            40s     <none>         gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           0/1
+api-6596987cf9-jrmbh   1/1     Running    0            40s     10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   0/1     Running    1 (8s ago)   40s     10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   464m         818Mi           
+api-6596987cf9-jrmbh   495m         429Mi           
+api-6596987cf9-ksz7h   440m         409Mi           
+
+=== 2026-12-08T06:53:59Z  phase: scaling to 4
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           31m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS     RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running    0             5m57s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Init:0/1   0             51s     <none>         gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           0/1
+api-6596987cf9-jrmbh   1/1     Running    0             51s     10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running    1 (19s ago)   51s     10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   464m         818Mi           
+api-6596987cf9-jrmbh   495m         429Mi           
+api-6596987cf9-ksz7h   440m         409Mi           
+
+=== 2026-12-08T06:54:11Z  phase: scaling to 4
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           32m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS      AGE    IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0             6m8s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   0             62s    10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           0/1
+api-6596987cf9-jrmbh   1/1     Running   0             62s    10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   1 (30s ago)   62s    10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   93m          807Mi           
+api-6596987cf9-jrmbh   137m         467Mi           
+api-6596987cf9-ksz7h   490m         319Mi           
+
+=== 2026-12-08T06:54:22Z  phase: scaling to 4
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    2/4     4            2           32m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS      RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running     0             6m19s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running     0             73s     10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           0/1
+api-6596987cf9-jrmbh   1/1     Running     0             73s     10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   0/1     OOMKilled   1 (41s ago)   73s     10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   93m          807Mi           
+api-6596987cf9-jrmbh   137m         467Mi           
+api-6596987cf9-ksz7h   490m         319Mi           
+
+=== 2026-12-08T06:54:33Z  phase: scaling to 4
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           32m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0             6m30s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   1/1     Running   0             84s     10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0             84s     10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   0/1     Running   2 (22s ago)   84s     10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   93m          807Mi           
+api-6596987cf9-jrmbh   137m         467Mi           
+api-6596987cf9-ksz7h   490m         319Mi           
+
+=== 2026-12-08T06:54:44Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    4/4     4            4           32m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0             6m41s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   1/1     Running   0             95s     10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0             95s     10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (33s ago)   95s     10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   53m          809Mi           
+api-6596987cf9-jk2nd   340m         349Mi           
+api-6596987cf9-jrmbh   103m         451Mi           
+
+=== 2026-12-08T06:54:55Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           32m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0             6m53s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   0             107s    10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0             107s    10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (45s ago)   107s    10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   53m          809Mi           
+api-6596987cf9-jk2nd   340m         349Mi           
+api-6596987cf9-jrmbh   103m         451Mi           
+
+=== 2026-12-08T06:55:07Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           33m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS      AGE    IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0             7m5s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   0             119s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0             119s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (57s ago)   119s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   53m          809Mi           
+api-6596987cf9-jk2nd   340m         349Mi           
+api-6596987cf9-jrmbh   103m         451Mi           
+
+=== 2026-12-08T06:55:18Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           33m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0             7m16s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   0             2m10s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0             2m10s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (68s ago)   2m10s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   95m          808Mi           
+api-6596987cf9-jk2nd   450m         1023Mi          
+api-6596987cf9-jrmbh   103m         449Mi           
+api-6596987cf9-ksz7h   154m         571Mi           
+
+=== 2026-12-08T06:55:29Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           33m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0             7m27s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   1 (2s ago)    2m21s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0             2m21s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (79s ago)   2m21s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   95m          808Mi           
+api-6596987cf9-jk2nd   450m         1023Mi          
+api-6596987cf9-jrmbh   103m         449Mi           
+api-6596987cf9-ksz7h   154m         571Mi           
+
+=== 2026-12-08T06:55:40Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    4/4     4            4           33m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0             7m38s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   1/1     Running   1 (13s ago)   2m32s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0             2m32s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (90s ago)   2m32s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   115m         809Mi           
+api-6596987cf9-jrmbh   145m         452Mi           
+api-6596987cf9-ksz7h   177m         573Mi           
+
+=== 2026-12-08T06:55:51Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    4/4     4            4           33m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS       AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0              7m49s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   1/1     Running   1 (24s ago)    2m43s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0              2m43s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (101s ago)   2m43s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   115m         809Mi           
+api-6596987cf9-jrmbh   145m         452Mi           
+api-6596987cf9-ksz7h   177m         573Mi           
+
+=== 2026-12-08T06:56:02Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    4/4     4            4           34m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS       AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0              8m      10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   1/1     Running   1 (35s ago)    2m54s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0              2m54s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (112s ago)   2m54s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   357m         811Mi           
+api-6596987cf9-jk2nd   338m         674Mi           
+api-6596987cf9-jrmbh   335m         454Mi           
+api-6596987cf9-ksz7h   299m         578Mi           
+
+=== 2026-12-08T06:56:15Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           34m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS       AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0              8m12s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   1 (47s ago)    3m6s    10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0              3m6s    10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (2m4s ago)   3m6s    10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   357m         811Mi           
+api-6596987cf9-jk2nd   338m         674Mi           
+api-6596987cf9-jrmbh   335m         454Mi           
+api-6596987cf9-ksz7h   299m         578Mi           
+
+=== 2026-12-08T06:56:26Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           34m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS        AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0               8m23s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   1 (58s ago)     3m17s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0               3m17s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (2m15s ago)   3m17s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   357m         811Mi           
+api-6596987cf9-jk2nd   338m         674Mi           
+api-6596987cf9-jrmbh   335m         454Mi           
+api-6596987cf9-ksz7h   299m         578Mi           
+
+=== 2026-12-08T06:56:37Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           34m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS        AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0               8m34s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   2 (8s ago)      3m28s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0               3m28s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (2m26s ago)   3m28s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   14m          810Mi           
+api-6596987cf9-jrmbh   22m          453Mi           
+api-6596987cf9-ksz7h   19m          577Mi           
+
+=== 2026-12-08T06:56:48Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    4/4     4            4           34m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS        AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0               8m45s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   1/1     Running   2 (19s ago)     3m39s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0               3m39s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (2m37s ago)   3m39s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   14m          810Mi           
+api-6596987cf9-jrmbh   22m          453Mi           
+api-6596987cf9-ksz7h   19m          577Mi           
+
+=== 2026-12-08T06:56:59Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    4/4     4            4           34m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS        AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0               8m57s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   1/1     Running   2 (31s ago)     3m51s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0               3m51s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (2m49s ago)   3m51s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   272m         812Mi           
+api-6596987cf9-jk2nd   359m         612Mi           
+api-6596987cf9-jrmbh   278m         456Mi           
+api-6596987cf9-ksz7h   287m         579Mi           
+
+=== 2026-12-08T06:57:11Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           35m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS       AGE    IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0              9m9s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   2 (43s ago)    4m3s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0              4m3s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (3m1s ago)   4m3s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   272m         812Mi           
+api-6596987cf9-jk2nd   359m         612Mi           
+api-6596987cf9-jrmbh   278m         456Mi           
+api-6596987cf9-ksz7h   287m         579Mi           
+
+=== 2026-12-08T06:57:22Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           35m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS        AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0               9m20s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   2 (54s ago)     4m14s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0               4m14s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (3m12s ago)   4m14s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   272m         812Mi           
+api-6596987cf9-jk2nd   359m         612Mi           
+api-6596987cf9-jrmbh   278m         456Mi           
+api-6596987cf9-ksz7h   287m         579Mi           
+
+=== 2026-12-08T06:57:34Z  phase: 4 replicas
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    3/4     4            3           35m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS        AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0               9m31s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Running   2 (65s ago)     4m25s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Running   0               4m25s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Running   2 (3m23s ago)   4m25s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   35m          812Mi           
+api-6596987cf9-jk2nd   450m         1023Mi          
+api-6596987cf9-jrmbh   26m          455Mi           
+api-6596987cf9-ksz7h   10m          577Mi           
+
+=== 2026-12-08T06:57:45Z  phase: scaling to 1
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           35m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS        RESTARTS        AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running       0               9m43s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   0/1     Terminating   3 (77s ago)     4m37s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+api-6596987cf9-jrmbh   1/1     Terminating   0               4m37s   10.96.128.39   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-ksz7h   1/1     Terminating   2 (3m35s ago)   4m37s   10.96.128.40   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   35m          812Mi           
+api-6596987cf9-jk2nd   450m         1023Mi          
+api-6596987cf9-jrmbh   26m          455Mi           
+api-6596987cf9-ksz7h   10m          577Mi           
+
+=== 2026-12-08T06:57:56Z  phase: scaling to 1
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           35m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS        RESTARTS      AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running       0             9m54s   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+api-6596987cf9-jk2nd   1/1     Terminating   3 (88s ago)   4m48s   10.96.130.2    gk3-claimledger-nap-12fxnjq2-21b17799-97vb   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   35m          812Mi           
+api-6596987cf9-jk2nd   450m         1023Mi          
+
+=== 2026-12-08T06:58:08Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           36m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          10m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   362m         813Mi           
+
+=== 2026-12-08T06:58:18Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           36m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          10m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   362m         813Mi           
+
+=== 2026-12-08T06:58:29Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           36m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          10m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         814Mi           
+
+=== 2026-12-08T06:58:40Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           36m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          10m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         814Mi           
+
+=== 2026-12-08T06:58:51Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           36m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          10m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   500m         814Mi           
+
+=== 2026-12-08T06:59:02Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           37m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          10m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   494m         816Mi           
+
+=== 2026-12-08T06:59:13Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           37m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          11m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   494m         816Mi           
+
+=== 2026-12-08T06:59:24Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           37m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          11m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   494m         816Mi           
+
+=== 2026-12-08T06:59:35Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           37m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          11m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   498m         819Mi           
+
+=== 2026-12-08T06:59:46Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           37m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          11m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   498m         819Mi           
+
+=== 2026-12-08T06:59:56Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           37m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          11m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   498m         819Mi           
+
+=== 2026-12-08T07:00:07Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           38m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          12m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   498m         819Mi           
+
+=== 2026-12-08T07:00:18Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           38m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          12m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   499m         818Mi           
+
+=== 2026-12-08T07:00:29Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           38m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          12m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   499m         818Mi           
+
+=== 2026-12-08T07:00:40Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           38m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          12m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   497m         823Mi           
+
+=== 2026-12-08T07:00:51Z  phase: 1 replica (after scale-down)
+NAME   READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+api    1/1     1            1           38m   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546   app.kubernetes.io/name=api
+NAME                   READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-6596987cf9-cmrtg   1/1     Running   0          12m   10.96.128.37   gk3-claimledger-nap-12fxnjq2-21b17799-v2k8   <none>           1/1
+NAME                   CPU(cores)   MEMORY(bytes)   
+api-6596987cf9-cmrtg   497m         823Mi           
+

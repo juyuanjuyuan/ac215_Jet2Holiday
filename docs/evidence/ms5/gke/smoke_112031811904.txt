@@ -1,0 +1,69 @@
+# smoke test of https://8-233-109-244.sslip.io, 20261208T070356 UTC, scripts/smoke_cloudrun.py
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/health'
+# HTTP 200, X-Request-ID smoke-20261208T070356-1
+{"status": "ok", "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1"}
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/ready'
+# HTTP 200, X-Request-ID smoke-20261208T070356-2
+{"ready": true, "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "inputs": {"companies": {"available": true, "requir ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/version'
+# HTTP 200, X-Request-ID smoke-20261208T070356-3
+{"api_version": "0.6.0", "contract_version": "1.4.0", "code_commit": "112031811904f4d7d1fb684d08976f16f9498b6d", "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_ver ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/companies'
+# HTTP 200, X-Request-ID smoke-20261208T070356-4
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "n": 350, "items": [{"cik": "0000004447", "ticker": "HES", "name": ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/companies/0000004447/claims?metric=revenue&limit=500'
+# HTTP 200, X-Request-ID smoke-20261208T070356-5
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "cik": "0000004447", "filters": {"metric": "revenue", "horizon": n ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/companies/0000006201/claims?metric=revenue&limit=500'
+# HTTP 200, X-Request-ID smoke-20261208T070356-6
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "cik": "0000006201", "filters": {"metric": "revenue", "horizon": n ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/companies/0000006201/ledger'
+# HTTP 200, X-Request-ID smoke-20261208T070356-7
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "cik": "0000006201", "ticker": "AAL", "peer_group": "all other com ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/claims/57c928f2d0be9fbf7dd3%232'
+# HTTP 200, X-Request-ID smoke-20261208T070356-8
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "item": {"claim_id": "57c928f2d0be9fbf7dd3#2", "cik": "0000006201" ...
+
+$ curl -s -X POST 'https://8-233-109-244.sslip.io/v1/predict' -d '{"claim_id": "57c928f2d0be9fbf7dd3#2"}'
+# HTTP 200, X-Request-ID smoke-20261208T070356-9
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "claim_id": "57c928f2d0be9fbf7dd3#2", "status": "available", "targ ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/claims?state=open&metric=revenue&limit=5'
+# HTTP 200, X-Request-ID smoke-20261208T070356-10
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "filters": {"q": null, "cik": null, "metric": "revenue", "horizon" ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/companies/0000006201/peers'
+# HTTP 200, X-Request-ID smoke-20261208T070356-11
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "cik": "0000006201", "peer_group": "all other companies served, sa ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/calibration?metric=revenue&set=development'
+# HTTP 200, X-Request-ID smoke-20261208T070356-12
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "metric_family": "revenue", "set": "development", "numeric": {"row ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/ladder?metric=revenue'
+# HTTP 200, X-Request-ID smoke-20261208T070356-13
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "metric_family": "revenue", "predicate": "direction_v1", "set": "d ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/claims/57c928f2d0be9fbf7dd3%232/explanation'
+# HTTP 200, X-Request-ID smoke-20261208T070356-14
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "claim_id": "57c928f2d0be9fbf7dd3#2", "status": "available", "reas ...
+
+$ curl -s -X POST 'https://8-233-109-244.sslip.io/v1/predict' -d '{"cik": "0000006201", "metric_family": "revenue", "target_period": "FY2027", "comparison": "level", "guidance": {"op": ">=", "value": 1000000000.0, "unit": "usd"}}'
+# HTTP 200, X-Request-ID smoke-20261208T070356-15
+{"data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@15958ffe6100", "model_version": "m3-04-v0:m401_A0_frozen_20261123_r1", "claim_id": "input:dceb9594bcbe", "status": "available", "target": ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/companies/0000006201/claims?metric=not_a_metric'
+# HTTP 422, X-Request-ID smoke-20261208T070356-16
+{"error": {"status": 422, "code": "invalid_parameter", "message": "invalid value for: metric", "request_id": "smoke-20261208T070356-16"}, "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@ ...
+
+$ curl -s -X GET 'https://8-233-109-244.sslip.io/v1/claims/does-not-exist'
+# HTTP 404, X-Request-ID smoke-20261208T070356-17
+{"error": {"status": 404, "code": "not_found", "message": "claim does-not-exist not found", "request_id": "smoke-20261208T070356-17"}, "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_20261207_r1@6696ec3fa002,processed:proc_20261207_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1,predictions:9bfa46831c8f,dynamic:c74fe6573b6b,analyst:1891ee5e9a8d,combined:b21eb9bae20a,families:b5fca157a82e,explanations:7ff1d66cd24a writes=- bundle=api_bundle_v1@159 ...

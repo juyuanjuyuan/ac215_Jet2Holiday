@@ -176,7 +176,11 @@ deploy/gke/gke.sh cost                # the requests now billed, and the estimat
 
 The demonstration: `deploy/loadtest/scaling_demo.sh` sends steady load (`deploy/loadtest/load.py`, a fixed number of workers, so more
 replicas show as more requests per second and lower latency), scales `api` 1 -> 4 -> 1, and writes the load rows, `kubectl` snapshots
-and the scale times into `docs/evidence/ms5/scaling/<UTC time>/`. Results: `SCALING_SUMMARY`.
+and the scale times into `docs/evidence/ms5/scaling/<UTC time>/`; `deploy/loadtest/plot_scaling.py <dir>` draws the chart.
+Result on 2026-12-08 (`docs/evidence/ms5/scaling/README.md`): 24.3 requests/s at 1 replica, 76.1 at 4, 23.9 back at 1; p50
+667 -> 161 -> 493 ms; 6 errors in 24,265 requests; 35 s from `scale --replicas=4` to 4 ready, 21 s for the scale-down.
+`deploy/loadtest/rollout_demo.sh <old tag>` does rollout, undo, restart and pod loss under load (0 errors in 6,662 requests,
+`docs/evidence/ms5/gke/rollout_20261208/`).
 
 Showcase (M5-06): scale `api` to 2 on Sun 2026-12-13 (`gke.sh scale 2`) and back to 1 after the showcase on Mon 2026-12-14.
 
@@ -217,6 +221,7 @@ The load balancer's own request log: `resource.type="http_load_balancer"`.
 Known behaviour:
 - The managed certificate takes 15 to 60 minutes after the Ingress has the IP and the hostname resolves to it. Until it is `Active`,
   `https://` fails and `http://` works; the HTTP to HTTPS redirect is turned on after that (FrontendConfig in the showcase overlay).
+  On 2026-12-08 it was Active about 15 minutes after the Ingress was created.
 - A new Ingress needs about 5 to 10 minutes before the load balancer answers; 502 or 404 from Google's front end before then is normal.
 - `kubectl scale` up on Autopilot can leave pods `Pending` for one to three minutes while capacity is added.
 - **502 `failed_to_pick_backend` when the only reachable pod went away (found 2026-12-08, fixed).** The first rollout check had 0 errors
@@ -230,6 +235,15 @@ Known behaviour:
   the new pod before the old one stops), and the probes wait 5 s, because a busy 0.5-vCPU pod had failed the 1 s default readiness
   timeout and been removed. Check: `gcloud compute backend-services get-health <k8s1-...-api-8080-...> --global` lists the pod IPs
   as `HEALTHY`.
+- **OOM-killed api pods (found 2026-12-08, fixed).** With 1 GiB, the first scaling run did not scale (24.0 requests/s at 1 replica,
+  22.7 at 4, 105 errors): new pods met the load before their lazily loaded tables were in memory, loaded them concurrently and were
+  killed (`TaskOOM` in the node log, restarts in `kubectl get pods`). A warm pod holds about 830 MiB. Now 2 GiB, and a `postStart`
+  warm-up calls each heavy route once before the pod can become ready. The Cloud Run service still runs with 1 GiB and concurrency 20
+  (`deploy/cloudrun/deploy.sh`); it has not been load-tested.
+- **502 `backend_connection_closed_before_data_sent_to_client` on `POST /v1/predict` (fixed).** uvicorn closes an idle connection
+  after 5 s, the load balancer keeps backend connections for 600 s and retries GETs but not POSTs. On GKE the api runs with
+  `--timeout-keep-alive 620` (`args` in `deploy/k8s/base/api.yaml`; the image's own command is unchanged for Cloud Run).
+- HTTP redirects to HTTPS (301) since the certificate became Active (FrontendConfig in the showcase overlay).
 - A rollback leaves both versions answering for up to about 45 s: the old pods keep serving during their `preStop` sleep and the
   load balancer's connection draining. `deploy/loadtest/rollout_demo.sh` waits for 10 answers in a row from the expected commit.
 
@@ -242,6 +256,9 @@ owner deletes them. M5-08.9 lists every cloud resource of the project with its o
 
 ## 12. Records
 
-- Deploy evidence: `docs/evidence/ms5/gke/` (status, smoke transcripts).
-- Scaling evidence: `docs/evidence/ms5/scaling/`.
+- Deploy evidence (`docs/evidence/ms5/gke/`): `status_fbab111ebf00.txt` (kubectl, `/v1/version`, redirect, certificate),
+  `smoke_112031811904.txt` and `smoke_fbab111ebf00.txt` (17/17 each), `rollout_20261208/` (rollout, undo, restart, pod loss),
+  `keepalive_check_fbab111ebf00/`, `explanations_labels_20261207_r1.md` (M5-01.8 counts).
+- Scaling evidence: `docs/evidence/ms5/scaling/README.md` (table, chart, run 1 with the OOM).
+- Work log: `docs/worklog/juyuanjuyuan/1208.md`.
 - Second-person redeploy (M5-01.6): not done yet.

@@ -1,0 +1,505 @@
+LAST SEEN   TYPE      REASON                              OBJECT                                MESSAGE
+52m         Normal    SuccessfulCreate                    replicaset/api-8478c8cc5f             Created pod: api-8478c8cc5f-cnqr7
+52m         Normal    DNSRecordProvisioningSucceeded      service/api                           DNS records updated
+52m         Normal    SuccessfulCreate                    replicaset/frontend-ff89df66c         Created pod: frontend-ff89df66c-mctcp
+52m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled up replica set frontend-ff89df66c from 0 to 1
+52m         Normal    DNSRecordProvisioningSucceeded      service/frontend                      DNS records updated
+51m         Normal    Create                              managedcertificate/claimledger-cert   Create SslCertificate mcrt-cbc1be81-9dd5-41eb-98d7-ed2a322fd82d
+51m         Normal    Sync                                ingress/claimledger                   UrlMap "k8s2-um-ytqqnj0a-claimledger-claimledger-73ayt4a4" created
+51m         Normal    Sync                                ingress/claimledger                   TargetProxy "k8s2-tp-ytqqnj0a-claimledger-claimledger-73ayt4a4" created
+51m         Normal    TriggeredScaleUp                    pod/api-8478c8cc5f-cnqr7              Pod triggered scale-up: [{https://www.googleapis.com/compute/v1/projects/ac215-508218/zones/us-central1-a/instanceGroups/nap-12fxnjq2-temporary-mig-1g6bfafy-async-0 0->1 (max: 1000)}]
+51m         Normal    TriggeredScaleUp                    pod/frontend-ff89df66c-mctcp          Pod triggered scale-up: [{https://www.googleapis.com/compute/v1/projects/ac215-508218/zones/us-central1-a/instanceGroups/nap-12fxnjq2-temporary-mig-1g6bfafy-async-0 0->1 (max: 1000)}]
+50m         Normal    Sync                                ingress/claimledger                   ForwardingRule "k8s2-fr-ytqqnj0a-claimledger-claimledger-73ayt4a4" created
+50m         Normal    IPChanged                           ingress/claimledger                   IP is now 8.233.109.244
+50m         Normal    Sync                                ingress/claimledger                   TargetProxy "k8s2-ts-ytqqnj0a-claimledger-claimledger-73ayt4a4" created
+50m         Warning   FailedScheduling                    pod/api-8478c8cc5f-cnqr7              no nodes available to schedule pods
+50m         Warning   FailedScheduling                    pod/frontend-ff89df66c-mctcp          no nodes available to schedule pods
+50m         Normal    Sync                                ingress/claimledger                   ForwardingRule "k8s2-fs-ytqqnj0a-claimledger-claimledger-73ayt4a4" created
+50m         Warning   FailedScheduling                    pod/frontend-ff89df66c-mctcp          0/1 nodes are available: 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+50m         Warning   FailedScheduling                    pod/api-8478c8cc5f-cnqr7              0/1 nodes are available: 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/1 nodes are available: 1 Preemption is not helpful for scheduling.
+50m         Normal    Scheduled                           pod/api-8478c8cc5f-cnqr7              Successfully assigned claimledger/api-8478c8cc5f-cnqr7 to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+50m         Normal    Scheduled                           pod/frontend-ff89df66c-mctcp          Successfully assigned claimledger/frontend-ff89df66c-mctcp to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+50m         Normal    Pulling                             pod/api-8478c8cc5f-cnqr7              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8"
+50m         Normal    Pulling                             pod/frontend-ff89df66c-mctcp          Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:094f6b90dc49"
+50m         Warning   EnterDegradedMode                   service/frontend                      Entering degraded mode for NEG claimledger/frontend-k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe-http/3000-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true due to sync err: endpoint count from endpointPodMap cannot be zero
+50m         Normal    Create                              service/api                           Created NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" for claimledger/api-k8s1-9516a7d4-claimledger-api-8080-7639d53b-http/8080-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true in "us-central1-a".
+50m         Normal    Create                              service/frontend                      Created NEG "k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe" for claimledger/frontend-k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe-http/3000-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true in "us-central1-a".
+50m         Warning   SyncNetworkEndpointGroupFailed      service/frontend                      Failed to sync NEG "k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe" (will retry): endpoint count from endpointPodMap cannot be zero: Detect endpoint count goes to zero
+50m         Warning   EnterDegradedMode                   service/api                           Entering degraded mode for NEG claimledger/api-k8s1-9516a7d4-claimledger-api-8080-7639d53b-http/8080-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true due to sync err: endpoint count from endpointPodMap cannot be zero
+50m         Warning   SyncNetworkEndpointGroupFailed      service/api                           Failed to sync NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" (will retry): endpoint count from endpointPodMap cannot be zero: Detect endpoint count goes to zero
+50m         Normal    ExitDegradedMode                    service/api                           NEG claimledger/api-k8s1-9516a7d4-claimledger-api-8080-7639d53b-http/8080-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true is no longer in degraded mode
+50m         Normal    ExitDegradedMode                    service/frontend                      NEG claimledger/frontend-k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe-http/3000-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true is no longer in degraded mode
+49m         Normal    Pulled                              pod/frontend-ff89df66c-mctcp          Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:094f6b90dc49" in 3.969s (12.539s including waiting). Image size: 21925999 bytes.
+49m         Normal    Created                             pod/frontend-ff89df66c-mctcp          Container created
+49m         Normal    Started                             pod/frontend-ff89df66c-mctcp          Container started
+49m         Normal    Created                             pod/api-8478c8cc5f-cnqr7              Container created
+49m         Warning   Unhealthy                           pod/frontend-ff89df66c-mctcp          Readiness probe failed: Get "http://10.96.128.7:3000/": dial tcp 10.96.128.7:3000: connect: connection refused
+49m         Normal    Started                             pod/api-8478c8cc5f-cnqr7              Container started
+49m         Normal    Pulled                              pod/api-8478c8cc5f-cnqr7              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" in 5s (13.363s including waiting). Image size: 24182284 bytes.
+49m         Normal    Pulling                             pod/api-8478c8cc5f-cnqr7              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49"
+49m         Normal    ADD                                 service/api                           claimledger/api
+49m         Normal    Pulled                              pod/api-8478c8cc5f-cnqr7              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49" in 12.645s (18.771s including waiting). Image size: 184546018 bytes.
+49m         Normal    ADD                                 service/frontend                      claimledger/frontend
+49m         Normal    Started                             pod/api-8478c8cc5f-cnqr7              Container started
+49m         Normal    Created                             pod/api-8478c8cc5f-cnqr7              Container created
+49m         Normal    Create                              service/frontend                      Created NEG "k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe" for claimledger/frontend-k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe-http/3000-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true in "us-central1-b".
+49m         Normal    Create                              service/api                           Created NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" for claimledger/api-k8s1-9516a7d4-claimledger-api-8080-7639d53b-http/8080-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true in "us-central1-b".
+44m         Normal    Scheduled                           pod/api-8bcf7b5b4-trwnk               Successfully assigned claimledger/api-8bcf7b5b4-trwnk to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+44m         Normal    LoadBalancerNegNotReady             pod/frontend-5fb8944c64-th7bh         Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe]
+44m         Normal    Pulled                              pod/api-8bcf7b5b4-trwnk               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+44m         Normal    LoadBalancerNegNotReady             pod/api-8bcf7b5b4-trwnk               Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+44m         Normal    SuccessfulCreate                    replicaset/api-8bcf7b5b4              Created pod: api-8bcf7b5b4-trwnk
+44m         Normal    SuccessfulCreate                    replicaset/frontend-5fb8944c64        Created pod: frontend-5fb8944c64-th7bh
+44m         Normal    Created                             pod/api-8bcf7b5b4-trwnk               Container created
+44m         Normal    Scheduled                           pod/frontend-5fb8944c64-th7bh         Successfully assigned claimledger/frontend-5fb8944c64-th7bh to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+44m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled up replica set frontend-5fb8944c64 from 0 to 1
+44m         Normal    Pulling                             pod/frontend-5fb8944c64-th7bh         Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:06343f28b546"
+44m         Normal    Started                             pod/api-8bcf7b5b4-trwnk               Container started
+44m         Normal    Created                             pod/frontend-5fb8944c64-th7bh         Container created
+44m         Normal    Pulled                              pod/frontend-5fb8944c64-th7bh         Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:06343f28b546" in 811ms (811ms including waiting). Image size: 21925999 bytes.
+44m         Normal    Pulling                             pod/api-8bcf7b5b4-trwnk               Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546"
+44m         Normal    Started                             pod/frontend-5fb8944c64-th7bh         Container started
+44m         Normal    SuccessfulDelete                    replicaset/frontend-ff89df66c         Deleted pod: frontend-ff89df66c-mctcp
+44m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled down replica set frontend-ff89df66c from 1 to 0
+44m         Normal    Killing                             pod/frontend-ff89df66c-mctcp          Stopping container frontend
+44m         Normal    LoadBalancerNegReady                pod/frontend-5fb8944c64-th7bh         Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+44m         Normal    Created                             pod/api-8bcf7b5b4-trwnk               Container created
+44m         Normal    Started                             pod/api-8bcf7b5b4-trwnk               Container started
+44m         Normal    Pulled                              pod/api-8bcf7b5b4-trwnk               Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" in 9.852s (9.852s including waiting). Image size: 184544976 bytes.
+43m         Normal    LoadBalancerNegReady                pod/api-8bcf7b5b4-trwnk               Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+43m         Normal    Killing                             pod/api-8478c8cc5f-cnqr7              Stopping container api
+43m         Normal    SuccessfulDelete                    replicaset/api-8478c8cc5f             Deleted pod: api-8478c8cc5f-cnqr7
+43m         Normal    SuccessfulCreate                    replicaset/api-8478c8cc5f             Created pod: api-8478c8cc5f-gttvn
+43m         Normal    ScalingReplicaSet                   deployment/api                        Scaled up replica set api-8478c8cc5f from 0 to 1
+43m         Normal    LoadBalancerNegNotReady             pod/api-8478c8cc5f-gttvn              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+43m         Normal    Scheduled                           pod/api-8478c8cc5f-gttvn              Successfully assigned claimledger/api-8478c8cc5f-gttvn to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+43m         Normal    Created                             pod/api-8478c8cc5f-gttvn              Container created
+43m         Normal    Pulled                              pod/api-8478c8cc5f-gttvn              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+43m         Normal    Started                             pod/api-8478c8cc5f-gttvn              Container started
+43m         Normal    Pulled                              pod/api-8478c8cc5f-gttvn              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49" already present on machine and can be accessed by the pod
+43m         Normal    Created                             pod/api-8478c8cc5f-gttvn              Container created
+43m         Normal    Started                             pod/api-8478c8cc5f-gttvn              Container started
+43m         Warning   Unhealthy                           pod/api-8478c8cc5f-cnqr7              Readiness probe failed: Get "http://10.96.128.8:8080/ready": dial tcp 10.96.128.8:8080: connect: connection refused
+43m         Warning   Unhealthy                           pod/api-8478c8cc5f-gttvn              Readiness probe failed: Get "http://10.96.128.21:8080/ready": dial tcp 10.96.128.21:8080: connect: connection refused
+43m         Normal    SuccessfulDelete                    replicaset/api-8bcf7b5b4              Deleted pod: api-8bcf7b5b4-trwnk
+43m         Normal    LoadBalancerNegReady                pod/api-8478c8cc5f-gttvn              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+43m         Normal    Killing                             pod/api-8bcf7b5b4-trwnk               Stopping container api
+43m         Normal    ScalingReplicaSet                   deployment/api                        Scaled up replica set api-8bcf7b5b4 from 0 to 1
+43m         Normal    Scheduled                           pod/api-8bcf7b5b4-bxd4p               Successfully assigned claimledger/api-8bcf7b5b4-bxd4p to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+43m         Normal    Pulled                              pod/api-8bcf7b5b4-bxd4p               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+43m         Normal    Created                             pod/api-8bcf7b5b4-bxd4p               Container created
+43m         Normal    SuccessfulCreate                    replicaset/api-8bcf7b5b4              Created pod: api-8bcf7b5b4-bxd4p
+43m         Normal    LoadBalancerNegNotReady             pod/api-8bcf7b5b4-bxd4p               Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+43m         Normal    Started                             pod/api-8bcf7b5b4-bxd4p               Container started
+43m         Normal    Pulled                              pod/api-8bcf7b5b4-bxd4p               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+43m         Normal    Created                             pod/api-8bcf7b5b4-bxd4p               Container created
+43m         Normal    Started                             pod/api-8bcf7b5b4-bxd4p               Container started
+43m         Warning   Unhealthy                           pod/api-8478c8cc5f-gttvn              Readiness probe failed: Get "http://10.96.128.21:8080/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+43m         Warning   Unhealthy                           pod/api-8bcf7b5b4-trwnk               Readiness probe failed: Get "http://10.96.128.19:8080/ready": dial tcp 10.96.128.19:8080: connect: connection refused
+43m         Normal    LoadBalancerNegReady                pod/api-8bcf7b5b4-bxd4p               Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+43m         Normal    Killing                             pod/api-8478c8cc5f-gttvn              Stopping container api
+43m         Normal    SuccessfulDelete                    replicaset/api-8478c8cc5f             Deleted pod: api-8478c8cc5f-gttvn
+43m         Normal    ScalingReplicaSet                   deployment/api                        Scaled down replica set api-8478c8cc5f from 1 to 0
+43m         Normal    Scheduled                           pod/api-6fc789f754-qcccs              Successfully assigned claimledger/api-6fc789f754-qcccs to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+43m         Normal    LoadBalancerNegNotReady             pod/api-6fc789f754-qcccs              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+43m         Normal    ScalingReplicaSet                   deployment/api                        Scaled up replica set api-6fc789f754 from 0 to 1
+43m         Normal    SuccessfulCreate                    replicaset/api-6fc789f754             Created pod: api-6fc789f754-qcccs
+43m         Normal    Pulled                              pod/api-6fc789f754-qcccs              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+43m         Normal    Created                             pod/api-6fc789f754-qcccs              Container created
+43m         Normal    Started                             pod/api-6fc789f754-qcccs              Container started
+43m         Normal    Started                             pod/api-6fc789f754-qcccs              Container started
+43m         Normal    Created                             pod/api-6fc789f754-qcccs              Container created
+43m         Normal    Pulled                              pod/api-6fc789f754-qcccs              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+43m         Warning   Unhealthy                           pod/api-6fc789f754-qcccs              Readiness probe failed: Get "http://10.96.128.23:8080/ready": dial tcp 10.96.128.23:8080: connect: connection refused
+42m         Normal    LoadBalancerNegReady                pod/api-6fc789f754-qcccs              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+42m         Normal    ScalingReplicaSet                   deployment/api                        Scaled down replica set api-8bcf7b5b4 from 1 to 0
+42m         Normal    Killing                             pod/api-8bcf7b5b4-bxd4p               Stopping container api
+42m         Normal    SuccessfulDelete                    replicaset/api-8bcf7b5b4              Deleted pod: api-8bcf7b5b4-bxd4p
+42m         Warning   Unhealthy                           pod/api-6fc789f754-qcccs              Readiness probe failed: Get "http://10.96.128.23:8080/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+42m         Warning   Unhealthy                           pod/api-8bcf7b5b4-bxd4p               Readiness probe failed: Get "http://10.96.128.22:8080/ready": dial tcp 10.96.128.22:8080: connect: connection refused
+42m         Normal    ScalingReplicaSet                   deployment/api                        Scaled up replica set api-6fc789f754 from 1 to 2
+42m         Normal    Scheduled                           pod/api-6fc789f754-v2rqq              Successfully assigned claimledger/api-6fc789f754-v2rqq to gk3-claimledger-nap-12fxnjq2-c109583b-kddg
+42m         Normal    SuccessfulCreate                    replicaset/api-6fc789f754             Created pod: api-6fc789f754-v2rqq
+42m         Normal    Pulling                             pod/api-6fc789f754-v2rqq              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8"
+42m         Normal    LoadBalancerNegNotReady             pod/api-6fc789f754-v2rqq              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+42m         Normal    Pulled                              pod/api-6fc789f754-v2rqq              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" in 1.117s (1.118s including waiting). Image size: 24182284 bytes.
+42m         Normal    Started                             pod/api-6fc789f754-v2rqq              Container started
+42m         Normal    Created                             pod/api-6fc789f754-v2rqq              Container created
+42m         Normal    LoadBalancerNegWithoutHealthCheck   pod/api-6fc789f754-v2rqq              Pod is in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-b\"}". NEG is not attached to any BackendService with health checking. Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+42m         Normal    Pulling                             pod/api-6fc789f754-v2rqq              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546"
+42m         Normal    Pulled                              pod/api-6fc789f754-v2rqq              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" in 1.194s (1.194s including waiting). Image size: 184544976 bytes.
+42m         Normal    Created                             pod/api-6fc789f754-v2rqq              Container created
+42m         Normal    Started                             pod/api-6fc789f754-v2rqq              Container started
+42m         Normal    Killing                             pod/api-6fc789f754-qcccs              Stopping container api
+42m         Normal    Pulled                              pod/api-6fc789f754-whtrr              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+42m         Normal    Created                             pod/api-6fc789f754-whtrr              Container created
+42m         Normal    SuccessfulCreate                    replicaset/api-6fc789f754             Created pod: api-6fc789f754-whtrr
+42m         Normal    LoadBalancerNegNotReady             pod/api-6fc789f754-whtrr              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+42m         Normal    Scheduled                           pod/api-6fc789f754-whtrr              Successfully assigned claimledger/api-6fc789f754-whtrr to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+42m         Normal    Started                             pod/api-6fc789f754-whtrr              Container started
+42m         Normal    Pulled                              pod/api-6fc789f754-whtrr              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+42m         Normal    Created                             pod/api-6fc789f754-whtrr              Container created
+42m         Normal    Started                             pod/api-6fc789f754-whtrr              Container started
+41m         Warning   Unhealthy                           pod/api-6fc789f754-whtrr              Readiness probe failed: Get "http://10.96.128.24:8080/ready": dial tcp 10.96.128.24:8080: connect: connection refused
+41m         Normal    LoadBalancerNegReady                pod/api-6fc789f754-whtrr              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+41m         Normal    Killing                             pod/api-6fc789f754-whtrr              Stopping container api
+41m         Normal    SuccessfulDelete                    replicaset/api-6fc789f754             Deleted pod: api-6fc789f754-whtrr
+41m         Normal    ScalingReplicaSet                   deployment/api                        Scaled down replica set api-6fc789f754 from 2 to 1
+40m         Warning   Unhealthy                           pod/api-6fc789f754-v2rqq              Readiness probe failed: Get "http://10.96.128.132:8080/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+32m         Normal    Create                              service/api                           Created NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" for claimledger/api-k8s1-9516a7d4-claimledger-api-8080-7639d53b-http/8080-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true in "us-central1-c".
+32m         Normal    Create                              service/frontend                      Created NEG "k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe" for claimledger/frontend-k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe-http/3000-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true in "us-central1-c".
+32m         Normal    SuccessfulCreate                    replicaset/api-669bbc444b             Created pod: api-669bbc444b-p679b
+32m         Warning   FailedScheduling                    pod/api-669bbc444b-p679b              0/3 nodes are available: 1 node(s) didn't match Pod's node affinity/selector, 2 Insufficient memory. no new claims to deallocate, preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod.
+32m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled up replica set frontend-65bd76d8d8 from 0 to 1
+32m         Normal    ScalingReplicaSet                   deployment/api                        Scaled up replica set api-669bbc444b from 0 to 1
+32m         Normal    LoadBalancerNegNotReady             pod/frontend-65bd76d8d8-6hdzl         Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe]
+32m         Normal    LoadBalancerNegNotReady             pod/api-669bbc444b-p679b              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+32m         Warning   FailedScheduling                    pod/frontend-65bd76d8d8-6hdzl         0/3 nodes are available: 1 node(s) didn't match Pod's node affinity/selector, 2 Insufficient memory. no new claims to deallocate, preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod.
+32m         Normal    SuccessfulCreate                    replicaset/frontend-65bd76d8d8        Created pod: frontend-65bd76d8d8-6hdzl
+32m         Warning   FailedScheduling                    pod/api-669bbc444b-p679b              0/3 nodes are available: 1 Insufficient memory, 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/3 nodes are available: 1 No preemption victims found for incoming pod, 2 Preemption is not helpful for scheduling.
+32m         Warning   FailedScheduling                    pod/frontend-65bd76d8d8-6hdzl         0/3 nodes are available: 1 Insufficient cpu, 1 node(s) didn't match Pod's node affinity/selector, 2 Insufficient memory. no new claims to deallocate, preemption: 0/3 nodes are available: 1 Preemption is not helpful for scheduling, 2 No preemption victims found for incoming pod.
+32m         Normal    Scheduled                           pod/api-669bbc444b-p679b              Successfully assigned claimledger/api-669bbc444b-p679b to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+32m         Warning   FailedScheduling                    pod/frontend-65bd76d8d8-6hdzl         0/3 nodes are available: 1 Insufficient memory, 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/3 nodes are available: 1 No preemption victims found for incoming pod, 2 Preemption is not helpful for scheduling.
+32m         Normal    Created                             pod/api-669bbc444b-p679b              Container created
+32m         Normal    Pulled                              pod/api-669bbc444b-p679b              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+32m         Normal    Started                             pod/api-669bbc444b-p679b              Container started
+32m         Normal    Created                             pod/api-669bbc444b-p679b              Container created
+32m         Normal    Pulled                              pod/api-669bbc444b-p679b              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+32m         Normal    LoadBalancerNegWithoutHealthCheck   pod/api-669bbc444b-p679b              Pod is in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}". NEG is not attached to any BackendService with health checking. Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+32m         Normal    Scheduled                           pod/frontend-65bd76d8d8-6hdzl         Successfully assigned claimledger/frontend-65bd76d8d8-6hdzl to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+32m         Normal    Started                             pod/api-669bbc444b-p679b              Container started
+32m         Normal    Started                             pod/frontend-65bd76d8d8-6hdzl         Container started
+32m         Warning   Unhealthy                           pod/frontend-65bd76d8d8-6hdzl         Readiness probe failed: Get "http://10.96.128.26:3000/": dial tcp 10.96.128.26:3000: connect: connection refused
+32m         Normal    Created                             pod/frontend-65bd76d8d8-6hdzl         Container created
+32m         Normal    Pulled                              pod/frontend-65bd76d8d8-6hdzl         Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:06343f28b546" already present on machine and can be accessed by the pod
+31m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled down replica set frontend-5fb8944c64 from 1 to 0
+31m         Normal    LoadBalancerNegReady                pod/frontend-65bd76d8d8-6hdzl         Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+31m         Normal    SuccessfulDelete                    replicaset/frontend-5fb8944c64        Deleted pod: frontend-5fb8944c64-th7bh
+31m         Normal    Killing                             pod/frontend-5fb8944c64-th7bh         Stopping container frontend
+31m         Warning   Unhealthy                           pod/api-669bbc444b-p679b              Readiness probe failed: Get "http://10.96.128.25:8080/ready": dial tcp 10.96.128.25:8080: connect: connection refused
+31m         Normal    SuccessfulDelete                    replicaset/api-6fc789f754             Deleted pod: api-6fc789f754-v2rqq
+31m         Normal    Killing                             pod/api-6fc789f754-v2rqq              Stopping container api
+31m         Normal    ScalingReplicaSet                   deployment/api                        Scaled down replica set api-6fc789f754 from 1 to 0
+31m         Warning   Unhealthy                           pod/frontend-5fb8944c64-th7bh         Readiness probe failed: Get "http://10.96.128.20:3000/": dial tcp 10.96.128.20:3000: connect: connection refused
+31m         Warning   Unhealthy                           pod/api-6fc789f754-v2rqq              Readiness probe failed: Get "http://10.96.128.132:8080/ready": dial tcp 10.96.128.132:8080: connect: connection refused
+31m         Normal    Scheduled                           pod/frontend-5bdb899fdc-4dbts         Successfully assigned claimledger/frontend-5bdb899fdc-4dbts to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+31m         Normal    LoadBalancerNegNotReady             pod/frontend-5bdb899fdc-4dbts         Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe]
+31m         Normal    Scheduled                           pod/api-7c87bbc9b9-vzrft              Successfully assigned claimledger/api-7c87bbc9b9-vzrft to gk3-claimledger-nap-12fxnjq2-c109583b-kddg
+31m         Normal    LoadBalancerNegNotReady             pod/api-7c87bbc9b9-vzrft              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+31m         Normal    SuccessfulCreate                    replicaset/frontend-5bdb899fdc        Created pod: frontend-5bdb899fdc-4dbts
+31m         Normal    SuccessfulCreate                    replicaset/api-7c87bbc9b9             Created pod: api-7c87bbc9b9-vzrft
+31m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled up replica set frontend-5bdb899fdc from 0 to 1
+31m         Normal    Created                             pod/api-7c87bbc9b9-vzrft              Container created
+31m         Normal    Pulled                              pod/api-7c87bbc9b9-vzrft              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+31m         Normal    Pulled                              pod/frontend-5bdb899fdc-4dbts         Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:094f6b90dc49" already present on machine and can be accessed by the pod
+31m         Normal    Created                             pod/frontend-5bdb899fdc-4dbts         Container created
+31m         Normal    Started                             pod/frontend-5bdb899fdc-4dbts         Container started
+31m         Warning   Unhealthy                           pod/frontend-5bdb899fdc-4dbts         Readiness probe failed: Get "http://10.96.128.27:3000/": dial tcp 10.96.128.27:3000: connect: connection refused
+31m         Normal    Started                             pod/api-7c87bbc9b9-vzrft              Container started
+31m         Normal    Attach                              service/api                           Attach 1 network endpoint(s) (NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" in zone "us-central1-b")
+31m         Normal    Pulling                             pod/api-7c87bbc9b9-vzrft              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49"
+31m         Normal    Pulled                              pod/api-7c87bbc9b9-vzrft              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49" in 1.645s (1.645s including waiting). Image size: 184546018 bytes.
+31m         Normal    Created                             pod/api-7c87bbc9b9-vzrft              Container created
+31m         Normal    LoadBalancerNegReady                pod/frontend-5bdb899fdc-4dbts         Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+31m         Normal    Killing                             pod/frontend-65bd76d8d8-6hdzl         Stopping container frontend
+31m         Normal    SuccessfulDelete                    replicaset/frontend-65bd76d8d8        Deleted pod: frontend-65bd76d8d8-6hdzl
+31m         Normal    Started                             pod/api-7c87bbc9b9-vzrft              Container started
+31m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled down replica set frontend-65bd76d8d8 from 1 to 0
+30m         Warning   Unhealthy                           pod/api-7c87bbc9b9-vzrft              Readiness probe failed: Get "http://10.96.128.133:8080/ready": dial tcp 10.96.128.133:8080: connect: connection refused
+30m         Normal    LoadBalancerNegNotReady             pod/api-bcf598f78-px57m               Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+30m         Normal    SuccessfulDelete                    replicaset/api-7c87bbc9b9             Deleted pod: api-7c87bbc9b9-vzrft
+30m         Normal    Killing                             pod/api-7c87bbc9b9-vzrft              Stopping container api
+30m         Normal    LoadBalancerNegNotReady             pod/frontend-7c55fbdd68-xcl7z         Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe]
+30m         Normal    SuccessfulCreate                    replicaset/api-bcf598f78              Created pod: api-bcf598f78-px57m
+30m         Normal    SuccessfulCreate                    replicaset/frontend-7c55fbdd68        Created pod: frontend-7c55fbdd68-xcl7z
+30m         Normal    Scheduled                           pod/frontend-7c55fbdd68-xcl7z         Successfully assigned claimledger/frontend-7c55fbdd68-xcl7z to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+30m         Normal    Started                             pod/frontend-7c55fbdd68-xcl7z         Container started
+30m         Normal    Created                             pod/frontend-7c55fbdd68-xcl7z         Container created
+30m         Normal    Pulled                              pod/frontend-7c55fbdd68-xcl7z         Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:06343f28b546" already present on machine and can be accessed by the pod
+30m         Warning   Unhealthy                           pod/frontend-7c55fbdd68-xcl7z         Readiness probe failed: Get "http://10.96.128.28:3000/": dial tcp 10.96.128.28:3000: connect: connection refused
+30m         Warning   FailedScheduling                    pod/api-bcf598f78-px57m               0/3 nodes are available: 1 Insufficient memory, 2 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 1 No preemption victims found for incoming pod, 2 Preemption is not helpful for scheduling.
+30m         Warning   FailedScheduling                    pod/api-bcf598f78-px57m               0/3 nodes are available: 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 3 Preemption is not helpful for scheduling.
+30m         Normal    LoadBalancerNegReady                pod/frontend-7c55fbdd68-xcl7z         Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+30m         Normal    Killing                             pod/frontend-5bdb899fdc-4dbts         Stopping container frontend
+30m         Normal    SuccessfulDelete                    replicaset/frontend-5bdb899fdc        Deleted pod: frontend-5bdb899fdc-4dbts
+30m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled down replica set frontend-5bdb899fdc from 1 to 0
+30m         Normal    Scheduled                           pod/api-bcf598f78-px57m               Successfully assigned claimledger/api-bcf598f78-px57m to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+30m         Normal    Pulled                              pod/api-bcf598f78-px57m               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+30m         Normal    Created                             pod/api-bcf598f78-px57m               Container created
+30m         Normal    Started                             pod/api-bcf598f78-px57m               Container started
+30m         Normal    Pulled                              pod/api-bcf598f78-px57m               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+30m         Normal    Created                             pod/api-bcf598f78-px57m               Container created
+30m         Normal    Started                             pod/api-bcf598f78-px57m               Container started
+30m         Warning   Unhealthy                           pod/api-bcf598f78-px57m               Readiness probe failed: Get "http://10.96.128.29:8080/ready": dial tcp 10.96.128.29:8080: connect: connection refused
+30m         Normal    LoadBalancerNegReady                pod/api-bcf598f78-px57m               Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+30m         Normal    SuccessfulDelete                    replicaset/api-669bbc444b             Deleted pod: api-669bbc444b-p679b
+30m         Normal    Killing                             pod/api-669bbc444b-p679b              Stopping container api
+30m         Normal    Detach                              service/api                           Detach 1 network endpoint(s) (NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" in zone "us-central1-b")
+29m         Normal    Scheduled                           pod/api-c9d7786b9-5gdtx               Successfully assigned claimledger/api-c9d7786b9-5gdtx to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+29m         Normal    LoadBalancerNegNotReady             pod/frontend-78c4bf7c7f-ttx88         Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe]
+29m         Normal    LoadBalancerNegNotReady             pod/api-c9d7786b9-5gdtx               Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+29m         Normal    SuccessfulCreate                    replicaset/api-c9d7786b9              Created pod: api-c9d7786b9-5gdtx
+29m         Normal    SuccessfulCreate                    replicaset/frontend-78c4bf7c7f        Created pod: frontend-78c4bf7c7f-ttx88
+29m         Normal    Scheduled                           pod/frontend-78c4bf7c7f-ttx88         Successfully assigned claimledger/frontend-78c4bf7c7f-ttx88 to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+29m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled up replica set frontend-78c4bf7c7f from 0 to 1
+29m         Normal    Created                             pod/api-c9d7786b9-5gdtx               Container created
+29m         Normal    Started                             pod/api-c9d7786b9-5gdtx               Container started
+29m         Normal    Pulled                              pod/api-c9d7786b9-5gdtx               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+29m         Warning   Unhealthy                           pod/frontend-78c4bf7c7f-ttx88         Readiness probe failed: Get "http://10.96.128.31:3000/": dial tcp 10.96.128.31:3000: connect: connection refused
+29m         Normal    Created                             pod/frontend-78c4bf7c7f-ttx88         Container created
+29m         Normal    Pulled                              pod/frontend-78c4bf7c7f-ttx88         Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:094f6b90dc49" already present on machine and can be accessed by the pod
+29m         Normal    Started                             pod/frontend-78c4bf7c7f-ttx88         Container started
+29m         Normal    Created                             pod/api-c9d7786b9-5gdtx               Container created
+29m         Normal    Pulled                              pod/api-c9d7786b9-5gdtx               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49" already present on machine and can be accessed by the pod
+29m         Normal    Started                             pod/api-c9d7786b9-5gdtx               Container started
+29m         Normal    Killing                             pod/frontend-7c55fbdd68-xcl7z         Stopping container frontend
+29m         Normal    LoadBalancerNegReady                pod/frontend-78c4bf7c7f-ttx88         Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+29m         Normal    SuccessfulDelete                    replicaset/frontend-7c55fbdd68        Deleted pod: frontend-7c55fbdd68-xcl7z
+29m         Normal    SuccessfulDelete                    replicaset/api-bcf598f78              Deleted pod: api-bcf598f78-px57m
+29m         Normal    Killing                             pod/api-bcf598f78-px57m               Stopping container api
+29m         Normal    LoadBalancerNegReady                pod/api-c9d7786b9-5gdtx               Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+28m         Normal    Detach                              service/api                           Detach 1 network endpoint(s) (NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" in zone "us-central1-a")
+28m         Normal    SuccessfulCreate                    replicaset/api-bcf598f78              Created pod: api-bcf598f78-f66kq
+28m         Normal    Scheduled                           pod/api-bcf598f78-f66kq               Successfully assigned claimledger/api-bcf598f78-f66kq to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+28m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled up replica set frontend-7c55fbdd68 from 0 to 1
+28m         Normal    LoadBalancerNegNotReady             pod/api-bcf598f78-f66kq               Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+28m         Normal    Started                             pod/api-bcf598f78-f66kq               Container started
+28m         Normal    Created                             pod/api-bcf598f78-f66kq               Container created
+28m         Normal    SuccessfulCreate                    replicaset/frontend-7c55fbdd68        Created pod: frontend-7c55fbdd68-vpcjx
+28m         Normal    Pulled                              pod/api-bcf598f78-f66kq               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+28m         Normal    Scheduled                           pod/frontend-7c55fbdd68-vpcjx         Successfully assigned claimledger/frontend-7c55fbdd68-vpcjx to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+28m         Normal    LoadBalancerNegNotReady             pod/frontend-7c55fbdd68-vpcjx         Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe]
+28m         Warning   Unhealthy                           pod/frontend-7c55fbdd68-vpcjx         Readiness probe failed: Get "http://10.96.128.33:3000/": dial tcp 10.96.128.33:3000: connect: connection refused
+28m         Normal    Pulled                              pod/frontend-7c55fbdd68-vpcjx         Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:06343f28b546" already present on machine and can be accessed by the pod
+28m         Normal    Started                             pod/frontend-7c55fbdd68-vpcjx         Container started
+28m         Normal    Created                             pod/api-bcf598f78-f66kq               Container created
+28m         Normal    Created                             pod/frontend-7c55fbdd68-vpcjx         Container created
+28m         Normal    Pulled                              pod/api-bcf598f78-f66kq               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+28m         Normal    Started                             pod/api-bcf598f78-f66kq               Container started
+28m         Normal    Killing                             pod/frontend-78c4bf7c7f-ttx88         Stopping container frontend
+28m         Normal    SuccessfulDelete                    replicaset/frontend-78c4bf7c7f        Deleted pod: frontend-78c4bf7c7f-ttx88
+28m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled down replica set frontend-78c4bf7c7f from 1 to 0
+28m         Normal    LoadBalancerNegReady                pod/frontend-7c55fbdd68-vpcjx         Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+28m         Normal    LoadBalancerNegReady                pod/api-bcf598f78-f66kq               Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+28m         Normal    Killing                             pod/api-c9d7786b9-5gdtx               Stopping container api
+28m         Normal    SuccessfulDelete                    replicaset/api-c9d7786b9              Deleted pod: api-c9d7786b9-5gdtx
+27m         Warning   Unhealthy                           pod/api-c9d7786b9-5gdtx               Readiness probe failed: Get "http://10.96.128.30:8080/ready": dial tcp 10.96.128.30:8080: connect: connection refused
+27m         Normal    SuccessfulCreate                    replicaset/api-c9d7786b9              Created pod: api-c9d7786b9-vb9sq
+27m         Normal    ScalingReplicaSet                   deployment/api                        Scaled up replica set api-c9d7786b9 from 0 to 1
+27m         Normal    Scheduled                           pod/api-c9d7786b9-vb9sq               Successfully assigned claimledger/api-c9d7786b9-vb9sq to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+27m         Warning   FailedScheduling                    pod/api-c9d7786b9-vb9sq               0/2 nodes are available: 1 Insufficient memory, 1 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/2 nodes are available: 1 No preemption victims found for incoming pod, 1 Preemption is not helpful for scheduling.
+27m         Normal    LoadBalancerNegNotReady             pod/api-c9d7786b9-vb9sq               Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+27m         Normal    Created                             pod/api-c9d7786b9-vb9sq               Container created
+27m         Normal    Pulled                              pod/api-c9d7786b9-vb9sq               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+27m         Normal    Started                             pod/api-c9d7786b9-vb9sq               Container started
+27m         Normal    Started                             pod/api-c9d7786b9-vb9sq               Container started
+27m         Normal    Created                             pod/api-c9d7786b9-vb9sq               Container created
+27m         Normal    Pulled                              pod/api-c9d7786b9-vb9sq               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:094f6b90dc49" already present on machine and can be accessed by the pod
+27m         Warning   Unhealthy                           pod/api-c9d7786b9-vb9sq               Readiness probe failed: Get "http://10.96.128.34:8080/ready": dial tcp 10.96.128.34:8080: connect: connection refused
+27m         Normal    LoadBalancerNegReady                pod/api-c9d7786b9-vb9sq               Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+27m         Normal    Killing                             pod/api-bcf598f78-f66kq               Stopping container api
+27m         Normal    SuccessfulDelete                    replicaset/api-bcf598f78              Deleted pod: api-bcf598f78-f66kq
+27m         Warning   Unhealthy                           pod/api-bcf598f78-f66kq               Readiness probe failed: Get "http://10.96.128.32:8080/ready": dial tcp 10.96.128.32:8080: connect: connection refused
+27m         Normal    ScalingReplicaSet                   deployment/api                        Scaled up replica set api-bcf598f78 from 0 to 1
+27m         Normal    Scheduled                           pod/api-bcf598f78-q5lv4               Successfully assigned claimledger/api-bcf598f78-q5lv4 to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+27m         Normal    LoadBalancerNegNotReady             pod/api-bcf598f78-q5lv4               Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+27m         Normal    SuccessfulCreate                    replicaset/api-bcf598f78              Created pod: api-bcf598f78-q5lv4
+27m         Normal    Pulled                              pod/api-bcf598f78-q5lv4               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+27m         Normal    Created                             pod/api-bcf598f78-q5lv4               Container created
+27m         Normal    Started                             pod/api-bcf598f78-q5lv4               Container started
+27m         Normal    Started                             pod/api-bcf598f78-q5lv4               Container started
+27m         Normal    Pulled                              pod/api-bcf598f78-q5lv4               Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+27m         Normal    Created                             pod/api-bcf598f78-q5lv4               Container created
+27m         Normal    ScalingReplicaSet                   deployment/api                        Scaled down replica set api-c9d7786b9 from 1 to 0
+27m         Normal    LoadBalancerNegReady                pod/api-bcf598f78-q5lv4               Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+27m         Normal    Killing                             pod/api-c9d7786b9-vb9sq               Stopping container api
+27m         Normal    SuccessfulDelete                    replicaset/api-c9d7786b9              Deleted pod: api-c9d7786b9-vb9sq
+26m         Warning   FailedScheduling                    pod/api-6596987cf9-9zl7r              0/2 nodes are available: 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.
+26m         Normal    SuccessfulCreate                    replicaset/api-6596987cf9             Created pod: api-6596987cf9-9zl7r
+26m         Normal    LoadBalancerNegNotReady             pod/api-6596987cf9-9zl7r              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+26m         Warning   FailedScheduling                    pod/api-6596987cf9-9zl7r              0/2 nodes are available: 1 Insufficient memory, 1 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/2 nodes are available: 1 No preemption victims found for incoming pod, 1 Preemption is not helpful for scheduling.
+26m         Normal    Scheduled                           pod/api-6596987cf9-9zl7r              Successfully assigned claimledger/api-6596987cf9-9zl7r to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+26m         Normal    Started                             pod/api-6596987cf9-9zl7r              Container started
+26m         Normal    Created                             pod/api-6596987cf9-9zl7r              Container created
+26m         Normal    Pulled                              pod/api-6596987cf9-9zl7r              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+26m         Normal    Pulled                              pod/api-6596987cf9-9zl7r              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+26m         Normal    Created                             pod/api-6596987cf9-9zl7r              Container created
+26m         Normal    Started                             pod/api-6596987cf9-9zl7r              Container started
+26m         Normal    LoadBalancerNegReady                pod/api-6596987cf9-9zl7r              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+26m         Normal    Killing                             pod/api-bcf598f78-q5lv4               Stopping container api
+26m         Normal    SuccessfulDelete                    replicaset/api-bcf598f78              Deleted pod: api-bcf598f78-q5lv4
+26m         Warning   Unhealthy                           pod/api-bcf598f78-q5lv4               Readiness probe failed: Get "http://10.96.128.35:8080/ready": dial tcp 10.96.128.35:8080: connect: connection refused
+26m         Normal    Scheduled                           pod/api-6596987cf9-cmrtg              Successfully assigned claimledger/api-6596987cf9-cmrtg to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+26m         Normal    SuccessfulCreate                    replicaset/api-6596987cf9             Created pod: api-6596987cf9-cmrtg
+26m         Normal    LoadBalancerNegNotReady             pod/api-6596987cf9-cmrtg              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+26m         Normal    Created                             pod/api-6596987cf9-cmrtg              Container created
+26m         Normal    Started                             pod/api-6596987cf9-cmrtg              Container started
+26m         Normal    Pulled                              pod/api-6596987cf9-cmrtg              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+26m         Normal    Pulled                              pod/api-6596987cf9-cmrtg              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+26m         Normal    Created                             pod/api-6596987cf9-cmrtg              Container created
+25m         Normal    Started                             pod/api-6596987cf9-cmrtg              Container started
+25m         Warning   Unhealthy                           pod/api-6596987cf9-cmrtg              Readiness probe failed: Get "http://10.96.128.37:8080/ready": dial tcp 10.96.128.37:8080: connect: connection refused
+25m         Normal    LoadBalancerNegReady                pod/api-6596987cf9-cmrtg              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+25m         Normal    Killing                             pod/api-6596987cf9-9zl7r              Stopping container api
+25m         Normal    SuccessfulCreate                    replicaset/api-6596987cf9             Created pod: api-6596987cf9-npdmv
+25m         Normal    LoadBalancerNegNotReady             pod/api-6596987cf9-npdmv              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+25m         Normal    Scheduled                           pod/api-6596987cf9-npdmv              Successfully assigned claimledger/api-6596987cf9-npdmv to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+25m         Normal    Started                             pod/api-6596987cf9-npdmv              Container started
+25m         Normal    Created                             pod/api-6596987cf9-npdmv              Container created
+25m         Normal    Pulled                              pod/api-6596987cf9-npdmv              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+25m         Normal    Pulled                              pod/api-6596987cf9-npdmv              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+25m         Normal    Started                             pod/api-6596987cf9-npdmv              Container started
+25m         Normal    Created                             pod/api-6596987cf9-npdmv              Container created
+25m         Warning   Unhealthy                           pod/api-6596987cf9-9zl7r              Readiness probe failed: Get "http://10.96.128.36:8080/ready": dial tcp 10.96.128.36:8080: connect: connection refused
+25m         Normal    LoadBalancerNegReady                pod/api-6596987cf9-npdmv              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+25m         Normal    Killing                             pod/api-6596987cf9-npdmv              Stopping container api
+25m         Normal    SuccessfulDelete                    replicaset/api-6596987cf9             Deleted pod: api-6596987cf9-npdmv
+24m         Warning   Unhealthy                           pod/api-6596987cf9-npdmv              Readiness probe failed: Get "http://10.96.128.38:8080/ready": dial tcp 10.96.128.38:8080: connect: connection refused
+22m         Normal    Create                              service/frontend                      Created NEG "k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe" for claimledger/frontend-k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe-http/3000-http-GCE_VM_IP_PORT-L7-includeDrainNodesL4Local=true in "us-central1-f".
+20m         Normal    Scheduled                           pod/api-6596987cf9-jrmbh              Successfully assigned claimledger/api-6596987cf9-jrmbh to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+20m         Normal    Scheduled                           pod/api-6596987cf9-ksz7h              Successfully assigned claimledger/api-6596987cf9-ksz7h to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+20m         Normal    LoadBalancerNegNotReady             pod/api-6596987cf9-jrmbh              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+20m         Warning   FailedScheduling                    pod/api-6596987cf9-jk2nd              0/4 nodes are available: 1 Insufficient memory, 3 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/4 nodes are available: 1 No preemption victims found for incoming pod, 3 Preemption is not helpful for scheduling.
+20m         Normal    LoadBalancerNegNotReady             pod/api-6596987cf9-jk2nd              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+20m         Normal    SuccessfulCreate                    replicaset/api-6596987cf9             Created pod: api-6596987cf9-jk2nd
+20m         Normal    SuccessfulCreate                    replicaset/api-6596987cf9             Created pod: api-6596987cf9-ksz7h
+20m         Normal    SuccessfulCreate                    replicaset/api-6596987cf9             Created pod: api-6596987cf9-jrmbh
+20m         Normal    LoadBalancerNegNotReady             pod/api-6596987cf9-ksz7h              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+20m         Normal    Started                             pod/api-6596987cf9-ksz7h              Container started
+20m         Normal    Pulled                              pod/api-6596987cf9-ksz7h              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+20m         Normal    Created                             pod/api-6596987cf9-ksz7h              Container created
+20m         Normal    Pulled                              pod/api-6596987cf9-jrmbh              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+20m         Normal    Created                             pod/api-6596987cf9-jrmbh              Container created
+20m         Normal    Started                             pod/api-6596987cf9-jrmbh              Container started
+20m         Normal    Created                             pod/api-6596987cf9-jrmbh              Container created
+20m         Normal    Pulled                              pod/api-6596987cf9-jrmbh              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+20m         Normal    Started                             pod/api-6596987cf9-jrmbh              Container started
+20m         Normal    TriggeredScaleUp                    pod/api-6596987cf9-jk2nd              Pod triggered scale-up: [{https://www.googleapis.com/compute/v1/projects/ac215-508218/zones/us-central1-a/instanceGroups/gk3-claimledger-nap-12fxnjq2-21b17799-grp 1->2 (max: 1000)}]
+20m         Warning   FailedScheduling                    pod/api-6596987cf9-jk2nd              0/4 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s), 2 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/4 nodes are available: 1 No preemption victims found for incoming pod, 3 Preemption is not helpful for scheduling.
+20m         Warning   FailedScheduling                    pod/api-6596987cf9-jk2nd              0/4 nodes are available: 1 Insufficient memory, 1 node(s) were unschedulable, 2 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/4 nodes are available: 1 No preemption victims found for incoming pod, 3 Preemption is not helpful for scheduling.
+20m         Normal    LoadBalancerNegReady                pod/api-6596987cf9-ksz7h              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+20m         Warning   Unhealthy                           pod/api-6596987cf9-ksz7h              Liveness probe failed: Get "http://10.96.128.40:8080/health": read tcp 169.254.4.6:43566->10.96.128.40:8080: read: connection reset by peer
+20m         Normal    LoadBalancerNegReady                pod/api-6596987cf9-jrmbh              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+20m         Warning   Unhealthy                           pod/api-6596987cf9-ksz7h              Readiness probe failed: Get "http://10.96.128.40:8080/ready": EOF
+20m         Warning   FailedScheduling                    pod/api-6596987cf9-jk2nd              0/5 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s), 1 node(s) were unschedulable, 2 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/5 nodes are available: 1 No preemption victims found for incoming pod, 4 Preemption is not helpful for scheduling.
+20m         Normal    Scheduled                           pod/api-6596987cf9-jk2nd              Successfully assigned claimledger/api-6596987cf9-jk2nd to gk3-claimledger-nap-12fxnjq2-21b17799-97vb
+20m         Normal    Pulling                             pod/api-6596987cf9-jk2nd              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8"
+20m         Normal    TaintManagerEviction                pod/api-6596987cf9-jk2nd              Cancelling deletion of Pod claimledger/api-6596987cf9-jk2nd
+20m         Normal    Pulled                              pod/api-6596987cf9-jk2nd              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" in 5.764s (9.27s including waiting). Image size: 24182284 bytes.
+20m         Normal    Created                             pod/api-6596987cf9-jk2nd              Container created
+20m         Normal    Started                             pod/api-6596987cf9-jk2nd              Container started
+20m         Normal    Pulling                             pod/api-6596987cf9-jk2nd              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546"
+19m         Normal    Pulled                              pod/api-6596987cf9-jk2nd              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" in 1.406s (1.406s including waiting). Image size: 184544976 bytes.
+19m         Warning   Unhealthy                           pod/api-6596987cf9-ksz7h              Readiness probe failed: Get "http://10.96.128.40:8080/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+19m         Warning   BackOff                             pod/api-6596987cf9-ksz7h              Back-off restarting failed container api in pod api-6596987cf9-ksz7h_claimledger(f80f19f8-045d-44be-80d4-023d3bccf813)
+19m         Warning   Unhealthy                           pod/api-6596987cf9-ksz7h              Liveness probe failed: Get "http://10.96.128.40:8080/health": read tcp 169.254.4.6:33140->10.96.128.40:8080: read: connection reset by peer
+19m         Warning   Unhealthy                           pod/api-6596987cf9-ksz7h              Readiness probe failed: Get "http://10.96.128.40:8080/ready": read tcp 169.254.4.6:33134->10.96.128.40:8080: read: connection reset by peer
+19m         Normal    Created                             pod/api-6596987cf9-ksz7h              Container created
+19m         Normal    Started                             pod/api-6596987cf9-ksz7h              Container started
+19m         Normal    Pulled                              pod/api-6596987cf9-ksz7h              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+19m         Normal    LoadBalancerNegReady                pod/api-6596987cf9-jk2nd              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+18m         Warning   Unhealthy                           pod/api-6596987cf9-jk2nd              Liveness probe failed: Get "http://10.96.130.2:8080/health": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+18m         Warning   Unhealthy                           pod/api-6596987cf9-jk2nd              Readiness probe failed: Get "http://10.96.130.2:8080/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+18m         Warning   FailedPreStopHook                   pod/api-6596987cf9-jk2nd              PreStopHook failed
+18m         Warning   Unhealthy                           pod/api-6596987cf9-jk2nd              Readiness probe failed: Get "http://10.96.130.2:8080/ready": read tcp 169.254.4.6:37036->10.96.130.2:8080: read: connection reset by peer
+18m         Warning   Unhealthy                           pod/api-6596987cf9-jk2nd              Readiness probe failed: Get "http://10.96.130.2:8080/ready": dial tcp 10.96.130.2:8080: connect: connection refused
+17m         Normal    Killing                             pod/api-6596987cf9-jk2nd              Container api failed liveness probe, will be restarted
+16m         Normal    SuccessfulDelete                    replicaset/api-6596987cf9             Deleted pod: api-6596987cf9-jk2nd
+16m         Normal    Killing                             pod/api-6596987cf9-jrmbh              Stopping container api
+16m         Normal    SuccessfulDelete                    replicaset/api-6596987cf9             Deleted pod: api-6596987cf9-ksz7h
+16m         Normal    SuccessfulDelete                    replicaset/api-6596987cf9             Deleted pod: api-6596987cf9-jrmbh
+16m         Normal    Killing                             pod/api-6596987cf9-ksz7h              Stopping container api
+16m         Normal    Started                             pod/api-6596987cf9-jk2nd              Container started
+16m         Normal    Created                             pod/api-6596987cf9-jk2nd              Container created
+16m         Normal    Pulled                              pod/api-6596987cf9-jk2nd              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:06343f28b546" already present on machine and can be accessed by the pod
+16m         Normal    Killing                             pod/api-6596987cf9-jk2nd              Stopping container api
+16m         Warning   Unhealthy                           pod/api-6596987cf9-jrmbh              Readiness probe failed: Get "http://10.96.128.39:8080/ready": dial tcp 10.96.128.39:8080: connect: connection refused
+16m         Warning   Unhealthy                           pod/api-6596987cf9-ksz7h              Readiness probe failed: Get "http://10.96.128.40:8080/ready": dial tcp 10.96.128.40:8080: connect: connection refused
+15m         Normal    Detach                              service/api                           Detach 3 network endpoint(s) (NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" in zone "us-central1-a")
+11m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled up replica set frontend-6b75d4444 from 0 to 1
+11m         Normal    Scheduled                           pod/api-77f55f7b6c-s6p5q              Successfully assigned claimledger/api-77f55f7b6c-s6p5q to gk3-claimledger-nap-12fxnjq2-21b17799-v2k8
+11m         Normal    LoadBalancerNegNotReady             pod/api-77f55f7b6c-s6p5q              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+11m         Normal    SuccessfulCreate                    replicaset/api-77f55f7b6c             Created pod: api-77f55f7b6c-s6p5q
+11m         Warning   FailedScheduling                    pod/frontend-6b75d4444-cqmfd          0/3 nodes are available: 1 Insufficient memory, 2 node(s) didn't match Pod's node affinity/selector. no new claims to deallocate, preemption: 0/3 nodes are available: 1 No preemption victims found for incoming pod, 2 Preemption is not helpful for scheduling.
+11m         Normal    LoadBalancerNegNotReady             pod/frontend-6b75d4444-cqmfd          Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe]
+11m         Normal    SuccessfulCreate                    replicaset/frontend-6b75d4444         Created pod: frontend-6b75d4444-cqmfd
+11m         Normal    Started                             pod/api-77f55f7b6c-s6p5q              Container started
+11m         Normal    Created                             pod/api-77f55f7b6c-s6p5q              Container created
+11m         Normal    Pulled                              pod/api-77f55f7b6c-s6p5q              Container image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" already present on machine and can be accessed by the pod
+11m         Normal    Pulling                             pod/api-77f55f7b6c-s6p5q              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904"
+11m         Normal    TriggeredScaleUp                    pod/frontend-6b75d4444-cqmfd          Pod triggered scale-up: [{https://www.googleapis.com/compute/v1/projects/ac215-508218/zones/us-central1-a/instanceGroups/gk3-claimledger-nap-12fxnjq2-21b17799-grp 1->2 (max: 1000)}]
+11m         Warning   FailedScheduling                    pod/frontend-6b75d4444-cqmfd          0/3 nodes are available: 1 Insufficient memory, 2 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/3 nodes are available: 1 No preemption victims found for incoming pod, 2 Preemption is not helpful for scheduling.
+11m         Warning   FailedScheduling                    pod/frontend-6b75d4444-cqmfd          0/3 nodes are available: 1 Insufficient memory, 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/3 nodes are available: 1 No preemption victims found for incoming pod, 2 Preemption is not helpful for scheduling.
+11m         Normal    Attach                              service/api                           Attach 1 network endpoint(s) (NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" in zone "us-central1-a")
+10m         Normal    Pulled                              pod/api-77f55f7b6c-s6p5q              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904" in 14.072s (14.072s including waiting). Image size: 184543329 bytes.
+10m         Normal    Created                             pod/api-77f55f7b6c-s6p5q              Container created
+10m         Normal    Started                             pod/api-77f55f7b6c-s6p5q              Container started
+10m         Warning   FailedScheduling                    pod/frontend-6b75d4444-cqmfd          0/4 nodes are available: 1 Insufficient memory, 3 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/4 nodes are available: 1 No preemption victims found for incoming pod, 3 Preemption is not helpful for scheduling.
+10m         Normal    Scheduled                           pod/frontend-6b75d4444-cqmfd          Successfully assigned claimledger/frontend-6b75d4444-cqmfd to gk3-claimledger-nap-12fxnjq2-21b17799-jxbd
+10m         Normal    TaintManagerEviction                pod/frontend-6b75d4444-cqmfd          Cancelling deletion of Pod claimledger/frontend-6b75d4444-cqmfd
+10m         Normal    LoadBalancerNegReady                pod/api-77f55f7b6c-s6p5q              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+10m         Normal    Pulling                             pod/frontend-6b75d4444-cqmfd          Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:112031811904"
+10m         Normal    Killing                             pod/api-6596987cf9-cmrtg              Stopping container api
+10m         Normal    SuccessfulDelete                    replicaset/api-6596987cf9             Deleted pod: api-6596987cf9-cmrtg
+10m         Warning   Unhealthy                           pod/frontend-6b75d4444-cqmfd          Readiness probe failed: Get "http://10.96.129.2:3000/": dial tcp 10.96.129.2:3000: connect: connection refused
+10m         Normal    Started                             pod/frontend-6b75d4444-cqmfd          Container started
+10m         Normal    Created                             pod/frontend-6b75d4444-cqmfd          Container created
+10m         Normal    Pulled                              pod/frontend-6b75d4444-cqmfd          Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:112031811904" in 3.077s (12.245s including waiting). Image size: 21925999 bytes.
+10m         Normal    Attach                              service/frontend                      Attach 1 network endpoint(s) (NEG "k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe" in zone "us-central1-a")
+10m         Normal    Killing                             pod/frontend-7c55fbdd68-vpcjx         Stopping container frontend
+10m         Normal    ScalingReplicaSet                   deployment/frontend                   Scaled down replica set frontend-7c55fbdd68 from 1 to 0
+10m         Normal    LoadBalancerNegReady                pod/frontend-6b75d4444-cqmfd          Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+10m         Normal    SuccessfulDelete                    replicaset/frontend-7c55fbdd68        Deleted pod: frontend-7c55fbdd68-vpcjx
+10m         Warning   Unhealthy                           pod/api-6596987cf9-cmrtg              Readiness probe failed: Get "http://10.96.128.37:8080/ready": context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+9m40s       Normal    Detach                              service/frontend                      Detach 1 network endpoint(s) (NEG "k8s1-9516a7d4-claimledger-frontend-3000-d12fb2fe" in zone "us-central1-a")
+6m56s       Normal    SuccessfulCreate                    replicaset/api-77f55f7b6c             Created pod: api-77f55f7b6c-rb2pd
+6m56s       Normal    SuccessfulCreate                    replicaset/api-77f55f7b6c             Created pod: api-77f55f7b6c-x62hx
+6m56s       Normal    LoadBalancerNegNotReady             pod/api-77f55f7b6c-x62hx              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+6m56s       Normal    LoadBalancerNegNotReady             pod/api-77f55f7b6c-rb2pd              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+6m56s       Normal    Scheduled                           pod/api-77f55f7b6c-rb2pd              Successfully assigned claimledger/api-77f55f7b6c-rb2pd to gk3-claimledger-nap-12fxnjq2-21b17799-jxbd
+6m56s       Normal    Scheduled                           pod/api-77f55f7b6c-x62hx              Successfully assigned claimledger/api-77f55f7b6c-x62hx to gk3-claimledger-nap-12fxnjq2-21b17799-jxbd
+6m56s       Normal    LoadBalancerNegNotReady             pod/api-77f55f7b6c-69xkk              Waiting for pod to become healthy in at least one of the NEG(s): [k8s1-9516a7d4-claimledger-api-8080-7639d53b]
+6m56s       Normal    Scheduled                           pod/api-77f55f7b6c-69xkk              Successfully assigned claimledger/api-77f55f7b6c-69xkk to gk3-claimledger-nap-12fxnjq2-21b17799-jxbd
+6m56s       Normal    SuccessfulCreate                    replicaset/api-77f55f7b6c             Created pod: api-77f55f7b6c-69xkk
+6m55s       Normal    Pulling                             pod/api-77f55f7b6c-x62hx              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8"
+6m55s       Normal    Pulling                             pod/api-77f55f7b6c-rb2pd              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8"
+6m55s       Normal    Pulling                             pod/api-77f55f7b6c-69xkk              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8"
+6m54s       Normal    Started                             pod/api-77f55f7b6c-rb2pd              Container started
+6m54s       Normal    Created                             pod/api-77f55f7b6c-69xkk              Container created
+6m54s       Normal    Started                             pod/api-77f55f7b6c-69xkk              Container started
+6m54s       Normal    Pulled                              pod/api-77f55f7b6c-69xkk              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" in 1.145s (1.145s including waiting). Image size: 24182284 bytes.
+6m54s       Normal    Pulled                              pod/api-77f55f7b6c-rb2pd              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" in 890ms (890ms including waiting). Image size: 24182284 bytes.
+6m54s       Normal    Created                             pod/api-77f55f7b6c-rb2pd              Container created
+6m54s       Normal    Pulled                              pod/api-77f55f7b6c-x62hx              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261207_r1-09b680b52fe8" in 261ms (943ms including waiting). Image size: 24182284 bytes.
+6m54s       Normal    Created                             pod/api-77f55f7b6c-x62hx              Container created
+6m53s       Normal    Started                             pod/api-77f55f7b6c-x62hx              Container started
+6m52s       Normal    Attach                              service/api                           Attach 2 network endpoint(s) (NEG "k8s1-9516a7d4-claimledger-api-8080-7639d53b" in zone "us-central1-a")
+6m51s       Normal    Pulling                             pod/api-77f55f7b6c-x62hx              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904"
+6m51s       Normal    Pulling                             pod/api-77f55f7b6c-69xkk              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904"
+6m51s       Normal    Pulling                             pod/api-77f55f7b6c-rb2pd              Pulling image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904"
+6m50s       Normal    Pulled                              pod/api-77f55f7b6c-rb2pd              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904" in 1.298s (1.298s including waiting). Image size: 184543329 bytes.
+6m50s       Normal    Created                             pod/api-77f55f7b6c-x62hx              Container created
+6m50s       Normal    Pulled                              pod/api-77f55f7b6c-x62hx              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904" in 1.291s (1.291s including waiting). Image size: 184543329 bytes.
+6m50s       Normal    Created                             pod/api-77f55f7b6c-rb2pd              Container created
+6m49s       Normal    Pulled                              pod/api-77f55f7b6c-69xkk              Successfully pulled image "us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:112031811904" in 612ms (1.902s including waiting). Image size: 184543329 bytes.
+6m49s       Normal    Started                             pod/api-77f55f7b6c-x62hx              Container started
+6m49s       Normal    Created                             pod/api-77f55f7b6c-69xkk              Container created
+6m49s       Normal    Started                             pod/api-77f55f7b6c-rb2pd              Container started
+6m48s       Normal    Started                             pod/api-77f55f7b6c-69xkk              Container started
+6m26s       Normal    LoadBalancerNegReady                pod/api-77f55f7b6c-rb2pd              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+6m23s       Normal    LoadBalancerNegReady                pod/api-77f55f7b6c-69xkk              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+6m23s       Normal    LoadBalancerNegReady                pod/api-77f55f7b6c-x62hx              Pod has become Healthy in NEG "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\", zone: \"us-central1-a\"}" attached to BackendService "Key{\"k8s1-9516a7d4-claimledger-api-8080-7639d53b\"}". Marking condition "cloud.google.com/load-balancer-neg-ready" to True.
+3m22s       Normal    SuccessfulDelete                    replicaset/api-77f55f7b6c             Deleted pod: api-77f55f7b6c-rb2pd
+3m22s       Normal    SuccessfulDelete                    replicaset/api-77f55f7b6c             Deleted pod: api-77f55f7b6c-69xkk
+3m22s       Normal    ScalingReplicaSet                   deployment/api                        (combined from similar events): Scaled down replica set api-77f55f7b6c from 4 to 1
+3m22s       Normal    Killing                             pod/api-77f55f7b6c-rb2pd              Stopping container api
+3m22s       Normal    Killing                             pod/api-77f55f7b6c-69xkk              Stopping container api
+3m22s       Normal    SuccessfulDelete                    replicaset/api-77f55f7b6c             Deleted pod: api-77f55f7b6c-x62hx
+3m22s       Normal    Killing                             pod/api-77f55f7b6c-x62hx              Stopping container api
+3m6s        Warning   Unhealthy                           pod/api-77f55f7b6c-x62hx              Readiness probe failed: Get "http://10.96.129.8:8080/ready": dial tcp 10.96.129.8:8080: connect: connection refused
+3m6s        Warning   Unhealthy                           pod/api-77f55f7b6c-rb2pd              Readiness probe failed: Get "http://10.96.129.7:8080/ready": dial tcp 10.96.129.7:8080: connect: connection refused
+3m6s        Warning   Unhealthy                           pod/api-77f55f7b6c-69xkk              Readiness probe failed: Get "http://10.96.129.6:8080/ready": dial tcp 10.96.129.6:8080: connect: connection refused
+2m15s       Normal    UPDATE                              service/frontend                      claimledger/frontend
+2m15s       Normal    UPDATE                              service/api                           claimledger/api
+2m14s       Normal    Sync                                ingress/claimledger                   Scheduled for sync
+deploy/loadtest/scaling_demo.sh: line 22: 59636 Terminated: 15          poll
