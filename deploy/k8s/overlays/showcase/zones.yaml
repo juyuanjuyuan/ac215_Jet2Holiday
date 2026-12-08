@@ -1,7 +1,9 @@
-# Keep the pods in the zones whose network endpoint groups are attached to the load balancer's backend services (us-central1-a and
-# us-central1-b on 2026-12-08). A pod in a zone whose NEG is not attached yet passes its load-balancer readiness gate at once
-# ("NEG without health check") but receives no traffic; when it was the only pod left, the load balancer answered
-# 502 failed_to_pick_backend (docs/deployment.md section 10). Check: gcloud compute backend-services describe <k8s1-...> --global.
+# Keep the pods in ONE zone, us-central1-a, so its network endpoint group always holds at least one endpoint (rollouts add the new pod
+# before the old one stops) and stays attached to the load balancer's backend service. Measured 2026-12-08 on this Autopilot cluster
+# (docs/deployment.md section 10): when a zone's NEG had no endpoints the Ingress controller detached it; the next pod in that zone
+# then passed its load-balancer readiness gate at once ("NEG is not attached to any BackendService with health checking") although
+# the load balancer could not reach it, the old pod in the other zone stopped, and the load balancer answered 502
+# failed_to_pick_backend until the NEG was attached again. One zone trades zone redundancy (not needed for the showcase) for that.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,7 +16,7 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - {key: topology.kubernetes.io/zone, operator: In, values: [us-central1-a, us-central1-b]}
+                  - {key: topology.kubernetes.io/zone, operator: In, values: [us-central1-a]}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -28,4 +30,4 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
               - matchExpressions:
-                  - {key: topology.kubernetes.io/zone, operator: In, values: [us-central1-a, us-central1-b]}
+                  - {key: topology.kubernetes.io/zone, operator: In, values: [us-central1-a]}
