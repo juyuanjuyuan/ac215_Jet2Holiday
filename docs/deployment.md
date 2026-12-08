@@ -1,0 +1,233 @@
+# Deployment: Claim Ledger on GKE (M5-01)
+
+How the public app runs, and how to create, deploy, update, roll back, scale, debug and tear it down. Every command runs from the
+repository root. The commands live in `deploy/gke/gke.sh` (run it with no argument for the list) and the manifests in `deploy/k8s/`.
+Plan: `docs/plans/milestone5/01-gke-deployment-and-scaling.md`. The Cloud Run deployment of the API (M3-05) stays as it was and has its
+own runbook, `deploy/cloudrun/README.md`.
+
+**Public URL:** `PUBLIC_URL` (the frontend at `/`, the API at `/v1/...`, the contract at `/docs`).
+
+Not investment advice. A miss is not an accusation of bad faith. The app says so in its footer and in every API response's `notice`.
+
+## 1. What is deployed
+
+```
+                      reserved global IP claimledger-ip, Google-managed certificate for <ip-with-dashes>.sslip.io
+ browser ──HTTPS──>  external Application Load Balancer (GKE Ingress "claimledger", container-native, request logs on)
+                          │ /                              │ /v1/*, /docs, /openapi.json
+                          v                                v
+                Service frontend :3000            Service api :8080
+                Deployment frontend               Deployment api
+                nginx + the React build           init container "bundle": copies the serving bundle into an emptyDir
+                /api/* ──proxy──> api:8080        container "api": uvicorn, reads /srv/data/bundle (BUNDLE_DIR)
+```
+
+| Item | Value |
+|---|---|
+| Project, region | `ac215-508218`, `us-central1` (the bucket, Artifact Registry and Cloud Run are there too) |
+| Cluster | `claimledger`: GKE **Autopilot**, regional, release channel `regular`; Workload Identity on (always in Autopilot) |
+| Namespace | `claimledger` (the scratch copy for trials: `claimledger-scratch`, section 9) |
+| Images (Artifact Registry `us-central1-docker.pkg.dev/ac215-508218/claimledger/`) | `api-code:<commit>` (the API code: `deploy/cloudrun/Dockerfile --target code`); `frontend:<commit>` (`src/frontend/Dockerfile`); `api-bundle:<label run>-<hash>` (the served data: `deploy/gke/bundle.Dockerfile`) |
+| Data | the serving bundle built by `deploy/cloudrun/deploy.sh bundle` (`src/api/bundle.py`), the same as on Cloud Run: label store, serving tables, explanations; held-out claims shown with predictions withheld (ADR-0025) |
+| Pods | api: 0.5 vCPU, 1 GiB, 1 GiB ephemeral; frontend: 0.25 vCPU, 0.5 GiB. Requests = limits (Autopilot bills the requests). One replica each, except during the scaling demonstration and the showcase |
+| Probes | api: readiness `/ready` (200 only when the bundle's files are there), liveness `/health`; frontend: `/`. The load balancer's health checks use the same paths (BackendConfig) |
+| Rollouts | `maxSurge: 1, maxUnavailable: 0`; `preStop` sleep (15 s api, 10 s frontend) and connection draining, so a stopping pod leaves the load balancer first |
+| Availability | PodDisruptionBudget `minAvailable: 1` for each Deployment |
+| Identity | the api pod runs as Kubernetes service account `claimledger-api`, bound by Workload Identity to `claimledger-api@ac215-508218.iam.gserviceaccount.com`, which has **no roles**: the pod reads no GCP resource (its data comes in the bundle image). M5-03.6 grants read on the model pointer when the API loads it |
+| Access | public, unauthenticated, read-only (D11: ADR-0024 for MS3; the GKE default of M5-01) |
+
+Why two API images: the code (`api-code`) changes on every merge, the data (`api-bundle`) on a data release. Keeping them apart lets
+deploy on merge (M5-02.4) build and roll out the code with no bucket access, keeping the bundle image the cluster already runs. A
+data release replaces only the bundle image. The Cloud Run image (`api:<commit>`) is the default target of the same Dockerfile and still
+bakes the bundle in.
+
+## 2. Decisions, cost and owner
+
+| Decision | Value | Where decided |
+|---|---|---|
+| D10, the GKE line (ADR-0039) | **cap USD 50** in total for the cluster, its load balancer and its IP; **teardown Wed 2026-12-16**; owner who tears it down: **juyuanjuyuan** | the owner, 2026-12-08 (`docs/worklog/juyuanjuyuan/1208.md`) |
+| Hostname | `<ip-with-dashes>.sslip.io` on the reserved IP (no purchase; stable while the IP is kept). A bought domain can be added later as a second ManagedCertificate without downtime; avoid HSTS-preloaded TLDs (`.app`, `.dev`) | the owner, 2026-12-08 |
+| Cluster type | Autopilot (no nodes to manage; per-pod billing) | plan M5-01, decisions table |
+| D11 | public read-only, as ADR-0024 for MS3; re-confirmation with the TF for MS5 is recorded in STATUS when it comes | ADR-0024 |
+
+Estimate at list price (check https://cloud.google.com/kubernetes-engine/pricing before relying on it; `deploy/gke/gke.sh cost` prints
+the running pods' requests and the same estimate):
+
+| Item | Per day | Note |
+|---|---|---|
+| Autopilot pods, api 0.5 vCPU / 1 GiB + frontend 0.25 vCPU / 0.5 GiB | about USD 1.0 | USD 0.0445 per vCPU-hour, USD 0.0049 per GiB-hour; each extra api replica about USD 0.65/day |
+| Load balancer forwarding rules (HTTP and HTTPS) | about USD 0.6 | plus USD 0.008/GB processed (negligible) |
+| Cluster management fee | USD 2.40 | covered by GKE's monthly free-tier credit (USD 74.40 per billing account) when no other zonal or Autopilot cluster uses it |
+| Static IP, managed certificate, Cloud Logging at this volume | about 0 | the IP is billed only while unused |
+
+So about USD 1.6/day (USD 4/day without the free tier): about USD 15 (USD 36) from 2026-12-08 to the teardown. The scaling demonstration
+adds cents. Above USD 50: scale both Deployments to 1, stop the scaling work, and tell the team.
+
+## 3. Prerequisites (once per machine)
+
+- `gcloud`, with the kubectl auth plugin: `gcloud components install gke-gcloud-auth-plugin`.
+- `kubectl` (1.30 or newer; kustomize is built in), Docker Desktop with `buildx` (`docker buildx ls` lists `linux/amd64`), `python3`, `uv`, `make`.
+- A login: `gcloud auth login`, then `gcloud config set project ac215-508218`. `Reauthentication failed` means log in again.
+- Roles in `ac215-508218`: Owner or Editor covers everything. Otherwise: Kubernetes Engine Admin (create the cluster) or Developer
+  (deploy only), Compute Network Admin (the static IP), Artifact Registry Writer, Service Account Admin and Workload Identity Pool Admin
+  (only for `identity` and `deployer`), Service Usage Admin (only for `apis`).
+
+## 4. One-time setup
+
+```bash
+deploy/gke/gke.sh check        # read-only: login, project, APIs, bucket region, cluster, static IP and hostname, accounts, context
+deploy/gke/gke.sh apis         # [SIDE EFFECT] enable container, compute, iamcredentials, sts (no-op if enabled)
+deploy/gke/gke.sh ip           # [SIDE EFFECT] reserve the global static IP claimledger-ip; prints the IP and the sslip.io hostname
+deploy/gke/gke.sh cluster      # [SIDE EFFECT] create the Autopilot cluster (about 10 minutes), then the kubectl context
+deploy/gke/gke.sh identity     # [SIDE EFFECT] Workload Identity: claimledger/claimledger-api may act as claimledger-api@ (no roles)
+deploy/gke/gke.sh deployer     # [SIDE EFFECT] the deploy identity of GitHub Actions (section 8); prints the two values deploy.yml needs
+```
+
+On a second machine where everything exists, only `deploy/gke/gke.sh credentials` (the kubectl context) and
+`gcloud auth configure-docker us-central1-docker.pkg.dev` (docker push) are needed.
+
+The hostname is in `deploy/k8s/overlays/showcase/kustomization.yaml` (the ManagedCertificate patch). If the IP is ever reserved again,
+the hostname changes: update that file, commit, apply, and wait for the certificate (section 10).
+
+## 5. Deploy
+
+The first deploy needs a bundle image; later deploys keep the one the cluster runs unless `BUNDLE_IMAGE` says otherwise.
+
+```bash
+# data: the serving bundle (read-only on the bucket), then its image
+LABEL_RUN=<run> SERVING_RUN=<serving run> SERVING_MANIFEST_SHA256=<hash> \
+  EXPLANATIONS=gs://claimledger/<...>/explanations.jsonl EXPLANATIONS_SHA256=<hash> deploy/cloudrun/deploy.sh bundle
+deploy/gke/gke.sh build-bundle   # api-bundle:<label run>-<sha256(bundle.json)[:12]>
+deploy/gke/gke.sh push-bundle    # [SIDE EFFECT]
+
+# code: commit first (the tag is the commit; uncommitted changes in src/api, src/frontend, docs/api or deploy are refused)
+deploy/gke/gke.sh build          # api-code:<commit>, frontend:<commit> (linux/amd64)
+deploy/gke/gke.sh push           # [SIDE EFFECT]
+BUNDLE_IMAGE=us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:<tag> deploy/gke/gke.sh apply   # [SIDE EFFECT]
+deploy/gke/gke.sh smoke          # scripts/smoke_cloudrun.py on the public URL; waits until /v1/version names this commit
+```
+
+`apply` renders `deploy/k8s/overlays/showcase` with this commit's images (a temporary overlay; nothing is written to the repository),
+runs `kubectl apply`, and waits for both rollouts. What it does, by hand:
+
+```bash
+kubectl kustomize deploy/k8s/overlays/showcase        # what will be applied (the committed tags; apply replaces the image tags)
+kubectl apply -k deploy/k8s/overlays/showcase         # the committed tags as they are
+kubectl -n claimledger rollout status deployment/api --timeout 15m
+kubectl -n claimledger rollout status deployment/frontend --timeout 15m
+kubectl -n claimledger get deploy,svc,ingress,managedcertificate
+```
+
+Autopilot provisions capacity for new pods, so the first pods (and a scale-up) can wait one to three minutes in `Pending`.
+
+## 6. Update
+
+| Change | Commands |
+|---|---|
+| Code (API or frontend) | commit; `deploy/gke/gke.sh all` (build, push, apply keeping the live bundle, smoke). After M5-02.4, a merge to `main` does this |
+| Data (new label run, serving run or explanations) | `deploy/cloudrun/deploy.sh bundle` with the new runs; `gke.sh build-bundle`, `push-bundle`; `BUNDLE_IMAGE=<new> gke.sh apply` |
+| Manifests (`deploy/k8s/`) | commit; `deploy/gke/gke.sh apply` (same images) |
+| Settings in the ConfigMap | edit `deploy/k8s/base/api.yaml`; apply; then `kubectl -n claimledger rollout restart deployment/api` (env is read at start) |
+
+The committed tags in `deploy/k8s/overlays/showcase/kustomization.yaml` record the last manual deploy; update them in the same PR
+when you deploy by hand, so `kubectl apply -k` without the script deploys the same thing.
+
+## 7. Roll back
+
+```bash
+deploy/gke/gke.sh history                  # the revisions of each Deployment (kubectl rollout history)
+deploy/gke/gke.sh rollback api             # [SIDE EFFECT] kubectl rollout undo deployment/api, wait, print the image now served
+deploy/gke/gke.sh rollback frontend
+kubectl -n claimledger rollout undo deployment/api --to-revision=<n>    # a specific revision
+python3 scripts/smoke_cloudrun.py "$(deploy/gke/gke.sh url)" --expect-commit <the commit of that image>
+```
+
+A rollback of `api` returns both of its images (code and bundle) to the previous revision's. The next `apply` deploys the current
+commit again. Kubernetes keeps 5 revisions (`revisionHistoryLimit`).
+
+## 8. Deploy on merge (M5-02.4, owner ewu18)
+
+`deploy/gke/gke.sh deployer` created a keyless identity for GitHub Actions:
+
+| What | Value |
+|---|---|
+| Workload Identity Federation pool / provider | `github` / `github-actions` (issuer `https://token.actions.githubusercontent.com`) |
+| Who may use it | only workflow runs of `juyuanjuyuan/ac215_Jet2Holiday` on `refs/heads/main` (attribute condition on the provider) |
+| `workload_identity_provider` | `WIF_PROVIDER_VALUE` |
+| `service_account` | `claimledger-deployer@ac215-508218.iam.gserviceaccount.com` |
+| Its roles | Kubernetes Engine Developer on the project (deploy to the cluster, no cluster changes); Artifact Registry Writer on the `claimledger` repository only. No bucket access, no JSON key |
+
+Workflow outline (`.github/workflows/deploy.yml`, ewu18): `permissions: {id-token: write, contents: read}`;
+`google-github-actions/auth` with the two values above; `google-github-actions/setup-gcloud` with `gke-gcloud-auth-plugin`;
+`gcloud auth configure-docker us-central1-docker.pkg.dev`; `gcloud container clusters get-credentials claimledger --region us-central1`;
+`GIT_COMMIT=$GITHUB_SHA deploy/gke/gke.sh build && ... push && ... apply && ... smoke`; on failure
+`deploy/gke/gke.sh rollback api` and `rollback frontend`, and fail the run. `apply` keeps the live bundle image, so the workflow needs
+no bucket access.
+
+## 9. Scale, and the scaling demonstration (M5-01.5)
+
+```bash
+deploy/gke/gke.sh scale 4             # [SIDE EFFECT] deployment/api to 4 replicas (the script refuses more than 6: the D10 plan)
+deploy/gke/gke.sh scale 2 frontend
+kubectl -n claimledger get deploy api -w
+deploy/gke/gke.sh cost                # the requests now billed, and the estimate per day
+```
+
+The demonstration: `deploy/loadtest/scaling_demo.sh` sends steady load (`deploy/loadtest/load.py`, a fixed number of workers, so more
+replicas show as more requests per second and lower latency), scales `api` 1 -> 4 -> 1, and writes the load rows, `kubectl` snapshots
+and the scale times into `docs/evidence/ms5/scaling/<UTC time>/`. Results: `SCALING_SUMMARY`.
+
+Showcase (M5-06): scale `api` to 2 on Sun 2026-12-13 (`gke.sh scale 2`) and back to 1 after the showcase on Mon 2026-12-14.
+
+A second person's redeploy (M5-01.6) uses the scratch overlay: the same workloads in namespace `claimledger-scratch` without the
+Ingress (the static IP belongs to the showcase):
+
+```bash
+OVERLAY=deploy/k8s/overlays/scratch NAMESPACE=claimledger-scratch \
+  BUNDLE_IMAGE="$(kubectl -n claimledger get deploy api -o jsonpath='{.spec.template.spec.initContainers[0].image}')" deploy/gke/gke.sh apply
+kubectl -n claimledger-scratch port-forward svc/frontend 3000:3000     # http://localhost:3000
+kubectl delete namespace claimledger-scratch                           # afterwards
+```
+
+## 10. Debug and monitor
+
+| What | Command |
+|---|---|
+| Everything at a glance | `deploy/gke/gke.sh status` (deployments, services, ingress, certificate, PDBs, pods, images, URL) |
+| A pod that does not start | `kubectl -n claimledger describe pod <pod>`; `kubectl -n claimledger logs <pod> -c bundle` (the init container prints the bundle's data version); `kubectl -n claimledger logs <pod> -c api` |
+| Events | `kubectl -n claimledger get events --sort-by=.lastTimestamp` |
+| The API without the load balancer | `kubectl -n claimledger port-forward svc/api 8080:8080`, then `curl localhost:8080/v1/version` |
+| Request lines (the API's JSON line per request) | `deploy/gke/gke.sh logs 20`; problems only: `deploy/gke/gke.sh errors 20` |
+| Load balancer health and certificate | `kubectl -n claimledger describe ingress claimledger` (backend states in the annotations); `kubectl -n claimledger describe managedcertificate claimledger-cert` (`Provisioning` -> `Active`) |
+| Metrics | Cloud Console: Kubernetes Engine > Workloads (CPU, memory, restarts); Network services > Load balancing (request count, latency, 5xx per backend); `kubectl -n claimledger top pods` |
+
+Logs Explorer query for the API's request lines:
+
+```
+resource.type="k8s_container"
+resource.labels.cluster_name="claimledger"
+resource.labels.namespace_name="claimledger"
+resource.labels.container_name="api"
+jsonPayload.message="request"
+```
+
+The load balancer's own request log: `resource.type="http_load_balancer"`.
+
+Known behaviour:
+- The managed certificate takes 15 to 60 minutes after the Ingress has the IP and the hostname resolves to it. Until it is `Active`,
+  `https://` fails and `http://` works; the HTTP to HTTPS redirect is turned on after that (FrontendConfig in the showcase overlay).
+- A new Ingress needs about 5 to 10 minutes before the load balancer answers; 502 or 404 from Google's front end before then is normal.
+- `kubectl scale` up on Autopilot can leave pods `Pending` for one to three minutes while capacity is added.
+
+## 11. Teardown (D10: Wed 2026-12-16, owner juyuanjuyuan)
+
+`deploy/gke/gke.sh teardown` prints the commands; it runs nothing. In order: delete the namespace (the load balancer, its NEGs and the
+certificate go with the Ingress), delete the cluster, release the static IP, remove the Workload Identity binding, and, once deploy on
+merge no longer targets GKE, the deploy identity (role binding, service account, pool). Images in Artifact Registry stay unless the
+owner deletes them. M5-08.9 lists every cloud resource of the project with its owner and date.
+
+## 12. Records
+
+- Deploy evidence: `docs/evidence/ms5/gke/` (status, smoke transcripts).
+- Scaling evidence: `docs/evidence/ms5/scaling/`.
+- Second-person redeploy (M5-01.6): not done yet.
