@@ -118,13 +118,15 @@ def test_the_error_message_the_page_shows_is_marked_x_frontend():
 @pytest.mark.parametrize("name,models", [("AnalystProbability", ["consensus", None]), ("CombinedProbability", ["B2", "B2px", "B2p", None])])
 def test_the_1_3_0_blocks_have_the_shape_of_dynamic(name, models):
     """M4-11.6 (contract 1.3.0): the analyst and combined probabilities have DynamicProbability's fields, each with its own model names;
-    the claim item and the predict response require them."""
+    the claim item and the predict response require them. Contract 1.5.0 (ADR-0051) adds `published` to `dynamic` only."""
     schemas = CONTRACT["components"]["schemas"]
     block, dyn = schemas[name], schemas["DynamicProbability"]
-    assert block["required"] == dyn["required"] and set(block["properties"]) == set(dyn["properties"])
+    assert block["required"] == [f for f in dyn["required"] if f != "published"]
+    assert set(block["properties"]) == set(dyn["properties"]) - {"published"}
     assert block["additionalProperties"] is False and block.get("x-frontend") is True
     assert block["properties"]["model"]["enum"] == models
-    assert {k: v for k, v in block["properties"].items() if k != "model"} == {k: v for k, v in dyn["properties"].items() if k != "model"}
+    assert {k: v for k, v in block["properties"].items() if k != "model"} == {k: v for k, v in dyn["properties"].items()
+                                                                              if k not in ("model", "published")}
     field = "analyst_probability" if name == "AnalystProbability" else "combined_probability"
     for parent in ("Claim", "PredictResponse"):
         assert field in schemas[parent]["required"]

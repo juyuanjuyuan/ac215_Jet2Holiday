@@ -6,10 +6,11 @@
 #   deploy/gke/gke.sh build-bundle
 FROM busybox:1.37.0
 
-# the same twelve files as the Cloud Run image (deploy/cloudrun/Dockerfile; src/api/bundle.py writes them)
+# the same thirteen files as the Cloud Run image (deploy/cloudrun/Dockerfile; src/api/bundle.py writes them)
 COPY out/api_bundle/claims.parquet out/api_bundle/companies.parquet out/api_bundle/filings.parquet out/api_bundle/predictions.parquet \
      out/api_bundle/dynamic.parquet out/api_bundle/analyst.parquet out/api_bundle/combined.parquet out/api_bundle/families.parquet \
-     out/api_bundle/ladder.json out/api_bundle/calibration.json out/api_bundle/explanations.jsonl out/api_bundle/bundle.json \
+     out/api_bundle/ladder.json out/api_bundle/calibration.json out/api_bundle/explanations.jsonl out/api_bundle/published.parquet \
+     out/api_bundle/bundle.json \
      /bundle/
 
 # copy into the shared volume, then print what was copied (the pod's init log names the bundle it serves)

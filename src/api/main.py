@@ -56,7 +56,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .rows import FLAT_COLUMNS, RESOLVER_COLUMNS, FlatRow, flat_row
 
 API_VERSION = "0.6.0"
-CONTRACT_VERSION = "1.4.0"   # info.version of docs/api/openapi.yaml
+CONTRACT_VERSION = "1.5.0"   # info.version of docs/api/openapi.yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -337,6 +337,27 @@ def _bundle_table(name: str) -> dict[str, dict[str, Any]]:
     return cache["rows"]
 
 
+_published_cache: dict[str, Any] = {"source": None, "rows": {}}
+
+
+def _published(claim_id: str) -> list[dict[str, Any]]:
+    """Contract 1.5.0 (ADR-0051): the points earlier weekly serving runs published for a live claim (bundle.py --published,
+    published.parquet), oldest first; empty in sample mode, in a bundle without the file, or for a claim with none."""
+    bundle = _bundle_dir()
+    rows = _rows(bundle / "published.parquet") if bundle else None
+    if not rows:
+        return []
+    if _published_cache["source"] is not rows:   # _rows returns the same list until the file changes
+        by: dict[str, list[dict[str, Any]]] = {}
+        for p in rows:
+            by.setdefault(p["claim_id"], []).append({"as_of": p["as_of"], "horizon": p["horizon"], "p_fulfilled": p["p_fulfilled"],
+                                                     "model_version": p["model_version"], "serving_run": p["serving_run"]})
+        for points in by.values():
+            points.sort(key=lambda x: x["as_of"])
+        _published_cache.update(source=rows, rows=by)
+    return [dict(x) for x in _published_cache["rows"].get(claim_id, [])]
+
+
 # ---- response shapes ------------------------------------------------------------------------------------------------
 
 def _iso(v: Any) -> Any:
@@ -499,21 +520,26 @@ PROBABILITY_BLOCKS = {
 def _dynamic_block(r: dict[str, Any], block: str = "dynamic") -> dict[str, Any]:
     """Contract 1.2.0: the frozen B2p's probability of a live claim at its current horizon (M4-11.5), or why there is none. Since
     contract 1.3.0 (M4-11.6) the same code builds `analyst_probability` and `combined_probability` from their own tables; a
-    `not_available` row's reason (e.g. the consensus freshness gate) is passed through unchanged."""
+    `not_available` row's reason (e.g. the consensus freshness gate) is passed through unchanged. Contract 1.5.0 (ADR-0051): the
+    `dynamic` block also has `published`, the points earlier weekly runs published, for live claims only (empty otherwise)."""
     table, key, name = PROBABILITY_BLOCKS[block]
     out = {"status": "not_available", "display": None, "p_fulfilled": None, "horizon": None, "as_of": None, "expected_release": None,
-           "model": None, "model_version": None, "previous": None, "changes": [], "history": [], "label_run_id": None, "reason": None}
+           "model": None, "model_version": None, "previous": None, "changes": [], "history": [],
+           **({"published": []} if block == "dynamic" else {}), "label_run_id": None, "reason": None}
     split = _split(r)
     if split == "heldout" and _is_scored(r):
         return {**out, "status": "withheld", "reason": WITHHELD_REASON}
     d = _bundle_table(table).get(r["proposition_id"])
     meta = _bundle_meta().get(key) or {}
     if d is not None and d["status"] == "available":
-        return {**out, "status": "available", "display": meta.get("display", "shown"), "p_fulfilled": d["p_fulfilled"],
-                "horizon": d["horizon"], "as_of": d["as_of"], "expected_release": d["expected_release"], "model": d["model"],
-                "model_version": d["model_version"], "previous": json.loads(d["previous"]) if d["previous"] else None,
-                "changes": json.loads(d["changes"] or "[]"), "history": json.loads(d["history"] or "[]"),
-                "label_run_id": d["label_run_id"]}
+        shown = {**out, "status": "available", "display": meta.get("display", "shown"), "p_fulfilled": d["p_fulfilled"],
+                 "horizon": d["horizon"], "as_of": d["as_of"], "expected_release": d["expected_release"], "model": d["model"],
+                 "model_version": d["model_version"], "previous": json.loads(d["previous"]) if d["previous"] else None,
+                 "changes": json.loads(d["changes"] or "[]"), "history": json.loads(d["history"] or "[]"),
+                 "label_run_id": d["label_run_id"]}
+        if block == "dynamic" and split == "live":     # never for a held-out, purged or development claim (ADR-0025, ADR-0051)
+            shown["published"] = _published(r["proposition_id"])
+        return shown
     if d is not None:
         reason = d["reason"] or f"no {name} for this claim"
     elif not meta:
@@ -1268,7 +1294,7 @@ def _typed_blocks() -> dict[str, Any]:
     empty = {"status": "not_available", "display": None, "p_fulfilled": None, "horizon": None, "as_of": None, "expected_release": None,
              "model": None, "model_version": None, "previous": None, "changes": [], "history": [], "label_run_id": None,
              "reason": TYPED_REASON}
-    return {"dynamic": empty, "analyst_probability": dict(empty), "combined_probability": dict(empty)}
+    return {"dynamic": {**empty, "published": []}, "analyst_probability": dict(empty), "combined_probability": dict(empty)}
 
 
 def _predict_input(body: PredictClaimInput, resolved: list[dict[str, Any]]) -> dict:

@@ -44,6 +44,11 @@ address https://claimledger-api-663206877183.us-central1.run.app). Send the teac
   `EXPLANATIONS_SHA256` adds M4-10's cached LLM explanations to the bundle (`src/api/bundle.py --explanations`; the image copies
   `explanations.jsonl`). The API serves one only while it shows the probability it was written for, else the template; `bundle.json`
   key `explanations` counts the kept and dropped lines. Unset (the weekly refresh today): the template only.
+- Contract 1.5.0 (ADR-0051): with `SERVING_RUN`, `PUBLISHED_RUNS` (default `auto`: every `gs://claimledger/models/serving_*` run that
+  sorts before `SERVING_RUN`; or run ids separated by spaces; empty: none) copies each earlier run's `manifest.json` and
+  `predictions_dynamic.parquet` (read-only) and passes them to `bundle.py --published`. The image copies `published.parquet`, and the
+  claim page charts those values. The weekly refresh runs `deploy.sh` from its own image, so this starts only after that image is
+  rebuilt from a commit that has it.
 - Runtime: 1 vCPU, 1 GiB, concurrency 20, request timeout 30 s, **min 0 / max 2 instances**, CPU only while a request runs.
   Load-tested 2026-12-08 (revision `00023-lut`, 24 workers for 300 s from fresh instances): 22,078 requests, 0 errors, memory at most
   0.38 of 1 GiB, no OOM kill, so 1 GiB stays (`docs/evidence/ms5/cloudrun_memory/`; the GKE pods needed 2 GiB because their bundle adds

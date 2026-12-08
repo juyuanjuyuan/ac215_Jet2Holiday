@@ -316,3 +316,31 @@ table.selection td, table.selection th { vertical-align: top; }
 @media (max-width: 48rem) { .calib-grid, .ladder-grid { grid-template-columns: 1fr; } }
 .answer .outcome-chart .tick, .answer .outcome-chart .label { font-size: 24px; }
 .answer .outcome-chart .label.strong { font-size: 26px; }
+/* probability over time (contract 1.5.0, ADR-0051): one series on one 0-100% axis */
+.history { margin: .6rem 0 0; padding: .9rem 1.1rem .7rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.history-chart { width: 100%; }
+.history-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; }
+.history-chart .grid { stroke: var(--line); stroke-width: 1; }
+.history-chart .baseline { stroke: var(--line-2); stroke-width: 1; }
+.history-chart .tick { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.history-chart .series { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.history-chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; outline: none; }
+.history-chart .dot:focus-visible { stroke: #93b4fb; stroke-width: 3; }
+.history-chart .end-label { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.history-chart .mark-line { stroke: var(--line-2); stroke-width: 1; }
+.history-chart .mark-text { font-size: 12px; fill: var(--ink-2); font-weight: 500; }
+.history-chart .verdict-dot { stroke: var(--card); stroke-width: 2; fill: var(--grey); }
+.history-chart .met .verdict-dot { fill: var(--green); }
+.history-chart .missed .verdict-dot { fill: var(--red-strong); }
+.history-chart .crosshair { stroke: var(--muted); stroke-width: 1; }
+.history-chart .hit { fill: transparent; }
+.history-chart .tooltip rect { fill: var(--card); stroke: var(--line-2); stroke-width: 1; }
+.history-chart .tip-value { font-size: 15px; font-weight: 700; fill: var(--ink); }
+.history-chart .tip-text { font-size: 12px; fill: var(--ink-2); }
+.history figcaption { margin-top: .3rem; }
+.history-table { margin-top: .4rem; font-size: .85rem; }
+.history-table summary { cursor: pointer; color: var(--ink-2); }
+.history-table table { border-collapse: collapse; margin-top: .4rem; }
+.history-table th, .history-table td { text-align: left; padding: .2rem .9rem .2rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.single-point { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .4rem; }
+.single-point .big { font-variant-numeric: normal; }

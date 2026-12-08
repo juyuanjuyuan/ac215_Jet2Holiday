@@ -8,7 +8,8 @@
 #                                                   serving bundle out/api_bundle (src/api/bundle.py; held-out claims included while
 #                                                   INCLUDE_HELDOUT=1, ADR-0025; the read is logged to ingest_outputs/heldout_access.jsonl;
 #                                                   with SERVING_RUN set, the prediction tables of models/SERVING_RUN/; or PREDICT_RUN's;
-#                                                   with EXPLANATIONS set, M4-10's cached LLM explanations, M4-05.9)
+#                                                   with EXPLANATIONS set, M4-10's cached LLM explanations, M4-05.9;
+#                                                   with SERVING_RUN, the probabilities earlier serving runs published, PUBLISHED_RUNS)
 #   deploy/cloudrun/deploy.sh build                 build the linux/amd64 image locally (bakes in out/api_bundle: run bundle first)
 #   deploy/cloudrun/deploy.sh push                  [SIDE EFFECT] push the image to Artifact Registry
 #   deploy/cloudrun/deploy.sh deploy                [SIDE EFFECT] deploy it as a new revision and send all traffic to it
@@ -38,6 +39,9 @@ SERVING_RUN="${SERVING_RUN:-}"                  # instead of PREDICT_RUN: the se
                                                 # A0's predictions, B2p's dynamic probability, M4-15's families; docs/runbooks/serving-predictions.md;
                                                 # since M4-11.6 also the analyst and combined probabilities, when the run has them)
 SERVING_MANIFEST_SHA256="${SERVING_MANIFEST_SHA256:-}"   # the sha256 of its manifest.json (required with SERVING_RUN; data_versions.yaml layer serving)
+PUBLISHED_RUNS="${PUBLISHED_RUNS-auto}"         # contract 1.5.0 (ADR-0051): earlier serving runs whose published dynamic probabilities the claim
+                                                # page charts; auto: every gs://claimledger/models/serving_* run sorting before SERVING_RUN;
+                                                # or run ids separated by spaces; empty: none (dynamic.published is [])
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"     # the serving bundle baked into the image (git-ignored; rebuilt from GCS by `bundle`)
 BUNDLE_INPUTS="ingest_outputs/scratch/api_bundle_inputs/${LABEL_RUN}"   # git-ignored and docker-ignored download folder
 INCLUDE_HELDOUT="${INCLUDE_HELDOUT:-1}"        # 1: the API shows the held-out claims, predictions withheld (ADR-0025); 0: not served
@@ -216,6 +220,30 @@ for run, files in json.load(open(sys.argv[1]))["extraction_inputs"].items():
                  --predictions-sha256 "$PREDICTIONS_SHA256")
   else
     echo "no SERVING_RUN or PREDICT_RUN: the bundle has no M3-04 predictions and the API reports model_version baseline"
+  fi
+  if [ -n "$SERVING_RUN" ] && [ -n "$PUBLISHED_RUNS" ] && [ -n "$(manifest_get "$man" files predictions_dynamic.parquet sha256)" ]; then
+    local runs r pdirs=()
+    if [ "$PUBLISHED_RUNS" = auto ]; then
+      # serving_<date>_r<N> sorts by date, then N as a number; keep the runs before SERVING_RUN
+      runs="$(gcloud storage ls gs://claimledger/models/ | sed -n 's#^gs://claimledger/models/\(serving_[0-9]\{8\}_r[0-9][0-9]*\)/$#\1#p' \
+              | python3 -c 'import re,sys
+key = lambda r: (r.split("_")[1], int(r.split("_r")[-1]))
+cur = key(sys.argv[1])
+print(" ".join(r for r in sorted(set(sys.stdin.read().split()), key=key) if key(r) < cur))' "$SERVING_RUN")"
+    else
+      runs="$PUBLISHED_RUNS"
+    fi
+    echo "published probabilities of the earlier serving runs (ADR-0051, read-only): ${runs:-none}"
+    for r in $runs; do
+      [ "$r" != "$SERVING_RUN" ] || die "PUBLISHED_RUNS lists SERVING_RUN ($r): its probability is the current one"
+      mkdir -p "$in/models/$r"
+      gcloud storage cp --no-clobber "gs://claimledger/models/$r/manifest.json" "$in/models/$r/"
+      [ -n "$(manifest_get "$in/models/$r/manifest.json" files predictions_dynamic.parquet sha256)" ] \
+        || { echo "  $r has no predictions_dynamic.parquet: skipped"; continue; }
+      gcloud storage cp --no-clobber "gs://claimledger/models/$r/predictions_dynamic.parquet" "$in/models/$r/"
+      pdirs+=("$in/models/$r")      # the builder checks each table against its manifest's sha256
+    done
+    [ ${#pdirs[@]} -eq 0 ] || model_flags+=(--published "${pdirs[@]}")
   fi
   uv run --project src/api python -m src.api.bundle --labels "$in/labels/labels.parquet" --label-manifest "$in/labels/manifest.json" \
     --processed "$in/processed" --records "$in"/extractions/*/*.records.jsonl --out "$API_BUNDLE" $heldout_flag ${model_flags[@]+"${model_flags[@]}"}

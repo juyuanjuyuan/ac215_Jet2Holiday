@@ -183,6 +183,20 @@ with its own model names, and always writes `analyst.parquet` and `combined.parq
 consensus freshness gate stopped is `not_available`, and its reason (for example "analyst consensus older than 45 days (latest I/B/E/S
 statistics 2026-08-20)") reaches the API unchanged. Held-out claims with a verdict get `withheld`, as for `dynamic`.
 
+### Probabilities earlier weekly runs published (contract 1.5.0, ADR-0051)
+`bundle.py --published <serving run dir> ...` (needs `--dynamic`) reads earlier serving runs: each folder holds that run's
+`manifest.json` and `predictions_dynamic.parquet`, and the table's sha256 is checked against the manifest. The builder writes
+`published.parquet`, and the API serves its rows as `dynamic.published` (oldest first: `as_of`, `horizon`, `p_fulfilled`,
+`model_version`, `serving_run`). These are the values each run showed. `dynamic.history`, by contrast, is recomputed by every run. A
+point is kept only for a claim served as live now that has an available `dynamic` probability, dated before that probability's
+`as_of` and not before t0. So a claim that has resolved since (a held-out claim, ADR-0025) loses its points in the bundle, and the API
+also answers `[]` for any block that is not `available`. When a date was published twice, its first publication stays; a same-day
+rerun (`_r2`) replaces its run. `bundle.json` key `published` counts the kept points per run, the dropped ones by reason, and
+republished values that moved. `deploy/cloudrun/deploy.sh bundle` passes it with `PUBLISHED_RUNS` (default `auto`: every
+`gs://claimledger/models/serving_*` run before `SERVING_RUN`; empty: none). A bundle without the file serves `[]`.
+On `labels_20261207_r1` + `serving_20261207_r1` with the five earlier runs: 1,759 points for 589 live claims
+(`docs/evidence/ms5/probability_history/`). Tests: `tests/api/test_published.py`.
+
 ## Inputs in sample mode: what is read from where
 
 - `resolved_v0.parquet` (M2-06, real columns, `src/resolve/README.md`): `proposition_id`, `cik`, `accession`, `t0_date`, `comparison_type`, `unit`, `op`, `conditionality`, `verdict`, `reason`, `quantity`, `guided_low`, `guided_high`, `realized`, `base_revenue`, `fact_accession`, `resolved_at`, `rule_version`. These give the verdict, the reason and the realized number. The unit of `realized` follows `quantity` (`level`, `yoy_usd` in usd; `yoy_pct`, `qoq_pct` in percent).

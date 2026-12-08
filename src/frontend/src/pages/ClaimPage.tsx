@@ -5,6 +5,7 @@ import { useApi } from "../api/useApi";
 import { useNotice } from "../components/notice";
 import { ExplanationPanel } from "../components/ExplanationPanel";
 import { OutcomeChart } from "../components/OutcomeChart";
+import { ProbabilityHistory } from "../components/ProbabilityHistory";
 import { ErrorState, Loading } from "../components/States";
 import { VerdictTag } from "../components/VerdictTag";
 import { familyLabel, guidance, interval, money, pct } from "../lib/format";
@@ -162,6 +163,7 @@ export function ClaimView({ it }: { it: Claim }) {
       </section>
 
       <Probabilities it={it} />
+      <ProbabilityHistory it={it} />
       {it.explanation?.status === "available" && <ExplanationPanel claimId={it.claim_id} />}
 
       {open && (

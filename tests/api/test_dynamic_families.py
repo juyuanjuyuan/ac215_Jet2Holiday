@@ -170,10 +170,11 @@ def test_contract_version_is_1_3_0_or_later():
 
 
 def test_live_claim_shows_the_three_probabilities_side_by_side(client):
-    """M4-11.6: analyst_probability and combined_probability have exactly the shape of dynamic, in the item and in POST /v1/predict."""
+    """M4-11.6: analyst_probability and combined_probability have exactly the shape of dynamic, in the item and in POST /v1/predict;
+    contract 1.5.0 (ADR-0051) adds `published` to dynamic only."""
     item = client.get(f"/v1/claims/{LIVE}").json()["item"]
     d, a, c = item["dynamic"], item["analyst_probability"], item["combined_probability"]
-    assert set(a) == set(d) == set(c)
+    assert set(a) == set(d) - {"published"} == set(c)
     assert a["status"] == "available" and a["display"] == "shown" and a["p_fulfilled"] == 0.71 and a["model"] == "consensus"
     assert a["model_version"] == ANA_VERSION and a["horizon"] == "90" and a["history"] == d["history"]
     assert c["status"] == "available" and c["p_fulfilled"] == 0.86 and c["model"] == "B2" and c["model_version"] == COM_VERSION

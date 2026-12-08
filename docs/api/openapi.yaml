@@ -1,10 +1,10 @@
 openapi: 3.1.0
-# Claim Ledger API contract v1 (M3-05.1, ADR-0021; 1.4.0: M4-05, ADR-0048). The service serves this file at /openapi.json and /docs.
+# Claim Ledger API contract v1 (M3-05.1, ADR-0021; 1.4.0: M4-05, ADR-0048; 1.5.0: ADR-0051). The service serves this file at /openapi.json and /docs.
 # Changing a field the frontend reads (x-frontend: true) is a breaking change: new contract version, ADR, frontend owner tagged.
 # tests/api/test_contract.py checks every /v1 response of the test suite against these schemas and that the app's /v1 routes equal `paths`.
 info:
   title: Claim Ledger API
-  version: 1.4.0
+  version: 1.5.0
   description: |
     Read-only API over the published Claim Ledger results: companies, claims extracted from SEC filings, their verdicts against
     first-reported XBRL facts, a per-company ledger (company x metric family x horizon, next to the peer base rate) and a prediction
@@ -32,6 +32,10 @@ info:
     Which probability the app shows is carried by the data (`dynamic.display`), not by the contract, so the contract does not depend
     on the team's decision on ADR-0028 vs ADR-0041. Until M4-10 publishes cached explanations, the explanation is the labelled
     `template` built from served values only; until M4-03 runs, the ladder's selection rows are `unavailable`.
+
+    Since 1.5.0 (additive, ADR-0051), `dynamic.published` lists the probabilities that earlier weekly serving runs published for a
+    live claim, oldest first, each with its run id, so the claim page can chart only values that were shown at the time.
+    `dynamic.history` is recomputed by every run with the current model and is not that record.
 
     Not investment advice. A miss is not an accusation of bad faith.
 servers:
@@ -509,7 +513,7 @@ components:
         2026-11-18, accepted 2026-11-23) or `reported_only` (shown beside the base rate). No licensed value (price, consensus) is in
         this object (ADR-0041). Open (live) claims only; `withheld` for held-out claims with a verdict (ADR-0025).
       required: [status, display, p_fulfilled, horizon, as_of, expected_release, model, model_version, previous, changes, history,
-                 label_run_id, reason]
+                 published, label_run_id, reason]
       additionalProperties: false
       properties:
         status: {type: string, enum: [available, not_available, withheld]}
@@ -548,7 +552,9 @@ components:
               source_id: {type: string, description: "a claim id for a guidance change, an accession for a reported quarter"}
               filing_url: {$ref: "#/components/schemas/NullableString"}
         history:
-          description: Every weekly snapshot since t0, oldest first
+          description: >-
+            Every weekly snapshot since t0, oldest first, recomputed by the current run with the current frozen model and its
+            point-in-time inputs, so past points can differ from what an earlier run showed (ADR-0051).
           type: array
           items:
             type: object
@@ -558,6 +564,26 @@ components:
               as_of: {type: string}
               horizon: {$ref: "#/components/schemas/Horizon4"}
               p_fulfilled: {type: number, minimum: 0, maximum: 1}
+        published:
+          x-frontend: true
+          description: >-
+            Added in 1.5.0 (ADR-0051). The probabilities that earlier weekly serving runs published for this claim, oldest first,
+            one per published `as_of`, as each run wrote it to gs://claimledger/models/serving_*/ (never recomputed; a date two
+            runs published keeps its first publication). The current point is this block's own `p_fulfilled` and `as_of`, and is
+            not repeated here. Empty unless the claim is live and the
+            block is `available` (so always empty for held-out claims, ADR-0025), and empty when the deployment's bundle was built
+            without earlier runs.
+          type: array
+          items:
+            type: object
+            required: [as_of, horizon, p_fulfilled, model_version, serving_run]
+            additionalProperties: false
+            properties:
+              as_of: {type: string, description: "the snapshot date of that run's probability"}
+              horizon: {$ref: "#/components/schemas/Horizon4"}
+              p_fulfilled: {type: number, minimum: 0, maximum: 1}
+              model_version: {type: string}
+              serving_run: {type: string, description: "the run that published it, e.g. serving_20261130_r1"}
         label_run_id: {$ref: "#/components/schemas/NullableString"}
         reason: {$ref: "#/components/schemas/NullableString"}
     AnalystProbability:
@@ -610,7 +636,9 @@ components:
               source_id: {type: string, description: "a claim id for a guidance change, an accession for a reported quarter"}
               filing_url: {$ref: "#/components/schemas/NullableString"}
         history:
-          description: Every weekly snapshot since t0, oldest first
+          description: >-
+            Every weekly snapshot since t0, oldest first, recomputed by the current run with the current frozen model and its
+            point-in-time inputs, so past points can differ from what an earlier run showed (ADR-0051).
           type: array
           items:
             type: object
@@ -673,7 +701,9 @@ components:
               source_id: {type: string, description: "a claim id for a guidance change, an accession for a reported quarter"}
               filing_url: {$ref: "#/components/schemas/NullableString"}
         history:
-          description: Every weekly snapshot since t0, oldest first
+          description: >-
+            Every weekly snapshot since t0, oldest first, recomputed by the current run with the current frozen model and its
+            point-in-time inputs, so past points can differ from what an earlier run showed (ADR-0051).
           type: array
           items:
             type: object

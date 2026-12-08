@@ -85,6 +85,15 @@ export interface Snapshot {
   p_fulfilled: number;
 }
 
+/** Contract 1.5.0 (ADR-0051): a probability an earlier weekly serving run published, as it was shown then. */
+export interface PublishedSnapshot {
+  as_of: string;
+  horizon: string;
+  p_fulfilled: number;
+  model_version: string;
+  serving_run: string;
+}
+
 export interface SnapshotProbability {
   status: Availability;
   display: "shown" | "reported_only" | null;
@@ -96,6 +105,7 @@ export interface SnapshotProbability {
   model_version: string | null;
   previous: Snapshot | null;
   history: Snapshot[];
+  published?: PublishedSnapshot[];   // added in 1.5.0, on `dynamic` only; absent from an older API
   reason: string | null;
 }
 
@@ -135,7 +145,7 @@ export interface Claim {
     filing_url: string | null;
   };
   scorable: boolean;
-  verdict: { status: VerdictStatus; reason: string | null };
+  verdict: { status: VerdictStatus; reason: string | null; resolved_at?: string | null };   // resolved_at: added in 1.4.0
   actual: {
     status: "available" | "not_available";
     value: number | null;
