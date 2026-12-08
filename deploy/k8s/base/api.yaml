@@ -50,6 +50,10 @@ spec:
       containers:
         - name: api
           image: api-code                    # set by the overlay / deploy/gke/gke.sh apply
+          # the image's command plus --timeout-keep-alive 620: longer than the load balancer's 600 s backend keep-alive, so uvicorn never
+          # closes a connection the load balancer is about to reuse (502 backend_connection_closed_before_data_sent_to_client on
+          # POST /v1/predict, which the load balancer does not retry; 2026-12-08)
+          args: ["sh", "-c", "exec /opt/venv/bin/uvicorn src.api.main:app --host 0.0.0.0 --port ${PORT} --no-access-log --timeout-keep-alive 620"]
           ports: [{name: http, containerPort: 8080}]
           envFrom: [{configMapRef: {name: api-config}}]
           volumeMounts: [{name: bundle, mountPath: /srv/data/bundle, readOnly: true}]

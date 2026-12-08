@@ -17,6 +17,11 @@ images:
     newTag: labels_20261207_r1-09b680b52fe8   # the cut-off run of 2026-12-07 (M5-01.8)
 patches:
   - path: zones.yaml
+  - target: {kind: FrontendConfig, name: claimledger}   # the certificate is Active since 2026-12-08: http:// redirects to https://
+    patch: |-
+      - op: replace
+        path: /spec/redirectToHttps
+        value: {enabled: true, responseCodeName: MOVED_PERMANENTLY_DEFAULT}
   - target: {kind: ManagedCertificate, name: claimledger-cert}
     patch: |-
       - op: replace

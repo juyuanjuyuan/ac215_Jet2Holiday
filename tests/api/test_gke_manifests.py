@@ -55,6 +55,9 @@ def test_api_probes_ports_and_bundle_path():
     for c in dep["spec"]["template"]["spec"]["containers"] + dep["spec"]["template"]["spec"]["initContainers"]:
         assert c["resources"]["requests"] == c["resources"]["limits"]
     assert dep["spec"]["template"]["spec"]["serviceAccountName"] == "claimledger-api"
+    # the GKE command is the image's (deploy/cloudrun/Dockerfile CMD) plus a keep-alive longer than the load balancer's 600 s
+    cmd = re.search(r'CMD \["sh", "-c", "(.*)"\]', dockerfile).group(1)
+    assert api["args"][-1].startswith(cmd) and "--timeout-keep-alive 620" in api["args"][-1]
 
 
 def test_frontend_port_and_upstream():
