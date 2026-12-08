@@ -147,15 +147,15 @@ commit again. Kubernetes keeps 5 revisions (`revisionHistoryLimit`).
 
 ## 8. Deploy on merge (M5-02.4, owner ewu18)
 
-`deploy/gke/gke.sh deployer` created a keyless identity for GitHub Actions:
+`deploy/gke/gke.sh deployer` created a keyless identity for GitHub Actions on 2026-12-08. It reuses the repository's Workload Identity
+Federation pool and provider of M5-03 (`docs/ci-credentials.md`, longtimenos), which accept only this repository's tokens:
 
 | What | Value |
 |---|---|
-| Workload Identity Federation pool / provider | `github` / `github-actions` (issuer `https://token.actions.githubusercontent.com`) |
-| Who may use it | only workflow runs of `juyuanjuyuan/ac215_Jet2Holiday` on `refs/heads/main` (attribute condition on the provider) |
-| `workload_identity_provider` | `WIF_PROVIDER_VALUE` |
+| `workload_identity_provider` | `projects/663206877183/locations/global/workloadIdentityPools/github/providers/claimledger-repo` |
 | `service_account` | `claimledger-deployer@ac215-508218.iam.gserviceaccount.com` |
-| Its roles | Kubernetes Engine Developer on the project (deploy to the cluster, no cluster changes); Artifact Registry Writer on the `claimledger` repository only. No bucket access, no JSON key |
+| Who may use it | only workflow runs on `refs/heads/main` (merges, manual runs on main): `roles/iam.workloadIdentityUser` for `principalSet://.../workloadIdentityPools/github/attribute.ref/refs/heads/main`, as `gha-retrain`. Pull-request runs cannot |
+| Its roles | `roles/container.developer` on the project (deploy to the cluster; no cluster changes, no RBAC); `roles/artifactregistry.writer` on the `claimledger` repository only. No bucket access, no JSON key |
 
 Workflow outline (`.github/workflows/deploy.yml`, ewu18): `permissions: {id-token: write, contents: read}`;
 `google-github-actions/auth` with the two values above; `google-github-actions/setup-gcloud` with `gke-gcloud-auth-plugin`;

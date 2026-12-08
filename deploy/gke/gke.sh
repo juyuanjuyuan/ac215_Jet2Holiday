@@ -6,7 +6,7 @@
 #   deploy/gke/gke.sh cluster               [SIDE EFFECT] create the Autopilot cluster (if missing; about 10 minutes), then credentials
 #   deploy/gke/gke.sh credentials           local: kubectl context for the cluster (~/.kube/config; needs gke-gcloud-auth-plugin)
 #   deploy/gke/gke.sh identity              [SIDE EFFECT] Workload Identity: let the pod's service account act as claimledger-api@ (no roles)
-#   deploy/gke/gke.sh deployer              [SIDE EFFECT] the GitHub Actions deploy identity for M5-02.4 (pool, provider, service account, roles)
+#   deploy/gke/gke.sh deployer              [SIDE EFFECT] the GitHub Actions deploy identity for M5-02.4 (service account, roles; main only)
 #   deploy/gke/gke.sh build                 build api-code:<commit> and frontend:<commit> for linux/amd64 (refuses uncommitted changes)
 #   deploy/gke/gke.sh build-bundle          build api-bundle:<label run>-<hash> from out/api_bundle (deploy/cloudrun/deploy.sh bundle first)
 #   deploy/gke/gke.sh push | push-bundle    [SIDE EFFECT] push those images to Artifact Registry
@@ -30,9 +30,8 @@ IP_NAME="${IP_NAME:-claimledger-ip}"           # global static IP of the Ingress
 OVERLAY="${OVERLAY:-deploy/k8s/overlays/showcase}"
 API_SA="${API_SA:-claimledger-api}"            # the Cloud Run runtime account (no roles), reused for the pod through Workload Identity
 DEPLOYER_SA="${DEPLOYER_SA:-claimledger-deployer}"
-GITHUB_REPO="${GITHUB_REPO:-juyuanjuyuan/ac215_Jet2Holiday}"
 WIF_POOL="${WIF_POOL:-github}"
-WIF_PROVIDER="${WIF_PROVIDER:-github-actions}"
+WIF_PROVIDER="${WIF_PROVIDER:-claimledger-repo}"     # the pool and provider of docs/ci-credentials.md (longtimenos, M5-03), reused
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"
 REGISTRY="${REGION}-docker.pkg.dev/${PROJECT}/${REPO}"
 BUNDLE_IMAGE="${BUNDLE_IMAGE:-}"               # empty: keep the bundle image the cluster runs (else the overlay's)
@@ -146,34 +145,25 @@ cmd_identity() {
 }
 
 cmd_deployer() {
-  # M5-02.4 (ewu18): keyless deploys from GitHub Actions. Only runs of $GITHUB_REPO on refs/heads/main can use the identity.
+  # M5-02.4 (ewu18): keyless deploys from GitHub Actions. The pool and provider exist (docs/ci-credentials.md: they accept only this
+  # repository's tokens); the binding below lets only runs on refs/heads/main act as the deploy account, like gha-retrain.
   need gcloud; logged_in
   local num sa; num="$(project_number)"; sa="${DEPLOYER_SA}@${PROJECT}.iam.gserviceaccount.com"
-  if ! gcloud iam workload-identity-pools describe "$WIF_POOL" --location global --project "$PROJECT" >/dev/null 2>&1; then
-    echo "[SIDE EFFECT] creating Workload Identity pool $WIF_POOL"
-    gcloud iam workload-identity-pools create "$WIF_POOL" --location global --project "$PROJECT" \
-      --display-name "GitHub Actions" --description "Claim Ledger deploy on merge (M5-02.4); teardown with the cluster"
-  fi
-  if ! gcloud iam workload-identity-pools providers describe "$WIF_PROVIDER" --workload-identity-pool "$WIF_POOL" --location global \
-       --project "$PROJECT" >/dev/null 2>&1; then
-    echo "[SIDE EFFECT] creating OIDC provider $WIF_PROVIDER (repository $GITHUB_REPO, branch main only)"
-    gcloud iam workload-identity-pools providers create-oidc "$WIF_PROVIDER" --workload-identity-pool "$WIF_POOL" \
-      --location global --project "$PROJECT" --issuer-uri "https://token.actions.githubusercontent.com" \
-      --attribute-mapping "google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
-      --attribute-condition "assertion.repository=='${GITHUB_REPO}' && assertion.ref=='refs/heads/main'"
-  fi
+  gcloud iam workload-identity-pools providers describe "$WIF_PROVIDER" --workload-identity-pool "$WIF_POOL" --location global \
+    --project "$PROJECT" >/dev/null 2>&1 \
+    || die "no provider $WIF_POOL/$WIF_PROVIDER: it is created once for the repository (docs/ci-credentials.md), not by this script"
   if ! gcloud iam service-accounts describe "$sa" --project "$PROJECT" >/dev/null 2>&1; then
     echo "[SIDE EFFECT] creating service account $sa"
     gcloud iam service-accounts create "$DEPLOYER_SA" --project "$PROJECT" \
       --display-name "Claim Ledger deploy on merge (GitHub Actions, M5-02.4)"
   fi
-  echo "[SIDE EFFECT] roles: Kubernetes Engine Developer on $PROJECT, Artifact Registry Writer on $REPO, Workload Identity User for the repo"
+  echo "[SIDE EFFECT] roles: Kubernetes Engine Developer on $PROJECT, Artifact Registry Writer on $REPO, Workload Identity User for main"
   gcloud projects add-iam-policy-binding "$PROJECT" --member "serviceAccount:$sa" --role roles/container.developer \
     --condition=None --quiet >/dev/null
   gcloud artifacts repositories add-iam-policy-binding "$REPO" --location "$REGION" --project "$PROJECT" \
     --member "serviceAccount:$sa" --role roles/artifactregistry.writer --quiet >/dev/null
   gcloud iam service-accounts add-iam-policy-binding "$sa" --project "$PROJECT" --role roles/iam.workloadIdentityUser \
-    --member "principalSet://iam.googleapis.com/projects/${num}/locations/global/workloadIdentityPools/${WIF_POOL}/attribute.repository/${GITHUB_REPO}" \
+    --member "principalSet://iam.googleapis.com/projects/${num}/locations/global/workloadIdentityPools/${WIF_POOL}/attribute.ref/refs/heads/main" \
     --condition=None --quiet >/dev/null
   echo
   echo "for .github/workflows/deploy.yml (google-github-actions/auth):"
@@ -321,7 +311,7 @@ Teardown (D10 for GKE: Wed 2026-12-16, owner juyuanjuyuan). Nothing below has be
   # the deploy identity (M5-02.4), once deploy.yml no longer deploys to GKE:
   gcloud projects remove-iam-policy-binding $PROJECT --member serviceAccount:${DEPLOYER_SA}@${PROJECT}.iam.gserviceaccount.com --role roles/container.developer
   gcloud iam service-accounts delete ${DEPLOYER_SA}@${PROJECT}.iam.gserviceaccount.com --project $PROJECT
-  gcloud iam workload-identity-pools delete $WIF_POOL --location global --project $PROJECT   # (projects/$num)
+  # the pool $WIF_POOL and provider $WIF_PROVIDER (projects/$num) stay: M5-03's CI uses them (docs/ci-credentials.md)
   # images under $REGISTRY (api-code, frontend, api-bundle) stay unless the owner deletes them (Artifact Registry, about USD 0.10/GB-month)
 EOF
 }

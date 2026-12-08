@@ -20,4 +20,4 @@ patches:
     patch: |-
       - op: replace
         path: /spec/domains
-        value: [HOSTNAME.sslip.io]
+        value: [8-233-109-244.sslip.io]          # claimledger-ip = 8.233.109.244, reserved 2026-12-08
