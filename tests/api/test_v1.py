@@ -77,6 +77,16 @@ def test_ledger_rows_are_family_by_horizon_next_to_the_peer_rate(v1_client):
     assert r.status_code == 404 and r.json()["error"]["code"] == "not_found"
 
 
+
+def test_unknown_route_and_wrong_method_use_the_uniform_error(v1_client):
+    # Starlette's own 404 (no such route) and 405 (wrong method) go through the same error shape as the API's NotFound (M5-02.3)
+    r = v1_client.get("/v1/no-such-resource")
+    assert r.status_code == 404
+    assert r.json()["error"]["code"] == "not_found" and r.json()["error"]["status"] == 404
+    r = v1_client.delete("/v1/claims")
+    assert r.status_code == 405
+    assert r.json()["error"]["code"] == "http_error" and r.json()["error"]["status"] == 405
+
 def test_wilson_interval_matches_known_values():
     assert main._wilson(0, 0) is None
     w = main._wilson(8, 10)   # textbook value: 0.4902 to 0.9433

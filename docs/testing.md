@@ -2,8 +2,8 @@
 
 How Claim Ledger is tested, how to run every test locally, what CI enforces, and what is not tested. Plan: M4-07
 ([`plans/milestone4/07-ci-and-testing.md`](plans/milestone4/07-ci-and-testing.md)); CI: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
-Coverage numbers in section 4 are as of 2026-11-25 (`main` at d8c647f, CI run 45538807745); the CI run summary of any later commit is the
-current source. Other numbers in this file are as of 2026-11-18 (PR #169) unless dated.
+Coverage numbers in section 4 are as of 2026-12-06 (M5-02.2, PR #276); the CI run summary of any later commit is the current source, and
+the `testing-gaps` artifact of that run is the current list of untested code. Other numbers in this file are as of 2026-11-18 (PR #169) unless dated.
 
 ## 1. What runs where
 
@@ -50,6 +50,40 @@ current source. Other numbers in this file are as of 2026-11-18 (PR #169) unless
   read the bucket without a secret, through keyless workload identity federation with least-privilege service accounts
   (`docs/ci-credentials.md`); the grep above cannot see that, `grep -rn "id-token" .github/workflows` lists them.
 
+### Containers and the jobs that test them (M5-02.1)
+
+Course requirement C5.2 asks for unit tests across every container and integration tests against the exposed API on every pull request.
+`scripts/check_containers_tested.py` finds every Dockerfile and every `docker-compose.yml` service that builds one and checks each
+against its map: the CI job that tests the code the image runs must be in `ci.yml`, and its tests must exist.
+`tests/scripts/test_containers_tested.py` runs it on the repository, so `test (scripts)` fails when an image is added without a test
+job, and it checks that the table below is the script's output (`python3 scripts/check_containers_tested.py --markdown`).
+
+<!-- containers:start -->
+| Container (Dockerfile) | CI job that tests it | Tests | What it is |
+|---|---|---|---|
+| `deploy/cloudrun/Dockerfile` | `test (api)` | `tests/api` | API with the serving bundle baked in, for Cloud Run; same code as `src/api` |
+| `deploy/gke/bundle.Dockerfile` | `test (api)` | `tests/api/test_bundle.py` | serving bundle only (no code), copied by the GKE api pod's init container (M5-01); the GKE api image is `deploy/cloudrun/Dockerfile --target code` |
+| `deploy/refresh/Dockerfile` | `test (scripts)` | `tests/scripts/test_weekly_refresh.py` | weekly refresh (M5-04.9): the decisions of `scripts/weekly_refresh.py`; it runs the stages, whose jobs test their code; `refresh.sh` and `label_gate.py` themselves have no test |
+| `deploy/versions.Dockerfile` | `test (scripts)` | `tests/scripts/test_data_versions.py` | `make versions` helper: runs `scripts/data_version_line.py` (compose `versions`) |
+| `src/api/Dockerfile` | `test (api)` | `tests/api` | API (compose `api`); also built in CI and run by the `system` job |
+| `src/audit/Dockerfile` | `test (audit)` | `tests/audit` | raw-layer audit |
+| `src/extract/Dockerfile` | `test (extract)` | `tests/extract` | extraction sample replay (compose `extract`) |
+| `src/extract/Dockerfile.run` | `test (extract)` | `tests/extract` | LLM extraction run with the Claude Code CLI |
+| `src/frontend/Dockerfile` | `frontend (eslint, vitest)` | `src/frontend/src` | React frontend (compose `frontend`); also built in CI and run by `system` |
+| `src/ingest/Dockerfile` | `test (ingest)` | `tests/ingest` | ingest (compose `ingest-edgar`, `ingest-market`) |
+| `src/predict/Dockerfile` | `test (predict)` | `tests/predict` | predictor (compose `predict`) |
+| `src/predict/Dockerfile.train` | `test (predict)` | `tests/predict` | training image of the Vertex AI pipeline (`steps.py`) |
+| `src/process/Dockerfile` | `test (process)` | `tests/process` | processed layer (compose `process`) |
+| `src/resolve/Dockerfile` | `test (resolve)` | `tests/resolve` | resolver (compose `resolve`) |
+<!-- containers:end -->
+
+**Integration tests against the exposed API:** the `system` job (above) starts the sample stack, which publishes the API on
+`http://localhost:9000` and the frontend on `http://localhost:3000`, and `tests/system/test_stack.py` runs the checks of
+`scripts/smoke_cloudrun.py` against both: every path of `docs/api/openapi.yaml` (`/v1/health`, `ready`, `version`, `companies`, a
+company's `claims`, `ledger` and `peers`, `/v1/claims`, a claim and its `explanation`, `/v1/predict` by claim id and as a typed claim,
+`calibration`, `ladder`), plus a malformed request (422) and an unknown claim (404) in the uniform error shape; `test_browser.py` repeats
+the primary flow in headless Chromium. It runs on every pull request that is not a draft, and on every push to `main`.
+
 ## 2. Strategy
 
 A test pyramid: many fast offline unit tests, fewer integration tests on committed fixtures, one system test of the primary user flow.
@@ -95,39 +129,37 @@ assignment), `E741` (the variable name `l`). Linted: `src/`, `tests/`, `scripts/
 
 ## 4. Coverage gate
 
-**Gated set ("API and backend code", the course's 50% requirement):** `src/api`, `src/resolve`, `src/predict`, `src/eval` (M4-02), and
+**Gated set ("API and backend code"; the course asks for 50% in MS4 and 70% in MS5, C5.2):** `src/api`, `src/resolve`, `src/predict`, `src/eval` (M4-02), and
 `src/selection` (M4-03, since 2026-11-29). These are the code that serves results and computes every verdict, prediction and
 reported number. Measured but not gated: `src/ingest`, `src/process`, `src/extract` (inference-only preprocessing; its checks cover schema,
 cache and parser behaviour), `src/audit`, `deploy/vertex/pipeline`, `scripts/`. MS5 decides whether they join (M5-02).
 
-**Rule:** each gated stage's own tests (`tests/<stage>`) must reach **50% line coverage of `src/<stage>`**. pytest-cov enforces it with
-`--cov-fail-under=50` in that stage's test job, so a stage under the gate fails CI. The total is rounded to a whole percent before the comparison
-(coverage.py's rule), so 49.5% passes and 49.4% fails. The target rises toward 70% for MS5. A gate is never lowered to merge
-(`skills/4-service-and-deploy.md` 4.3); a module that cannot be tested is listed in section 7 with the reason.
+**Rule:** each gated stage's own tests (`tests/<stage>`) must reach **70% line coverage of `src/<stage>`**. pytest-cov enforces it with
+`--cov-fail-under=70` in that stage's test job, so a stage under the gate fails CI. The total is rounded to a whole percent before the comparison
+(coverage.py's rule), so 69.5% passes and 69.4% fails. Raised from 50% to 70% on 2026-12-06 (M5-02.2). A gate is never lowered to merge
+(`skills/4-service-and-deploy.md` 4.3); a module that cannot be tested is listed in [`testing-gaps.md`](testing-gaps.md) with the reason.
 
-**Adding a gated stage:** add its row to the `test` matrix in `ci.yml` with `gate: 50`, and add the stage to `--expect` and `--gated` in the
-`report` job.
+**Adding a gated stage:** add its row to the `test` matrix in `ci.yml` with `gate: 70`, and add the stage to `--expect` and `--gated` in both
+steps of the `report` job (`ci_report.py` and `testing_gaps.py`).
 
-Current numbers (CI run [45538807745](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/45538807745), the push of `main` at
-d8c647f, 2026-11-25; read from each test job's `--cov-report=term` output, not rerun locally):
+Current numbers (2026-12-06, M5-02.2, PR #276): the `ci.yml` test commands run locally (Linux, Python 3.13.18, pytest-cov 7.1.0) on
+`main` at `c00a8a7` plus PR #276, not read from a CI run; the PR's own CI run confirms them at the 70% gate.
 
-| Stage | Line coverage | Tests | Modules |
-|---|---:|---:|---|
-| api | 96.1% (878/914) | 242 passed | `bundle.py` 94%, `main.py` 97%, `rows.py` 100% |
-| eval | 85.9% (1025/1193) | 62 passed | `candidates.py` 92%, `dynamic_scorers.py` 57%, `heldout.py` 95%, `preprocessing.py` 98%, `scoring.py` 97% |
-| predict | 83.0% (4350/5240) | 253 passed | `b2select.py` 75%, `baselines.py` 98%, `between.py` 72%, `ci.py` 62%, `consensus.py` 62%, `data.py` 98%, `dataset.py` 94%, `dynamic.py` 77%, `families.py` 96%, `features.py` 100%, `freeze.py` 69%, `groupb.py` 94%, `llm.py` 82%, `metrics.py` 100%, `models.py` 99%, `points.py` 66%, `predictor.py` 97%, `price.py` 96%, `publish.py` 85%, `run.py` 96%, `seedcheck.py` 96%, **`serve.py` 40%**, `stacks.py` 65%, `steps.py` 88%, `train.py` 95%, `variants.py` 50%, `xguide.py` 84% |
-| resolve | 87.7% (3601/4106) | 614 passed | `check.py` 92%, `coverage.py` 92%, `d6_counts.py` 85%, `label_store.py` 98%, `lineage.py` 80%, `non_numeric_pilot.py` 82%, `nongaap_feasibility.py` 86%, `nongaap_pilot.py` 83%, `other_counts.py` 87%, `rule.py` 98%, `rule_capex.py` 99%, `rule_gm.py` 88%, `run.py` 97%, `source_verdicts.py` 98%, `split.py` 97%, `tiers.py` 70%, `withdrawal_classify.py` 76%, `withdrawal_scan.py` 92%, `withdrawn.py` 100% |
-| **gated set together** | **86.0% (9854/11453)** | | |
+| Stage | Line coverage | Tests |
+|---|---:|---:|
+| api | 96.7% (1399/1446) | 371 passed |
+| eval | 88.5% (3010/3403) | 311 passed, 1 skipped (the licensed trading cache) |
+| predict | 84.4% (4792/5677) | 285 passed |
+| resolve | 87.6% (3598/4106) | 615 passed |
+| selection | 97.1% (300/309) | 21 passed |
+| **gated set together** | **87.7% (13099/14941)** | |
 
-Every gated stage is over the gate. The gate is per stage, not per module. In this run one module was under 50%,
-`src/predict/serve.py` at 40%; it has been covered since PR #238 (see below). `variants.py` (50%) and `eval/dynamic_scorers.py` (57%)
-are close to the gate and are the next gaps for M5-02's 70% target. Since 2026-11-18
-eval went from 94.8% to 85.9% (`dynamic_scorers.py`, PR #221) and predict from 85.9% to 83.0% as modules were added (1,755 to 5,240
-statements). The held-out protocol's code freeze of `src/eval`, `src/predict` and `src/resolve/split.py` ended on 2026-11-26, when its
-last candidate had run (M4-02); since then `tests/eval` checks the run records instead.
+Every gated stage is over 70%; the lowest is predict at 84.4%. The gate is per stage, not per module: the modules under 70% and the
+functions no test reaches are listed, each with its reason, in [`testing-gaps.md`](testing-gaps.md) (generated by
+`scripts/testing_gaps.py`, M5-02.3).
 
-Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, process 60.5% (13 skipped), vertex 94.7%, scripts 54.0%
-(1 skipped).
+Reported only (same run): audit 88.3%, explain 58.1%, extract 71.1% (1 skipped), ingest 63.6%, process 60.5% (13 skipped), vertex 94.7%,
+scripts 61.7% (1 skipped).
 
 **`serve.py`, 2026-11-27 (PR #238):** 99% (270 of 271 statements), up from 39% after PR #232 added the consensus and price paths.
 - The line left is the `if __name__ == "__main__"` call, which only the consensus child process runs.
@@ -136,7 +168,7 @@ Reported only (same run): audit 88.3%, extract 71.1% (1 skipped), ingest 63.6%, 
 - It runs `dynamic_main` on synthetic tables with a stub classifier (B2p, B2px) and patched consensus inputs (consensus-only
   model), and it tests the consensus child process and the CLI.
 - Measured locally in a fresh environment with only the default dependency group, as CI installs it (no torch, no TabPFN):
-  predict 84.6% (4788/5663), 285 passed, 0 skipped. The table above stays the 2026-11-25 CI run until the next refresh.
+  predict 84.6% (4788/5663), 285 passed, 0 skipped.
 
 **`src/eval`, 2026-11-28 (PR #241, M4-04.4):** `sessions.py` (100%) and `trading_events.py` (99%) added with their tests (`tests/eval/test_sessions.py`,
 `tests/eval/test_trading_events.py`); the stage is at 89.5% (1425/1593), 138 passed, measured locally with the CI command, not read from a CI run.
@@ -262,7 +294,7 @@ Two cautions:
    git clone --quiet . "$(mktemp -d)/claimledger" && cd "$_" && make test
    ```
 
-4. A coverage-gate failure prints `FAIL Required test coverage of 50% not reached`. Add tests for the modules the `--cov-report=term-missing`
+4. A coverage-gate failure prints `FAIL Required test coverage of 70% not reached`. Add tests for the modules the `--cov-report=term-missing`
    output shows; do not lower the gate.
 5. `worklog-check` failures are about the work log entry (`docs/worklog/README.md`): run `scripts/check_worklog.py` as above. It also runs
    `tests/scripts`, which checks every committed work log file, so a `refs:` path that does not exist on `main` fails it.
@@ -281,7 +313,9 @@ Two cautions:
 
 ## 8. What is not tested
 
-Honest list as of 2026-11-18; M5-02 works from it.
+Honest list. The modules and functions without tests, per stage and each with its reason, are generated from the coverage data into
+[`testing-gaps.md`](testing-gaps.md) (M5-02.3, 2026-12-06; reasons in `testing-gaps-reasons.toml`); the CI `report` job writes the same list
+for every full run (artifact `testing-gaps`). The rest of this section is what line coverage does not measure.
 
 - **Frontend:** the React app (M4-06, 2026-11-29) has 16 Vitest component tests (`cd src/frontend && npm test`: ledger with peer rate,
   filters, empty / error / retry, claim detail, withheld estimate, 404); ESLint and Vitest run in CI (2026-11-30). No coverage is measured
@@ -289,20 +323,10 @@ Honest list as of 2026-11-18; M5-02 works from it.
 - **System test in a browser:** the CI `system` job runs the primary flow over HTTP and in headless Chromium (`tests/system/`, since
   2026-11-30), on one browser and one desktop viewport; the API's failure is simulated in the browser, not by stopping the container. Only the sample profile
   runs; the label-store bundle the deployed API serves is tested in `tests/api`, not as a running stack. The cold run on a clean machine is M4-09.
-- **Skipped in CI (15):** 8 process data-level checks (no finished processed run), 5 revenue-selection checks (no raw cache), 1 extract check
-  (no `proc_20261002_r2` seed file), 1 scripts check (no `proc_20261104_r1/manifest.json`). They run only on a machine with that local data.
+- **Skipped in CI (16):** 8 process data-level checks (no finished processed run), 5 revenue-selection checks (no raw cache), 1 extract check
+  (no `proc_20261002_r2` seed file), 1 scripts check (no `proc_20261123_r1/manifest.json`), 1 eval check (no full cache of the trading lab,
+  licensed rows). They run only on a machine with that local data (counts of 2026-12-06).
 - **Live services:** no test calls GCS, SEC, WRDS, the Claude CLI, Vertex AI or a deployed Cloud Run service; fakes stand in for them.
   `scripts/smoke_cloudrun.py`'s checks run in CI against the sample stack (`tests/system/`), not against a deployment.
-- **Gated set, under 75% per module:** `src/predict/variants.py` 50% and `predictor.py` 60% (their CLI `main` functions, which run the whole
-  research pipeline on real label stores; the functions they call are tested), `src/resolve/tiers.py` 70% and `nongaap_pilot.py` 72%.
-- **Outside the gated set, under 50% per module:**
-  - `src/process`: the stage drivers and I/O (`run.py`, `stage_text.py`, `stage_qc.py`, `sections.py`, `seed.py`, `coverage.py`,
-    `fetch_raw.py` 0%; `stage_xbrl.py`, `stage_clean.py`, `filings.py`, `gcs.py`, `manifest.py`, `upload.py`, `qc_checks.py`,
-    `qc_revenue_audit.py` 13-47%). Their logic is tested in the rule modules; the drivers are checked by the data-level tests on a real run.
-  - `src/extract`: the few-shot example tools (`examples/check.py`, `review.py`, `select.py`, `show.py`) and `trial/doc_text.py`, 0%; one-off
-    tools of M2-04 and the trial.
-  - `src/ingest/rebuild_manifest.py`, 33%.
-  - `scripts/`: `d25_check_2015_filers.py`, `extract_repro_cache.py`, `smoke_cloudrun.py` 0%, `d25_shards.py` 30%, `d25_draw.py` 40%.
-    `make_sample.py` and `make_sample_extractions.py` show 0% in the scripts job but are tested in `tests/process` and `tests/resolve`, whose
-    coverage counts only their own stage.
+- **Modules and functions without tests:** [`testing-gaps.md`](testing-gaps.md) (replaces the per-module lists of 2026-11-18).
 - **Vertex AI pipeline:** compiled and its DAG checked; never executed in CI.
