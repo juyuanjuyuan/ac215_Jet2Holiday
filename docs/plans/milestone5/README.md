@@ -48,7 +48,7 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 | M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | [`05-final-evaluation-and-report.md`](05-final-evaluation-and-report.md) | eval | longtimenos | 2026-12-09 | M4-02, M4-03, M5-04 | proposed |
 | M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | [`06-showcase.md`](06-showcase.md) | web/mlops | emilyyyliuu | 2026-12-13 | M5-01, M5-05 | proposed |
 | M5-07 Six-minute video, 600-800 word blog post, self and peer review forms, and the submission package | [`07-video-blog-peer-review.md`](07-video-blog-peer-review.md) | docs | paranxia919 (video), ewu18 (blog) | 2026-12-13 | M5-05, M5-06 | proposed |
-| M5-08 Release gate, final README, repository hygiene and teardown plan | [`08-release-gate-and-final-repo.md`](08-release-gate-and-final-repo.md) | docs | longtimenos | 2026-12-12 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | proposed |
+| M5-08 Release gate, final README, repository hygiene and teardown plan | [`08-release-gate-and-final-repo.md`](08-release-gate-and-final-repo.md) | docs | longtimenos | 2026-12-12 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | in-progress |
 | M5-09 Ultimate goal (stretch) - an LLM fine-tuned to turn the predicted probability, point-in-time stock data and macro data into an investment recommendation | [`09-investment-recommendation-llm-stretch.md`](09-investment-recommendation-llm-stretch.md) | predict | TBD | 2026-12-13 | M3-04, M4-02 | proposed |
 
 ## Who does what (assigned 2026-12-06)
