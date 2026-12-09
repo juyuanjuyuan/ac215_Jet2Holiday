@@ -24,3 +24,5 @@ by row (the script was not changed):
 | `dim_company` | current name, former names, tickers, exchanges, fiscal year end, filing counts, last filing date, gross-margin coverage | 1-136 | the companies' newest submissions snapshots and their filing history |
 
 No first-reported revenue, gross profit or capex value that existed in `proc_20261122_r1` changed.
+
+**2026-12-05 (M5-04.3):** the same comparison as `tests/process/test_append_only.py -k full_data` (`src/process/append_only.py`), with the t0 check against the audit run: `append_only.json`. Same differences as above; no first-reported value that existed changed; the 238 new filings' acceptance time and t0 equal `audit_20261123_r1`'s `t0_acceptance.csv` (sha256 `21cc1480...`), and no old filing's t0 moved.
