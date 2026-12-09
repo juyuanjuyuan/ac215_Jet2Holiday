@@ -8,13 +8,13 @@ resources:
 images:
   - name: api-code
     newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code
-    newTag: 094f6b90dc49
+    newTag: 36b84a3cc1b1
   - name: frontend
     newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend
-    newTag: 094f6b90dc49
+    newTag: 36b84a3cc1b1
   - name: api-bundle
     newName: us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle
-    newTag: labels_20261207_r1-09b680b52fe8   # the cut-off run of 2026-12-07 (M5-01.8)
+    newTag: labels_20261207_r1-f8f3f47f67a7   # the cut-off run of 2026-12-07 (M5-01.8) + published.parquet (ADR-0051)
 patches:
   - path: zones.yaml
   - target: {kind: FrontendConfig, name: claimledger}   # the certificate is Active since 2026-12-08: http:// redirects to https://
