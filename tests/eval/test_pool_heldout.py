@@ -26,4 +26,4 @@ def test_committed_pooled_record_is_current(tmp_path):
     pool_heldout.main(["--out", str(out)])
     new, old = json.loads(out.read_text()), json.loads((REPO / "docs/evidence/ms5/pooled/pooled.json").read_text())
     for k in ("sources", "reproduced", "a0", "b2"):
-        assert new[k] == old[k], k
+        assert pool_heldout.close(new[k], old[k]), k     # floats to a relative 1e-9: another platform may differ in the last digits

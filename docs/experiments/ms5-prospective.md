@@ -43,7 +43,8 @@ claim (M4-02 outcomes end on 2026-10-29, the prospective ones start on 2026-10-3
 - **LLM baseline:** none of the 557 pinned gpt-oss-120b responses belongs to a prospective claim `[P7]`, so it is not reported
   (protocol section 8, decision 2: no new LLM call).
 - **Pooled:** `scripts/pool_heldout.py` reads only the two committed claims tables. Before pooling, it recomputes each part with the
-  frozen scorer's functions and stops unless all 34 numbers per part equal the run record (they did). Pinball loss is not pooled: the
+  frozen scorer's functions and stops unless all 34 A0 numbers (rounded in the record) and 24 B2 numbers (unrounded, compared to a
+  relative 1e-9) per part equal the run record (they did). Pinball loss is not pooled: the
   claims table keeps 3 of the 19 quantiles. Record: `docs/evidence/ms5/pooled/pooled.json`; test: `tests/eval/test_pool_heldout.py`.
 
 ## 3. Dynamic probability: B2p (served, TabPFN v2) and B2 (with consensus and price features) against B0

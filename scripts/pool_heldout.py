@@ -2,7 +2,7 @@
 
 Reads only the committed prediction tables of the two runs (A0 `claims.parquet`, B2 `snapshots.parquet`), never a label run. Before it
 pools, it recomputes each part alone with the frozen scorers' own functions (`src.eval.scoring.cell`, `src.predict.groupb.evaluate`) and
-stops unless every recomputed number equals the part's committed run record. The pooled numbers are labelled "pooled" and never replace
+stops unless every recomputed number equals the part's committed run record (B2's unrounded floats to a relative 1e-9). The pooled numbers are labelled "pooled" and never replace
 either part. A0's pinball loss is not pooled: the claims table keeps 3 of the 19 quantiles.
 
     PYTHONPATH=. uv run --project src/eval python scripts/pool_heldout.py \
@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import subprocess
 from pathlib import Path
 
@@ -68,18 +69,32 @@ def _check_a0(name: str, d: pd.DataFrame, run: dict) -> int:
     return len(keys)
 
 
+REL_TOL = 1e-9   # the B2 run record keeps unrounded floats; another platform's summation may differ in the last digits
+
+
+def close(a, b) -> bool:
+    """Equal, floats to within REL_TOL, recursively through lists and dicts."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(close(a[k], b[k]) for k in a)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+        return len(a) == len(b) and all(close(x, y) for x, y in zip(a, b))
+    if isinstance(a, float) or isinstance(b, float):
+        return a is not None and b is not None and math.isclose(a, b, rel_tol=REL_TOL, abs_tol=1e-12)
+    return a == b
+
+
 def _check_b2(name: str, T: pd.DataFrame, run: dict) -> int:
     got, ref, n = groupb.evaluate(T), run["metrics"]["points"], 0
     for pt, r in ref.items():
         g = got["points"][pt]
         for k in ("n_claims", "n_companies", "fulfilled_rate"):
             n += 1
-            if g[k] != r[k]:
+            if not close(g[k], r[k]):
                 raise SystemExit(f"{name} B2 {pt}: {k} {g[k]} != {r[k]}")
         for m in ("B0", "B2", "B2p"):
             n += 1
-            if g[m]["brier"] != r[m]["brier"] or (m != "B0" and g[m]["d_vs_b0"] != r[m]["d_vs_b0"]):
-                raise SystemExit(f"{name} B2 {pt}: {m} differs from the run record")
+            if not close(g[m]["brier"], r[m]["brier"]) or (m != "B0" and not close(g[m]["d_vs_b0"], r[m]["d_vs_b0"])):
+                raise SystemExit(f"{name} B2 {pt}: {m} differs from the run record: {g[m]['brier']!r} vs {r[m]['brier']!r}")
     return n
 
 
