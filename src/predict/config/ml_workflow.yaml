@@ -1,0 +1,7 @@
+# M5-03.8: resource limits of the automated retraining (.github/workflows/ml-workflow.yml, `python -m src.predict.ci budget`).
+# The promotion thresholds are in promotion.yaml (ADR-0047); these are spend limits, not quality gates.
+max_pipeline_runs_per_7_days: 4    # Vertex AI pipeline submissions (each CPU-only, 2 vCPU / 8 GB per step); 11-24 had 3, 11-27 had 2
+step_timeout_seconds: 1800         # enforced in each step's command (deploy/vertex/pipeline/pipeline.py STEP_TIMEOUT, ADR-0026)
+# Kill switch: the repository variable ML_WORKFLOW_ENABLED=false stops the retrain job before it builds or submits anything
+# (Settings > Secrets and variables > Actions > Variables). The weekly serving refresh has its own: pause the Cloud Scheduler job
+# claimledger-refresh (docs/runbooks/incremental-update.md).

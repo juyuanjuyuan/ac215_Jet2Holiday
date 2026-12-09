@@ -7,12 +7,14 @@ through `split.read_split`).
     python -m src.predict.ci current --dest <dir>              # the model the newest pointer names: its run.json and metrics.json
     python -m src.predict.ci should-retrain --labels-run <id>  # prints `retrain` when that label file is not the current model's
     python -m src.predict.ci evaluate --inputs <dir> --current <dir> --out <dir>   # the candidate --evaluate-only, then steps.gate
+    python -m src.predict.ci budget                            # M5-03.8: exit 1 when the 7-day pipeline cap (config/ml_workflow.yaml) is used up
 
 Every download is checked against the label manifest's sha256 (labels, processed tables, records).
 """
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import re
@@ -27,6 +29,9 @@ POINTERS = f"{BUCKET}/models/_pointers/predictor/"
 PROCESSED_FILES = ("dim_company.parquet", "filing_context.parquet", "fin_periods.parquet", "sentences.parquet")
 ROOT = Path(__file__).resolve().parents[2]
 LABEL_RUN = re.compile(r"^labels_(\d{8})_r(\d+)$")
+PIPELINE_ROOT = f"{BUCKET}/runs/vertex_pipelines/"
+PIPELINE_RUN = re.compile(r"claimledger-predictor-train-(\d{14})/?$")   # KFP's job directory: the pipeline name and its UTC start time
+LIMITS = Path(__file__).parent / "config" / "ml_workflow.yaml"
 
 
 def _gcloud(*args: str) -> str:
@@ -117,6 +122,23 @@ def should_retrain(labels_sha256: str, pointer: dict) -> bool:
     return labels_sha256 != pointer.get("labels_sha256")
 
 
+def runs_in_window(listing: str, now: dt.datetime, days: int = 7) -> list[str]:
+    """Pipeline job directories (from a recursive-enough listing of the pipeline root) that started in the last `days` days."""
+    since = now - dt.timedelta(days=days)
+    out = []
+    for line in listing.splitlines():
+        m = PIPELINE_RUN.search(line.strip())
+        if m and dt.datetime.strptime(m.group(1), "%Y%m%d%H%M%S").replace(tzinfo=dt.timezone.utc) >= since:
+            out.append(m.group(1))
+    return sorted(set(out))
+
+
+def budget(listing: str, now: dt.datetime, limits: Path = LIMITS) -> dict:
+    cap = int(yaml.safe_load(limits.read_text())["max_pipeline_runs_per_7_days"])
+    runs = runs_in_window(listing, now)
+    return {"runs_last_7_days": len(runs), "cap": cap, "allowed": len(runs) < cap, "runs": runs}
+
+
 def evaluate(inp: Path, cur: Path, out: Path, records: list[str]) -> int:
     """The candidate (this commit, the frozen A0's specification) --evaluate-only on the label run, then the promotion gate."""
     from src.predict import predictor, steps
@@ -142,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     i = sub.add_parser("inputs"); i.add_argument("--labels-run", required=True); i.add_argument("--dest", type=Path, required=True)
     c = sub.add_parser("current"); c.add_argument("--dest", type=Path, required=True)
     s = sub.add_parser("should-retrain"); s.add_argument("--labels-run", required=True)
+    sub.add_parser("budget")
     e = sub.add_parser("evaluate")
     e.add_argument("--inputs", type=Path, required=True); e.add_argument("--current", type=Path, required=True)
     e.add_argument("--out", type=Path, required=True)
@@ -158,6 +181,11 @@ def main(argv: list[str] | None = None) -> int:
         sha = json.loads(_gcloud("cat", f"{BUCKET}/labels/{a.labels_run}/manifest.json"))["outputs"]["labels.parquet"]
         ptr = newest_pointer(_ls(POINTERS))
         print("retrain" if ptr is None or should_retrain(sha, json.loads(_gcloud("cat", ptr))) else "skip")
+    elif a.cmd == "budget":
+        listing = _ls(f"{PIPELINE_ROOT}*/")                      # <project number>/claimledger-predictor-train-<UTC time>/
+        r = budget(listing, dt.datetime.now(dt.timezone.utc))
+        print(json.dumps(r))
+        return 0 if r["allowed"] else 1
     else:
         recs = json.loads((a.inputs / "inputs.json").read_text())["records"]
         return evaluate(a.inputs, a.current, a.out, recs)

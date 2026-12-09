@@ -25,17 +25,23 @@
       --evaluate-only on the candidate's label file, and both models' development predictions are paired by claim. Passes only if the
       paired claims reach the minimum, the paired pinball difference's interval stays under the non-inferiority margin, the pooled
       coverage is in its band, no test year's coverage drops more than the threshold below the current model's, and the M3-03
-      evaluate gate holds. Writes gate.json (values, thresholds, reasons).
+      evaluate gate holds. Writes gate.json (values, thresholds, reasons). M5-03.2/.7: with --record-dir the same gate.json is also
+      written there create-only, on a pass and on a rejection (the pipeline passes /gcs/claimledger/runs/ml_workflow/<run id>/), and
+      when WANDB_MODE is set (the pipeline sets offline) the decision and its figures are logged as a W&B run (job type "gate").
   python -m src.predict.steps promote  --gate <dir> --model <train dir> --pointers <dir> | --first --model <dir> --pointers <dir>
       writes one pointer object <UTC time>_<run id>.json, create-only, into the pointers directory (on Vertex AI
       /gcs/claimledger/models/_pointers/predictor/). The newest pointer names the model in service; a rollback is a new pointer
       naming an earlier run. --first writes the first pointer (no earlier model to compare with).
+  python -m src.predict.steps rollback --to <run id> --pointers <dir> --reason <text>
+      M5-03.6: a new pointer naming an earlier run that an existing pointer already named (a model that once passed the gate or was the
+      first), create-only. Nothing in models/ is deleted. The weekly refresh serves the newest pointer's model (deploy/refresh/refresh.sh).
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -216,8 +222,38 @@ def gate_checks(cand_metrics: dict, ref_metrics: dict, paired: dict, cfg: dict) 
     return problems
 
 
+def write_record(report: dict, record_dir: Path) -> Path:
+    """The gate decision, create-only, outside the pipeline's own artifacts (M5-03.2: the log of every promotion and rejection)."""
+    record_dir.mkdir(parents=True, exist_ok=True)
+    dest = record_dir / "gate.json"
+    with open(dest, "x") as f:
+        f.write(json.dumps(report, indent=1, default=str) + "\n")
+    return dest
+
+
+def log_gate_wandb(report: dict, out: Path, run_name: str) -> str | None:
+    """The gate decision as a W&B run (M5-03.7). Only when WANDB_MODE is set and not `disabled` (the pipeline sets offline; the offline
+    run directory is under `out`); tests and local runs without it log nothing."""
+    mode = os.environ.get("WANDB_MODE")
+    if not mode or mode == "disabled":
+        return None
+    import wandb
+    pinball = report["paired_pinball"]["difference [mean, 95% low, high]"]
+    run = wandb.init(project=os.environ.get("WANDB_PROJECT", "claimledger"), entity=os.environ.get("WANDB_ENTITY") or None, mode=mode,
+                     job_type="gate", name=f"gate_{run_name}", dir=str(out), tags=["m5-03", "gate", report["gate"]],
+                     config={"thresholds": report["thresholds"], "candidate": report["candidate"]["model_version"],
+                             "current": report["current"]["model_version"], "labels_sha256": report["labels_sha256"]})
+    run.log({"gate/passed": int(report["gate"] == "passed"), "gate/problems": len(report["problems"]),
+             "gate/paired_claims": report["paired_pinball"]["claims"], "gate/pinball_diff_mean": pinball[0],
+             "gate/pinball_diff_upper": pinball[2], "gate/coverage_80": report["candidate"]["pooled"]["cov"]})
+    run.summary["decision"], run.summary["problems"] = report["gate"], "; ".join(report["problems"])
+    url = getattr(run, "url", None)
+    run.finish()
+    return url
+
+
 def gate(candidate: Path, current: Path, labels: Path, processed_dir: str, records: list[str], out: Path,
-         thresholds: Path = PROMOTION, rerun=rerun_current) -> dict:
+         thresholds: Path = PROMOTION, rerun=rerun_current, record_dir: Path | None = None) -> dict:
     from src.predict import models, predictor, seedcheck
     cfg = yaml.safe_load(thresholds.read_text())
     before = predictor.heldout_log_lines()
@@ -241,7 +277,10 @@ def gate(candidate: Path, current: Path, labels: Path, processed_dir: str, recor
               "paired_pinball": paired, "coverage_by_year": {y: {"candidate": b["cov"], "current": rm["by_year"].get(y, {}).get("cov")}
                                                              for y, b in sorted(cm["by_year"].items())},
               "labels_sha256": sha256(labels), "heldout_access_log_lines": {"before": before, "after": after}}
+    report["wandb_url"] = log_gate_wandb(report, out, candidate.name)
     (out / "gate.json").write_text(json.dumps(report, indent=1, default=str) + "\n")
+    if record_dir is not None:
+        write_record(report, record_dir)
     if problems:
         raise GateError("promotion gate failed: " + "; ".join(problems))
     return report
@@ -273,6 +312,31 @@ def promote(model_dir: Path, pointers: Path, gate_dir: Path | None = None, first
     return dest
 
 
+def rollback(to_run: str, pointers: Path, reason: str, now: dt.datetime | None = None) -> Path:
+    """A new pointer naming `to_run`, which an earlier pointer must already name (ADR-0047 rollback plan). Create-only."""
+    existing = sorted(p for p in pointers.iterdir() if p.suffix == ".json") if pointers.is_dir() else []
+    if not existing:
+        raise GateError(f"no pointer under {pointers}; nothing to roll back")
+    records = [(p, json.loads(p.read_text())) for p in existing]
+    if records[-1][1]["run_id"] == to_run:
+        raise GateError(f"{to_run} is already the model in service (newest pointer {existing[-1].name})")
+    earlier = [(p, r) for p, r in records if r["run_id"] == to_run]
+    if not earlier:
+        raise GateError(f"no pointer has named {to_run}; a rollback goes back to a model that was in service before")
+    if not reason.strip():
+        raise GateError("a rollback needs a reason")
+    src = earlier[-1][1]
+    stamp = (now or dt.datetime.now(dt.timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
+    dest = pointers / f"{stamp}_{to_run}.json"
+    record = {"run_id": to_run, "model_version": src.get("model_version"), "promoted_at": stamp, "first": False,
+              "previous": existing[-1].name, "adr": "ADR-0047", "labels_sha256": src.get("labels_sha256"),
+              "gate_sha256": src.get("gate_sha256"), "rollback": {"from": records[-1][1]["run_id"], "restores": earlier[-1][0].name,
+                                                                  "reason": reason.strip()}}
+    with open(dest, "x") as f:                                   # create-only
+        f.write(json.dumps(record, indent=1) + "\n")
+    return dest
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="step", required=True)
@@ -295,9 +359,13 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--pointers", type=Path, default=None); g.add_argument("--models-root", type=Path, default=None)
     g.add_argument("--processed-dir", required=True); g.add_argument("--records", nargs="+", required=True)
     g.add_argument("--thresholds", type=Path, default=PROMOTION)
+    g.add_argument("--record-dir", type=Path, default=None, help="also write gate.json here, create-only (pass or fail)")
     pr = sub.add_parser("promote")
     pr.add_argument("--model", type=Path, required=True); pr.add_argument("--pointers", type=Path, required=True)
     pr.add_argument("--gate", type=Path, default=None); pr.add_argument("--first", action="store_true")
+    rb = sub.add_parser("rollback")
+    rb.add_argument("--to", required=True, help="the earlier run id to serve again"); rb.add_argument("--pointers", type=Path, required=True)
+    rb.add_argument("--reason", required=True)
     args = ap.parse_args(argv)
     try:
         if args.step == "prepare":
@@ -326,9 +394,12 @@ def main(argv: list[str] | None = None) -> int:
             if args.current is None and (args.pointers is None or args.models_root is None):
                 raise GateError("gate needs --current, or --pointers and --models-root")
             current = args.current or current_from_pointers(args.pointers, args.models_root)
-            r = gate(args.candidate, current, args.labels, args.processed_dir, args.records, args.out, args.thresholds)
+            r = gate(args.candidate, current, args.labels, args.processed_dir, args.records, args.out, args.thresholds,
+                     record_dir=args.record_dir)
             print(f"gate: passed ({r['adr']}): pinball difference {r['paired_pinball']['difference [mean, 95% low, high]']} on "
                   f"{r['paired_pinball']['claims']} paired claims")
+        elif args.step == "rollback":
+            print(f"rollback: {rollback(args.to, args.pointers, args.reason)}")
         else:
             dest = promote(args.model, args.pointers, args.gate, args.first)
             print(f"promote: {dest}" if dest else "promote: the newest pointer already names this run; nothing written")

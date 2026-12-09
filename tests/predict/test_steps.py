@@ -255,3 +255,46 @@ def test_promote_first_then_gated_then_idempotent(tmp_path):
     assert rec["previous"] == first.name and rec["run_id"] == "cand" and rec["gate_sha256"]
     assert steps.promote(cand, ptr, tmp_path / "g", now=t2 + dt.timedelta(hours=1)) is None      # already in service
     assert sorted(p.name for p in ptr.iterdir()) == [first.name, second.name]
+
+
+def test_gate_writes_its_decision_record_create_only_on_pass_and_fail(tmp_path, monkeypatch):
+    """M5-03.2: the decision is also written to the record directory (runs/ml_workflow/<run id>/ on Vertex AI), pass or fail."""
+    monkeypatch.delenv("WANDB_MODE", raising=False)                  # no W&B run without WANDB_MODE (M5-03.7)
+    cand = _model_dir(tmp_path / "cand", 0.0, {"2024": 0.8}, version="m3-04-v0:cand")
+    cur = _model_dir(tmp_path / "cur", 0.0, {"2024": 0.8}, version="m3-04-v0:cur")
+    labels, thr = tmp_path / "labels.parquet", tmp_path / "promotion.yaml"
+    labels.write_bytes(b"x")
+    thr.write_text(json.dumps(CFG))
+    r = steps.gate(cand, cur, labels, "proc", ["recs"], tmp_path / "g1", thr, rerun=lambda c, *a: c, record_dir=tmp_path / "rec1")
+    assert json.loads((tmp_path / "rec1" / "gate.json").read_text())["gate"] == "passed" and r["wandb_url"] is None
+    with pytest.raises(FileExistsError):                              # create-only: a second decision for the same run id is refused
+        steps.write_record(r, tmp_path / "rec1")
+    bad = _model_dir(tmp_path / "bad", 1.0, {"2024": 0.8}, version="m3-04-v0:bad")
+    with pytest.raises(steps.GateError):
+        steps.gate(bad, cur, labels, "proc", ["recs"], tmp_path / "g2", thr, rerun=lambda c, *a: c, record_dir=tmp_path / "rec2")
+    rec = json.loads((tmp_path / "rec2" / "gate.json").read_text())
+    assert rec["gate"] == "failed" and rec["problems"]
+
+
+def test_rollback_points_back_to_an_earlier_model_only(tmp_path):
+    """M5-03.6: a rollback is a new pointer naming a run an earlier pointer named; nothing is deleted."""
+    ptr = tmp_path / "pointers"
+    a = _model_dir(tmp_path / "a", 0.0, {}, version="m3-04-v0:a")
+    b = _model_dir(tmp_path / "b", 0.0, {}, version="m3-04-v0:b")
+    t = [dt.datetime(2026, 12, d, 6, 0, tzinfo=dt.timezone.utc) for d in (1, 2, 3, 4)]
+    first = steps.promote(a, ptr, first=True, now=t[0])
+    (tmp_path / "g").mkdir()
+    (tmp_path / "g" / "gate.json").write_text(json.dumps({"gate": "passed"}))
+    second = steps.promote(b, ptr, tmp_path / "g", now=t[1])
+    with pytest.raises(steps.GateError, match="already the model in service"):
+        steps.rollback("b", ptr, "test", now=t[2])
+    with pytest.raises(steps.GateError, match="no pointer has named"):
+        steps.rollback("never", ptr, "test", now=t[2])
+    with pytest.raises(steps.GateError, match="needs a reason"):
+        steps.rollback("a", ptr, "  ", now=t[2])
+    back = steps.rollback("a", ptr, "live values looked wrong", now=t[2])
+    rec = json.loads(back.read_text())
+    assert back.name == "20261203T060000Z_a.json" and rec["run_id"] == "a" and rec["previous"] == second.name
+    assert rec["rollback"] == {"from": "b", "restores": first.name, "reason": "live values looked wrong"}
+    assert sorted(p.name for p in ptr.iterdir()) == [first.name, second.name, back.name]
+    assert steps.current_from_pointers(ptr, tmp_path).name == "a"

@@ -9,6 +9,7 @@ serving run, and a Cloud Run release that takes traffic only when its checks pas
   extraction   whether to extract the new filings: the USD cap (A4 as amended), the Claude Code token, the A2 comparison
   withdrawals  the withdrawal candidates that no earlier answer covers (matched by accession and sent_id, not candidate_id)
   label-args   the label_store build arguments: every earlier extraction run plus this run's, the fixed evidence inputs
+  model-a0     the value model to serve: the run the newest promotion pointer names (ADR-0047 item 6), else the state's a0
   gate         the release decision: held-out access log unchanged, sha256 checks, row counts, smoke test
   next-state   the state the next run starts from (written to gs://claimledger/runs/refresh/<run id>/state.json)
 
@@ -93,6 +94,22 @@ def label_args(state: dict, processed_dir: str, label_run: str, ext_dirs: dict[s
     return args + ["--out-dir", out_dir]
 
 
+def model_a0(state: dict, pointer_names: list[str], pointer: dict | None) -> dict:
+    """The value model this run serves (M5-03.6). ADR-0047 item 6: the newest pointer under models/_pointers/predictor/ names the model
+    in service, and a rollback is a newer pointer naming an earlier run. Pointer names start with their UTC time, so the newest is the
+    largest name. `pointer` is that newest pointer's JSON. With no pointer the state's a0 is served (the frozen A0, as before)."""
+    names = sorted(n.rstrip("/").rsplit("/", 1)[-1] for n in pointer_names if n.strip().endswith(".json"))
+    if not names:
+        return {"a0": state["models"]["a0"], "source": "state", "pointer": None}
+    if pointer is None:
+        raise SystemExit(f"STOP: the newest pointer {names[-1]} was listed but not read")
+    run = str(pointer.get("run_id") or "")
+    if not run or not names[-1].endswith(f"_{run}.json"):
+        raise SystemExit(f"STOP: pointer {names[-1]} names run {run!r}, which its file name does not end with")
+    return {"a0": run, "source": "pointer", "pointer": names[-1], "model_version": pointer.get("model_version"),
+            "promoted_at": pointer.get("promoted_at"), "labels_sha256": pointer.get("labels_sha256")}
+
+
 def gate(checks: dict, previous_rows: dict[str, int]) -> dict:
     """The release decision. `checks`: heldout_lines_before/after, sha256_ok, smoke_failed, smoke_total, rows {table: n}.
     Traffic moves only if every check passes; otherwise the serving revision keeps all traffic."""
@@ -163,6 +180,10 @@ def main(argv=None) -> int:
     la.add_argument("--ext-dir", action="append", required=True, help="RUN=DIR (local copy of the run's records)")
     la.add_argument("--withdrawals", required=True)
     la.add_argument("--out-dir", required=True)
+    m = sub.add_parser("model-a0")
+    m.add_argument("--state", required=True)
+    m.add_argument("--pointers", required=True, help="file: the listing of gs://claimledger/models/_pointers/predictor/ (may be empty)")
+    m.add_argument("--pointer", default=None, help="file: the newest pointer's JSON (required when the listing is not empty)")
     g = sub.add_parser("gate")
     g.add_argument("--checks", required=True, help="JSON file of the release checks")
     g.add_argument("--previous-rows", required=True, help="JSON file {table: rows} of the serving run")
@@ -194,6 +215,9 @@ def main(argv=None) -> int:
         st = yaml.safe_load(Path(a.state).read_text())
         dirs = dict(x.split("=", 1) for x in a.ext_dir)
         out = {"args": label_args(st, a.processed_dir, a.label_run, dirs, a.withdrawals, a.out_dir)}
+    elif a.cmd == "model-a0":
+        ptr = json.loads(Path(a.pointer).read_text()) if a.pointer and Path(a.pointer).stat().st_size else None
+        out = model_a0(yaml.safe_load(Path(a.state).read_text()), Path(a.pointers).read_text().splitlines(), ptr)
     elif a.cmd == "gate":
         out = gate(json.loads(Path(a.checks).read_text()), json.loads(Path(a.previous_rows).read_text()))
     else:

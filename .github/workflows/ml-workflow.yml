@@ -7,6 +7,9 @@ name: ml-workflow
 #     image, then submits the Vertex AI pipeline (train -> evaluate -> gate -> export -> promote). The weekly run submits only when
 #     the newest label run is not the label file the current model was trained on. The newest label run: the largest
 #     labels_<YYYYMMDD>_r<N> with status current in data_versions.yaml (`ci.py newest-labels`).
+#   M5-03.8: the retrain job stops before building when the repository variable ML_WORKFLOW_ENABLED is `false` (kill switch) or when
+#     the 7-day pipeline cap in src/predict/config/ml_workflow.yaml is used up (`ci.py budget`). M5-03.2: the gate decision of a pull
+#     request is written to the job summary; the pipeline writes every decision to gs://claimledger/runs/ml_workflow/<run id>/gate.json.
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
@@ -53,6 +56,14 @@ jobs:
           uv run --project src/predict --frozen python -m src.predict.ci current --dest ci_current
       - name: the candidate --evaluate-only and the promotion gate (ADR-0047)
         run: uv run --project src/predict --frozen python -m src.predict.ci evaluate --inputs ci_in --current ci_current --out ci_out
+      - name: the gate decision in the job summary (M5-03.2)
+        if: always()
+        run: |
+          if [ -f ci_out/gate/gate.json ]; then
+            python3 -c "import json; g=json.load(open('ci_out/gate/gate.json')); p=g['paired_pinball']; print(f\"### Promotion gate (ADR-0047): {g['gate']}\n\n- candidate {g['candidate']['model_version']} vs current {g['current']['model_version']}\n- paired claims {p['claims']}, pinball difference {p['difference [mean, 95% low, high]']}\n- problems: {'; '.join(g['problems']) or 'none'}\")" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Promotion gate: no gate.json (an earlier step failed)" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -61,7 +72,8 @@ jobs:
           if-no-files-found: ignore
 
   retrain:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # kill switch (M5-03.8): set the repository variable ML_WORKFLOW_ENABLED to false
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.ML_WORKFLOW_ENABLED != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -82,6 +94,9 @@ jobs:
           else
             echo "due=retrain" >> "$GITHUB_OUTPUT"
           fi
+      - name: the 7-day pipeline cap (M5-03.8)
+        if: steps.due.outputs.due == 'retrain'
+        run: uv run --project src/predict --frozen python -m src.predict.ci budget
       - name: build and push the training image
         if: steps.due.outputs.due == 'retrain'
         run: |
