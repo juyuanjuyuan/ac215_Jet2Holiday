@@ -4,8 +4,9 @@
 #   deploy/refresh/setup.sh apis             enable Cloud Scheduler, Secret Manager, Cloud Build and Compute Engine
 #   deploy/refresh/setup.sh secret           store the SEC contact (ADR-0017 B2): typed in, never echoed, never in the repository
 #   deploy/refresh/setup.sh build <commit>   build the refresh image from `git archive <commit>` on a builder VM
-#   [IMAGE_COMMIT=<c>] deploy/refresh/setup.sh template <commit> [args]   an instance template (startup script of <commit>) that runs
-#                                            the image of IMAGE_COMMIT (default <commit>); args: e.g. "--no-release"
+#   [IMAGE_COMMIT=<c>] [MACHINE_TYPE=<t>] deploy/refresh/setup.sh template <commit> [args]   an instance template (startup script of
+#                                            <commit>) that runs the image of IMAGE_COMMIT (default <commit>) on MACHINE_TYPE (default
+#                                            n2-standard-32; n2-highmem-16 while GKE holds 4 of the 32-vCPU quota); args: e.g. "--no-release"
 #   deploy/refresh/setup.sh schedule <commit>  Cloud Scheduler job: Mondays 08:00 UTC, creates the VM from the template
 #   deploy/refresh/setup.sh run-now <commit> [test]   create the VM once, now; `test` uses the template made with arguments
 #   deploy/refresh/setup.sh status           the scheduler job, a running VM, the newest run records
@@ -51,7 +52,7 @@ STARTUP
     echo "building $(img "$C"); done when gs://claimledger/runs/refresh/src/${C:0:12}.built (or .failed.log) appears" ;;
   template)
     C=$(git rev-parse "${2:?commit}"); ARGS=${3:-}
-    gcloud compute instance-templates create "$(tpl "$C")$( [ -n "$ARGS" ] && echo -test )" --machine-type=n2-standard-32 \
+    gcloud compute instance-templates create "$(tpl "$C")$( [ -n "$ARGS" ] && echo -test )" --machine-type="${MACHINE_TYPE:-n2-standard-32}" \
       --image-family=cos-stable --image-project=cos-cloud --boot-disk-size=200GB --boot-disk-type=pd-balanced \
       --service-account="$SA" --scopes=cloud-platform \
       --metadata-from-file=startup-script=deploy/refresh/vm_startup.sh \

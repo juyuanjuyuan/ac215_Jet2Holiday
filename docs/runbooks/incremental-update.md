@@ -36,7 +36,7 @@ inventory's), then `pytest tests/process` again with the run present. The audit 
 On the Mac: `python -m src.audit.run upload --run-id <audit id>`; compare the processed run with the previous one (every row of the
 filings known before must be identical, exact comparison by key); rebuild `ingest_outputs/raw_cache/_inventory_raw.jsonl` by listing the
 three prefixes (its digest must equal the manifest's); `python -m src.process.run --stage upload --run-id <proc id>`; read
-`manifest.json` back. The CPU quota of the project is 32 vCPUs in all regions: a second VM waits until the first one is deleted.
+`manifest.json` back. The CPU quota of the project is 32 vCPUs in all regions: a second VM waits until the first one is deleted. While the GKE cluster exists (until its teardown, planned 2026-12-16) it holds 4 of them and Google denied an increase on 2026-12-09, so the template is made with `MACHINE_TYPE=n2-highmem-16` (16 vCPU, the same 128 GB; a run takes longer, inside the VM's 8 hours).
 
 ## 4. Extraction of the new filings
 A config copied from the last frozen one with only the run id, processed run, shard file and upload changed
