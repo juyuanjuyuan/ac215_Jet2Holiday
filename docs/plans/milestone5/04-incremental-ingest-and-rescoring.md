@@ -3,7 +3,7 @@ title: Incremental ingest of new filings, a new processed run, extraction of new
 plan_id: M5-04
 milestone: 5
 stage: ingest/process
-status: in-progress
+status: done
 owner: longtimenos
 reviewers: []
 internal_due: 2026-12-08
@@ -103,3 +103,4 @@ New SEC filings for the 50 companies arrive in `raw/` (create-only), flow throug
 | 2026-12-06 | juyuanjuyuan (team plan for MS5; agent session) | modify | Course page fetched 2026-12-06: due moved to Tue 2026-12-15. Internal due 2026-12-08 (was 2026-12-04). Cut-off moved to the weekly refresh of 2026-12-07 (decision row, M5-04.2 window 2, M5-04.7). Owner and status unchanged. Index and roadmap rows synced. |
 | 2026-12-05 | longtimenos (owner; agent session) | follow | M5-04.7 in progress (draft): the manifest builder exists and runs as the first attempt of the MS5 protocol (M5-05.1, draft). Plan status, dates and owner unchanged. |
 | 2026-12-09 | longtimenos (owner; agent session) | follow | M5-04.2 (window 2 = the weekly run of 2026-12-07), .7 (the frozen manifest), .8 (manual entry point `setup.sh run-now`) and .9 done (`docs/worklog/longtimenos/1209.md`, entry "M5-05"). M5-04.3 is done on its own branch (`longtimenos/process-m5-04-append-only-test`); the plan becomes `done` when that branch is merged. Status, owner and dates unchanged. |
+| 2026-12-09 | longtimenos (owner; agent session) | follow | Status `done`: every task is `done` (M5-04.3 by PR #284, M5-04.2 and .7 by PR #286). Index and roadmap rows synced. |
