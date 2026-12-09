@@ -5,9 +5,9 @@ Machine-readable parts: `src/eval/config/ms5_prospective.yaml` (protocol `ms5_pr
 candidates of M4-02) and `src/eval/config/ms5_prospective_families.yaml` (protocol `ms5_prospective_families_v1`: M4-15's bundle).
 Entry point: `src/eval/heldout.py`. Decision: ADR-0036 (D13).
 
-**Status: draft, not frozen** (written 2026-12-05 by longtimenos, agent session, for team review). No outcome reported after
-2026-10-29 has been read for this protocol. `heldout.py` refuses to read held-out rows until both YAML files say `frozen`, their freeze
-fields are filled (section 7) and they are committed with this document on `main`.
+**Status: frozen 2026-12-09** (drafted 2026-12-05 by longtimenos, agent session; revised and frozen 2026-12-09 for the cut-off of
+2026-12-07). No outcome reported after 2026-10-29 was read before the freeze commit. `heldout.py` reads held-out rows only for a frozen,
+committed protocol whose frozen code paths are unchanged (section 7).
 
 Not investment advice. A guidance miss is not an accusation of bad faith.
 
@@ -32,28 +32,28 @@ candidate, with the same scorers, metrics and breakdowns, and reported on their 
 - **Models promoted by M5-03 are not candidates.** The pointers under `models/_pointers/predictor/` name refits of A0's specification
   (`m503_ci_*`), whose files have other hashes. Adding one needs an ADR and a candidate entry committed before the freeze.
 - **What stays stale (point in time, never leaky):** the candidates read the processed tables of their training run
-  (`proc_20261122_r1`, filings to 2026-10-29), and B2 and the analyst benchmark read the M4-02 I/B/E/S pull and CRSP files (open question
-  1). A snapshot taken after those data end sees no newer value. This can only hurt the models.
+  (`proc_20261122_r1`, filings to 2026-10-29), and B2 and the analyst benchmark read the M4-02 I/B/E/S pull and CRSP files (decision 1,
+  section 8). A snapshot taken after those data end sees no newer value. This can only hurt the models.
 - **LLM baseline:** the pinned gpt-oss-120b responses cover M4-02's claims; a prospective claim has a response only if one of its earlier
-  mentions was asked. The LLM n is reported, probably near 0 (open question 2).
+  mentions was asked. The LLM n is reported, probably near 0 (decision 2, section 8).
 - **Families without held-out verdicts:** M4-12's and M4-13's readers ran on development claims only, so non-GAAP and non-numeric claims
   have no verdict here (n = 0 expected), as in M4-15.11.
 
 ## 3. Data
-- **Evaluation label run (`labels`):** the first label run whose processed run holds every filing accepted by 2026-12-04; expected the
-  weekly run of Monday 2026-12-07 (M5-04.9). Its run id and sha256 are filled at the freeze. Its development and purged rows must equal
-  `labels_20261123_r2`'s (the weekly run's `label_gate.py` checks this).
+- **Evaluation label run (`labels`):** the cut-off label run, `labels_20261207_r1` of the weekly run of Monday 2026-12-07 (M5-04.9; the
+  M5-04 decision row of 2026-12-06 moved the cut-off from 2026-12-04 to this run). It holds the filings accepted by 2026-12-06. Its run id
+  and sha256 are in section 7. Its development and purged rows equal `labels_20261123_r2`'s (the weekly run's `label_gate.py` checks this).
 - **Held-out rows:** `split == "heldout"` (issued from 2025-01-01, outcome public), read only through `heldout.py`
   (`read_split(..., final_evaluation=True)`, one logged read per attempt). Never from the API, the frontend or `out/api_bundle`.
 - **The prospective set:** held-out rows whose outcome was first reported **after 2026-10-29** (`outcome_after`, the M4-02 cut-off) and
-  **on or before 2026-12-04** (`outcome_cutoff`, the final cut-off). Rows public by 2026-10-29 are M4-02's (`before_window`: counted,
+  **before 2026-12-07** (`outcome_cutoff`, `resolved_at <= 2026-12-07 00:00`, the final cut-off). Rows public by 2026-10-29 are M4-02's (`before_window`: counted,
   never scored again). Later rows are counted (`after_cutoff`). Rows with an indeterminate outcome are counted by reason.
 - **Claims:** as in M4-02 and M4-15. `ms5_prospective_v1` scores revenue `level` and `yoy_pct` claims (one per guidance, its first
   issue; withdrawn counts as not fulfilled in probability metrics, ADR-0035; value metrics as M4-01 D-2). The families protocol scores
   every family as `family_scorers.py` builds it. A claim that cannot be built (for example, no extraction record among the candidate's
   training records) is excluded and listed.
 - **Expected size:** small. Between 2026-10-30 and 2026-11-20, 104 live claim mentions became resolved, 63 of them A0 revenue rows
-  (`docs/experiments/ms5-increment-20261124.md`); after collapsing mentions to claims, and adding 2026-11-21 to 12-04, we expect tens of
+  (`docs/experiments/ms5-increment-20261124.md`); after collapsing mentions to claims, and adding 2026-11-21 to 12-06, we expect tens of
   revenue claims. Every table gives n next to each number.
 
 ## 4. Metrics, breakdowns and intervals
@@ -74,7 +74,8 @@ candidate, with the same scorers, metrics and breakdowns, and reported on their 
 - The display rule of the app (ADR-0028, ADR-0043 item 7) is not changed by this result.
 
 ## 6. Procedure
-1. **Freeze** (section 7), team review, merge to `main`. The freeze commit is older than the first access-log line of MS5.
+1. **Freeze** (section 7) in one commit; the freeze commit is older than the first access-log line of MS5. The team reviews it in the PR
+   that publishes the results; it cannot be changed after the read (a change after the read is reported as a deviation).
 2. **The manifest first:** `uv run --project src/eval python -m src.eval.heldout run --protocol src/eval/config/ms5_prospective.yaml
    --candidate manifest --labels <evaluation labels.parquet> --training-labels <labels_20261123_r2 labels.parquet>
    --out docs/evidence/ms5/prospective/manifest/`. It writes the identity, dates and group of every row in the window, for every family,
@@ -88,28 +89,32 @@ candidate, with the same scorers, metrics and breakdowns, and reported on their 
    team's review of the frozen protocol is the approval). A reserved attempt counts even if it fails; a rerun needs an entry in `reruns`,
    committed before it.
 
-## 7. Filled at the freeze
+## 7. Freeze fields
 
 | Field (both YAML files) | Value | From |
 |---|---|---|
-| `labels.label_run_id`, `labels.sha256` | _empty_ | the evaluation label run (section 3) |
-| `code.commit` | _empty_ | the commit that holds this protocol's code (`heldout.py` window fields, `prospective.py`) |
-| `frozen_at`, `status` | _empty_, `draft` | the freeze |
-| `b2`, `analyst` `inputs` | M4-02's values | changed only if the team decides on a newer I/B/E/S and CRSP pull (open question 1) |
+| `labels.label_run_id`, `labels.sha256` | `labels_20261207_r1`, `6696ec3f...` | the evaluation label run (section 3) |
+| `code.commit` | `2f331ceb` | the commit that holds this protocol's code (`heldout.py` window fields, `prospective.py`) |
+| `code.paths` | `src/eval`, `src/predict`, `src/resolve/split.py`, less the sibling protocol file | each YAML excludes the other, because both are frozen in one commit |
+| `frozen_at`, `status` | `2026-12-09`, `frozen` | the freeze |
+| `b2`, `analyst` `inputs` | M4-02's values | kept (decision 1, section 8) |
 
-Before the freeze, `python -m src.eval.heldout preflight` runs for every candidate with `--training-labels` (no held-out row read).
+Before the freeze, `python -m src.eval.heldout preflight` ran for every candidate with `--training-labels` (no held-out row read): all
+five passed on 2026-12-09, with every artifact equal to its frozen sha256.
 
-## 8. Open questions for the team
-1. **Licensed data for B2 and the analyst benchmark:** keep M4-02's pulls (made before its freeze; even the newest pulls in the bucket
-   end 2026-08-20 for I/B/E/S and 2026-09-30 for CRSP, PR #232), so most prospective snapshots have no recent consensus or price; or
-   make a new WRDS pull on a member's machine before the freeze (the D27 row of M5-05 asks for a pull dated after the cut-off)?
-2. **LLM baseline:** report the pinned responses only (n near 0), or rerun gpt-oss-120b with the frozen setup on the prospective claims
-   (ADR-0015; small cost; the responses are pinned before the freeze)?
-3. **Promoted M5-03 models:** leave them out (default), or add one by ADR?
-4. **Owner of M5-05:** the plan lists none.
+## 8. Decisions taken before the freeze (2026-12-09)
+The draft of 2026-12-05 left four questions open. longtimenos, the M5-05 owner since the split of 2026-12-06, took the defaults:
+1. **Licensed data for B2 and the analyst benchmark:** M4-02's I/B/E/S pull and CRSP files are kept. A new WRDS pull needs a member's
+   login on their own machine, and the newest pull in the bucket (2026-11-25) still ends on 2026-08-20 for I/B/E/S statistics. So most
+   prospective snapshots have no recent consensus or price, which can only hurt B2 and the consensus-only model.
+2. **LLM baseline:** the pinned gpt-oss-120b responses only; no new LLM call. Its n is reported, probably near 0.
+3. **Promoted M5-03 models:** not candidates. They refit A0's specification (`m503_ci_*`); on 2026-12-05 the newest one gave the same
+   development and live predictions as the frozen A0 (`docs/worklog/longtimenos/1205.md`, entry "M5-03"), so the A0 result covers them.
+4. **Owner:** longtimenos (MS5 split of 2026-12-06).
 
 ## 9. Change log
 
 | Date | Who | Change | Reason |
 |---|---|---|---|
 | 2026-12-05 | longtimenos (agent session) | First version (draft), before any read of an outcome reported after 2026-10-29 | M5-05.1, M5-04.7 |
+| 2026-12-09 | longtimenos (owner; agent session) | Cut-off moved to the weekly run of 2026-12-07 (`outcome_cutoff` 2026-12-07, evaluation labels `labels_20261207_r1`); the four open questions decided by their defaults (section 8); freeze in one commit before the read | M5-04 decision row of 2026-12-06; owner assigned 2026-12-06 |

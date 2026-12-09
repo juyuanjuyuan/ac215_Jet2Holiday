@@ -138,12 +138,15 @@ def test_family_table_marks_the_earlier_window():
 
 
 @pytest.mark.parametrize("path", [FINAL_YAML, FAMILIES_YAML])
-def test_the_repository_protocols_are_drafts_that_carry_the_m402_hashes(path):
-    """Before the freeze: draft status, empty freeze fields, the window and the training labels of M4-02; every candidate artifact
-    hash equals the one frozen in M4-02 / M4-15 (the same files are evaluated again, on the prospective set)."""
+def test_the_repository_protocols_are_frozen_on_the_cutoff_run_and_carry_the_m402_hashes(path):
+    """Frozen on 2026-12-09 before any read (protocol section 7): the cut-off label run of 2026-12-07, the window and the training labels
+    of M4-02; every candidate artifact hash equals the one frozen in M4-02 / M4-15 (the same files are evaluated again, on the
+    prospective set)."""
     P = H.load_protocol(path)
-    assert P["status"] == "draft" and P["frozen_at"] in (None, "") and P["labels"]["sha256"] in (None, "")
-    assert str(P["outcome_after"]) == "2026-10-29" and str(P["outcome_cutoff"]) == "2026-12-04"
+    assert P["status"] == "frozen" and str(P["frozen_at"]) == "2026-12-09"
+    assert P["labels"] == {"label_run_id": "labels_20261207_r1",
+                           "sha256": "6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129"}
+    assert str(P["outcome_after"]) == "2026-10-29" and str(P["outcome_cutoff"]) == "2026-12-07"
     assert P["training_labels"] == {"label_run_id": "labels_20261123_r2",
                                     "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"}
     assert P["doc"] == "docs/experiments/ms5-final-protocol.md" and (REPO / P["doc"]).is_file()
@@ -154,4 +157,4 @@ def test_the_repository_protocols_are_drafts_that_carry_the_m402_hashes(path):
         assert c["artifacts"] == old["candidates"][cid]["artifacts"], cid
         assert c["kind"] == old["candidates"][cid]["kind"]
     assert set(H.check(path)["unknown_kinds"]) == set()
-    assert not H.check(path)["ready"]
+    assert H.check(path)["ready"]

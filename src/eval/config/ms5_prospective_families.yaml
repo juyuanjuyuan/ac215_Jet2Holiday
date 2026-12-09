@@ -4,27 +4,28 @@
 # first held-out read under this protocol id (add a rerun or a new protocol id instead).
 # `python -m src.eval.heldout check --protocol src/eval/config/ms5_prospective_families.yaml` lists the fields still empty.
 protocol_id: ms5_prospective_families_v1
-status: draft                  # draft | frozen
-frozen_at:                     # ISO date of the freeze commit
+status: frozen                 # draft | frozen
+frozen_at: 2026-12-09          # ISO date of the freeze commit
 doc: docs/experiments/ms5-final-protocol.md
 
 code:
-  commit:                      # the frozen code commit (filled at the freeze)
+  commit: 2f331ceb46bd84f14f13cbfa30b06230850e98f2   # the frozen code commit
   paths:                       # unchanged between `commit` and the evaluated commit, and not modified locally
     - src/eval
     - src/predict
     - src/resolve/split.py
+    - ":(exclude)src/eval/config/ms5_prospective.yaml"   # the sibling protocol of the same freeze (a git pathspec), not code
 
-labels:                        # the evaluation label run: the first label run whose processed run holds every filing accepted by 2026-12-04
-  label_run_id:                # expected: the weekly run of 2026-12-07 (M5-04.9); filled at the freeze
-  sha256:
+labels:                        # the evaluation label run: the cut-off label run of the weekly refresh of 2026-12-07 (M5-04.9)
+  label_run_id: labels_20261207_r1
+  sha256: 6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129
 
 training_labels:               # the label run every candidate was trained on (M4-01.6, M4-15); scorers check the models against it and
   label_run_id: labels_20261123_r2   # read development rows from it (`--training-labels`)
   sha256: 13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476
 
 outcome_after: 2026-10-29      # the M4-02 data cut-off: rows with an outcome public by then are M4-02's (before_window), never scored again
-outcome_cutoff: 2026-12-04     # the final data cut-off (MS5 schedule): rows with a later outcome are counted (after_cutoff), not scored
+outcome_cutoff: 2026-12-07     # the final data cut-off (M5-04 decision row: the weekly refresh of 2026-12-07); later outcomes are counted (after_cutoff), not scored
 
 claims:                        # every family of M4-15; the scorer builds the claims (src/eval/family_scorers.py), as m415_heldout_v1
   metric_family:
