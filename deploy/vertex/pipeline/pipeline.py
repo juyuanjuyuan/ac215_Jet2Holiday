@@ -31,6 +31,7 @@ WANDB = {"WANDB_MODE": "offline", "WANDB_ENTITY": "emilyliu-harvard-university",
 PROCESSED_RUN = "proc_20261104_r1"
 RECORDS = "extractions/ext_doc_v1*/shard_*/shard_*.records.jsonl"   # ext_doc_v1, ext_doc_v1_d25, ext_doc_v1_d25b: 11 record files
 POINTERS = "models/_pointers/predictor"   # M5-03: one pointer object per promotion; the newest names the model in service
+DECISIONS = "runs/ml_workflow"            # M5-03.2: every gate decision, create-only (ADR-0017 runs/ prefix)
 
 
 def gcs_inputs(bucket: str) -> dict:
@@ -56,11 +57,11 @@ def build(image: str, bucket: str = BUCKET):
         return dsl.ContainerSpec(image=image, command=STEPS, args=["evaluate", "--model", model.path, "--out", evaluation.path])
 
     @dsl.container_component
-    def gate(labels: str, processed_dir: str, records: str, pointers: str, models_root: str, model: dsl.Input[dsl.Model],
+    def gate(labels: str, processed_dir: str, records: str, pointers: str, models_root: str, record_dir: str, model: dsl.Input[dsl.Model],
              evaluation: dsl.Input[dsl.Artifact], gate: dsl.Output[dsl.Artifact]):
         return dsl.ContainerSpec(image=image, command=STEPS, args=[
             "gate", "--candidate", model.path, "--pointers", pointers, "--models-root", models_root, "--labels", labels,
-            "--processed-dir", processed_dir, "--records", records, "--out", gate.path])
+            "--processed-dir", processed_dir, "--records", records, "--out", gate.path, "--record-dir", record_dir])
 
     @dsl.container_component
     def promote(pointers: str, model: dsl.Input[dsl.Model], gate: dsl.Input[dsl.Artifact]):
@@ -86,8 +87,12 @@ def build(image: str, bucket: str = BUCKET):
         for k, v in WANDB.items():
             t.set_env_variable(k, v)
         e = evaluate(model=t.outputs["model"]).set_display_name("evaluate: quality gate")
+        # M5-03.2: the decision (promotion or rejection) is also written create-only to runs/ml_workflow/<run_id>/gate.json
         g = gate(labels=labels, processed_dir=processed_dir, records=records, pointers=pointers, models_root=models_root,
-                 model=t.outputs["model"], evaluation=e.outputs["evaluation"]).set_display_name("gate: promotion (ADR-0047)")
+                 record_dir=f"/gcs/{bucket}/{DECISIONS}/{run_id}", model=t.outputs["model"],
+                 evaluation=e.outputs["evaluation"]).set_display_name("gate: promotion (ADR-0047)")
+        for k, v in WANDB.items():
+            g.set_env_variable(k, v)
         x = export(dest=dest, prepared=p.outputs["prepared"], model=t.outputs["model"], evaluation=e.outputs["evaluation"]).after(g)
         x.set_display_name("export: models/<run_id>")
         r = promote(pointers=pointers, model=t.outputs["model"], gate=g.outputs["gate"]).after(x)

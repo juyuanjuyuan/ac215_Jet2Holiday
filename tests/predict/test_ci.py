@@ -72,3 +72,20 @@ def test_current_follows_the_newest_pointer_and_retrain_compares_label_files(tmp
     with pytest.raises(SystemExit, match="no pointer"):
         ci.current(tmp_path / "x", ls=lambda url: "", cat=None, cp=None)
     assert ci.newest_pointer("") is None
+
+
+def test_budget_counts_pipeline_runs_of_the_last_seven_days(tmp_path):
+    """M5-03.8: the retrain job stops when the 7-day cap of Vertex AI pipeline submissions is used up."""
+    import datetime as dt
+    root = "gs://claimledger/runs/vertex_pipelines/663206877183/"
+    listing = "\n".join(root + f"claimledger-predictor-train-{t}/" for t in
+                        ("20261124001712", "20261127171507", "20261201183831", "20261203090000", "20261204090000"))
+    now = dt.datetime(2026, 12, 5, 12, 0, tzinfo=dt.timezone.utc)
+    lim = tmp_path / "ml_workflow.yaml"
+    lim.write_text("max_pipeline_runs_per_7_days: 4\n")
+    r = ci.budget(listing, now, lim)
+    assert r["runs_last_7_days"] == 3 and r["allowed"]                # 11-24 is older than 7 days
+    lim.write_text("max_pipeline_runs_per_7_days: 3\n")
+    assert not ci.budget(listing, now, lim)["allowed"]
+    assert ci.budget("", now, lim)["runs_last_7_days"] == 0
+    assert ci.budget(root + "something-else-20261204090000/", now, lim)["runs_last_7_days"] == 0

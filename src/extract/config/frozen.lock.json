@@ -1,0 +1,226 @@
+{
+ "extraction.yaml": {
+  "example_ids": [
+   "ex_v1_001",
+   "ex_v1_003",
+   "ex_v1_004",
+   "ex_v1_006",
+   "ex_v1_008",
+   "ex_v1_010",
+   "ex_v1_015",
+   "ex_v1_018",
+   "ex_v1_020",
+   "ex_v1_021",
+   "ex_v1_022",
+   "ex_v1_023",
+   "ex_v1_027"
+  ],
+  "files": {
+   "data/annotation/examples_v1.jsonl": "cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c",
+   "src/extract/prompts/examples_header_v1.md": "d298cd95de6e5c9add60812c4c586e40e0004193135422f33366dc1ef519b000",
+   "src/extract/prompts/extract_task_v1.md": "11059187a2caf7a8cf5cb31ad8f846aff9a6d86b3272dc532411c80bcbcaf636",
+   "src/extract/prompts/rules_v1.md": "362c9f300fc9d97c5670b0b2270dc195db92529bb43a68f5a75e9033cac4d473",
+   "src/extract/prompts/verify_task_v1.md": "d4357fec79cab1fea0580bef0ec98a9549ac796d1b0160ed5997dc39f8299a37",
+   "src/extract/schema/proposition.schema.json": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+  },
+  "model": "claude-sonnet-5-5",
+  "run_id": "ext_doc_v1",
+  "verify_model": "claude-sonnet-5-5"
+ },
+ "extraction_a2_token.yaml": {
+  "example_ids": [
+   "ex_v1_001",
+   "ex_v1_003",
+   "ex_v1_004",
+   "ex_v1_006",
+   "ex_v1_008",
+   "ex_v1_010",
+   "ex_v1_015",
+   "ex_v1_018",
+   "ex_v1_020",
+   "ex_v1_021",
+   "ex_v1_022",
+   "ex_v1_023",
+   "ex_v1_027"
+  ],
+  "files": {
+   "data/annotation/examples_v1.jsonl": "cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c",
+   "src/extract/prompts/examples_header_v1.md": "d298cd95de6e5c9add60812c4c586e40e0004193135422f33366dc1ef519b000",
+   "src/extract/prompts/extract_task_v1.md": "11059187a2caf7a8cf5cb31ad8f846aff9a6d86b3272dc532411c80bcbcaf636",
+   "src/extract/prompts/rules_v1.md": "362c9f300fc9d97c5670b0b2270dc195db92529bb43a68f5a75e9033cac4d473",
+   "src/extract/prompts/verify_task_v1.md": "d4357fec79cab1fea0580bef0ec98a9549ac796d1b0160ed5997dc39f8299a37",
+   "src/extract/schema/proposition.schema.json": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+  },
+  "model": "claude-sonnet-5-5",
+  "run_id": "ext_doc_v1_a2token_r1",
+  "verify_model": "claude-sonnet-5-5"
+ },
+ "extraction_d25.yaml": {
+  "example_ids": [
+   "ex_v1_001",
+   "ex_v1_003",
+   "ex_v1_004",
+   "ex_v1_006",
+   "ex_v1_008",
+   "ex_v1_010",
+   "ex_v1_015",
+   "ex_v1_018",
+   "ex_v1_020",
+   "ex_v1_021",
+   "ex_v1_022",
+   "ex_v1_023",
+   "ex_v1_027"
+  ],
+  "files": {
+   "data/annotation/examples_v1.jsonl": "cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c",
+   "src/extract/prompts/examples_header_v1.md": "d298cd95de6e5c9add60812c4c586e40e0004193135422f33366dc1ef519b000",
+   "src/extract/prompts/extract_task_v1.md": "11059187a2caf7a8cf5cb31ad8f846aff9a6d86b3272dc532411c80bcbcaf636",
+   "src/extract/prompts/rules_v1.md": "362c9f300fc9d97c5670b0b2270dc195db92529bb43a68f5a75e9033cac4d473",
+   "src/extract/prompts/verify_task_v1.md": "d4357fec79cab1fea0580bef0ec98a9549ac796d1b0160ed5997dc39f8299a37",
+   "src/extract/schema/proposition.schema.json": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+  },
+  "model": "claude-sonnet-5-5",
+  "run_id": "ext_doc_v1_d25",
+  "verify_model": "claude-sonnet-5-5"
+ },
+ "extraction_d25b.yaml": {
+  "example_ids": [
+   "ex_v1_001",
+   "ex_v1_003",
+   "ex_v1_004",
+   "ex_v1_006",
+   "ex_v1_008",
+   "ex_v1_010",
+   "ex_v1_015",
+   "ex_v1_018",
+   "ex_v1_020",
+   "ex_v1_021",
+   "ex_v1_022",
+   "ex_v1_023",
+   "ex_v1_027"
+  ],
+  "files": {
+   "data/annotation/examples_v1.jsonl": "cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c",
+   "src/extract/prompts/examples_header_v1.md": "d298cd95de6e5c9add60812c4c586e40e0004193135422f33366dc1ef519b000",
+   "src/extract/prompts/extract_task_v1.md": "11059187a2caf7a8cf5cb31ad8f846aff9a6d86b3272dc532411c80bcbcaf636",
+   "src/extract/prompts/rules_v1.md": "362c9f300fc9d97c5670b0b2270dc195db92529bb43a68f5a75e9033cac4d473",
+   "src/extract/prompts/verify_task_v1.md": "d4357fec79cab1fea0580bef0ec98a9549ac796d1b0160ed5997dc39f8299a37",
+   "src/extract/schema/proposition.schema.json": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+  },
+  "model": "claude-sonnet-5-5",
+  "run_id": "ext_doc_v1_d25b",
+  "verify_model": "claude-sonnet-5-5"
+ },
+ "extraction_d25c.yaml": {
+  "example_ids": [
+   "ex_v1_001",
+   "ex_v1_003",
+   "ex_v1_004",
+   "ex_v1_006",
+   "ex_v1_008",
+   "ex_v1_010",
+   "ex_v1_015",
+   "ex_v1_018",
+   "ex_v1_020",
+   "ex_v1_021",
+   "ex_v1_022",
+   "ex_v1_023",
+   "ex_v1_027"
+  ],
+  "files": {
+   "data/annotation/examples_v1.jsonl": "cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c",
+   "src/extract/prompts/examples_header_v1.md": "d298cd95de6e5c9add60812c4c586e40e0004193135422f33366dc1ef519b000",
+   "src/extract/prompts/extract_task_v1.md": "11059187a2caf7a8cf5cb31ad8f846aff9a6d86b3272dc532411c80bcbcaf636",
+   "src/extract/prompts/rules_v1.md": "362c9f300fc9d97c5670b0b2270dc195db92529bb43a68f5a75e9033cac4d473",
+   "src/extract/prompts/verify_task_v1.md": "d4357fec79cab1fea0580bef0ec98a9549ac796d1b0160ed5997dc39f8299a37",
+   "src/extract/schema/proposition.schema.json": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+  },
+  "model": "claude-sonnet-5-5",
+  "run_id": "ext_doc_v1_d25c",
+  "verify_model": "claude-sonnet-5-5"
+ },
+ "extraction_d25d.yaml": {
+  "example_ids": [
+   "ex_v1_001",
+   "ex_v1_003",
+   "ex_v1_004",
+   "ex_v1_006",
+   "ex_v1_008",
+   "ex_v1_010",
+   "ex_v1_015",
+   "ex_v1_018",
+   "ex_v1_020",
+   "ex_v1_021",
+   "ex_v1_022",
+   "ex_v1_023",
+   "ex_v1_027"
+  ],
+  "files": {
+   "data/annotation/examples_v1.jsonl": "cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c",
+   "src/extract/prompts/examples_header_v1.md": "d298cd95de6e5c9add60812c4c586e40e0004193135422f33366dc1ef519b000",
+   "src/extract/prompts/extract_task_v1.md": "11059187a2caf7a8cf5cb31ad8f846aff9a6d86b3272dc532411c80bcbcaf636",
+   "src/extract/prompts/rules_v1.md": "362c9f300fc9d97c5670b0b2270dc195db92529bb43a68f5a75e9033cac4d473",
+   "src/extract/prompts/verify_task_v1.md": "d4357fec79cab1fea0580bef0ec98a9549ac796d1b0160ed5997dc39f8299a37",
+   "src/extract/schema/proposition.schema.json": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+  },
+  "model": "claude-sonnet-5-5",
+  "run_id": "ext_doc_v1_d25d",
+  "verify_model": "claude-sonnet-5-5"
+ },
+ "extraction_inc20261123.yaml": {
+  "example_ids": [
+   "ex_v1_001",
+   "ex_v1_003",
+   "ex_v1_004",
+   "ex_v1_006",
+   "ex_v1_008",
+   "ex_v1_010",
+   "ex_v1_015",
+   "ex_v1_018",
+   "ex_v1_020",
+   "ex_v1_021",
+   "ex_v1_022",
+   "ex_v1_023",
+   "ex_v1_027"
+  ],
+  "files": {
+   "data/annotation/examples_v1.jsonl": "cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c",
+   "src/extract/prompts/examples_header_v1.md": "d298cd95de6e5c9add60812c4c586e40e0004193135422f33366dc1ef519b000",
+   "src/extract/prompts/extract_task_v1.md": "11059187a2caf7a8cf5cb31ad8f846aff9a6d86b3272dc532411c80bcbcaf636",
+   "src/extract/prompts/rules_v1.md": "362c9f300fc9d97c5670b0b2270dc195db92529bb43a68f5a75e9033cac4d473",
+   "src/extract/prompts/verify_task_v1.md": "d4357fec79cab1fea0580bef0ec98a9549ac796d1b0160ed5997dc39f8299a37",
+   "src/extract/schema/proposition.schema.json": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+  },
+  "model": "claude-sonnet-5-5",
+  "run_id": "ext_doc_v1_inc20261123",
+  "verify_model": "claude-sonnet-5-5"
+ },
+ "extraction_sample.yaml": {
+  "example_ids": [
+   "ex_v1_001",
+   "ex_v1_003",
+   "ex_v1_004",
+   "ex_v1_006",
+   "ex_v1_008",
+   "ex_v1_010",
+   "ex_v1_015",
+   "ex_v1_018",
+   "ex_v1_020",
+   "ex_v1_021",
+   "ex_v1_022",
+   "ex_v1_023",
+   "ex_v1_027"
+  ],
+  "files": {
+   "data/annotation/examples_v1.jsonl": "cfee92d1f985579bc8ae1974746c1e7a7def492e8a2bf42d6e660dcd11552d8c",
+   "src/extract/prompts/examples_header_v1.md": "d298cd95de6e5c9add60812c4c586e40e0004193135422f33366dc1ef519b000",
+   "src/extract/prompts/extract_task_v1.md": "11059187a2caf7a8cf5cb31ad8f846aff9a6d86b3272dc532411c80bcbcaf636",
+   "src/extract/prompts/rules_v1.md": "362c9f300fc9d97c5670b0b2270dc195db92529bb43a68f5a75e9033cac4d473",
+   "src/extract/prompts/verify_task_v1.md": "d4357fec79cab1fea0580bef0ec98a9549ac796d1b0160ed5997dc39f8299a37",
+   "src/extract/schema/proposition.schema.json": "4bbdb74c55be7903dc121dddc8a01f4f771f4fc2e1040a1994540ff1989e15d4"
+  },
+  "model": "claude-sonnet-5-5",
+  "run_id": "ext_doc_v1_sample",
+  "verify_model": "claude-sonnet-5-5"
+ }
+}
