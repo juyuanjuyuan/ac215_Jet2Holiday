@@ -45,7 +45,7 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 | M5-02 CI/CD - tests on every container and PR, 70% coverage, deploy to GKE on merge to main | [`02-cicd-and-coverage.md`](02-cicd-and-coverage.md) | mlops | ewu18 | 2026-12-09 | M4-07, M5-01 | in-progress |
 | M5-03 ML workflow - automated retraining and a promotion gate so only qualifying models deploy | [`03-ml-workflow-retrain-and-gates.md`](03-ml-workflow-retrain-and-gates.md) | mlops | longtimenos | 2026-12-09 | M3-03, M5-02, M5-04 | in-progress |
 | M5-04 Incremental ingest of new filings, a new processed run, extraction of new filings only, resolution and rescoring | [`04-incremental-ingest-and-rescoring.md`](04-incremental-ingest-and-rescoring.md) | ingest/process | longtimenos | 2026-12-08 | M3-01, M3-02, M3-03 | in-progress |
-| M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | [`05-final-evaluation-and-report.md`](05-final-evaluation-and-report.md) | eval | longtimenos | 2026-12-09 | M4-02, M4-03, M5-04 | proposed |
+| M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | [`05-final-evaluation-and-report.md`](05-final-evaluation-and-report.md) | eval | longtimenos | 2026-12-09 | M4-02, M4-03, M5-04 | in-progress |
 | M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | [`06-showcase.md`](06-showcase.md) | web/mlops | emilyyyliuu | 2026-12-13 | M5-01, M5-05 | proposed |
 | M5-07 Six-minute video, 600-800 word blog post, self and peer review forms, and the submission package | [`07-video-blog-peer-review.md`](07-video-blog-peer-review.md) | docs | paranxia919 (video), ewu18 (blog) | 2026-12-13 | M5-05, M5-06 | proposed |
 | M5-08 Release gate, final README, repository hygiene and teardown plan | [`08-release-gate-and-final-repo.md`](08-release-gate-and-final-repo.md) | docs | longtimenos | 2026-12-12 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | proposed |
@@ -106,5 +106,5 @@ Rule that never bends: the held-out data is not used to choose or tune anything;
 
 | Item | State |
 |---|---|
-| All nine plans | Owners assigned 2026-12-06 (teammates confirm in the PR review); M5-01 (2026-12-08, PR #279), M5-02 (2026-12-06, PR #276), M5-03 and M5-04 `in-progress`, the others `proposed`; M5-09 not staffed |
+| All nine plans | Owners assigned 2026-12-06 (teammates confirm in the PR review); M5-01 (2026-12-08, PR #279), M5-02 (2026-12-06, PR #276), M5-03, M5-04 and M5-05 (2026-12-09) `in-progress`, the others `proposed`; M5-09 not staffed |
 | Decisions needed now | D11 for MS5: public read-only on GKE, re-confirmed with the TF; the blog platform and account (M5-07.6). Decided 2026-12-08 (M5-01): D10's GKE line item (USD 50, teardown 2026-12-16, owner juyuanjuyuan) and the hostname (`8-233-109-244.sslip.io`). Decided earlier: D13 (ADR-0036), D14 (ADR-0018), D20 (ADR-0037), D21 (22 indicators), D22 (ADR-0040), D23 (ADR-0038) |
