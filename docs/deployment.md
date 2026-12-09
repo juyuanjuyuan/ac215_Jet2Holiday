@@ -266,3 +266,20 @@ owner deletes them. M5-08.9 lists every cloud resource of the project with its o
 - Scaling evidence: `docs/evidence/ms5/scaling/README.md` (table, chart, run 1 with the OOM).
 - Work log: `docs/worklog/juyuanjuyuan/1208.md`.
 - Second-person redeploy (M5-01.6): not done yet.
+
+## 13. Every cloud resource, owner and removal (M5-08.9)
+
+Listed read-only on 2026-12-09 (`gcloud ... list` in project `ac215-508218`). Nothing here is run by this document; deleting is the
+owner's call (AGENTS.md section 6), and the bucket stays.
+
+| Resource | Owner | Cost while it exists (list price) | Remove after | Command (owner runs it) |
+|---|---|---|---|---|
+| GKE cluster `claimledger` (us-central1), its Ingress, certificate and static IP `claimledger-ip` | juyuanjuyuan | section 2 (about USD 1.7/day) | 2026-12-16 (D10) | `deploy/gke/gke.sh teardown` (prints the commands, section 11) |
+| Cloud Run service `claimledger-api` (us-central1, min instances 0, 1 GiB) | longtimenos (weekly release target) | none when idle | grades final | `gcloud run services delete claimledger-api --region us-central1` |
+| Cloud Scheduler job `claimledger-refresh` (Mondays 08:00 UTC) and 12 instance templates `claimledger-refresh-*` | longtimenos | each weekly run: one VM that deletes itself, and up to USD 30 of LLM use (cap) | grades final; pause it first if the weekly run must stop earlier | `gcloud scheduler jobs pause claimledger-refresh --location=us-central1`, then `... delete`; `gcloud compute instance-templates delete <name>` |
+| Secret Manager `sec-user-agent`, `claude-code-oauth-token` | longtimenos | cents per month | with the scheduler job | `gcloud secrets delete <name>` (revoke the Claude token in the account too) |
+| Artifact Registry `claimledger` (Docker, 77.5 GB) | team | about USD 7.75/month (USD 0.10/GB-month) | grades final; old tags earlier | `gcloud artifacts docker images delete ...` per tag, or delete the repository |
+| Vertex AI pipeline runs and artifacts (pipeline root under `gs://claimledger/runs/vertex_pipelines/`) | longtimenos (M5-03) | none at rest beyond the bucket | keep (records) | - |
+| Workload identity pool `github`, service accounts `claimledger-deployer`, `gha-eval`, `gha-retrain`, `claimledger-refresh`, `claimledger-api`, `llm-service-account` | juyuanjuyuan (`claimledger-deployer`), longtimenos (`gha-*`, `claimledger-refresh`); `claimledger-api` and `llm-service-account`: owner to confirm | none | with the workflows that use them | `gcloud iam service-accounts delete <email>`; the pool after the last one |
+| W&B project `claimledger` (entity `emilyliu-harvard-university`) | emilyyyliuu | none | keep | - |
+| Bucket `gs://claimledger` | team | storage | keep (write-once record of the project) | - |
