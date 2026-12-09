@@ -3,6 +3,7 @@ manifest (src/eval/prospective.py). Offline: the synthetic label store and tempo
 temporary access log (the repository's own access log is never written); no real label store, no held-out row of the project."""
 import datetime as dt
 import hashlib
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -157,4 +158,20 @@ def test_the_repository_protocols_are_frozen_on_the_cutoff_run_and_carry_the_m40
         assert c["artifacts"] == old["candidates"][cid]["artifacts"], cid
         assert c["kind"] == old["candidates"][cid]["kind"]
     assert set(H.check(path)["unknown_kinds"]) == set()
-    assert H.check(path)["ready"]
+
+
+@pytest.mark.parametrize("path", [FINAL_YAML, FAMILIES_YAML])
+def test_the_committed_run_records_match_the_frozen_protocols(path):
+    """After the read (2026-12-09) the protocols' code paths may change on main (M5-03 changed `src/predict`), so `check` is no longer
+    `ready` and `heldout.py run` refuses any further attempt. What stays fixed: one ok attempt per candidate, made at the frozen code
+    commit with this protocol and doc, on the manifest's window."""
+    P = H.load_protocol(path)
+    ev = REPO / "docs" / "evidence" / "ms5" / "prospective"
+    window = json.loads((ev / "manifest" / "run.json").read_text())["window"]["window_ids_sha256"]
+    for cid in P["candidates"]:
+        r = json.loads((ev / cid / "run.json").read_text())
+        assert (r["protocol_id"], r["candidate"], r["attempt"], r["status"]) == (P["protocol_id"], cid, 1, "ok")
+        assert r["frozen_code_commit"] == P["code"]["commit"]
+        assert r["protocol_sha256"] == hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        assert r["doc_sha256"] == hashlib.sha256((REPO / P["doc"]).read_bytes()).hexdigest()
+        assert r["window"]["window_ids_sha256"] == window
