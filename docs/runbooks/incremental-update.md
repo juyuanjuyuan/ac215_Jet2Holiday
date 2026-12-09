@@ -62,7 +62,8 @@ rows only: their `select` on the new rows decides whether they have anything to 
 with every extraction run and evidence directory, `check.py labels --previous <last label run>`, and `label_store publish`.
 
 ## 7. Serving predictions
-`src/predict/serve.py` (stage predict): `t0` (the frozen A0 for `src/api/bundle.py --predictions`), `dynamic` (the frozen B2p per
+`src/predict/serve.py` (stage predict): `t0` (the predictor the newest pointer under `models/_pointers/predictor/` names, ADR-0047;
+the state file's `models.a0` when no pointer exists; for `src/api/bundle.py --predictions`), `dynamic` (the frozen B2p per
 horizon, on a GCP VM), and M4-15's family models; then the API's serving bundle (`src/api/bundle.py`). See `src/predict/README.md`,
 "Serving live claims".
 
@@ -91,3 +92,20 @@ I/B/E/S or Compustat data, a member runs `deploy/refresh/wrds_pull_local.sh` on 
 probability is "not available" when the consensus is older than 120 days or the claim is more than 90 days before its expected
 release; the combined probability when the consensus is older than 60 days.
 
+## Model in service, rollback and kill switch (M5-03)
+- **Which predictor is served.** The weekly run serves the model the newest pointer names (`scripts/weekly_refresh.py model-a0`; the run
+  records it as `model_a0` in its outcomes and as `a0_source` in the serving manifest). `scripts/smoke_cloudrun.py --expect-model`
+  checks that `/v1/health` reports it. GKE serves the bundle of a serving run (`deploy/gke/gke.sh`, `SERVING_RUN`, `docs/deployment.md`),
+  so the model reaches GKE with the next serving run.
+- **Rollback.** A new pointer that names an earlier promoted run (create-only; nothing is deleted or overwritten), then a refresh run:
+  ```bash
+  deploy/vertex/rollback.sh <earlier run id> "<reason>"     # [SIDE EFFECT] one create-only pointer
+  deploy/refresh/setup.sh run-now <commit>                  # [SIDE EFFECT] or wait for the Monday run; then gke.sh with the new SERVING_RUN
+  ```
+  `src.predict.steps rollback` refuses a run that no earlier pointer named, the run already in service, or an empty reason.
+- **Decision records.** Every gate writes `gate.json` (decision, reasons, figures) to the pipeline root and to
+  `gs://claimledger/runs/ml_workflow/<run id>/` (create-only), and logs it to W&B (job type `gate`) when `WANDB_MODE` is set.
+- **Job cap.** The retrain job stops before submitting when 4 pipeline runs already started in the last 7 days
+  (`uv run --project src/predict python -m src.predict.ci budget`; `src/predict/config/ml_workflow.yaml`).
+- **Kill switch.** Set the repository variable `ML_WORKFLOW_ENABLED` to `false` (GitHub, Settings, Variables) to stop retraining on
+  `main`; pause the Cloud Scheduler job to stop the weekly run: `gcloud scheduler jobs pause claimledger-refresh --location=us-central1`.
