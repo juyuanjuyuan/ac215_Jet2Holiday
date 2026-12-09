@@ -1,0 +1,345 @@
+{
+ "protocol_id": "ms5_prospective_v1",
+ "candidate": "analyst",
+ "kind": "analyst_benchmark",
+ "attempt": 1,
+ "attempts_allowed": 1,
+ "reruns_approved": [],
+ "started_at": "2026-12-09T18:00:14+00:00",
+ "protocol_sha256": "9d0d17205ad9b5a25a0d2c729f5907cbf7872a827ebfb8b5c6cbc76fecdafc7e",
+ "doc_sha256": "1649b552bb99fe0afeea22088436c8f10445e28a97c5999649a36207f52c59ec",
+ "head": "144d307664279fbb674fe94e4b63dca742c3c1e4",
+ "frozen_code_commit": "2f331ceb46bd84f14f13cbfa30b06230850e98f2",
+ "code_paths": [
+  "src/eval",
+  "src/predict",
+  "src/resolve/split.py",
+  ":(exclude)src/eval/config/ms5_prospective_families.yaml"
+ ],
+ "protocol_commit": "6ea369e889779c36b170c9ddf107e9b3ccc222a4",
+ "protocol_committed_at": "2026-12-09T12:28:33-05:00",
+ "labels": {
+  "label_run_id": "labels_20261207_r1",
+  "path": "ingest_outputs/labels/labels_20261207_r1/labels.parquet",
+  "sha256": "6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129"
+ },
+ "training_labels": {
+  "label_run_id": "labels_20261123_r2",
+  "path": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+  "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"
+ },
+ "artifacts": {
+  "b2/bundle.json": "96996e062cf6992fc6470963aa9b5128941e65bc997b16d5a20b9ef39f20aa68",
+  "b2/context.parquet": "f311ff6d27ca401497f35677eb04a37c102737ccb8a41a942eab7a1c37b65c62",
+  "b2/run.json": "e3bf12733ef28a4ef904b8439e3c2a7063cc5e8e43a451bf78b385f957d55348",
+  "b2p/bundle.json": "dcc498e6390fd2cc08e445351932e46a1d08c8ccbf36961291a68046ce51d99c",
+  "b2p/context.parquet": "feddb0d4fade753f287678bec2e44d6536bffdb9072d69a2a4976e5b3f9fd45a",
+  "b2p/run.json": "b8d87fe5370d474c900835e3f4f38d2e65ecfa74204f88587e663d8cd662ed7d",
+  "consensus/bundle.json": "0078ba220158338e7b08eb8340c57950e6278279bb5b138b3111714b3cde508c",
+  "consensus/fy/fy_seed1.txt": "8a18ce95d022db80abac318665a86b112de6701935e93924c67e9f6ad0510cc3",
+  "consensus/fy/fy_seed2.txt": "43dde76e102390cb78e22b6350b1e8b181117045fc12457fa748380fac3db50f",
+  "consensus/fy/fy_seed3.txt": "72efe056a17b176a7f6f72fc6400a38257758e59dc8cfca930744f88b333ec5f",
+  "consensus/q/q_seed1.txt": "e22d6d0d213e10962e9f24bcb8393f0b96e49a86e7d18e77d125c28821e5c077",
+  "consensus/q/q_seed2.txt": "f7fcb302935d9b5f417f288a2cf3c102a32196d71356b7fa2877d5df0081581d",
+  "consensus/q/q_seed3.txt": "cee2e06d19754e9d25132e58409f9a9e9afa31340d9187f947951a49564dfb5b",
+  "consensus/run.json": "2a6fad2192034b9de06b2c5d1d40ca9c242cb66bff97064cc1d4db67086feebd"
+ },
+ "preflight": {
+  "b2": {
+   "model": "tpfnt_dyn_xg_px_cons",
+   "code_commit": "6bf10dbca7c861b1ae6ac0d3c853f8bc1e05adea",
+   "context_rows": {
+    "2025/30/fy": 1868,
+    "2025/30/q": 3469,
+    "2025/7/fy": 1868,
+    "2025/7/q": 3472,
+    "2025/90/fy": 1806,
+    "2025/90/q": 2802,
+    "2025/t0/fy": 1953,
+    "2025/t0/q": 3559,
+    "2026/30/fy": 2142,
+    "2026/30/q": 3960,
+    "2026/7/fy": 2142,
+    "2026/7/q": 3963,
+    "2026/90/fy": 2072,
+    "2026/90/q": 3223,
+    "2026/t0/fy": 2233,
+    "2026/t0/q": 4056
+   }
+  },
+  "b2p": {
+   "model": "tpfnt_dyn_xg",
+   "code_commit": "6bf10dbca7c861b1ae6ac0d3c853f8bc1e05adea",
+   "context_rows": {
+    "2025/30/fy": 1868,
+    "2025/30/q": 3469,
+    "2025/7/fy": 1868,
+    "2025/7/q": 3472,
+    "2025/90/fy": 1806,
+    "2025/90/q": 2802,
+    "2025/t0/fy": 1953,
+    "2025/t0/q": 3559,
+    "2026/30/fy": 2142,
+    "2026/30/q": 3960,
+    "2026/7/fy": 2142,
+    "2026/7/q": 3963,
+    "2026/90/fy": 2072,
+    "2026/90/q": 3223,
+    "2026/t0/fy": 2233,
+    "2026/t0/q": 4056
+   }
+  },
+  "consensus": {
+   "year": 2025,
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "counts": {
+    "fy": {
+     "train_claims": 1953,
+     "calib_claims": 280
+    },
+    "q": {
+     "train_claims": 3559,
+     "calib_claims": 497
+    }
+   },
+   "code_commit": "66882a4de6a64a56fa57b87d313c164069e394b9"
+  },
+  "inputs": {
+   "processed_dir": "ingest_outputs/processed_local/proc_20261122_r1",
+   "records": [
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25c/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25d/shard_1.records.jsonl"
+   ],
+   "ibes_dir": "ingest_outputs/ibes_local",
+   "crsp_dir": "ingest_outputs/crsp_local/raw/crsp",
+   "crsp_digest": "f3125324ca987986a5492aaa7f00e9fb132916f4e329b64f541172832d771d13"
+  },
+  "inputs_to_pin": {
+   "processed_sha256": {
+    "filing_context.parquet": "5372717e8185f6d94030b9289de7ac886bfbcfe36b619b6a1f65b4b633c0ea2c",
+    "sentences.parquet": "db174fb86126b3fd769d243d44ad72c9753f5140cd14e48c0d4a52b795d72ff8"
+   },
+   "ibes_heldout_sha256": "2072e7658beccead39b790a97ef153399d82c10ffb8fc19ac65d04159981e08c",
+   "ibes_links_sha256": "e1b5529d9fd1506daf0c12a316e52ccbc3950b8ca46817cc8cb943774db02d63",
+   "crsp_digest": "f3125324ca987986a5492aaa7f00e9fb132916f4e329b64f541172832d771d13"
+  },
+  "development": {
+   "revenue_claims": 4064,
+   "withdrawn_without_release": 8,
+   "b0": 0.79857,
+   "b0_n": 4056,
+   "base_rate_by_kind": {
+    "single_quarter": 0.874383,
+    "full_year": 0.736677
+   },
+   "withdrawn": {
+    "handling": "not_fulfilled",
+    "development_rows": 630,
+    "purged_rows": 3,
+    "modelled_claims": 104,
+    "modelled_with_reported_value": 95,
+    "tolerance_from_rule": 9
+   }
+  }
+ },
+ "outcome_cutoff": "2026-12-07",
+ "access_log": "/Users/brianfan/Desktop/Harvard/AC215/wt-ms5-eval/ingest_outputs/heldout_access.jsonl",
+ "access_log_lines_before": 3,
+ "access_log_lines_after": 4,
+ "access_log_line": "{\"at\": \"2026-12-09T18:00:16+00:00\", \"file\": \"ingest_outputs/labels/labels_20261207_r1/labels.parquet\", \"rows\": 31926, \"purpose\": \"M4-02 final evaluation: protocol ms5_prospective_v1, candidate analyst, attempt 1\", \"caller\": \"heldout.py:453\"}",
+ "counts": {
+  "heldout_rows": 31926,
+  "by_group": {
+   "scored": 74,
+   "indeterminate": 72,
+   "after_cutoff": 0,
+   "before_window": 985,
+   "out_of_scope": 30795
+  },
+  "by_group_and_quantity": {
+   "scored": {
+    "level": 46,
+    "yoy_pct": 28
+   },
+   "indeterminate": {
+    "level": 47,
+    "yoy_pct": 25
+   },
+   "after_cutoff": {},
+   "before_window": {
+    "level": 571,
+    "yoy_pct": 414
+   },
+   "out_of_scope": {
+    "capex_level_usd": 530,
+    "capex_to_revenue_pct": 19,
+    "capex_yoy_pct": 7,
+    "gm_level_pct": 105,
+    "gm_yoy_bps": 15,
+    "gp_level_usd": 2,
+    "gp_yoy_pct": 4,
+    "qoq_pct": 32,
+    "yoy_usd": 3
+   }
+  },
+  "by_group_and_company_group": {
+   "scored": {
+    "added_300": 61,
+    "original_50": 13
+   },
+   "indeterminate": {
+    "added_300": 58,
+    "original_50": 14
+   },
+   "after_cutoff": {},
+   "before_window": {
+    "added_300": 677,
+    "original_50": 308
+   },
+   "out_of_scope": {
+    "added_300": 24244,
+    "original_50": 6551
+   }
+  },
+  "indeterminate_by_reason": {
+   "target_period_ended_before_t0": 72
+  }
+ },
+ "window": {
+  "outcome_after": "2026-10-29",
+  "outcome_cutoff": "2026-12-07",
+  "rows_in_window": 122,
+  "window_ids_sha256": "19076346d31d1350a130a691ec77d19185c0cd2bc15ee3bae2642f07c5197858",
+  "scored_ids_sha256": "6675ba68873437954c2800dc6774b0c9c51259f8c8e8ddf5142393a35fb3ab4e"
+ },
+ "status": "ok",
+ "metrics": {
+  "models": [
+   "consensus",
+   "tpfnt_dyn_xg_px_cons",
+   "tpfnt_dyn_xg"
+  ],
+  "refs": [
+   "consensus"
+  ],
+  "all": {},
+  "full_year": {},
+  "single_quarter": {},
+  "not_revised": {},
+  "headline_adr_0041": {
+   "point": "30",
+   "claims": "with a consensus at the snapshot (ADR-0041 item 4)",
+   "n_claims": 0
+  },
+  "without_consensus": {
+   "90": {
+    "n_claims": 39,
+    "fulfilled_rate": 0.9487179487179487,
+    "brier": {
+     "B2": 0.048802479641416686,
+     "B2p": 0.04763493353850178,
+     "base": 0.0747776278947249
+    },
+    "B2 - base": [
+     -0.025975148253308183,
+     -0.040847869708382806,
+     -0.006935468060845465
+    ],
+    "B2p - base": [
+     -0.027142694356223088,
+     -0.04180288341458548,
+     -0.007057243473478298
+    ]
+   },
+   "30": {
+    "n_claims": 44,
+    "fulfilled_rate": 0.9545454545454546,
+    "brier": {
+     "B2": 0.04999309854927942,
+     "B2p": 0.06738559485257688,
+     "base": 0.06929056970697921
+    },
+    "B2 - base": [
+     -0.019297471157699784,
+     -0.03783624913480537,
+     0.0017837932682394772
+    ],
+    "B2p - base": [
+     -0.0019049748544023256,
+     -0.034262161426070865,
+     0.04427911678221203
+    ]
+   }
+  },
+  "consensus_share": {
+   "t0": 0.13636363636363635,
+   "90": 0.0,
+   "30": 0.0,
+   "7": 0.0
+  },
+  "claims": {
+   "rows": 74,
+   "rows_by_verdict": {
+    "fulfilled": 72,
+    "not_fulfilled": 2
+   },
+   "conflicting_rows": 0,
+   "conflicting_claims": 0,
+   "claims": 44,
+   "claims_by_quantity": {
+    "level": 25,
+    "yoy_pct": 19
+   },
+   "not_modelled_by_quantity": {},
+   "op_swapped_by_sign": 0,
+   "tolerance_from_rule": 0,
+   "excluded_by_reason": {},
+   "modelled_claims": 44,
+   "modelled_by_verdict": {
+    "fulfilled": 42,
+    "not_fulfilled": 2
+   },
+   "evaluated_claims": 44,
+   "evaluation_snapshots": 171,
+   "snapshots_by_point": {
+    "t0": 44,
+    "90": 39,
+    "30": 44,
+    "7": 44
+   },
+   "price_coverage": {
+    "t0": 1.0,
+    "90": 1.0,
+    "30": 0.18181818181818182,
+    "7": 0.0
+   },
+   "consensus_coverage": {
+    "t0": 0.13636363636363635,
+    "90": 0.0,
+    "30": 0.0,
+    "7": 0.0
+   }
+  },
+  "disclosure": "This model family's held-out claims were read before, on the research branch longtimenos/predict-asof-research (2026-11-04 and 2026-11-06; ADR-0041, protocol section 2). B2 and B2p were chosen on development data (M4-11.4)."
+ },
+ "output_files": {
+  "snapshots.parquet": "d05cd1a7d93f12a2ff01f2748e159570d50502c0ef5df4f98852e90bd8ee934d",
+  "excluded.parquet": "2ccaf69c5ad9fcffd5c6abc615ae4bc203453428a3b531c516eac165955f0d94"
+ },
+ "finished_at": "2026-12-09T18:29:32+00:00"
+}

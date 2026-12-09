@@ -1,0 +1,1060 @@
+{
+ "protocol_id": "ms5_prospective_v1",
+ "candidate": "b2",
+ "kind": "dynamic_model",
+ "attempt": 1,
+ "attempts_allowed": 1,
+ "reruns_approved": [],
+ "started_at": "2026-12-09T17:30:30+00:00",
+ "protocol_sha256": "9d0d17205ad9b5a25a0d2c729f5907cbf7872a827ebfb8b5c6cbc76fecdafc7e",
+ "doc_sha256": "1649b552bb99fe0afeea22088436c8f10445e28a97c5999649a36207f52c59ec",
+ "head": "11ce11efb86e760060e41116650873f39f7b80ea",
+ "frozen_code_commit": "2f331ceb46bd84f14f13cbfa30b06230850e98f2",
+ "code_paths": [
+  "src/eval",
+  "src/predict",
+  "src/resolve/split.py",
+  ":(exclude)src/eval/config/ms5_prospective_families.yaml"
+ ],
+ "protocol_commit": "6ea369e889779c36b170c9ddf107e9b3ccc222a4",
+ "protocol_committed_at": "2026-12-09T12:28:33-05:00",
+ "labels": {
+  "label_run_id": "labels_20261207_r1",
+  "path": "ingest_outputs/labels/labels_20261207_r1/labels.parquet",
+  "sha256": "6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129"
+ },
+ "training_labels": {
+  "label_run_id": "labels_20261123_r2",
+  "path": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+  "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"
+ },
+ "artifacts": {
+  "b2/bundle.json": "96996e062cf6992fc6470963aa9b5128941e65bc997b16d5a20b9ef39f20aa68",
+  "b2/context.parquet": "f311ff6d27ca401497f35677eb04a37c102737ccb8a41a942eab7a1c37b65c62",
+  "b2/run.json": "e3bf12733ef28a4ef904b8439e3c2a7063cc5e8e43a451bf78b385f957d55348",
+  "b2p/bundle.json": "dcc498e6390fd2cc08e445351932e46a1d08c8ccbf36961291a68046ce51d99c",
+  "b2p/context.parquet": "feddb0d4fade753f287678bec2e44d6536bffdb9072d69a2a4976e5b3f9fd45a",
+  "b2p/run.json": "b8d87fe5370d474c900835e3f4f38d2e65ecfa74204f88587e663d8cd662ed7d"
+ },
+ "preflight": {
+  "b2": {
+   "model": "tpfnt_dyn_xg_px_cons",
+   "code_commit": "6bf10dbca7c861b1ae6ac0d3c853f8bc1e05adea",
+   "context_rows": {
+    "2025/30/fy": 1868,
+    "2025/30/q": 3469,
+    "2025/7/fy": 1868,
+    "2025/7/q": 3472,
+    "2025/90/fy": 1806,
+    "2025/90/q": 2802,
+    "2025/t0/fy": 1953,
+    "2025/t0/q": 3559,
+    "2026/30/fy": 2142,
+    "2026/30/q": 3960,
+    "2026/7/fy": 2142,
+    "2026/7/q": 3963,
+    "2026/90/fy": 2072,
+    "2026/90/q": 3223,
+    "2026/t0/fy": 2233,
+    "2026/t0/q": 4056
+   }
+  },
+  "b2p": {
+   "model": "tpfnt_dyn_xg",
+   "code_commit": "6bf10dbca7c861b1ae6ac0d3c853f8bc1e05adea",
+   "context_rows": {
+    "2025/30/fy": 1868,
+    "2025/30/q": 3469,
+    "2025/7/fy": 1868,
+    "2025/7/q": 3472,
+    "2025/90/fy": 1806,
+    "2025/90/q": 2802,
+    "2025/t0/fy": 1953,
+    "2025/t0/q": 3559,
+    "2026/30/fy": 2142,
+    "2026/30/q": 3960,
+    "2026/7/fy": 2142,
+    "2026/7/q": 3963,
+    "2026/90/fy": 2072,
+    "2026/90/q": 3223,
+    "2026/t0/fy": 2233,
+    "2026/t0/q": 4056
+   }
+  },
+  "consensus": null,
+  "inputs": {
+   "processed_dir": "ingest_outputs/processed_local/proc_20261122_r1",
+   "records": [
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_2.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_3.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_4.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1/shard_5.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_2.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_3.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_4.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25/shard_5.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25b/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25c/shard_1.records.jsonl",
+    "ingest_outputs/extractions_gcs/ext_doc_v1_d25d/shard_1.records.jsonl"
+   ],
+   "ibes_dir": "ingest_outputs/ibes_local",
+   "crsp_dir": "ingest_outputs/crsp_local/raw/crsp",
+   "crsp_digest": "f3125324ca987986a5492aaa7f00e9fb132916f4e329b64f541172832d771d13"
+  },
+  "inputs_to_pin": {
+   "processed_sha256": {
+    "filing_context.parquet": "5372717e8185f6d94030b9289de7ac886bfbcfe36b619b6a1f65b4b633c0ea2c",
+    "sentences.parquet": "db174fb86126b3fd769d243d44ad72c9753f5140cd14e48c0d4a52b795d72ff8"
+   },
+   "ibes_heldout_sha256": "2072e7658beccead39b790a97ef153399d82c10ffb8fc19ac65d04159981e08c",
+   "ibes_links_sha256": "e1b5529d9fd1506daf0c12a316e52ccbc3950b8ca46817cc8cb943774db02d63",
+   "crsp_digest": "f3125324ca987986a5492aaa7f00e9fb132916f4e329b64f541172832d771d13"
+  },
+  "development": {
+   "revenue_claims": 4064,
+   "withdrawn_without_release": 8,
+   "b0": 0.79857,
+   "b0_n": 4056,
+   "base_rate_by_kind": {
+    "single_quarter": 0.874383,
+    "full_year": 0.736677
+   },
+   "withdrawn": {
+    "handling": "not_fulfilled",
+    "development_rows": 630,
+    "purged_rows": 3,
+    "modelled_claims": 104,
+    "modelled_with_reported_value": 95,
+    "tolerance_from_rule": 9
+   }
+  }
+ },
+ "outcome_cutoff": "2026-12-07",
+ "access_log": "/Users/brianfan/Desktop/Harvard/AC215/wt-ms5-eval/ingest_outputs/heldout_access.jsonl",
+ "access_log_lines_before": 2,
+ "access_log_lines_after": 3,
+ "access_log_line": "{\"at\": \"2026-12-09T17:30:31+00:00\", \"file\": \"ingest_outputs/labels/labels_20261207_r1/labels.parquet\", \"rows\": 31926, \"purpose\": \"M4-02 final evaluation: protocol ms5_prospective_v1, candidate b2, attempt 1\", \"caller\": \"heldout.py:453\"}",
+ "counts": {
+  "heldout_rows": 31926,
+  "by_group": {
+   "scored": 74,
+   "indeterminate": 72,
+   "after_cutoff": 0,
+   "before_window": 985,
+   "out_of_scope": 30795
+  },
+  "by_group_and_quantity": {
+   "scored": {
+    "level": 46,
+    "yoy_pct": 28
+   },
+   "indeterminate": {
+    "level": 47,
+    "yoy_pct": 25
+   },
+   "after_cutoff": {},
+   "before_window": {
+    "level": 571,
+    "yoy_pct": 414
+   },
+   "out_of_scope": {
+    "capex_level_usd": 530,
+    "capex_to_revenue_pct": 19,
+    "capex_yoy_pct": 7,
+    "gm_level_pct": 105,
+    "gm_yoy_bps": 15,
+    "gp_level_usd": 2,
+    "gp_yoy_pct": 4,
+    "qoq_pct": 32,
+    "yoy_usd": 3
+   }
+  },
+  "by_group_and_company_group": {
+   "scored": {
+    "added_300": 61,
+    "original_50": 13
+   },
+   "indeterminate": {
+    "added_300": 58,
+    "original_50": 14
+   },
+   "after_cutoff": {},
+   "before_window": {
+    "added_300": 677,
+    "original_50": 308
+   },
+   "out_of_scope": {
+    "added_300": 24244,
+    "original_50": 6551
+   }
+  },
+  "indeterminate_by_reason": {
+   "target_period_ended_before_t0": 72
+  }
+ },
+ "window": {
+  "outcome_after": "2026-10-29",
+  "outcome_cutoff": "2026-12-07",
+  "rows_in_window": 122,
+  "window_ids_sha256": "19076346d31d1350a130a691ec77d19185c0cd2bc15ee3bae2642f07c5197858",
+  "scored_ids_sha256": "6675ba68873437954c2800dc6774b0c9c51259f8c8e8ddf5142393a35fb3ab4e"
+ },
+ "status": "ok",
+ "metrics": {
+  "models": {
+   "B2": "tpfnt_dyn_xg_px_cons",
+   "B2p": "tpfnt_dyn_xg"
+  },
+  "points": {
+   "t0": {
+    "n_claims": 44,
+    "n_companies": 27,
+    "fulfilled_rate": 0.9545454545454546,
+    "B0": {
+     "brier": 0.06771676601984976,
+     "murphy": {
+      "brier": 0.06771676601984976,
+      "rel": 0.0243283362677836,
+      "res": 0.0,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.1559754348215885,
+     "reliability": [
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "n": 44,
+       "mean_p": 0.7985700197238661,
+       "observed": 0.9545454545454546
+      }
+     ]
+    },
+    "B2": {
+     "brier": 0.07605312909447162,
+     "murphy": {
+      "brier": 0.07605312909447162,
+      "rel": 0.03702432414544607,
+      "res": 0.0055096418732782345,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.12093510207804765,
+     "reliability": [
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "n": 1,
+       "mean_p": 0.3841347098350525,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "n": 1,
+       "mean_p": 0.46919986605644226,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "n": 1,
+       "mean_p": 0.5843997001647949,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "n": 5,
+       "mean_p": 0.6469182729721069,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "n": 1,
+       "mean_p": 0.7170825600624084,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "n": 12,
+       "mean_p": 0.8608452876408895,
+       "observed": 0.8333333333333334
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "n": 23,
+       "mean_p": 0.9399822069251019,
+       "observed": 1.0
+      }
+     ],
+     "d_vs_b0": [
+      0.008336363074621853,
+      -0.014194427590704235,
+      0.030244285910270948
+     ]
+    },
+    "B2p": {
+     "brier": 0.07981572572884175,
+     "murphy": {
+      "brier": 0.07981572572884175,
+      "rel": 0.042340840119228014,
+      "res": 0.006198347107438012,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.1240915236147967,
+     "reliability": [
+      {
+       "bin": [
+        0.3,
+        0.4
+       ],
+       "n": 1,
+       "mean_p": 0.34111058712005615,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "n": 1,
+       "mean_p": 0.4272715449333191,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.5,
+        0.6
+       ],
+       "n": 3,
+       "mean_p": 0.5751147667566935,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "n": 3,
+       "mean_p": 0.6273865898450216,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "n": 1,
+       "mean_p": 0.7323940992355347,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "n": 11,
+       "mean_p": 0.8557014519518072,
+       "observed": 0.8181818181818182
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "n": 24,
+       "mean_p": 0.951850359638532,
+       "observed": 1.0
+      }
+     ],
+     "d_vs_b0": [
+      0.01209895970899199,
+      -0.015320804616794515,
+      0.03801555545287969
+     ]
+    }
+   },
+   "90": {
+    "n_claims": 39,
+    "n_companies": 24,
+    "fulfilled_rate": 0.9487179487179487,
+    "B0": {
+     "brier": 0.07119660307956849,
+     "murphy": {
+      "brier": 0.07119660307956849,
+      "rel": 0.022544400581212164,
+      "res": 0.0,
+      "unc": 0.04865220249835638
+     },
+     "ece": 0.1501479289940829,
+     "reliability": [
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "n": 39,
+       "mean_p": 0.7985700197238658,
+       "observed": 0.9487179487179487
+      }
+     ]
+    },
+    "B2": {
+     "brier": 0.048802479641416686,
+     "murphy": {
+      "brier": 0.048802479641416686,
+      "rel": 0.0015711799440085608,
+      "res": 0.0014299802761341225,
+      "unc": 0.04865220249835638
+     },
+     "ece": 0.014051921856708982,
+     "reliability": [
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "n": 1,
+       "mean_p": 0.7575055360794067,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "n": 8,
+       "mean_p": 0.8682124838232994,
+       "observed": 0.875
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "n": 30,
+       "mean_p": 0.9582923213640849,
+       "observed": 0.9666666666666667
+      }
+     ],
+     "d_vs_b0": [
+      -0.022394123438151798,
+      -0.03477095995423895,
+      -0.0004057526338682431
+     ]
+    },
+    "B2p": {
+     "brier": 0.04763493353850178,
+     "murphy": {
+      "brier": 0.04763493353850178,
+      "rel": 0.00049919633188262,
+      "res": 0.0006169044630583102,
+      "unc": 0.04865220249835638
+     },
+     "ece": 0.01209095808175892,
+     "reliability": [
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "n": 11,
+       "mean_p": 0.8670239882035689,
+       "observed": 0.9090909090909091
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "n": 28,
+       "mean_p": 0.963971027306148,
+       "observed": 0.9642857142857143
+      }
+     ],
+     "d_vs_b0": [
+      -0.023561669541066706,
+      -0.03461526331351171,
+      -0.003055255432767735
+     ]
+    }
+   },
+   "30": {
+    "n_claims": 44,
+    "n_companies": 27,
+    "fulfilled_rate": 0.9545454545454546,
+    "B0": {
+     "brier": 0.06771676601984976,
+     "murphy": {
+      "brier": 0.06771676601984976,
+      "rel": 0.0243283362677836,
+      "res": 0.0,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.1559754348215885,
+     "reliability": [
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "n": 44,
+       "mean_p": 0.7985700197238661,
+       "observed": 0.9545454545454546
+      }
+     ]
+    },
+    "B2": {
+     "brier": 0.04999309854927942,
+     "murphy": {
+      "brier": 0.04999309854927942,
+      "rel": 0.006783884184729055,
+      "res": 0.0018299881936245585,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.024554011496630567,
+     "reliability": [
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "n": 2,
+       "mean_p": 0.615333080291748,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "n": 7,
+       "mean_p": 0.8590919545718602,
+       "observed": 0.8571428571428571
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "n": 35,
+       "mean_p": 0.9629314575876509,
+       "observed": 0.9714285714285714
+      }
+     ],
+     "d_vs_b0": [
+      -0.017723667470570355,
+      -0.035190569125760296,
+      0.005562282490746879
+     ]
+    },
+    "B2p": {
+     "brier": 0.06738559485257688,
+     "murphy": {
+      "brier": 0.06738559485257688,
+      "rel": 0.026329743449686017,
+      "res": 0.0006076810889645115,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.07165804979476065,
+     "reliability": [
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "n": 1,
+       "mean_p": 0.22243741154670715,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "n": 1,
+       "mean_p": 0.4129452109336853,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "n": 1,
+       "mean_p": 0.750886082649231,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "n": 7,
+       "mean_p": 0.859529265335628,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "n": 34,
+       "mean_p": 0.957527286866132,
+       "observed": 0.9411764705882353
+      }
+     ],
+     "d_vs_b0": [
+      -0.0003311711672728913,
+      -0.03270576842904178,
+      0.04905783634444029
+     ]
+    }
+   },
+   "7": {
+    "n_claims": 44,
+    "n_companies": 27,
+    "fulfilled_rate": 0.9545454545454546,
+    "B0": {
+     "brier": 0.06771676601984976,
+     "murphy": {
+      "brier": 0.06771676601984976,
+      "rel": 0.0243283362677836,
+      "res": 0.0,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.1559754348215885,
+     "reliability": [
+      {
+       "bin": [
+        0.7,
+        0.8
+       ],
+       "n": 44,
+       "mean_p": 0.7985700197238661,
+       "observed": 0.9545454545454546
+      }
+     ]
+    },
+    "B2": {
+     "brier": 0.04555292233078716,
+     "murphy": {
+      "brier": 0.04555292233078716,
+      "rel": 0.006895733716494298,
+      "res": 0.0042137886037407575,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.043877615170045375,
+     "reliability": [
+      {
+       "bin": [
+        0.6,
+        0.7
+       ],
+       "n": 2,
+       "mean_p": 0.667291671037674,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "n": 4,
+       "mean_p": 0.8797833919525146,
+       "observed": 0.75
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "n": 38,
+       "mean_p": 0.9540509252171767,
+       "observed": 0.9736842105263158
+      }
+     ],
+     "d_vs_b0": [
+      -0.02216384368906262,
+      -0.03668008648645809,
+      -0.003778889783291368
+     ]
+    },
+    "B2p": {
+     "brier": 0.060164203168788545,
+     "murphy": {
+      "brier": 0.060164203168788545,
+      "rel": 0.026207816510658986,
+      "res": 0.010920897284533647,
+      "unc": 0.04338842975206608
+     },
+     "ece": 0.08563926680521528,
+     "reliability": [
+      {
+       "bin": [
+        0.2,
+        0.3
+       ],
+       "n": 1,
+       "mean_p": 0.2096097469329834,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.4,
+        0.5
+       ],
+       "n": 1,
+       "mean_p": 0.4273010492324829,
+       "observed": 1.0
+      },
+      {
+       "bin": [
+        0.8,
+        0.9
+       ],
+       "n": 7,
+       "mean_p": 0.8579610245568412,
+       "observed": 0.7142857142857143
+      },
+      {
+       "bin": [
+        0.9,
+        1.0
+       ],
+       "n": 35,
+       "mean_p": 0.9600196753229414,
+       "observed": 1.0
+      }
+     ],
+     "d_vs_b0": [
+      -0.007552562851061226,
+      -0.03574859091244541,
+      0.04079090748543728
+     ]
+    }
+   }
+  },
+  "mean4_brier": {
+   "B0": 0.06858672528477945,
+   "B2": 0.05510040740398872,
+   "B2p": 0.06375011432217724
+  },
+  "breakdowns": {
+   "quantity": {
+    "level": {},
+    "yoy_pct": {}
+   },
+   "test_year": {
+    "2025": {},
+    "2026": {
+     "t0": {
+      "n_claims": 38,
+      "fulfilled_rate": 0.9473684210526315,
+      "brier_b0": 0.07200246008287177,
+      "ece_b0": 0.14879840132876576,
+      "B2": {
+       "brier": 0.06377147836517426,
+       "ece": 0.07916972197984393,
+       "d_vs_b0": [
+        -0.008230981717697516,
+        -0.026948795912237904,
+        0.018421416557304546
+       ]
+      },
+      "B2p": {
+       "brier": 0.06339431995495119,
+       "ece": 0.07692994412622951,
+       "d_vs_b0": [
+        -0.008608140127920574,
+        -0.02929401962825696,
+        0.020222316119112006
+       ]
+      }
+     },
+     "90": {
+      "n_claims": 33,
+      "fulfilled_rate": 0.9393939393939394,
+      "brier_b0": 0.07676434237511845,
+      "ece_b0": 0.14082391967007357,
+      "B2": {
+       "brier": 0.056149619190909716,
+       "ece": 0.02264452703071363,
+       "d_vs_b0": [
+        -0.02061472318420872,
+        -0.03518460340212964,
+        0.002605738422286944
+       ]
+      },
+      "B2p": {
+       "brier": 0.05616015257536438,
+       "ece": 0.01677203178405758,
+       "d_vs_b0": [
+        -0.020604189799754057,
+        -0.03357932317210275,
+        0.0019066804596039938
+       ]
+      }
+     },
+     "30": {
+      "n_claims": 38,
+      "fulfilled_rate": 0.9473684210526315,
+      "brier_b0": 0.07200246008287177,
+      "ece_b0": 0.14879840132876576,
+      "B2": {
+       "brier": 0.053376957435927026,
+       "ece": 0.02190830989887843,
+       "d_vs_b0": [
+        -0.018625502646944746,
+        -0.03521613701338254,
+        0.004776501808934428
+       ]
+      },
+      "B2p": {
+       "brier": 0.06890605016086032,
+       "ece": 0.06883884182101799,
+       "d_vs_b0": [
+        -0.003096409922011448,
+        -0.03175209208875912,
+        0.03434135656713761
+       ]
+      }
+     },
+     "7": {
+      "n_claims": 38,
+      "fulfilled_rate": 0.9473684210526315,
+      "brier_b0": 0.07200246008287177,
+      "ece_b0": 0.14879840132876576,
+      "B2": {
+       "brier": 0.05020989089575937,
+       "ece": 0.04051597337973749,
+       "d_vs_b0": [
+        -0.021792569187112403,
+        -0.03630284839746988,
+        -0.0029566274616756264
+       ]
+      },
+      "B2p": {
+       "brier": 0.060984025076296355,
+       "ece": 0.08286232697336302,
+       "d_vs_b0": [
+        -0.011018435006575414,
+        -0.03486869117551694,
+        0.026154344172989823
+       ]
+      }
+     }
+    }
+   },
+   "company_group": {
+    "added_300": {
+     "t0": {
+      "n_claims": 36,
+      "fulfilled_rate": 0.9722222222222222,
+      "brier_b0": 0.05716126027203632,
+      "ece_b0": 0.17365220249835644,
+      "B2": {
+       "brier": 0.0712093190088803,
+       "ece": 0.14506991621520782,
+       "d_vs_b0": [
+        0.014048058736843973,
+        -0.012200482259078401,
+        0.04213310765423918
+       ]
+      },
+      "B2p": {
+       "brier": 0.0755818872705681,
+       "ece": 0.14820119241873425,
+       "d_vs_b0": [
+        0.01842062699853177,
+        -0.015618808506748445,
+        0.05015845768179961
+       ]
+      }
+     },
+     "90": {
+      "n_claims": 33,
+      "fulfilled_rate": 0.9696969696969697,
+      "brier_b0": 0.05866918966458111,
+      "ece_b0": 0.17112694997310385,
+      "B2": {
+       "brier": 0.033245256781122313,
+       "ece": 0.03896264235178623,
+       "d_vs_b0": [
+        -0.0254239328834588,
+        -0.036160087388873594,
+        -0.004076018896276822
+       ]
+      },
+      "B2p": {
+       "brier": 0.03297681956418309,
+       "ece": 0.043742562785293086,
+       "d_vs_b0": [
+        -0.025692370100398026,
+        -0.03529441113087218,
+        -0.0034779132383069684
+       ]
+      }
+     },
+     "30": {
+      "n_claims": 36,
+      "fulfilled_rate": 0.9722222222222222,
+      "brier_b0": 0.05716126027203632,
+      "ece_b0": 0.17365220249835644,
+      "B2": {
+       "brier": 0.03507883166119205,
+       "ece": 0.05053058928913544,
+       "d_vs_b0": [
+        -0.022082428610844283,
+        -0.036513439808347675,
+        0.0004203796240292231
+       ]
+      },
+      "B2p": {
+       "brier": 0.05677326076748934,
+       "ece": 0.07679403076569238,
+       "d_vs_b0": [
+        -0.00038799950454699135,
+        -0.034340522625832606,
+        0.06273042706621446
+       ]
+      }
+     },
+     "7": {
+      "n_claims": 36,
+      "fulfilled_rate": 0.9722222222222222,
+      "brier_b0": 0.05716126027203632,
+      "ece_b0": 0.17365220249835644,
+      "B2": {
+       "brier": 0.03116128596307504,
+       "ece": 0.06889097392559052,
+       "d_vs_b0": [
+        -0.025999974308961296,
+        -0.03772432321624199,
+        -0.008323748360993572
+       ]
+      },
+      "B2p": {
+       "brier": 0.0509083244630828,
+       "ece": 0.07351718180709413,
+       "d_vs_b0": [
+        -0.006252935808953534,
+        -0.03651459717183962,
+        0.05717160590022861
+       ]
+      }
+     }
+    },
+    "original_50": {}
+   },
+   "claim_kind": {
+    "full_year": {},
+    "single_quarter": {}
+   }
+  },
+  "counts": {
+   "rows": 171,
+   "claims": 44,
+   "companies": 27,
+   "claims_by_point": {
+    "t0": 44,
+    "90": 39,
+    "30": 44,
+    "7": 44
+   },
+   "withdrawn_by_point": {
+    "t0": 0,
+    "90": 0,
+    "30": 0,
+    "7": 0
+   },
+   "withdrawn_by_test_year_t0": {},
+   "claims_by_test_year": {
+    "2025": 6,
+    "2026": 38
+   },
+   "claims_by_quantity": {
+    "level": 25,
+    "yoy_pct": 19
+   },
+   "claims_by_claim_kind": {
+    "full_year": 16,
+    "single_quarter": 28
+   },
+   "claims_by_company_group": {
+    "added_300": 36,
+    "original_50": 8
+   },
+   "fulfilled_rate_t0": 0.9545454545454546
+  },
+  "claims": {
+   "rows": 74,
+   "rows_by_verdict": {
+    "fulfilled": 72,
+    "not_fulfilled": 2
+   },
+   "conflicting_rows": 0,
+   "conflicting_claims": 0,
+   "claims": 44,
+   "claims_by_quantity": {
+    "level": 25,
+    "yoy_pct": 19
+   },
+   "not_modelled_by_quantity": {},
+   "op_swapped_by_sign": 0,
+   "tolerance_from_rule": 0,
+   "excluded_by_reason": {},
+   "modelled_claims": 44,
+   "modelled_by_verdict": {
+    "fulfilled": 42,
+    "not_fulfilled": 2
+   },
+   "evaluated_claims": 44,
+   "evaluation_snapshots": 171,
+   "snapshots_by_point": {
+    "t0": 44,
+    "90": 39,
+    "30": 44,
+    "7": 44
+   },
+   "price_coverage": {
+    "t0": 1.0,
+    "90": 1.0,
+    "30": 0.18181818181818182,
+    "7": 0.0
+   },
+   "consensus_coverage": {
+    "t0": 0.13636363636363635,
+    "90": 0.0,
+    "30": 0.0,
+    "7": 0.0
+   }
+  },
+  "disclosure": "This model family's held-out claims were read before, on the research branch longtimenos/predict-asof-research (2026-11-04 and 2026-11-06; ADR-0041, protocol section 2). B2 and B2p were chosen on development data (M4-11.4)."
+ },
+ "output_files": {
+  "snapshots.parquet": "d05cd1a7d93f12a2ff01f2748e159570d50502c0ef5df4f98852e90bd8ee934d",
+  "excluded.parquet": "2ccaf69c5ad9fcffd5c6abc615ae4bc203453428a3b531c516eac165955f0d94"
+ },
+ "finished_at": "2026-12-09T17:59:48+00:00"
+}

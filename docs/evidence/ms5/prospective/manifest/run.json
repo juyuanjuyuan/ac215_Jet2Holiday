@@ -1,0 +1,154 @@
+{
+ "protocol_id": "ms5_prospective_v1",
+ "candidate": "manifest",
+ "kind": "prospective_manifest",
+ "attempt": 1,
+ "attempts_allowed": 1,
+ "reruns_approved": [],
+ "started_at": "2026-12-09T17:29:43+00:00",
+ "protocol_sha256": "9d0d17205ad9b5a25a0d2c729f5907cbf7872a827ebfb8b5c6cbc76fecdafc7e",
+ "doc_sha256": "1649b552bb99fe0afeea22088436c8f10445e28a97c5999649a36207f52c59ec",
+ "head": "11ce11efb86e760060e41116650873f39f7b80ea",
+ "frozen_code_commit": "2f331ceb46bd84f14f13cbfa30b06230850e98f2",
+ "code_paths": [
+  "src/eval",
+  "src/predict",
+  "src/resolve/split.py",
+  ":(exclude)src/eval/config/ms5_prospective_families.yaml"
+ ],
+ "protocol_commit": "6ea369e889779c36b170c9ddf107e9b3ccc222a4",
+ "protocol_committed_at": "2026-12-09T12:28:33-05:00",
+ "labels": {
+  "label_run_id": "labels_20261207_r1",
+  "path": "ingest_outputs/labels/labels_20261207_r1/labels.parquet",
+  "sha256": "6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129"
+ },
+ "training_labels": {
+  "label_run_id": "labels_20261123_r2",
+  "path": "ingest_outputs/labels/labels_20261123_r2/labels.parquet",
+  "sha256": "13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476"
+ },
+ "artifacts": {},
+ "preflight": {
+  "outcome_after": "2026-10-29",
+  "outcome_cutoff": "2026-12-07"
+ },
+ "outcome_cutoff": "2026-12-07",
+ "access_log": "/Users/brianfan/Desktop/Harvard/AC215/wt-ms5-eval/ingest_outputs/heldout_access.jsonl",
+ "access_log_lines_before": 0,
+ "access_log_lines_after": 1,
+ "access_log_line": "{\"at\": \"2026-12-09T17:29:44+00:00\", \"file\": \"ingest_outputs/labels/labels_20261207_r1/labels.parquet\", \"rows\": 31926, \"purpose\": \"M4-02 final evaluation: protocol ms5_prospective_v1, candidate manifest, attempt 1\", \"caller\": \"heldout.py:453\"}",
+ "counts": {
+  "heldout_rows": 31926,
+  "by_group": {
+   "scored": 74,
+   "indeterminate": 72,
+   "after_cutoff": 0,
+   "before_window": 985,
+   "out_of_scope": 30795
+  },
+  "by_group_and_quantity": {
+   "scored": {
+    "level": 46,
+    "yoy_pct": 28
+   },
+   "indeterminate": {
+    "level": 47,
+    "yoy_pct": 25
+   },
+   "after_cutoff": {},
+   "before_window": {
+    "level": 571,
+    "yoy_pct": 414
+   },
+   "out_of_scope": {
+    "capex_level_usd": 530,
+    "capex_to_revenue_pct": 19,
+    "capex_yoy_pct": 7,
+    "gm_level_pct": 105,
+    "gm_yoy_bps": 15,
+    "gp_level_usd": 2,
+    "gp_yoy_pct": 4,
+    "qoq_pct": 32,
+    "yoy_usd": 3
+   }
+  },
+  "by_group_and_company_group": {
+   "scored": {
+    "added_300": 61,
+    "original_50": 13
+   },
+   "indeterminate": {
+    "added_300": 58,
+    "original_50": 14
+   },
+   "after_cutoff": {},
+   "before_window": {
+    "added_300": 677,
+    "original_50": 308
+   },
+   "out_of_scope": {
+    "added_300": 24244,
+    "original_50": 6551
+   }
+  },
+  "indeterminate_by_reason": {
+   "target_period_ended_before_t0": 72
+  }
+ },
+ "window": {
+  "outcome_after": "2026-10-29",
+  "outcome_cutoff": "2026-12-07",
+  "rows_in_window": 122,
+  "window_ids_sha256": "19076346d31d1350a130a691ec77d19185c0cd2bc15ee3bae2642f07c5197858",
+  "scored_ids_sha256": "6675ba68873437954c2800dc6774b0c9c51259f8c8e8ddf5142393a35fb3ab4e"
+ },
+ "status": "ok",
+ "metrics": {
+  "rows": 122,
+  "propositions": 122,
+  "companies": 32,
+  "window_ids_sha256": "19076346d31d1350a130a691ec77d19185c0cd2bc15ee3bae2642f07c5197858",
+  "outcome_after": "2026-10-29",
+  "outcome_cutoff": "2026-12-07",
+  "by_metric_family": {
+   "capex": 36,
+   "gross_margin": 8,
+   "revenue": 78
+  },
+  "by_metric_family_and_quantity": {
+   "capex": {
+    "capex_level_usd": 36
+   },
+   "gross_margin": {
+    "gm_level_pct": 8
+   },
+   "revenue": {
+    "level": 46,
+    "qoq_pct": 4,
+    "yoy_pct": 28
+   }
+  },
+  "by_company_group": {
+   "added_300": 106,
+   "original_50": 16
+  },
+  "by_issue_year": {
+   "2025": 18,
+   "2026": 104
+  },
+  "by_eval_group": {
+   "out_of_scope": 48,
+   "scored": 74
+  },
+  "outside_window": {
+   "before_window": 1614,
+   "after_cutoff": 0,
+   "no_outcome_date": 30190
+  }
+ },
+ "output_files": {
+  "manifest.parquet": "a9b7724a037be93a033c2430b51bb453ceb23ebb2bfba570126bf437a384a76d"
+ },
+ "finished_at": "2026-12-09T17:29:44+00:00"
+}

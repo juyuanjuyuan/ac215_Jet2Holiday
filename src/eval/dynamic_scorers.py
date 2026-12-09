@@ -127,8 +127,9 @@ def verify_inputs(ctx: heldout.Context, run: dict) -> Inputs:
     """The inputs of B2's run.json (and those the protocol pins), checked by sha256; refuses before the attempt is reserved."""
     P, repo = ctx.protocol, ctx.repo or Path.cwd()
     over, sha, inp = ctx.candidate.get("inputs") or {}, run.get("inputs_sha256") or {}, run.get("inputs") or {}
-    if sha.get("labels") != P["labels"]["sha256"]:
-        raise heldout.Refused(f"b2/run.json: trained on labels with sha256 {sha.get('labels')}, the protocol freezes {P['labels']['sha256']}")
+    if sha.get("labels") != heldout.training_sha256(P):
+        raise heldout.Refused(f"b2/run.json: trained on labels with sha256 {sha.get('labels')}, the protocol freezes "
+                              f"{heldout.training_sha256(P)}")
     pdir = candidates._path(repo, over.get("processed_dir") or inp.get("processed_dir") or "")
     candidates._verify({pdir / f: sha.get(f) or "" for f in PROCESSED_RUN}, "processed run")
     pin = over.get("processed_sha256") or {}
@@ -230,7 +231,7 @@ def _preflight(ctx: heldout.Context, analyst: bool) -> dict:
         meta = json.loads(candidates._pinned(ctx, "consensus/bundle.json").read_text())
         for f in meta.get("files_sha256") or {}:
             candidates._pinned(ctx, f"consensus/{f}")
-        if (meta.get("inputs_sha256") or {}).get("labels") != ctx.protocol["labels"]["sha256"]:
+        if (meta.get("inputs_sha256") or {}).get("labels") != heldout.training_sha256(ctx.protocol):
             raise heldout.Refused("consensus/bundle.json: fitted on another label file than the protocol freezes")
         if meta.get("withdrawn") != "not_fulfilled":
             raise heldout.Refused("consensus/bundle.json: withdrawn handling is not group B's 'not_fulfilled'")
@@ -238,7 +239,10 @@ def _preflight(ctx: heldout.Context, analyst: bool) -> dict:
         cons_record = {**_child(["check", str(cons)]), "code_commit": meta.get("code_commit")}
     log = split.ACCESS_LOG
     before = sum(1 for _ in open(log)) if log.exists() else 0
-    dev, dcounts, drecs, drows = dataset.development_claims(str(ctx.labels), [str(r) for r in inp.records], "not_fulfilled")
+    # development rows from the training label file; guidance mentions of the live rows from the evaluation label file (identity,
+    # bounds and acceptance date only; xguide keeps those public by each snapshot)
+    dev, dcounts, drecs, drows = dataset.development_claims(str(heldout.development_labels(ctx)), [str(r) for r in inp.records],
+                                                            "not_fulfilled")
     mentions = pd.concat([drows, dataset._read(str(ctx.labels), "live")], ignore_index=True)
     if (sum(1 for _ in open(log)) if log.exists() else 0) != before:
         raise AssertionError("the development read wrote to the held-out access log")

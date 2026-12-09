@@ -1,0 +1,71 @@
+# Machine-readable part of docs/experiments/ms5-final-protocol.md (M5-05.1). src/eval/heldout.py reads held-out rows only when
+# `status` is `frozen`, this file and the document are committed and unchanged, and every field below is filled.
+# DRAFT, NOT FROZEN: written 2026-12-05 for team review, before any read of an outcome reported after 2026-10-29. Never edit after the
+# first held-out read under this protocol id (add a rerun or a new protocol id instead).
+# `python -m src.eval.heldout check --protocol src/eval/config/ms5_prospective_families.yaml` lists the fields still empty.
+protocol_id: ms5_prospective_families_v1
+status: frozen                 # draft | frozen
+frozen_at: 2026-12-09          # ISO date of the freeze commit
+doc: docs/experiments/ms5-final-protocol.md
+
+code:
+  commit: 2f331ceb46bd84f14f13cbfa30b06230850e98f2   # the frozen code commit
+  paths:                       # unchanged between `commit` and the evaluated commit, and not modified locally
+    - src/eval
+    - src/predict
+    - src/resolve/split.py
+    - ":(exclude)src/eval/config/ms5_prospective.yaml"   # the sibling protocol of the same freeze (a git pathspec), not code
+
+labels:                        # the evaluation label run: the cut-off label run of the weekly refresh of 2026-12-07 (M5-04.9)
+  label_run_id: labels_20261207_r1
+  sha256: 6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129
+
+training_labels:               # the label run every candidate was trained on (M4-01.6, M4-15); scorers check the models against it and
+  label_run_id: labels_20261123_r2   # read development rows from it (`--training-labels`)
+  sha256: 13661d96de17bffbf194e1a23ea05cdc60d15329dbf3d8843c94b60c3c44b476
+
+outcome_after: 2026-10-29      # the M4-02 data cut-off: rows with an outcome public by then are M4-02's (before_window), never scored again
+outcome_cutoff: 2026-12-07     # the final data cut-off (M5-04 decision row: the weekly refresh of 2026-12-07); later outcomes are counted (after_cutoff), not scored
+
+claims:                        # every family of M4-15; the scorer builds the claims (src/eval/family_scorers.py), as m415_heldout_v1
+  metric_family:
+  quantities:
+
+ledger: gs://claimledger/runs/heldout/   # create-only attempt records; <ledger><protocol_id>/<candidate>/attempt_<n>.{start,result}.json
+
+candidates:
+# unified: the candidate of m415_heldout_v1 with the same kind, inputs and artifact hashes (copied from it; a test checks they are equal)
+  unified:
+    kind: families_bundle
+    role: "M4-15's served bundle m415_bundle_20261124_r1 (unified TabPFN 3.5, one Platt map), every family, at t0; B0 = the family's development base rate in the bundle"
+    inputs:
+      evidence:
+        nongaap_full:
+          - evidence/nongaap_full/1.csv.gz
+          - evidence/nongaap_full/2.csv
+          - evidence/nongaap_full/3.csv
+        nongaap_direction:
+          - evidence/nongaap_direction/1.csv
+          - evidence/nongaap_direction/2.csv
+        non_numeric:
+          - evidence/non_numeric/1.csv
+          - evidence/non_numeric/2.csv
+          - evidence/non_numeric/3.csv
+    artifacts:
+      bundle/context_pooled.parquet: bb0a5f8b9717242c7dea2e7f10f2f13a0b64a5ff4635280d207224071c61bd4a
+      bundle/run.json: 67982c00669fa7fc62a45b4aa37c1c214b5a8df8eaf2d674b0c9fb538fccb8c4
+      bundle/track.parquet: ddc32e56b397cd4bec4bfb2ef3cf53176f4a7757f19458937e0eb74aa5bfa17c
+      evidence/non_numeric/1.csv: 93cf488a34504f5495d69c38df1b91e541975429a19bfcd6d07f8c7abc64470d
+      evidence/non_numeric/2.csv: 9237afdfdb8a938237d45ec36aa1b735edd57aa38eae4b57b63fd6f25fa82782
+      evidence/non_numeric/3.csv: 8732aca84504f56fd39ce7e7288ecc2fe948bb3ca94d3a674d3346265c57275a
+      evidence/nongaap_direction/1.csv: 03b4defa6b0a5d82c9cae4a34c7f26a0cf20d7b977844ce49bf341e26d01f90f
+      evidence/nongaap_direction/2.csv: 121e7eb8ae0e3a7fc7019561f65438c9268828ced45c70beffbc653e5151cc6d
+      evidence/nongaap_full/1.csv.gz: 6835f4ed79607d74803c4bc3addb9914817674726234f95c5e3da242830eae2a
+      evidence/nongaap_full/2.csv: f4ccabe6cc1bb8d5dabf100973746e596e6e203dc59e334d7d92182383b8cea0
+      evidence/nongaap_full/3.csv: 42df317752c3849f91551fd19a42937d18f41d11f5f14ec5d49a30b7142c5983
+      processed/dim_company.parquet: 77006e1f1c1b8908e1f201e7ef8bd179ddebbe8f2416bf2da50948cab60f2ab3
+      processed/fin_periods.parquet: c7b8e06648e46a861659fa17ec75ec7206c3b9aa102f008a5120947b4715977e
+      tabpfn/tabpfn-v3.5-20260909.safetensors: ece4d67eadfea42eb0e610df5189bea60cb7f31073d81e9c7a019b76eacf0be3
+
+
+reruns: {}                     # an approved rerun is listed here, committed before it
