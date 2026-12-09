@@ -32,7 +32,7 @@ tree at that commit. Method: targeted patterns, not a dedicated scanner. Counts 
 ## What to do (owner's decision; AGENTS.md section 6)
 1. The Gmail address: replace it with "a personal Google account" in the current tree (a privacy fix to a closed day file; CI only
    warns). Removing it from history needs a history rewrite, which is ask-first and would change every later commit hash; the default
-   is not to rewrite.
+   is not to rewrite. **Done 2026-12-09** in the current tree (longtimenos' decision); history not rewritten.
 2. The SEC contact in code: replace it with `$SEC_USER_AGENT` / a placeholder such as `"ClaimLedger AC215 <contact e-mail>"` in
    `src/ingest/ingest_edgar.py` and the audit scripts (stage owner of ingest and audit: juyuanjuyuan); reports and logs that record a
    past run can stay.
