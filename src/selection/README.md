@@ -3,7 +3,7 @@
 **Status: M4-03 (owner emilyyyliuu).** How far the fulfilment rate of the claims we can score is from the rate of all the claims
 companies make (AGENTS.md section 5: "report the naive fulfillment rate next to IPW estimates and assumption-free bounds"). The claims
 that get a verdict are not a random sample: specific claims are easier to check, and specific claims may come true more often.
-Development claims only; the replication on claims issued from 2025-01-01 waits for M4-02's final evaluation (plan M4-03.6).
+Development claims (M4-03); the replication on the held-out claims issued from 2025-01-01 ran once under M5-05.4 (protocol `ms5_selection_v1`, `docs/experiments/ms5-selection.md`).
 
 ## Definitions (M4-03.1)
 One row is one proposition of the label store (a guidance repeated in a later filing is another row; the company bootstrap below
