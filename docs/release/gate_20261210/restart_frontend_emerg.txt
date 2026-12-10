@@ -1,0 +1,9 @@
+11:38:04 try 1: frontend=exited
+frontend-1  | 2026/12/10 16:38:00 [emerg] 1#1: host not found in upstream "api" in /etc/nginx/conf.d/default.conf:11
+frontend-1  | nginx: [emerg] host not found in upstream "api" in /etc/nginx/conf.d/default.conf:11
+11:38:30 try 2: frontend=exited
+frontend-1  | 2026/12/10 16:38:25 [emerg] 1#1: host not found in upstream "api" in /etc/nginx/conf.d/default.conf:11
+frontend-1  | nginx: [emerg] host not found in upstream "api" in /etc/nginx/conf.d/default.conf:11
+11:38:54 try 3: frontend=exited
+frontend-1  | 2026/12/10 16:38:50 [emerg] 1#1: host not found in upstream "api" in /etc/nginx/conf.d/default.conf:11
+frontend-1  | nginx: [emerg] host not found in upstream "api" in /etc/nginx/conf.d/default.conf:11
