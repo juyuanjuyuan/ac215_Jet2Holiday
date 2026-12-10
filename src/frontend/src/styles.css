@@ -270,7 +270,7 @@ a.btn.primary { display: inline-block; text-decoration: none; }
 .answer .small, .answer p { margin: 0; }
 .sub { font-size: .95rem; margin-top: .6rem; }
 .answer .outcome-chart { margin-top: 0; box-shadow: none; }
-@media (max-width: 48rem) { .live-grid, .form-row { grid-template-columns: 1fr; } }
+@media (max-width: 48rem) { .live-grid, .form-row { grid-template-columns: minmax(0, 1fr); } }
 
 /* calibration and ladder */
 .pad-card { padding: 1rem 1.1rem; }
@@ -313,7 +313,7 @@ table.selection td, table.selection th { vertical-align: top; }
 .drivers .raises { color: var(--green); } .drivers .lowers { color: var(--red-strong); }
 .citations q { color: var(--ink-2); }
 .answer .explanation { margin-top: .4rem; }
-@media (max-width: 48rem) { .calib-grid, .ladder-grid { grid-template-columns: 1fr; } }
+@media (max-width: 48rem) { .calib-grid, .ladder-grid { grid-template-columns: minmax(0, 1fr); } }
 .answer .outcome-chart .tick, .answer .outcome-chart .label { font-size: 24px; }
 .answer .outcome-chart .label.strong { font-size: 26px; }
 /* probability over time (contract 1.5.0, ADR-0051): one series on one 0-100% axis */
@@ -346,3 +346,40 @@ table.selection td, table.selection th { vertical-align: top; }
 .single-point .big { font-variant-numeric: normal; }
 .evidence { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; font-size: .92rem; }
 .evidence q { color: var(--ink-2); }
+
+/* the number line's values in words: shown on phones only (below) */
+.chart-summary { display: none; margin: .3rem 0 0; font-size: .9rem; font-weight: 500; color: var(--ink); }
+
+/* a wide table scrolls inside its card instead of widening the page (lost in the #248 stylesheet rewrite) */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* phones (M5-06.3, the showcase QR code): one column, nothing wider than the screen, readable charts */
+.calib-grid > *, .ladder-grid > *, .live-grid > *, .tr-grid > *, .two-col > *, .pair > * { min-width: 0; }
+@media (max-width: 40rem) {
+  .wrap { padding-left: 1rem; padding-right: 1rem; }
+  .tagline { display: none; }
+  .top .wrap { gap: .5rem .75rem; padding-top: .7rem; padding-bottom: .6rem; }
+  .nav { width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -.25rem; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav { gap: 0; }
+  .nav a { white-space: nowrap; padding: .3rem .5rem; font-size: .84rem; }
+  .scope-pill { margin-left: auto; }
+  .two-col, .pair, .tr-figures { grid-template-columns: minmax(0, 1fr); }
+  .stat-row li.stat-note { grid-column: 1 / -1; padding-left: 0; }
+  .hero { padding: 1rem; }
+  .hero-name { font-size: 1.25rem; }
+  .ticker-badge { min-width: 3rem; height: 3rem; font-size: .9rem; }
+  .page-title { font-size: 1.25rem; }
+  .verdict-banner { padding: 1rem; }
+  /* the number line is drawn 1000 units wide, a third of that on a phone: its labels are hidden there and the values written below */
+  .outcome-chart { padding: .7rem .6rem .5rem; }
+  .outcome-chart svg text { display: none; }
+  .outcome-chart .chart-summary { display: block; }
+  .answer-figure .rate { font-size: 2.2rem; }
+  table.ledger { font-size: .85rem; }
+  .ledger th, .ledger td { padding: .45rem .6rem; }
+  .year-row { grid-template-columns: minmax(0, 1fr); }
+  .chips { padding: .3rem 1rem .7rem; }
+  dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  dd { margin-bottom: .35rem; }
+}

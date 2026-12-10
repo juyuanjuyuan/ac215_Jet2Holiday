@@ -35,6 +35,12 @@ export function NumberLine({ guidance: g, actual, actualTone = "neutral", model 
   hi += span * 0.2;
   const x = (v: number) => PAD + ((v - lo) / (hi - lo)) * (W - 2 * PAD);
   const range = gHigh > gLow;
+  // labels near an edge are anchored inward so they are never cut off (the text is large on phones)
+  const edge = 260;
+  const anchor = (px: number): "start" | "middle" | "end" => (px < edge ? "start" : px > W - edge ? "end" : "middle");
+  // a range whose end labels would hit an edge gets one combined label under the band instead
+  const combined = range && (x(gLow) < edge || x(gHigh) > W - edge);
+  const mid = (x(gLow) + x(gHigh)) / 2;
   const H = m ? 150 : 124;
 
   const label = [`Guidance ${money(gLow, unit)}${range ? ` to ${money(gHigh, unit)}` : ""}`];
@@ -50,16 +56,24 @@ export function NumberLine({ guidance: g, actual, actualTone = "neutral", model 
         ) : (
           <line x1={x(gLow)} x2={x(gLow)} y1={AXIS - 20} y2={AXIS + 20} className="guidance-line" />
         )}
-        <text x={(x(gLow) + x(gHigh)) / 2} y={AXIS - 24} textAnchor="middle" className="label guidance-text">
+        <text x={mid} y={AXIS - 24} textAnchor={anchor(mid)} className="label guidance-text">
           guidance
         </text>
-        <text x={x(gLow)} y={AXIS + 36} textAnchor={range ? "end" : "middle"} className="tick">
-          {money(gLow, unit)}
-        </text>
-        {range && (
-          <text x={x(gHigh)} y={AXIS + 36} textAnchor="start" className="tick">
-            {money(gHigh, unit)}
+        {combined ? (
+          <text x={mid} y={AXIS + 36} textAnchor={anchor(mid)} className="tick">
+            {money(gLow, unit)} to {money(gHigh, unit)}
           </text>
+        ) : (
+          <>
+            <text x={x(gLow)} y={AXIS + 36} textAnchor={range ? "end" : anchor(x(gLow))} className="tick">
+              {money(gLow, unit)}
+            </text>
+            {range && (
+              <text x={x(gHigh)} y={AXIS + 36} textAnchor="start" className="tick">
+                {money(gHigh, unit)}
+              </text>
+            )}
+          </>
         )}
         {m && (
           <g className="model">
@@ -81,12 +95,14 @@ export function NumberLine({ guidance: g, actual, actualTone = "neutral", model 
           <g className={`actual ${actualTone}`}>
             <line x1={x(a)} x2={x(a)} y1={30} y2={AXIS - 12} className="actual-stem" />
             <path d={`M ${x(a)} ${AXIS - 13} l 11 13 l -11 13 l -11 -13 z`} className="actual-mark" />
-            <text x={x(a)} y={22} textAnchor="middle" className="label strong">
+            <text x={x(a)} y={22} textAnchor={anchor(x(a))} className="label strong">
               reported {money(a, unit)}
             </text>
           </g>
         )}
       </svg>
+      {/* on phones the text inside the chart is too small to read, so the same values are written out here (CSS shows it there) */}
+      <p className="chart-summary">{label.join("; ")}</p>
       <figcaption className="small">
         Blue band: what the company guided.{a !== null ? " Diamond: the first-reported figure." : ""}
         {m ? " Grey bar: the model's interval, made at the claim's date." : ""}
