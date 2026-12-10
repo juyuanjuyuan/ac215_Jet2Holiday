@@ -1,6 +1,6 @@
 id,group,item,usd,basis,source,quote
 C1,llm,Extraction ext_doc_v1_d25 shard 1 (the 300 D25 companies),920.35,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/longtimenos/1102.md,reported cost USD 920.35 (list price)
-C2,llm,Extraction ext_doc_v1_d25 shard 2,1038.50,Claude Code list price (team members' subscriptions; not billed to the project),docs/STATUS.md,"$1,038.50 reported at list price"
+C2,llm,Extraction ext_doc_v1_d25 shard 2,1038.50,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/juyuanjuyuan/1031.md,"cost_usd_reported 1,038.50"
 C3,llm,Extraction ext_doc_v1_d25 shard 3,869.61,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/ewu18/1103.md,cost_usd 869.61
 C4,llm,Extraction ext_doc_v1_d25 shard 4,830.92,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/paranxia919/1101.md,"36,368 records, 242 rejected, $830.92"
 C5,llm,Extraction ext_doc_v1_d25 shard 5,21.15,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/emilyyyliuu/1112.md,USD 21.15 for 106 filings

@@ -151,7 +151,7 @@ Rules: every number has its n; intervals are company-clustered bootstrap 95% int
 | Id | Number | Value | 95% interval | n | Source | Commit | Note |
 |---|---|---|---|---|---|---|---|
 | C1 | Extraction ext_doc_v1_d25 shard 1 (the 300 D25 companies) | 920.35 |  |  | `docs/worklog/longtimenos/1102.md` | 1777af97 | Claude Code list price (team members' subscriptions; not billed to the project) |
-| C2 | Extraction ext_doc_v1_d25 shard 2 | 1038.50 |  |  | `docs/STATUS.md` | fef54f74 | Claude Code list price (team members' subscriptions; not billed to the project) |
+| C2 | Extraction ext_doc_v1_d25 shard 2 | 1038.50 |  |  | `docs/worklog/juyuanjuyuan/1031.md` | 0dda7c7e | Claude Code list price (team members' subscriptions; not billed to the project) |
 | C3 | Extraction ext_doc_v1_d25 shard 3 | 869.61 |  |  | `docs/worklog/ewu18/1103.md` | fdd59f2d | Claude Code list price (team members' subscriptions; not billed to the project) |
 | C4 | Extraction ext_doc_v1_d25 shard 4 | 830.92 |  |  | `docs/worklog/paranxia919/1101.md` | b2342d30 | Claude Code list price (team members' subscriptions; not billed to the project) |
 | C5 | Extraction ext_doc_v1_d25 shard 5 | 21.15 |  |  | `docs/worklog/emilyyyliuu/1112.md` | 6d618c4c | Claude Code list price (team members' subscriptions; not billed to the project) |
@@ -169,5 +169,5 @@ Rules: every number has its n; intervals are company-clustered bootstrap 95% int
 | C17 | VM n2-standard-32, M4-01 group B re-freeze (2026-11-23) | 6.7 |  |  | `docs/experiments/m4-11-dynamic-probability.md` | b9e9ecfc | estimate at list price, billed to the GCP project |
 | C18 | VMs of the round of 2026-11-24 to 11-26 (M4-15.10, M5-04, the weekly-run test runs); upper end of the estimate USD 52-54 | 54 |  |  | `docs/worklog/longtimenos/1126.md` | eda54c95 | estimate at list price, billed to the GCP project |
 | C19 | GKE Autopilot, 2026-12-08 to the teardown on 12-16 (with the free-tier credit; USD 36 without) | 15 |  |  | `docs/deployment.md` | fef54f74 | estimate at list price, billed to the GCP project |
-| C20 | Sum of the 11 LLM items above (list price; subscription quota, not money billed to the project) | 6316.88 |  |  | `docs/report/costs.csv` | b2579d3e |  |
-| C21 | Sum of the 8 GCP items above (estimates at list price) | 89.00 |  |  | `docs/report/costs.csv` | b2579d3e |  |
+| C20 | Sum of the 11 LLM items above (list price; subscription quota, not money billed to the project) | 6316.88 |  |  | `docs/report/costs.csv` | 987ddd0f |  |
+| C21 | Sum of the 8 GCP items above (estimates at list price) | 89.00 |  |  | `docs/report/costs.csv` | 987ddd0f |  |
