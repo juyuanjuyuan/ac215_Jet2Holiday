@@ -56,3 +56,10 @@ npm run dev         # http://localhost:3000, /api proxied to http://localhost:90
 - The whole stack: `make run` from the repository root (frontend on `localhost:3000`, after the API is healthy).
 - Against Cloud Run: `docker build -f src/frontend/Dockerfile -t claimledger-frontend:dev .` from the repository root, then
   `docker run --rm -e API_UPSTREAM=https://claimledger-api-y4o5dixf6a-uc.a.run.app -p 3000:3000 claimledger-frontend:dev`.
+
+## Phones (M5-06.3, 2026-12-10)
+Every screen fits a 375 px phone: under 40rem the header drops the tagline and its links scroll sideways, the grids become one
+column, wide tables scroll inside their card (`.table-wrap`), and the claim page's number line hides its labels and writes the same values
+as a line of text under it. Checked with Chrome at a 375 px phone viewport against the deployed API
+(`docs/evidence/ms5/showcase_phone/`); not yet on real phones. The claim page also shows the tier and "How the verdict was checked"
+(source, evidence, date, the direction test; contract 1.4.0).
