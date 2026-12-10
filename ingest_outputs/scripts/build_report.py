@@ -66,7 +66,7 @@ Consequence to be aware of: the pilot's earlier dry run (2018) was v0.2; the pil
 """)
 
 add("## 2. Commands run\n")
-add("""Shorthand as in the brief: `INGEST` = `uv run --project src/ingest python src/ingest/ingest_edgar.py`, `MANIFEST` = `uv run --project src/ingest python src/ingest/rebuild_manifest.py`, `UA` = `"ClaimLedger AC215 juyuanhuang@g.harvard.edu"`. All run from the repo root.
+add("""Shorthand as in the brief: `INGEST` = `uv run --project src/ingest python src/ingest/ingest_edgar.py`, `MANIFEST` = `uv run --project src/ingest python src/ingest/rebuild_manifest.py`, `UA` = the SEC User-Agent with the operator's contact e-mail (`$SEC_USER_AGENT`). All run from the repo root.
 
 ```
 # Phase 0
@@ -100,7 +100,7 @@ add(tbl(["Check", "Result", "Evidence"], [
     ["Python ≥ 3.9", "pass", "uv env: Python 3.13.15 (system python3 is 3.14.7)"],
     ["`gcloud config get-value project` = ac215-508218", "pass", "`ac215-508218`"],
     ["ADC token", "pass", "`gcloud auth application-default print-access-token` succeeded"],
-    ["`gcloud storage ls gs://claimledger/`", "pass after re-login", "First two attempts failed (CLI login expired: 'Reauthentication failed'; then the Gmail account was active and got `storage.objects.list` denied). I did not work around it; you ran `gcloud auth login juyuanhuang@g.harvard.edu`; then `ls` returned exit 0 and an empty bucket."],
+    ["`gcloud storage ls gs://claimledger/`", "pass after re-login", "First two attempts failed (CLI login expired: 'Reauthentication failed'; then the Gmail account was active and got `storage.objects.list` denied). I did not work around it; you ran `gcloud auth login <Harvard account>`; then `ls` returned exit 0 and an empty bucket."],
     ["Scripts exist", "pass", "`src/ingest/ingest_edgar.py`, `src/ingest/rebuild_manifest.py`"],
     ["`universe_ingest.csv`", "pass", "header `cik,ticker`; 50 data rows; 50 unique CIKs (10-digit), 50 unique tickers"],
     ["No ingest process running before each start", "pass", "`pgrep -f ingest_edgar.py` empty before every launch"],

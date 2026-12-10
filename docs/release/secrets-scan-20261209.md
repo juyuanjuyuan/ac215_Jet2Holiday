@@ -35,6 +35,7 @@ tree at that commit. Method: targeted patterns, not a dedicated scanner. Counts 
    is not to rewrite. **Done 2026-12-09** in the current tree (longtimenos' decision); history not rewritten.
 2. The SEC contact in code: replace it with `$SEC_USER_AGENT` / a placeholder such as `"ClaimLedger AC215 <contact e-mail>"` in
    `src/ingest/ingest_edgar.py` and the audit scripts (stage owner of ingest and audit: juyuanjuyuan); reports and logs that record a
-   past run can stay.
+   past run can stay. **Done 2026-12-09** (juyuanjuyuan, PR #292): the six scripts read `$SEC_USER_AGENT` (the audit's account check
+   reads `$AUDIT_GCLOUD_ACCOUNT`) or describe the account in words; the reports and `ingest_edgar_v0.3.diff` keep it (past runs).
 3. The other Harvard addresses: keep (course accounts of the authors), unless a member asks for theirs to be removed.
 4. Rerun this scan on the release commit (M5-08.3 gate A).

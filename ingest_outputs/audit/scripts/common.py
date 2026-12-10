@@ -20,8 +20,8 @@ AUDIT = f"{ROOT}/ingest_outputs/audit"
 BUCKET = "claimledger"
 API = "https://storage.googleapis.com/storage/v1"
 USAGE_LOG = f"{AUDIT}/usage_log.jsonl"
-SEC_UA = "ClaimLedger AC215 juyuanhuang@g.harvard.edu"
-HARVARD = "juyuanhuang@g.harvard.edu"
+SEC_UA = os.environ.get("SEC_USER_AGENT", "")   # SEC User-Agent with a contact (ADR-0017 B2); never in the repo
+HARVARD = os.environ.get("AUDIT_GCLOUD_ACCOUNT", "")   # the Harvard Google account the audit must run as
 
 _lock = threading.Lock()
 _stats = {"gcs_requests": 0, "gcs_list_bytes": 0, "gcs_meta_bytes": 0, "gcs_media_bytes": 0, "sec_requests": 0}
@@ -52,6 +52,8 @@ _tok = {"v": None, "t": 0.0}
 
 
 def check_account():
+    if not HARVARD:
+        sys.exit("STOP: set AUDIT_GCLOUD_ACCOUNT to the Harvard Google account the audit runs as.")
     acct = subprocess.run(["gcloud", "config", "get-value", "account"], capture_output=True, text=True).stdout.strip()
     if acct != HARVARD:
         sys.exit(f"STOP: active gcloud account is {acct!r}, not {HARVARD}. Ask the user to re-login; not working around it.")
@@ -193,6 +195,8 @@ def sec():
                 finally:
                     bump(sec_requests=self.n_requests - before)
 
+        if not SEC_UA:
+            sys.exit("STOP: SEC fair access needs a User-Agent with a contact: set SEC_USER_AGENT (ADR-0017 B2)")
         _sec = Logged(SEC_UA, max_rps=5.0)
     return _sec
 
