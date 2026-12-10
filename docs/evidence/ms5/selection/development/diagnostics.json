@@ -1,0 +1,127 @@
+{
+  "meta": {
+    "label_run": "labels_20261207_r1",
+    "labels_sha256": "6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129",
+    "code_commit": "7a83c0354d3d9babe8295d7417536b363bf609a2",
+    "rows_read": 185474,
+    "rows_N": 11564,
+    "outside_reasons": [
+      "not_forward_looking",
+      "not_yet_reported",
+      "out_of_scope_metric",
+      "outcome_known_at_t0",
+      "target_period_ended_before_t0",
+      "tier_0"
+    ],
+    "unverifiable_reasons": [
+      "base_period_not_prior_year",
+      "basis_unclear",
+      "comparison_not_directional",
+      "comparison_not_supported_v0",
+      "direction_conflict",
+      "half_year_not_mapped_v0",
+      "implied_direction_unknown",
+      "no_direction",
+      "no_magnitude",
+      "no_target_period",
+      "non_gaap_basis",
+      "second_order_claim",
+      "target_period_ambiguous",
+      "unit_not_supported_v0",
+      "unscorable_by_extractor"
+    ],
+    "seed": 20261129,
+    "bootstrap_reps": 300,
+    "assumptions": {
+      "naive": "none; describes scored claims only",
+      "ladder": "within a tier, claims without a verdict (both kinds) come true as often as the tier's scored claims; monotone across tiers",
+      "ipw": "checkable claims only: missing at random given X (tier, basis, form, section, issue year, quarters ahead); untestable",
+      "worst case": "none: claims without a verdict all false / all true",
+      "monotone": "claims without a verdict come true no more often than scored ones",
+      "gamma": "the odds that a claim without a verdict came true are the scored odds divided by Gamma"
+    },
+    "split": "development (read_split with dir_resolved_at / dir_reason)"
+  },
+  "overlap": {
+    "logistic": {
+      "all": {
+        "pi_scored_q05_q25_q50_q75_q95": [
+          0.9780964486759248,
+          0.9942193988167225,
+          0.9960434613294299,
+          0.9975992945326181,
+          0.998638198676781
+        ],
+        "pi_missing_q05_q25_q50_q75_q95": [
+          0.38834464823549647,
+          0.6277824217798375,
+          0.9793799273770806,
+          0.9957572233168377,
+          0.9984180738676259
+        ],
+        "scored_below_0.05": 0.0,
+        "max_weight_share": 0.0007917487349192662,
+        "effective_n": 7079.609951820277
+      },
+      "revenue": {
+        "pi_scored_q05_q25_q50_q75_q95": [
+          0.9780964486759248,
+          0.9942193988167225,
+          0.9960434613294299,
+          0.9975992945326181,
+          0.998638198676781
+        ],
+        "pi_missing_q05_q25_q50_q75_q95": [
+          0.38834464823549647,
+          0.6277824217798375,
+          0.9793799273770806,
+          0.9957572233168377,
+          0.9984180738676259
+        ],
+        "scored_below_0.05": 0.0,
+        "max_weight_share": 0.0007917487349192662,
+        "effective_n": 7079.609951820277
+      }
+    },
+    "boosting": {
+      "all": {
+        "pi_scored_q05_q25_q50_q75_q95": [
+          0.9842398754751301,
+          0.9933066690479012,
+          0.9999805548793267,
+          0.9999969487780312,
+          0.9999995684635766
+        ],
+        "pi_missing_q05_q25_q50_q75_q95": [
+          0.20927232049463163,
+          0.7264124138388844,
+          0.9988378654985131,
+          0.9999903370940275,
+          0.9999980715539011
+        ],
+        "scored_below_0.05": 0.0008307947936859596,
+        "max_weight_share": 0.00347718299019304,
+        "effective_n": 4421.834980425257
+      },
+      "revenue": {
+        "pi_scored_q05_q25_q50_q75_q95": [
+          0.9842398754751301,
+          0.9933066690479012,
+          0.9999805548793267,
+          0.9999969487780312,
+          0.9999995684635766
+        ],
+        "pi_missing_q05_q25_q50_q75_q95": [
+          0.20927232049463163,
+          0.7264124138388844,
+          0.9988378654985131,
+          0.9999903370940275,
+          0.9999980715539011
+        ],
+        "scored_below_0.05": 0.0008307947936859596,
+        "max_weight_share": 0.00347718299019304,
+        "effective_n": 4421.834980425257
+      }
+    }
+  }
+}
