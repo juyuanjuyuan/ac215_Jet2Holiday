@@ -135,6 +135,7 @@ export interface Claim {
     base_period: string | null;
     guidance: Guidance;
     conditionality: string | null;
+    resolvability_tier?: number | null;     // added in 1.4.0
   };
   source: {
     accession: string | null;
@@ -145,7 +146,24 @@ export interface Claim {
     filing_url: string | null;
   };
   scorable: boolean;
-  verdict: { status: VerdictStatus; reason: string | null; resolved_at?: string | null };   // resolved_at: added in 1.4.0
+  verdict: {
+    status: VerdictStatus;
+    reason: string | null;
+    // added in 1.4.0
+    source?: "xbrl" | "company_release" | "sec_filing_text" | "web" | null;
+    evidence?: {
+      kind: "xbrl_fact" | "sec_sentence" | "web_page";
+      accession: string | null;
+      sent_id: string | null;
+      quote: string | null;
+      url: string | null;
+      filing_url: string | null;
+      retrieved_at: string | null;
+      content_hash: string | null;
+    }[];
+    resolved_at?: string | null;
+    directional?: { status: VerdictStatus; reason: string | null; direction: "increase" | "decrease" | "flat" | null };
+  };
   actual: {
     status: "available" | "not_available";
     value: number | null;
