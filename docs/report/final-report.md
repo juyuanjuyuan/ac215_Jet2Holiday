@@ -14,7 +14,8 @@ issued in 2025-2026, the outcome model predicts the reported revenue better than
 and its range covers 0.91 `[P5]`. Its probability that a guidance is met is **not** better than the base rate at the claim date `[H8]`
 `[P6]`. The served dynamic model beats the base rate from 90 days before the release on `[H12]`-`[H14]`, but not the analysts' consensus
 `[H15]`; on the 44 later claims it beats the base rate at 90 days `[P9]` and shows no detectable difference at 30 and 7 days `[P10]`
-`[P11]`. These null results are part of the result.
+`[P11]`. A registered trading test finds no effect on returns either way `[T1]` `[T3]`. These null results are
+part of the result.
 
 ## 1. Problem and data
 - **Question.** When a company guides (for example "revenue of USD 2.1-2.2 billion next quarter"), did it deliver, and how likely is an
@@ -71,6 +72,20 @@ bounded `[S5]`. The development rows did not change through the cut-off label ru
 On the held-out claims (one attempt, protocol `ms5_selection_v1`) the result repeats: naive `[S12]`, IPW `[S13]`. IPW cannot help
 there, because almost every checkable claim has an outcome. The gap is the claims this method cannot verify `[S11]`, mostly
 non-GAAP, and only the bounds speak to them `[S14]`.
+
+### 3.4 Trading test (M4-04, owner juyuanjuyuan; go by ADR-0031; `docs/experiments/ms4-trading.md`)
+Does the probability that a revenue guidance is met, known at the claim date, add information beyond prices? Two tests were
+registered before any probability was joined to a return (protocol `docs/experiments/ms4-heldout-protocol.md` section 10). Each
+variant ran once on its held-out rows. Prices come from CRSP (licensed), so only these statistics are reported.
+- Test 1, the 3-day abnormal return at the release that resolves the claim: +1.03 points per 0.1 of probability `[T1]`, from 550
+  claims; with market-adjusted returns (V2) `[T2]`.
+- Test 2, long the top third of probabilities and short the bottom third: alpha before costs `[T3]`; net of 10 bps `[T4]` and 25 bps
+  (V3) `[T5]`; on FF5 plus momentum (V4) `[T6]` `[T7]`.
+- V5 and V6, M4-15's probability on 928 held-out claims of four families `[T8]`: the Test 1 slope is negative pooled `[T9]` `[T10]`.
+  None of the 12 intervals excludes zero `[T11]`.
+- **A null result.** No interval excludes zero, and with the two probabilities the slopes have opposite signs. The sample (20 months,
+  96 companies) can detect only large effects, as the protocol said in advance. This is not evidence that the probability predicts
+  returns, nor that it does not.
 
 ## 4. Limitations
 - Small samples: the prospective set has 44 revenue claims `[P2]` and only 2 misses; most of its cells are below the minimum of 30.
