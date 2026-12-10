@@ -172,29 +172,80 @@ What each local container reads and writes: [`docs/pipeline.md`](docs/pipeline.m
 
 ## Deploy the service
 
-Full runbook, including costs, prerequisites and troubleshooting: [`deploy/cloudrun/README.md`](deploy/cloudrun/README.md).
-Prerequisites: `gcloud` logged in to `ac215-508218`, Docker with `buildx` for `linux/amd64`, `make`, `uv`, `python3`.
+The application runs on **Google Kubernetes Engine** at **https://8-233-109-244.sslip.io** (the web app at `/`, the API at `/v1`, its
+contract at `/docs`). The Cloud Run service of Milestone 3 still serves the same API as a fallback (below). Runbook with every command,
+the costs and troubleshooting: [`docs/deployment.md`](docs/deployment.md).
+
+| | |
+|---|---|
+| Cluster | GKE Autopilot `claimledger`, `us-central1`, project `ac215-508218`, namespace `claimledger`. Manifests: [`deploy/k8s/`](deploy/k8s/) (Kustomize `base`, `overlays/showcase`, `overlays/scratch`); commands: [`deploy/gke/gke.sh`](deploy/gke/gke.sh) |
+| Traffic | a GKE Ingress (external Application Load Balancer) on the reserved IP `claimledger-ip` with a Google-managed certificate: `/` to the frontend (nginx and the React build), `/v1/*` and `/docs` to the API |
+| Images | `api-code:<commit>` and `frontend:<commit>` are the code; `api-bundle:<label run>-<hash>` is the served data, copied in by an init container. A code deploy keeps the data, a data release replaces only the bundle |
+| Health | readiness `/ready`, liveness `/health`; rolling updates with `maxUnavailable: 0`; a PodDisruptionBudget for each Deployment |
+| Cost, owner | D10: at most USD 50 in total; about USD 1.7 a day at one replica each (USD 4.1 without GKE's free-tier credit); juyuanjuyuan tears it down on Wed 2026-12-16 ([`docs/deployment.md`](docs/deployment.md) sections 2 and 11) |
+
+Prerequisites: `gcloud` with `gke-gcloud-auth-plugin`, `kubectl` 1.30 or newer, Docker with `buildx` for `linux/amd64`, `uv`,
+`python3`, `make`; in `ac215-508218` the Kubernetes Engine Developer and Artifact Registry Writer roles (section 3 of the runbook).
+
+**Deploy on merge (CI/CD).** A merge into `main` that changes the API, the frontend, the API contract, the images or the manifests
+runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml). It signs in keylessly as `claimledger-deployer`; Workload Identity
+Federation accepts only runs on `main`, so a pull request never gets a cloud credential. It then builds and pushes `api-code:<commit>`
+and `frontend:<commit>` and runs `gke.sh apply`, which keeps the live bundle and the live replica counts and waits for both rollouts.
+Last, it smoke-tests every `/v1` path, waiting until `/v1/version` names the merged commit. If the apply or the smoke test fails,
+it rolls the changed Deployments back (`kubectl rollout undo`) and the run fails. Pull requests are tested by
+[`ci.yml`](.github/workflows/ci.yml) (see Tests and CI). Runs:
+[48444672243](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/48444672243) (the first, merge of #288) and
+[48499845440](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/48499845440) (merge of #299).
 
 ```bash
-deploy/cloudrun/deploy.sh check      # read-only: login, project, APIs, repository, service account, service
-deploy/cloudrun/deploy.sh setup      # [SIDE EFFECT] only what is missing; always: docker login to the repository
-deploy/cloudrun/deploy.sh bundle     # read-only on GCS: the label store and its inputs -> out/api_bundle (baked into the image)
-make deploy-cloudrun                 # [SIDE EFFECT] build, push, deploy a new revision, smoke test that waits for its commit
+curl -s https://8-233-109-244.sslip.io/v1/version   # code_commit = the last deployed merge; data and model versions
+deploy/gke/gke.sh credentials                       # the kubectl context (once per machine)
+deploy/gke/gke.sh status                            # read-only: Deployments, pods, images, Ingress, certificate
 ```
 
-**Redeploy** after a code or data change: commit, `deploy/cloudrun/deploy.sh bundle` if the data changed, then `make deploy-cloudrun`.
-Each deploy is a new revision tagged with the commit; the previous revisions stay.
-
-**Rollback** and forward again:
+**By hand** (a first deploy, or when Actions is unavailable). Commit first: the image tag is the commit, and uncommitted changes under
+`src/api`, `src/frontend`, `docs/api` or `deploy` are refused.
 
 ```bash
-deploy/cloudrun/deploy.sh revisions                  # revision names, commits, traffic
-deploy/cloudrun/deploy.sh rollback <revision-name>   # [SIDE EFFECT] 100% of traffic to that revision
-python3 scripts/smoke_cloudrun.py "$(deploy/cloudrun/deploy.sh url)" --expect-commit <its commit>
-deploy/cloudrun/deploy.sh latest                     # [SIDE EFFECT] back to the newest revision
+deploy/gke/gke.sh check     # read-only: login, project, APIs, cluster, static IP and hostname, images, identities
+deploy/gke/gke.sh all       # [SIDE EFFECT] build, push, apply this commit (keeps the live bundle), then the smoke test
 ```
 
-Full cloud deployment of the web app, scaling and deploy-on-merge are Milestone 5 work ([`docs/plans/milestone5/`](docs/plans/milestone5/)).
+**Data release** (a new label or serving run, or new explanations), from a machine that can read the bucket:
+
+```bash
+LABEL_RUN=<label run> SERVING_RUN=<serving run> SERVING_MANIFEST_SHA256=<hash> \
+  EXPLANATIONS=<explanations.jsonl> EXPLANATIONS_SHA256=<hash> deploy/cloudrun/deploy.sh bundle   # read-only on GCS -> out/api_bundle
+deploy/gke/gke.sh build-bundle                       # prints api-bundle:<label run>-<hash>
+deploy/gke/gke.sh push-bundle                        # [SIDE EFFECT]
+BUNDLE_IMAGE=<the printed image> deploy/gke/gke.sh apply && deploy/gke/gke.sh smoke   # [SIDE EFFECT]
+```
+
+**Roll back, scale, look:**
+
+```bash
+deploy/gke/gke.sh rollback api   # [SIDE EFFECT] kubectl rollout undo, wait, print the image (or: frontend)
+deploy/gke/gke.sh scale 4        # [SIDE EFFECT] api to 4 replicas (at most 6: the D10 plan); later deploys keep the count
+deploy/gke/gke.sh scale 1        # [SIDE EFFECT] back to one
+deploy/gke/gke.sh logs 20        # the last request lines from Cloud Logging; `errors 20`: warnings and errors only
+deploy/gke/gke.sh cost           # the requests now billed and the estimate per day
+```
+
+Scaling demonstration (course requirement C5.1): [`deploy/loadtest/scaling_demo.sh`](deploy/loadtest/scaling_demo.sh) holds a steady
+load of 24 workers over HTTPS while `api` goes from 1 to 4 to 1 replica. On 2026-12-08 that gave 24.3, 76.1 and 23.9 requests per
+second, a p50 latency of 667, 161 and 493 ms, 6 errors in 24,265 requests, and 35 s from the scale command to 4 ready pods. A rollout,
+an undo, a restart and a pod deletion under load gave 0 errors in 6,662 requests. Evidence:
+[`docs/evidence/ms5/scaling/`](docs/evidence/ms5/scaling/README.md), [`docs/evidence/ms5/gke/`](docs/evidence/ms5/gke/).
+
+**Cloud Run (the fallback).** The API alone, as deployed in Milestone 3: https://claimledger-api-y4o5dixf6a-uc.a.run.app/docs. The
+weekly refresh releases new data to it ([`docs/runbooks/incremental-update.md`](docs/runbooks/incremental-update.md)); its bundle has
+no LLM explanations. Runbook: [`deploy/cloudrun/README.md`](deploy/cloudrun/README.md).
+
+```bash
+deploy/cloudrun/deploy.sh check                      # read-only: login, project, APIs, repository, service account, service
+make deploy-cloudrun                                 # [SIDE EFFECT] build, push, deploy a new revision, smoke test for its commit
+deploy/cloudrun/deploy.sh rollback <revision-name>   # [SIDE EFFECT] all traffic to that revision (`revisions` lists them; `latest` goes back)
+```
 
 ## Use the API
 
@@ -229,11 +280,14 @@ Every request writes one JSON log line (severity, route, status, latency, reques
 query values or a request body) to Cloud Logging.
 
 ```bash
-deploy/cloudrun/deploy.sh logs 20     # the last requests: revision, status, route, latency, request id
-deploy/cloudrun/deploy.sh errors 20   # warnings and errors only
+deploy/gke/gke.sh logs 20             # GKE: the last requests (status, route, latency, request id)
+deploy/gke/gke.sh errors 20           # GKE: warnings and errors only
+deploy/cloudrun/deploy.sh logs 20     # Cloud Run: the last requests: revision, status, route, latency, request id
+deploy/cloudrun/deploy.sh errors 20   # Cloud Run: warnings and errors only
 ```
 
-What is monitored and where to look: [`deploy/cloudrun/README.md`](deploy/cloudrun/README.md), "Monitoring".
+What is monitored and where to look: GKE, [`docs/deployment.md`](docs/deployment.md) section 10 (request lines, events, pod and
+load balancer metrics, the certificate); Cloud Run, [`deploy/cloudrun/README.md`](deploy/cloudrun/README.md), "Monitoring".
 
 ## Tests and CI
 
