@@ -1,0 +1,36 @@
+# GKE deployment status after the data redeploy of 2026-12-09 (serving_20261209_r1, labels_20261209_r1; code 3578e207 from the deploy run of #288), deploy/gke/gke.sh status, context gke_ac215-508218_us-central1_claimledger
+
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           42h   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:3578e2075278   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           42h   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:3578e2075278   app.kubernetes.io/name=frontend
+
+NAME               TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/api        ClusterIP   34.118.226.164   <none>        8080/TCP   42h   app.kubernetes.io/name=api
+service/frontend   ClusterIP   34.118.236.160   <none>        3000/TCP   42h   app.kubernetes.io/name=frontend
+
+NAME                                    CLASS    HOSTS   ADDRESS         PORTS   AGE
+ingress.networking.k8s.io/claimledger   <none>   *       8.233.109.244   80      42h
+
+NAME                                                    AGE   STATUS
+managedcertificate.networking.gke.io/claimledger-cert   42h   Active
+
+NAME                                  MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api        1               N/A               0                     42h
+poddisruptionbudget.policy/frontend   1               N/A               0                     42h
+
+NAME                        READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-65c68d8d7b-b5lcn        1/1     Running   0          87s     10.96.129.21   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           1/1
+frontend-7598dd6cfb-m8g45   1/1     Running   0          6m52s   10.96.129.20   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           1/1
+
+api image                      us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:3578e2075278
+bundle image                   us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261209_r1-094fd671cfc9
+frontend image                 us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:3578e2075278
+url                            https://8-233-109-244.sslip.io
+
+# /v1/health
+{"status":"ok","data_version":"DATA_VERSION container=api profile=label_store reads=labels:labels_20261209_r1@804e25533093,processed:proc_20261209_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1+ext_doc_v1_vx20261209_r1,predictions:3e0df209cabd,dynamic:8d4a334cb50e,analyst:448864c40b1d,combined:42f7f06f586b,families:3cb103dd3c8e,explanations:7ff1d66cd24a,published_runs:6 writes=- bundle=api_bundle_v1@68a06d5b1dcc","model_version":"m3-04-v0:m503_ci_20261209_48371207259"}
+
+# kubectl -n claimledger top pods (2026-12-10T01:08:56Z)
+NAME                        CPU(cores)   MEMORY(bytes)   
+api-65c68d8d7b-b5lcn        13m          485Mi           
+frontend-7598dd6cfb-m8g45   1m           4Mi             

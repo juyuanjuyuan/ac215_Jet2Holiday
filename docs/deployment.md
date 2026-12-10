@@ -271,8 +271,11 @@ owner deletes them. M5-08.9 lists every cloud resource of the project with its o
   `keepalive_check_fbab111ebf00/`, `explanations_labels_20261207_r1.md` (M5-01.8 counts).
 - Redeploy for contract 1.5.0 (ADR-0051, 2026-12-08, PR #282): `status_36b84a3cc1b1.txt`, `smoke_36b84a3cc1b1.txt` (16/16 on the second
   run; the first ran while the old pod drained); the live chart: `docs/evidence/ms5/probability_history/live_*.jpg`.
+- Data redeploy of the weekly refresh of 2026-12-09 (`serving_20261209_r1`, M5-03 promoted predictor; 2026-12-10 01:07 UTC, PR #291) on
+  code `3578e2075278` (the first `deploy.yml` run, #288): `status_3578e2075278.txt`, `smoke_3578e2075278.txt` (16/16),
+  `explanations_labels_20261209_r1.md` (LLM text for 15,840 claims, template for 1,066).
 - Scaling evidence: `docs/evidence/ms5/scaling/README.md` (table, chart, run 1 with the OOM).
-- Work log: `docs/worklog/juyuanjuyuan/1208.md`.
+- Work log: `docs/worklog/juyuanjuyuan/1208.md`, `1209.md`.
 - Second-person redeploy (M5-01.6): not done yet.
 
 ## 13. Every cloud resource, owner and removal (M5-08.9)
