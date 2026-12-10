@@ -1,0 +1,125 @@
+# Deploy on merge (M5-02.4; course requirement C5.2): a change merged into main that touches the API or frontend code, the API contract,
+# the images' Dockerfiles or the GKE manifests is deployed to the GKE cluster of M5-01 (runbook: docs/deployment.md, sections 5, 6 and 8).
+#
+#   auth     keyless, as claimledger-deployer@ (Workload Identity Federation). Its binding accepts only runs on refs/heads/main, and this
+#            workflow has no pull_request trigger, so no pull request (from a fork or not) gets a cloud credential. Roles:
+#            container.developer (deploy to the cluster) and artifactregistry.writer on the claimledger repository; no bucket access.
+#   deploy   deploy/gke/gke.sh build + push (api-code:<commit>, frontend:<commit>), apply (the showcase overlay with those images and the
+#            bundle image the cluster already runs: a data release is a separate, manual step, docs/deployment.md section 6), which waits
+#            for both rollouts.
+#   smoke    scripts/smoke_cloudrun.py against the public hostname of the overlay: waits until /v1/version names this commit, then calls
+#            every /v1 path.
+#   undo     if the apply or the smoke test failed, `kubectl rollout undo` each deployment whose live image is this commit's, so the
+#            cluster returns to the revision before; a deployment this run did not change is left alone. The run then fails.
+#
+# Stop it: disable the workflow (Actions -> deploy -> Disable), or remove the deployer's workloadIdentityUser binding (docs/deployment.md).
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/api/**"
+      - "src/frontend/**"
+      - "docs/api/**"
+      - "deploy/cloudrun/Dockerfile"
+      - "deploy/entrypoint.sh"
+      - "deploy/k8s/**"
+      - "deploy/gke/gke.sh"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:   # redeploy main's code by hand (Actions -> deploy -> Run workflow, branch main)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-gke       # one deploy at a time; a later merge waits for the running one, nothing is cancelled half-way
+  cancel-in-progress: false
+
+env:
+  PROJECT: ac215-508218
+  REGION: us-central1
+  CLUSTER: claimledger
+  NAMESPACE: claimledger
+  WIF_PROVIDER: projects/663206877183/locations/global/workloadIdentityPools/github/providers/claimledger-repo
+  DEPLOYER: claimledger-deployer@ac215-508218.iam.gserviceaccount.com
+  GIT_COMMIT: ${{ github.sha }}
+
+jobs:
+  deploy:
+    name: deploy to GKE
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOYER }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          install_components: gke-gcloud-auth-plugin,kubectl
+      - name: Docker login to Artifact Registry and the kubectl context
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          gcloud container clusters get-credentials "$CLUSTER" --region "$REGION" --project "$PROJECT"
+      - name: The public hostname (the overlay's ManagedCertificate) and the images live before this run
+        id: before
+        run: |
+          host=$(awk '/path: \/spec\/domains/ {getline; if (match($0, /\[[^]]*\]/)) print substr($0, RSTART + 1, RLENGTH - 2)}' \
+                 deploy/k8s/overlays/showcase/kustomization.yaml | head -1 | tr -d ' ')
+          [ -n "$host" ] || { echo "no hostname in deploy/k8s/overlays/showcase/kustomization.yaml"; exit 1; }
+          echo "url=https://$host" >> "$GITHUB_OUTPUT"
+          echo "tag=${GIT_COMMIT:0:12}" >> "$GITHUB_OUTPUT"
+          for d in api frontend; do
+            echo "$d: $(kubectl -n "$NAMESPACE" get deployment "$d" -o jsonpath='{.spec.template.spec.containers[0].image}')"
+          done | tee before.txt
+      - name: Build api-code and frontend for this commit
+        run: deploy/gke/gke.sh build
+      - name: Push them to Artifact Registry
+        run: deploy/gke/gke.sh push
+      - name: Apply the showcase overlay with these images, keeping the live bundle; wait for both rollouts
+        id: apply
+        run: deploy/gke/gke.sh apply
+      - name: Smoke test the public URL (waits for this commit, then every /v1 path)
+        id: smoke
+        env:
+          URL: ${{ steps.before.outputs.url }}
+        run: python3 scripts/smoke_cloudrun.py "$URL" --expect-commit "$GIT_COMMIT" --wait 300
+      - name: Roll back the deployments this run changed
+        if: failure() && (steps.apply.outcome == 'failure' || steps.smoke.outcome == 'failure')
+        env:
+          TAG: ${{ steps.before.outputs.tag }}
+        run: |
+          tag="$TAG"
+          for d in api frontend; do
+            live=$(kubectl -n "$NAMESPACE" get deployment "$d" -o jsonpath='{.spec.template.spec.containers[0].image}')
+            if [ "${live##*:}" = "$tag" ]; then
+              deploy/gke/gke.sh rollback "$d"
+            else
+              echo "$d runs $live, not this commit: left as it is"
+            fi
+          done
+          echo "::error::deploy of $GIT_COMMIT failed; the deployments it changed were rolled back"
+      - name: Summary
+        if: always()
+        env:
+          URL: ${{ steps.before.outputs.url }}
+          STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "### deploy ${GIT_COMMIT:0:12} to GKE: $STATUS"
+            echo; echo '```'; echo "before:"; cat before.txt 2>/dev/null || true
+            echo "after:"
+            for d in api frontend; do
+              echo "$d: $(kubectl -n "$NAMESPACE" get deployment "$d" -o jsonpath='{.spec.template.spec.containers[0].image}' 2>/dev/null)"
+            done
+            echo "bundle: $(kubectl -n "$NAMESPACE" get deployment api -o jsonpath='{.spec.template.spec.initContainers[0].image}' 2>/dev/null)"
+            echo '```'
+            echo "URL: $URL"
+            echo; echo '```json'; [ -n "$URL" ] && curl -s --max-time 20 "$URL/v1/version" || true; echo; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
