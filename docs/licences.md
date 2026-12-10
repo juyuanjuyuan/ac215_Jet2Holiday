@@ -23,7 +23,7 @@ No earnings-call transcripts or podcasts are used: the claims come from SEC fili
 | Claude Sonnet 5.5 (`claude-sonnet-5-5`), through Claude Code | claim extraction (preprocessing; frozen configurations) | Anthropic's terms for the account used | no model weights are stored | `src/extract/config/`; ADR-0017 amendment of 2026-11-27 |
 | Claude Sonnet 5.5 and Claude Opus 5.5 | the cached explanations of M4-10 | as above | the API serves cached text; no live call | `src/explain/README.md` |
 | gpt-oss-120b (OpenAI, open weights), on Vertex AI | the zero-shot LLM outcome baseline (held-out only) | Apache-2.0 (OpenAI's model card) | gpt-oss-20b withdrawn, not run | ADR-0013, ADR-0015 |
-| TabPFN v2, public weights (Prior Labs) | B2 and B2p (served dynamic probability) | Prior Labs License 1.1: Apache-2.0 plus section 10 (attribution) | **a service built with it must ship the licence and display "Built with PriorLabs-TabPFN"; the app does not show it yet (section 4)** | `docs/evidence/m4/analyst/hillclimb_20261117/code/experiments/tabpfn/CHANGES.md` |
+| TabPFN v2, public weights (Prior Labs) | B2 and B2p (served dynamic probability) | Prior Labs License 1.1: Apache-2.0 plus section 10 (attribution) | a service built with it must ship the licence and display "Built with PriorLabs-TabPFN": the frontend footer and the README show it (section 4) | `docs/evidence/m4/analyst/hillclimb_20261117/code/experiments/tabpfn/CHANGES.md` |
 | TabPFN 3.5 weights (Prior Labs) | the unified family model of M4-15 (served family probabilities) | `tabpfn-3-5-license-v1.0`: testing and evaluation allowed; commercial or production use of the model and its outputs not allowed | longtimenos accepted the licence and decided to serve it in this course project (ADR-0043 amendment of 2026-11-24). The file is in the private bucket (`models/tabpfn_weights/`), not in the repository | ADR-0043; `data_versions.yaml` layer `tabpfn35_weights` |
 | LightGBM models trained by the team | A0 (the served value model) | the team's own models; LightGBM is MIT | | ADR-0028 |
 | FinBERT-FLS | not used | | the extraction baselines were dropped (ADR-0011) | ADR-0011 |
@@ -53,9 +53,10 @@ All of them allow use and redistribution of the team's code under MIT. The OFL f
 
 ## 4. Open items
 
-- **TabPFN attribution.** The served probabilities (B2p and the family model) are built with TabPFN. Prior Labs License 1.1
-  section 10 asks a service built with it to display "Built with PriorLabs-TabPFN" and to ship the licence. Neither the frontend nor
-  the README does this yet.
+- **TabPFN attribution (done 2026-12-10).** The served probabilities (B2p and the family model) are built with TabPFN. Prior Labs
+  License 1.1 section 10 asks a service built with it to display "Built with PriorLabs-TabPFN" and to ship the licence. The frontend
+  footer and the README now show the line, with a link to the licence on the model's Hugging Face page. It reaches the deployed app
+  with the next frontend deploy.
 - **TabPFN 3.5 terms.** The licence allows testing and evaluation only. Serving its outputs in the public course demo was longtimenos'
   decision (ADR-0043); the showcase ends on 2026-12-14, and the teardown plan is in `docs/deployment.md` section 13.
 
