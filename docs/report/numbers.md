@@ -13,6 +13,19 @@ Rules: every number has its n; intervals are company-clustered bootstrap 95% int
 | D2 | Cut-off label run (weekly run of 2026-12-07): its id | labels_20261207_r1 |  |  | `docs/evidence/ms5/prospective/manifest/run.json` | 144d3076 |  |
 | D3 | Held-out rows in the cut-off label run (claims issued from 2025-01-01, all families) | 31,926 |  |  | `docs/evidence/ms5/prospective/manifest/run.json` | 144d3076 |  |
 
+## Extraction checks (automated only, no accuracy; M4-02.4 on the inputs of labels_20261123_r2)
+
+| Id | Number | Value | 95% interval | n | Source | Commit | Note |
+|---|---|---|---|---|---|---|---|
+| E1 | Extracted records, development (t0 before 2025) | 186,133 |  |  | `docs/evidence/ms4/preprocessing_labels_r2/checks.json` | c0669eff | 18,946 filings with records |
+| E2 | Records that pass the schema, development (t0 before 2025) | 186,133 |  | 186,133 | `docs/evidence/ms4/preprocessing_labels_r2/checks.json` | c0669eff |  |
+| E3 | Records whose quote is found in the filing's sentences, development (t0 before 2025) | 186,132 |  | 186,133 | `docs/evidence/ms4/preprocessing_labels_r2/checks.json` | c0669eff |  |
+| E4 | Records added by the verifier call (the others were kept or fixed from the extraction call), development (t0 before 2025) | 19,632 |  | 186,133 | `docs/evidence/ms4/preprocessing_labels_r2/checks.json` | c0669eff | kept 161,901, fixed 4,561 |
+| E5 | Extracted records, held-out period (t0 from 2025) | 30,775 |  |  | `docs/evidence/ms4/preprocessing_labels_r2/checks.json` | c0669eff | 3,036 filings with records |
+| E6 | Records that pass the schema, held-out period (t0 from 2025) | 30,775 |  | 30,775 | `docs/evidence/ms4/preprocessing_labels_r2/checks.json` | c0669eff |  |
+| E7 | Records whose quote is found in the filing's sentences, held-out period (t0 from 2025) | 30,774 |  | 30,775 | `docs/evidence/ms4/preprocessing_labels_r2/checks.json` | c0669eff |  |
+| E8 | Records added by the verifier call (the others were kept or fixed from the extraction call), held-out period (t0 from 2025) | 2,969 |  | 30,775 | `docs/evidence/ms4/preprocessing_labels_r2/checks.json` | c0669eff | kept 27,069, fixed 735 |
+
 ## M4-02 held-out test (claims issued 2025-01-01 to the cut-off 2026-10-29; revenue level and YoY; one attempt per candidate)
 
 | Id | Number | Value | 95% interval | n | Source | Commit | Note |

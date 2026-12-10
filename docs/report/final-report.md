@@ -33,7 +33,10 @@ part of the result.
 
 ## 2. Methods
 - **Extraction** is preprocessing, not a learned task: frozen prompts, examples and schema (`ext_doc_v1`), with schema, quote-grounding
-  and verifier checks; no accuracy is claimed (team decision 2026-11-12: no human checks).
+  and verifier checks; no accuracy is claimed (team decision 2026-11-12: no human checks). On the inputs of the frozen label run, every
+  record passes the schema `[E2]` `[E6]`, and all but one quote per period are found in the filing `[E3]` `[E7]`, out of `[E1]`
+  development and `[E5]` held-out-period records. The verifier call added `[E4]` and `[E8]` of them (`docs/experiments/ms4-heldout.md`
+  section 10).
 - **Resolution** turns a claim into one of fulfilled, not fulfilled, withdrawn, indeterminate, each with its source (`docs/experiments/
   ms3-resolver-counts.md`).
 - **Outcome models** (the only trained task): A0, a quantile LightGBM at t0 for the reported value and P(fulfilled) (M4-01); B2p, a
@@ -42,6 +45,9 @@ part of the result.
   surprise (B4), gpt-oss-120b zero-shot (ADR-0015), and the analysts' consensus (ADR-0041).
 - **Retraining** (M5-03): a Vertex AI pipeline retrains A0 on new data, and a gate with thresholds fixed before the first run (ADR-0047)
   promotes a model only if it is not worse than the current one on development folds.
+- **Model cards** ([`model_cards/`](model_cards/)), one per served model: [A0](model_cards/A0.md) (the refit the API serves, written by
+  the training pipeline), [B2p](model_cards/B2p.md), [the family bundle](model_cards/families.md), and [the two models on licensed
+  data](model_cards/licensed.md) (consensus-only and B2, probabilities only).
 
 ## 3. Results
 ### 3.1 Held-out test (M4-02, frozen protocol, one attempt per candidate; `docs/experiments/ms4-heldout.md`)
