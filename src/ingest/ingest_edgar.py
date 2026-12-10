@@ -23,7 +23,7 @@ Guarantees:
 Usage:
   python ingest_edgar.py --bucket claimledger-xxxx \
       --tickers AAPL MSFT NVDA META GOOGL --start 2018-01-01 \
-      --user-agent "ClaimLedger AC215 you@g.harvard.edu" [--dry-run]
+      --user-agent "ClaimLedger AC215 <contact e-mail>" [--dry-run]
   python ingest_edgar.py --bucket claimledger-xxxx --universe-csv data/universe/universe_ingest.csv ...
       (CIK-based: the csv has a `cik,ticker` header; needed for delisted companies that are no longer in
        SEC's current ticker map, and where a 2015 ticker now belongs to a different company)
@@ -428,7 +428,7 @@ def main() -> None:
     src.add_argument("--universe-csv", help="csv with a `cik,ticker` header; companies are looked up by CIK")
     ap.add_argument("--start", default="2018-01-01", help="earliest filing date, YYYY-MM-DD")
     ap.add_argument("--user-agent", default=os.environ.get("SEC_USER_AGENT"),
-                    help='e.g. "ClaimLedger AC215 you@g.harvard.edu" (default: $SEC_USER_AGENT, ADR-0017 B2)')
+                    help='e.g. "ClaimLedger AC215 <contact e-mail>" (default: $SEC_USER_AGENT, ADR-0017 B2)')
     ap.add_argument("--max-rps", type=float, default=5.0)
     ap.add_argument("--dry-run", action="store_true",
                     help="plan only: fetch indexes and release-scan candidates, write nothing")
