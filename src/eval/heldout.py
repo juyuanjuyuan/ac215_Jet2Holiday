@@ -58,7 +58,7 @@ GROUPS = ("scored", "indeterminate", "after_cutoff", "out_of_scope")
 WINDOW_GROUPS = (*GROUPS[:3], "before_window", GROUPS[3])   # with `outcome_after`
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 ATTEMPT = re.compile(r"^attempt_(\d+)\.start\.json$")
-NO_ARTIFACT_KINDS = ("manifest", "prospective_manifest")   # kinds that read no candidate file
+NO_ARTIFACT_KINDS = ("manifest", "prospective_manifest", "selection_tables")   # kinds that read no candidate file
 
 
 class Refused(Exception):
@@ -368,9 +368,11 @@ SCORERS: dict[str, Scorer] = {
 
 def all_scorers() -> dict[str, Scorer]:
     """SCORERS plus the candidate scorers of `src/eval/candidates.py` (M4-02.6/.7/.8), `src/eval/dynamic_scorers.py` (protocol row B2,
-    ADR-0041) and `src/eval/family_scorers.py` (M4-15's bundle, ADR-0043 item 8), imported here to avoid an import cycle."""
-    from . import candidates, dynamic_scorers, family_scorers, prospective
-    return {**SCORERS, **candidates.SCORERS, **dynamic_scorers.SCORERS, **family_scorers.SCORERS, **prospective.SCORERS}
+    ADR-0041), `src/eval/family_scorers.py` (M4-15's bundle, ADR-0043 item 8), `src/eval/prospective.py` (M5-04.7) and
+    `src/eval/selection_scorer.py` (M5-05.4), imported here to avoid an import cycle."""
+    from . import candidates, dynamic_scorers, family_scorers, prospective, selection_scorer
+    return {**SCORERS, **candidates.SCORERS, **dynamic_scorers.SCORERS, **family_scorers.SCORERS, **prospective.SCORERS,
+            **selection_scorer.SCORERS}
 
 
 def check_training_labels(P: dict, training_labels: str | Path | None) -> tuple[Path | None, dict]:

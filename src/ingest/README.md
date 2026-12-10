@@ -127,7 +127,7 @@ until SEC corrected the field (STATUS caveat 1), so it is no longer the t0 sourc
   passed, expected filing counts matched EDGAR.
 - Scripts are on GitHub.
 - 50-company universe list built and reviewed: `data/universe/`.
-- Next: run the full ingest into `raw/` for 2016-01-01–present. (Done 2026-09-29; see `docs/STATUS.md`.)
+- 2026-09-29: full ingest into `raw/` for 2016-01-01 onward (see `docs/STATUS.md`).
 - 2026-10-09: `ingest_market.py` added (ADR-0003). Ken French files are in `raw/kenfrench/`; the CRSP commands are written and unit-tested
   (`tests/ingest/`, fake WRDS and GCS). 2026-10-14: first WRDS run (probe, link, fetch) by longtimenos; see `docs/worklog/longtimenos/1014.md`.
 - 2026-10-29 UTC: `edgar-v0.5 --filing-index-only` backfill (ADR-0019): 1,980 filing-index pages stored, 0 failures, 2,063 SEC

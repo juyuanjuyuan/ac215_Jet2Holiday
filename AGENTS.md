@@ -96,8 +96,9 @@ ingest_outputs/             shared selectively: reports, their scripts and the a
                             (whitelist in .gitignore; keep it small). raw_cache/, processed_local/ and scratch stay local
 ```
 
-Existing stages: `src/ingest/` (raw layer), `src/process/` (processed layer). Planned and not yet created:
-`src/extract`, `src/resolve`, `src/predict`, `src/api`, a frontend. Create a stage directory with the same shape as `src/process/`.
+Stages: `src/ingest/` (raw layer), `src/audit/`, `src/process/` (processed layer), `src/extract/`, `src/resolve/` (labels),
+`src/predict/`, `src/eval/`, `src/selection/`, `src/explain/`, `src/api/`, `src/frontend/` (npm). Create a new stage directory with the
+same shape as `src/process/`; the stages that differ and why: `docs/release/structure-20261210.md`.
 Run a stage from the repo root, e.g. `uv run --project src/process python -m src.process.run --stage all --run-id <id>`.
 Run its tests: `uv run --project src/process pytest tests/process -q`. **A skipped test is not a passed test:** always report
 the skipped count and why (on a machine without a local processed run, the data-level checks do not execute).

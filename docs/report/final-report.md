@@ -64,10 +64,13 @@ One attempt per candidate on 2026-12-09, all on the same 122-row window `[P1]`; 
   the base rate `[Q5]`; B2p against B0 at t0 `[Q6]` and at 90, 30 and 7 days `[Q7]`-`[Q9]`. Pooled numbers are dominated by M4-02's
   561 claims `[Q1]`.
 
-### 3.3 Selection bias (M4-03, development; `docs/experiments/ms4-selection.md`)
+### 3.3 Selection bias (M4-03 on development, M5-05.4 on held-out; `docs/experiments/ms5-selection.md`)
 Specific guidance is met more often than vague guidance `[S6]`-`[S8]` (figure `ladder.png`), and specific claims are scored more often.
 Reweighting by what we observe barely moves the rate: naive `[S3]`, IPW `[S4]`. Without assumptions the rate over all claims is only
 bounded `[S5]`. The development rows did not change through the cut-off label run, so this result stands.
+On the held-out claims (one attempt, protocol `ms5_selection_v1`) the result repeats: naive `[S12]`, IPW `[S13]`. IPW cannot help
+there, because almost every checkable claim has an outcome. The gap is the claims this method cannot verify `[S11]`, mostly
+non-GAAP, and only the bounds speak to them `[S14]`.
 
 ## 4. Limitations
 - Small samples: the prospective set has 44 revenue claims `[P2]` and only 2 misses; most of its cells are below the minimum of 30.

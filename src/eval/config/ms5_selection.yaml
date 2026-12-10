@@ -1,0 +1,33 @@
+# Machine-readable part of docs/experiments/ms5-selection-protocol.md (M5-05.4, M4-03.6). src/eval/heldout.py reads held-out rows only
+# when `status` is `frozen`, this file and the document are committed and unchanged, and every field below is filled.
+# Never edit after the first held-out read under this protocol id (add a rerun or a new protocol id instead).
+protocol_id: ms5_selection_v1
+status: frozen                 # draft | frozen
+frozen_at: 2026-12-10          # ISO date of the freeze commit
+doc: docs/experiments/ms5-selection-protocol.md
+
+code:
+  commit: 98ca2083089d1677f260679c5a9b25f44126837e   # the frozen code commit (the scorer, src/eval/selection_scorer.py)
+  paths:                       # unchanged between `commit` and the evaluated commit, and not modified locally
+    - src/eval
+    - src/selection
+    - src/resolve/split.py
+
+labels:                        # the cut-off label run of the weekly refresh of 2026-12-07 (M5-04.9), as ms5_prospective_v1
+  label_run_id: labels_20261207_r1
+  sha256: 6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129
+
+outcome_cutoff: 2026-12-07     # a directional verdict first public after it counts as not yet reported (selection_scorer.cut)
+
+claims:                        # the runner's eval_group only; the population is src.selection's (revenue, tier >= 1, directional verdict)
+  metric_family: revenue
+
+ledger: gs://claimledger/runs/heldout/   # create-only attempt records; <ledger><protocol_id>/<candidate>/attempt_<n>.{start,result}.json
+
+candidates:
+  selection:
+    kind: selection_tables
+    role: "M5-05.4 / M4-03.6: naive, ladder, IPW (logistic and boosting) and bounds on the held-out claims, as M4-03 on development; descriptive, no model choice"
+    settings:                  # as M4-03 (src/selection/run.py defaults)
+      bootstrap_reps: 300
+      seed: 20261129

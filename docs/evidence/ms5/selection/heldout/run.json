@@ -1,0 +1,289 @@
+{
+ "protocol_id": "ms5_selection_v1",
+ "candidate": "selection",
+ "kind": "selection_tables",
+ "attempt": 1,
+ "attempts_allowed": 1,
+ "reruns_approved": [],
+ "started_at": "2026-12-10T05:30:28+00:00",
+ "protocol_sha256": "bbc3ac66e2da099ee60ed5bc489640ee20d9ef8bd5b795431ec273b66ddef666",
+ "doc_sha256": "4986fe31ce672649faa9f98a5445cfba3646f7a5adf6afb610463cdd2de94f75",
+ "head": "52e33242676c717241d84afa8d0f6f7ce9e611cb",
+ "frozen_code_commit": "98ca2083089d1677f260679c5a9b25f44126837e",
+ "code_paths": [
+  "src/eval",
+  "src/selection",
+  "src/resolve/split.py"
+ ],
+ "protocol_commit": "52e33242676c717241d84afa8d0f6f7ce9e611cb",
+ "protocol_committed_at": "2026-12-10T00:29:13-05:00",
+ "labels": {
+  "label_run_id": "labels_20261207_r1",
+  "path": "/Users/brianfan/Desktop/Harvard/AC215/ac215_Jet2Holidy/ingest_outputs/labels/labels_20261207_r1/labels.parquet",
+  "sha256": "6696ec3fa002088712426bd6c93f54635546ac1534cf51399612ac60d1496129"
+ },
+ "artifacts": {},
+ "preflight": {
+  "bootstrap_reps": 300,
+  "seed": 20261129,
+  "families": [
+   "revenue"
+  ]
+ },
+ "outcome_cutoff": "2026-12-07",
+ "access_log": "/Users/brianfan/Desktop/Harvard/AC215/wt-ms5/ingest_outputs/heldout_access.jsonl",
+ "access_log_lines_before": 0,
+ "access_log_lines_after": 1,
+ "access_log_line": "{\"at\": \"2026-12-10T05:30:30+00:00\", \"file\": \"/Users/brianfan/Desktop/Harvard/AC215/ac215_Jet2Holidy/ingest_outputs/labels/labels_20261207_r1/labels.parquet\", \"rows\": 31926, \"purpose\": \"M4-02 final evaluation: protocol ms5_selection_v1, candidate selection, attempt 1\", \"caller\": \"heldout.py:455\"}",
+ "counts": {
+  "heldout_rows": 31926,
+  "by_group": {
+   "scored": 1094,
+   "indeterminate": 1223,
+   "after_cutoff": 0,
+   "out_of_scope": 29609
+  },
+  "by_group_and_quantity": {
+   "scored": {
+    "level": 617,
+    "qoq_pct": 32,
+    "yoy_pct": 442,
+    "yoy_usd": 3
+   },
+   "indeterminate": {
+    "level": 47,
+    "yoy_pct": 25
+   },
+   "after_cutoff": {},
+   "out_of_scope": {
+    "capex_level_usd": 530,
+    "capex_to_revenue_pct": 19,
+    "capex_yoy_pct": 7,
+    "gm_level_pct": 105,
+    "gm_yoy_bps": 15,
+    "gp_level_usd": 2,
+    "gp_yoy_pct": 4
+   }
+  },
+  "by_group_and_company_group": {
+   "scored": {
+    "added_300": 773,
+    "original_50": 321
+   },
+   "indeterminate": {
+    "added_300": 984,
+    "original_50": 239
+   },
+   "after_cutoff": {},
+   "out_of_scope": {
+    "added_300": 23283,
+    "original_50": 6326
+   }
+  },
+  "indeterminate_by_reason": {
+   "basis_unclear": 11,
+   "comparison_not_supported_v0": 1,
+   "half_year_not_mapped_v0": 2,
+   "non_gaap_basis": 871,
+   "target_period_ended_before_t0": 72,
+   "tier_below_3": 265,
+   "unscorable_by_extractor": 1
+  }
+ },
+ "status": "ok",
+ "metrics": {
+  "rows_read": 31926,
+  "rows_N": 2071,
+  "recut_after_cutoff": 0,
+  "issue_years": [
+   2025,
+   2026
+  ],
+  "summary": [
+   {
+    "family": "revenue",
+    "rows_N": 2071,
+    "companies": 125,
+    "scored_n": 1109,
+    "coverage": 0.5354901014002897,
+    "unverifiable": 960,
+    "data_missing": 2,
+    "unverifiable_share": 0.4635441815548044,
+    "naive": 0.8917944093778178,
+    "naive_low": 0.8721408343263545,
+    "naive_high": 0.9087430850424486,
+    "ladder": 0.8880231305925994,
+    "ladder_rows_not_covered": 0,
+    "trend_z": 5.509843016799093,
+    "trend_p": 3.591538602352398e-08,
+    "manski_low": 0.47754707870593915,
+    "manski_high": 0.9420569773056494,
+    "monotone_low": 0.47754707870593915,
+    "monotone_high": 0.8917944093778178,
+    "checkable_rows": 1111,
+    "checkable_manski_low": 0.8901890189018902,
+    "checkable_manski_high": 0.891989198919892,
+    "gamma_2": 0.8513471517044041,
+    "gamma_to_half": 162.26335125447983,
+    "ipw_logistic": 0.8915695151038165,
+    "ipw_logistic_low": 0.8513392670699426,
+    "ipw_logistic_high": 0.9328951310657979,
+    "ipw_logistic_clip05": 0.8915695151038165,
+    "ipw_boosting": 0.889595130001099,
+    "ipw_boosting_low": 0.8503928650990201,
+    "ipw_boosting_high": 0.9304950271634812,
+    "ipw_boosting_clip05": 0.889595130001099
+   }
+  ],
+  "by_year": [
+   {
+    "family": "revenue",
+    "year": 2025,
+    "rows_N": 1376,
+    "scored_n": 840,
+    "naive": 0.888095238095238,
+    "unverifiable_share": 0.38808139534883723,
+    "manski_low": 0.5421511627906976,
+    "manski_high": 0.9316860465116279,
+    "ipw_logistic": 0.8878268969543097
+   },
+   {
+    "family": "revenue",
+    "year": 2026,
+    "rows_N": 695,
+    "scored_n": 269,
+    "naive": 0.9033457249070632,
+    "unverifiable_share": 0.6129496402877698,
+    "manski_low": 0.3496402877697842,
+    "manski_high": 0.962589928057554,
+    "ipw_logistic": 0.9032707608103143
+   }
+  ],
+  "overlap": {
+   "logistic": {
+    "all": {
+     "pi_scored_q05_q25_q50_q75_q95": [
+      0.9952599066819896,
+      0.999165016997319,
+      0.999230249774567,
+      0.9995024386832101,
+      1.0
+     ],
+     "pi_missing_q05_q25_q50_q75_q95": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "scored_below_0.05": 0.0,
+     "max_weight_share": 0.0010381133984566325,
+     "effective_n": 1108.9159413947214
+    },
+    "revenue": {
+     "pi_scored_q05_q25_q50_q75_q95": [
+      0.9952599066819896,
+      0.999165016997319,
+      0.999230249774567,
+      0.9995024386832101,
+      1.0
+     ],
+     "pi_missing_q05_q25_q50_q75_q95": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "scored_below_0.05": 0.0,
+     "max_weight_share": 0.0010381133984566325,
+     "effective_n": 1108.9159413947214
+    }
+   },
+   "boosting": {
+    "all": {
+     "pi_scored_q05_q25_q50_q75_q95": [
+      0.9999991224092363,
+      0.9999999836393076,
+      0.9999999898412638,
+      0.9999999971822195,
+      1.0
+     ],
+     "pi_missing_q05_q25_q50_q75_q95": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "scored_below_0.05": 0.0,
+     "max_weight_share": 0.0026854643681977677,
+     "effective_n": 1100.244403502403
+    },
+    "revenue": {
+     "pi_scored_q05_q25_q50_q75_q95": [
+      0.9999991224092363,
+      0.9999999836393076,
+      0.9999999898412638,
+      0.9999999971822195,
+      1.0
+     ],
+     "pi_missing_q05_q25_q50_q75_q95": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "scored_below_0.05": 0.0,
+     "max_weight_share": 0.0026854643681977677,
+     "effective_n": 1100.244403502403
+    }
+   }
+  },
+  "assumptions": {
+   "naive": "none; describes scored claims only",
+   "ladder": "within a tier, claims without a verdict (both kinds) come true as often as the tier's scored claims; monotone across tiers",
+   "ipw": "checkable claims only: missing at random given X (tier, basis, form, section, issue year, quarters ahead); untestable",
+   "worst case": "none: claims without a verdict all false / all true",
+   "monotone": "claims without a verdict come true no more often than scored ones",
+   "gamma": "the odds that a claim without a verdict came true are the scored odds divided by Gamma"
+  },
+  "outside_reasons": [
+   "not_forward_looking",
+   "not_yet_reported",
+   "out_of_scope_metric",
+   "outcome_known_at_t0",
+   "target_period_ended_before_t0",
+   "tier_0"
+  ],
+  "unverifiable_reasons": [
+   "base_period_not_prior_year",
+   "basis_unclear",
+   "comparison_not_directional",
+   "comparison_not_supported_v0",
+   "direction_conflict",
+   "half_year_not_mapped_v0",
+   "implied_direction_unknown",
+   "no_direction",
+   "no_magnitude",
+   "no_target_period",
+   "non_gaap_basis",
+   "second_order_claim",
+   "target_period_ambiguous",
+   "unit_not_supported_v0",
+   "unscorable_by_extractor"
+  ],
+  "bootstrap_reps": 300,
+  "seed": 20261129
+ },
+ "output_files": {
+  "summary.parquet": "0dd5e785b899ce4ba563bad833fdfa1778fe697d1f83ee97ebe74f5af06ed39b",
+  "ladder.parquet": "9565f33a414415c425116af5617ab13f96d6064c2e13123cac6a2530cf7221ed",
+  "bounds.parquet": "cf48a9104e11977878e8689ba606a4d92116d56eb9fb651e027f4259e25f5f15",
+  "ipw.parquet": "202c331f98fb4aee0671ac74089561b80c52f79976c0d35dbd4645c8e04bc8dd",
+  "by_year.parquet": "a7657fb0611335400840a75b6454c058770366c50fee2e43fa451782bee1fb5f",
+  "missing_reasons.parquet": "7c7eb9d97ede0492f60b5515a0f1371425f16e2f7e617db6bca6f5f2cf69c7b7"
+ },
+ "finished_at": "2026-12-10T05:30:32+00:00"
+}

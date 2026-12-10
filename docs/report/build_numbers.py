@@ -254,6 +254,20 @@ def selection_rows() -> None:
                 continue
             row(s, f"S{5 + int(t['tier'])}", f"Fulfilment rate of tier-{t['tier']} claims (the ladder; tier 3 = most specific)", f(t["rate"]),
                 src, n=int(t["scored"]), ci=(f(t["low"]), f(t["high"])), nd=3)
+    # M5-05.4: the same tables once on the held-out claims (protocol ms5_selection_v1, one attempt)
+    s = "Selection bias on the held-out claims (M5-05.4, protocol ms5_selection_v1; revenue, issued from 2025-01-01, outcomes to 2026-12-07)"
+    src = "docs/evidence/ms5/selection/heldout/run.json"
+    h = j(src)["metrics"]["summary"][0]
+    row(s, "S9", "Held-out revenue claims in the population (tier >= 1)", int(h["rows_N"]), src, note=f"{h['companies']} companies")
+    row(s, "S10", "Share of them scored", h["coverage"], src, n=int(h["rows_N"]), nd=3)
+    row(s, "S11", "Share that this method cannot verify", h["unverifiable_share"], src, n=int(h["rows_N"]), nd=3)
+    row(s, "S12", "Naive fulfilment rate (scored claims; Wilson interval)", h["naive"], src, n=int(h["scored_n"]),
+        ci=(h["naive_low"], h["naive_high"]), nd=3)
+    row(s, "S13", "IPW fulfilment rate, logistic (missing at random given the observed fields)", h["ipw_logistic"], src,
+        n=int(h["checkable_rows"]), ci=(h["ipw_logistic_low"], h["ipw_logistic_high"]), nd=3,
+        note=f"{int(h['data_missing'])} checkable claims without an outcome, so IPW is close to naive")
+    row(s, "S14", "Worst-case bounds on the fulfilment rate, all claims (no assumption)", None, src, n=int(h["rows_N"]),
+        ci=(h["manski_low"], h["manski_high"]), nd=3)
 
 
 # ---- deployment (M5-01, juyuanjuyuan) ---------------------------------------------------------------------------------------------
