@@ -38,7 +38,7 @@ When the entry reaches `done`, flip that task's status in the milestone plan and
 
 Each of MS2-MS4 is a 15-minute TF presentation with Q&A on the slides **and the repository**; every member must be able to answer on every part. No rubric is published for MS2-MS4: confirm it with the TF.
 MS5 weights (course page of 2026-12-06): video 12 (50%), blog 7.2 (30%), repository 2.4 (10%), group flair 1.2 (5%), peer evaluation 1.2 (5%), 24 points; the showcase carries no points of its own (Best of Show is judged there).
-The course template repo link is still "[ADD LINK]" on all four pages. If it appears, map our layout onto it in a PR; do not restructure silently.
+The MS5 course page (fetched 2026-12-10) links no template repository and names no folder layout, so there is no layout to map (`docs/release/structure-20261210.md`).
 The proposals' milestone dates were "TBD (course calendar)"; the table above closes that open question.
 
 ## 3. Roadmap
@@ -395,4 +395,5 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-12-08 | M5-01 `in-progress`: the app runs on GKE Autopilot at https://8-233-109-244.sslip.io (M5-01.1-.5 done; .6 second-person redeploy and .8 explanation regeneration open). D10 GKE line item set by the M5-01 owner: USD 50, teardown 2026-12-16, owner juyuanjuyuan (register row D10). M5-01 plan, MS5 index (row and Audit status) synced | juyuanjuyuan (`docs/worklog/juyuanjuyuan/1208.md`) | #279 |
 | 2026-12-09 | M5-04 `done` (every task done: M5-04.3 by PR #284, M5-04.2 and .7 by PR #286); M5-05 `in-progress` (M5-05.1/.2/.3/.7/.8 done). Index rows synced. | longtimenos | PR #286 |
 | 2026-12-10 | M5-03 `done`: the promoted model is served on Cloud Run (refresh `refresh_20261209_r1`) and on GKE (PR #291); M5-03.5/.7 by PR #290, M5-03.6 by PR #293. Index row synced. | longtimenos | PR #293 |
+| 2026-12-10 | Course template: the MS5 page (fetched 2026-12-10) links no template repository, so no layout is mapped (M5-08.2). | longtimenos | M5-08.2 |
 | 2026-12-10 | M5-06 `in-progress`: phone layout (.3, real phones left), demo paths `docs/showcase/demo.md` (.6); M4-06.3 done. MS5 index row synced. | emilyyyliuu (`docs/worklog/emilyyyliuu/1210.md`) | PR #299 |

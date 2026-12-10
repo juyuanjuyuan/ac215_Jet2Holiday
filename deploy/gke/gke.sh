@@ -11,6 +11,7 @@
 #   deploy/gke/gke.sh build-bundle          build api-bundle:<label run>-<hash> from out/api_bundle (deploy/cloudrun/deploy.sh bundle first)
 #   deploy/gke/gke.sh push | push-bundle    [SIDE EFFECT] push those images to Artifact Registry
 #   deploy/gke/gke.sh apply                 [SIDE EFFECT] kubectl apply the showcase overlay with this commit's images and wait for the rollout
+#                                           (keeps the live replica counts of api and frontend; KEEP_REPLICAS=0: the manifests' counts)
 #   deploy/gke/gke.sh all                   build, push, apply, smoke (keeps the bundle the cluster runs)
 #   deploy/gke/gke.sh status | url | hostname | history | cost      read-only
 #   deploy/gke/gke.sh smoke                 read-only: scripts/smoke_cloudrun.py against the public URL, waiting for this commit
@@ -35,6 +36,7 @@ WIF_PROVIDER="${WIF_PROVIDER:-claimledger-repo}"     # the pool and provider of 
 API_BUNDLE="${API_BUNDLE:-out/api_bundle}"
 REGISTRY="${REGION}-docker.pkg.dev/${PROJECT}/${REPO}"
 BUNDLE_IMAGE="${BUNDLE_IMAGE:-}"               # empty: keep the bundle image the cluster runs (else the overlay's)
+KEEP_REPLICAS="${KEEP_REPLICAS:-1}"            # apply keeps the live replica counts of api and frontend; 0: the manifests' counts
 
 if [ -n "${GIT_COMMIT:-}" ]; then              # CI (M5-02.4) passes the commit it builds
   COMMIT="$GIT_COMMIT"; TAG="${TAG:-${GIT_COMMIT:0:12}}"
@@ -217,6 +219,19 @@ cmd_apply() {
     bundle="$(kubectl kustomize "$OVERLAY" | sed -n 's/^ *- image: \(.*api-bundle:.*\)$/\1/p' | head -1)"
   fi
   case "$bundle" in *:TAG|"") die "no bundle image: set BUNDLE_IMAGE=$REGISTRY/api-bundle:<tag> (deploy/gke/gke.sh build-bundle prints it)" ;; esac
+  # Keep the replica counts the cluster runs: kubectl apply sets every field whose live value differs from the manifest, so the base's
+  # `replicas: 1` would undo `gke.sh scale` at every deploy, deploy on merge included (M5-06.5: 2 replicas for the showcase).
+  # A deployment that does not exist yet gets the manifest's count; KEEP_REPLICAS=0 applies the manifests' counts.
+  local replicas="" kept="" dep n
+  if [ "$KEEP_REPLICAS" != 0 ]; then
+    for dep in api frontend; do
+      n="$(k get deployment "$dep" -o jsonpath='{.spec.replicas}' 2>/dev/null || true)"
+      if [[ "$n" =~ ^[0-9]+$ ]]; then
+        replicas+="  - {name: $dep, count: $n}"$'\n'
+        kept+=" $dep=$n"
+      fi
+    done
+  fi
   RENDER_DIR="$(mktemp -d "deploy/k8s/overlays/.render.XXXXXX")"   # global: the EXIT trap runs after this function returns
   trap 'rm -rf "${RENDER_DIR:-}"' EXIT
   local render="$RENDER_DIR"
@@ -229,7 +244,9 @@ images:
   - {name: $REGISTRY/frontend, newTag: "$TAG"}
   - {name: $REGISTRY/api-bundle, newName: "${bundle%:*}", newTag: "${bundle##*:}"}
 EOF
-  echo "[SIDE EFFECT] applying $OVERLAY to $(kubectl config current-context): api-code:$TAG, frontend:$TAG, bundle ${bundle##*/}"
+  [ -z "$replicas" ] || printf 'replicas:\n%s' "$replicas" >> "$render/kustomization.yaml"
+  echo "[SIDE EFFECT] applying $OVERLAY to $(kubectl config current-context): api-code:$TAG, frontend:$TAG, bundle ${bundle##*/}," \
+    "replicas: ${kept:+kept live}${kept:-from the manifests}"
   kubectl kustomize "$render" | kubectl apply -f -
   k rollout status deployment/api --timeout 15m
   k rollout status deployment/frontend --timeout 15m

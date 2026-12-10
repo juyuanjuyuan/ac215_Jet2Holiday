@@ -1,10 +1,10 @@
-# predict: outcome prediction (M2-09 baselines now; trained predictor in MS3)
+# predict: outcome prediction (baselines, the trained predictor, dynamic probability, metric families, the promotion gate)
 
 Owner: ewu18 (M2-09); longtimenos (M3-04, from 2026-10-29). Plans: `docs/plans/milestone2/09-outcome-llm-baseline.md`, `docs/plans/milestone3/04-predictor-v0-conformal.md`. Protocol: `docs/experiments/ms2-outcome-baseline.md`.
 
 Not investment advice. A guidance miss is not an accusation of bad faith. No person checked the extraction output (ADR-0010 rejected).
 
-## What exists (2026-10-17)
+## M2-09 baselines (2026-10-17)
 - **Numeric baselines on development** (M2-09.2, M2-09.4): B1 always fulfilled, B2 development base rate (fit on earlier folds),
   B3 guidance midpoint, B4 prior surprise (company history resolved before t0). They are the comparison set for the trained predictor
   during development (M3-04, M4-01).
@@ -17,7 +17,8 @@ Not investment advice. A guidance miss is not an accusation of bad faith. No per
 - **Smoke test** (2026-10-19): gpt-oss-20b on a local Ollama, 20/20 valid answers on development claims (`docs/evidence/ms2/llm_smoke/`).
 - **Held-out run** (ADR-0015, 2026-10-19): gpt-oss-120b on Vertex AI, 174 held-out claims, accuracy 0.839 vs 0.966 always fulfilled
   (`docs/evidence/ms2/llm_heldout/scores_gpt-oss-120b.md`). `heldout` reads held-out rows only with `--approval ADR-0015`; `score` adds the references.
-- **Not yet:** the M4-02 comparison of the predictor with gpt-oss-120b on the final claim set (gpt-oss-20b withdrawn, ADR-0015).
+- **M4-02 comparison** with gpt-oss-120b on the held-out claims (gpt-oss-20b withdrawn, ADR-0015): done 2026-11-24,
+  `docs/experiments/ms4-heldout.md` section 6.
 
 ## Predictor v0 (M3-04, `predictor.py`; 2026-11-08; the `base` run published at `models/m304_v0_base_20261108_r1/`)
 D8 is decided by ADR-0028 (2026-11-11): this target, model, interval and probability rule. The `base` run is published at `gs://claimledger/models/m304_v0_base_20261108_r1/` (create-only, `manifest.json` lists every file's sha256); the API serves it (M3-05: Cloud Run revision `00007-p9p`, PR #115; first served by `00006-wf9`, PR #114). M3-03's training entry point (`train.py`, PR #111) is to call `predictor` in place of its placeholder model; the M3-04 owner wires it into the Vertex job and pipeline, in a PR that M3-03 reviews (`docs/worklog/longtimenos/1109.md`).

@@ -48,6 +48,10 @@ export function Layout() {
           Claims were extracted from SEC filings by an LLM and not checked by a person; verdicts compare them with the first-reported
           XBRL figures. Rates are counts with their sample size and interval, not a score of the company.
         </p>
+        <p className="small" data-testid="attribution">
+          Built with PriorLabs-TabPFN: the dynamic and metric-family probabilities come from TabPFN models (
+          <a href="https://huggingface.co/Prior-Labs/TabPFN-v2-clf">Prior Labs License</a>).
+        </p>
         <p className="small" data-testid="versions">
           {version.status === "ok"
             ? `Versions: code ${version.data.code_commit}; data ${version.data.data_version}; model ${version.data.model_version}; contract ${version.data.contract_version}`

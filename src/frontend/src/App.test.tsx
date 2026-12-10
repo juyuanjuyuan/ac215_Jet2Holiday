@@ -191,6 +191,7 @@ describe("Layout", () => {
     renderAt("/companies/0000320193");
     expect(await screen.findByTestId("versions")).toHaveTextContent(`code ${version.code_commit}`);
     expect(screen.getByText(companies.notice)).toBeInTheDocument();
+    expect(screen.getByTestId("attribution")).toHaveTextContent("Built with PriorLabs-TabPFN");   // Prior Labs License 1.1 section 10
   });
 
   it("has a 404 page", async () => {

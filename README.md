@@ -7,6 +7,8 @@ records next to a peer base rate.
 **Not investment advice. A missed claim is not an accusation of bad faith.** The track records count resolved claims per company,
 metric family and horizon, next to a peer rate; there is never a single company-level score.
 
+Licence: MIT ([`LICENSE`](LICENSE)); third-party models, libraries and data keep their own terms ([`docs/licences.md`](docs/licences.md)). **Built with PriorLabs-TabPFN:** the served dynamic and metric-family probabilities come from TabPFN models (Prior Labs License).
+
 Live API: https://claimledger-api-y4o5dixf6a-uc.a.run.app/docs (contract 1.4.0; the root `/` is not a route).
 
 ## The application (Milestone 4)

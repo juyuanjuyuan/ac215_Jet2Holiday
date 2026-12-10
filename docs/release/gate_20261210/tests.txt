@@ -1,0 +1,62 @@
+pytest-cov 7.1.0
+=== api 11:27:22
+exit 0
+TOTAL                  1546     51    97%
+Required test coverage of 70% reached. Total coverage: 96.70%
+389 passed, 1 warning in 46.78s
+=== audit 11:28:18
+exit 0
+TOTAL                      914    107    88%
+39 passed in 4.99s
+=== eval 11:28:24
+exit 0
+TOTAL                          3478    394    89%
+Required test coverage of 70% reached. Total coverage: 88.67%
+325 passed, 1 skipped in 107.68s (0:01:47)
+=== explain 11:30:17
+exit 0
+TOTAL                       879    369    58%
+30 passed in 3.38s
+=== extract 11:30:31
+exit 0
+TOTAL                               1590    459    71%
+84 passed, 1 skipped in 13.46s
+=== ingest 11:30:45
+exit 0
+TOTAL                             1194    435    64%
+100 passed in 2.05s
+=== predict 11:30:48
+exit 0
+TOTAL                       5746    899    84%
+Required test coverage of 70% reached. Total coverage: 84.35%
+288 passed, 48 warnings in 138.25s (0:02:18)
+=== process 11:33:11
+exit 0
+TOTAL                              4058   1552    62%
+199 passed, 14 skipped in 25.06s
+=== resolve 11:33:37
+exit 0
+TOTAL                                 4106    508    88%
+Required test coverage of 70% reached. Total coverage: 87.63%
+615 passed in 146.32s (0:02:26)
+=== selection 11:36:04
+exit 0
+TOTAL                         309      9    97%
+Required test coverage of 70% reached. Total coverage: 97.09%
+21 passed in 186.43s (0:03:06)
+=== vertex 11:39:28
+exit 0
+TOTAL                                   97      5    95%
+5 passed, 3 warnings in 4.49s
+=== scripts 11:39:34
+exit 0
+TOTAL                                 2211    877    60%
+175 passed, 1 skipped in 4.09s
+=== frontend 11:39:38
+exit 0
+      Tests  54 passed (54)
+✓ built in 475ms
+=== ruff 11:39:49
+All checks passed!
+exit 0
+=== done 11:39:49
