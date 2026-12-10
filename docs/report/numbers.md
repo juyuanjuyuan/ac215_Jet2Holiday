@@ -151,7 +151,7 @@ Rules: every number has its n; intervals are company-clustered bootstrap 95% int
 | Id | Number | Value | 95% interval | n | Source | Commit | Note |
 |---|---|---|---|---|---|---|---|
 | C1 | Extraction ext_doc_v1_d25 shard 1 (the 300 D25 companies) | 920.35 |  |  | `docs/worklog/longtimenos/1102.md` | 1777af97 | Claude Code list price (team members' subscriptions; not billed to the project) |
-| C2 | Extraction ext_doc_v1_d25 shard 2 | 1038.50 |  |  | `docs/STATUS.md` | fef54f74 | Claude Code list price (team members' subscriptions; not billed to the project) |
+| C2 | Extraction ext_doc_v1_d25 shard 2 | 1038.50 |  |  | `docs/worklog/juyuanjuyuan/1031.md` | 0dda7c7e | Claude Code list price (team members' subscriptions; not billed to the project) |
 | C3 | Extraction ext_doc_v1_d25 shard 3 | 869.61 |  |  | `docs/worklog/ewu18/1103.md` | fdd59f2d | Claude Code list price (team members' subscriptions; not billed to the project) |
 | C4 | Extraction ext_doc_v1_d25 shard 4 | 830.92 |  |  | `docs/worklog/paranxia919/1101.md` | b2342d30 | Claude Code list price (team members' subscriptions; not billed to the project) |
 | C5 | Extraction ext_doc_v1_d25 shard 5 | 21.15 |  |  | `docs/worklog/emilyyyliuu/1112.md` | 6d618c4c | Claude Code list price (team members' subscriptions; not billed to the project) |
