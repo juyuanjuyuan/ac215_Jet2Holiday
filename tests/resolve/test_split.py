@@ -140,6 +140,7 @@ def test_unknown_split():
 HELDOUT_READERS = {
     "src/api/bundle.py": "ADR-0025",   # the public API shows held-out claims and verdicts; predictions for them stay withheld
     "src/eval/heldout.py": "M4-02",    # the final evaluation's one entry point, guarded by a frozen protocol (docs/experiments/ms4-heldout-protocol.md)
+    "src/eval/selection_scorer.py": "M5-05",   # a scorer of heldout.py (ms5_selection_v1); it reads no rows itself, its docstring names the runner's call
     "src/eval/trading_events.py": "ADR-0043",   # item 8 (amendment of 2026-11-30): predicate columns of the bundle's held-out claims, for the trading test's V5 and V6 (M4-04.9 (c))
 }
 
