@@ -344,3 +344,5 @@ table.selection td, table.selection th { vertical-align: top; }
 .history-table th, .history-table td { text-align: left; padding: .2rem .9rem .2rem 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .single-point { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .8rem; margin-top: .4rem; }
 .single-point .big { font-variant-numeric: normal; }
+.evidence { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .3rem; font-size: .92rem; }
+.evidence q { color: var(--ink-2); }

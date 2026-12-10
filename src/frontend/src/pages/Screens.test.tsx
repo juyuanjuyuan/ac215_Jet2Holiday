@@ -168,6 +168,38 @@ describe("Explanation panel", () => {
   });
 });
 
+describe("Claim detail: how the verdict was checked", () => {
+  it("shows the tier, the verdict's source, its evidence and the direction test", async () => {
+    const c = makeClaim({
+      verdict: {
+        status: "not_fulfilled", reason: "below the range", source: "xbrl", resolved_at: "2016-04-26",
+        evidence: [
+          { kind: "xbrl_fact", accession: "0001628280-16-013124", sent_id: null, quote: null, url: null, filing_url: "https://www.sec.gov/f", retrieved_at: null, content_hash: null },
+          { kind: "web_page", accession: null, sent_id: null, quote: "Revenue was $50.6 billion", url: "https://example.org/p", filing_url: null, retrieved_at: "2026-11-20", content_hash: "abc" },
+        ],
+        directional: { status: "fulfilled", reason: null, direction: "increase" },
+      },
+    });
+    c.claim.resolvability_tier = 3;
+    renderAt("/claims/x", (u) => (u.pathname.startsWith("/api/v1/claims/") ? { body: { data_version: "d", model_version: "m", notice: NOTICE, item: c } } : undefined));
+    const sec = (await screen.findByRole("heading", { name: "How the verdict was checked" })).closest("section")!;
+    expect(screen.getByText("tier 3: a number and a period")).toBeInTheDocument();
+    expect(sec).toHaveTextContent("the first-reported XBRL financial data");
+    expect(sec).toHaveTextContent("2016-04-26");
+    expect(sec).toHaveTextContent("did it move as stated (increase)? fulfilled");
+    expect(sec).toHaveTextContent("XBRL fact in 0001628280-16-013124");
+    expect(sec).toHaveTextContent("Revenue was $50.6 billion");
+    expect(sec).toHaveTextContent("retrieved 2026-11-20");
+    expect(within(sec).getAllByRole("link", { name: "open" }).map((a) => a.getAttribute("href"))).toEqual(["https://www.sec.gov/f", "https://example.org/p"]);
+  });
+
+  it("is left out for a claim the API gives no verdict source for", async () => {
+    renderAt("/claims/003282994f52de5a4694%231");
+    await screen.findByRole("heading", { name: "What was said" });
+    expect(screen.queryByRole("heading", { name: "How the verdict was checked" })).not.toBeInTheDocument();
+  });
+});
+
 describe("Navigation", () => {
   it("reaches all four sections from the header", async () => {
     renderAt("/ladder", (u) => (u.pathname === "/api/v1/ladder" ? { body: ladder } : undefined), (u) => (u.pathname === "/api/v1/calibration" ? { body: calibration } : undefined));
