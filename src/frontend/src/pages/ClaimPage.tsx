@@ -8,7 +8,7 @@ import { OutcomeChart } from "../components/OutcomeChart";
 import { ProbabilityHistory } from "../components/ProbabilityHistory";
 import { ErrorState, Loading } from "../components/States";
 import { VerdictTag } from "../components/VerdictTag";
-import { familyLabel, guidance, interval, money, pct } from "../lib/format";
+import { familyLabel, guidance, interval, money, pct, VERDICT_LABEL } from "../lib/format";
 
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
   return (
@@ -112,10 +112,15 @@ export function ClaimView({ it }: { it: Claim }) {
           </Row>
           <Row k="Guidance">{guidance(c.guidance)}</Row>
           <Row k="Conditions">{c.conditionality}</Row>
+          {c.resolvability_tier !== undefined && c.resolvability_tier !== null && (
+            <Row k="Checkable as">{TIER_TEXT[c.resolvability_tier] ?? `tier ${c.resolvability_tier}`}</Row>
+          )}
         </dl>
       </section>
 
       </div>
+
+      <VerdictEvidence it={it} />
 
       <section className="section">
         <h2>Later outcome and model</h2>
@@ -177,6 +182,66 @@ export function ClaimView({ it }: { it: Claim }) {
         Claim id {it.claim_id}; resolver {it.resolver_version ?? "unknown"}.
       </p>
     </article>
+  );
+}
+
+const TIER_TEXT: Record<number, string> = {
+  3: "tier 3: a number and a period",
+  2: "tier 2: a direction, no number",
+  1: "tier 1: a direction, no period",
+  0: "tier 0: nothing checkable",
+};
+const SOURCE_TEXT: Record<string, string> = {
+  xbrl: "the first-reported XBRL financial data",
+  company_release: "the company's own earnings release",
+  sec_filing_text: "the text of a later SEC filing",
+  web: "public web sources",
+};
+
+/** How the verdict was checked (contract 1.4.0): its source, the documents it rests on, and the directional verdict beside it. */
+function VerdictEvidence({ it }: { it: Claim }) {
+  const v = it.verdict;
+  const ev = v.evidence ?? [];
+  if (!v.source && ev.length === 0 && !v.directional) return null;
+  return (
+    <section className="section" aria-labelledby="ev-title">
+      <h2 id="ev-title">How the verdict was checked</h2>
+      <dl>
+        {v.source && <Row k="Checked against">{SOURCE_TEXT[v.source] ?? v.source}</Row>}
+        {v.resolved_at && <Row k="Evidence public">{v.resolved_at}</Row>}
+        {v.directional && (
+          <Row k="Direction test">
+            {v.directional.direction ? `did it move as stated (${v.directional.direction})? ` : "did it move as stated? "}
+            {VERDICT_LABEL[v.directional.status] ?? v.directional.status}
+            {v.directional.reason ? ` (${v.directional.reason})` : ""}
+          </Row>
+        )}
+      </dl>
+      {ev.length > 0 && (
+        <ul className="evidence">
+          {ev.map((e, i) => {
+            const href = e.kind === "web_page" ? e.url : e.filing_url;
+            const what = e.kind === "xbrl_fact" ? "XBRL fact" : e.kind === "web_page" ? "web page" : "filing sentence";
+            return (
+              <li key={`${e.kind}-${e.accession ?? e.url ?? i}`}>
+                {e.quote && <q>{e.quote}</q>}{" "}
+                <span className="small">
+                  {what}
+                  {e.accession ? ` in ${e.accession}` : ""}
+                  {e.retrieved_at ? `, retrieved ${e.retrieved_at}` : ""}
+                </span>{" "}
+                {href && (
+                  <a href={href} target="_blank" rel="noopener noreferrer">
+                    open
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="small">The direction test is the one predicate scored for every tier; it is shown beside the verdict, never instead of it.</p>
+    </section>
   );
 }
 
