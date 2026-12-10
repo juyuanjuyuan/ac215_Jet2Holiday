@@ -98,7 +98,32 @@ variant ran once on its held-out rows. Prices come from CRSP (licensed), so only
 - Probabilities at the claim date carry little information beyond the base rate; the product shows them with n and an interval.
 - LLM baselines may have seen outcomes before their documented cutoff could rule it out (ADR-0013); no knowledge probe was run.
 - Licensed I/B/E/S and CRSP data feed B2 and the consensus model; only Brier scores are reported, never a consensus value or price.
+- Wording rules (AGENTS.md section 5): no single company-level score; every rate is shown per company, metric family and horizon with
+  n, an interval and the peer base rate; not investment advice, and a miss is not an accusation of bad faith.
 
-## 5. Reproduction
+## 5. Costs
+No figure here comes from the GCP billing console. Each amount is the one a document recorded at the time. The ledger
+[`costs.csv`](costs.csv) names that file, and `build_numbers.py` checks that the amount is in it.
+
+| What | Ids | Basis |
+|---|---|---|
+| LLM extraction of the D25, returned and new filings (Claude Code) | `[C1]`-`[C9]` | list price |
+| LLM verdicts for non-GAAP and non-numeric claims (M4-12, M4-13) | `[C10]` `[C11]` | list price |
+| **All LLM items** | `[C20]` | list price |
+| gpt-oss-120b baseline on Vertex AI; Vertex AI training (MS3) | `[C12]`-`[C14]` | estimate, billed to the project |
+| GCP VMs for the TabPFN, data and weekly-run test runs | `[C15]`-`[C18]` | estimate, billed to the project |
+| GKE from 2026-12-08 to the teardown on 12-16 | `[C19]` | estimate, billed to the project |
+| **All GCP items** | `[C21]` | estimate, billed to the project |
+
+- **The LLM amounts are Claude Code's list prices.** The calls ran on team members' Claude subscriptions, so they used plan quota and
+  were not billed to the project (`docs/experiments/m4-13-non-numeric-full.md`, "Cost").
+- **Left out:** the MS2 extraction `ext_doc_v1` (no total recorded; per-shard amounts in ADR-0017), pilots and small reruns, the
+  M4-10 explanations and the M5-03 retraining (no amount recorded), and running costs that are rates rather than totals (Artifact
+  Registry storage, Secret Manager; `docs/deployment.md` section 13). Cloud Run costs nothing when idle.
+- **Caps:** D5 (ADR-0039) caps LLM calls billed to the project; D10 caps Vertex AI (ADR-0026), MS4 training jobs (ADR-0039) and GKE
+  (`docs/deployment.md`); ADR-0017 caps each weekly run. The VMs ran under round caps the owner set in the work log
+  (`docs/worklog/longtimenos/1124.md` to `1126.md`), outside ADR-0039's line for MS4 training jobs; no ADR records them.
+
+## 6. Reproduction
 Commands and run ids: `docs/experiments/ms4-heldout.md` section 12, `docs/experiments/ms5-final-protocol.md` section 6, and
 `docs/runbooks/incremental-update.md`. `python3 docs/report/build_numbers.py --check` confirms `numbers.md` against the run records.
