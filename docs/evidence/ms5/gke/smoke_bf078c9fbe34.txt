@@ -1,0 +1,17 @@
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version m3-04-v0:m503_ci_20261209_48371207259)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit bf078c9fbe34  (commit bf078c9fbe34, DATA_VERSION container=api profile=label_store reads=labels:labels_20261209_r1@804e25533093,processed:proc_20261209_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1+ext_doc_v1_vx20261209_r1,predictions:3e0df209cabd,dynamic:8d4a334cb50e,analyst:448864c40b1d,combined:42f7f06f586b,families:3cb103dd3c8e,explanations:7ff1d66cd24a,published_runs:6 writes=- bundle=api_bundle_v1@68a06d5b1dcc)
+PASS  GET /v1/companies lists companies with claims  (350 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0000006201/ledger has rows with n and the peer rate  (13 rows)
+PASS  GET /v1/claims/57c928f2d0be9fbf7dd3#2 links its source filing
+PASS  POST /v1/predict for 57c928f2d0be9fbf7dd3#2 gives a probability with an interval  (available, p=0.7971, interval={'low': 0.7873, 'high': 0.8064, 'level': 0.95, 'method': 'wilson'}, n=6810, model m3-04-v0:m503_ci_20261209_48371207259)
+PASS  GET /v1/claims?state=open finds open revenue claims  (total 653)
+PASS  GET /v1/companies/0000006201/peers names the peer group and its rule  (349 peers)
+PASS  GET /v1/calibration has the development tables  (tables ['available', 'available'])
+PASS  GET /v1/ladder has the tier table  (3 tiers)
+PASS  GET /v1/claims/57c928f2d0be9fbf7dd3#2/explanation answers available or unavailable with a reason  (available)
+PASS  POST /v1/predict with a typed claim answers with the family's base rate  (available, p=0.7971)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261210T214624-16)
+PASS  an unknown claim gets 404 not_found
+17 requests, 0 failed checks; request ids smoke-20261210T214624-1 .. smoke-20261210T214624-17

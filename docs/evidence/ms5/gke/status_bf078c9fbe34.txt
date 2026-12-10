@@ -1,0 +1,15 @@
+# kubectl and /v1/version after the billing outage and the re-run deploy, 2026-12-10T21:46:27Z
+cluster: RUNNING
+static ip: 8.233.109.244	IN_USE
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           2d15h   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:bf078c9fbe34   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           2d15h   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:bf078c9fbe34   app.kubernetes.io/name=frontend
+
+NAME                            READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+pod/api-84d4fffdbd-8ktjp        1/1     Running   0          88s   10.96.128.9    gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           1/1
+pod/frontend-68f4ccc9d4-z88w6   1/1     Running   0          87s   10.96.128.10   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           1/1
+
+NAME                                                    AGE     STATUS
+managedcertificate.networking.gke.io/claimledger-cert   2d15h   Active
+
+{"api_version":"0.6.0","contract_version":"1.5.0","code_commit":"bf078c9fbe348803e82abfd31483a3413913b160","data_version":"DATA_VERSION container=api profile=label_store reads=labels:labels_20261209_r1@804e25533093,processed:proc_20261209_r1,extractions:ext_doc_v1+ext_doc_v1_d25+ext_doc_v1_d25b+ext_doc_v1_d25c+ext_doc_v1_d25d+ext_doc_v1_inc20261123+ext_doc_v1_vx20261130_r1+ext_doc_v1_vx20261207_r1+ext_doc_v1_vx20261209_r1,predictions:3e0df209cabd,dynamic:8d4a334cb50e,analyst:448864c40b1d,combined:42f7f06f586b,families:3cb103dd3c8e,explanations:7ff1d66cd24a,published_runs:6 writes=- bundle=api_bundle_v1@68a06d5b1dcc","model_version":"m3-04-v0:m503_ci_20261209_48371207259","processed_run":"proc_20261209_r1","resolved_file":true,"predictions_file":true,"stages":{},"note":"M3-05: contract v1 (docs/api/openapi.yaml); verdicts from the label store labels_20261209_r1 (ADR-0023), held-out claims served with predictions withheld (ADR-0025); value and 80% interval from the M3-04 predictor m3-04-v0:m503_ci_20261209_48371207259, fulfilment probability from the development base rate"}

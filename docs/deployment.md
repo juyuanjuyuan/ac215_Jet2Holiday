@@ -50,6 +50,7 @@ bakes the bundle in.
 | Hostname | `<ip-with-dashes>.sslip.io` on the reserved IP (no purchase; stable while the IP is kept). A bought domain can be added later as a second ManagedCertificate without downtime; avoid HSTS-preloaded TLDs (`.app`, `.dev`) | the owner, 2026-12-08 |
 | Cluster type | Autopilot (no nodes to manage; per-pod billing) | plan M5-01, decisions table |
 | D11 | public read-only, as ADR-0024 for MS3; re-confirmation with the TF for MS5 is recorded in STATUS when it comes | ADR-0024 |
+| Billing account | since 2026-12-10 21:38 UTC the project is billed to juyuanjuyuan's "Billing Account for Education" (course credits). Before, "My Billing Account", which closed on 2026-12-10 about 18:25 UTC and stopped every service in the project (section 12). Check its credit in the Console (Billing > Credits) before the showcase | the owner, 2026-12-10 (`docs/worklog/juyuanjuyuan/1210.md`) |
 
 Estimate at list price (check https://cloud.google.com/kubernetes-engine/pricing before relying on it; `deploy/gke/gke.sh cost` prints
 the running pods' requests and the same estimate):
@@ -282,8 +283,20 @@ owner deletes them. M5-08.9 lists every cloud resource of the project with its o
 - Data redeploy of the weekly refresh of 2026-12-09 (`serving_20261209_r1`, M5-03 promoted predictor; 2026-12-10 01:07 UTC, PR #291) on
   code `3578e2075278` (the first `deploy.yml` run, #288): `status_3578e2075278.txt`, `smoke_3578e2075278.txt` (16/16),
   `explanations_labels_20261209_r1.md` (LLM text for 15,840 claims, template for 1,066).
+- Billing outage, 2026-12-10 (`docs/worklog/juyuanjuyuan/1210.md`):
+  - About 18:25 UTC: the project's billing account ("My Billing Account") closed. The last GKE log line is at 18:24:33 UTC, and the
+    project was created 2026-09-10 18:25:58 UTC, so this is most likely the end of a 90-day free trial.
+  - Every billed service stopped. GKE: the load balancer reset TLS and the control plane refused connections. Cloud Run: 503. The
+    container and compute APIs answered 403 "requires billing to be enabled".
+  - 21:15 UTC: deploy run 48649199277 (the merge of #300) failed on that 403 at `get-credentials`, before touching the cluster.
+  - 21:38 UTC: juyuanjuyuan linked the project to the "Billing Account for Education" (section 2). By 21:42 both URLs answered. The
+    cluster went from RECONCILING to RUNNING; the static IP, certificate, Deployments and bundle were kept.
+  - 21:44 UTC: the re-run of 48649199277 (attempt 2) succeeded on `bf078c9fbe34`. Its apply logged "replicas: kept live api=1
+    frontend=1" (#300 working on the cluster), and its smoke test passed 17/17.
+  - Cloud Run answered 503 again from 21:46 to 21:54 UTC, then passed 17/17.
+  - Evidence: `status_bf078c9fbe34.txt`, `smoke_bf078c9fbe34.txt` (17/17), `smoke_cloudrun_after_billing_20261210.txt`.
 - Scaling evidence: `docs/evidence/ms5/scaling/README.md` (table, chart, run 1 with the OOM).
-- Work log: `docs/worklog/juyuanjuyuan/1208.md`, `1209.md`.
+- Work log: `docs/worklog/juyuanjuyuan/1208.md`, `1209.md`, `1210.md`.
 - Second-person redeploy (M5-01.6): not done yet.
 
 ## 13. Every cloud resource, owner and removal (M5-08.9)
