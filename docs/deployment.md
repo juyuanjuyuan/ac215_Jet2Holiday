@@ -127,11 +127,12 @@ Autopilot provisions capacity for new pods, so the first pods (and a scale-up) c
 |---|---|
 | Code (API or frontend) | merge into `main`: `.github/workflows/deploy.yml` builds, pushes, applies keeping the live bundle, and smoke tests (section 8). By hand: commit; `deploy/gke/gke.sh all` |
 | Data (new label run, serving run or explanations) | `deploy/cloudrun/deploy.sh bundle` with the new runs; `gke.sh build-bundle`, `push-bundle`; `BUNDLE_IMAGE=<new> gke.sh apply` |
-| Manifests (`deploy/k8s/`) | commit; `deploy/gke/gke.sh apply` (same images) |
+| Manifests (`deploy/k8s/`) | commit; `deploy/gke/gke.sh apply` (same images). Not the replica counts: `apply` keeps the live ones (section 9); change them with `gke.sh scale` |
 | Settings in the ConfigMap | edit `deploy/k8s/base/api.yaml`; apply; then `kubectl -n claimledger rollout restart deployment/api` (env is read at start) |
 
 The committed tags in `deploy/k8s/overlays/showcase/kustomization.yaml` record the last manual deploy; update them in the same PR
-when you deploy by hand, so `kubectl apply -k` without the script deploys the same thing.
+when you deploy by hand, so `kubectl apply -k` without the script deploys the same thing (except the replica counts: plain
+`kubectl apply -k` sets them back to the manifests' 1).
 
 ## 7. Roll back
 
@@ -164,7 +165,7 @@ The workflow: `.github/workflows/deploy.yml` (M5-02.4, ewu18, PR #288).
 |---|---|
 | When | a push to `main` (a merge) that changes `src/api`, `src/frontend`, `docs/api`, `deploy/cloudrun/Dockerfile`, `deploy/entrypoint.sh`, `deploy/k8s`, `deploy/gke/gke.sh` or the workflow; or by hand (Actions -> deploy -> Run workflow, branch `main`). Docs-only merges do not deploy. No pull-request trigger: a pull request never reaches the identity |
 | One at a time | `concurrency: deploy-gke`, nothing cancelled: a second merge waits for the running deploy |
-| Steps | keyless auth as `claimledger-deployer@`; `gcloud container clusters get-credentials`; `GIT_COMMIT=<merge commit> deploy/gke/gke.sh build`, `push`, `apply` (keeps the live bundle image, waits for both rollouts); `scripts/smoke_cloudrun.py https://<the overlay's hostname> --expect-commit <commit> --wait 300` (the URL comes from the ManagedCertificate patch in `deploy/k8s/overlays/showcase/kustomization.yaml`, because the deployer has no role to read the static IP) |
+| Steps | keyless auth as `claimledger-deployer@`; `gcloud container clusters get-credentials`; `GIT_COMMIT=<merge commit> deploy/gke/gke.sh build`, `push`, `apply` (keeps the live bundle image and the live replica counts, section 9; waits for both rollouts); `scripts/smoke_cloudrun.py https://<the overlay's hostname> --expect-commit <commit> --wait 300` (the URL comes from the ManagedCertificate patch in `deploy/k8s/overlays/showcase/kustomization.yaml`, because the deployer has no role to read the static IP) |
 | On failure | if the apply or the smoke test failed: `gke.sh rollback` for each deployment whose live image is this commit's tag (one this run did not change is left alone), then the run fails. A failure before the apply (build, push) changes nothing in the cluster |
 | Record | the job summary: images before and after, the bundle image, `/v1/version` |
 | Data releases | not this workflow: a new label or serving run is `deploy.sh bundle`, `gke.sh build-bundle`, `push-bundle`, `BUNDLE_IMAGE=... gke.sh apply` on a machine with bucket read (section 6). The next merge keeps that bundle |
@@ -191,6 +192,13 @@ Result on 2026-12-08 (`docs/evidence/ms5/scaling/README.md`): 24.3 requests/s at
 `docs/evidence/ms5/gke/rollout_20261208/`).
 
 Showcase (M5-06): scale `api` to 2 on Sun 2026-12-13 (`gke.sh scale 2`) and back to 1 after the showcase on Mon 2026-12-14.
+
+A deploy keeps the scale. `gke.sh apply`, and so every deploy on merge (section 8), reads the live `.spec.replicas` of `api` and
+`frontend` and writes them into the rendered kustomization (`replicas:`), so a merge during the showcase does not scale back to 1.
+Without that, `kubectl apply` would set every field whose live value differs from the manifest, and the base says `replicas: 1`.
+A Deployment that does not exist yet (the first deploy, a new scratch namespace) gets the manifest's 1; `KEEP_REPLICAS=0 gke.sh apply`
+applies the manifests' counts on purpose. Plain `kubectl apply -k deploy/k8s/overlays/showcase` has no such step: do not use it while
+scaled. Test: `tests/scripts/test_gke_apply.py` (a fake `kubectl`; no cluster).
 
 A second person's redeploy (M5-01.6) uses the scratch overlay: the same workloads in namespace `claimledger-scratch` without the
 Ingress (the static IP belongs to the showcase):

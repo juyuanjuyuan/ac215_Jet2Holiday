@@ -24,7 +24,7 @@ metadata:
   name: api
   labels: {app.kubernetes.io/name: api}
 spec:
-  replicas: 1                                # the scaling demonstration (M5-01.5) and the showcase change it with kubectl scale
+  replicas: 1                                # the first deploy only: change it with gke.sh scale (M5-01.5, M5-06.5); gke.sh apply keeps the live count
   revisionHistoryLimit: 5                    # kubectl rollout undo goes back through these
   selector:
     matchLabels: {app.kubernetes.io/name: api}
