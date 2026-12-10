@@ -6,7 +6,7 @@ metadata:
   name: frontend
   labels: {app.kubernetes.io/name: frontend}
 spec:
-  replicas: 1
+  replicas: 1                                # the first deploy only: change it with gke.sh scale; gke.sh apply keeps the live count
   revisionHistoryLimit: 5
   selector:
     matchLabels: {app.kubernetes.io/name: frontend}
