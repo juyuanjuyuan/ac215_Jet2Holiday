@@ -97,6 +97,17 @@ Rules: every number has its n; intervals are company-clustered bootstrap 95% int
 | S7 | Fulfilment rate of tier-2 claims (the ladder; tier 3 = most specific) | 0.746 | [0.709, 0.779] | 578 | `docs/evidence/ms4/m4-03_selection/ladder.csv` | c746a561 |  |
 | S8 | Fulfilment rate of tier-3 claims (the ladder; tier 3 = most specific) | 0.888 | [0.880, 0.895] | 6,458 | `docs/evidence/ms4/m4-03_selection/ladder.csv` | c746a561 |  |
 
+## Selection bias on the held-out claims (M5-05.4, protocol ms5_selection_v1; revenue, issued from 2025-01-01, outcomes to 2026-12-07)
+
+| Id | Number | Value | 95% interval | n | Source | Commit | Note |
+|---|---|---|---|---|---|---|---|
+| S9 | Held-out revenue claims in the population (tier >= 1) | 2,071 |  |  | `docs/evidence/ms5/selection/heldout/run.json` | 48f4720b | 125 companies |
+| S10 | Share of them scored | 0.535 |  | 2,071 | `docs/evidence/ms5/selection/heldout/run.json` | 48f4720b |  |
+| S11 | Share that this method cannot verify | 0.464 |  | 2,071 | `docs/evidence/ms5/selection/heldout/run.json` | 48f4720b |  |
+| S12 | Naive fulfilment rate (scored claims; Wilson interval) | 0.892 | [0.872, 0.909] | 1,109 | `docs/evidence/ms5/selection/heldout/run.json` | 48f4720b |  |
+| S13 | IPW fulfilment rate, logistic (missing at random given the observed fields) | 0.892 | [0.851, 0.933] | 1,111 | `docs/evidence/ms5/selection/heldout/run.json` | 48f4720b | 2 checkable claims without an outcome, so IPW is close to naive |
+| S14 | Worst-case bounds on the fulfilment rate, all claims (no assumption) |  | [0.478, 0.942] | 2,071 | `docs/evidence/ms5/selection/heldout/run.json` | 48f4720b |  |
+
 ## Deployment (M5-01 scaling demonstration on GKE, 2026-12-08; owner juyuanjuyuan)
 
 | Id | Number | Value | 95% interval | n | Source | Commit | Note |
