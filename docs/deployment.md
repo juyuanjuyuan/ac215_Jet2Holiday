@@ -125,7 +125,7 @@ Autopilot provisions capacity for new pods, so the first pods (and a scale-up) c
 
 | Change | Commands |
 |---|---|
-| Code (API or frontend) | commit; `deploy/gke/gke.sh all` (build, push, apply keeping the live bundle, smoke). After M5-02.4, a merge to `main` does this |
+| Code (API or frontend) | merge into `main`: `.github/workflows/deploy.yml` builds, pushes, applies keeping the live bundle, and smoke tests (section 8). By hand: commit; `deploy/gke/gke.sh all` |
 | Data (new label run, serving run or explanations) | `deploy/cloudrun/deploy.sh bundle` with the new runs; `gke.sh build-bundle`, `push-bundle`; `BUNDLE_IMAGE=<new> gke.sh apply` |
 | Manifests (`deploy/k8s/`) | commit; `deploy/gke/gke.sh apply` (same images) |
 | Settings in the ConfigMap | edit `deploy/k8s/base/api.yaml`; apply; then `kubectl -n claimledger rollout restart deployment/api` (env is read at start) |
@@ -158,12 +158,20 @@ Federation pool and provider of M5-03 (`docs/ci-credentials.md`, longtimenos), w
 | Who may use it | only workflow runs on `refs/heads/main` (merges, manual runs on main): `roles/iam.workloadIdentityUser` for `principalSet://.../workloadIdentityPools/github/attribute.ref/refs/heads/main`, as `gha-retrain`. Pull-request runs cannot |
 | Its roles | `roles/container.developer` on the project (deploy to the cluster; no cluster changes, no RBAC); `roles/artifactregistry.writer` on the `claimledger` repository only. No bucket access, no JSON key |
 
-Workflow outline (`.github/workflows/deploy.yml`, ewu18): `permissions: {id-token: write, contents: read}`;
-`google-github-actions/auth` with the two values above; `google-github-actions/setup-gcloud` with `gke-gcloud-auth-plugin`;
-`gcloud auth configure-docker us-central1-docker.pkg.dev`; `gcloud container clusters get-credentials claimledger --region us-central1`;
-`GIT_COMMIT=$GITHUB_SHA deploy/gke/gke.sh build && ... push && ... apply && ... smoke`; on failure
-`deploy/gke/gke.sh rollback api` and `rollback frontend`, and fail the run. `apply` keeps the live bundle image, so the workflow needs
-no bucket access.
+The workflow: `.github/workflows/deploy.yml` (M5-02.4, ewu18, PR #288).
+
+| | |
+|---|---|
+| When | a push to `main` (a merge) that changes `src/api`, `src/frontend`, `docs/api`, `deploy/cloudrun/Dockerfile`, `deploy/entrypoint.sh`, `deploy/k8s`, `deploy/gke/gke.sh` or the workflow; or by hand (Actions -> deploy -> Run workflow, branch `main`). Docs-only merges do not deploy. No pull-request trigger: a pull request never reaches the identity |
+| One at a time | `concurrency: deploy-gke`, nothing cancelled: a second merge waits for the running deploy |
+| Steps | keyless auth as `claimledger-deployer@`; `gcloud container clusters get-credentials`; `GIT_COMMIT=<merge commit> deploy/gke/gke.sh build`, `push`, `apply` (keeps the live bundle image, waits for both rollouts); `scripts/smoke_cloudrun.py https://<the overlay's hostname> --expect-commit <commit> --wait 300` (the URL comes from the ManagedCertificate patch in `deploy/k8s/overlays/showcase/kustomization.yaml`, because the deployer has no role to read the static IP) |
+| On failure | if the apply or the smoke test failed: `gke.sh rollback` for each deployment whose live image is this commit's tag (one this run did not change is left alone), then the run fails. A failure before the apply (build, push) changes nothing in the cluster |
+| Record | the job summary: images before and after, the bundle image, `/v1/version` |
+| Data releases | not this workflow: a new label or serving run is `deploy.sh bundle`, `gke.sh build-bundle`, `push-bundle`, `BUNDLE_IMAGE=... gke.sh apply` on a machine with bucket read (section 6). The next merge keeps that bundle |
+| Stop it | Actions -> deploy -> Disable workflow; or remove the deployer's `roles/iam.workloadIdentityUser` binding |
+
+A manual `gke.sh all` and a merge at the same time would race on the same Deployments: during a manual deploy, wait for any running
+`deploy` workflow run to finish first (Actions tab), and do not merge deployable changes until the manual one is done.
 
 ## 9. Scale, and the scaling demonstration (M5-01.5)
 
