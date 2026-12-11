@@ -1,0 +1,20 @@
+id,group,item,usd,basis,source,quote
+C1,llm,Extraction ext_doc_v1_d25 shard 1 (the 300 D25 companies),920.35,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/longtimenos/1102.md,reported cost USD 920.35 (list price)
+C2,llm,Extraction ext_doc_v1_d25 shard 2,1038.50,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/juyuanjuyuan/1031.md,"cost_usd_reported 1,038.50"
+C3,llm,Extraction ext_doc_v1_d25 shard 3,869.61,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/ewu18/1103.md,cost_usd 869.61
+C4,llm,Extraction ext_doc_v1_d25 shard 4,830.92,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/paranxia919/1101.md,"36,368 records, 242 rejected, $830.92"
+C5,llm,Extraction ext_doc_v1_d25 shard 5,21.15,Claude Code list price (team members' subscriptions; not billed to the project),docs/worklog/emilyyyliuu/1112.md,USD 21.15 for 106 filings
+C6,llm,Extraction ext_doc_v1_d25b (the 41 returned companies),707.39,Claude Code list price (team members' subscriptions; not billed to the project),docs/evidence/d25_run/ext_doc_v1_d25b_shard_1.manifest.json,"""cost_usd_reported"": 707.39"
+C7,llm,Extraction ext_doc_v1_d25c,111.99,Claude Code list price (team members' subscriptions; not billed to the project),docs/evidence/d25_run/ext_doc_v1_d25c_shard_1.manifest.json,"""cost_usd_reported"": 111.99"
+C8,llm,Extraction ext_doc_v1_d25d,49.47,Claude Code list price (team members' subscriptions; not billed to the project),docs/evidence/d25_run/ext_doc_v1_d25d_shard_1.manifest.json,"""cost_usd_reported"": 49.47"
+C9,llm,"Extraction ext_doc_v1_inc20261123 (new filings, M5-04)",54.84,Claude Code list price (team members' subscriptions; not billed to the project),docs/evidence/d25_run/ext_doc_v1_inc20261123_shard_1.manifest.json,"""cost_usd_reported"": 54.84"
+C10,llm,"Non-GAAP verdicts, reader full run (M4-12)",573.74,Claude Code list price (team members' subscriptions; not billed to the project),docs/evidence/m4/nongaap_full/v1/summary.json,"""reader_cost_usd"": 573.74"
+C11,llm,"Non-numeric verdicts, SEC and web steps (M4-13)",1138.92,Claude Code list price (team members' subscriptions; not billed to the project),docs/experiments/m4-13-non-numeric-full.md,"Total: $1,138.92"
+C12,gcp,"gpt-oss-120b outcome baseline, held-out run and smoke test (M2-09)",0.10,"estimate at list price, billed to the GCP project",docs/decisions/ADR-0039-d5-d10-ms4-llm-cap-and-gke-line.md,cost about USD 0.10 together
+C13,gcp,gpt-oss-120b rerun (M4-02.8),0.19,"estimate at list price, billed to the GCP project",docs/evidence/ms4/llm_rerun/README.md,about **USD 0.19**
+C14,gcp,"Vertex AI training job and pipeline runs (M3-03, M3-04)",0.31,"estimate at list price, billed to the GCP project",docs/experiments/ms3-costs.md,about USD 0.31 of Vertex AI
+C15,gcp,"VM n2-standard-32, M4-01 group B run (2026-11-20)",6.4,"estimate at list price, billed to the GCP project",docs/experiments/m4-11-dynamic-probability.md,"(2026-11-20 21:30 to 11-21 01:34), about USD 6.4"
+C16,gcp,"VM n2-standard-32, M4-01 group B rerun (2026-11-21)",6.3,"estimate at list price, billed to the GCP project",docs/experiments/m4-11-dynamic-probability.md,"(2026-11-21 10:36 to 14:37 EST), about USD 6.3"
+C17,gcp,"VM n2-standard-32, M4-01 group B re-freeze (2026-11-23)",6.7,"estimate at list price, billed to the GCP project",docs/experiments/m4-11-dynamic-probability.md,"on 2026-11-23 (4.3 h), about USD 6.7"
+C18,gcp,"VMs of the round of 2026-11-24 to 11-26 (M4-15.10, M5-04, the weekly-run test runs); upper end of the estimate USD 52-54",54,"estimate at list price, billed to the GCP project",docs/worklog/longtimenos/1126.md,VM spend for the round: estimated USD 52-54
+C19,gcp,"GKE Autopilot, 2026-12-08 to the teardown on 12-16 (with the free-tier credit; USD 36 without)",15,"estimate at list price, billed to the GCP project",docs/deployment.md,about USD 15 (USD 36) from 2026-12-08 to the teardown
