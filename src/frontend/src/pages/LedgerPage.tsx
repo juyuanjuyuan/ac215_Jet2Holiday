@@ -171,21 +171,15 @@ function TrackCard({ r }: { r: LedgerRow }) {
         {small && <span className="badge warn">fewer than {MIN_SCORED} scored: says little</span>}
       </header>
       <div className="tr-figures">
-        <div>
+        <div className="tr-fig">
           <span className="label-sm">This company</span>
           <span className="rate">{pct(r.fulfilled_rate)}</span>
-          <span className="small block">
-            {r.n_fulfilled} fulfilled{r.n_withdrawn ? `, ${r.n_withdrawn} withdrawn` : ""} · n = {r.n_scored} scored
-          </span>
-          <span className="small block">{interval(r.interval)}</span>
+          <span className="tr-n">n = {r.n_scored}</span>
         </div>
-        <div className="peer">
+        <div className="tr-fig peer">
           <span className="label-sm">Peer base rate</span>
           <span className="rate peer-rate">{r.peer.n_scored > 0 ? pct(r.peer.fulfilled_rate) : "n/a"}</span>
-          <span className="small block">
-            {r.peer.n_scored > 0 ? `n = ${r.peer.n_scored} scored, ${r.peer.n_companies} companies` : "no peer claims scored"}
-          </span>
-          {r.peer.n_scored > 0 && <span className="small block">{interval(r.peer.interval)}</span>}
+          <span className="tr-n">{r.peer.n_scored > 0 ? `n = ${r.peer.n_scored}` : "none scored"}</span>
         </div>
       </div>
       <RateCompare
@@ -194,7 +188,23 @@ function TrackCard({ r }: { r: LedgerRow }) {
           { label: "Peers", rate: r.peer.fulfilled_rate, interval: r.peer.interval, n: r.peer.n_scored, tone: "peer" },
         ]}
       />
-      <p className="small">{r.n_claims} claims in this group in total.</p>
+      <details className="tr-more">
+        <summary>Details</summary>
+        <dl>
+          <dt>This company</dt>
+          <dd>
+            {r.n_fulfilled} fulfilled{r.n_withdrawn ? `, ${r.n_withdrawn} withdrawn` : ""} · n = {r.n_scored} scored · {interval(r.interval)}
+          </dd>
+          <dt>Peers</dt>
+          <dd>
+            {r.peer.n_scored > 0
+              ? `n = ${r.peer.n_scored} scored, ${r.peer.n_companies} companies · ${interval(r.peer.interval)}`
+              : "no peer claims scored"}
+          </dd>
+          <dt>All claims</dt>
+          <dd>{r.n_claims} in this group, scored or not</dd>
+        </dl>
+      </details>
     </article>
   );
 }

@@ -122,23 +122,29 @@ input[type="checkbox"] { width: 1rem; height: 1rem; accent-color: var(--accent);
 .stat-row li.stat-note { background: none; border-left-color: transparent; display: flex; align-items: center; }
 
 /* track record */
-.tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); gap: 1rem; }
+.tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); gap: 1rem; align-items: start; }
 .tr-card { padding: 1rem 1.15rem .9rem; display: flex; flex-direction: column; gap: .6rem; }
 .tr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
 .tr-figures { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
-.tr-figures .peer { padding-left: .9rem; border-left: 1px solid var(--line); }
-.rate { display: block; font-size: 2rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--accent); }
+.tr-fig { display: flex; flex-direction: column; gap: .1rem; padding: .55rem .8rem; border-radius: 10px; background: var(--accent-soft); }
+.tr-fig.peer { background: var(--grey-bg); }
+.rate { display: block; font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; font-variant-numeric: tabular-nums; color: var(--accent); }
 .rate.peer-rate { color: var(--peer); }
-.tr-card > .small { margin: 0; }
+.tr-n { font-size: .82rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tr-more { border-top: 1px solid var(--line); padding-top: .45rem; }
+.tr-more summary { cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--accent); width: max-content; }
+.tr-more dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem .8rem; margin: .5rem 0 0; font-size: .8rem; color: var(--ink-2); }
+.tr-more dt { font-weight: 600; color: var(--muted); }
+.tr-more dd { margin: 0; }
 .rate-compare { width: 100%; height: auto; display: block; }
 .rate-compare .grid { stroke: var(--line); stroke-width: 1; }
-.rate-compare .tick { font-size: 9px; fill: var(--muted); }
-.rate-compare .row-label { font-size: 10.5px; font-weight: 600; fill: var(--ink-2); }
-.rate-compare .whisker { stroke-width: 2.2; stroke-linecap: round; }
+.rate-compare .tick { font-size: 10px; fill: var(--muted); }
+.rate-compare .row-label { font-size: 12px; font-weight: 600; fill: var(--ink-2); }
+.rate-compare .whisker { stroke-width: 3; stroke-linecap: round; }
 .rate-compare .company .whisker { stroke: #93b4fb; }
-.rate-compare .company .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+.rate-compare .company .dot { fill: var(--accent); stroke: #fff; stroke-width: 2.5; }
 .rate-compare .peer .whisker { stroke: #cbd5e1; }
-.rate-compare .peer .dot { fill: var(--peer); stroke: #fff; stroke-width: 2; }
+.rate-compare .peer .dot { fill: var(--peer); stroke: #fff; stroke-width: 2.5; }
 .unscored { margin-top: 1rem; padding: 0; overflow: hidden; }
 .unscored summary { cursor: pointer; padding: .8rem 1.1rem; font-weight: 500; color: var(--ink-2); list-style-position: inside; }
 .unscored[open] summary { border-bottom: 1px solid var(--line); }
@@ -235,8 +241,7 @@ dd { margin: 0; overflow-wrap: anywhere; color: var(--ink-2); }
   select, input[type="search"] { min-width: 0; width: 100%; }
   .stat-row { grid-template-columns: repeat(2, 1fr); }
   .tagline { flex-basis: 100%; }
-  .two-col, .pair, .tr-figures { grid-template-columns: 1fr; }
-  .tr-figures .peer { padding-left: 0; border-left: 0; }
+  .two-col, .pair { grid-template-columns: 1fr; }
   .year-row { grid-template-columns: 1fr; }
   .year { padding-bottom: 0; }
   .chips { padding-left: 1.1rem; }
@@ -364,7 +369,7 @@ table.selection td, table.selection th { vertical-align: top; }
   .nav { gap: 0; }
   .nav a { white-space: nowrap; padding: .3rem .5rem; font-size: .84rem; }
   .scope-pill { margin-left: auto; }
-  .two-col, .pair, .tr-figures { grid-template-columns: minmax(0, 1fr); }
+  .two-col, .pair { grid-template-columns: minmax(0, 1fr); }
   .stat-row li.stat-note { grid-column: 1 / -1; padding-left: 0; }
   .hero { padding: 1rem; }
   .hero-name { font-size: 1.25rem; }
