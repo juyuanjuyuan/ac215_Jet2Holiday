@@ -42,7 +42,7 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 | Plan | File | Stage | Owner | Internal due | Depends on | Status |
 |---|---|---|---|---|---|---|
 | M5-01 Deploy the application on GKE, document the commands, and demonstrate manual scaling | [`01-gke-deployment-and-scaling.md`](01-gke-deployment-and-scaling.md) | mlops | juyuanjuyuan | 2026-12-09 | M4-07, M4-09 | in-progress |
-| M5-02 CI/CD - tests on every container and PR, 70% coverage, deploy to GKE on merge to main | [`02-cicd-and-coverage.md`](02-cicd-and-coverage.md) | mlops | ewu18 | 2026-12-09 | M4-07, M5-01 | in-progress |
+| M5-02 CI/CD - tests on every container and PR, 70% coverage, deploy to GKE on merge to main | [`02-cicd-and-coverage.md`](02-cicd-and-coverage.md) | mlops | ewu18 | 2026-12-09 | M4-07, M5-01 | done |
 | M5-03 ML workflow - automated retraining and a promotion gate so only qualifying models deploy | [`03-ml-workflow-retrain-and-gates.md`](03-ml-workflow-retrain-and-gates.md) | mlops | longtimenos | 2026-12-09 | M3-03, M5-02, M5-04 | done |
 | M5-04 Incremental ingest of new filings, a new processed run, extraction of new filings only, resolution and rescoring | [`04-incremental-ingest-and-rescoring.md`](04-incremental-ingest-and-rescoring.md) | ingest/process | longtimenos | 2026-12-08 | M3-01, M3-02, M3-03 | done |
 | M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | [`05-final-evaluation-and-report.md`](05-final-evaluation-and-report.md) | eval | longtimenos | 2026-12-09 | M4-02, M4-03, M5-04 | in-progress |

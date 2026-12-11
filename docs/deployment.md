@@ -171,6 +171,7 @@ The workflow: `.github/workflows/deploy.yml` (M5-02.4, ewu18, PR #288).
 | Record | the job summary: images before and after, the bundle image, `/v1/version` |
 | Data releases | not this workflow: a new label or serving run is `deploy.sh bundle`, `gke.sh build-bundle`, `push-bundle`, `BUNDLE_IMAGE=... gke.sh apply` on a machine with bucket read (section 6). The next merge keeps that bundle |
 | Stop it | Actions -> deploy -> Disable workflow; or remove the deployer's `roles/iam.workloadIdentityUser` binding |
+| Runs so far | every run, with log excerpts of the first and the latest: [`docs/evidence/ms5/cicd/`](evidence/ms5/cicd/README.md) (M5-02.6) |
 
 A manual `gke.sh all` and a merge at the same time would race on the same Deployments: during a manual deploy, wait for any running
 `deploy` workflow run to finish first (Actions tab), and do not merge deployable changes until the manual one is done.
