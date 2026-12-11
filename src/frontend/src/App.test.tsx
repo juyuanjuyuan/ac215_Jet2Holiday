@@ -20,14 +20,16 @@ describe("Company ledger", () => {
     const revenue = await screen.findByRole("article", { name: "Revenue, quarter" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("AAPL – Apple Inc");
     expect(revenue).toHaveTextContent("88%");                // 15 of 17
-    expect(revenue).toHaveTextContent("n = 17 scored");
-    expect(revenue).toHaveTextContent("95% interval 66%–97%");
+    expect(revenue).toHaveTextContent("n = 17");
     expect(revenue).toHaveTextContent("87%");                // peers: 780 of 900
-    expect(revenue).toHaveTextContent("40 companies");
+    const details = within(revenue).getByRole("table");      // in the closed "Details" toggle
+    expect(within(details).getByRole("row", { name: /Fulfilled/ })).toHaveTextContent("15 of 17780 of 900");
+    expect(within(details).getByRole("row", { name: /95% interval/ })).toHaveTextContent("66%–97%");
+    expect(within(details).getByRole("row", { name: /Companies/ })).toHaveTextContent("140");
     expect(within(revenue).getByRole("img")).toHaveAccessibleName("This company: 88% (n = 17); Peers: 87% (n = 900)");
     const gm = screen.getByRole("article", { name: "Gross margin, quarter" });
     expect(gm).toHaveTextContent("fewer than 5 scored");
-    expect(gm).toHaveTextContent("no peer claims scored");
+    expect(gm).toHaveTextContent("none scored");
     const counts = screen.getByRole("list", { name: "Claim counts" });
     expect(counts).toHaveTextContent("35claims");                  // 30 + 5 over the two rows
     expect(counts).toHaveTextContent("20scored");

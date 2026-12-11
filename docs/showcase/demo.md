@@ -16,7 +16,7 @@ the screen shows*, not fixed numbers; read the numbers off the screen.
 |---|---|---|
 | 1 | Open the app: **Companies**, AAPL opens | "Companies say what they expect in their SEC filings. We pulled every forward-looking claim of 350 companies and checked it against what they reported later." |
 | 2 | Point at the track-record cards (e.g. Gross margin, Revenue, Capex) | "There is no single score: each card is one kind of claim, with how many we could check and an interval, next to other companies. The same company can be reliable on revenue and not on capex." |
-| 3 | Scroll to the claims, click a **red** one | "Here is a miss." The number line: the blue band is what they guided, the red diamond what they reported. "The sentence and the SEC filing are one click away." |
+| 3 | Scroll to the claims, click a **red** one | "Here is a miss." The number line: the gold band is what they guided, the red diamond what they reported. "The sentence and the SEC filing are one click away." |
 | 4 | **Live claim**, search a ticker, pick an open claim | "This one is not decided yet. The model gives the chance the guidance is met, from filings public so far, with the base rate beside it for reference." Open *Why this probability*: the cited sentences. |
 | 5 | **Ladder** (or **Calibration**) | Ladder: "Vague claims come true less often than specific ones, so a checked-claims rate flatters everyone; we show the honest range." Calibration: "We show where the model is wrong too: here is the year its intervals held only half the time." |
 

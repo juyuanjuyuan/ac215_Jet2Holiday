@@ -7,7 +7,7 @@ import { CompanyPicker } from "../components/CompanyPicker";
 import { useNotice } from "../components/notice";
 import { RateCompare } from "../components/RateCompare";
 import { Empty, ErrorState, Loading } from "../components/States";
-import { familyLabel, interval, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL } from "../lib/format";
+import { familyLabel, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL } from "../lib/format";
 
 const DEFAULT_TICKER = "AAPL";
 
@@ -190,23 +190,53 @@ function TrackCard({ r }: { r: LedgerRow }) {
       />
       <details className="tr-more">
         <summary>Details</summary>
-        <dl>
-          <dt>This company</dt>
-          <dd>
-            {r.n_fulfilled} fulfilled{r.n_withdrawn ? `, ${r.n_withdrawn} withdrawn` : ""} · n = {r.n_scored} scored · {interval(r.interval)}
-          </dd>
-          <dt>Peers</dt>
-          <dd>
-            {r.peer.n_scored > 0
-              ? `n = ${r.peer.n_scored} scored, ${r.peer.n_companies} companies · ${interval(r.peer.interval)}`
-              : "no peer claims scored"}
-          </dd>
-          <dt>All claims</dt>
-          <dd>{r.n_claims} in this group, scored or not</dd>
-        </dl>
+        <div className="table-wrap">
+          <table className="tr-table">
+            <caption className="sr-only">Details for {name}</caption>
+            <thead>
+              <tr>
+                <td />
+                <th scope="col">This company</th>
+                <th scope="col">Peers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Fulfilled</th>
+                <td>
+                  {r.n_fulfilled} of {r.n_scored}
+                </td>
+                <td>{r.peer.n_scored > 0 ? `${r.peer.n_fulfilled} of ${r.peer.n_scored}` : "none scored"}</td>
+              </tr>
+              <tr>
+                <th scope="row">95% interval</th>
+                <td>{span(r.interval)}</td>
+                <td>{r.peer.n_scored > 0 ? span(r.peer.interval) : "–"}</td>
+              </tr>
+              <tr>
+                <th scope="row">Companies</th>
+                <td>1</td>
+                <td>{r.peer.n_scored > 0 ? r.peer.n_companies : "–"}</td>
+              </tr>
+              {r.n_withdrawn > 0 && (
+                <tr>
+                  <th scope="row">Withdrawn</th>
+                  <td>{r.n_withdrawn}</td>
+                  <td>–</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="small tr-total">{r.n_claims} claims in this group, scored or not.</p>
       </details>
     </article>
   );
+}
+
+/** "80%–98%", or "no interval". */
+function span(i: LedgerRow["interval"]): string {
+  return i ? `${pct(i.low)}–${pct(i.high)}` : "no interval";
 }
 
 function groupByYear(items: Claim[]): [string, Claim[]][] {
