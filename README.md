@@ -9,9 +9,16 @@ metric family and horizon, next to a peer rate; there is never a single company-
 
 Licence: MIT ([`LICENSE`](LICENSE)); third-party models, libraries and data keep their own terms ([`docs/licences.md`](docs/licences.md)). **Built with PriorLabs-TabPFN:** the served dynamic and metric-family probabilities come from TabPFN models (Prior Labs License).
 
-Live API: https://claimledger-api-y4o5dixf6a-uc.a.run.app/docs (contract 1.4.0; the root `/` is not a route).
+**Live app: https://8-233-109-244.sslip.io** (GKE; the API at `/v1`, its contract at `/docs`; until the teardown on 2026-12-16).
+Fallback API on Cloud Run: https://claimledger-api-y4o5dixf6a-uc.a.run.app/docs (contract 1.5.0; the root `/` is not a route).
 
-## The application (Milestone 4)
+Documents: [final report](docs/report/final-report.md) (with [`numbers.md`](docs/report/numbers.md), every quoted number and its
+source, and the [model cards](docs/report/model_cards/)), [design document](docs/design/application-design.md),
+[deployment runbook](docs/deployment.md), [testing](docs/testing.md), [decisions (ADRs)](docs/decisions/),
+[project status](docs/STATUS.md), [roadmap](docs/plans/README.md), [release gate](docs/release/release-gate-20261210.md),
+[licences](docs/licences.md).
+
+## The application
 
 A React web app over a read-only FastAPI service. The API serves a bundle built offline from the label store (the verdicts) and the
 serving tables of the frozen models; the app never calls a model or an LLM at request time. Design document (wireframes,
@@ -20,9 +27,20 @@ architecture, data flow, sequence diagrams, API contract, code organization): [`
 | Component | What it does | Where |
 |---|---|---|
 | frontend | React 18 + TypeScript + Vite, served by nginx on port 3000; nginx proxies `/api/` to the API, so the browser needs no CORS | [`src/frontend/`](src/frontend/README.md) |
-| api | FastAPI, contract 1.4.0 ([ADR-0048](docs/decisions/ADR-0048-api-contract-1-4-freeze.md)), port 9000; companies, claims, ledgers, predictions, explanations, calibration, ladder | [`src/api/`](src/api/README.md), [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
+| api | FastAPI, contract 1.5.0 ([ADR-0048](docs/decisions/ADR-0048-api-contract-1-4-freeze.md), [ADR-0051](docs/decisions/ADR-0051-published-probability-history.md)), port 9000; companies, claims, ledgers, predictions, explanations, calibration, ladder | [`src/api/`](src/api/README.md), [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
 | batch pipeline | ingest -> process -> extract -> resolve -> predict, one container and one uv project per stage; locally the committed five-company sample runs extract (replay) -> resolve -> predict before the API starts | `src/<stage>/`, [`docs/pipeline.md`](docs/pipeline.md) |
 | data science | trained models and their evaluation: outcome predictor, held-out evaluation, selection correction, explanations, trading test | `src/predict/`, `src/eval/`, `src/selection/`, `src/explain/` |
+
+### Prerequisites
+
+| To | You need |
+|---|---|
+| run the app locally | Docker with Compose v2, `make`; nothing else (no credentials, no environment variable) |
+| run the tests | `uv` (Python 3.13, as in CI), Node 22 and npm for the frontend |
+| run pipeline stages, training or the report scripts | `uv`; for the bucket, the Google Cloud CLI logged in to project `ac215-508218` (access is granted per Google account) |
+| deploy | `gcloud` with `gke-gcloud-auth-plugin`, `kubectl` 1.30 or newer, Docker `buildx` (section Deploy the service) |
+
+Setting up a machine step by step: [`docs/setup.md`](docs/setup.md).
 
 ### Run it locally (one command)
 
@@ -55,7 +73,8 @@ make run
 Every screen shows a loading indicator while a call runs and an error state with a retry and the request id when it fails; lists
 show an empty state, and a table the API cannot serve shows its reason. Every screen carries the notice "Not investment advice. A miss
 is not an accusation of bad faith." Screenshots of all five screens and the error state: part 1 of the design document
-and `docs/evidence/ms4/m4-06_*.png`.
+and `docs/evidence/ms4/m4-06_*.png`. Every screen also fits a 375 px phone screen (M5-06.3); phone screenshots against the deployed
+API: [`docs/evidence/ms5/showcase_phone/`](docs/evidence/ms5/showcase_phone/). The two-minute demo path: [`docs/showcase/demo.md`](docs/showcase/demo.md).
 
 **The local stack serves sample data** (badge "Sample data"): five companies (AAPL, GOOG, MSFT, AMZN, FB) and the M2-09 baselines. Its
 calibration and ladder tables are `unavailable` with the reason (no serving bundle), and the live claim shows the development base rate
@@ -79,26 +98,47 @@ a promotion gate, serving on Cloud Run, CI). Source: [`docs/design/architecture.
 are a snapshot of 2026-10-28; where the picture and the design document differ, the design document is the reference. Current state of
 each stage: [`docs/STATUS.md`](docs/STATUS.md); stage contracts: [`docs/architecture.md`](docs/architecture.md).
 
-## What changed since Milestone 3
+## What changed in Milestone 5
 
-| Area | Milestone 3 (2026-11-12) | Milestone 4 | Where |
-|---|---|---|---|
-| Web app | the MS2 static page behind nginx | **React app with five screens** (ledger, claim detail, live claim with explanation, calibration, resolvability ladder), loading / empty / error states, 43 Vitest tests | [`src/frontend/`](src/frontend/README.md), PRs #247, #248, #266 |
-| API | contract 1.1.0 | **contract 1.4.0**: claim search, peers, calibration, ladder, explanations, typed claims in `POST /v1/predict`; the dynamic, analyst-implied and combined probabilities next to the base rate; verdict source and evidence on every claim | [ADR-0048](docs/decisions/ADR-0048-api-contract-1-4-freeze.md), [`docs/api/openapi.yaml`](docs/api/openapi.yaml) |
-| CI and tests | the first CI jobs | **GitHub Actions on every pull request and push to `main`**: ruff and ESLint, the pytest suite of 12 stages, Vitest, no-push image builds, the system test (sample stack, HTTP and headless Chromium), coverage per stage with a 70% gate on the API and backend set (untested code listed in [`docs/testing-gaps.md`](docs/testing-gaps.md)); branch protection requires it | [`.github/workflows/ci.yml`](.github/workflows/ci.yml), [`docs/testing.md`](docs/testing.md) |
-| Verdicts | XBRL revenue | also capex (M4-14), non-GAAP claims from the company's earnings release (M4-12) and non-numeric claims from later SEC filings and public web sources (M4-13); every verdict carries its source | [ADR-0032](docs/decisions/ADR-0032-d26-verify-every-verifiable-claim.md) |
-| Models | predictor v0 (A0) | A0 frozen after predeclared experiments (M4-01); **B2p**, a dynamic probability that updates as new filings arrive (M4-11); the consensus-only and combined models (ADR-0041); one model for every scored metric family (M4-15) | [`docs/experiments/ms4-predictor.md`](docs/experiments/ms4-predictor.md), [ADR-0041](docs/decisions/ADR-0041-analyst-consensus-benchmark.md), [ADR-0043](docs/decisions/ADR-0043-multi-family-outcome-predictor.md) |
-| Evaluation | development folds only | the **held-out evaluation, run once** on claims issued from 2025 with the frozen candidates (M4-02); the selection correction (M4-03); the trading test (M4-04) | [`ms4-heldout.md`](docs/experiments/ms4-heldout.md), [`ms4-selection.md`](docs/experiments/ms4-selection.md), [`ms4-trading.md`](docs/experiments/ms4-trading.md) |
-| Explanations | none | an LLM + RAG explanation of every served probability, grounded in point-in-time sources; the number shown is always the model's (M4-10) | [`docs/experiments/ms4-explanations.md`](docs/experiments/ms4-explanations.md), [ADR-0049](docs/decisions/ADR-0049-d19-explanation-stack.md) |
+| Area | Milestone 5 | Where |
+|---|---|---|
+| Deployment | the app on **GKE Autopilot** behind an HTTPS Ingress; **deploy on merge** to `main`; scaling from 1 to 4 replicas under load | Deploy the service (below), [`docs/deployment.md`](docs/deployment.md) |
+| ML workflow | retraining on Vertex AI behind a promotion gate fixed in advance (ADR-0047); the served A0 is the promoted refit `m503_ci_20261209_48371207259` | [`deploy/vertex/README.md`](deploy/vertex/README.md), [`.github/workflows/ml-workflow.yml`](.github/workflows/ml-workflow.yml) |
+| Data | the weekly cloud run adds new filings, labels and serving tables; GKE serves label run `labels_20261209_r1` | [`docs/runbooks/incremental-update.md`](docs/runbooks/incremental-update.md) |
+| Evaluation | the **prospective set** (outcomes first reported after the held-out test), evaluated once under a frozen protocol; selection correction on held-out claims; the trading test | [`docs/report/final-report.md`](docs/report/final-report.md) |
+| API and app | contract 1.5.0 (a probability's earlier published values, ADR-0051); phone layout, claim evidence and the demo path | [`docs/api/README.md`](docs/api/README.md), [`src/frontend/`](src/frontend/README.md) |
+| Repository | MIT licence and third-party licences; structure pass; release gate | [`LICENSE`](LICENSE), [`docs/release/`](docs/release/) |
 
-Results in brief (details and caveats in the linked files):
-- **Held-out test** (M4-02, 561 claims at 96 companies, issued from 2025): the frozen A0's forecast of the reported value beats both
-  numeric baselines; its 80% interval covers 0.78 of the outcomes. Its probability that the claim is met is **worse than the base
-  rate** (Brier 0.132 against 0.113), so the API keeps the base rate as `prediction.p_fulfilled`.
-- **Development** (rolling folds 2019-2024): the dynamic probability B2p has a lower Brier score than the base rate (0.143 against
-  0.170 on 2,603 claims; the calibration screen). It is shown on the live-claim screen as the model's probability.
-- **Selection** (M4-03): the claims that can be checked are not a random sample: specific claims come true more often than vague ones
-  (tier 3 88.8% against tier 1 73.1% on development revenue claims).
+Milestone 4's changes (the React app, contract 1.4.0, CI, the held-out test): the `milestone4` branch's README.
+
+**Results** (ids from [`numbers.md`](docs/report/numbers.md); not investment advice):
+
+| Result | Value | Id |
+|---|---|---|
+| Held-out test (561 revenue claims, issued from 2025): A0's error minus the guidance midpoint's, percentage points | -0.34 [-0.58, -0.14] | H3 |
+| Held-out test: share of outcomes inside A0's 80% interval | 0.78 [0.73, 0.84] | H5 |
+| Held-out test: A0's Brier minus the base rate's at the claim date (positive = worse) | +0.019 [-0.000, +0.037] | H8 |
+| Held-out test: B2p's Brier minus the base rate's, 30 days before the release | -0.048 [-0.068, -0.029] | H13 |
+| Prospective set (44 claims): A0's error minus the guidance midpoint's | -0.62 [-1.00, -0.25] | P3 |
+| Prospective set: share inside A0's 80% interval | 0.91 [0.83, 0.98] | P5 |
+
+So the value forecast beats the company's own midpoint, and the probability at the claim date is not better than the base rate (the
+API therefore serves the base rate as `prediction.p_fulfilled`). The dynamic probability beats the base rate from 90 days before the
+release, but not the analysts' consensus `[H15]`. The trading test finds no effect either way `[T1]` `[T3]`.
+
+## Reproduce the results
+
+Every number in the report is regenerated from committed run records, and the check fails if one changed:
+
+```bash
+python3 docs/report/build_numbers.py --check    # numbers.md against the run records (held-out, prospective, selection, trading, costs)
+uv run --no-project --with matplotlib==3.10.7 python docs/report/figures/make_figures.py   # the report's figures
+```
+
+The evaluations themselves ran once under frozen protocols and are not rerun: commands and run ids in
+[`docs/experiments/ms4-heldout.md`](docs/experiments/ms4-heldout.md) section 12 (held-out test) and
+[`docs/experiments/ms5-final-protocol.md`](docs/experiments/ms5-final-protocol.md) section 6 (prospective set, cut-off label run
+`labels_20261207_r1`). The held-out set is read only through `src/resolve/split.py` with the logged flag.
 
 ## Reproduce a training run
 
@@ -310,27 +350,32 @@ the system test on the sample stack. The run's summary page has one table of pas
 stage. The API and backend set (`src/api`, `src/resolve`, `src/predict`, `src/eval`, `src/selection`) fails CI under 70% line coverage (50% until 2026-12-06).
 Branch protection on `main` requires the `ci result` and `worklog-check` checks.
 
-On the submitted code (`main` at `d0c5b4d8`, CI run 47040147509, 2026-12-03): every job green; **2,250 tests passed, 0 failed, 16
-skipped** (they need local data that is not in the repository: a processed run, the raw cache, the licensed trading rows); line
-coverage of the gated set **87.7%** (api 96.7%, eval 88.5%, predict 84.4%, resolve 87.7%, selection 97.1%); Vitest 43 passed; system
-test 10 passed. Frontend coverage is not measured. A skipped test is not a passed test.
+Release gate of 2026-12-10 on `main` at `71d94c78` ([record](docs/release/release-gate-20261210.md); each stage's suite in a fresh
+locked environment, Python 3.14.7 locally, CI uses 3.13): **2,270 tests passed, 0 failed, 17 skipped** (they need local data that is
+not in the repository: a processed run, the raw cache, the licensed trading rows); line coverage of the gated set: api 96.7%, eval
+88.7%, predict 84.4%, resolve 87.6%, selection 97.1%; Vitest 54 passed; system test 10 passed. Frontend coverage is not measured. A
+skipped test is not a passed test.
 
-## Known gaps (as of 2026-12-03)
+## Known issues and limitations (as of 2026-12-10)
 
-- **The local stack shows sample data only** (above): calibration and ladder are `unavailable` there, and the live claim shows the base
-  rate. The deployed API has the full data.
-- **The deployed revision lags `main`**: `claimledger-api-00021-zif` (code `a7875290`, 2026-11-30) serves the template explanation, not
-  M4-10's cached LLM explanations, and no M4-03 rows on the ladder. Both reach Cloud Run with the next bundle build (the weekly run, or
-  `make deploy-cloudrun`).
-- **The t0 probability has no skill beyond the base rate** on the held-out test, so the API keeps the base rate as
-  `prediction.p_fulfilled`. B2p beats the base rate on development folds; see the held-out write-up for what was evaluated there.
-- **No human-audited accuracy figure for extraction or verdicts**: the figures reported are automated checks (schema validity, quote
-  grounding, verifier-call counts) ([ADR-0016](docs/decisions/ADR-0016-extraction-output-reviewed-by-people.md)).
-- **Interval coverage** holds pooled but not in every year (0.49 in 2020, 0.92 in 2022; the calibration screen).
-- **Not done for MS4:** a check of the design document by someone who did not write it (M4-08.8); a wording review of the app
-  (M4-06.9); a demo recording (M4-06.8, the screenshots are the fallback); the cold run on a teammate's machine (the transcript is from
-  the owner's Mac).
-- **Serving data is baked into the image** (a data change needs a new revision); loading from GCS is planned for MS5.
+- **The local stack shows sample data only** (five companies; above): calibration and ladder are `unavailable` there, and the live
+  claim shows the base rate. The deployed app has the full data.
+- **Restarting the API and the frontend together** on the local stack (`docker compose restart api frontend`) left the frontend down
+  in 6 of 7 tries: nginx cannot resolve `api` at that moment and the service has no restart policy. `make down` and `make run` work
+  ([release gate](docs/release/release-gate-20261210.md), part C).
+- **The probability at the claim date has no skill beyond the base rate** on held-out claims `[H8]` `[P6]`, so the API serves the base
+  rate as `prediction.p_fulfilled`. The family bundle is not better than the base rate on held-out claims either `[F1]`.
+- **Small and recent samples:** the prospective set has 44 revenue claims `[P2]` with 2 misses; the I/B/E/S pull ends on 2026-08-20,
+  so the prospective set has no consensus comparison `[P12]`.
+- **Interval coverage varies by year:** on development 0.49 in 2020 and 0.92 in 2022 (the calibration screen); held-out 2025 `[H5a]`,
+  2026 `[H5b]`.
+- **No human-audited accuracy for extraction or verdicts:** only automated checks (schema, quote grounding, verifier calls; report
+  section 2) ([ADR-0016](docs/decisions/ADR-0016-extraction-output-reviewed-by-people.md)).
+- **The Cloud Run fallback** bakes its data into the image (a data change needs a new revision) and has no LLM explanations; GKE
+  serves the data from a separate bundle image.
+- **TabPFN:** the B2p and family probabilities differ between macOS arm64 and Linux x86-64 (the served tables were computed on Linux),
+  and the TabPFN 3.5 weights are under Prior Labs' evaluation licence ([`docs/licences.md`](docs/licences.md)).
+- **GKE is torn down on 2026-12-16** (D10 budget); after that the Cloud Run API remains.
 
 ## Layout
 
@@ -340,13 +385,16 @@ skills/              task playbooks: log-first (plan-first), data stage, model e
 docs/                shared project memory
   STATUS.md          stage board, data-layer state, known data caveats, open decisions
   design/            the application design document (MS4), wireframes, architecture picture
+  report/            the final report, numbers.md and its builder, figures, model cards, the cost ledger
+  release/           the release gate, the secrets scan and the structure pass
+  showcase/          the demo path for the showcase
   api/openapi.yaml   the API contract
   testing.md         how everything is tested and how to run it
   plans/             only plans: README.md = roadmap for course milestones MS2-MS5; milestone2/ ... milestone5/ = detailed plans
   worklog/           what was done: <handle>/MMDD.md = one directory per person, one file per day, one entry per task
   decisions/         ADRs
   experiments/       experiment write-ups and cost tables
-  evidence/          course evidence per milestone (ms2/, ms3/, ms4/)
+  evidence/          course evidence per milestone (ms2/ ... ms5/)
   slides/            presentation outlines and the Q&A bank
   requirements/      the project proposals
 src/                 code, one directory per pipeline stage, each its own uv (or npm) project with a README; the stages that run as
@@ -360,22 +408,25 @@ src/                 code, one directory per pipeline stage, each its own uv (or
   eval/              the held-out evaluation and the trading test
   selection/         the resolvability ladder, IPW and bounds (M4-03)
   explain/           LLM + RAG explanations of the served probabilities (M4-10)
-  api/               FastAPI service, contract 1.4.0 (sample mode and bundle mode)
+  api/               FastAPI service, contract 1.5.0 (sample mode and bundle mode)
   frontend/          the React app (Vite, TypeScript) behind nginx, with its Vitest tests
-deploy/              cloudrun/ (API image and deploy.sh), vertex/ (training image, train.sh, KFP pipeline), refresh/ (weekly run), entrypoint
+deploy/              gke/ (gke.sh), k8s/ (Kustomize manifests), cloudrun/ (API image and deploy.sh), vertex/ (training image,
+                     train.sh, KFP pipeline), refresh/ (weekly run), loadtest/ (scaling demonstration), entrypoint
 tests/               pytest tests, one directory per stage; tests/system/ = the primary flow against the running stack
 scripts/             repo tooling (check_worklog.py, ci_report.py, design_doc.py, smoke_cloudrun.py, data_version_line.py, ...)
 docker-compose.yml   the sample stack as containers; Makefile = run, test, system-test, deploy-cloudrun, train-vertex, smoke
 ingest_outputs/      reports, their scripts and the audit inputs src/process reads (selectively tracked, see .gitignore);
                      raw_cache/ and processed_local/ are large, local and rebuilt by code
 data/                small versioned data files only, no code: universe/, sample/, extraction/
-.github/             PR template, ci.yml, worklog-check.yml, ml-workflow.yml, gcp-credentials.yml
+.github/             PR template, ci.yml, deploy.yml, worklog-check.yml, ml-workflow.yml, gcp-credentials.yml
 ```
 
 Filings themselves live in GCS (`claimledger` bucket), not in this repo; see `src/ingest/README.md`.
 
 ## Earlier milestones
 
+- **MS4** (2026-12-03, branch `milestone4`, tag `ms4-submit`): the React app with five screens, API contract 1.4.0, CI on every pull
+  request, the held-out test, the selection correction, the trading test and the LLM explanations.
 - **MS3** (2026-11-12, branch `milestone3`): 350 companies (D25), the label store, predictor v0 on Vertex AI with W&B, API contract
   1.1.0 on Cloud Run. Its README is the `milestone3` branch's.
 - **MS2** (2026-10-20): the sample stack. `make run` ran green from a fresh clone on 2026-10-18 on the owner's Mac, teammates' Macs and
