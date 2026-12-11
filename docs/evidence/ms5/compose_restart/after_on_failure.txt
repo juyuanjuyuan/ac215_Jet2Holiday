@@ -1,0 +1,21 @@
+# after the fix: restart: on-failure on the frontend service (this branch, docker-compose.yml), make run, then restart_loop.sh 20 30; Docker 29.7.2, Docker Compose version v5.5.1, macOS 26.6.2
+01:08:58 try 1: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:08:59 try 2: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:01 try 3: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:02 try 4: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:04 try 5: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:06 try 6: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:07 try 7: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:09 try 8: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:10 try 9: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:12 try 10: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:14 try 11: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:15 try 12: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:17 try 13: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:18 try 14: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:20 try 15: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:09:22 try 16: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:23 try 17: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:25 try 18: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:09:26 try 19: frontend=running policy_restarts=1 emerg_lines=2 /api/health=200
+01:09:28 try 20: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200

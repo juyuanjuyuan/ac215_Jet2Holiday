@@ -125,6 +125,10 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    # nginx resolves `api` once, at start, and exits ([emerg] host not found in upstream "api") when a joint
+    # `docker compose restart api frontend` starts it before `api` resolves; depends_on applies to `up` only. Start it again until it
+    # serves (release gate item C, docs/release/release-gate-20261210.md; tests/scripts/test_compose_restart.py)
+    restart: on-failure
     healthcheck:
       # 127.0.0.1, not localhost: busybox wget in the alpine image tries ::1 first and nginx here listens on IPv4 only
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/"]

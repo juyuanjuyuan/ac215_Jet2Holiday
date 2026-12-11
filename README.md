@@ -291,7 +291,7 @@ deploy/cloudrun/deploy.sh rollback <revision-name>   # [SIDE EFFECT] all traffic
 
 ## Use the API
 
-Contract: [`docs/api/openapi.yaml`](docs/api/openapi.yaml) (version 1.4.0, [ADR-0048](docs/decisions/ADR-0048-api-contract-1-4-freeze.md));
+Contract: [`docs/api/openapi.yaml`](docs/api/openapi.yaml) (version 1.5.0, [ADR-0048](docs/decisions/ADR-0048-api-contract-1-4-freeze.md), [ADR-0051](docs/decisions/ADR-0051-published-probability-history.md));
 the service renders it at `/docs`. Every response carries `data_version` and `model_version`; errors have one shape with a `request_id`.
 Endpoint reference and response examples: [`src/api/README.md`](src/api/README.md), [`docs/api/README.md`](docs/api/README.md). The
 same paths work on the local stack at `http://localhost:9000/v1/...`.
@@ -360,9 +360,6 @@ skipped test is not a passed test.
 
 - **The local stack shows sample data only** (five companies; above): calibration and ladder are `unavailable` there, and the live
   claim shows the base rate. The deployed app has the full data.
-- **Restarting the API and the frontend together** on the local stack (`docker compose restart api frontend`) left the frontend down
-  in 6 of 7 tries: nginx cannot resolve `api` at that moment and the service has no restart policy. `make down` and `make run` work
-  ([release gate](docs/release/release-gate-20261210.md), part C).
 - **The probability at the claim date has no skill beyond the base rate** on held-out claims `[H8]` `[P6]`, so the API serves the base
   rate as `prediction.p_fulfilled`. The family bundle is not better than the base rate on held-out claims either `[F1]`.
 - **Small and recent samples:** the prospective set has 44 revenue claims `[P2]` with 2 misses; the I/B/E/S pull ends on 2026-08-20,
