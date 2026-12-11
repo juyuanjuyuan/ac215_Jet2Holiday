@@ -42,7 +42,7 @@ What scaled and what did not:
 | Scale-up time | 35 s from `kubectl scale --replicas=4` to 4 of 4 ready (the node had room; in run 1, Autopilot had to add a node and it took 88 s). The `postStart` warm-up loads the tables before a pod becomes ready. |
 | Scale-down | 21 s until one pod was left: each stopping pod first leaves the load balancer (`preStop` 15 s, connection draining). |
 | Errors | 6 of 24,265 (0.02%), all `502` from the load balancer: 3 `failed_to_connect_to_backend` in the first 11 s of the scale-up, and 3 `backend_connection_closed_before_data_sent_to_client` on `POST /v1/predict` (uvicorn's 5 s keep-alive against the load balancer's 600 s; it retries GETs but not POSTs). The second cause is fixed in `fbab111ebf00` (`--timeout-keep-alive 620`): a 120 s check after the fix had 0 errors in 2,810 requests (`docs/evidence/ms5/gke/keepalive_check_fbab111ebf00/`); that sample is small. |
-| Not tested | Autoscaling (HPA, M5-01.7 stretch); load from more than one client machine; the frontend Deployment (static files, not scaled). |
+| Not tested | Autoscaling (HPA, M5-01.7: stretch, cut 2026-12-11); load from more than one client machine; the frontend Deployment (static files, not scaled). |
 
 ## Run 1, kept as found: `20261208_run1_oom/` (06:50-07:01 UTC)
 
