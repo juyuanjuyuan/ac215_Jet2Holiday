@@ -1,0 +1,16 @@
+# before the fix: main b71d7639 (docker-compose.yml unchanged), make run, then restart_loop.sh 15 30; Docker 29.7.2, Docker Compose version v5.5.1, macOS 26.6.2
+01:10:24 try 1: frontend=exited policy_restarts=0 emerg_lines=2 /api/health=000
+01:10:26 try 2: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:10:57 try 3: frontend=exited policy_restarts=0 emerg_lines=2 /api/health=000
+01:10:59 try 4: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:11:00 try 5: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:11:32 try 6: frontend=exited policy_restarts=0 emerg_lines=2 /api/health=000
+01:11:33 try 7: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:12:06 try 8: frontend=exited policy_restarts=0 emerg_lines=2 /api/health=000
+01:12:08 try 9: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:12:41 try 10: frontend=exited policy_restarts=0 emerg_lines=2 /api/health=000
+01:12:43 try 11: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:12:45 try 12: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:13:16 try 13: frontend=exited policy_restarts=0 emerg_lines=2 /api/health=000
+01:13:17 try 14: frontend=running policy_restarts=0 emerg_lines=0 /api/health=200
+01:13:49 try 15: frontend=exited policy_restarts=0 emerg_lines=2 /api/health=000

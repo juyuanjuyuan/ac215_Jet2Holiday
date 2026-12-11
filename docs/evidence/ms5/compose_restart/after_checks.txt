@@ -1,0 +1,20 @@
+# after the fix, following restart_loop.sh 5 30 (the last try needed 1 policy restart): health, smoke through the proxy and direct, system test, logs
+api running Up 7 seconds (healthy)
+frontend running Up 7 seconds (healthy)
+$ curl http://localhost:9000/health ; curl http://localhost:3000/ (status)
+api /health 200
+frontend / 200
+$ python3 scripts/smoke_cloudrun.py http://localhost:3000/api
+PASS  an unknown claim gets 404 not_found
+19 requests, 0 failed checks; request ids smoke-20261211T061425-1 .. smoke-20261211T061425-19
+$ python3 scripts/smoke_cloudrun.py http://localhost:9000
+PASS  an unknown claim gets 404 not_found
+19 requests, 0 failed checks; request ids smoke-20261211T061426-1 .. smoke-20261211T061426-19
+$ make system-test
+SYSTEM_STACK=1 uv run --no-project --with pytest --with playwright==1.65.2 python -m pytest tests/system -q -rs
+..........                                                               [100%]
+10 passed in 7.26s
+$ docker compose logs api frontend | grep -ciE 'traceback|exception'
+0
+$ frontend [emerg] lines since the stack was created (2 lines per failed start that the policy retried: 3 starts)
+6
