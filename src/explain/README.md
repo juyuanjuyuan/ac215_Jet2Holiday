@@ -60,6 +60,11 @@ uv run --project src/explain python -m src.explain.run batch --run-dir $R --stra
 uv run --project src/explain python -m src.explain.run check --run-dir $R
 ```
 
+After a new label or serving run, `seed` carries over the explanations that still hold (probability and threshold unchanged, an LLM
+text still passes every validator on the new inputs), so `batch` writes only the rest:
+`run.py seed --run-dir $R --seed-from <earlier run>/explanations.jsonl` after `retrieve` and `attach`. The whole refresh (fetch, compute,
+publish, GKE redeploy) is `scripts/explain_refresh.sh`; runbook `docs/runbooks/explain-refresh.md`.
+
 The drivers step runs TabPFN on CPU: about an hour for 327 snapshots (one predict call of all occluded copies). Start it with `nohup`
 so it outlives the shell; it writes its output before it checks the gap, so a failed check keeps the work.
 
