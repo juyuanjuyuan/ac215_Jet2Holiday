@@ -3,7 +3,7 @@ title: Outcome prediction baselines - numeric baselines on development, a pretra
 plan_id: M2-09
 milestone: 2
 stage: predict
-status: in-progress
+status: done
 owner: ewu18
 reviewers: [ewu18]
 internal_due: 2026-10-16
@@ -11,7 +11,7 @@ depends_on: [M2-05, M2-06]
 course_reqs: [C2.5]
 proposal_refs: ["ADR-0005: single outcome prediction task"]
 created: 2026-10-09
-updated: 2026-10-29
+updated: 2026-12-11
 ---
 
 # M2-09 Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test
@@ -40,7 +40,7 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 - Team decision 2026-10-17: development uses the numeric baselines only; the LLM baseline is scored only on the held-out test in M4-02.
 - Model choice (2026-10-17, team discussion; ADR-0013 proposed): eligibility by the provider's documented pretraining cutoff instead of the release date, with fixed weights and disclosure; gpt-oss-120b (official cutoff June 2024, released 2025-08-05, Apache 2.0) is the LLM outcome baseline; gpt-oss-20b, predeclared with it, was withdrawn on 2026-10-19 before any held-out run (ADR-0015).
 
-- Finding (2026-10-19): almost all guidance in the current company set is met (88.8 % of development claims; 168 of 174 held-out claims), so always-fulfilled is a strong baseline and gpt-oss-120b does not beat it (accuracy 0.839 vs 0.966). Next iteration: more companies (D25, decided 2026-10-29 by ADR-0020: 300 companies added to the 50) and an LLM baseline variant with macro context (M2-09.9, D23). The MS2 baseline numbers here are the 50-company run and stay labelled so; the added companies are scored in M4-02 (ADR-0020).
+- Finding (2026-10-19): almost all guidance in the current company set is met (88.8 % of development claims; 168 of 174 held-out claims), so always-fulfilled is a strong baseline and gpt-oss-120b does not beat it (accuracy 0.839 vs 0.966). Next iteration: more companies (D25, decided 2026-10-29 by ADR-0020: 300 companies added to the 50); gpt-oss-120b was rerun on the 350 companies in M4-02.8 (`docs/report/numbers.md` H9, H10). The macro-context variant (M2-09.9) was cut on 2026-12-11. The MS2 baseline numbers here are the 50-company run and stay labelled so; the added companies are scored in M4-02 (ADR-0020).
 
 ## Tasks
 
@@ -54,7 +54,7 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | M2-09.6 | Record the TF answer about D1/C2.5. If weight fitting is required, add a minimal fitted outcome regression on the same development folds before submission; activate only in response to the recorded requirement | TF answer; conditional fit | none locally | done 2026-10-18: the TF confirmed the setup meets C2.5, no fitting needed (ADR-0014; `docs/worklog/ewu18/1018.md`) |
 | M2-09.7 | Knowledge probe | none | none | cut 2026-10-18: team decision (ADR-0013 option 4 rejected); the first question set failed its own gate before any model call, and a valid probe needs a new design the team judged not worth the time before M4-02 |
 | M2-09.8 | gpt-oss-120b on the held-out test now (team decision, ADR-0015): `llm.py heldout` (held-out rows read only with `--approval ADR-0015`) and `score`; gpt-oss-120b smoke test on 20 development claims first; Vertex AI in the team project, D5 cap $10 (juyuanjuyuan); gpt-oss-20b on the same claims later | scores and evidence in `docs/evidence/ms2/llm_heldout/` | **[SIDE EFFECT]** Vertex AI calls in `ac215-508218`, cap $10 (team decision and juyuanjuyuan, 2026-10-19) | done 2026-10-19: gpt-oss-120b on 174 held-out claims, accuracy 0.839 vs 0.966 always fulfilled, Brier 0.141 vs 0.034 (`docs/evidence/ms2/llm_heldout/`, `docs/worklog/ewu18/1019.md`, PR #63); gpt-oss-20b withdrawn, not run (ADR-0015 condition 2) |
-| M2-09.9 | Next iteration of the LLM baseline: the prompt adds macro context public at each claim's t0 (indicators from `macro_20261015_r1` or later, aligned by release date; which values and transformations follow D23). Scored as a new variant (`prompt_version` llm_v2) on the same held-out claims and reported next to llm_v1 (ADR-0015 condition 1); if the company set grows (D25), both variants are rerun on the new held-out set | prompt v2, run and scores | **[SIDE EFFECT]** Vertex AI calls under D5 | todo (blocked by D23) |
+| M2-09.9 | Next iteration of the LLM baseline: the prompt adds macro context public at each claim's t0 (indicators from `macro_20261015_r1` or later, aligned by release date; which values and transformations follow D23). Scored as a new variant (`prompt_version` llm_v2) on the same held-out claims and reported next to llm_v1 (ADR-0015 condition 1); if the company set grows (D25), both variants are rerun on the new held-out set | prompt v2, run and scores | **[SIDE EFFECT]** Vertex AI calls under D5 | cut 2026-12-11 (owner): never started. Its D25 part is covered: gpt-oss-120b was rerun on the 350-company held-out set in M4-02.8 and compared with A0 in the final report (`docs/report/numbers.md` H9, H10). The macro-context prompt is an extra variant that no course requirement or ADR asks for, and Vertex AI calls on the held-out set after the MS5 code freeze are not worth their cost |
 
 ## Acceptance
 
@@ -103,3 +103,4 @@ The LLM is not scored on development (team decision of 2026-10-17; see Current s
 | 2026-10-19 | ewu18 (owner) | modify | gpt-oss-20b withdrawn before any held-out run (ADR-0015 condition 2, decided after the 120b held-out scores were known): goal, model choice, acceptance, M2-09.8 and the D5 row now name gpt-oss-120b only. |
 | 2026-10-19 | ewu18 (owner) | modify | Finding recorded under Current state; M2-09.9 (LLM baseline with macro context, blocked by D23) added; D25 (company set) noted as the planned next iteration. |
 | 2026-10-29 | juyuanjuyuan (team decision; agent session) | modify | D25 decided (ADR-0020): the finding's next-iteration line says the 300 are added and that the MS2 numbers stay labelled as the 50-company run. Status unchanged. |
+| 2026-12-11 | ewu18 (owner; agent session) | modify | M2-09.9 cut (reason in its row); plan `done` (every task `done` or `cut`). Finding's next-iteration line updated in place. Milestone index, roadmap row and STATUS synced. |
