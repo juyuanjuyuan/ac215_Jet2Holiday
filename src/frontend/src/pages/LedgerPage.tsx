@@ -11,7 +11,7 @@ import { familyLabel, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL } from "../l
 
 const DEFAULT_TICKER = "AAPL";
 
-/** `/`: open the default company (AAPL when served, else the first by ticker). */
+/** `/companies`: open the default company (AAPL when served, else the first by ticker). */
 export function HomeRedirect() {
   const companies = useApi("companies", (s) => api.companies(s));
   useNotice(companies.status === "ok" ? companies.data.notice : undefined);

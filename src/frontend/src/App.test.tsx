@@ -14,9 +14,9 @@ function renderAt(path: string) {
 }
 
 describe("Company ledger", () => {
-  it("opens AAPL from / and shows the track record next to the peer base rate, with n and interval", async () => {
+  it("opens AAPL from /companies and shows the track record next to the peer base rate, with n and interval", async () => {
     mockApi(...standard);
-    renderAt("/");
+    renderAt("/companies");
     const revenue = await screen.findByRole("article", { name: "Revenue, quarter" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("AAPL – Apple Inc");
     expect(revenue).toHaveTextContent("88%");                // 15 of 17
@@ -200,5 +200,21 @@ describe("Layout", () => {
     renderAt("/no/such/page");
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByText(/Not investment advice/)).toBeInTheDocument();
+  });
+});
+
+describe("Home", () => {
+  it("shows the ledger's size, finds a company and links every screen", async () => {
+    mockApi(...standard);
+    renderAt("/");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Did companies deliver on their guidance?");
+    expect(await screen.findByRole("list", { name: "The ledger" })).toHaveTextContent(/[\d,]+companies[\d,]+claims/);
+    const cards = screen.getByRole("navigation", { name: "Explore" });
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find a company" }), "aap");
+    const match = await screen.findByRole("link", { name: /^AAPL/ });
+    expect(match).toHaveAttribute("href", "/companies/0000320193");
+    for (const [name, href] of [["Companies", "/companies"], ["Live claim", "/live"], ["Calibration", "/calibration"], ["Ladder", "/ladder"]]) {
+      expect(within(cards).getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", href);
+    }
   });
 });

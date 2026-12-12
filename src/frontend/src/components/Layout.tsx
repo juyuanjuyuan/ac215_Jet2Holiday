@@ -27,7 +27,7 @@ export function Layout() {
             Claim Ledger
           </Link>
           <nav className="nav" aria-label="Screens">
-            <NavLink to="/" end className={({ isActive }) => (isActive || pathname.startsWith("/companies") ? "active" : "")}>
+            <NavLink to="/companies" className={() => (pathname.startsWith("/companies") ? "active" : "")}>
               Companies
             </NavLink>
             <NavLink to="/live">Live claim</NavLink>
