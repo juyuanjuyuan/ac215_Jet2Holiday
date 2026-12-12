@@ -30,10 +30,6 @@ export function LadderPage() {
     <>
       <header className="section-head">
         <h1 className="page-title">Resolvability ladder</h1>
-        <p className="hint">
-          Not every claim can be checked. Specific claims are easier to check, and they may come true more often than vague ones, so the
-          rate of the checked claims can overstate how often claims in general come true. This screen shows how much.
-        </p>
       </header>
       <div className="card filters">
         <FamilySelect value={family} onChange={setFamily} />
