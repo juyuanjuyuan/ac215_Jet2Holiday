@@ -17,8 +17,8 @@ hundreds of companies over a decade, it does not happen.
 ## The solution: a scoreboard for corporate forecasts
 
 Claim Ledger reads the official filings that companies send to the US Securities and Exchange Commission (SEC), finds the
-forward-looking statements, and checks each one against what the company itself reported later. It covers 350 companies listed on
-Nasdaq, including ones that have since been delisted, so the record is not limited to today's survivors.
+forward-looking statements, and checks each one against what the company itself reported later. It covers 350 Nasdaq companies,
+including since-delisted ones, so the record is not limited to today's survivors.
 
 For every company, the web app shows a track record by topic (revenue, gross margin, capital spending) and horizon (a quarter or a
 year), next to the rate for comparable companies, with the number of claims behind it and a range of uncertainty. There is
@@ -28,17 +28,19 @@ deliberately no single "trust score".
 
 ## How it works, in three steps
 
-**1. Read.** A large language model reads each filing and pulls out the statements about the future, in a fixed format. Every statement
+**1. Read.** A large language model reads each filing and extracts the statements about the future. Every statement
 must quote a sentence that really appears in the filing, and a second pass checks the first.
 
-**2. Check.** Each statement becomes a claim with a target and a deadline. When the deadline has passed, the claim is checked against
-the numbers the company later reported in its structured financial data, using the first number it published rather than any later
-correction. The answer is one of four: fulfilled, not fulfilled, withdrawn, or "cannot tell". When the data are missing, the answer is
+**2. Check.** Each statement becomes a claim with a target and a deadline. After the deadline, it is checked against the numbers the
+company later reported, using the first published figure rather than any later correction. The answer is one of four: fulfilled, not fulfilled, withdrawn, or "cannot tell". When the data are missing, the answer is
 "cannot tell"; we never fill gaps with guesses.
 
 **3. Forecast.** For claims whose deadline has not arrived, a machine-learning model estimates what the company will report and how
 likely the target is to be met, with a range rather than a single number. It is retrained as new filings arrive and replaced only when
 the new version is at least as good.
+
+All of this runs on Google Cloud. Every code change is tested automatically and, once merged, deployed to a Kubernetes cluster within
+minutes; a weekly job collects new filings and updates the ledger.
 
 ## What we found
 
@@ -53,7 +55,7 @@ autumn.
 
 ## The honest part
 
-Some of our results are negative, and we report them as such.
+Some results are negative, and we say so.
 
 - **The early probability adds little.** When guidance is issued, our probability that it will be met is no better than the
   historical rate. A second model that updates as new filings arrive does better closer to the reporting date, but it does not beat
@@ -69,9 +71,9 @@ Claim Ledger is not investment advice, and a missed target is not an accusation 
 
 ## Why it matters, and what is next
 
-Guidance is one of the few places where companies put a checkable number on their own future. A consistent public record lets
-investors, journalists and students judge it on evidence rather than memory. The ledger already updates itself every week as new
-filings arrive; next, we want more kinds of claims and sharper early probabilities.
+Guidance is one of the few places where companies put a checkable number on their own future. With Claim Ledger, anyone can open a
+company, see how often its past promises came true, and click any verdict to read the sentence it came from. Investors, journalists
+and students can judge guidance on evidence rather than memory. Next, we want more kinds of claims and sharper early probabilities.
 
 Try the demo at [the Claim Ledger app](https://8-233-109-244.sslip.io) and read the code and the full report in [our
 repository](https://github.com/juyuanjuyuan/ac215_Jet2Holiday).
