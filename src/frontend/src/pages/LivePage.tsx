@@ -19,35 +19,57 @@ export function LivePage() {
   const linked = params.get("claim");
   const [mode, setMode] = useState<"open" | "typed">(params.get("mode") === "typed" ? "typed" : "open");
   const [request, setRequest] = useState<Request | null>(linked ? { claim_id: linked, label: linked } : null);
+  const toTool = () => document.getElementById("live-tool")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
 
   return (
     <>
-      <header className="section-head">
-        <h1 className="page-title">Live claim</h1>
-        <p className="hint">
-          Ask the model about guidance whose outcome is not known yet: pick an open claim from a filing, or type one. The answer is the
-          probability that the guidance is met, with its interval and what it is based on.
-        </p>
-      </header>
-      <div className="tabs" role="group" aria-label="How to choose a claim">
-        <button type="button" className="tab" aria-pressed={mode === "open"} onClick={() => setMode("open")}>
-          Pick an open claim
-        </button>
-        <button type="button" className="tab" aria-pressed={mode === "typed"} onClick={() => setMode("typed")}>
-          Type a claim
-        </button>
-      </div>
-      <div className="live-grid">
-        <section className="card live-input" aria-label={mode === "open" ? "Open claims" : "Type a claim"}>
-          {mode === "open" ? (
-            <OpenClaims onPick={(c) => setRequest({ claim_id: c.claim_id, label: claimLabel(c) })} selected={request && "claim_id" in request ? request.claim_id : null} />
-          ) : (
-            <TypedClaim onSubmit={(input, label) => setRequest({ input, label })} />
-          )}
-        </section>
-        <section className="live-result" aria-live="polite" aria-label="Answer">
-          {request ? <Answer request={request} /> : <Empty>Choose a claim to see the model's answer.</Empty>}
-        </section>
+      {/* a link to one claim (`?claim=`) comes for the answer: the introduction shrinks to its title */}
+      <section className={linked ? "intro intro-compact" : "intro"} aria-labelledby="live-title">
+        <p className="intro-kicker">Guidance not reported yet</p>
+        <h1 id="live-title" className="intro-title">
+          Live claim
+        </h1>
+        <p className="intro-lead">Ask the model about guidance whose outcome is not known yet.</p>
+        {!linked && (
+          <>
+            <ol className="intro-steps">
+              <li>
+                <b>Choose</b> an open claim from a filing, or type your own.
+              </li>
+              <li>
+                <b>Get</b> the probability that the guidance is met, with its interval.
+              </li>
+              <li>
+                <b>See why</b>: what moves the estimate, and the filing sentences behind it.
+              </li>
+            </ol>
+            <button type="button" className="intro-next" onClick={toTool}>
+              Try it <span aria-hidden="true">↓</span>
+            </button>
+          </>
+        )}
+      </section>
+      <div id="live-tool" className="tool">
+        <div className="tabs" role="group" aria-label="How to choose a claim">
+          <button type="button" className="tab" aria-pressed={mode === "open"} onClick={() => setMode("open")}>
+            Pick an open claim
+          </button>
+          <button type="button" className="tab" aria-pressed={mode === "typed"} onClick={() => setMode("typed")}>
+            Type a claim
+          </button>
+        </div>
+        <div className="live-grid">
+          <section className="card live-input" aria-label={mode === "open" ? "Open claims" : "Type a claim"}>
+            {mode === "open" ? (
+              <OpenClaims onPick={(c) => setRequest({ claim_id: c.claim_id, label: claimLabel(c) })} selected={request && "claim_id" in request ? request.claim_id : null} />
+            ) : (
+              <TypedClaim onSubmit={(input, label) => setRequest({ input, label })} />
+            )}
+          </section>
+          <section className="live-result" aria-live="polite" aria-label="Answer">
+            {request ? <Answer request={request} /> : <Empty>Choose a claim to see the model's answer.</Empty>}
+          </section>
+        </div>
       </div>
     </>
   );

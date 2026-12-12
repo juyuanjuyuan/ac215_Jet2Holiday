@@ -443,3 +443,25 @@ table.selection td, table.selection th { vertical-align: top; }
 .home-card:hover .home-arrow { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) { .home-card, .home-arrow { transition: none; } .home-card:hover { transform: none; } }
 @media (max-width: 40rem) { .home-hero { padding-top: 1.25rem; } .home-stats { grid-template-columns: minmax(0, 1fr); } .home-stats li { font-size: 1.35rem; } }
+
+/* a screen's introduction fills the first view; the tool starts below it */
+.intro { min-height: calc(100vh - 5.5rem); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.1rem;
+  padding: 2rem 0 3rem; }
+.intro-kicker { margin: 0; font-size: .85rem; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--accent); }
+.intro-title { margin: 0; font-size: clamp(2.4rem, 6vw, 4rem); line-height: 1.02; letter-spacing: -.035em; font-weight: 800; }
+.intro-lead { margin: 0; max-width: 30ch; font-size: clamp(1.35rem, 2.8vw, 1.9rem); line-height: 1.3; color: var(--ink); font-weight: 500; letter-spacing: -.015em; }
+.intro-steps { list-style: none; counter-reset: step; margin: .6rem 0 0; padding: 0; display: grid; gap: .8rem; max-width: 40rem; }
+.intro-steps li { counter-increment: step; position: relative; padding-left: 2.8rem; min-height: 1.9rem; padding-top: .15rem; line-height: 1.5; font-size: 1.15rem; color: var(--ink-2); }
+.intro-steps li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  border: 1px solid var(--accent); color: var(--accent); font-size: .95rem; font-weight: 700; }
+.intro-steps b { color: var(--ink); }
+.intro-next { margin-top: 1.2rem; font: inherit; font-weight: 600; font-size: 1rem; padding: .65rem 1.4rem; border-radius: 999px; border: 0; cursor: pointer;
+  background: var(--accent); color: var(--accent-ink); }
+.intro-next:hover { background: var(--accent-strong); }
+.intro-next span { display: inline-block; margin-left: .3rem; animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .intro-next span { animation: none; } }
+.tool { padding-top: 1.25rem; scroll-margin-top: 1rem; }
+.intro-compact { min-height: 0; padding: 0 0 .25rem; }
+.intro-compact .intro-title { font-size: 2rem; }
+@media (max-width: 40rem) { .intro { min-height: calc(100vh - 7rem); padding-top: 1rem; } .intro-steps li { font-size: 1.02rem; } }
