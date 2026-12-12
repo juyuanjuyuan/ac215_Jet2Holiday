@@ -48,13 +48,7 @@ export function LedgerPage() {
         }
       />
       <section aria-labelledby="tr-title" className="section">
-        <div className="section-head">
-          <h2 id="tr-title">Track record by metric family and horizon</h2>
-          <p className="hint">
-            Share of scored claims that came true, next to other companies' rate for the same kind of claim. There is no single company
-            score.
-          </p>
-        </div>
+        <h2 id="tr-title" className="sr-only">Track record by metric family and horizon</h2>
         {ledger.status === "loading" && <Loading what="the track record" />}
         {ledger.status === "error" && <ErrorState what="the track record" error={ledger.error} onRetry={ledger.retry} />}
         {ledger.status === "ok" && <TrackRecord data={ledger.data} />}

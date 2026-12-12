@@ -54,7 +54,6 @@ describe("Company ledger", () => {
     renderAt("/companies/0000320193");
     await screen.findByRole("article", { name: "Revenue, quarter" });
     expect(document.body.textContent?.toLowerCase()).not.toMatch(/trust score|company score:|overall score/);
-    expect(screen.getByText(/There is no single company score/)).toBeInTheDocument();
   });
 
   it("lists claims coloured by verdict, each linking to its detail page", async () => {
