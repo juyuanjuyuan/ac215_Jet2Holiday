@@ -91,12 +91,12 @@ function Hero({ cik, company, ledger, picker }: { cik: string; company?: Company
       {t && (
         <ul className="stat-row" aria-label="Claim counts">
           <li>
-            <span>Claims</span>
             <b>{t.claims}</b>
+            <span>claims</span>
           </li>
           <li>
-            <span>Scored</span>
             <b>{t.scored}</b>
+            <span>scored</span>
           </li>
         </ul>
       )}
