@@ -65,8 +65,8 @@ make run
 | Screen | Route | What it shows | API calls |
 |---|---|---|---|
 | 1 Company ledger | `/companies/:cik` (the start page) | pick a company; its track record per metric family x horizon, with n and a 95% interval, next to the peer base rate; its claims by verdict | `GET /v1/companies`, `/v1/companies/{cik}/ledger`, `/v1/companies/{cik}/claims` |
-| 2 Claim detail | `/claims/:id` | the guidance sentence with a link to the SEC filing, the verdict with its source and evidence, the reported figure, the model's estimate made at t0 | `GET /v1/claims/{claim_id}` |
-| 3 Live claim | `/live` | pick an open claim or type one; the probability that the guidance is met with its interval, what changed since the last snapshot, and why (the explanation with its sources) | `GET /v1/claims?state=open`, `POST /v1/predict`, `GET /v1/claims/{claim_id}/explanation` |
+| 2 Claim detail | `/claims/:id` | the guidance sentence with a link to the SEC filing, the claim's tier, the verdict with its source, evidence and the direction test, the reported figure against the guidance on a number line, the model's estimate made at t0, the published probability over time | `GET /v1/claims/{claim_id}`, `GET /v1/claims/{claim_id}/explanation` |
+| 3 Live claim | `/live` | pick an open claim or type one; the probability that the guidance is met (the weekly model's when it is shown, with the base rate beside it; a typed claim gets the base rate, labelled), the model's value interval against the guidance, and why (the explanation with its sources) | `GET /v1/claims?state=open`, `POST /v1/predict`, `GET /v1/claims/{claim_id}/explanation` |
 | 4 Calibration | `/calibration` | how far the predicted values were from what was reported, how often the 80% intervals held, and a reliability diagram of the probabilities | `GET /v1/calibration` |
 | 5 Resolvability ladder | `/ladder` | the fulfilled rate by tier, the share of statements no outcome can prove wrong, the naive rate next to the selection-corrected ones | `GET /v1/ladder` |
 
@@ -74,7 +74,8 @@ Every screen shows a loading indicator while a call runs and an error state with
 show an empty state, and a table the API cannot serve shows its reason. Every screen carries the notice "Not investment advice. A miss
 is not an accusation of bad faith." Screenshots of all five screens and the error state: part 1 of the design document
 and `docs/evidence/ms4/m4-06_*.png`. Every screen also fits a 375 px phone screen (M5-06.3); phone screenshots against the deployed
-API: [`docs/evidence/ms5/showcase_phone/`](docs/evidence/ms5/showcase_phone/). The two-minute demo path: [`docs/showcase/demo.md`](docs/showcase/demo.md).
+API: [`docs/evidence/ms5/showcase_phone/`](docs/evidence/ms5/showcase_phone/). The two-minute demo path: [`docs/showcase/demo.md`](docs/showcase/demo.md); the booth kit (URLs, QR code, roles, FAQ, fallbacks):
+[`docs/showcase/booth.md`](docs/showcase/booth.md).
 
 **The local stack serves sample data** (badge "Sample data"): five companies (AAPL, GOOG, MSFT, AMZN, FB) and the M2-09 baselines. Its
 calibration and ladder tables are `unavailable` with the reason (no serving bundle), and the live claim shows the development base rate
