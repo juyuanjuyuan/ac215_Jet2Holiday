@@ -284,6 +284,9 @@ owner deletes them. M5-08.9 lists every cloud resource of the project with its o
 - Data redeploy of the weekly refresh of 2026-12-09 (`serving_20261209_r1`, M5-03 promoted predictor; 2026-12-10 01:07 UTC, PR #291) on
   code `3578e2075278` (the first `deploy.yml` run, #288): `status_3578e2075278.txt`, `smoke_3578e2075278.txt` (16/16),
   `explanations_labels_20261209_r1.md` (LLM text for 15,840 claims, template for 1,066).
+- Data redeploy with the regenerated explanations `explain_20261211_r1` (M5-01.8, 2026-12-12 17:45 UTC, `scripts/explain_refresh.sh deploy`)
+  on code `a0848fe5721a`: `status_explain_explain_20261211_r1.txt`, `smoke_explain_explain_20261211_r1.txt` (17/17),
+  `explanations_labels_20261209_r1_explain_20261211_r1.md` (LLM text for 16,460 claims, template for 446 held-out claims).
 - Billing outage, 2026-12-10 (`docs/worklog/juyuanjuyuan/1210.md`):
   - About 18:25 UTC: the project's billing account ("My Billing Account") closed. The last GKE log line is at 18:24:33 UTC, and the
     project was created 2026-09-10 18:25:58 UTC, so this is most likely the end of a 90-day free trial.
