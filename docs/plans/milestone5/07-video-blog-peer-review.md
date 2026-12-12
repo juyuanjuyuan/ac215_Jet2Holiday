@@ -3,7 +3,7 @@ title: Six-minute video, 600-800 word blog post, self and peer review forms, and
 plan_id: M5-07
 milestone: 5
 stage: docs
-status: proposed
+status: in-progress
 owner: paranxia919 (video), ewu18 (blog)
 reviewers: []
 internal_due: 2026-12-13
@@ -11,7 +11,7 @@ depends_on: [M5-05, M5-06]
 course_reqs: [C5.5, C5.6, C5.7]
 proposal_refs: []
 created: 2026-10-08
-updated: 2026-12-06
+updated: 2026-12-11
 ---
 
 # M5-07 Video, blog and peer review
@@ -40,7 +40,7 @@ The video (12 of 24 points, 50%), the blog post (7.2 points, 30%) and the review
 | M5-07.1 | Video script and storyboard (paranxia919; hard limit 6:00; each member presents the part they built): 0:00-1:00 problem (a company says revenue will grow; did it?) and the solution; 1:00-2:30 architecture and key components (three layers, pipeline, model, conformal, selection bias, CI/CD on GKE); 2:30-5:00 live demo with narration (ledger, red claim and its source sentence, open claim interval, calibration, ladder, then a glimpse of the CI/CD run and the scaling demo); 5:00-6:00 challenges and solutions (timezone-mislabelled timestamps, selection bias, small samples, LLM inference cost, leakage control) and what is next. Every number from the numbers table | `docs/video/script.md` | none | todo |
 | M5-07.2 | Recording: screen capture at 1920x1080 or at least 1280x720, clean desktop and browser profile, no secrets or personal accounts on screen, microphone check, one take per section; edit to the time limit; optional captions | MP4 | none | todo |
 | M5-07.3 | Format check: `ffprobe` shows H.264/AAC MP4, resolution >= 1280x720, duration <= 360 s; record the output in the Audit log; file size within the portal's limit (ask or test) | check record | none | todo |
-| M5-07.4 | Blog draft (ewu18; text only; due 12-10) in `docs/blog/draft.md`: a hook a non-specialist understands; the problem; the solution in plain words (a scoreboard for corporate forecasts that checks statements against later-reported financial data); how it works without jargon (three steps, one diagram); the honest part (small samples, selection bias, what it cannot do, not investment advice); impact and what is next; links to the repository and the demo. 600-800 words by a counting script; visuals: the architecture diagram, one ledger screenshot, one calibration or ladder figure with alt text | draft + `scripts/count_words.py` or a one-line check | none | todo |
+| M5-07.4 | Blog draft (ewu18; text only; due 12-10) in `docs/blog/draft.md`: a hook a non-specialist understands; the problem; the solution in plain words (a scoreboard for corporate forecasts that checks statements against later-reported financial data); how it works without jargon (three steps, one diagram); the honest part (small samples, selection bias, what it cannot do, not investment advice); impact and what is next; links to the repository and the demo. 600-800 words by a counting script; visuals: the architecture diagram, one ledger screenshot, one calibration or ladder figure with alt text | draft + `scripts/count_words.py` or a one-line check | none | done ([`docs/worklog/ewu18/1211.md`](../../worklog/ewu18/1211.md), PR #312; 755 words, number check passes; open points for the team in its review notes) |
 | M5-07.5 | Review of the draft by two people outside the team (general audience test) and by one team member for factual accuracy against the report; the number check (`scripts/check_numbers.py`) passes | review notes | none | todo |
 | M5-07.6 | Publish on 12-13 (platform and account chosen by the team) **only after every member agrees**; the published link is recorded; the post is public, so it contains no private data, no member's information beyond names they approve, and no claim beyond the report | the link | **[SIDE EFFECT]** public publication | todo |
 | M5-07.7 | Self and peer review forms: each member completes the self assessment and the peer evaluation individually; a contribution aid built from `git shortlog`, plan owners and PR authorship is shared as a starting point, with the caveat that commits do not measure contribution | forms submitted | personal data stays in the forms, not in the repo | todo |
@@ -80,3 +80,4 @@ The video (12 of 24 points, 50%), the blog post (7.2 points, 30%) and the review
 | Date | Auditor | Verdict (follow / modify / reject) | What changed |
 |---|---|---|---|
 | 2026-12-06 | juyuanjuyuan (team plan for MS5; agent session) | modify | Course page fetched 2026-12-06: video 12 points (50%), blog 7.2 (30%), peer evaluation 1.2 (5%); due Tue 2026-12-15; the blog platform is not named. Owners paranxia919 (video) and ewu18 (blog), were TBD; internal due 2026-12-13 (was 2026-12-09); title, goal, C5.6, current state, M5-07.1, .4, .6, .8, assumptions 1-3, the voice and platform decisions and the recording risk replaced in place. Index and roadmap rows synced. |
+| 2026-12-11 | ewu18 (blog lead; agent session) | follow | M5-07.4 `done` (PR #312): `docs/blog/draft.md` and `scripts/count_words.py`; the draft was written from the final report without the shared story outline (not in the repository). Plan `in-progress` (was `proposed`); index and roadmap rows synced. |
