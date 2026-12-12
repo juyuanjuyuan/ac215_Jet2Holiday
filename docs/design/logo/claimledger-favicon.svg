@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- Claim Ledger favicon: mark 26 redrawn on the 16 px grid (whole pixels, so it is sharp at 16 and 32 px). Same colours as claimledger-mark.svg. -->
+  <rect width="16" height="16" rx="3" fill="#3f5b7d" shape-rendering="auto"/>
+  <g fill="#f4f0e8">
+    <rect x="3" y="9" width="2" height="4"/>
+    <rect x="7" y="8" width="2" height="5"/>
+    <rect x="11" y="4" width="2" height="9"/>
+  </g>
+  <g fill="#e6a873">
+    <rect x="3" y="7" width="2" height="1"/>
+    <rect x="7" y="4" width="2" height="1"/>
+    <rect x="11" y="2" width="2" height="1"/>
+  </g>
+</svg>

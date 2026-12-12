@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- claimledger-mark.svg without the rounded corners, for platforms that round the icon themselves (apple-touch-icon, avatars). -->
+  <rect width="1024" height="1024" fill="#3f5b7d"/>
+  <g fill="#f4f0e8">
+    <rect x="192" y="592" width="176" height="240" rx="40"/>
+    <rect x="424" y="528" width="176" height="304" rx="40"/>
+    <rect x="656" y="282" width="176" height="550" rx="40"/>
+  </g>
+  <g fill="#e6a873">
+    <rect x="192" y="500" width="176" height="56" rx="28"/>
+    <rect x="424" y="300" width="176" height="56" rx="28"/>
+    <rect x="656" y="190" width="176" height="56" rx="28"/>
+  </g>
+</svg>
