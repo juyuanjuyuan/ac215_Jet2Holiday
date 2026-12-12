@@ -1,0 +1,20 @@
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           2m35s   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:bf078c9fbe34   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           2m35s   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:bf078c9fbe34   app.kubernetes.io/name=frontend
+
+NAME               TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE     SELECTOR
+service/api        ClusterIP   34.118.232.85    <none>        8080/TCP   2m36s   app.kubernetes.io/name=api
+service/frontend   ClusterIP   34.118.230.130   <none>        3000/TCP   2m35s   app.kubernetes.io/name=frontend
+
+NAME                                  MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api        1               N/A               0                     2m35s
+poddisruptionbudget.policy/frontend   1               N/A               0                     2m34s
+
+NAME                        READY   STATUS    RESTARTS   AGE     IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-7d8db7749-r54rn         1/1     Running   0          2m36s   10.96.128.17   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           <none>
+frontend-68f4ccc9d4-gstf5   1/1     Running   0          2m36s   10.96.128.18   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           <none>
+
+api image                      us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:bf078c9fbe34
+bundle image                   us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261209_r1-094fd671cfc9
+frontend image                 us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:bf078c9fbe34
+url                            https://8-233-109-244.sslip.io

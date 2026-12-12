@@ -1,0 +1,22 @@
+[SIDE EFFECT] applying deploy/k8s/overlays/scratch to gke_ac215-508218_us-central1_claimledger: api-code:bf078c9fbe34, frontend:bf078c9fbe34, bundle api-bundle:labels_20261209_r1-094fd671cfc9, replicas: from the manifests
+namespace/claimledger-scratch created
+serviceaccount/claimledger-api created
+configmap/api-config created
+service/api created
+service/frontend created
+deployment.apps/api created
+deployment.apps/frontend created
+poddisruptionbudget.policy/api created
+poddisruptionbudget.policy/frontend created
+backendconfig.cloud.google.com/api created
+backendconfig.cloud.google.com/frontend created
+Waiting for deployment "api" rollout to finish: 0 of 1 updated replicas are available...
+deployment "api" successfully rolled out
+deployment "frontend" successfully rolled out
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           26s   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:bf078c9fbe34   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           26s   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:bf078c9fbe34   app.kubernetes.io/name=frontend
+
+NAME                            READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+pod/api-7d8db7749-r54rn         1/1     Running   0          26s   10.96.128.17   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           <none>
+pod/frontend-68f4ccc9d4-gstf5   1/1     Running   0          26s   10.96.128.18   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           <none>
