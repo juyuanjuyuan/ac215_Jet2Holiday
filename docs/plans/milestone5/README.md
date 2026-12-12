@@ -47,7 +47,7 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 | M5-04 Incremental ingest of new filings, a new processed run, extraction of new filings only, resolution and rescoring | [`04-incremental-ingest-and-rescoring.md`](04-incremental-ingest-and-rescoring.md) | ingest/process | longtimenos | 2026-12-08 | M3-01, M3-02, M3-03 | done |
 | M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | [`05-final-evaluation-and-report.md`](05-final-evaluation-and-report.md) | eval | longtimenos | 2026-12-09 | M4-02, M4-03, M5-04 | in-progress |
 | M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | [`06-showcase.md`](06-showcase.md) | web/mlops | emilyyyliuu | 2026-12-13 | M5-01, M5-05 | in-progress |
-| M5-07 Six-minute video, 600-800 word blog post, self and peer review forms, and the submission package | [`07-video-blog-peer-review.md`](07-video-blog-peer-review.md) | docs | paranxia919 (video), ewu18 (blog) | 2026-12-13 | M5-05, M5-06 | proposed |
+| M5-07 Six-minute video, 600-800 word blog post, self and peer review forms, and the submission package | [`07-video-blog-peer-review.md`](07-video-blog-peer-review.md) | docs | paranxia919 (video), ewu18 (blog) | 2026-12-13 | M5-05, M5-06 | in-progress |
 | M5-08 Release gate, final README, repository hygiene and teardown plan | [`08-release-gate-and-final-repo.md`](08-release-gate-and-final-repo.md) | docs | longtimenos | 2026-12-12 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | in-progress |
 | M5-09 Ultimate goal (stretch) - an LLM fine-tuned to turn the predicted probability, point-in-time stock data and macro data into an investment recommendation | [`09-investment-recommendation-llm-stretch.md`](09-investment-recommendation-llm-stretch.md) | predict | TBD | 2026-12-13 | M3-04, M4-02 | proposed |
 
@@ -83,7 +83,7 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 |---|---|
 | Course minimum (never cut) | M5-01.1-.5, .8; M5-02.1, .2, .3, .4, .6; M5-03.1-.4, .6, .7 (thresholds documented; a promotion and a rejection demonstrated; a promoted model reaches the API; the code-change trigger .3 is the course's "code updates"); M5-06 (public URL, QR code, booth kit, fallbacks, group flair .13); M5-07; M5-08 |
 | Team extension (the team's own proposal; the course page does not ask) | M5-04 (incremental ingest, rescoring, prospective set); M5-05 (final evaluation, report); M5-03 new-data trigger (.5) |
-| Stretch | M5-09 ultimate goal (recommendation LLM; may continue after the course); HPA autoscaling demonstration; canary rollout; a daily scheduler in production; other extension goals of the team proposal (not planned) |
+| Stretch | M5-09 ultimate goal (recommendation LLM; may continue after the course); HPA autoscaling demonstration (M5-01.7, cut 2026-12-11); canary rollout; a daily scheduler in production; other extension goals of the team proposal (not planned) |
 
 Cut order: stretch (M5-09 first; not staffed on 2026-12-06), then the scheduled trigger (manual `workflow_dispatch` is enough for the course), then the prospective-set evaluation (report the held-out result of M4-02 and explain), then the final-report polish; never the release gate, the video, the blog or the booth.
 Rule that never bends: the held-out data is not used to choose or tune anything; every promotion decision uses development folds only.
@@ -106,5 +106,5 @@ Rule that never bends: the held-out data is not used to choose or tune anything;
 
 | Item | State |
 |---|---|
-| All nine plans | Owners assigned 2026-12-06 (teammates confirm in the PR review); M5-01 (2026-12-08, PR #279), M5-02 (2026-12-06, PR #276), M5-03, M5-04 and M5-05 (2026-12-09) `in-progress`, the others `proposed`; M5-09 not staffed |
+| All nine plans | Owners assigned 2026-12-06 (teammates confirm in the PR review); M5-01 (2026-12-08, PR #279), M5-02 (2026-12-06, PR #276), M5-03, M5-04 and M5-05 (2026-12-09), M5-07 (2026-12-11, PR #312) `in-progress`, the others `proposed`; M5-09 not staffed |
 | Decisions needed now | D11 for MS5: public read-only on GKE, re-confirmed with the TF; the blog platform and account (M5-07.6). Decided 2026-12-08 (M5-01): D10's GKE line item (USD 50, teardown 2026-12-16, owner juyuanjuyuan) and the hostname (`8-233-109-244.sslip.io`). Decided earlier: D13 (ADR-0036), D14 (ADR-0018), D20 (ADR-0037), D21 (22 indicators), D22 (ADR-0040), D23 (ADR-0038) |

@@ -60,7 +60,7 @@ Goal: one-command no-network sample pipeline from processed data through cached 
 | M2-06 Resolver v0 - check revenue guidance against first-reported XBRL | `milestone2/06-resolver-v0-revenue.md` | resolve | paranxia919 | 2026-10-16 | M2-05 | C2.5 | done |
 | M2-07 Wireframes and a minimal working app (API plus static UI) over the sample data | `milestone2/07-app-skeleton.md` | api/web | emilyyyliuu | 2026-10-16 | M2-06, M2-09 | C2.6 | done |
 | M2-08 MS2 submission, evidence pack, slides and Q&A preparation | `milestone2/08-delivery-and-presentation.md` | docs | TBD | 2026-10-19 | M2-01, M2-02, M2-03, M2-05, M2-07, M2-09 | C2.7, C2.8 | proposed |
-| M2-09 Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test | `milestone2/09-outcome-llm-baseline.md` | predict | ewu18 | 2026-10-16 | M2-05, M2-06 | C2.5 | in-progress |
+| M2-09 Outcome prediction baselines - numeric baselines on development, a pretrained LLM on the held-out test | `milestone2/09-outcome-llm-baseline.md` | predict | ewu18 | 2026-10-16 | M2-05, M2-06 | C2.5 | done |
 ### MS3 — due 2026-11-12: "a working backend"
 
 Goal: versioned LLM few-shot batch extraction; resolver v1 and XBRL numerical label store; trained outcome predictor with uncertainty compared with the ordinary LLM baseline; tracked Vertex outcome training/pipeline; prediction API on Cloud Run with logs/tests. No trained extractor.
@@ -106,7 +106,7 @@ Goal: GKE deployment with a scaling demo; CI/CD that deploys on merge with >= 70
 | M5-04 Incremental ingest of new filings, a new processed run, extraction of new filings only, resolution and rescoring | `milestone5/04-incremental-ingest-and-rescoring.md` | ingest/process | longtimenos | 2026-12-08 | M3-01, M3-02, M3-03 | C5.3 | done |
 | M5-05 Final evaluation on the prospective set, and the final report that every other deliverable quotes | `milestone5/05-final-evaluation-and-report.md` | eval | longtimenos | 2026-12-09 | M4-02, M4-03, M5-04 | (project) | in-progress |
 | M5-06 Showcase booth - public URL, QR code, demo script, fallbacks and rehearsals | `milestone5/06-showcase.md` | web/mlops | emilyyyliuu | 2026-12-13 | M5-01, M5-05 | C5.8, C5.9 | in-progress |
-| M5-07 Six-minute video, 600-800 word blog post, self and peer review forms, and the submission package | `milestone5/07-video-blog-peer-review.md` | docs | paranxia919 (video), ewu18 (blog) | 2026-12-13 | M5-05, M5-06 | C5.5, C5.6, C5.7 | proposed |
+| M5-07 Six-minute video, 600-800 word blog post, self and peer review forms, and the submission package | `milestone5/07-video-blog-peer-review.md` | docs | paranxia919 (video), ewu18 (blog) | 2026-12-13 | M5-05, M5-06 | C5.5, C5.6, C5.7 | in-progress |
 | M5-08 Release gate, final README, repository hygiene and teardown plan | `milestone5/08-release-gate-and-final-repo.md` | docs | longtimenos | 2026-12-12 | M5-01, M5-02, M5-03, M5-04, M5-05, M5-06, M5-07 | C5.4 | in-progress |
 | M5-09 Ultimate goal (stretch) - an LLM fine-tuned to turn the predicted probability, point-in-time stock data and macro data into an investment recommendation | `milestone5/09-investment-recommendation-llm-stretch.md` | predict | TBD | 2026-12-13 | M3-04, M4-02 | (project) | proposed |
 ## 4. Critical path and dependencies
@@ -175,7 +175,7 @@ The course imposes infrastructure, baseline/training evidence and delivery requi
 | MS2 | M2-01/02/03/07/08; C2.5 baseline scripts and logs via M2-09 (confirmed by the TF, ADR-0014; no M2-09.6 fitting) | M2-04 reviewed examples; M2-05 inference extraction; M2-06 actual outcome labels; M2-09 numeric outcome baselines on development (LLM baseline frozen, scored in M4-02) | mock-up polish |
 | MS3 | M3-03 tracked outcome training/pipeline and C3.3 applicability; M3-04 trained model/API artifact; M3-05/06; M3-01 split/schema | M3-02 batch inference/quality; richer resolver audit/tiers; conformal and development evaluation | extra prompt comparisons or calibration variants |
 | MS4 | M4-05/06/07/08/09 | M4-01 outcome experiments/freeze; M4-02 final evaluation; M4-03 selection analysis; M4-10 explanation of every served probability (standard goal; template fallback if the LLM path is late) | M4-04 trading test; additional outcome experiments; M4-10.8 on-request explanations |
-| MS5 | M5-01/02/03/06/07/08; outcome retrain/promotion evidence | M5-04 versioned incremental extraction/resolution; M5-05 prospective report; explanations for rescored claims (M4-10.7) | HPA, canary rollout; M5-09 ultimate goal (cut first; may continue after the course) |
+| MS5 | M5-01/02/03/06/07/08; outcome retrain/promotion evidence | M5-04 versioned incremental extraction/resolution; M5-05 prospective report; explanations for rescored claims (M4-10.7) | HPA (M5-01.7, cut 2026-12-11), canary rollout; M5-09 ultimate goal (cut first; may continue after the course) |
 
 The learning task is numerical outcome prediction. The standard goal adds no learned weights. The ultimate goal (M5-09) adds no learned weights for now (D22, ADR-0040: no fine-tuning). People review the LLM-drafted extraction examples (ADR-0006); nobody verifies the extraction output (ADR-0010 rejected); LLM extraction outputs supply structured inputs; later XBRL actuals supply training and evaluation labels.
 
@@ -397,3 +397,4 @@ Roadmap-level changes (AGENTS.md section 9 rule 7). Newest last.
 | 2026-12-10 | M5-03 `done`: the promoted model is served on Cloud Run (refresh `refresh_20261209_r1`) and on GKE (PR #291); M5-03.5/.7 by PR #290, M5-03.6 by PR #293. Index row synced. | longtimenos | PR #293 |
 | 2026-12-10 | Course template: the MS5 page (fetched 2026-12-10) links no template repository, so no layout is mapped (M5-08.2). | longtimenos | M5-08.2 |
 | 2026-12-10 | M5-06 `in-progress`: phone layout (.3, real phones left), demo paths `docs/showcase/demo.md` (.6); M4-06.3 done. MS5 index row synced. | emilyyyliuu (`docs/worklog/emilyyyliuu/1210.md`) | PR #299 |
+| 2026-12-11 | MS5 stretch: M5-01.7 (HPA demonstration) cut by the M5-01 owner (manual scaling, C5.1, is done in M5-01.5; code freeze; the education credit). M5-01 stays `in-progress`; index and plan synced. | juyuanjuyuan (`docs/worklog/juyuanjuyuan/1211.md`) | #309 |
