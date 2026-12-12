@@ -19,16 +19,24 @@ export function Layout() {
       <header className="top">
         <div className="wrap">
           <Link to="/" className="brand">
-            <svg className="logo" viewBox="0 0 32 32" aria-hidden="true">
-              <rect x="3" y="4" width="26" height="24" rx="5" className="logo-page" />
-              <path d="M9 12h9M9 17h14M9 22h7" className="logo-lines" />
-              <circle cx="24" cy="11" r="3.2" className="logo-dot" />
+            {/* The team logo, docs/design/logo/claimledger-mark.svg: bars are what was reported, the lines above them what was expected. */}
+            <svg className="logo" viewBox="0 0 1024 1024" aria-hidden="true">
+              <rect width="1024" height="1024" rx="200" fill="#3f5b7d" />
+              <g fill="#f4f0e8">
+                <rect x="192" y="592" width="176" height="240" rx="40" />
+                <rect x="424" y="528" width="176" height="304" rx="40" />
+                <rect x="656" y="282" width="176" height="550" rx="40" />
+              </g>
+              <g fill="#e6a873">
+                <rect x="192" y="500" width="176" height="56" rx="28" />
+                <rect x="424" y="300" width="176" height="56" rx="28" />
+                <rect x="656" y="190" width="176" height="56" rx="28" />
+              </g>
             </svg>
             Claim Ledger
           </Link>
-          <p className="tagline">What companies said they expected, and what they reported later.</p>
           <nav className="nav" aria-label="Screens">
-            <NavLink to="/" end className={({ isActive }) => (isActive || pathname.startsWith("/companies") ? "active" : "")}>
+            <NavLink to="/companies" className={() => (pathname.startsWith("/companies") ? "active" : "")}>
               Companies
             </NavLink>
             <NavLink to="/live">Live claim</NavLink>

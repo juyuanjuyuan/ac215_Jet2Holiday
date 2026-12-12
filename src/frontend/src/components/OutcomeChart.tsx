@@ -41,7 +41,7 @@ export function NumberLine({ guidance: g, actual, actualTone = "neutral", model 
   // a range whose end labels would hit an edge gets one combined label under the band instead
   const combined = range && (x(gLow) < edge || x(gHigh) > W - edge);
   const mid = (x(gLow) + x(gHigh)) / 2;
-  const H = m ? 150 : 124;
+  const H = m ? 186 : 124;
 
   const label = [`Guidance ${money(gLow, unit)}${range ? ` to ${money(gHigh, unit)}` : ""}`];
   if (a !== null) label.push(`reported ${money(a, unit)}`);
@@ -79,16 +79,11 @@ export function NumberLine({ guidance: g, actual, actualTone = "neutral", model 
           <g className="model">
             <line x1={x(m.low as number)} x2={x(m.high as number)} y1={AXIS + 56} y2={AXIS + 56} className="model-bar" />
             <line x1={x(m.value as number)} x2={x(m.value as number)} y1={AXIS + 48} y2={AXIS + 64} className="model-mid" />
-            {/* the label goes right of the bar, else left of it, so it never runs off the chart */}
-            {x(m.high as number) + 10 + 260 <= W ? (
-              <text x={x(m.high as number) + 10} y={AXIS + 61} className="label">
-                model {Math.round((m.level ?? 0) * 100)}% interval
-              </text>
-            ) : (
-              <text x={Math.max(x(m.low as number) - 10, 260)} y={AXIS + 61} textAnchor="end" className="label">
-                model {Math.round((m.level ?? 0) * 100)}% interval
-              </text>
-            )}
+            {/* the label sits on its own line under the bar, so it never crosses it; anchored inward near an edge */}
+            <text x={(x(m.low as number) + x(m.high as number)) / 2} y={AXIS + 94}
+              textAnchor={anchor((x(m.low as number) + x(m.high as number)) / 2)} className="label">
+              model {Math.round((m.level ?? 0) * 100)}% interval
+            </text>
           </g>
         )}
         {a !== null && (
@@ -103,10 +98,6 @@ export function NumberLine({ guidance: g, actual, actualTone = "neutral", model 
       </svg>
       {/* on phones the text inside the chart is too small to read, so the same values are written out here (CSS shows it there) */}
       <p className="chart-summary">{label.join("; ")}</p>
-      <figcaption className="small">
-        Blue band: what the company guided.{a !== null ? " Diamond: the first-reported figure." : ""}
-        {m ? " Grey bar: the model's interval, made at the claim's date." : ""}
-      </figcaption>
     </figure>
   );
 }

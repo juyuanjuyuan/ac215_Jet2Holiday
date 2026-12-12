@@ -30,10 +30,6 @@ export function LadderPage() {
     <>
       <header className="section-head">
         <h1 className="page-title">Resolvability ladder</h1>
-        <p className="hint">
-          Not every claim can be checked. Specific claims are easier to check, and they may come true more often than vague ones, so the
-          rate of the checked claims can overstate how often claims in general come true. This screen shows how much.
-        </p>
       </header>
       <div className="card filters">
         <FamilySelect value={family} onChange={setFamily} />
@@ -51,10 +47,7 @@ function LadderView({ d }: { d: LadderResponse }) {
     <>
       <section className="section" aria-labelledby="tier-title">
         <div className="section-head">
-          <h2 id="tier-title">How often each tier came true ({familyLabel(d.metric_family)})</h2>
-          <p className="hint">
-            The same test for every tier: did the metric move in the direction the company said ({d.predicate}). Scored claims only.
-          </p>
+          <h2 id="tier-title">How often each tier came true</h2>
         </div>
         {d.tiers.table.status === "unavailable" ? (
           <Unavailable table={d.tiers.table} />
@@ -119,7 +112,6 @@ function LadderView({ d }: { d: LadderResponse }) {
             </tbody>
           </table>
         </div>
-        <p className="small note">{d.note}</p>
       </section>
 
       {d.by_source.length > 0 && (

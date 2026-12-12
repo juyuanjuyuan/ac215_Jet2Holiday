@@ -12,8 +12,8 @@ file into a scratch file, then `python3 scripts/check_numbers.py <that file>`: e
 
 ## A. A company, never one score (about 20 s)
 
-**Screen.** The start page opens on AAPL. Hover over the company card (claims, scored), then the three track-record cards (gross
-margin, revenue, capex) and their dot-and-whisker charts.
+**Screen.** The home page; type AAPL in its search. Hover over the company card (claims, scored), then the three track-record cards
+(gross margin, revenue, capex) and their dot-and-whisker charts.
 
 **Narration.**
 > This is the app. We follow 350 companies. Every rate here is one kind of claim, one horizon: how often the company met its own
@@ -22,17 +22,17 @@ margin, revenue, capex) and their dot-and-whisker charts.
 
 ## B. A claim that missed (about 20 s)
 
-**Screen.** Scroll to the claims, click a red chip. The verdict banner, the number line (the blue band is the guidance, the red diamond
+**Screen.** Scroll to the claims, click a red chip. The verdict banner, the number line (the gold band is the guidance, the red diamond
 what was reported), then "How the verdict was checked" and the link to the filing on sec.gov.
 
 **Narration.**
-> Here is a miss. The blue band is what the company guided; the red diamond is what it reported. Below, how the verdict was checked:
+> Here is a miss. The gold band is what the company guided; the red diamond is what it reported. Below, how the verdict was checked:
 > the source, the evidence, and the sentence from the filing, one click away. Every verdict can be checked by the viewer.
 
 ## C. Ask the model (about 20 s)
 
-**Screen.** Live claim. Type a ticker in the search, pick an open claim. The probability, the base rate beside it, the model's
-interval against the guidance on the number line; open "Why this probability" with its cited sentences.
+**Screen.** Live claim: its introduction, then **Try it**. Type a ticker in the search, pick an open claim. The probability, the base
+rate beside it, the model's interval against the guidance on the number line; open "Why this probability" with its cited sentences.
 
 **Narration.**
 > This claim is not decided yet. The model gives the chance the guidance is met, from filings public so far, with the base rate

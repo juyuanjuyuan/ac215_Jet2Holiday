@@ -43,7 +43,7 @@ for verdicts) and no tick.
 | Background (dusty blue) | `#3f5b7d` |
 | Bars, what was reported (cream) | `#f4f0e8` |
 | Lines, what was expected (sand) | `#e6a873` |
-| The name on a light background (the app's navy) | `#13294b`; on a dark background the cream |
+| The name on a light background (navy) | `#13294b`; on a dark background the cream |
 
 | File in `logo/` | Use |
 |---|---|
@@ -57,5 +57,6 @@ Rules: flat fills in these colours only; no gradients, shadows, outlines or tagl
 clear space of a quarter of the mark's width around it. The lockup SVGs set the name as live text, so use their PNGs where the font
 may differ.
 
-Where it goes: the app header and favicon (M5-06.13, a separate change in `src/frontend`, which deploys on merge); the booth card and
+Where it goes: the app header and favicon (in `src/frontend` since #315, merged 2026-12-12; the app's own colours are black and gold
+since #317, and the mark keeps its palette there); the booth card and
 QR print (M5-06, `docs/showcase/`); the video's title and end cards (M5-07, video lead); the blog's header image (M5-07, blog lead).
