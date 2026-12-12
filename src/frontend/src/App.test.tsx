@@ -28,7 +28,7 @@ describe("Company ledger", () => {
     expect(within(details).getByRole("row", { name: /Companies/ })).toHaveTextContent("140");
     expect(within(revenue).getByRole("img")).toHaveAccessibleName("This company: 88% (n = 17); Peers: 87% (n = 900)");
     const gm = screen.getByRole("article", { name: "Gross margin, quarter" });
-    expect(gm).toHaveTextContent("fewer than 5 scored");
+    expect(within(gm).getByRole("img", { name: /^Fewer than 5 of this company's claims in this group are scored/ })).toHaveTextContent("!");
     expect(gm).toHaveTextContent("none scored");
     const counts = screen.getByRole("list", { name: "Claim counts" });
     expect(counts).toHaveTextContent("35claims");                  // 30 + 5 over the two rows

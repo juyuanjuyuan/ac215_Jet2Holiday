@@ -98,9 +98,6 @@ function Hero({ cik, company, ledger, picker }: { cik: string; company?: Company
             <b>{t.scored}</b>
             <span>scored</span>
           </li>
-          <li className="stat-note">
-            <span>Outcomes are shown per metric family and horizon below, next to the peer base rate.</span>
-          </li>
         </ul>
       )}
     </section>
@@ -160,6 +157,7 @@ function TrackRecord({ data }: { data: Ledger }) {
 
 function TrackCard({ r }: { r: LedgerRow }) {
   const small = r.n_scored < MIN_SCORED;
+  const smallNote = `Fewer than ${MIN_SCORED} of this company's claims in this group are scored, so this rate says little.`;
   const name = `${familyLabel(r.metric_family)}, ${r.horizon ?? "unknown horizon"}`;
   return (
     <article className="card tr-card" aria-label={name}>
@@ -167,7 +165,11 @@ function TrackCard({ r }: { r: LedgerRow }) {
         <h3>
           {familyLabel(r.metric_family)} <span className="muted">· {r.horizon ?? "unknown horizon"}</span>
         </h3>
-        {small && <span className="badge warn">fewer than {MIN_SCORED} scored: says little</span>}
+        {small && (
+          <span className="warn-tip" role="img" tabIndex={0} aria-label={smallNote} data-tip={smallNote}>
+            !
+          </span>
+        )}
       </header>
       <div className="tr-figures">
         <div className="tr-fig">
@@ -260,7 +262,6 @@ function ClaimsTimeline({ cik }: { cik: string }) {
     <section aria-labelledby="cl-title" className="section">
       <div className="section-head">
         <h2 id="cl-title">Claims, newest first</h2>
-        <p className="hint">Each chip is one claim, coloured by its verdict. Open one to see the sentence, the guidance and what was reported.</p>
       </div>
       <div className="card filters">
         <label>

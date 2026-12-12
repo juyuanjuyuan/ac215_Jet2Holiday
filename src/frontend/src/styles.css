@@ -130,12 +130,23 @@ input[type="checkbox"] { width: 1rem; height: 1rem; accent-color: var(--accent);
 .stat-row li.fulfilled { border-left-color: var(--green); background: var(--green-bg); }
 .stat-row li.not_fulfilled { border-left-color: var(--red); background: var(--red-bg); }
 .stat-row li.withdrawn { border-left-color: var(--purple); background: var(--purple-bg); }
-.stat-row li.stat-note { background: none; border-left-color: transparent; display: flex; align-items: center; }
 
 /* track record */
 .tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr)); gap: 1rem; align-items: start; }
 .tr-card { padding: 1rem 1.15rem .9rem; display: flex; flex-direction: column; gap: .6rem; }
-.tr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+.tr-head { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem; }
+.tr-head h3 { font-size: 1.15rem; letter-spacing: -.01em; }
+.warn-tip {
+  flex: none; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; cursor: help;
+  font-weight: 800; font-size: .85rem; line-height: 1; color: var(--accent-ink); background: var(--warn);
+}
+.warn-tip::after {
+  content: attr(data-tip); position: absolute; right: 0; top: calc(100% + .4rem); z-index: 5; width: min(18rem, 80vw);
+  padding: .5rem .7rem; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line-2); box-shadow: var(--shadow);
+  color: var(--ink); font-size: .82rem; font-weight: 500; line-height: 1.4; text-align: left;
+  opacity: 0; visibility: hidden; transition: opacity .12s ease;
+}
+.warn-tip:hover::after, .warn-tip:focus-visible::after { opacity: 1; visibility: visible; }
 .tr-figures { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
 .tr-fig { display: flex; flex-direction: column; gap: .1rem; padding: .55rem .8rem; border-radius: 10px; background: var(--accent-soft); }
 .tr-fig.peer { background: var(--grey-bg); }
@@ -385,7 +396,6 @@ table.selection td, table.selection th { vertical-align: top; }
   .nav a { white-space: nowrap; padding: .3rem .5rem; font-size: .84rem; }
   .scope-pill { margin-left: auto; }
   .two-col, .pair { grid-template-columns: minmax(0, 1fr); }
-  .stat-row li.stat-note { grid-column: 1 / -1; padding-left: 0; }
   .hero { padding: 1rem; }
   .hero-name { font-size: 1.25rem; }
   .ticker-badge { min-width: 3rem; height: 3rem; font-size: .9rem; }
