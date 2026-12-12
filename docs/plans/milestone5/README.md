@@ -83,7 +83,7 @@ M5-01/02 deploy and test numerical outcome serving with versioned claims and cac
 |---|---|
 | Course minimum (never cut) | M5-01.1-.5, .8; M5-02.1, .2, .3, .4, .6; M5-03.1-.4, .6, .7 (thresholds documented; a promotion and a rejection demonstrated; a promoted model reaches the API; the code-change trigger .3 is the course's "code updates"); M5-06 (public URL, QR code, booth kit, fallbacks, group flair .13); M5-07; M5-08 |
 | Team extension (the team's own proposal; the course page does not ask) | M5-04 (incremental ingest, rescoring, prospective set); M5-05 (final evaluation, report); M5-03 new-data trigger (.5) |
-| Stretch | M5-09 ultimate goal (recommendation LLM; may continue after the course); HPA autoscaling demonstration; canary rollout; a daily scheduler in production; other extension goals of the team proposal (not planned) |
+| Stretch | M5-09 ultimate goal (recommendation LLM; may continue after the course); HPA autoscaling demonstration (M5-01.7, cut 2026-12-11); canary rollout; a daily scheduler in production; other extension goals of the team proposal (not planned) |
 
 Cut order: stretch (M5-09 first; not staffed on 2026-12-06), then the scheduled trigger (manual `workflow_dispatch` is enough for the course), then the prospective-set evaluation (report the held-out result of M4-02 and explain), then the final-report polish; never the release gate, the video, the blog or the booth.
 Rule that never bends: the held-out data is not used to choose or tune anything; every promotion decision uses development folds only.
