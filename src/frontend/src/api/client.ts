@@ -30,7 +30,8 @@ export async function getJson<T>(path: string, signal?: AbortSignal, init?: Requ
   let body: unknown = null;
   try {
     body = await response.json();
-  } catch {
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e; // cancelled while the body was arriving: not an empty answer
     // a proxy error page (502 from nginx when the API is down) is not JSON
   }
   if (!response.ok) {

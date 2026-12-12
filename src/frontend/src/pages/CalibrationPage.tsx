@@ -25,11 +25,6 @@ export function CalibrationPage() {
     <>
       <header className="section-head">
         <h1 className="page-title">Calibration</h1>
-        <p className="hint">
-          How far the model's predicted values were from what companies reported, how often its intervals held, and whether its
-          probabilities mean what they say, on claims whose outcomes were known when the model was tested. Development folds only; the
-          held-out test is reported once, separately.
-        </p>
       </header>
       <div className="card filters">
         <FamilySelect value={family} onChange={setFamily} />
@@ -41,7 +36,6 @@ export function CalibrationPage() {
           <section className="section" aria-labelledby="num-title">
             <div className="section-head">
               <h2 id="num-title">Predicted value against the reported value ({familyLabel(family)})</h2>
-              <p className="hint">Mean absolute error of the served model next to two simple baselines, and how often its 80% interval held.</p>
             </div>
             {cal.data.numeric.table.status === "unavailable" ? <Unavailable table={cal.data.numeric.table} /> : <NumericTable rows={cal.data.numeric.rows} />}
           </section>
@@ -49,7 +43,6 @@ export function CalibrationPage() {
           <section className="section" aria-labelledby="prob-title">
             <div className="section-head">
               <h2 id="prob-title">Probability that the guidance is met</h2>
-              <p className="hint">Each dot groups claims by predicted probability; on the diagonal, a 70% prediction came true 70% of the time.</p>
             </div>
             {cal.data.probability.table.status === "unavailable" ? (
               <Unavailable table={cal.data.probability.table} />
@@ -57,7 +50,6 @@ export function CalibrationPage() {
               <ProbabilityPanel rows={cal.data.probability.rows} horizon={horizon} onHorizon={setHorizon} />
             )}
           </section>
-          <p className="small note">{cal.data.note}</p>
         </>
       )}
     </>

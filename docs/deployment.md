@@ -206,11 +206,20 @@ A second person's redeploy (M5-01.6) uses the scratch overlay: the same workload
 Ingress (the static IP belongs to the showcase):
 
 ```bash
-OVERLAY=deploy/k8s/overlays/scratch NAMESPACE=claimledger-scratch \
-  BUNDLE_IMAGE="$(kubectl -n claimledger get deploy api -o jsonpath='{.spec.template.spec.initContainers[0].image}')" deploy/gke/gke.sh apply
+LIVE_API="$(kubectl -n claimledger get deploy api -o jsonpath='{.spec.template.spec.containers[0].image}')"
+LIVE_BUNDLE="$(kubectl -n claimledger get deploy api -o jsonpath='{.spec.template.spec.initContainers[0].image}')"
+OVERLAY=deploy/k8s/overlays/scratch NAMESPACE=claimledger-scratch TAG="${LIVE_API##*:}" BUNDLE_IMAGE="$LIVE_BUNDLE" \
+  deploy/gke/gke.sh apply
+kubectl -n claimledger-scratch port-forward svc/api 8080:8080 &        # then:
+python3 scripts/smoke_cloudrun.py http://localhost:8080 --expect-commit "${LIVE_API##*:}"
 kubectl -n claimledger-scratch port-forward svc/frontend 3000:3000     # http://localhost:3000
 kubectl delete namespace claimledger-scratch                           # afterwards
 ```
+
+`TAG` is needed because `apply` tags the images with the checked-out commit, and a commit that deploy on merge did not build (any
+docs-only commit) has no `api-code` or `frontend` image. Set the bundle from the live Deployment, not from a local `out/api_bundle`
+(`gke.sh check` prints the local one, which may be old). `gke.sh scale` returns as soon as the count is set: before scaling down
+again, wait with `kubectl -n <namespace> rollout status deployment/api`. The run of 2026-12-11: `docs/evidence/ms5/gke/scratch_20261211/`.
 
 ## 10. Debug and monitor
 
@@ -301,7 +310,9 @@ owner deletes them. M5-08.9 lists every cloud resource of the project with its o
   - Evidence: `status_bf078c9fbe34.txt`, `smoke_bf078c9fbe34.txt` (17/17), `smoke_cloudrun_after_billing_20261210.txt`.
 - Scaling evidence: `docs/evidence/ms5/scaling/README.md` (table, chart, run 1 with the OOM).
 - Work log: `docs/worklog/juyuanjuyuan/1208.md`, `1209.md`, `1210.md`.
-- Second-person redeploy (M5-01.6): not done yet.
+- Second-person redeploy (M5-01.6): ewu18, 2026-12-12 04:35-04:50 UTC, into `claimledger-scratch` from this document on his own
+  machine: apply, status, smoke 17/17 through port-forward, frontend, scale 1 -> 2 -> 1, restart, namespace deleted, showcase unchanged
+  (`docs/evidence/ms5/gke/scratch_20261211/README.md`, `docs/worklog/ewu18/1211.md`, PR #313).
 
 ## 13. Every cloud resource, owner and removal (M5-08.9)
 

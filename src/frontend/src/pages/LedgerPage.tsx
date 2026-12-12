@@ -7,11 +7,11 @@ import { CompanyPicker } from "../components/CompanyPicker";
 import { useNotice } from "../components/notice";
 import { RateCompare } from "../components/RateCompare";
 import { Empty, ErrorState, Loading } from "../components/States";
-import { familyLabel, interval, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL } from "../lib/format";
+import { familyLabel, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL } from "../lib/format";
 
 const DEFAULT_TICKER = "AAPL";
 
-/** `/`: open the default company (AAPL when served, else the first by ticker). */
+/** `/companies`: open the default company (AAPL when served, else the first by ticker). */
 export function HomeRedirect() {
   const companies = useApi("companies", (s) => api.companies(s));
   useNotice(companies.status === "ok" ? companies.data.notice : undefined);
@@ -48,13 +48,7 @@ export function LedgerPage() {
         }
       />
       <section aria-labelledby="tr-title" className="section">
-        <div className="section-head">
-          <h2 id="tr-title">Track record by metric family and horizon</h2>
-          <p className="hint">
-            Share of scored claims that came true, next to other companies' rate for the same kind of claim. There is no single company
-            score.
-          </p>
-        </div>
+        <h2 id="tr-title" className="sr-only">Track record by metric family and horizon</h2>
         {ledger.status === "loading" && <Loading what="the track record" />}
         {ledger.status === "error" && <ErrorState what="the track record" error={ledger.error} onRetry={ledger.retry} />}
         {ledger.status === "ok" && <TrackRecord data={ledger.data} />}
@@ -97,9 +91,6 @@ function Hero({ cik, company, ledger, picker }: { cik: string; company?: Company
           <li>
             <b>{t.scored}</b>
             <span>scored</span>
-          </li>
-          <li className="stat-note">
-            <span>Outcomes are shown per metric family and horizon below, next to the peer base rate.</span>
           </li>
         </ul>
       )}
@@ -154,13 +145,13 @@ function TrackRecord({ data }: { data: Ledger }) {
           </table>
         </details>
       )}
-      {data.note && <p className="small note">{data.note}</p>}
     </>
   );
 }
 
 function TrackCard({ r }: { r: LedgerRow }) {
   const small = r.n_scored < MIN_SCORED;
+  const smallNote = `Fewer than ${MIN_SCORED} of this company's claims in this group are scored, so this rate says little.`;
   const name = `${familyLabel(r.metric_family)}, ${r.horizon ?? "unknown horizon"}`;
   return (
     <article className="card tr-card" aria-label={name}>
@@ -168,24 +159,22 @@ function TrackCard({ r }: { r: LedgerRow }) {
         <h3>
           {familyLabel(r.metric_family)} <span className="muted">· {r.horizon ?? "unknown horizon"}</span>
         </h3>
-        {small && <span className="badge warn">fewer than {MIN_SCORED} scored: says little</span>}
+        {small && (
+          <span className="warn-tip" role="img" tabIndex={0} aria-label={smallNote} data-tip={smallNote}>
+            !
+          </span>
+        )}
       </header>
       <div className="tr-figures">
-        <div>
+        <div className="tr-fig">
           <span className="label-sm">This company</span>
           <span className="rate">{pct(r.fulfilled_rate)}</span>
-          <span className="small block">
-            {r.n_fulfilled} fulfilled{r.n_withdrawn ? `, ${r.n_withdrawn} withdrawn` : ""} · n = {r.n_scored} scored
-          </span>
-          <span className="small block">{interval(r.interval)}</span>
+          <span className="tr-n">n = {r.n_scored}</span>
         </div>
-        <div className="peer">
+        <div className="tr-fig peer">
           <span className="label-sm">Peer base rate</span>
           <span className="rate peer-rate">{r.peer.n_scored > 0 ? pct(r.peer.fulfilled_rate) : "n/a"}</span>
-          <span className="small block">
-            {r.peer.n_scored > 0 ? `n = ${r.peer.n_scored} scored, ${r.peer.n_companies} companies` : "no peer claims scored"}
-          </span>
-          {r.peer.n_scored > 0 && <span className="small block">{interval(r.peer.interval)}</span>}
+          <span className="tr-n">{r.peer.n_scored > 0 ? `n = ${r.peer.n_scored}` : "none scored"}</span>
         </div>
       </div>
       <RateCompare
@@ -194,9 +183,54 @@ function TrackCard({ r }: { r: LedgerRow }) {
           { label: "Peers", rate: r.peer.fulfilled_rate, interval: r.peer.interval, n: r.peer.n_scored, tone: "peer" },
         ]}
       />
-      <p className="small">{r.n_claims} claims in this group in total.</p>
+      <details className="tr-more">
+        <summary>Details</summary>
+        <div className="table-wrap">
+          <table className="tr-table">
+            <caption className="sr-only">Details for {name}</caption>
+            <thead>
+              <tr>
+                <td />
+                <th scope="col">This company</th>
+                <th scope="col">Peers</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Fulfilled</th>
+                <td>
+                  {r.n_fulfilled} of {r.n_scored}
+                </td>
+                <td>{r.peer.n_scored > 0 ? `${r.peer.n_fulfilled} of ${r.peer.n_scored}` : "none scored"}</td>
+              </tr>
+              <tr>
+                <th scope="row">95% interval</th>
+                <td>{span(r.interval)}</td>
+                <td>{r.peer.n_scored > 0 ? span(r.peer.interval) : "–"}</td>
+              </tr>
+              <tr>
+                <th scope="row">Companies</th>
+                <td>1</td>
+                <td>{r.peer.n_scored > 0 ? r.peer.n_companies : "–"}</td>
+              </tr>
+              {r.n_withdrawn > 0 && (
+                <tr>
+                  <th scope="row">Withdrawn</th>
+                  <td>{r.n_withdrawn}</td>
+                  <td>–</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </details>
     </article>
   );
+}
+
+/** "80%–98%", or "no interval". */
+function span(i: LedgerRow["interval"]): string {
+  return i ? `${pct(i.low)}–${pct(i.high)}` : "no interval";
 }
 
 function groupByYear(items: Claim[]): [string, Claim[]][] {
@@ -221,7 +255,6 @@ function ClaimsTimeline({ cik }: { cik: string }) {
     <section aria-labelledby="cl-title" className="section">
       <div className="section-head">
         <h2 id="cl-title">Claims, newest first</h2>
-        <p className="hint">Each chip is one claim, coloured by its verdict. Open one to see the sentence, the guidance and what was reported.</p>
       </div>
       <div className="card filters">
         <label>
