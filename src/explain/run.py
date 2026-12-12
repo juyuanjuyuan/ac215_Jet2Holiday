@@ -5,6 +5,8 @@
     bakeoff   [SIDE EFFECT: LLM calls] the strategies of the config on a stratified sample -> bakeoff/attempts.jsonl
     judge     [SIDE EFFECT: LLM calls] the judge scores every shipped text of the bake-off, blind -> bakeoff/judged.jsonl
     report    the bake-off table and the strategy the config's rule picks -> bakeoff/report.json
+    seed      an earlier run's explanations.jsonl -> the lines that still hold for this run's inputs, as this run's explanations.jsonl
+              (same rule as the API: probability and threshold equal; an LLM text must also pass every validator on the new inputs)
     batch     [SIDE EFFECT: LLM calls] one strategy on every claim -> explanations.jsonl (resumable: done claims are skipped;
               a usage limit stops it with exit 2)
     check     every explanation validates against the schema, and its numbers equal the facts
@@ -376,6 +378,66 @@ def versions(cfg: dict, prov: dict, inputs_info: dict, strategy: str) -> dict:
             "index": f"bm25:{inputs_info['inputs_sha256']['sentences'][:12]}", "explain_config": prov["config_sha256"][:12]}
 
 
+# ---- seed ----------------------------------------------------------------------------------------------------------------------
+# A new label or serving run moves `as_of` and some probabilities, and the API then serves the template for those claims. `seed`
+# keeps every earlier explanation that still holds, so `batch` (which skips done claims) writes only the stale and missing ones.
+
+def seed(a, cfg, prov) -> int:
+    run = Path(a.run_dir)
+    out = run / "explanations.jsonl"
+    if read_jsonl(out):
+        raise SystemExit(f"STOP: {out} already has lines; seed only a fresh run directory")
+    if not a.seed_from:
+        raise SystemExit("seed needs --seed-from <earlier run>/explanations.jsonl")
+    facts = {r["claim_id"]: r for r in read_jsonl(run / "inputs.jsonl")}
+    if not facts:
+        raise SystemExit(f"STOP: {run / 'inputs.jsonl'} is empty; run retrieve (and attach) first")
+    kept, why, tr_changed = [], {}, 0
+    for r in read_jsonl(Path(a.seed_from)):
+        reason = _seed_problem(r, facts.get(r["claim_id"]), cfg)
+        if reason:
+            why[reason] = why.get(reason, 0) + 1
+            continue
+        f = facts[r["claim_id"]]
+        tr_changed += r["explanation"]["track_record"] != {"company": f["track_record"]["company"], "peer": f["track_record"]["peer"]}
+        kept.append(r)
+    with out.open("w") as fh:
+        for r in kept:
+            fh.write(json.dumps(r) + "\n")
+    by_source = {}
+    for r in kept:
+        s = r["explanation"]["probability"]["source"]
+        by_source[s] = by_source.get(s, 0) + 1
+    done, todo = {r["claim_id"] for r in kept}, {}
+    for cid, f in facts.items():
+        if cid not in done:
+            s = f["probability"]["source"]
+            todo[s] = todo.get(s, 0) + 1
+    info = {"seed_from": str(a.seed_from), "seed_from_sha256": sha256(Path(a.seed_from)), "claims_in_inputs": len(facts),
+            "kept": len(kept), "kept_by_source": by_source, "dropped": dict(sorted(why.items())),
+            "kept_with_other_track_record": tr_changed, "left_for_batch_by_source": todo}
+    (run / "seed.json").write_text(json.dumps(info, indent=2))
+    print(json.dumps(info, indent=1))
+    return 0
+
+
+def _seed_problem(r: dict, f: dict | None, cfg: dict) -> str | None:
+    """Why an earlier explanation line does not hold for the new inputs, or None (it is kept)."""
+    if f is None:
+        return "claim_not_in_inputs"           # held out, or no probability shown any more
+    e = r.get("explanation") or {}
+    if e.get("kind") != "llm":
+        return "not_llm"                       # an earlier template is not carried over: batch writes this run's own
+    p = f["probability"]
+    if e.get("probability") != {k: p[k] for k in ("p_fulfilled", "interval", "source", "as_of")}:
+        return "probability_changed"
+    if e.get("threshold") != f["threshold"]:
+        return "threshold_changed"
+    if validate.check(_unmark(e), generate.numbers_view(f), f.get("passages") or [], cfg["max_words"]):
+        return "fails_a_validator_on_new_inputs"
+    return None
+
+
 def batch(a, cfg, prov) -> int:
     run = Path(a.run_dir)
     rows = read_jsonl(run / "inputs.jsonl")
@@ -447,7 +509,7 @@ def _unmark(e: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("step", choices=["retrieve", "attach", "bakeoff", "arms", "judge", "report", "batch", "check"])
+    ap.add_argument("step", choices=["retrieve", "attach", "bakeoff", "arms", "judge", "report", "seed", "batch", "check"])
     ap.add_argument("--run-dir", required=True)
     ap.add_argument("--config", default=str(DEFAULT_CONFIG))
     ap.add_argument("--facts")
@@ -456,6 +518,7 @@ def main(argv=None) -> int:
     ap.add_argument("--dynamic", help="predictions_dynamic.parquet: claim_id -> first_issue_id for the drivers")
     ap.add_argument("--batch", type=int, default=25, help="retrieve: companies per read of sentences.parquet")
     ap.add_argument("--strategy", default=None)
+    ap.add_argument("--seed-from", help="seed: an earlier run's explanations.jsonl")
     ap.add_argument("--only-source", choices=["dynamic", "base_rate"], default=None)
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=0)
@@ -463,7 +526,7 @@ def main(argv=None) -> int:
     cfg, prov = load_config(Path(a.config))
     if a.step in ("retrieve", "attach"):
         return {"retrieve": retrieve, "attach": attach}[a.step](a, cfg)
-    return {"bakeoff": bakeoff, "arms": arms, "judge": judge, "report": report, "batch": batch, "check": check}[a.step](a, cfg, prov)
+    return {"bakeoff": bakeoff, "arms": arms, "judge": judge, "report": report, "seed": seed, "batch": batch, "check": check}[a.step](a, cfg, prov)
 
 
 if __name__ == "__main__":

@@ -248,3 +248,59 @@ def test_a_count_is_not_a_year(facts):
     facts["track_record"]["peer"] = {**facts["track_record"]["peer"], "n": 2083, "k": 1830}
     t = "Other companies met 1830 of 2083."
     assert validate.check(t, generate.numbers_view(facts), []) == []
+
+
+# ---- seed (M5-01.8): carry the earlier explanations that still hold ----------------------------------------------------------
+def _line(f, cfg, text=GOOD, kind="llm"):
+    e = generate.explanation(f, {"kind": kind, "text": text, "llm": "claude-sonnet-5-5"}, cfg, {"prompt": "p"})
+    return {"claim_id": f["claim_id"], "as_of": f["probability"]["as_of"], "first_pass": True, "explanation": e}
+
+
+def test_seed_keeps_what_holds_and_leaves_the_rest_to_batch(tmp_path, facts, dyn_facts, cfg):
+    dyn_facts["claim_id"] = "dyn#1"
+    gone = {**facts, "claim_id": "gone#1"}
+    moved = {**facts, "claim_id": "moved#1"}
+    new_in = [facts, moved, dyn_facts]
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run" / "inputs.jsonl").write_text("\n".join(json.dumps(r) for r in new_in))
+    old_dyn = json.loads(json.dumps(dyn_facts))
+    old_dyn["probability"]["as_of"] = "2025-11-17"                          # the weekly run moved as_of
+    old_moved = json.loads(json.dumps(moved))
+    old_moved["probability"]["p_fulfilled"] = 0.8124                        # a probability moved in the 4th decimal
+    old = [_line(facts, cfg), _line(old_moved, cfg), _line(old_dyn, cfg), _line(gone, cfg)]
+    src = tmp_path / "old.jsonl"
+    src.write_text("\n".join(json.dumps(r) for r in old))
+    assert run.main(["seed", "--run-dir", str(tmp_path / "run"), "--seed-from", str(src)]) == 0
+    kept = run.read_jsonl(tmp_path / "run" / "explanations.jsonl")
+    assert [r["claim_id"] for r in kept] == ["abc#1"]
+    info = json.loads((tmp_path / "run" / "seed.json").read_text())
+    assert info["dropped"] == {"claim_not_in_inputs": 1, "probability_changed": 2}
+    assert info["left_for_batch_by_source"] == {"base_rate": 1, "dynamic": 1}
+    assert run.main(["check", "--run-dir", str(tmp_path / "run")]) == 0      # what seed keeps passes check
+    with pytest.raises(SystemExit, match="already has lines"):               # never seeds over a run's own output
+        run.main(["seed", "--run-dir", str(tmp_path / "run"), "--seed-from", str(src)])
+
+
+def test_seed_drops_a_text_whose_numbers_the_new_inputs_no_longer_hold(tmp_path, facts, cfg):
+    (tmp_path / "run").mkdir()
+    new = json.loads(json.dumps(facts))
+    new["track_record"]["peer"] = {**new["track_record"]["peer"], "n": 401, "k": 301}   # a newer label run scored one more
+    tpl = {**facts, "claim_id": "tpl#1"}
+    (tmp_path / "run" / "inputs.jsonl").write_text(json.dumps(new) + "\n" + json.dumps(tpl))
+    (tmp_path / "old.jsonl").write_text(json.dumps(_line(facts, cfg)) + "\n" +
+                                        json.dumps(_line(tpl, cfg, text=template.text(tpl), kind="template")))
+    run.main(["seed", "--run-dir", str(tmp_path / "run"), "--seed-from", str(tmp_path / "old.jsonl")])
+    info = json.loads((tmp_path / "run" / "seed.json").read_text())
+    assert info["kept"] == 0 and info["dropped"] == {"fails_a_validator_on_new_inputs": 1, "not_llm": 1}
+
+
+def test_a_signed_out_cli_stops_the_batch_instead_of_shipping_templates(monkeypatch):
+    out = json.dumps({"type": "result", "subtype": "success", "is_error": True, "api_error_status": None,
+                      "result": "Failed to authenticate: this login reached its time limit and cannot be renewed. "
+                                "Run `claude auth login` to sign in"})
+    monkeypatch.setattr(generate.subprocess, "run",
+                        lambda *a, **k: generate.subprocess.CompletedProcess(a, 1, stdout=out, stderr=""))
+    call = generate.cli_runner({"models": {"m": {"effort": "low"}}, "runner": {"flags": [], "timeout_s": 5}})
+    with pytest.raises(generate.NotSignedIn):
+        call("m", "system", "user", {})
+    assert issubclass(generate.NotSignedIn, generate.UsageLimit)          # the batch's exit-2 path: nothing written for the claim

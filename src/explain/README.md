@@ -60,6 +60,11 @@ uv run --project src/explain python -m src.explain.run batch --run-dir $R --stra
 uv run --project src/explain python -m src.explain.run check --run-dir $R
 ```
 
+After a new label or serving run, `seed` carries over the explanations that still hold (probability and threshold unchanged, an LLM
+text still passes every validator on the new inputs), so `batch` writes only the rest:
+`run.py seed --run-dir $R --seed-from <earlier run>/explanations.jsonl` after `retrieve` and `attach`. The whole refresh (fetch, compute,
+publish, GKE redeploy) is `scripts/explain_refresh.sh`; runbook `docs/runbooks/explain-refresh.md`.
+
 The drivers step runs TabPFN on CPU: about an hour for 327 snapshots (one predict call of all occluded copies). Start it with `nohup`
 so it outlives the shell; it writes its output before it checks the gap, so a failed check keeps the work.
 
@@ -88,14 +93,16 @@ How the API should use it:
 
 ## Current output
 
-Run `explain_20261130_r1_p2` (inputs `explain_20261130_r1`), configuration `explain_v2.yaml`, strategy cascade:
-- 16,446 explanations, one per claim with a shown probability for `labels_20261126_r5` / `serving_20261126_r2`;
-- 16,445 written by an LLM, 1 template;
+Run `explain_20261211_r1` (`scripts/explain_refresh.sh`, 2026-12-12), configuration `explain_v2.yaml`, strategy cascade:
+- 16,460 explanations, one per claim with a shown probability for `labels_20261209_r1` / `serving_20261209_r1`, held-out claims excluded
+  (15,857 base rate, 603 B2p dynamic);
+- all 16,460 written by an LLM (16,239 on the first pass), 0 template;
 - `run.py check`: 0 errors.
 
-Results and every variant tried: `docs/experiments/ms4-explanations.md`. Evidence: `docs/evidence/ms4/explain/`.
-Published create-only to `gs://claimledger/explanations/explain_20261130_r1_p2/`: `explanations.jsonl` (sha256 `7ff1d66c…`), `check.json`,
-`inputs.json`, `explanations.sha256`. A rerun publishes under a new run id.
+Results and every variant tried (on the M4-10 run): `docs/experiments/ms4-explanations.md`. Evidence: `docs/evidence/ms4/explain/`,
+`docs/evidence/ms5/gke/explanations_labels_20261209_r1_explain_20261211_r1.md` (what the deployed API serves).
+Published create-only to `gs://claimledger/explanations/explain_20261211_r1/`: `explanations.jsonl` (sha256 `f4c6ee36…`), `check.json`,
+`inputs.json`, `seed.json`, `explanations.sha256`. A rerun publishes under a new run id.
 
 ## Validators (`validate.py`)
 
