@@ -36,7 +36,6 @@ export function CalibrationPage() {
           <section className="section" aria-labelledby="num-title">
             <div className="section-head">
               <h2 id="num-title">Predicted value against the reported value ({familyLabel(family)})</h2>
-              <p className="hint">Mean absolute error of the served model next to two simple baselines, and how often its 80% interval held.</p>
             </div>
             {cal.data.numeric.table.status === "unavailable" ? <Unavailable table={cal.data.numeric.table} /> : <NumericTable rows={cal.data.numeric.rows} />}
           </section>
