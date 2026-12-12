@@ -31,8 +31,8 @@ describe("Company ledger", () => {
     expect(within(gm).getByRole("img", { name: /^Fewer than 5 of this company's claims in this group are scored/ })).toHaveTextContent("!");
     expect(gm).toHaveTextContent("none scored");
     const counts = screen.getByRole("list", { name: "Claim counts" });
-    expect(counts).toHaveTextContent("35claims");                  // 30 + 5 over the two rows
-    expect(counts).toHaveTextContent("20scored");
+    expect(counts).toHaveTextContent("Claims35");                  // 30 + 5 over the two rows
+    expect(counts).toHaveTextContent("Scored20");
     expect(counts).not.toHaveTextContent(/fulfilled/);             // no company-wide outcome totals (AGENTS.md section 5)
   });
 

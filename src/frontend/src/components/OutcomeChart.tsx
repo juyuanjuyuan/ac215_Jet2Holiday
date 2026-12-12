@@ -98,10 +98,6 @@ export function NumberLine({ guidance: g, actual, actualTone = "neutral", model 
       </svg>
       {/* on phones the text inside the chart is too small to read, so the same values are written out here (CSS shows it there) */}
       <p className="chart-summary">{label.join("; ")}</p>
-      <figcaption className="small">
-        Gold band: what the company guided.{a !== null ? " Diamond: the first-reported figure." : ""}
-        {m ? " Grey bar: the model's interval, made at the claim's date." : ""}
-      </figcaption>
     </figure>
   );
 }

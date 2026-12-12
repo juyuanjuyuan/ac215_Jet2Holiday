@@ -61,10 +61,12 @@ export function ClaimView({ it }: { it: Claim }) {
           <p className="eyebrow">
             Claim made {s.t0_date ?? "on an unknown date"} · {s.form ?? "filing"}
           </p>
-          <h1 className="page-title">
-            {it.ticker ?? it.cik}: {familyLabel(c.metric_family)} {c.target_period ?? ""}
-          </h1>
-          <p className="guided">Guided {guidance(c.guidance)}</p>
+          <div className="claim-title">
+            <h1 className="page-title">
+              {it.ticker ?? it.cik}: {familyLabel(c.metric_family)} {c.target_period ?? ""}
+            </h1>
+            <p className="claim-guided">Guided {guidance(c.guidance)}</p>
+          </div>
           {open ? (
             <p className="why">Open: the outcome is not reported yet.</p>
           ) : (
