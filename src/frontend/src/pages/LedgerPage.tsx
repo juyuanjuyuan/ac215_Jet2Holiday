@@ -229,7 +229,6 @@ function TrackCard({ r }: { r: LedgerRow }) {
             </tbody>
           </table>
         </div>
-        <p className="small tr-total">{r.n_claims} claims in this group, scored or not.</p>
       </details>
     </article>
   );

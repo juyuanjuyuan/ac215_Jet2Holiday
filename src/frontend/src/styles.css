@@ -160,7 +160,6 @@ input[type="checkbox"] { width: 1rem; height: 1rem; accent-color: var(--accent);
 .tr-table tbody th { text-align: left; font-weight: 600; color: var(--muted); padding-left: 0; }
 .tr-table tbody td:nth-child(2) { color: var(--accent); font-weight: 600; }
 .tr-table tr:last-child th, .tr-table tr:last-child td { border-bottom: 0; }
-.tr-total { margin: .4rem 0 0; }
 .rate-compare { width: 100%; height: auto; display: block; }
 .rate-compare .grid { stroke: var(--line); stroke-width: 1; }
 .rate-compare .tick { font-size: 10px; fill: var(--muted); }
@@ -204,7 +203,7 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .crumbs { margin: 0 0 .8rem; font-size: .9rem; }
 .crumbs a { text-decoration: none; font-weight: 500; }
 .verdict-banner {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: flex-start; padding: 1.15rem 1.35rem;
+  padding: 1.15rem 1.35rem;
   border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--grey); box-shadow: var(--shadow);
 }
 .verdict-banner.fulfilled { border-left-color: var(--green); }
@@ -215,7 +214,9 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .claim-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; margin: .1rem 0 .2rem; }
 .claim-title .page-title { margin: 0; }
 .claim-guided { margin: 0; padding-left: .9rem; border-left: 2px solid var(--line-2); font-size: 1.45rem; line-height: 1.25; letter-spacing: -.015em; font-weight: 500; color: var(--ink-2); }
-.verdict-side { display: flex; flex-direction: column; align-items: flex-end; gap: .3rem; }
+.claim-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.2rem; }
+.claim-head .claim-title { flex: 1 1 auto; min-width: 0; margin: 0; }
+.verdict-side { margin: 0; flex: none; }
 .verdict-side .tag { display: inline-flex; align-items: center; gap: .5rem; font-size: 1.05rem; font-weight: 700; padding: .5rem 1.15rem; border: 1px solid currentColor; letter-spacing: .01em; }
 .verdict-side .tag::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; }
 .tag { font-size: .85rem; font-weight: 600; padding: .25rem .8rem; border-radius: 999px; background: var(--grey-bg); color: var(--muted); }
@@ -275,7 +276,6 @@ dd { margin: 0; overflow-wrap: anywhere; color: var(--ink-2); }
   .year { padding-bottom: 0; }
   .chips { padding-left: 1.1rem; }
   dl { grid-template-columns: 1fr; }
-  .verdict-side { align-items: flex-start; }
 }
 
 /* live claim */
