@@ -14,20 +14,22 @@ function renderAt(path: string) {
 }
 
 describe("Company ledger", () => {
-  it("opens AAPL from / and shows the track record next to the peer base rate, with n and interval", async () => {
+  it("opens AAPL from /companies and shows the track record next to the peer base rate, with n and interval", async () => {
     mockApi(...standard);
-    renderAt("/");
+    renderAt("/companies");
     const revenue = await screen.findByRole("article", { name: "Revenue, quarter" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("AAPL – Apple Inc");
     expect(revenue).toHaveTextContent("88%");                // 15 of 17
-    expect(revenue).toHaveTextContent("n = 17 scored");
-    expect(revenue).toHaveTextContent("95% interval 66%–97%");
+    expect(revenue).toHaveTextContent("n = 17");
     expect(revenue).toHaveTextContent("87%");                // peers: 780 of 900
-    expect(revenue).toHaveTextContent("40 companies");
+    const details = within(revenue).getByRole("table");      // in the closed "Details" toggle
+    expect(within(details).getByRole("row", { name: /Fulfilled/ })).toHaveTextContent("15 of 17780 of 900");
+    expect(within(details).getByRole("row", { name: /95% interval/ })).toHaveTextContent("66%–97%");
+    expect(within(details).getByRole("row", { name: /Companies/ })).toHaveTextContent("140");
     expect(within(revenue).getByRole("img")).toHaveAccessibleName("This company: 88% (n = 17); Peers: 87% (n = 900)");
     const gm = screen.getByRole("article", { name: "Gross margin, quarter" });
-    expect(gm).toHaveTextContent("fewer than 5 scored");
-    expect(gm).toHaveTextContent("no peer claims scored");
+    expect(within(gm).getByRole("img", { name: /^Fewer than 5 of this company's claims in this group are scored/ })).toHaveTextContent("!");
+    expect(gm).toHaveTextContent("none scored");
     const counts = screen.getByRole("list", { name: "Claim counts" });
     expect(counts).toHaveTextContent("35claims");                  // 30 + 5 over the two rows
     expect(counts).toHaveTextContent("20scored");
@@ -52,7 +54,6 @@ describe("Company ledger", () => {
     renderAt("/companies/0000320193");
     await screen.findByRole("article", { name: "Revenue, quarter" });
     expect(document.body.textContent?.toLowerCase()).not.toMatch(/trust score|company score:|overall score/);
-    expect(screen.getByText(/There is no single company score/)).toBeInTheDocument();
   });
 
   it("lists claims coloured by verdict, each linking to its detail page", async () => {
@@ -199,5 +200,21 @@ describe("Layout", () => {
     renderAt("/no/such/page");
     expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
     expect(screen.getByText(/Not investment advice/)).toBeInTheDocument();
+  });
+});
+
+describe("Home", () => {
+  it("shows the ledger's size, finds a company and links every screen", async () => {
+    mockApi(...standard);
+    renderAt("/");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Did companies deliver on their guidance?");
+    expect(await screen.findByRole("list", { name: "The ledger" })).toHaveTextContent(/[\d,]+companies[\d,]+claims/);
+    const cards = screen.getByRole("navigation", { name: "Explore" });
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find a company" }), "aap");
+    const match = await screen.findByRole("link", { name: /^AAPL/ });
+    expect(match).toHaveAttribute("href", "/companies/0000320193");
+    for (const [name, href] of [["Companies", "/companies"], ["Live claim", "/live"], ["Calibration", "/calibration"], ["Ladder", "/ladder"]]) {
+      expect(within(cards).getByRole("link", { name: new RegExp(`^${name}`) })).toHaveAttribute("href", href);
+    }
   });
 });

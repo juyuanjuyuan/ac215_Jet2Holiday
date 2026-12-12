@@ -1,10 +1,11 @@
 """M4-07.3 system test, second part: the React frontend (M4-06) in a real browser on the running sample stack (`make run`), with
 Playwright driving headless Chromium. CI's `system` job installs Playwright, starts the stack and runs this file with SYSTEM_STACK=1.
 
-The primary user flow as a visitor clicks through it: `/` opens a company's ledger (track record next to the peer base rate, never one
-company score), another company from the picker, the metric filter, one claim, its detail page and the link back; the footer's
-disclaimer and versions match the API; the error state and "Try again" when the API does not answer; an unknown claim and an unknown page.
-What the page shows is checked against the API's own answer for the same request.
+The primary user flow as a visitor clicks through it: `/` is the home page (the ledger's size, a company search, a link per screen);
+`/companies` opens a company's ledger (track record next to the peer base rate, never one company score), another company from the
+picker, the metric filter, one claim, its detail page and the link back; the footer's disclaimer and versions match the API; the error
+state and "Try again" when the API does not answer; an unknown claim and an unknown page. What the page shows is checked against the
+API's own answer for the same request.
 
 Selectors are the hooks the frontend keeps across its redesign (headings, the claim links `a.chip` and their accessible names,
 `role="alert"`, `data-testid="versions"`; docs/worklog/emilyyyliuu/1129.md, Handoff), never layout classes or the ledger table.
@@ -89,8 +90,22 @@ def chips(page):
     return page.locator("a.chip")
 
 
-def test_home_opens_a_company_ledger_with_the_track_record_next_to_the_peer_rate(page, companies):
+def test_the_home_page_searches_companies_and_links_every_screen(page, companies):
     page.goto(WEB + "/")
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Did companies deliver on their guidance?")
+    expect(page.get_by_role("list", name="The ledger")).to_contain_text(f"{len(companies):,}companies")
+    explore = page.get_by_role("navigation", name="Explore")
+    for name in ("Companies", "Live claim", "Calibration", "Ladder"):
+        expect(explore.get_by_role("link", name=re.compile(name))).to_be_visible()
+    one = next((c for c in companies if c["ticker"] == "AAPL"), None) or next(c for c in companies if c["ticker"])
+    page.get_by_role("searchbox").fill(one["ticker"])
+    cik = one["cik"]
+    page.locator(f'a[href="/companies/{cik}"]').first.click()
+    page.wait_for_url(re.compile(rf"/companies/{cik}$"))
+
+
+def test_companies_opens_a_company_ledger_with_the_track_record_next_to_the_peer_rate(page, companies):
+    page.goto(WEB + "/companies")
     page.wait_for_url(re.compile(r"/companies/\d{10}$"))
     cik = ledger_cik(page)
     served = {c["cik"]: c for c in companies}
@@ -99,13 +114,13 @@ def test_home_opens_a_company_ledger_with_the_track_record_next_to_the_peer_rate
         assert served[cik]["ticker"] == "AAPL"
     expect(page.get_by_role("heading", level=1)).to_contain_text(served[cik]["ticker"] or cik)
 
-    expect(page.get_by_role("heading", name="Track record by metric family and horizon")).to_be_visible()
-    expect(page.get_by_text("no single company score")).to_be_visible()
+    expect(page.get_by_role("heading", name="Track record by metric family and horizon")).to_have_count(1)   # for screen readers
+    expect(page.get_by_text(re.compile(r"trust score|company score:|overall score", re.I))).to_have_count(0)
     ledger = api(f"/v1/companies/{cik}/ledger")
     if any(r["n_scored"] > 0 for r in ledger["rows"]):
         expect(page.get_by_text("Peer base rate").first).to_be_visible()
         top = max(ledger["rows"], key=lambda r: r["n_scored"])
-        expect(page.get_by_text(f"n = {top['n_scored']} scored").first).to_be_visible()
+        expect(page.get_by_text(f"n = {top['n_scored']}", exact=True).first).to_be_visible()
 
     expect(page.get_by_role("heading", name="Claims, newest first")).to_be_visible()
     expect(chips(page).first).to_be_visible()
@@ -114,7 +129,7 @@ def test_home_opens_a_company_ledger_with_the_track_record_next_to_the_peer_rate
 
 
 def test_the_picker_and_the_metric_filter_load_what_the_api_serves(page, companies):
-    page.goto(WEB + "/")
+    page.goto(WEB + "/companies")
     page.wait_for_url(re.compile(r"/companies/\d{10}$"))
     first = ledger_cik(page)
     other = max((c for c in companies if c["cik"] != first), key=lambda c: c["n_claims"])
@@ -133,7 +148,7 @@ def test_the_picker_and_the_metric_filter_load_what_the_api_serves(page, compani
 
 
 def test_a_claim_opens_its_detail_page_with_the_verdict_the_api_gives(page):
-    page.goto(WEB + "/")
+    page.goto(WEB + "/companies")
     page.wait_for_url(re.compile(r"/companies/\d{10}$"))
     cik = ledger_cik(page)
     chip = page.get_by_role("link", name=CHIP_NAME).first
@@ -183,7 +198,7 @@ def test_the_error_state_and_try_again_when_the_api_does_not_answer(page):
             route.continue_()
 
     page.route(re.compile(r"/api/v1/companies/\d{10}/ledger$"), ledger_route)
-    page.goto(WEB + "/")
+    page.goto(WEB + "/companies")
     page.wait_for_url(re.compile(r"/companies/\d{10}$"))
     alert = page.get_by_role("alert").filter(has_text="the track record")
     expect(alert).to_contain_text("The API is not reachable.")
@@ -192,7 +207,7 @@ def test_the_error_state_and_try_again_when_the_api_does_not_answer(page):
     failing["on"] = False
     alert.get_by_role("button", name="Try again").click()
     expect(alert).to_have_count(0)
-    expect(page.get_by_role("heading", name="Track record by metric family and horizon")).to_be_visible()
+    expect(page.get_by_role("heading", name="Track record by metric family and horizon")).to_have_count(1)
 
 
 def test_an_unknown_claim_and_an_unknown_page(page):
