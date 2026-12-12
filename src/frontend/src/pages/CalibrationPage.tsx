@@ -57,7 +57,6 @@ export function CalibrationPage() {
               <ProbabilityPanel rows={cal.data.probability.rows} horizon={horizon} onHorizon={setHorizon} />
             )}
           </section>
-          <p className="small note">{cal.data.note}</p>
         </>
       )}
     </>

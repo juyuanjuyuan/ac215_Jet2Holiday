@@ -119,7 +119,6 @@ function LadderView({ d }: { d: LadderResponse }) {
             </tbody>
           </table>
         </div>
-        <p className="small note">{d.note}</p>
       </section>
 
       {d.by_source.length > 0 && (

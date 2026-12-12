@@ -154,7 +154,6 @@ function TrackRecord({ data }: { data: Ledger }) {
           </table>
         </details>
       )}
-      {data.note && <p className="small note">{data.note}</p>}
     </>
   );
 }

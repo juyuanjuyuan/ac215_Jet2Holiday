@@ -287,10 +287,6 @@ export function AnswerView({ r, label }: { r: PredictResponse; label: string }) 
               </p>
             </>
           )}
-          <details className="small">
-            <summary>How the API describes the method</summary>
-            <p>{p.method}</p>
-          </details>
           <h2 className="sub">The predicted value against the guidance</h2>
           {p.outcome.status === "available" ? (
             <NumberLine guidance={r.threshold} model={p.outcome} />
