@@ -43,7 +43,6 @@ export function CalibrationPage() {
           <section className="section" aria-labelledby="prob-title">
             <div className="section-head">
               <h2 id="prob-title">Probability that the guidance is met</h2>
-              <p className="hint">Each dot groups claims by predicted probability; on the diagonal, a 70% prediction came true 70% of the time.</p>
             </div>
             {cal.data.probability.table.status === "unavailable" ? (
               <Unavailable table={cal.data.probability.table} />
