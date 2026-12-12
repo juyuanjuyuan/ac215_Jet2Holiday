@@ -103,7 +103,10 @@ cmd_compute() {
     uv run --project src/explain python -m src.explain.run seed --config "$CONFIG" --run-dir "$R" --seed-from "$W/seed_from.jsonl"
   fi
   local only=(--only-source "$ONLY"); [ "$ONLY" = all ] && only=()
-  log "batch ($ONLY): LLM calls through the claude CLI; exit 2 = usage limit, rerun compute later (done claims are kept)"
+  if ! claude auth status 2>/dev/null | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("loggedIn") else 1)'; then
+    log "the claude CLI is not signed in: run \`claude auth login\`, then this phase again (the steps before are kept)"; exit 2
+  fi
+  log "batch ($ONLY): LLM calls through the claude CLI; exit 2 = usage limit or signed out, rerun compute later (done claims are kept)"
   uv run --project src/explain python -m src.explain.run batch --config "$CONFIG" --run-dir "$R" --strategy "$STRATEGY" ${only[@]+"${only[@]}"}
   log "check"
   uv run --project src/explain python -m src.explain.run check --config "$CONFIG" --run-dir "$R"

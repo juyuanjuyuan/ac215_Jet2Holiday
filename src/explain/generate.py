@@ -33,10 +33,15 @@ JUDGE_SCHEMA = {"type": "object", "additionalProperties": False,
                                   for k in ("faithfulness", "support", "clarity", "wording")}, "notes": {"type": "string"}}}
 NOTICE = "Not investment advice. A missed guidance is not an accusation of bad faith."
 LIMIT_RE = re.compile(r"usage limit|rate limit|limit reached|hit your limit|5-hour limit|weekly limit", re.I)
+AUTH_RE = re.compile(r"failed to authenticate|claude auth login|not logged in|please run /login", re.I)
 
 
 class UsageLimit(RuntimeError):
     pass
+
+
+class NotSignedIn(UsageLimit):
+    """The claude CLI is signed out, so every call would fail: stop as at a usage limit (exit 2), never ship templates for it."""
 
 
 def sha(text: str) -> str:
@@ -100,6 +105,8 @@ def cli_runner(cfg: dict) -> Callable[[str, str, str, dict], dict]:
         except json.JSONDecodeError:
             res = {"is_error": True, "error": raw[-1500:]}
         if r.returncode != 0 or res.get("is_error"):
+            if AUTH_RE.search(raw):
+                raise NotSignedIn("the claude CLI is not signed in (run `claude auth login`): " + raw[-300:])
             if res.get("api_error_status") == 429 or LIMIT_RE.search(raw):
                 raise UsageLimit(raw[-500:])
             return {"answer": None, "error": str(res.get("error") or raw)[-500:], "seconds": secs, "tokens": 0, "model_used": None}

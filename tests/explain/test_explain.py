@@ -292,3 +292,15 @@ def test_seed_drops_a_text_whose_numbers_the_new_inputs_no_longer_hold(tmp_path,
     run.main(["seed", "--run-dir", str(tmp_path / "run"), "--seed-from", str(tmp_path / "old.jsonl")])
     info = json.loads((tmp_path / "run" / "seed.json").read_text())
     assert info["kept"] == 0 and info["dropped"] == {"fails_a_validator_on_new_inputs": 1, "not_llm": 1}
+
+
+def test_a_signed_out_cli_stops_the_batch_instead_of_shipping_templates(monkeypatch):
+    out = json.dumps({"type": "result", "subtype": "success", "is_error": True, "api_error_status": None,
+                      "result": "Failed to authenticate: this login reached its time limit and cannot be renewed. "
+                                "Run `claude auth login` to sign in"})
+    monkeypatch.setattr(generate.subprocess, "run",
+                        lambda *a, **k: generate.subprocess.CompletedProcess(a, 1, stdout=out, stderr=""))
+    call = generate.cli_runner({"models": {"m": {"effort": "low"}}, "runner": {"flags": [], "timeout_s": 5}})
+    with pytest.raises(generate.NotSignedIn):
+        call("m", "system", "user", {})
+    assert issubclass(generate.NotSignedIn, generate.UsageLimit)          # the batch's exit-2 path: nothing written for the claim
