@@ -48,9 +48,6 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; padding-top: 1rem; padding-bottom: 1rem; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; color: #fff; font-weight: 700; font-size: 1.2rem; letter-spacing: -.01em; text-decoration: none; }
 .logo { width: 1.75rem; height: 1.75rem; }
-.logo-page { fill: rgba(255, 255, 255, .12); stroke: rgba(255, 255, 255, .85); stroke-width: 1.6; }
-.logo-lines { stroke: #fff; stroke-width: 2; stroke-linecap: round; }
-.logo-dot { fill: #4ade80; }
 .tagline { margin: 0; color: #b9c8e4; font-size: .9rem; flex: 1 1 16rem; }
 .scope-pill { font-size: .75rem; font-weight: 600; letter-spacing: .02em; padding: .2rem .7rem; border-radius: 999px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3); }
 /* navigation */
