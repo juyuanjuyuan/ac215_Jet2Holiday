@@ -15,9 +15,11 @@ export function useApi<T>(key: string | null, load: (signal: AbortSignal) => Pro
     const ctrl = new AbortController();
     setState({ status: "loading" });
     load(ctrl.signal).then(
-      (data) => setState({ status: "ok", data }),
+      (data) => {
+        if (!ctrl.signal.aborted) setState({ status: "ok", data }); // a superseded call never overwrites the newer one
+      },
       (error: Error) => {
-        if (error.name !== "AbortError") setState({ status: "error", error });
+        if (error.name !== "AbortError" && !ctrl.signal.aborted) setState({ status: "error", error });
       },
     );
     return () => ctrl.abort();
