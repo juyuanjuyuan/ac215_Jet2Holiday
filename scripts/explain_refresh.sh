@@ -26,6 +26,9 @@ THREADS="${THREADS:-8}"
 CONFIG=src/explain/config/explain_v2.yaml                   # the shipped configuration (src/explain/README.md)
 STRATEGY="cascade:claude-sonnet-5-5,claude-opus-5-5"         # the strategy explain_20261130_r1_p2 shipped
 B=gs://claimledger
+# Homebrew's gcloud lacks the gcloud-crc32c helper that sliced downloads call, so a large file fails with "gcloud crashed
+# (TypeError): ExecutionError"; whole-file downloads check their hash in Python instead (this process only, no config change)
+export CLOUDSDK_STORAGE_SLICED_OBJECT_DOWNLOAD_THRESHOLD=0
 
 IN="ingest_outputs/scratch/api_bundle_inputs/$LABEL_RUN"   # where deploy.sh bundle downloads labels, records and serving tables
 NOHO=out/api_bundle_noheldout                                # facts read a bundle without held-out claims (AGENTS.md section 5)
