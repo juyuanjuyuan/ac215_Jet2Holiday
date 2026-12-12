@@ -25,11 +25,6 @@ export function CalibrationPage() {
     <>
       <header className="section-head">
         <h1 className="page-title">Calibration</h1>
-        <p className="hint">
-          How far the model's predicted values were from what companies reported, how often its intervals held, and whether its
-          probabilities mean what they say, on claims whose outcomes were known when the model was tested. Development folds only; the
-          held-out test is reported once, separately.
-        </p>
       </header>
       <div className="card filters">
         <FamilySelect value={family} onChange={setFamily} />

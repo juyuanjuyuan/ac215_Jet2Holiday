@@ -51,10 +51,7 @@ function LadderView({ d }: { d: LadderResponse }) {
     <>
       <section className="section" aria-labelledby="tier-title">
         <div className="section-head">
-          <h2 id="tier-title">How often each tier came true ({familyLabel(d.metric_family)})</h2>
-          <p className="hint">
-            The same test for every tier: did the metric move in the direction the company said ({d.predicate}). Scored claims only.
-          </p>
+          <h2 id="tier-title">How often each tier came true</h2>
         </div>
         {d.tiers.table.status === "unavailable" ? (
           <Unavailable table={d.tiers.table} />
