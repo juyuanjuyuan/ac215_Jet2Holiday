@@ -1,0 +1,26 @@
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                      SELECTOR
+deployment.apps/api        1/1     1            1           3d22h   api          us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:bf078c9fbe34   app.kubernetes.io/name=api
+deployment.apps/frontend   1/1     1            1           3d22h   frontend     us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:bf078c9fbe34   app.kubernetes.io/name=frontend
+
+NAME               TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE     SELECTOR
+service/api        ClusterIP   34.118.226.164   <none>        8080/TCP   3d22h   app.kubernetes.io/name=api
+service/frontend   ClusterIP   34.118.236.160   <none>        3000/TCP   3d22h   app.kubernetes.io/name=frontend
+
+NAME                                    CLASS    HOSTS   ADDRESS         PORTS   AGE
+ingress.networking.k8s.io/claimledger   <none>   *       8.233.109.244   80      3d22h
+
+NAME                                                    AGE     STATUS
+managedcertificate.networking.gke.io/claimledger-cert   3d22h   Active
+
+NAME                                  MIN AVAILABLE   MAX UNAVAILABLE   ALLOWED DISRUPTIONS   AGE
+poddisruptionbudget.policy/api        1               N/A               0                     3d22h
+poddisruptionbudget.policy/frontend   1               N/A               0                     3d22h
+
+NAME                        READY   STATUS    RESTARTS   AGE   IP             NODE                                         NOMINATED NODE   READINESS GATES
+api-84d4fffdbd-8ktjp        1/1     Running   0          30h   10.96.128.9    gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           1/1
+frontend-68f4ccc9d4-z88w6   1/1     Running   0          30h   10.96.128.10   gk3-claimledger-nap-12fxnjq2-21b17799-jxbd   <none>           1/1
+
+api image                      us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:bf078c9fbe34
+bundle image                   us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261209_r1-094fd671cfc9
+frontend image                 us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:bf078c9fbe34
+url                            https://8-233-109-244.sslip.io

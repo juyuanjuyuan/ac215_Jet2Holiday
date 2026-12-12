@@ -1,0 +1,15 @@
+account                        <redacted>
+project                        ac215-508218 663206877183
+region                         us-central1
+enabled APIs (need 5)          artifactregistry compute container iamcredentials sts  (container compute artifactregistry iamcredentials sts)
+bucket region                  US-CENTRAL1
+artifact repo                  projects/ac215-508218/locations/us-central1/repositories/claimledger
+cluster                        RUNNING 1.36.4-gke.2377003 True
+static IP claimledger-ip       8.233.109.244
+hostname                       8-233-109-244.sslip.io
+api runtime account            claimledger-api@ac215-508218.iam.gserviceaccount.com
+deploy account (M5-02.4)       claimledger-deployer@ac215-508218.iam.gserviceaccount.com
+WIF pool github                ACTIVE
+kubectl context                gke_ac215-508218_us-central1_claimledger
+images this commit gives       us-central1-docker.pkg.dev/ac215-508218/claimledger/api-code:eb7836b0d763 us-central1-docker.pkg.dev/ac215-508218/claimledger/frontend:eb7836b0d763
+bundle image (out/api_bundle)  us-central1-docker.pkg.dev/ac215-508218/claimledger/api-bundle:labels_20261130_r1-09b78b99d4a4

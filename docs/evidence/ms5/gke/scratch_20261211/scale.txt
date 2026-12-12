@@ -1,0 +1,23 @@
+[SIDE EFFECT] 2026-12-12T04:45:59Z scaling deployment/api to 2 replicas
+deployment.apps/api scaled
+NAME                        READY   STATUS    RESTARTS   AGE
+api-7d8db7749-r54rn         1/1     Running   0          11m
+api-7d8db7749-wswh6         0/1     Pending   0          1s
+frontend-68f4ccc9d4-gstf5   1/1     Running   0          11m
+[SIDE EFFECT] 2026-12-12T04:46:00Z scaling deployment/api to 1 replicas
+deployment.apps/api scaled
+[SIDE EFFECT] 2026-12-12T04:47:00Z scaling deployment/api to 2 replicas
+deployment.apps/api scaled
+Waiting for deployment "api" rollout to finish: 1 of 2 updated replicas are available...
+deployment "api" successfully rolled out
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/api        2/2     2            2           12m
+deployment.apps/frontend   1/1     1            1           12m
+
+NAME                            READY   STATUS    RESTARTS   AGE
+pod/api-78dbb874d9-c28km        1/1     Running   0          76s
+pod/api-78dbb874d9-q684k        1/1     Running   0          17s
+pod/frontend-68f4ccc9d4-gstf5   1/1     Running   0          12m
+[SIDE EFFECT] 2026-12-12T04:47:17Z scaling deployment/api to 1 replicas
+deployment.apps/api scaled
+deployment "api" successfully rolled out

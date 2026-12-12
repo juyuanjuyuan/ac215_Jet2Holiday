@@ -1,0 +1,2 @@
+namespace "claimledger-scratch" deleted
+Error from server (NotFound): namespaces "claimledger-scratch" not found
