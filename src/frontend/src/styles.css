@@ -59,9 +59,6 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 .top .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.1rem; padding-top: 1rem; padding-bottom: 1rem; }
 .brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--accent); font-weight: 700; font-size: 1.2rem; letter-spacing: -.01em; text-decoration: none; }
 .logo { width: 1.75rem; height: 1.75rem; }
-.logo-page { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
-.logo-lines { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
-.logo-dot { fill: var(--accent-strong); }
 .scope-pill { font-size: .75rem; font-weight: 600; letter-spacing: .02em; padding: .2rem .7rem; border-radius: 999px; background: var(--accent-soft); border: 1px solid rgba(212, 175, 55, .4); color: var(--accent); }
 /* navigation */
 .nav { display: flex; gap: .25rem; margin-left: auto; }
