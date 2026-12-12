@@ -25,3 +25,38 @@ Rules every screen follows (AGENTS.md section 5, `skills/4-service-and-deploy.md
 
 `architecture.pdf` is the source, as supplied by ewu18 on 2026-10-28. `architecture.png` is rendered from it with
 `pdftoppm -png -r 160 -singlefile architecture.pdf architecture`; re-render it after changing the PDF. The PNG is embedded in the root `README.md`.
+
+## Logo (M5-06.13, group flair C5.9)
+
+Chosen on 2026-12-12 by juyuanjuyuan: mark 26 "bars and expectation lines" in the dusty-blue palette. It comes from the drafts of
+2026-11-19 (30 marks in eight muted palettes; those sheets are not in git) and a shortlist of four compared at real sizes, from 16 px
+to the booth card: [`logo/shortlist-20261212.png`](logo/shortlist-20261212.png) (27 said vs reported, 26, 34 expectation interval,
+31 candlesticks on a ledger rule). Turned down on 2026-11-19: navy quotation marks on cream (too dull), fully saturated palettes (too
+loud), a detailed illustration (looked machine-made).
+
+**What it says.** Each bar is what a company later reported; the short line above it is the level it said to expect. Two lines sit
+just above their bars, the middle one far above it: one claim fell short. The mark uses no verdict colour (the app keeps green and red
+for verdicts) and no tick.
+
+| Role | Colour |
+|---|---|
+| Background (dusty blue) | `#3f5b7d` |
+| Bars, what was reported (cream) | `#f4f0e8` |
+| Lines, what was expected (sand) | `#e6a873` |
+| The name on a light background (navy) | `#13294b`; on a dark background the cream |
+
+| File in `logo/` | Use |
+|---|---|
+| `claimledger-mark.svg` (source), `claimledger-mark-1024.png`, `-512.png` | booth card, QR print, video title and end cards, blog, slides |
+| `claimledger-favicon.svg` (16 px grid), `claimledger-favicon-32.png` | browser tab; below 48 px draw the mark from this file, not the large one |
+| `apple-touch-icon-180.png` (from `claimledger-mark-square.svg`) | phone home screen and avatars (the platform rounds the corners) |
+| `claimledger-lockup-light.png`, `claimledger-lockup-dark.png` (and their SVGs) | title cards, blog header, booth card; dark for navy backgrounds |
+| `render.sh` | renders every PNG from its SVG with headless Chrome: `bash docs/design/logo/render.sh` |
+
+Rules: flat fills in these colours only; no gradients, shadows, outlines or tagline; never recolour the bars green or red; keep
+clear space of a quarter of the mark's width around it. The lockup SVGs set the name as live text, so use their PNGs where the font
+may differ.
+
+Where it goes: the app header and favicon (in `src/frontend` since #315, merged 2026-12-12; the app's own colours are black and gold
+since #317, and the mark keeps its palette there); the booth card and
+QR print (M5-06, `docs/showcase/`); the video's title and end cards (M5-07, video lead); the blog's header image (M5-07, blog lead).

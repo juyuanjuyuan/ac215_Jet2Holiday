@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="300" viewBox="0 0 1120 300">
+  <!-- Claim Ledger lockup (light background): claimledger-mark.svg at 220 px and the name. The name is live text, so its look depends on the
+       installed font; use the PNG of the same name in slides, the video and the blog. -->
+  
+  <svg x="40" y="40" width="220" height="220" viewBox="0 0 1024 1024">
+    <rect width="1024" height="1024" rx="200" fill="#3f5b7d"/>
+    <g fill="#f4f0e8"><rect x="192" y="592" width="176" height="240" rx="40"/><rect x="424" y="528" width="176" height="304" rx="40"/><rect x="656" y="282" width="176" height="550" rx="40"/></g>
+    <g fill="#e6a873"><rect x="192" y="500" width="176" height="56" rx="28"/><rect x="424" y="300" width="176" height="56" rx="28"/><rect x="656" y="190" width="176" height="56" rx="28"/></g>
+  </svg>
+  <text x="300" y="190" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="112" font-weight="700" letter-spacing="-1.5" fill="#13294b">Claim Ledger</text>
+</svg>
