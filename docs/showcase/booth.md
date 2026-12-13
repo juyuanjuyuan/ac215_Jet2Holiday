@@ -89,9 +89,10 @@ On the second laptop, open before the slot (project `ac215-508218`):
 
 ## 7. Load and scaling (M5-06.5, with juyuanjuyuan)
 Assume 20 visitors at once. The tool and its earlier result: `deploy/loadtest/load.py`, `docs/evidence/ms5/scaling/README.md`
-(24.3 requests/s at 1 API replica, 76.1 at 4). Before the slot: run the load script at 20 workers against the main URL, record
-latency, and raise the API and the frontend to 2 replicas from 12-13 to 12-14 (`deploy/gke/gke.sh scale 2 api` and `deploy/gke/gke.sh scale 2
-frontend`, by juyuanjuyuan; a small spend, within D10); scale back after the slot.
+(24.3 requests/s at 1 API replica, 76.1 at 4). Checked on 2026-12-12 at 20 workers against the main URL: 2,714 requests, 0 errors,
+p50 612 ms, p95 2.30 s (`docs/evidence/ms5/showcase/load_20261212/README.md`). The workers send requests back to back, far more than
+20 people clicking, so the replicas stay as they are for the slot (no scale-up, no extra spend). Fallback if the monitoring in
+section 6 shows slow pages or `502`s: `deploy/gke/gke.sh scale 2 api` (juyuanjuyuan, signed-in `gcloud`), and back to 1 after.
 
 ## 8. Rehearsals (M5-06.11)
 Two, on 12-12 and 12-13. Each: time the two-minute path (goal under 2:30), every member drives it once, switch to each fallback once,
@@ -103,6 +104,6 @@ note what failed and fix it in this file.
 | 12-13 | | | | |
 
 ## 9. After the event (M5-06.12)
-- Scale back down (juyuanjuyuan): `deploy/gke/gke.sh scale 1 api` and `deploy/gke/gke.sh scale 1 frontend`; the teardown on 12-16 is `docs/deployment.md` section 11.
+- Scale back down only if the fallback of section 7 was used (juyuanjuyuan): `deploy/gke/gke.sh scale 1 api`; the teardown on 12-16 is `docs/deployment.md` section 11.
 - Write down the visitors' questions and what broke, here; add real issues to the README's known gaps (M5-08).
 - Remove the uptime check with the teardown list (M5-08.9).
