@@ -1,3 +1,5 @@
+![Claim Ledger logo: a dark blue square with three light bars of rising height, each with an orange mark above it, beside the name Claim Ledger](../design/logo/claimledger-lockup-light.png)
+
 # Did they deliver? A scoreboard for what companies promise
 
 *The Claim Ledger team, Harvard AC215, December 2026*
@@ -84,8 +86,9 @@ repository](https://github.com/juyuanjuyuan/ac215_Jet2Holiday).
 - Every number is in `docs/report/numbers.md`: 350 `[D1]`, 88% `[H2]`, 89% and 73% `[S8]` `[S6]`, 78% `[H5]`, 91% and 44 `[P5]` `[P2]`,
   46% `[S11]`, 48% to 94% `[S14]`. Claims: A0 vs guidance midpoint `[H3]`; t0 probability vs base rate `[H8]`; dynamic model `[H12]`-`[H14]`,
   consensus `[H15]`; the second model is B2p; trading `[T1]` `[T3]` `[T11]`. "Four outcomes out of five" is the interval's target coverage `[H5]`, written in words.
-- To decide: (1) the byline: members' names only if each agrees (M5-07.6); (2) the repository link: the repository is private on
-  2026-12-11, so either it is made public before 12-13 or the link goes; (3) the demo link: the cluster is torn down on 12-16
-  (`docs/deployment.md`), so the post should say so or link a recording; (4) the header image: the team logo of M5-06.13 does not exist yet;
-  (5) the platform (M5-07.6).
+- Done: the header image is the team logo (`docs/design/logo/claimledger-lockup-light.png`, M5-06.13; use `-dark` on a dark page).
+  The repository will be made public before the post goes out (team, 2026-12-13), so its link stays.
+- Still to decide before publishing (M5-07.6): (1) the byline: members' names only if each agrees; (2) the demo link: the cluster is
+  torn down on 12-16 (`docs/deployment.md`), so the post should say so or link the video; (3) the platform and account. Images on the
+  platform are uploaded from the paths above; the relative paths only work in the repository.
 - Screenshot numbers are from the live app and not in `numbers.md`: the text does not quote them.
