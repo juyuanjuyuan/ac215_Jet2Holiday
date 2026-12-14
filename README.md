@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/logo/claimledger-lockup-dark.png">
+  <img src="docs/design/logo/claimledger-lockup-light.png" alt="Claim Ledger logo: three bars of rising height, each with a mark above it, beside the name Claim Ledger" width="360">
+</picture>
+
 # ac215_Jet2Holiday
 
 Claim Ledger (Harvard AC215): extract forward-looking statements from SEC filings, turn each into a machine-resolvable claim,
