@@ -61,15 +61,16 @@ first-reported XBRL fact, never a later restatement. Where XBRL has no such figu
 
 **3. Forecast.** For open claims, LightGBM quantile regressors predict the figure the company will report, and split-conformal
 calibration sizes the interval to cover the intended share of past outcomes. A TabPFN classifier updates the probability that the
-target is met every week, using only information public at that date. An LLM with BM25 retrieval over the company's filings explains
-each probability and cites the sentences it used.
+target is met every week, using only information public at that date. For each probability, Claude writes an explanation from BM25
+retrieval over the company's filings before the claim date: it cites the passages, while the numbers in it are copied in by code and
+checked by validators.
 
 **The system.** A FastAPI service and a React frontend run as containers on GKE Autopilot.
 GitHub Actions tests every change and deploys each merge, rolling back if the new version fails its smoke test. Every Monday a
 scheduled job collects new filings, extracts and checks new claims, and publishes new probabilities only if its quality gate passes.
 Retraining runs as a Vertex AI pipeline that promotes a model only through a gate, with every run tracked in Weights & Biases.
 
-![The three steps as they run in production.](architecture_overview.png){fig-alt="Architecture diagram in four lanes. Weekly pipeline, started by Cloud Scheduler every Monday: SEC EDGAR filings, then step 1 Read (Claude Sonnet with few-shot prompts, a quote check and a verifier call), step 2 Check (first-reported XBRL, else the release or later filings), the label store, step 3 Forecast (LightGBM with split conformal, TabPFN weekly probability, LLM and BM25 explanation) and a gate that releases only if every step passes. CI/CD with GitHub Actions: lint and tests, build, deploy, smoke test, and a rollback if it fails. Training as a Vertex AI pipeline: train, evaluate, gate, promote, tracked in Weights and Biases; it reads training rows from the label store and sends the promoted model to the forecast step. Serving on GKE Autopilot: readers use the React web app, which calls the FastAPI service; the API serves the released bundle from Cloud Storage."}
+![The three steps as they run in production.](architecture_overview.png){fig-alt="Architecture diagram in four lanes. Weekly pipeline, started by Cloud Scheduler every Monday: SEC EDGAR filings, then step 1 Read (Claude Sonnet with few-shot prompts, a quote check and a verifier call), step 2 Check (first-reported XBRL, else the release or later filings), the label store, step 3 Forecast (LightGBM with split conformal, TabPFN weekly probability) and a gate that releases only if every step passes. CI/CD with GitHub Actions: lint and tests, build, deploy, smoke test, and a rollback if it fails. Training as a Vertex AI pipeline: train, evaluate, gate, promote, tracked in Weights and Biases; it reads training rows from the label store and sends the promoted model to the forecast step. Explanations with retrieval: Claude and BM25 over filings from before the claim date, with numbers copied by code and passages cited; they go to Cloud Storage. Serving on GKE Autopilot: readers use the React web app, which calls the FastAPI service; the API serves the released bundle from Cloud Storage."}
 
 The full architecture diagram is in [our repository](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/blob/main/docs/design/architecture.png).
 

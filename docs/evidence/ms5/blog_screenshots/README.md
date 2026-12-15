@@ -69,14 +69,15 @@ frontend against `mock.py api_capture_ladder.json.gz` (the live API's answers of
 
 ## The architecture overview: `docs/blog/claim-ledger/architecture_overview.png` (2026-12-15)
 A simplified diagram for the blog page, drawn for it in the app's colours (about 20 boxes and chips instead of the full diagram's
-40), numbered like the post's "How it works" steps (1 Read, 2 Check, 3 Forecast) and laid out in four lanes: the weekly pipeline,
-CI/CD, training, serving. The full diagram `docs/design/architecture.png` is linked from the page. Source
+40), numbered like the post's "How it works" steps (1 Read, 2 Check, 3 Forecast) and laid out in lanes: the weekly pipeline,
+CI/CD, training, explanations (RAG), serving. The full diagram `docs/design/architecture.png` is linked from the page. Source
 `architecture/architecture_overview.html` (copy `inter-latin-{400,500,600,700}-normal.woff2` from
 `src/frontend/node_modules/@fontsource/inter/files/` next to it) and `architecture/render.py <out.png> 2` (1600 x 900 at 2x).
 Every label was checked against the repository: Cloud Scheduler every Monday and the release gate (`docs/runbooks/incremental-update.md`);
 Claude Sonnet, few-shot, quote check and verifier call (`src/extract/`); first-reported XBRL then the release or later filings
-(ADR-0032); LightGBM with split conformal (`src/predict/README.md`); TabPFN (`src/predict/families.py`); LLM + BM25 explanations
-(`src/explain/README.md`); GitHub Actions lint, tests, build, deploy, smoke test, rollback (`.github/workflows/ci.yml`, `deploy.yml`);
+(ADR-0032); LightGBM with split conformal (`src/predict/README.md`); TabPFN (`src/predict/families.py`); Claude cascade + BM25 explanations, filings before t0, numbers copied by code, validators; a
+separate batch, not part of the weekly run (`src/explain/README.md`, `docs/deployment.md` "the weekly run's Cloud Run bundle has no
+explanations"); GitHub Actions lint, tests, build, deploy, smoke test, rollback (`.github/workflows/ci.yml`, `deploy.yml`);
 Vertex AI pipeline train, evaluate, gate, promote, W&B (`ml-workflow.yml`, ADR-0026); React, FastAPI, GKE Autopilot, Cloud Storage
 (`docs/deployment.md`). "Released bundle" is the data flow: the weekly run releases to the Cloud Run API by itself; GKE takes a new
 bundle through a data redeploy (`docs/deployment.md`).

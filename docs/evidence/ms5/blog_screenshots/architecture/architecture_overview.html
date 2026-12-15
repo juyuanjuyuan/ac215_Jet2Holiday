@@ -24,8 +24,9 @@ svg{position:absolute;left:0;top:0;z-index:1}
 .al{font-size:18px;fill:var(--mut);font-family:Inter;font-weight:500}
 </style></head><body>
 <div class="lane" style="left:20px;top:16px;width:1560px;height:292px"></div>
-<div class="lane" style="left:20px;top:326px;width:760px;height:228px"></div>
-<div class="lane" style="left:800px;top:326px;width:780px;height:228px"></div>
+<div class="lane" style="left:20px;top:326px;width:540px;height:228px"></div>
+<div class="lane" style="left:580px;top:326px;width:530px;height:228px"></div>
+<div class="lane" style="left:1130px;top:326px;width:450px;height:228px"></div>
 <div class="lane" style="left:20px;top:572px;width:1560px;height:312px"></div>
 
 <svg width="1600" height="900"><defs>
@@ -33,32 +34,35 @@ svg{position:absolute;left:0;top:0;z-index:1}
 <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d4af37"/></marker></defs>
 <g stroke="#8a867e" stroke-width="2.5" fill="none" marker-end="url(#a)">
 <path d="M244 170H272"/><path d="M524 170H552"/><path d="M804 170H832"/><path d="M1034 170H1062"/><path d="M1364 170H1392"/>
-<path d="M1000 270V388"/>
-<path d="M1300 388V272"/>
-<path d="M600 528V632"/>
-<path d="M274 750H332"/><path d="M714 750H772"/><path d="M1212 750H1156"/>
+<path d="M960 270V386"/>
+<path d="M1076 386V272"/>
+<path d="M480 528V630"/>
+<path d="M274 750H332"/><path d="M714 750H772"/><path d="M1212 750H1156"/><path d="M1300 272V386"/><path d="M1300 528V630"/>
 </g>
 <g stroke="#d4af37" stroke-width="3" fill="none" marker-end="url(#g)"><path d="M1474 270V562H964V632"/></g>
-<text class="al" x="1012" y="378">training rows</text>
-<text class="al" x="1146" y="378">promoted model</text>
-<text class="al" x="612" y="600">deploy each merge</text>
+<text class="al" x="948" y="322" text-anchor="end">training rows</text>
+<text class="al" x="1088" y="322">promoted model</text>
+<text class="al" x="492" y="568">deploy each merge</text>
 <text class="al" x="976" y="600" style="fill:#d4af37">released bundle</text>
+<text class="al" x="1312" y="604">explanations</text>
 </svg>
 
 <div class="lt" style="left:40px;top:30px"><b>Weekly pipeline</b> · Cloud Scheduler, every Monday</div>
 <div class="lt" style="left:40px;top:340px"><b>CI/CD</b> · GitHub Actions</div>
-<div class="lt" style="left:820px;top:340px"><b>Training</b> · Vertex AI pipeline</div>
+<div class="lt" style="left:600px;top:340px"><b>Training</b> · Vertex AI</div>
+<div class="lt" style="left:1150px;top:340px"><b>Explanations</b> · RAG</div>
 <div class="lt" style="left:40px;top:586px"><b>Serving</b> · GKE Autopilot</div>
 
 <div class="box" style="left:44px;top:70px;width:200px;height:200px"><h3>SEC EDGAR</h3><p>8-K, 10-Q and 10-K filings of 350 companies</p></div>
 <div class="box gold" style="left:274px;top:70px;width:250px;height:200px"><h3><span class="n">1</span><span class="h">Read</span></h3><p class="k">Claude Sonnet</p><p>few-shot prompts, quote check, verifier call</p></div>
 <div class="box gold" style="left:554px;top:70px;width:250px;height:200px"><h3><span class="n">2</span><span class="h">Check</span></h3><p class="k">first-reported XBRL</p><p>else the release or later filings</p></div>
 <div class="box" style="left:834px;top:70px;width:200px;height:200px"><h3>Label store</h3><p>claims, verdicts and their sources</p></div>
-<div class="box gold" style="left:1064px;top:70px;width:300px;height:200px"><h3><span class="n">3</span><span class="h">Forecast</span></h3><p class="k">LightGBM + split conformal</p><p>TabPFN weekly probability; LLM + BM25 explanation</p></div>
+<div class="box gold" style="left:1064px;top:70px;width:300px;height:200px"><h3><span class="n">3</span><span class="h">Forecast</span></h3><p class="k">LightGBM + split conformal</p><p>TabPFN weekly probability</p></div>
 <div class="box" style="left:1394px;top:70px;width:160px;height:200px"><h3>Gate</h3><p>release only if every step passes</p></div>
 
-<div class="box" style="left:44px;top:388px;width:712px;height:140px"><div class="chips"><span class="chip">lint + tests</span><span class="ar">→</span><span class="chip">build</span><span class="ar">→</span><span class="chip">deploy</span><span class="ar">→</span><span class="chip">smoke test</span></div><div class="chips" style="margin-top:12px"><span class="chip r">roll back if it fails</span></div></div>
-<div class="box" style="left:824px;top:388px;width:560px;height:140px"><div class="chips"><span class="chip">train</span><span class="ar">→</span><span class="chip">evaluate</span><span class="ar">→</span><span class="chip r">gate</span><span class="ar">→</span><span class="chip">promote</span></div><p style="margin-top:14px">every run tracked in Weights &amp; Biases</p></div>
+<div class="box" style="left:44px;top:388px;width:492px;height:140px"><div class="chips"><span class="chip">lint + tests</span><span class="ar">→</span><span class="chip">build</span><span class="ar">→</span><span class="chip">deploy</span></div><div class="chips" style="margin-top:12px"><span class="ar">→</span><span class="chip">smoke test</span><span class="ar">→</span><span class="chip r">roll back if it fails</span></div></div>
+<div class="box" style="left:604px;top:388px;width:482px;height:140px"><div class="chips"><span class="chip">train</span><span class="chip">evaluate</span><span class="chip r">gate</span><span class="chip">promote</span></div><p style="margin-top:16px">every run tracked in Weights &amp; Biases</p></div>
+<div class="box gold" style="left:1154px;top:388px;width:286px;height:140px"><p class="k">Claude + BM25 over filings before t0</p><p>numbers copied by code; passages cited</p></div>
 
 <div class="box" style="left:44px;top:632px;width:230px;height:228px"><h3>Readers</h3><p>open a company, click a verdict to its source</p></div>
 <div class="box gold" style="left:332px;top:632px;width:382px;height:228px"><h3>Web app · React</h3><p>ledgers, claim pages, live claim, calibration, ladder</p></div>
