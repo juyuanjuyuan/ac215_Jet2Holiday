@@ -1,0 +1,447 @@
+{
+ "retrieved": "2026-12-15 ~03:40 ET from https://8-233-109-244.sslip.io/api/v1 (GET /companies/{cik}/claims, code 671fc324, labels_20261209_r1); scorable claims issued in 2026 and every 2026 filing of MKC and PEGA",
+ "fye": {
+  "0000063754": 11,
+  "0001013857": 12
+ },
+ "rows": [
+  {
+   "proposition_id": "00d7aea7a0f89d279cbb#1",
+   "t0_date": "2026-01-22",
+   "accession": "0000063754-26-000037",
+   "form": "10-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "238f6837280a8cff67ba#1",
+   "t0_date": "2026-06-25",
+   "accession": "0000063754-26-000274",
+   "form": "10-Q",
+   "metric_family": "capex",
+   "target_period": "FY2026",
+   "comparison": "level",
+   "base_period": null,
+   "op": "=",
+   "value": 250000000.0,
+   "low": null,
+   "high": null,
+   "unit": "usd",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "307c27185b2897280f43#1",
+   "t0_date": "2026-03-31",
+   "accession": "0000063754-26-000189",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "3e81c3d326f2e713d3fc#1",
+   "t0_date": "2026-06-25",
+   "accession": "0000063754-26-000274",
+   "form": "10-Q",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "3f928a1eb587cfbdb919#1",
+   "t0_date": "2026-06-25",
+   "accession": "0000063754-26-000274",
+   "form": "10-Q",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "521a9fd5b9e25d3f602d#1",
+   "t0_date": "2026-03-31",
+   "accession": "0000063754-26-000192",
+   "form": "10-Q",
+   "metric_family": "capex",
+   "target_period": "FY2026",
+   "comparison": "level",
+   "base_period": null,
+   "op": "=",
+   "value": 275000000.0,
+   "low": null,
+   "high": null,
+   "unit": "usd",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "53018726b79ba309c711#1",
+   "t0_date": "2026-01-22",
+   "accession": "0000063754-26-000037",
+   "form": "10-K",
+   "metric_family": "capex",
+   "target_period": "FY2026",
+   "comparison": "level",
+   "base_period": null,
+   "op": "=",
+   "value": 275000000.0,
+   "low": null,
+   "high": null,
+   "unit": "usd",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "592ac5b855c220e1a0ac#1",
+   "t0_date": "2026-06-25",
+   "accession": "0000063754-26-000270",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "6d6140760df911c5c646#1",
+   "t0_date": "2026-03-31",
+   "accession": "0000063754-26-000189",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "7521f4a678681f0c1f39#1",
+   "t0_date": "2026-01-22",
+   "accession": "0000063754-26-000035",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "760bbdf4ba623b840134#1",
+   "t0_date": "2026-06-25",
+   "accession": "0000063754-26-000270",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "883d781ce72767832a26#1",
+   "t0_date": "2026-10-01",
+   "accession": "0000063754-26-000329",
+   "form": "10-Q",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "8d3c1b4fe24794c65672#1",
+   "t0_date": "2026-01-22",
+   "accession": "0000063754-26-000035",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "99e87e8f86d1a67fd48d#1",
+   "t0_date": "2026-10-01",
+   "accession": "0000063754-26-000326",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "9f258a279fa8d5a235ba#1",
+   "t0_date": "2026-03-31",
+   "accession": "0000063754-26-000192",
+   "form": "10-Q",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "b495d561dacbdc30145a#1",
+   "t0_date": "2026-03-31",
+   "accession": "0000063754-26-000192",
+   "form": "10-Q",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "becedcd22e3726adae17#1",
+   "t0_date": "2026-01-22",
+   "accession": "0000063754-26-000037",
+   "form": "10-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "c83a3da4117aebcdab8d#1",
+   "t0_date": "2026-10-01",
+   "accession": "0000063754-26-000329",
+   "form": "10-Q",
+   "metric_family": "capex",
+   "target_period": "FY2026",
+   "comparison": "level",
+   "base_period": null,
+   "op": "=",
+   "value": 250000000.0,
+   "low": null,
+   "high": null,
+   "unit": "usd",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "d3fca122555a3fdb3526#1",
+   "t0_date": "2026-10-01",
+   "accession": "0000063754-26-000329",
+   "form": "10-Q",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "d453218d15cb31a36921#1",
+   "t0_date": "2026-10-01",
+   "accession": "0000063754-26-000326",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "yoy",
+   "base_period": "FY2025",
+   "op": "between",
+   "value": null,
+   "low": 13,
+   "high": 17,
+   "unit": "pct",
+   "cik": "0000063754"
+  },
+  {
+   "proposition_id": "4f451416ac85e00c1d78#1",
+   "t0_date": "2026-02-10",
+   "accession": "0001013857-26-000015",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "level",
+   "base_period": null,
+   "op": "=",
+   "value": 2000000000.0,
+   "low": null,
+   "high": null,
+   "unit": "usd",
+   "cik": "0001013857"
+  },
+  {
+   "proposition_id": "67ae130a3ebef900a206#1",
+   "t0_date": "2026-02-10",
+   "accession": "0001013857-26-000015",
+   "form": "8-K",
+   "metric_family": "capex",
+   "target_period": "FY2026",
+   "comparison": "level",
+   "base_period": null,
+   "op": "=",
+   "value": -20000000.0,
+   "low": null,
+   "high": null,
+   "unit": "usd",
+   "cik": "0001013857"
+  },
+  {
+   "proposition_id": "7192f645d3fc12a5df88#1",
+   "t0_date": "2026-02-10",
+   "accession": "0001013857-26-000015",
+   "form": "8-K",
+   "metric_family": "revenue",
+   "target_period": "FY2026",
+   "comparison": "level",
+   "base_period": null,
+   "op": "=",
+   "value": 2000000000.0,
+   "low": null,
+   "high": null,
+   "unit": "usd",
+   "cik": "0001013857"
+  }
+ ],
+ "filings": {
+  "0000063754": {
+   "0000063754-26-000037": [
+    "10-K",
+    "2026-01-22"
+   ],
+   "0000063754-26-000189": [
+    "8-K",
+    "2026-03-31"
+   ],
+   "0000063754-26-000274": [
+    "10-Q",
+    "2026-06-25"
+   ],
+   "0000063754-26-000329": [
+    "10-Q",
+    "2026-10-01"
+   ],
+   "0000063754-26-000270": [
+    "8-K",
+    "2026-06-25"
+   ],
+   "0000063754-26-000192": [
+    "10-Q",
+    "2026-03-31"
+   ],
+   "0000063754-26-000326": [
+    "8-K",
+    "2026-10-01"
+   ],
+   "0000063754-26-000035": [
+    "8-K",
+    "2026-01-22"
+   ]
+  },
+  "0001013857": {
+   "0001013857-26-000026": [
+    "10-Q",
+    "2026-04-21"
+   ],
+   "0001013857-26-000049": [
+    "8-K",
+    "2026-07-21"
+   ],
+   "0001013857-26-000015": [
+    "8-K",
+    "2026-02-10"
+   ],
+   "0001013857-26-000058": [
+    "10-Q",
+    "2026-10-20"
+   ],
+   "0001013857-26-000057": [
+    "8-K",
+    "2026-10-20"
+   ],
+   "0001013857-26-000050": [
+    "10-Q",
+    "2026-07-21"
+   ],
+   "0001013857-26-000017": [
+    "10-K",
+    "2026-02-10"
+   ],
+   "0001013857-26-000025": [
+    "8-K",
+    "2026-04-21"
+   ]
+  }
+ }
+}

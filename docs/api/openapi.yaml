@@ -1,10 +1,10 @@
 openapi: 3.1.0
-# Claim Ledger API contract v1 (M3-05.1, ADR-0021; 1.4.0: M4-05, ADR-0048; 1.5.0: ADR-0051). The service serves this file at /openapi.json and /docs.
+# Claim Ledger API contract v1 (M3-05.1, ADR-0021; 1.4.0: M4-05, ADR-0048; 1.5.0: ADR-0051; 1.6.0: ADR-0052). The service serves this file at /openapi.json and /docs.
 # Changing a field the frontend reads (x-frontend: true) is a breaking change: new contract version, ADR, frontend owner tagged.
 # tests/api/test_contract.py checks every /v1 response of the test suite against these schemas and that the app's /v1 routes equal `paths`.
 info:
   title: Claim Ledger API
-  version: 1.5.0
+  version: 1.6.0
   description: |
     Read-only API over the published Claim Ledger results: companies, claims extracted from SEC filings, their verdicts against
     first-reported XBRL facts, a per-company ledger (company x metric family x horizon, next to the peer base rate) and a prediction
@@ -36,6 +36,11 @@ info:
     Since 1.5.0 (additive, ADR-0051), `dynamic.published` lists the probabilities that earlier weekly serving runs published for a
     live claim, oldest first, each with its run id, so the claim page can chart only values that were shown at the time.
     `dynamic.history` is recomputed by every run with the current model and is not that record.
+
+    Since 1.6.0 (additive, ADR-0052), `dynamic.events` lists what became public for a live claim between its issue date and the
+    current snapshot, oldest first: later mentions of the same guidance (reaffirmed or updated) and the company's 10-Q and 10-K
+    reports, each with its filing, so the claim page can mark them on the chart. The API derives them from the served claims and
+    filings, so a report that carries no claim is missed; they state when something was filed, not what moved the probability.
 
     Not investment advice. A miss is not an accusation of bad faith.
 servers:
@@ -513,7 +518,7 @@ components:
         2026-11-18, accepted 2026-11-23) or `reported_only` (shown beside the base rate). No licensed value (price, consensus) is in
         this object (ADR-0041). Open (live) claims only; `withheld` for held-out claims with a verdict (ADR-0025).
       required: [status, display, p_fulfilled, horizon, as_of, expected_release, model, model_version, previous, changes, history,
-                 published, label_run_id, reason]
+                 published, events, label_run_id, reason]
       additionalProperties: false
       properties:
         status: {type: string, enum: [available, not_available, withheld]}
@@ -584,6 +589,34 @@ components:
               p_fulfilled: {type: number, minimum: 0, maximum: 1}
               model_version: {type: string}
               serving_run: {type: string, description: "the run that published it, e.g. serving_20261130_r1"}
+        events:
+          x-frontend: true
+          description: >-
+            Added in 1.6.0 (ADR-0052). What became public for this claim after its issue date and up to `as_of`, oldest first, for the
+            markers of the claim page's chart: later mentions of the same guidance (a served claim of the same company, metric
+            family, target period, comparison, base period and unit; `guidance_reaffirmed` when op and magnitude are equal, else
+            `guidance_updated`; one per filing and kind) and the company's 10-Q and 10-K reports (`quarter_reported`; one per
+            accession, dated by the first-reported XBRL fact's filing date where a resolved claim has one, else the filing date).
+            Derived by the API from the served claims and filings: a report that carries no claim is not in the served data and is
+            missed, and dates can differ from the XBRL known dates the model reads. They say what was filed when, not what moved the
+            probability. Empty unless the claim is live and the block is `available` (always empty for held-out claims, ADR-0025).
+          type: array
+          items:
+            type: object
+            required: [date, kind, source_id, filing_url, form, fiscal_period]
+            additionalProperties: false
+            properties:
+              date: {type: string, description: "YYYY-MM-DD: the mention's acceptance day, or the report's filing day"}
+              kind: {type: string, enum: [guidance_reaffirmed, guidance_updated, quarter_reported]}
+              source_id: {type: string, description: "the later mention's claim id, or the report's accession"}
+              filing_url: {$ref: "#/components/schemas/NullableString"}
+              form: {type: [string, "null"], description: "the filing's form (8-K, 10-Q, 10-K) where the served filings have it"}
+              fiscal_period:
+                type: [string, "null"]
+                enum: [Q1, Q2, Q3, FY, null]
+                description: >-
+                  For a report: FY for a 10-K, else the last fiscal quarter that ended before the filing date, from the company's
+                  fiscal year end month; null for guidance and when it cannot be told
         label_run_id: {$ref: "#/components/schemas/NullableString"}
         reason: {$ref: "#/components/schemas/NullableString"}
     AnalystProbability:

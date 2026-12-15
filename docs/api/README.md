@@ -1,7 +1,7 @@
 # Claim Ledger API: conventions and examples
 
 For the frontend (M4-06), the design document (M4-08, part 6) and anyone calling the service. The contract is
-[`openapi.yaml`](openapi.yaml) (version 1.5.0, ADR-0021, ADR-0048, ADR-0051). It is the source of truth; this page explains it and shows one real request and
+[`openapi.yaml`](openapi.yaml) (version 1.6.0, ADR-0021, ADR-0048, ADR-0051, ADR-0052). It is the source of truth; this page explains it and shows one real request and
 response per route. How the service is built, configured and deployed: [`src/api/README.md`](../../src/api/README.md) and
 [`deploy/cloudrun/README.md`](../../deploy/cloudrun/README.md). 
 
@@ -27,6 +27,10 @@ response per route. How the service is built, configured and deployed: [`src/api
 - **A probability's past** (1.5.0, ADR-0051): chart `dynamic.published` (each point as an earlier weekly run published it, with its
   `serving_run`) followed by the current `dynamic` point. `dynamic.history` is recomputed by every run and is not what was shown;
   chart it only as a labelled replay (the claim page does, ADR-0051 amendment of 2026-12-15). Both are empty for held-out claims.
+- **What became public since the claim date** (1.6.0, ADR-0052): `dynamic.events`, oldest first, marks later mentions of the same
+  guidance (`guidance_reaffirmed`, `guidance_updated`) and the company's 10-Q / 10-K reports (`quarter_reported`, with `fiscal_period`)
+  between the claim date and `dynamic.as_of`, each with its filing. Derived from the served claims and filings, so a report that carries
+  no claim is missed; say what was filed when, never that it moved the probability. Empty for held-out claims.
 
 ## Examples
 
@@ -127,7 +131,7 @@ Response `200`:
 ```json
 {
   "api_version": "0.6.0",
-  "contract_version": "1.5.0",
+  "contract_version": "1.6.0",
   "code_commit": "<code commit>",
   "data_version": "DATA_VERSION container=api profile=label_store reads=labels:labels_test_r1@0dca29d1baf1,processed:proc_test,extractions:ext_test,predictions:d4e902009389,dynamic:b55f58845aa3,analyst:094b6178731c,combined:873c4391b027,families:7bd2814f07d5,published_runs:1 writes=- bundle=api_bundle_v1@8abfe85bf906",
   "model_version": "m3-04-v0:m304_test_r1",
@@ -320,6 +324,7 @@ Response `200`:
         "changes": [],
         "history": [],
         "published": [],
+        "events": [],
         "label_run_id": null,
         "reason": "the dynamic probability covers open (live) claims only"
       },
@@ -471,6 +476,7 @@ Response `200`:
         "changes": [],
         "history": [],
         "published": [],
+        "events": [],
         "label_run_id": null,
         "reason": "the dynamic probability covers open (live) claims only"
       },
@@ -724,7 +730,7 @@ Response `200`:
 
 ### An open (live) claim
 
-The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`, with the probabilities earlier weekly runs published in `dynamic.published`, contract 1.5.0), the analyst and combined probabilities (`analyst_probability`, `combined_probability`; probabilities only, no consensus value) and the family model (`family_probability`); no `actual` yet (screens 2 and 3).
+The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`, with the probabilities earlier weekly runs published in `dynamic.published`, contract 1.5.0, and the filings since the claim date in `dynamic.events`, contract 1.6.0; none in this synthetic company), the analyst and combined probabilities (`analyst_probability`, `combined_probability`; probabilities only, no consensus value) and the family model (`family_probability`); no `actual` yet (screens 2 and 3).
 
 ```http
 GET /v1/claims/a_open
@@ -864,6 +870,7 @@ Response `200`:
           "serving_run": "serving_20261022_r1"
         }
       ],
+      "events": [],
       "label_run_id": "labels_test_r1",
       "reason": null
     },
@@ -1104,6 +1111,7 @@ Response `200`:
       "changes": [],
       "history": [],
       "published": [],
+      "events": [],
       "label_run_id": null,
       "reason": "the dynamic probability covers open (live) claims only"
     },
@@ -1273,6 +1281,7 @@ Response `200`:
       "changes": [],
       "history": [],
       "published": [],
+      "events": [],
       "label_run_id": null,
       "reason": "held-out test claim (issued from 2025-01-01) with a verdict: its prediction is scored once in the final evaluation (M4-02) and not shown before"
     },
@@ -1440,6 +1449,7 @@ Response `200`:
         "serving_run": "serving_20261022_r1"
       }
     ],
+    "events": [],
     "label_run_id": "labels_test_r1",
     "reason": null
   },
@@ -1705,6 +1715,7 @@ Response `200`:
             "serving_run": "serving_20261022_r1"
           }
         ],
+        "events": [],
         "label_run_id": "labels_test_r1",
         "reason": null
       },
@@ -1964,6 +1975,7 @@ Response `200`:
         "changes": [],
         "history": [],
         "published": [],
+        "events": [],
         "label_run_id": null,
         "reason": "the dynamic probability covers open (live) claims only"
       },
@@ -3376,7 +3388,8 @@ Response `200`:
     "history": [],
     "label_run_id": null,
     "reason": "not computed for a typed claim: the read-only API holds no t0 features for it (ADR-0048 decision 5); the probability is the family's development base rate",
-    "published": []
+    "published": [],
+    "events": []
   },
   "analyst_probability": {
     "status": "not_available",

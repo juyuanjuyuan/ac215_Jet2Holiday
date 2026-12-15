@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Claim } from "../api/types";
 import { pct, VERDICT_LABEL } from "../lib/format";
-import { publishedPoints, replayPoints, type Point, type ReplayPoint } from "../lib/history";
+import { eventMarks, eventText, publishedPoints, replayPoints, type EventMark, type Point, type ReplayPoint } from "../lib/history";
 import { DISCLAIMER } from "./notice";
 
 const HORIZON: Record<string, string> = {
@@ -70,24 +70,57 @@ function replaySegments(replay: ReplayPoint[]): ReplayPoint[][] {
   return segs;
 }
 
-export function ProbabilityChart({ points, replay, t0, resolved }: {
+const EVENT_ROWS = 32;
+const EVENT_Y = [14, 30] as const; // the baselines of the report row and the guidance row
+
+/**
+ * The event labels, placed in two rows above the plot (a day's report in the first, its guidance in the second), each right of its
+ * line or left of it near the right edge. A label that would overlap the one before it in its row is left out; the hover readout and
+ * the table still name it.
+ */
+function placeEventLabels(events: EventMark[], x: (t: number) => number, W: number) {
+  const out: { date: string; row: 0 | 1; x: number; anchor: "start" | "end"; text: string }[] = [];
+  const end = [-Infinity, -Infinity];
+  for (const e of events) {
+    const xe = x(day(e.date));
+    ([[0, e.report], [1, e.guidance]] as const).forEach(([row, text]) => {
+      if (!text) return;
+      const w = text.length * 6.4;
+      const right = xe + 4 + w < W;
+      const lo = right ? xe + 4 : xe - 4 - w;
+      if (lo < end[row] + 6) return;
+      end[row] = lo + w;
+      out.push({ date: e.date, row, x: right ? xe + 4 : xe - 4, anchor: right ? "start" : "end", text });
+    });
+  }
+  return out;
+}
+
+export function ProbabilityChart({ points, replay, t0, resolved, events = [] }: {
   points: Point[];
   replay: ReplayPoint[];
   t0: string | null;
   resolved: { date: string; label: string; tone: "met" | "missed" | "neutral" } | null;
+  events?: EventMark[];
 }) {
   const [box, width] = useWidth(720);
   const [active, setActive] = useState<string | null>(null);
   const W = Math.max(320, width);
+  // two rows above the plot for the event labels (reports, then guidance) when there are events (contract 1.6.0, ADR-0052)
+  const EV = events.length ? EVENT_ROWS : 0;
+  const T = M.top + EV;
+  const HH = H + EV;
   const dates = [...new Set([...points.map((p) => p.as_of), ...replay.map((r) => r.as_of)])].sort();
-  const marks = [t0 ? day(t0) : null, resolved ? day(resolved.date) : null].filter((v): v is number => v !== null);
+  const marks = [t0 ? day(t0) : null, resolved ? day(resolved.date) : null, ...events.map((e) => day(e.date))].filter(
+    (v): v is number => v !== null,
+  );
   let lo = Math.min(...dates.map(day), ...marks);
   let hi = Math.max(...dates.map(day), ...marks);
   const pad = Math.max(3 * DAY, (hi - lo) * 0.03);
   lo -= pad;
   hi += pad;
   const x = (t: number) => M.left + ((t - lo) / (hi - lo)) * (W - M.left - M.right);
-  const y = (p: number) => M.top + (1 - p) * (H - M.top - M.bottom);
+  const y = (p: number) => T + (1 - p) * (HH - T - M.bottom);
   const path = (ps: { as_of: string; p: number }[]) =>
     ps.map((p, i) => `${i ? "L" : "M"} ${x(day(p.as_of)).toFixed(1)} ${y(p.p).toFixed(1)}`).join(" ");
   const segs = replaySegments(replay);
@@ -101,7 +134,7 @@ export function ProbabilityChart({ points, replay, t0, resolved }: {
   const markLabel = (t: number, text: string, cls: string) => {
     const right = x(t) + 6 + text.length * 7 < W;
     return (
-      <text x={right ? x(t) + 6 : x(t) - 6} y={M.top - 12} textAnchor={right ? "start" : "end"} className={cls}>
+      <text x={right ? x(t) + 6 : x(t) - 6} y={T - 12} textAnchor={right ? "start" : "end"} className={cls}>
         {text}
       </text>
     );
@@ -118,18 +151,29 @@ export function ProbabilityChart({ points, replay, t0, resolved }: {
 
   const ap = active ? pubAt.get(active) ?? null : null;
   const ar = active ? repAt.get(active) ?? null : null;
+  // the events filed since the previous charted date, up to this one: what the replay of this week could read for the first time
+  const prev = active ? dates[dates.indexOf(active) - 1] ?? null : null;
+  const filed = active
+    ? events.filter((e) => e.date <= active && (prev === null || e.date > prev)).flatMap((e) => e.events.map(eventText))
+    : [];
+  const tipLines = filed.length > 3 ? [...filed.slice(0, 2), `and ${filed.length - 2} more`] : filed;
   const tip = active ? { cx: x(day(active)), cy: y((ap ?? ar)!.p) } : null;
   const tipW = 230;
-  const tipH = 68;
+  const tipH = 68 + (tipLines.length ? 18 * (tipLines.length + 1) : 0);
   const tipLeft = tip ? (tip.cx + 12 + tipW <= W ? tip.cx + 12 : tip.cx - 12 - tipW) : 0;
-  const tipTop = tip ? Math.min(Math.max(tip.cy - 30, 2), H - M.bottom - tipH) : 0;
+  const tipTop = tip ? Math.min(Math.max(tip.cy - 30, 2), HH - M.bottom - tipH) : 0;
 
   const parts = ["Probability the guidance is met."];
   if (replay.length) {
     parts.push(`Replayed weekly by the current model: ${pct(replay[0].p)} on ${replay[0].as_of} to ${pct(replay[replay.length - 1].p)} on ${replay[replay.length - 1].as_of}.`);
   }
   if (points.length) parts.push(`Published: ${pct(points[0].p)} on ${points[0].as_of} to ${pct(last!.p)} on ${last!.as_of}.`);
-  const summary = parts.join(" ") + `${t0 ? ` Issued ${t0}` : ""}${resolved ? `; ${resolved.label} ${resolved.date}` : ""}`;
+  const filedOn = events.map((e) => `${[e.report, e.guidance].filter(Boolean).join(" and ")} ${e.date}`);
+  const summary =
+    parts.join(" ") +
+    `${t0 ? ` Issued ${t0}` : ""}${resolved ? `; ${resolved.label} ${resolved.date}` : ""}` +
+    (filedOn.length ? `. Filed since: ${filedOn.join("; ")}` : "");
+  const labels = placeEventLabels(events, x, W);
 
   return (
     <div ref={box} className="history-chart">
@@ -142,8 +186,14 @@ export function ProbabilityChart({ points, replay, t0, resolved }: {
           <span className="swatch published" aria-hidden="true" />
           Published: the value the app showed that week
         </li>
+        {events.length > 0 && (
+          <li>
+            <span className="swatch event" aria-hidden="true" />
+            Filed: the company's quarterly reports and later statements of this guidance (when filed, not what moved the line)
+          </li>
+        )}
       </ul>
-      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
+      <svg width={W} height={HH} viewBox={`0 0 ${W} ${HH}`} role="img" aria-label={summary}>
         {[0, 0.25, 0.5, 0.75, 1].map((g) => (
           <g key={g}>
             <line x1={M.left} x2={W - M.right} y1={y(g)} y2={y(g)} className={g === 0 ? "baseline" : "grid"} />
@@ -153,24 +203,40 @@ export function ProbabilityChart({ points, replay, t0, resolved }: {
           </g>
         ))}
         {ticks.map((t) => (
-          <text key={t} x={x(t)} y={H - M.bottom + 20} textAnchor="middle" className="tick">
+          <text key={t} x={x(t)} y={HH - M.bottom + 20} textAnchor="middle" className="tick">
             {monthLabel(t)}
           </text>
         ))}
         {t0 && (
           <g className="mark-t0">
-            <line x1={x(day(t0))} x2={x(day(t0))} y1={M.top - 6} y2={H - M.bottom} className="mark-line" />
+            <line x1={x(day(t0))} x2={x(day(t0))} y1={T - 6} y2={HH - M.bottom} className="mark-line" />
             {markLabel(day(t0), `issued ${t0}`, "mark-text")}
           </g>
         )}
         {resolved && (
           <g className={`mark-verdict ${resolved.tone}`}>
-            <line x1={x(day(resolved.date))} x2={x(day(resolved.date))} y1={M.top - 6} y2={H - M.bottom} className="mark-line" />
-            <circle cx={x(day(resolved.date))} cy={M.top - 6} r={4} className="verdict-dot" />
+            <line x1={x(day(resolved.date))} x2={x(day(resolved.date))} y1={T - 6} y2={HH - M.bottom} className="mark-line" />
+            <circle cx={x(day(resolved.date))} cy={T - 6} r={4} className="verdict-dot" />
             {markLabel(day(resolved.date), `${resolved.label} ${resolved.date}`, "mark-text")}
           </g>
         )}
-        {tip && <line x1={tip.cx} x2={tip.cx} y1={M.top} y2={H - M.bottom} className="crosshair" />}
+        {events.map((e) => (
+          <line
+            key={e.date}
+            x1={x(day(e.date))}
+            x2={x(day(e.date))}
+            y1={e.report ? EVENT_Y[0] + 4 : EVENT_Y[1] + 4}
+            y2={HH - M.bottom}
+            className={`event-line${e.report ? " report" : ""}`}
+            data-date={e.date}
+          />
+        ))}
+        {labels.map((l) => (
+          <text key={`${l.row}-${l.date}`} x={l.x} y={EVENT_Y[l.row]} textAnchor={l.anchor} className="event-text">
+            {l.text}
+          </text>
+        ))}
+        {tip && <line x1={tip.cx} x2={tip.cx} y1={T} y2={HH - M.bottom} className="crosshair" />}
         <g className="replay">
           {segs.map((sg) => (
             <path key={sg[0].as_of} d={path(sg)} className="replay-line" data-horizon={sg[0].horizon ?? ""} />
@@ -198,9 +264,9 @@ export function ProbabilityChart({ points, replay, t0, resolved }: {
         )}
         <rect
           x={M.left}
-          y={M.top}
+          y={T}
           width={W - M.left - M.right}
-          height={H - M.top - M.bottom}
+          height={HH - T - M.bottom}
           className="hit"
           onPointerMove={onMove}
           onPointerLeave={() => setActive(null)}
@@ -217,6 +283,16 @@ export function ProbabilityChart({ points, replay, t0, resolved }: {
             <text x={tipLeft + 12} y={tipTop + 56} className="tip-text">
               Replayed: {ar ? `${pct(ar.p)} · ${horizonLabel(ar.horizon)}` : "none that week"}
             </text>
+            {tipLines.length > 0 && (
+              <text x={tipLeft + 12} y={tipTop + 78} className="tip-text">
+                Filed since the previous point:
+              </text>
+            )}
+            {tipLines.map((t, i) => (
+              <text key={t} x={tipLeft + 20} y={tipTop + 96 + 18 * i} className="tip-text">
+                {t}
+              </text>
+            ))}
           </g>
         )}
       </svg>
@@ -242,6 +318,7 @@ export function ProbabilityHistory({ it }: { it: Claim }) {
   const resolved = verdictMark(it);
   const points = publishedPoints(it);
   const replay = replayPoints(it);
+  const marks = eventMarks(it);
   const dates = (
     <p className="small">
       Issued {t0 ?? "on an unknown date"}
@@ -281,7 +358,7 @@ export function ProbabilityHistory({ it }: { it: Claim }) {
     const versions = [...new Set((d.published ?? []).map((s) => s.model_version).concat(d.model_version ?? []))];
     body = (
       <figure className="history">
-        <ProbabilityChart points={points} replay={replay} t0={t0} resolved={resolved} />
+        <ProbabilityChart points={points} replay={replay} t0={t0} resolved={resolved} events={marks} />
         <figcaption className="small">
           {replay.length > 0 && (
             <>
@@ -293,8 +370,40 @@ export function ProbabilityHistory({ it }: { it: Claim }) {
           )}
           The gold dots are the values the app published each week, as shown then; they are never recomputed.
           {t0 && points.length > 0 && day(points[0].as_of) - day(t0) > 14 * DAY ? ` The first value published for this claim is dated ${points[0].as_of}.` : ""}{" "}
-          The vertical lines mark when the claim was issued{resolved ? " and when it was resolved" : ""}. Model {versions.join(", ") || "not stated"}.
+          The vertical lines mark when the claim was issued{resolved ? " and when it was resolved" : ""}
+          {marks.length > 0
+            ? "; the dashed ones mark what the company filed since: its quarterly reports and later statements of this guidance, from the filings this site serves (it serves only filings with an extracted claim, so a report without one is not marked). They say when something was filed, not that it moved the probability"
+            : ""}
+          . Model {versions.join(", ") || "not stated"}.
+          {d.status === "available" && d.events !== undefined && marks.length === 0
+            ? ` No report or later statement of this guidance by the company between ${t0 ?? "the claim date"} and ${d.as_of} is in the filings this site serves (it serves only filings that carry a claim).`
+            : ""}
         </figcaption>
+        {marks.length > 0 && (
+          <details className="history-table">
+            <summary>The {marks.reduce((n, m) => n + m.events.length, 0)} filings marked on the chart</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Filed</th>
+                  <th scope="col">Source</th>
+                </tr>
+              </thead>
+              <tbody>
+                {marks.flatMap((m) =>
+                  m.events.map((e) => (
+                    <tr key={`${e.date}-${e.kind}-${e.source_id}`}>
+                      <td>{e.date}</td>
+                      <td>{eventText(e)}</td>
+                      <td>{e.filing_url ? <a href={e.filing_url} target="_blank" rel="noreferrer">SEC filing</a> : e.source_id}</td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </details>
+        )}
         {points.length > 0 && (
           <details className="history-table">
             <summary>The {points.length} published values</summary>
