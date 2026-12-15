@@ -40,3 +40,15 @@ counts as the local run above (1,759 points, 589 claims, 5 runs). The live API g
 | Held out | `live_heldout_claim.jpg` |
 | Resolved (development) | `live_resolved_claim.jpg` (the LLM explanation is still shown under it) |
 
+
+## The replay added (2026-12-15, ADR-0051 amendment)
+
+Local dev build of `ewu18/web-probability-history-replay` (`npx vite`, headless Chrome) against a mock API that serves McCormick's
+claim `8d3c1b4fe24794c65672#1` as the GKE API served it on 2026-12-15 (`docs/evidence/ms5/blog_dynamic/api_capture.json` for the
+history; the explanation and analyst blocks blanked). Not the deployed page: deploy on merge redeploys it after the PR.
+
+| Case | File |
+|---|---|
+| Open claim, replay and published points | `replay_open_claim.jpg` |
+| Hover in a week with no published value | `replay_open_claim_hover.jpg` |
+| 390 px wide | `replay_open_claim_390px.jpg` |
