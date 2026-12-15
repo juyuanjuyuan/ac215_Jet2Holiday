@@ -69,7 +69,8 @@ make run
 
 | Screen | Route | What it shows | API calls |
 |---|---|---|---|
-| 1 Company ledger | `/companies/:cik` (the start page) | pick a company; its track record per metric family x horizon, with n and a 95% interval, next to the peer base rate; its claims by verdict | `GET /v1/companies`, `/v1/companies/{cik}/ledger`, `/v1/companies/{cik}/claims` |
+| Home | `/` (the start page) | a company search, the ledger's size (companies, claims, open claims) and a card for each screen below | `GET /v1/companies`, `GET /v1/claims?state=open` |
+| 1 Company ledger | `/companies/:cik` (`/companies` opens AAPL's) | pick a company; its track record per metric family x horizon, with n and a 95% interval, next to the peer base rate; its claims by verdict | `GET /v1/companies`, `/v1/companies/{cik}/ledger`, `/v1/companies/{cik}/claims` |
 | 2 Claim detail | `/claims/:id` | the guidance sentence with a link to the SEC filing, the claim's tier, the verdict with its source, evidence and the direction test, the reported figure against the guidance on a number line, the model's estimate made at t0, the published probability over time | `GET /v1/claims/{claim_id}`, `GET /v1/claims/{claim_id}/explanation` |
 | 3 Live claim | `/live` | pick an open claim or type one; the probability that the guidance is met (the weekly model's when it is shown, with the base rate beside it; a typed claim gets the base rate, labelled), the model's value interval against the guidance, and why (the explanation with its sources) | `GET /v1/claims?state=open`, `POST /v1/predict`, `GET /v1/claims/{claim_id}/explanation` |
 | 4 Calibration | `/calibration` | how far the predicted values were from what was reported, how often the 80% intervals held, and a reliability diagram of the probabilities | `GET /v1/calibration` |
@@ -77,8 +78,9 @@ make run
 
 Every screen shows a loading indicator while a call runs and an error state with a retry and the request id when it fails; lists
 show an empty state, and a table the API cannot serve shows its reason. Every screen carries the notice "Not investment advice. A miss
-is not an accusation of bad faith." Screenshots of all five screens and the error state: part 1 of the design document
-and `docs/evidence/ms4/m4-06_*.png`. Every screen also fits a 375 px phone screen (M5-06.3); phone screenshots against the deployed
+is not an accusation of bad faith." Screenshots of the five screens and the error state as of Milestone 4: part 1 of the design document
+and `docs/evidence/ms4/m4-06_*.png`; the Home page (added 2026-12-12, PR #317) in the local build:
+[`docs/evidence/ms5/logo/app_header_desktop_dev_20261212.png`](docs/evidence/ms5/logo/app_header_desktop_dev_20261212.png). Every screen also fits a 375 px phone screen (M5-06.3); phone screenshots against the deployed
 API: [`docs/evidence/ms5/showcase_phone/`](docs/evidence/ms5/showcase_phone/). The two-minute demo path: [`docs/showcase/demo.md`](docs/showcase/demo.md); the booth kit (URLs, QR code, roles, FAQ, fallbacks):
 [`docs/showcase/booth.md`](docs/showcase/booth.md).
 
@@ -388,10 +390,12 @@ AGENTS.md            rules for every agent and teammate (CLAUDE.md imports it)
 skills/              task playbooks: log-first (plan-first), data stage, model experiment, service/deploy, verify, handoff
 docs/                shared project memory
   STATUS.md          stage board, data-layer state, known data caveats, open decisions
-  design/            the application design document (MS4), wireframes, architecture picture
+  design/            the application design document (MS4), wireframes, the architecture picture and its HTML source, the logo
   report/            the final report, numbers.md and its builder, figures, model cards, the cost ledger
   release/           the release gate, the secrets scan and the structure pass
-  showcase/          the demo path for the showcase
+  showcase/          the demo path and the booth kit (URLs, QR code, roles, FAQ, fallbacks)
+  blog/              the blog post's draft (M5-07)
+  video/             drafts of the video's segments, one file per member's part (M5-07)
   api/openapi.yaml   the API contract
   testing.md         how everything is tested and how to run it
   plans/             only plans: README.md = roadmap for course milestones MS2-MS5; milestone2/ ... milestone5/ = detailed plans
