@@ -26,7 +26,8 @@ Rules every screen follows (AGENTS.md section 5, `skills/4-service-and-deploy.md
 `architecture.html` is the source (one SVG, 1340 x 1084 CSS px; fonts Inter and DejaVu Sans Mono installed locally). It redraws
 ewu18's picture of 2026-10-28 (a PDF printed from Chromium, whose HTML was never committed) with the changes of 2026-12-14: no status
 dots, the predictors as A0 (quantile GBM + CQR) and B2p / metric family (TabPFN), predictions with drivers (occlusion, ADR-0049) instead of SHAP, the resolver's sources and `label_store_v5`, the
-analyst consensus among the baselines, the audit stage, 350 companies, serving on GKE; the M5-09 box ("Recommend LLM" in 2026-10)
+analyst consensus among the baselines, whose market and consensus inputs (CRSP, I/B/E/S) now point at the baselines and not at the
+predictors (no served predictor uses them), the weekly incremental update as ① → ⑤, the audit stage, 350 companies, serving on GKE; the M5-09 box ("Recommend LLM" in 2026-10)
 becomes "Investment-recommendation LLM", drawn dashed as future work; the Research page box becomes "Final report" (the trading
 test's β₁ and backtest are reported there); the API and the web app are separate boxes, the web app with one box per page of
 `src/frontend/src/App.tsx` (Home, Company ledger, Claim detail, Live claim, Calibration, Resolvability ladder). Render both files from this directory after

@@ -108,8 +108,9 @@
   <text class="lab mid" x="813" y="239">first-reported XBRL</text>
   <path class="a" d="M1063,174 L1063,274"/>
   <text class="lab end" x="1058" y="239">t0 history</text>
-  <path class="ad" d="M1099,250 L1099,274"/>
-  <text class="lab" x="1110" y="270">market + macro (D23)</text>
+  <!-- market and consensus data feed only the evaluation (analyst consensus, B2); no served predictor uses them (A0 "base", B2p) -->
+  <path class="ad" d="M1215,248 L1215,290"/>
+  <text class="lab" x="1222" y="262">CRSP · I/B/E/S</text>
 
   <!-- ============ MODELS ============ -->
   <text class="mono" x="52" y="282">MODELS · src/extract, src/resolve, src/predict</text>
@@ -286,7 +287,7 @@
 
   <rect class="code" x="250" y="916" width="190" height="60" rx="8"/>
   <text class="t" x="345" y="939">Incremental update</text>
-  <text class="s" x="345" y="959">① → ④ · M5-04</text>
+  <text class="s" x="345" y="959">① → ⑤ · weekly · M5-04</text>
 
   <rect class="model" x="488" y="916" width="170" height="60" rx="8"/>
   <text class="t" x="573" y="939">Retrain ⑤ (Vertex)</text>
