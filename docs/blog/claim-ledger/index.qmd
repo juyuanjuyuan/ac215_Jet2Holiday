@@ -52,8 +52,8 @@ Every verdict links to its source sentence and filing.
 
 ## How it works
 
-**1. Read.** Claude Sonnet reads each 8-K earnings release and the MD&A section of every 10-Q and 10-K, prompted with few-shot
-examples we reviewed by hand. Every extracted statement must quote a sentence found in the filing, and a
+**1. Read.** Claude Sonnet reads each 8-K earnings release and the MD&A section of every 10-Q and 10-K, with few-shot
+examples reviewed by hand. Every statement must quote a sentence of the filing, and a
 second model call keeps, fixes or drops each one.
 
 **2. Check.** Each statement becomes a claim with a target, a period and a deadline. After the deadline, it is compared with the
@@ -64,6 +64,8 @@ calibration sizes the interval to cover the intended share of past outcomes. A T
 target is met every week, using only information public at that date. For each probability, Claude writes an explanation from BM25
 retrieval over the company's filings before the claim date: it cites the passages, while the numbers in it are copied in by code and
 checked by validators.
+
+![An explanation with its sources.](app_explanation_mkc.png){fig-alt="Screenshot of the Why this probability panel on McCormick's 2026 revenue claim page: an LLM-written paragraph explaining the model's probability and comparing McCormick's past record with other companies', a table of the probability and both track records, two cited filing sentences with links to the filings, and notes on how the text was written and checked."}
 
 **The system.** A FastAPI service and a React frontend run as containers on GKE Autopilot.
 GitHub Actions tests every change and deploys each merge, rolling back if the new version fails its smoke test. Every Monday a
@@ -99,7 +101,6 @@ Claim Ledger is not investment advice, and a missed target is not an accusation 
 
 Guidance is one of the few places where companies put a checkable number on their own future. Claim Ledger turns those numbers into a
 public track record: journalists and investors can see whether a company's promises usually hold before weighing its next one, and
-anyone can click a verdict to read the sentence behind it. The same pipeline can check other promises, such as margins and spending
-plans.
+anyone can click a verdict to read the sentence behind it. The same pipeline can check other kinds of promises.
 
 Try the app at [claim ledger](https://8-233-109-244.sslip.io).

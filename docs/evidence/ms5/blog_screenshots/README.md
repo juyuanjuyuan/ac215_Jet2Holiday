@@ -89,3 +89,10 @@ deployed frontend against `mock.py api_capture_home.json.gz` (the live API's ans
 cards is whole, as in ewu18's own screenshot of the live page), 2x, and scales it to 1200 x 675. It replaces an earlier cover composed from the logo mark, the home page's
 question set in Inter and the ledger screenshot's cards (ewu18: the cover should be the real app). The counts it shows (350 companies,
 219,282 claims, 1,361 open claims) match the live home page; only 350 is quoted in the text.
+
+## The explanation: `docs/blog/claim-ledger/app_explanation_mkc.png` (2026-12-15)
+The "Why this probability" section of McCormick's FY2026 claim page (`/claims/8d3c1b4fe24794c65672%231`), rendered by
+`explanation.py <out_dir>` with the deployed frontend against `mock.py api_capture_replay.json.gz` (the same capture as the replay
+figure, 06:58 UTC, `/v1/version` `671fc324`), 1100 px wide at 2x, cropped to the section. Checked against the live page in the
+built-in browser: the same text, track records (55 of 108; 3614 of 4998) and sources. The numbers in it are not quoted in the post's
+text. The text itself says no driver was listed for this claim; that is what the app shows.
