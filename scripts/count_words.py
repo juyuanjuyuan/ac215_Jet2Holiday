@@ -4,7 +4,8 @@
 
 What counts: the words a reader reads in the post, title and headings included. Removed before counting: HTML comments, image lines
 (`![alt](path)`: the alt text is for screen readers and is not part of the 600-800), the target of every link (its text counts),
-Markdown markup (`#`, `*`, `_`, backticks, table bars, list markers), and everything from a line `<!-- review notes -->` to the end of
+Markdown markup (`#`, `*`, `_`, backticks, table bars, list markers), a Quarto page's YAML front matter and the `{fig-alt="..."}`
+block after an image, and everything from a line `<!-- review notes -->` to the end of
 the file (notes for the team that are not published). A word is a run of letters or digits, joined by an apostrophe or a hyphen, so
 "don't", "first-reported" and "2.1" count once. Exit 1 if the count is outside --min/--max. Standard library only.
 """
@@ -17,13 +18,15 @@ from pathlib import Path
 
 REVIEW_NOTES = re.compile(r"^<!--\s*review notes\s*-->\s*$", re.M | re.I)
 COMMENT = re.compile(r"<!--.*?-->", re.S)
-IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)")
+FRONT_MATTER = re.compile(r"\A---[ \t]*\n.*?\n---[ \t]*\n", re.S)  # Quarto page: title, authors, links
+IMAGE = re.compile(r"!\[[^\]]*\]\([^)]*\)(?:\{[^}]*\})?")  # with a Quarto {fig-alt="..."} block
 LINK = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 URL = re.compile(r"https?://\S+")
 WORD = re.compile(r"[^\W_]+(?:['’.\-][^\W_]+)*")
 
 
 def body(text: str) -> str:
+    text = FRONT_MATTER.sub("", text)
     m = REVIEW_NOTES.search(text)
     if m:
         text = text[: m.start()]
