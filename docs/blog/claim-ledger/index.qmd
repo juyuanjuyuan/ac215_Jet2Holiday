@@ -48,9 +48,9 @@ comparable companies, with the number of claims and an uncertainty range. There 
 
 ![McCormick's page: its record on each topic, next to other companies'.](app_ledger_mkc.png){fig-alt="Screenshot of McCormick's page in the Claim Ledger web app: for revenue, capital spending and gross margin guidance over a year, a card shows the share of the company's checked claims that came true beside the rate for all other companies, each with its number of claims and an interval chart comparing the two."}
 
-Every verdict links to the sentence it came from and to the filing.
+Every verdict links to its source sentence and filing.
 
-![A claim page: what McCormick said in October 2022, what it reported, and how we checked.](app_claim_mkc_fy2022.png){fig-alt="Screenshot of a claim page in the Claim Ledger web app: McCormick's October 2022 statement \"McCormick expects 2022 sales to range from comparable to 2021 to an increase of 2%\", read as revenue growth of 0% to 2% for its 2022 fiscal year and marked fulfilled. A bar shows the guided range with the reported growth inside it and the model's range below, next to the claim as extracted and how the verdict was checked against the first-reported financial data, with a link to the filing."}
+![A claim page: the statement, the reported figure and how we checked it.](app_claim_mkc_fy2022.png){fig-alt="Screenshot of a claim page in the Claim Ledger web app: McCormick's October 2022 statement \"McCormick expects 2022 sales to range from comparable to 2021 to an increase of 2%\", read as revenue growth of 0% to 2% for its 2022 fiscal year and marked fulfilled. A bar shows the guided range with the reported growth inside it and the model's range below, next to the claim as extracted and how the verdict was checked against the first-reported financial data, with a link to the filing."}
 
 ## How it works
 
@@ -71,27 +71,25 @@ minutes; a weekly job collects new filings and updates the ledger.
 
 ## Results
 
-We kept every claim issued from 2025 onward aside until the very end and judged our models on them.
-
-| Question | Answer |
-|----------|--------|
-| How often was revenue guidance met (claims from 2025)? | 88% of 561 |
-| Specific versus vague guidance (older claims) | 89% versus 73% met |
-| Did our range catch the reported revenue? (aim: four in five) | 78%; 91% on 44 newer claims |
-| Is our estimate closer than the company's own midpoint? | Yes |
-| Is our early probability better than the historical rate? | No |
+Most guidance is met. We kept every claim issued from 2025 onward aside until the very end; 88% of the 561 revenue claims we tested on
+came true. Specific promises fare better than vague ones: among claims from before 2025, the most precise
+kind was met 89% of the time, against 73% for the vaguest.
 
 ![Specific promises are met more often.](ladder.png){fig-alt="Dot-and-interval chart of the share of development revenue claims met, by specificity tier: the most specific tier is met far more often than the two vaguer tiers; a line marks the reweighted rate."}
+
+Our model predicts the revenue a company will report more accurately than the company's own guidance midpoint. Its range is meant to
+catch four outcomes out of five; it caught 78% on the claims from 2025, and 91% on 44 newer claims reported this autumn.
 
 The probability moves when results arrive, even when the guidance does not. McCormick never changed its 13% to 17% outlook; our
 probability rose from 28% to 79% after its first-quarter report and reached 97% after the third. Pegasystems never revised its $2.0
 billion revenue target, but after a weak first quarter the probability fell from 35% to 9%.
 
-![Our model replayed week by week on what was public at the time.](dynamic_examples.png){fig-alt="Line chart of the weekly probability that 2026 revenue guidance is met. McCormick, guidance unchanged all year, jumps from 28% to 79% after its first-quarter report and reaches 97% after the third; Pegasystems, guidance unchanged, falls from 35% to 9% after its first-quarter report and ends near 3%."}
+![Replayed weekly on what was public at the time.](dynamic_examples.png){fig-alt="Line chart of the weekly probability that 2026 revenue guidance is met. McCormick, guidance unchanged all year, jumps from 28% to 79% after its first-quarter report and reaches 97% after the third; Pegasystems, guidance unchanged, falls from 35% to 9% after its first-quarter report and ends near 3%."}
 
 ## The honest part
 
-- **The early probability adds little.** A second model that updates weekly does better closer to the reporting date, but does not
+- **The early probability adds little.** When guidance is issued, our probability that it will be met is no better than the
+  historical rate. A second model that updates weekly does better closer to the reporting date, but does not
   beat the analysts' consensus.
 - **We cannot check everything.** 46% of recent revenue claims cannot be verified by our method, mostly figures companies define
   themselves. Without assumptions, the true rate over all of them could be anywhere from 48% to 94%.

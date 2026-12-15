@@ -10,8 +10,8 @@ https://harvard-iacs.github.io/AC215-Projects/submit.html). The pull request mus
 each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its history is in git).
 
 ## Checks
-- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 712 words on 2026-12-15. It leaves out the
-  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 765 words.
+- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 746 words on 2026-12-15. It leaves out the
+  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 792 words.
 - `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
 - The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
   (needs PyYAML). It fails while any `YOUR-...` placeholder is left (the authors' names and the video link, below).
