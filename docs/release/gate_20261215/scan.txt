@@ -1,0 +1,20 @@
+commit fc5ef9a68493329e527b9a9c4751d2c70c6a1540
+aws_key tree_files=0 history_lines=0
+private_key tree_files=0 history_lines=0
+sa_json tree_files=0 history_lines=0
+anthropic tree_files=0 history_lines=0
+github tree_files=0 history_lines=0
+google_api tree_files=0 history_lines=0
+slack tree_files=0 history_lines=0
+openai_style tree_files=0 history_lines=0
+credential_files_tracked=0
+credential_files_ever=0
+gmail_tree_files=0
+licensed_tables_tracked=7
+docs/evidence/m4/analyst_serving/compare_compustat_crsp.py
+docs/evidence/m4/analyst_serving/compare_compustat_crsp.txt
+src/ingest/config/crsp_links.csv
+src/ingest/config/crsp_links_d25.csv
+src/predict/compustat.py
+src/predict/ibes_pull.py
+tests/predict/test_compustat.py

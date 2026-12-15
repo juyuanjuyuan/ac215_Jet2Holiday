@@ -1,0 +1,65 @@
+pytest-cov 7.1.0
+=== api 11:56:14
+exit 0
+TOTAL                  1618     52    97%
+Required test coverage of 70% reached. Total coverage: 96.79%
+402 passed, 1 warning in 27.75s
+=== audit 11:56:49
+exit 0
+TOTAL                      914    107    88%
+39 passed in 4.26s
+=== eval 11:56:54
+exit 0
+TOTAL                           3524    396    89%
+Required test coverage of 70% reached. Total coverage: 88.76%
+330 passed, 1 skipped in 102.70s (0:01:42)
+=== explain 11:58:42
+exit 0
+TOTAL                       933    320    66%
+33 passed in 2.92s
+=== extract 11:58:54
+exit 0
+TOTAL                               1590    459    71%
+84 passed, 1 skipped in 15.98s
+=== ingest 11:59:11
+exit 0
+TOTAL                             1194    435    64%
+100 passed in 1.70s
+=== predict 11:59:14
+exit 0
+TOTAL                       5746    899    84%
+Required test coverage of 70% reached. Total coverage: 84.35%
+288 passed, 48 warnings in 115.67s (0:01:55)
+=== process 12:01:15
+exit 0
+TOTAL                              4058   1552    62%
+199 passed, 14 skipped in 19.50s
+=== resolve 12:01:37
+exit 0
+TOTAL                                 4106    508    88%
+Required test coverage of 70% reached. Total coverage: 87.63%
+616 passed in 106.83s (0:01:46)
+=== selection 12:03:25
+exit 0
+TOTAL                         309      9    97%
+Required test coverage of 70% reached. Total coverage: 97.09%
+21 passed in 29.08s
+=== vertex 12:04:03
+exit 0
+TOTAL                                   97      5    95%
+5 passed, 3 warnings in 2.54s
+=== scripts 12:04:07
+exit 0
+TOTAL                                 2247    878    61%
+187 passed, 1 skipped in 3.80s
+=== frontend 12:04:12
+exit 0
+      Tests  65 passed (65)
+✓ built in 292ms
+=== ruff 12:04:43
+Downloading ruff (9.2MiB)
+ Downloaded ruff
+Installed 1 package in 4ms
+All checks passed!
+exit 0
+=== done 12:04:44

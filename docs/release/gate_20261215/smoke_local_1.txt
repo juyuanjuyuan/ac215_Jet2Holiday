@@ -1,0 +1,17 @@
+PASS  GET /v1/health is ok with data and model version  (HTTP 200, model_version baseline)
+PASS  GET /v1/ready says ready  (HTTP 200)
+PASS  GET /v1/version names the commit  (commit 791694fb69fc, DATA_VERSION container=api profile=sample reads=verdicts:resolve_v0@8a6317e9b399 writes=- file_updated=2026-11-24)
+PASS  GET /v1/companies lists companies with claims  (5 with claims)
+PASS  a revenue claim to predict was found  (open)
+PASS  GET /v1/companies/0001018724/ledger has rows with n and the peer rate  (10 rows)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1 links its source filing
+PASS  POST /v1/predict for 4bb2ae0c4b35eaf094f7#1 gives a probability with an interval  (available, p=0.9881, interval={'low': 0.9576, 'high': 0.9967, 'level': 0.95, 'method': 'wilson'}, n=168, model baseline)
+PASS  GET /v1/claims?state=open finds open revenue claims  (total 5)
+PASS  GET /v1/companies/0001018724/peers names the peer group and its rule  (4 peers)
+PASS  GET /v1/calibration has the development tables (sample: unavailable with a reason)  (tables ['unavailable', 'unavailable'])
+PASS  GET /v1/ladder has the tier table (sample: unavailable with a reason)  (0 tiers)
+PASS  GET /v1/claims/4bb2ae0c4b35eaf094f7#1/explanation answers available or unavailable with a reason  (available)
+PASS  POST /v1/predict with a typed claim answers with the family's base rate  (available, p=0.9881)
+PASS  a malformed request gets 422 in the uniform error shape  (request id smoke-20261215T165810-18)
+PASS  an unknown claim gets 404 not_found
+19 requests, 0 failed checks; request ids smoke-20261215T165810-1 .. smoke-20261215T165810-19

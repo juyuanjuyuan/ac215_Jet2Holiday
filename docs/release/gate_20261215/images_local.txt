@@ -1,0 +1,6 @@
+claimledger-predict:dev 725fb0ab0b64 (built 2026-12-15 16:57 UTC by make run)
+claimledger-resolve:dev 2725ab0e0d63 (built 2026-12-15 16:57 UTC by make run)
+claimledger-extract:dev 99c891b9a147 (built 2026-12-15 16:57 UTC by make run)
+claimledger-frontend:dev b74968957846 (built 2026-12-15 16:57 UTC by make run)
+claimledger-api:dev 59d348dc7eb9 (built 2026-12-15 16:57 UTC by make run)
+claimledger-versions:dev 533bef380989 (built 2026-12-15 16:57 UTC by make run)

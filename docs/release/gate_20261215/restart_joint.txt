@@ -1,0 +1,11 @@
+try 1: frontend_api_health_ok=1 after 2s; running restarts=0
+try 2: frontend_api_health_ok=1 after 2s; running restarts=0
+try 3: frontend_api_health_ok=1 after 2s; running restarts=0
+try 4: frontend_api_health_ok=1 after 2s; running restarts=0
+try 5: frontend_api_health_ok=1 after 2s; running restarts=0
+try 6: frontend_api_health_ok=1 after 2s; running restarts=0
+try 7: frontend_api_health_ok=1 after 2s; running restarts=0
+try 8: frontend_api_health_ok=1 after 2s; running restarts=0
+try 9: frontend_api_health_ok=1 after 2s; running restarts=0
+try 10: frontend_api_health_ok=1 after 2s; running restarts=1
+11 passed in 7.14s
