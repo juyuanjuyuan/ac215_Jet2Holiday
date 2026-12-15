@@ -92,7 +92,7 @@ Every screen shows "Not investment advice. A miss is not an accusation of bad fa
 
 ## 2. Solution architecture: components and how they interact
 
-Overview picture: `docs/design/architecture.png` (from the author's PDF of 2026-10-28). Where the picture and this diagram differ, this
+Overview picture: `docs/design/architecture.png` (rendered from `architecture.html`, redrawn on 2026-12-14). Where the picture and this diagram differ, this
 diagram is the reference. For example, the picture still has a "human verify" box, which was cut ([ADR-0010](../decisions/ADR-0010-human-verification-of-llm-extraction.md) rejected); `scripts/design_doc.py check` cannot check a picture.
 
 ```mermaid
