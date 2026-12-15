@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import type { Claim, SnapshotProbability } from "../api/types";
-import { publishedPoints, replayPoints } from "../lib/history";
+import type { Claim, DynamicEvent, SnapshotProbability } from "../api/types";
+import { eventMarks, publishedPoints, replayPoints } from "../lib/history";
 import { ClaimView } from "../pages/ClaimPage";
 import { makeClaim } from "../test/fixtures";
 import { ProbabilityHistory } from "./ProbabilityHistory";
@@ -22,6 +22,16 @@ const live: SnapshotProbability = {
   ],
   reason: null,
 };
+
+// contract 1.6.0 (ADR-0052): a 10-Q and an 8-K that repeats the guidance on one day, and an 8-K that changes it later
+const SEC = "https://www.sec.gov/Archives/edgar/data/11/";
+const events: DynamicEvent[] = [
+  { date: "2026-11-24", kind: "quarter_reported", source_id: "0000000011-26-000101", filing_url: `${SEC}000000001126000101/`, form: "10-Q",
+    fiscal_period: "Q3" },
+  { date: "2026-11-24", kind: "guidance_reaffirmed", source_id: "c2#1", filing_url: `${SEC}000000001126000100/`, form: "8-K",
+    fiscal_period: null },
+  { date: "2026-11-29", kind: "guidance_updated", source_id: "c3#1", filing_url: null, form: null, fiscal_period: null },
+];
 
 function openClaim(dynamic: Partial<SnapshotProbability> = {}): Claim {
   const c = makeClaim();
@@ -127,6 +137,47 @@ describe("Probability over time", () => {
     expect(screen.getByRole("img").querySelector(".mark-verdict.met")).not.toBeNull();
   });
 
+  it("marks what the company filed since the claim date, as filings and not as causes", () => {
+    render(<ProbabilityHistory it={openClaim({ events })} />);
+    const s = section();
+    const img = within(s).getByRole("img");
+    expect(img).toHaveAccessibleName(
+      /Issued 2026-11-05\. Filed since: Q3 report and guidance reaffirmed 2026-11-24; guidance updated 2026-11-29$/,
+    );
+    expect([...img.querySelectorAll("line.event-line")].map((l) => [l.getAttribute("data-date"), l.classList.contains("report")]))
+      .toEqual([["2026-11-24", true], ["2026-11-29", false]]);
+    expect([...img.querySelectorAll("text.event-text")].map((t) => t.textContent)).toContain("Q3 report");
+    expect(within(s).getByRole("list", { name: "Series" })).toHaveTextContent("Filed: the company's quarterly reports and later "
+      + "statements of this guidance (when filed, not what moved the line)");
+    expect(s).toHaveTextContent("They say when something was filed, not that it moved the probability");
+    const table = within(s).getAllByRole("table")[0];
+    expect(within(table).getAllByRole("row").slice(1).map((r) => r.textContent)).toEqual([
+      "2026-11-24Q3 report (10-Q)SEC filing", "2026-11-24guidance reaffirmed (8-K)SEC filing", "2026-11-29guidance updatedc3#1",
+    ]);
+    expect(within(table).getAllByRole("link")[0]).toHaveAttribute("href", `${SEC}000000001126000101/`);
+    expect(s).toHaveTextContent("The 3 filings marked on the chart");
+  });
+
+  it("names the filings since the previous point in the hover readout", () => {
+    render(<ProbabilityHistory it={openClaim({ events })} />);
+    const dot = screen.getByRole("img").querySelectorAll("circle.dot")[1];   // 2026-11-30; the previous charted date is 2026-11-26
+    fireEvent.focus(dot);
+    expect(section().querySelector(".tooltip")).toHaveTextContent(
+      "2026-11-30Published: 65% · 30-day modelReplayed: none that weekFiled since the previous point:guidance updated",
+    );
+  });
+
+  it("says when the served filings hold no event, and says nothing when the API predates contract 1.6.0", () => {
+    const { unmount } = render(<ProbabilityHistory it={openClaim({ events: [] })} />);
+    expect(section()).toHaveTextContent(
+      "No report or later statement of this guidance by the company between 2026-11-05 and 2026-12-04 is in the filings this site serves",
+    );
+    expect(screen.getByRole("img").querySelector("line.event-line")).toBeNull();
+    unmount();
+    render(<ProbabilityHistory it={openClaim()} />);
+    expect(section()).not.toHaveTextContent("No report or later statement");
+  });
+
   it("appears on the claim page", () => {
     render(
       <MemoryRouter>
@@ -155,5 +206,15 @@ describe("replayPoints", () => {
     expect(replayPoints(c).map((r) => [r.as_of, r.horizon, r.p])).toEqual([
       ["2026-11-05", "t0", 0.11], ["2026-11-12", "90", 0.3], ["2026-11-26", "90", 0.22], ["2026-12-03", "30", 0.5]]);
     expect(replayPoints(openClaim({ status: "withheld", p_fulfilled: null }))).toEqual([]);
+  });
+});
+
+describe("eventMarks", () => {
+  it("groups a day's events into one marker, the report first, and is empty unless the probability is available", () => {
+    const c = openClaim({ events: [...events].reverse() });
+    expect(eventMarks(c).map((m) => [m.date, m.report, m.guidance, m.events.length])).toEqual([
+      ["2026-11-24", "Q3 report", "guidance reaffirmed", 2], ["2026-11-29", null, "guidance updated", 1]]);
+    expect(eventMarks(openClaim({ status: "withheld", p_fulfilled: null, events }))).toEqual([]);
+    expect(eventMarks(openClaim({ events: undefined }))).toEqual([]);
   });
 });

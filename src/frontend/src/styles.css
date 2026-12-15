@@ -472,3 +472,8 @@ table.selection td, table.selection th { vertical-align: top; }
 .intro-compact { min-height: 0; padding: 0 0 .25rem; }
 .intro-compact .intro-title { font-size: 2rem; }
 @media (max-width: 40rem) { .intro { min-height: calc(100vh - 7rem); padding-top: 1rem; } .intro-steps li { font-size: 1.02rem; } }
+/* contract 1.6.0 (ADR-0052): what the company filed since the claim date, dashed lines with labels above the plot */
+.history-chart .event-line { stroke: var(--purple); stroke-width: 1; stroke-dasharray: 3 3; opacity: .55; }
+.history-chart .event-line.report { opacity: .8; }
+.history-chart .event-text { font-size: 11px; fill: var(--purple); font-weight: 600; }
+.history-key .swatch.event { width: 0; height: .9rem; border-left: 1.5px dashed var(--purple); border-radius: 0; background: none; }

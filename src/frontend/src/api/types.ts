@@ -94,6 +94,19 @@ export interface PublishedSnapshot {
   serving_run: string;
 }
 
+/**
+ * Contract 1.6.0 (ADR-0052): something the company filed between the claim date and the current snapshot: a 10-Q / 10-K report or a
+ * later mention of the same guidance. Derived by the API from the served claims and filings, so a report that carries no claim is missed.
+ */
+export interface DynamicEvent {
+  date: string;
+  kind: "guidance_reaffirmed" | "guidance_updated" | "quarter_reported";
+  source_id: string;
+  filing_url: string | null;
+  form: string | null;
+  fiscal_period: "Q1" | "Q2" | "Q3" | "FY" | null;
+}
+
 export interface SnapshotProbability {
   status: Availability;
   display: "shown" | "reported_only" | null;
@@ -106,6 +119,7 @@ export interface SnapshotProbability {
   previous: Snapshot | null;
   history: Snapshot[];
   published?: PublishedSnapshot[];   // added in 1.5.0, on `dynamic` only; absent from an older API
+  events?: DynamicEvent[];   // added in 1.6.0, on `dynamic` only; absent from an older API
   reason: string | null;
 }
 
