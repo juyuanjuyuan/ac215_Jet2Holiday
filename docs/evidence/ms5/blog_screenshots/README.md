@@ -56,3 +56,13 @@ matplotlib figure `docs/report/figures/dynamic_examples.png` on the blog page (t
    The chart itself (line, gold published points, end label, axes) is the app's, unchanged.
 3. The end labels (98% and 2%) are the app's current published values (2026-12-09); the post's text quotes the replayed values at the
    reports, which the labels show.
+
+## The ladder: `docs/blog/claim-ledger/app_ladder_revenue.png` (2026-12-15)
+The Ladder page (`/ladder`, revenue) from the nav bar down to the three tier cards, in place of the matplotlib figure
+`docs/report/figures/ladder.png` on the blog page (unchanged for the report). `ladder.py <out_dir>` renders it with the deployed
+frontend against `mock.py api_capture_ladder.json.gz` (the live API's answers of 2026-12-15 07:06 UTC, `/v1/version` `671fc324`),
+1100 px wide at 2x, and stops 20 px under the tier cards (the tier-0 callout and the selection table stay off the crop).
+- The page's tiers (M4-05 `direction_v1` on development rows): tier 3 5734 of 6458 (89%), tier 2 471 of 642 (73%), tier 1 140 of 194
+  (72%). The numbers table's S6-S8 (M4-03, `docs/evidence/ms4/m4-03_selection/ladder.csv`) give tier 3 the same 6458 claims and
+  89%, but tier 2 75% of 578 and tier 1 73% of 186. The post's text therefore quotes only tier 3's 89%.
+- Checked against the live page in the built-in browser: same values and layout.

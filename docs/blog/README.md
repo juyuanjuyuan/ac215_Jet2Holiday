@@ -10,8 +10,8 @@ https://harvard-iacs.github.io/AC215-Projects/submit.html). The pull request mus
 each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its history is in git).
 
 ## Checks
-- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 746 words on 2026-12-15. It leaves out the
-  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 793 words.
+- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 745 words on 2026-12-15. It leaves out the
+  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 795 words.
 - `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
 - The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
   (needs PyYAML). It fails while any `YOUR-...` placeholder is left (the authors' names and the video link, below).
@@ -26,11 +26,14 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
 - M5-07.5: the factual check by a team member and two outside readers.
 
 ## Review notes (not published)
-- Every number is in `docs/report/numbers.md`: 350 `[D1]`; 88% of 561 `[H2]` `[H1]`; 89% and 73% `[S8]` `[S6]`; 78% `[H5]`; 91% and
+- Every number is in `docs/report/numbers.md`: 350 `[D1]`; 88% of 561 `[H2]` `[H1]`; 89% `[S8]`; 78% `[H5]`; 91% and
   44 `[P5]` `[P2]`; 46% `[S11]`; 48% to 94% `[S14]`. Claims without a number: the estimate is closer than the guidance midpoint `[H3]`;
   the early (t0) probability is not better than the historical rate `[H8]`; the weekly model (B2p) is better nearer the release
   `[H12]`-`[H14]` but not better than the analysts' consensus `[H15]`; trading `[T1]` `[T3]` `[T11]`. "Four in five" is the
-  interval's target coverage `[H5]`, written in words. "Older claims" in the table are development claims (the ladder, `[S6]` `[S8]`).
+  interval's target coverage `[H5]`, written in words. "Claims from before 2025" are development claims. The text quotes only tier 3 (89%, `[S8]`): the app's Ladder page (shown) gives
+  tier 1 72% and tier 2 73% (`/v1/ladder`, M4-05 `direction_v1`, 194 and 642 scored claims), while `[S6]` `[S7]` (M4-03, 186 and 578)
+  give 73% and 75%; so the text says "well above the vaguer kinds" and quotes neither (ewu18, 2026-12-15; the numbers-table rule of
+  M5-05.7).
 - The opening and the dynamic example: 13% to 17% `[X1]` `[X2]` (McCormick's FY2026 guidance, 8-K of 2026-01-22), 28% `[X4]`, 79%
   `[X5]`, 97% `[X7]`, $2.0 billion `[X8]`, 35% `[X10]`, 9% `[X11]`: two live claims replayed by the served B2p (`dynamic.history`;
   `docs/evidence/ms5/blog_dynamic/README.md`). It is a replay, not what the app showed at the time; the caption says so. The figure

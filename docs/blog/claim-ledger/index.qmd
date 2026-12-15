@@ -73,9 +73,9 @@ minutes; a weekly job collects new filings and updates the ledger.
 
 Most guidance is met. We kept every claim issued from 2025 onward aside until the very end; 88% of the 561 revenue claims we tested on
 came true. Specific promises fare better than vague ones: among claims from before 2025, the most precise
-kind was met 89% of the time, against 73% for the vaguest.
+kind, with a number and a period, was met 89% of the time, well above the vaguer kinds.
 
-![Specific promises are met more often.](ladder.png){fig-alt="Dot-and-interval chart of the share of development revenue claims met, by specificity tier: the most specific tier is met far more often than the two vaguer tiers; a line marks the reweighted rate."}
+![The app's ladder: specific promises are met more often.](app_ladder_revenue.png){fig-alt="Screenshot of the Ladder page of the Claim Ledger web app for revenue claims made before 2025: a dot chart and three cards show how often each tier of specificity came true. Tier 3, a number and a period, came true 89% of the time; tier 2, a direction without a number, and tier 1, vague with no period, came true clearly less often."}
 
 Our model predicts the revenue a company will report more accurately than the company's own guidance midpoint. Its range is meant to
 catch four outcomes out of five; it caught 78% on the claims from 2025, and 91% on 44 newer claims reported this autumn.
@@ -104,5 +104,4 @@ Claim Ledger is not investment advice, and a missed target is not an accusation 
 - **Link every number to its source.** A verdict that shows its sentence and filing can be checked by anyone, ourselves included.
 - **Report what you cannot measure.** Saying how many claims we could not verify kept our headline rate honest.
 
-Try the app at [claim ledger](https://8-233-109-244.sslip.io): open a company, see how often its promises came true, and click any
-verdict to read the sentence behind it.
+Try the app at [claim ledger](https://8-233-109-244.sslip.io): open a company and click any verdict to read the sentence behind it.
