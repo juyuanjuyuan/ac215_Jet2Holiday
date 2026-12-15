@@ -66,3 +66,17 @@ frontend against `mock.py api_capture_ladder.json.gz` (the live API's answers of
   (72%). The numbers table's S6-S8 (M4-03, `docs/evidence/ms4/m4-03_selection/ladder.csv`) give tier 3 the same 6458 claims and
   89%, but tier 2 75% of 578 and tier 1 73% of 186. The post's text therefore quotes only tier 3's 89%.
 - Checked against the live page in the built-in browser: same values and layout.
+
+## The architecture overview: `docs/blog/claim-ledger/architecture_overview.png` (2026-12-15)
+A simplified diagram for the blog page, drawn for it in the app's colours (about 20 boxes and chips instead of the full diagram's
+40), numbered like the post's "How it works" steps (1 Read, 2 Check, 3 Forecast) and laid out in four lanes: the weekly pipeline,
+CI/CD, training, serving. The full diagram `docs/design/architecture.png` is linked from the page. Source
+`architecture/architecture_overview.html` (copy `inter-latin-{400,500,600,700}-normal.woff2` from
+`src/frontend/node_modules/@fontsource/inter/files/` next to it) and `architecture/render.py <out.png> 2` (1600 x 900 at 2x).
+Every label was checked against the repository: Cloud Scheduler every Monday and the release gate (`docs/runbooks/incremental-update.md`);
+Claude Sonnet, few-shot, quote check and verifier call (`src/extract/`); first-reported XBRL then the release or later filings
+(ADR-0032); LightGBM with split conformal (`src/predict/README.md`); TabPFN (`src/predict/families.py`); LLM + BM25 explanations
+(`src/explain/README.md`); GitHub Actions lint, tests, build, deploy, smoke test, rollback (`.github/workflows/ci.yml`, `deploy.yml`);
+Vertex AI pipeline train, evaluate, gate, promote, W&B (`ml-workflow.yml`, ADR-0026); React, FastAPI, GKE Autopilot, Cloud Storage
+(`docs/deployment.md`). "Released bundle" is the data flow: the weekly run releases to the Cloud Run API by itself; GKE takes a new
+bundle through a data redeploy (`docs/deployment.md`).

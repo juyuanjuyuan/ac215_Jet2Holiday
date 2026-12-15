@@ -1,0 +1,67 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:Inter;src:url(inter-latin-400-normal.woff2);font-weight:400}
+@font-face{font-family:Inter;src:url(inter-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:Inter;src:url(inter-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:Inter;src:url(inter-latin-700-normal.woff2);font-weight:700}
+:root{--bg:#0d0d0f;--lane:#141417;--card:#1d1d21;--line:#36363c;--gold:#d4af37;--ink:#f2efe8;--mut:#b3afa6}
+*{box-sizing:border-box;margin:0}
+body{width:1600px;height:900px;background:var(--bg);font-family:Inter,sans-serif;color:var(--ink);position:relative;overflow:hidden}
+.lane{position:absolute;border:1px solid #25252a;background:var(--lane);border-radius:18px}
+.lt{position:absolute;font-size:19px;font-weight:600;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;background:var(--lane);padding:0 6px;z-index:2}
+.lt b{color:var(--gold);font-weight:700}
+.box{position:absolute;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;z-index:2}
+.box h3{font-size:27px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:10px;letter-spacing:-.01em}
+.box p{font-size:20px;line-height:1.3;color:var(--mut)}
+.box p.k{color:var(--ink);font-weight:500}
+.n{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--gold);color:#141414;font-size:19px;font-weight:700}
+.h{color:var(--gold)}
+.gold{border-color:rgba(212,175,55,.75)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.chip{font-size:20px;padding:6px 12px;border-radius:999px;background:#2a2a30;color:var(--ink);border:1px solid #42424a}
+.chip.r{border-color:rgba(212,175,55,.8);color:var(--gold)}
+.ar{color:#8a867e;font-size:20px}
+svg{position:absolute;left:0;top:0;z-index:1}
+.al{font-size:18px;fill:var(--mut);font-family:Inter;font-weight:500}
+</style></head><body>
+<div class="lane" style="left:20px;top:16px;width:1560px;height:292px"></div>
+<div class="lane" style="left:20px;top:326px;width:760px;height:228px"></div>
+<div class="lane" style="left:800px;top:326px;width:780px;height:228px"></div>
+<div class="lane" style="left:20px;top:572px;width:1560px;height:312px"></div>
+
+<svg width="1600" height="900"><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a867e"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d4af37"/></marker></defs>
+<g stroke="#8a867e" stroke-width="2.5" fill="none" marker-end="url(#a)">
+<path d="M244 170H272"/><path d="M524 170H552"/><path d="M804 170H832"/><path d="M1034 170H1062"/><path d="M1364 170H1392"/>
+<path d="M1000 270V388"/>
+<path d="M1300 388V272"/>
+<path d="M600 528V632"/>
+<path d="M274 750H332"/><path d="M714 750H772"/><path d="M1212 750H1156"/>
+</g>
+<g stroke="#d4af37" stroke-width="3" fill="none" marker-end="url(#g)"><path d="M1474 270V562H964V632"/></g>
+<text class="al" x="1012" y="378">training rows</text>
+<text class="al" x="1146" y="378">promoted model</text>
+<text class="al" x="612" y="600">deploy each merge</text>
+<text class="al" x="976" y="600" style="fill:#d4af37">released bundle</text>
+</svg>
+
+<div class="lt" style="left:40px;top:30px"><b>Weekly pipeline</b> · Cloud Scheduler, every Monday</div>
+<div class="lt" style="left:40px;top:340px"><b>CI/CD</b> · GitHub Actions</div>
+<div class="lt" style="left:820px;top:340px"><b>Training</b> · Vertex AI pipeline</div>
+<div class="lt" style="left:40px;top:586px"><b>Serving</b> · GKE Autopilot</div>
+
+<div class="box" style="left:44px;top:70px;width:200px;height:200px"><h3>SEC EDGAR</h3><p>8-K, 10-Q and 10-K filings of 350 companies</p></div>
+<div class="box gold" style="left:274px;top:70px;width:250px;height:200px"><h3><span class="n">1</span><span class="h">Read</span></h3><p class="k">Claude Sonnet</p><p>few-shot prompts, quote check, verifier call</p></div>
+<div class="box gold" style="left:554px;top:70px;width:250px;height:200px"><h3><span class="n">2</span><span class="h">Check</span></h3><p class="k">first-reported XBRL</p><p>else the release or later filings</p></div>
+<div class="box" style="left:834px;top:70px;width:200px;height:200px"><h3>Label store</h3><p>claims, verdicts and their sources</p></div>
+<div class="box gold" style="left:1064px;top:70px;width:300px;height:200px"><h3><span class="n">3</span><span class="h">Forecast</span></h3><p class="k">LightGBM + split conformal</p><p>TabPFN weekly probability; LLM + BM25 explanation</p></div>
+<div class="box" style="left:1394px;top:70px;width:160px;height:200px"><h3>Gate</h3><p>release only if every step passes</p></div>
+
+<div class="box" style="left:44px;top:388px;width:712px;height:140px"><div class="chips"><span class="chip">lint + tests</span><span class="ar">→</span><span class="chip">build</span><span class="ar">→</span><span class="chip">deploy</span><span class="ar">→</span><span class="chip">smoke test</span></div><div class="chips" style="margin-top:12px"><span class="chip r">roll back if it fails</span></div></div>
+<div class="box" style="left:824px;top:388px;width:560px;height:140px"><div class="chips"><span class="chip">train</span><span class="ar">→</span><span class="chip">evaluate</span><span class="ar">→</span><span class="chip r">gate</span><span class="ar">→</span><span class="chip">promote</span></div><p style="margin-top:14px">every run tracked in Weights &amp; Biases</p></div>
+
+<div class="box" style="left:44px;top:632px;width:230px;height:228px"><h3>Readers</h3><p>open a company, click a verdict to its source</p></div>
+<div class="box gold" style="left:332px;top:632px;width:382px;height:228px"><h3>Web app · React</h3><p>ledgers, claim pages, live claim, calibration, ladder</p></div>
+<div class="box gold" style="left:772px;top:632px;width:382px;height:228px"><h3>API · FastAPI</h3><p>serves the released bundle: verdicts, forecasts, probabilities, explanations</p></div>
+<div class="box" style="left:1212px;top:632px;width:342px;height:228px"><h3>Cloud Storage</h3><p>raw filings, label store, models, serving bundles</p></div>
+</body></html>

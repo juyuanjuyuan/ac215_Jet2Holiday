@@ -69,7 +69,9 @@ GitHub Actions tests every change and deploys each merge, rolling back if the ne
 scheduled job collects new filings, extracts and checks new claims, and publishes new probabilities only if its quality gate passes.
 Retraining runs as a Vertex AI pipeline that promotes a model only through a gate, with every run tracked in Weights & Biases.
 
-![From SEC filings to the web app.](architecture.png){fig-alt="Diagram of the Claim Ledger architecture in four layers: data, models, product and operations."}
+![The three steps as they run in production.](architecture_overview.png){fig-alt="Architecture diagram in four lanes. Weekly pipeline, started by Cloud Scheduler every Monday: SEC EDGAR filings, then step 1 Read (Claude Sonnet with few-shot prompts, a quote check and a verifier call), step 2 Check (first-reported XBRL, else the release or later filings), the label store, step 3 Forecast (LightGBM with split conformal, TabPFN weekly probability, LLM and BM25 explanation) and a gate that releases only if every step passes. CI/CD with GitHub Actions: lint and tests, build, deploy, smoke test, and a rollback if it fails. Training as a Vertex AI pipeline: train, evaluate, gate, promote, tracked in Weights and Biases; it reads training rows from the label store and sends the promoted model to the forecast step. Serving on GKE Autopilot: readers use the React web app, which calls the FastAPI service; the API serves the released bundle from Cloud Storage."}
+
+The full architecture diagram is in [our repository](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/blob/main/docs/design/architecture.png).
 
 ## Results
 
