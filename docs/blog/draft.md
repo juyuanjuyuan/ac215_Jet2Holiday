@@ -92,8 +92,8 @@ repository](https://github.com/juyuanjuyuan/ac215_Jet2Holiday).
   consensus `[H15]`; the second model is B2p; trading `[T1]` `[T3]` `[T11]`. "Four outcomes out of five" is the interval's target coverage `[H5]`, written in words.
   The dynamic-probability example: 13% to 17% `[X1]` `[X2]`, 28% `[X4]`, 79% `[X5]`, 97% `[X7]`, $2.0 billion `[X8]`, 35% `[X10]`, 9% `[X11]`
   (two live claims replayed by the served B2p, `dynamic.history`; why these two and the news behind each move:
-  `docs/evidence/ms5/blog_dynamic/README.md`). It is a replay, not what the app showed at the time (the claim page charts only the
-  values it published from 2026-11-20, ADR-0051); the text and the figure say so.
+  `docs/evidence/ms5/blog_dynamic/README.md`). It is a replay, not what the app showed at the time (the app published values from
+  2026-11-20; since the ADR-0051 amendment of 2026-12-15 its claim page shows the replay too, labelled); the text and the figure say so.
 - Done: the header image is the team logo (`docs/design/logo/claimledger-lockup-light.png`, M5-06.13; use `-dark` on a dark page).
   The repository will be made public before the post goes out (team, 2026-12-13), so its link stays.
 - Still to decide before publishing (M5-07.6): (1) the byline: members' names only if each agrees; (2) the demo link: settled, the GKE

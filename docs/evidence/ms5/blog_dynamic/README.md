@@ -19,8 +19,9 @@ dynamic model `m4-11-b2p:m401_B2p_frozen_20261123_r1`.
 ## Which series: `history`, not `published`
 
 The figure plots `dynamic.history`: the served frozen B2p recomputes one point per week from the claim date, each from the filings
-public at that date (point-in-time). These values were not shown on those dates: the claim page charts only `dynamic.published`, the
-values earlier weekly runs actually served, which start on 2026-11-20 (ADR-0051). Each weekly run recomputes `history`, and ADR-0051
+public at that date (point-in-time). These values were not shown on those dates: what earlier weekly runs actually served is `dynamic.published`,
+which starts on 2026-11-20. Since the ADR-0051 amendment of 2026-12-15 (PR #327) the claim page charts both, the replay labelled as
+such. Each weekly run recomputes `history`, and ADR-0051
 measured that 99.3% of past points stay the same between runs while a few move (median 0.019, at most 0.26). So the figure is a
 replay of the current model, and the blog says so. Both claims are live (issued after 2025-01-01, outcome not reported), so no
 outcome of theirs can have been used to fit the model, which is fitted on development claims only (AGENTS.md section 5).

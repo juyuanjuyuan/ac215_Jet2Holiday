@@ -166,8 +166,8 @@ def dynamic_examples() -> None:
     ax.set_title("Same guidance, new results: the probability moves with each quarterly report\n(weekly, replayed by the served model "
                  "from the filings public at each date)", fontsize=12, color=INK, loc="left")
     note = ("Open dot: the day the guidance was given. Dashed: the 30-day model, used in the last weeks before the company reports "
-            "the year.\nSmaller moves between reports have no news behind them; most come right after a quarter ends.\nThe app's claim page charts only the values it "
-            "published, from 2026-11-20 (ADR-0051).\n")
+            "the year.\nSmaller moves between reports have no news behind them; most come right after a quarter ends.\nThe app's claim page shows this replay too, labelled, next to the "
+            "values it published from 2026-11-20 (ADR-0051, amended 2026-12-15).\n")
     finish(fig, "dynamic_examples.png", src, note)
 
 
