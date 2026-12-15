@@ -101,8 +101,8 @@ Four layers: **data** (ingest SEC filings into the write-once `raw/` layer, proc
 outcome predictors, with the baselines used for evaluation only), **product** (API and web app, track records, selection correction,
 explanation; the trading test is a research extension), and **operations** (weekly incremental updates, retraining on Vertex AI behind
 a promotion gate, serving on GKE with Cloud Run as a mirror, CI). Source: [`docs/design/architecture.html`](docs/design/architecture.html),
-redrawn on 2026-12-14; every part shown is built except box 9, the M5-09 stretch (a return signal relative to the market, research
-only, not built: future work). Where the picture and the design document differ, the design document is the reference. Current
+redrawn on 2026-12-14; box 9, the M5-09 investment-recommendation LLM (a stretch goal, research only), is future work. Where the
+picture and the design document differ, the design document is the reference. Current
 state of each stage: [`docs/STATUS.md`](docs/STATUS.md); stage contracts: [`docs/architecture.md`](docs/architecture.md).
 
 ## What changed in Milestone 5
