@@ -8,7 +8,7 @@ https://harvard-iacs.github.io/AC215-Projects/submit.html). The pull request mus
 `claim-ledger/` is that page, ready to copy to `projects/ac215-fall-2026/claim-ledger/` in a fork of the course repository: `index.qmd`
 (Quarto; front matter from the course template), `cover.jpg` (1200 x 675, under 1 MB) and the five figures it shows (four from the
 app, one architecture overview; the full diagram is linked) (each under 1 MB,
-each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its history is in git).
+each with `fig-alt`). It replaces `docs/blog/draft.md`, which since 2026-12-15 only points here (kept because earlier work log entries cite it).
 
 ## Checks
 - `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 742 words on 2026-12-15. It leaves out the
