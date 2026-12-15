@@ -25,7 +25,7 @@ The video (12 of 24 points, 50%), the blog post (7.2 points, 30%) and the review
 ## Requirement trace
 
 - C5.5: 6-minute video covering the problem and proposed solution, the technical architecture and key components, a live demo, and challenges with solutions; MP4, at least 720p.
-- C5.6: blog post of 600-800 words for a general audience (the course page of 2026-12-06 asks for a link and names no platform); problem, solution, technical approach, impact; visuals where appropriate.
+- C5.6: blog post of 600-800 words for a general audience; problem, solution, technical approach, impact; visuals where appropriate. Published on the course site AC215 Student Projects through one pull request to Harvard-IACS/AC215-Projects, open by 2026-12-15 08:00 ET and merged by 22:00 ET: a Quarto page with a 1200 x 675 JPG cover, every member as author with their agreement, and public repository and video links (Ed post #178 and https://harvard-iacs.github.io/AC215-Projects/submit.html, fetched 2026-12-15).
 - C5.7: self-assessment and peer evaluation forms. Submission through the course portal: repository link, video file, blog link, forms.
 
 ## Current state (as of 2026-10-08)
@@ -57,7 +57,7 @@ The video (12 of 24 points, 50%), the blog post (7.2 points, 30%) and the review
 | # | Assumption | How to check |
 |---|---|---|
 | 1 | The portal accepts the file size we produce | ask staff or test the upload on 12-13 |
-| 2 | The chosen blog platform allows publishing under a team or personal account within the course expectations | course announcement; ask staff |
+| 2 | The course site accepts the page as submitted (its check passes; staff merge it by 22:00 ET) | the course pull request's check and the staff review |
 | 3 | The final numbers are ready by 12-09 | M5-05 |
 | 4 | The demo footage can be captured against the public deployment without exposing credentials | rehearsal |
 
@@ -66,7 +66,7 @@ The video (12 of 24 points, 50%), the blog post (7.2 points, 30%) and the review
 | Decision | Options | Default | Consequence |
 |---|---|---|---|
 | Voice | one narrator; several | each member presents the part they built, with one narrator for the opening and the transitions | every member is seen; the shared script keeps it consistent |
-| Blog platform and account | a member's; a team publication | decided with the whole team (the course names no platform) | the post is public and attributable |
+| Blog byline and course pull request | which members are named; who opens the one pull request | every member, with their agreement; the blog lead opens it from their fork | the post is public and attributable |
 | Footage | live capture of the deployed app; local stack | the deployed app, with a local fallback | the course wants a live demo |
 
 ## Risks and fallbacks
@@ -83,3 +83,4 @@ The video (12 of 24 points, 50%), the blog post (7.2 points, 30%) and the review
 | 2026-12-11 | ewu18 (blog lead; agent session) | follow | M5-07.4 `done` (PR #312): `docs/blog/draft.md` and `scripts/count_words.py`; the draft was written from the final report without the shared story outline (not in the repository). Plan `in-progress` (was `proposed`); index and roadmap rows synced. |
 | 2026-12-15 | ewu18 (blog lead; agent session) | follow | M5-07.4 visuals: two screenshots of the live app (McCormick's ledger and a claim page) added to `docs/blog/draft.md` with alt text, which restores the planned ledger screenshot (`docs/worklog/ewu18/1215.md`, `docs/evidence/ms5/blog_screenshots/`); 797 words, number check passes. Task status unchanged. |
 | 2026-12-15 | ewu18 (blog lead; agent session) | modify | Platform settled by the course (Ed post #178): a pull request to Harvard-IACS/AC215-Projects, open by 12-15 08:00 ET, merged by 22:00 ET; Quarto page with a 1200 x 675 cover, all members as authors with their agreement, public repository and video links. The draft moved to `docs/blog/claim-ledger/` in that format (`docs/blog/README.md`); M5-07.6's platform question is answered, the byline and the video link remain. Task statuses unchanged. |
+| 2026-12-15 | ewu18 (blog lead; agent session) | modify | Course-change sync (AGENTS.md section 9.6, raised by juyuanjuyuan in PR #330): C5.6, assumption 2 and the platform decision rewritten for the course site; the MS5 index row C5.6 and the roadmap change log updated. Statuses unchanged. |

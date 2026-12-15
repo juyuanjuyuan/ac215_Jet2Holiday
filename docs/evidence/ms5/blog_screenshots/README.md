@@ -82,8 +82,9 @@ Vertex AI pipeline train, evaluate, gate, promote, W&B (`ml-workflow.yml`, ADR-0
 (`docs/deployment.md`). "Released bundle" is the data flow: the weekly run releases to the Cloud Run API by itself; GKE takes a new
 bundle through a data redeploy (`docs/deployment.md`).
 
-## The cover: `docs/blog/claim-ledger/cover.jpg` (2026-12-15)
-The home page's first screen, as the course's cover (JPG, 1200 x 675, under 1 MB). `home_cover.py <out_dir>` renders `/` with the
+## The home page: `docs/blog/claim-ledger/app_home.png` (2026-12-15)
+First made as the cover; since 04:10 ET the cover is juyuanjuyuan's `docs/blog/cover.jpg` (PR #330, byte-identical copy in the page
+folder) and this screenshot (the same render, PNG at 2x) sits under "What we built". The home page's first screen, once the course's cover (JPG, 1200 x 675, under 1 MB). `home_cover.py <out_dir>` renders `/` with the
 deployed frontend against `mock.py api_capture_home.json.gz` (the live API's answers of 2026-12-15 08:01 UTC, `/v1/version`
 `671fc324`) in a 1372 x 772 window (16:9, so the first row of
 cards is whole, as in ewu18's own screenshot of the live page), 2x, and scales it to 1200 x 675. It replaces an earlier cover composed from the logo mark, the home page's

@@ -15,7 +15,7 @@ author:
     github: paranxia919
 categories: [LLM, Forecasting, Machine Learning, Kubernetes]
 image: cover.jpg
-image-alt: "Screenshot of the Claim Ledger web app's home page: the question \"Did companies deliver on their guidance?\", a company search box, counts of companies, claims and open claims, and links to the Companies, Live claim, Calibration and Ladder pages."
+image-alt: "The name Claim Ledger beside three cream bars of rising height on a dusty blue background, each with a short sand-coloured line above it; the middle line sits far above its bar."
 other-links:
   - text: Code on GitHub
     icon: github
@@ -40,6 +40,8 @@ filings, and the results arrive in a different filing months later. Nobody does 
 Claim Ledger reads the filings that companies send to the US Securities and Exchange Commission (SEC), finds the forward-looking
 statements, and checks each one against what the company later reported. It covers 350 Nasdaq companies, including since-delisted
 ones.
+
+![The home page.](app_home.png){fig-alt="Screenshot of the Claim Ledger web app's home page: the question \"Did companies deliver on their guidance?\", a company search box, counts of companies, claims and open claims, and links to the Companies, Live claim, Calibration and Ladder pages."}
 
 Each company's page shows its track record by topic (revenue, gross margin, capital spending) and horizon, next to the rate for
 comparable companies, with sample sizes and uncertainty ranges. There is no single "trust score".

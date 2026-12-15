@@ -12,7 +12,7 @@ each with `fig-alt`). It replaces `docs/blog/draft.md`, which since 2026-12-15 o
 
 ## Checks
 - `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 742 words on 2026-12-15. It leaves out the
-  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 793 words.
+  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 796 words.
 - `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
 - The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
   (needs PyYAML). 2026-12-15 02:20 ET: "Checked 20 projects in 1 term folders: no problems found." 
@@ -46,7 +46,8 @@ each with `fig-alt`). It replaces `docs/blog/draft.md`, which since 2026-12-15 o
   (`docs/evidence/ms5/blog_screenshots/README.md`, "The replay figure").
 - Screenshots: McCormick's ledger and its FY2022 revenue claim (a development claim, not held out), from the live API's answers of
   2026-12-15 rendered by the deployed frontend code (`docs/evidence/ms5/blog_screenshots/README.md`). Numbers visible only in a
-  screenshot are not quoted in the text. The cover is the home page's first screen (`docs/evidence/ms5/blog_screenshots/README.md`, "The cover").
+  screenshot are not quoted in the text. The cover is juyuanjuyuan's logo cover (PR #330, `docs/blog/cover.jpg`, MD5 `e414b7a1...`, his suggested `image-alt`); the home
+  page's screenshot is in the body under "What we built".
 - The live app link (https://8-233-109-244.sslip.io) works until the GKE teardown after grades (D10 change of 2026-12-14,
   `docs/deployment.md`); the course page stays up after that, so the link will then break. The repository link stays.
 - The architecture figure (`docs/design/architecture.png`) still shows M5-09's "investment-recommendation LLM" box, labelled future
