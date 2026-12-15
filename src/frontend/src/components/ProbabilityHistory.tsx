@@ -372,7 +372,7 @@ export function ProbabilityHistory({ it }: { it: Claim }) {
           {t0 && points.length > 0 && day(points[0].as_of) - day(t0) > 14 * DAY ? ` The first value published for this claim is dated ${points[0].as_of}.` : ""}{" "}
           The vertical lines mark when the claim was issued{resolved ? " and when it was resolved" : ""}
           {marks.length > 0
-            ? "; the dashed ones mark what the company filed since: its quarterly reports and later statements of this guidance, from the filings this site serves (a report that carries no guidance can be missing). They say when something was filed, not that it moved the probability"
+            ? "; the dashed ones mark what the company filed since: its quarterly reports and later statements of this guidance, from the filings this site serves (it serves only filings with an extracted claim, so a report without one is not marked). They say when something was filed, not that it moved the probability"
             : ""}
           . Model {versions.join(", ") || "not stated"}.
           {d.status === "available" && d.events !== undefined && marks.length === 0

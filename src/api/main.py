@@ -609,17 +609,30 @@ def _events(r: dict[str, Any], as_of: Any) -> list[dict[str, Any]]:
     t0, end = _day(r["t0_date"]), _day(as_of)
     if not t0 or not end:
         return []
-    rows = _index(_resolved() or [])["by_cik"].get(r["cik"], [])
-    filings = _filings_by_accession()
+    resolved, filings, companies = _resolved() or [], _filings_by_accession(), _companies()
+    src = _events_cache["source"]
+    # the cached tables stay the same objects until their files change; holding them keeps that test exact
+    if src is None or src[0] is not resolved or src[1] is not filings or src[2] is not companies:
+        _events_cache.update(source=(resolved, filings, companies), by={})
+    key_ = (r["proposition_id"], end)
+    if key_ not in _events_cache["by"]:
+        _events_cache["by"][key_] = _derive_events(r, t0, end, _index(resolved)["by_cik"].get(r["cik"], []), filings)
+    return [dict(e) for e in _events_cache["by"][key_]]
+
+
+_events_cache: dict[str, Any] = {"source": None, "by": {}}
+
+
+def _derive_events(r: dict[str, Any], t0: str, end: str, rows: list[dict[str, Any]],
+                   filings: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
     if not r["unscorable_reason"]:
         key = tuple(r[k] for k in _GUIDANCE_KEY)
-        for m in sorted(rows, key=lambda m: (_day(m["t0_date"]) or "", m["proposition_id"])):
+        later = [m for m in rows if m["proposition_id"] != r["proposition_id"] and not m["unscorable_reason"]
+                 and t0 < (_day(m["t0_date"]) or "") <= end and tuple(m[k] for k in _GUIDANCE_KEY) == key]
+        for m in sorted(later, key=lambda m: (_day(m["t0_date"]), m["proposition_id"])):
             d = _day(m["t0_date"])
-            if (m["proposition_id"] == r["proposition_id"] or m["unscorable_reason"] or not d or not t0 < d <= end
-                    or tuple(m[k] for k in _GUIDANCE_KEY) != key):
-                continue
             kind = "guidance_reaffirmed" if _same_guidance(m, r) else "guidance_updated"
             if (kind, m["accession"]) in seen:
                 continue

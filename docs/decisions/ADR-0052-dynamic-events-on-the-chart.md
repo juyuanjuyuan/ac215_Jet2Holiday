@@ -58,11 +58,15 @@ each `{date, kind, source_id, filing_url, form, fiscal_period}`; empty otherwise
 ## Consequences
 
 - **Limits of option 2, stated in the contract and on the page.**
-  - Reports are missed when no served claim of the company cites them: a 10-Q without a guidance sentence is not in
-    `filings.parquet`, and its XBRL facts appear only once a claim resolves on them. Measured on the deployed API on 2026-12-15:
-    McCormick's three 2026 quarters are all present (its 10-Qs, filed the same day as its earnings 8-Ks, carry guidance), while
-    Pegasystems has no 2026 filing in the bundle at all, so its chart has no markers although the model read its three quarters. The
-    page says when a claim has no event in the served data.
+  - Reports are missed when no served claim of the company cites them: a 10-Q in which the extractor found no forward-looking
+    statement is not in `filings.parquet`, and its XBRL facts appear only once a claim resolves on them. Measured on the deployed API
+    on 2026-12-15 (`docs/evidence/ms5/dynamic_events/`): both claims of the blog example get all three 2026 quarters, on the dates the
+    blog evidence lists (McCormick 2026-03-31, 06-25, 10-01, each with the guidance reaffirmed in the 8-K and the 10-Q; Pegasystems
+    2026-04-21, 07-21, 10-20, its 10-Qs carrying other claims). Across all live claims it is far from complete: of the 603 live claims
+    with a dynamic probability, 562 have at least one fiscal quarter whose report was due in their window (quarter end plus 45 days,
+    from `fye_month`); for 148 of them (26%) no report is found, for 239 (43%) every due report is, and 845 of the 1,280 due reports
+    (66%) are found (an estimate: the 45-day rule is a stand-in for the true filing dates). The page says in its caption that a report
+    without an extracted claim is not marked, and says when a claim has no event in the served data. Option 1 would close this gap.
   - Dates are filing dates; the model's quarters are dated by the XBRL facts' known date, which can differ (for most filers the same day).
   - Guidance is matched on the extracted magnitude (`op`, `value`, `low`, `high`, `unit`), not on the resolver's `guided_low` /
     `guided_high` and `quantity` that `mention_table()` reads, which the bundle does not keep. Unscorable mentions are left out, as

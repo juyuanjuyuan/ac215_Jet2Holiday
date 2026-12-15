@@ -90,4 +90,5 @@ Removing the field would be a breaking change (contract version 2, ADR-0021 deci
   replay was not shown at the time and can move between runs; the hover readout and the two tables keep the series apart.
 - The concern of option 3 stays true and is now stated on the page: the two series can disagree (a published value is never
   recomputed; the replay is, by up to the differences measured above). Held-out claims still show neither (ADR-0025).
-
+- 2026-12-15: ADR-0052 (contract 1.6.0) adds `dynamic.events`, markers on this chart for the company's reports and later mentions of
+  the same guidance; the two series and their labels are unchanged.

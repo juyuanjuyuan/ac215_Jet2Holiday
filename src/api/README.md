@@ -204,8 +204,9 @@ company with the same metric family, target period, comparison, base period and 
 magnitude) or `guidance_updated`, one per filing and kind; (2) the company's 10-Q and 10-K reports as `quarter_reported`, one per
 accession: the first-reported XBRL fact of a resolved claim (dated by `fact_filed_date`) and the 10-Q / 10-K rows of
 `filings.parquet` (by `filing_date`), with `fiscal_period` (`Q1`-`Q3`, `FY`) counted from `companies.parquet` `fye_month`. Oldest
-first. **Limit:** `filings.parquet` holds only filings that carry a claim, so a report without one is missed (on 2026-12-15 McCormick's
-three 2026 quarters are present, Pegasystems' are not); the model's own inputs (`src/predict/dynamic.py` `events()`) would need a
+first. **Limit:** `filings.parquet` holds only filings that carry a claim, so a report without one is missed (on 2026-12-15 the three
+2026 quarters of McCormick and of Pegasystems are present, but about a third of the reports due across the live claims are not,
+`docs/evidence/ms5/dynamic_events/`); the model's own inputs (`src/predict/dynamic.py` `events()`) would need a
 serving run and a bundle rebuild (ADR-0052, option 1). Tests: `tests/api/test_events.py`.
 
 ## Inputs in sample mode: what is read from where
