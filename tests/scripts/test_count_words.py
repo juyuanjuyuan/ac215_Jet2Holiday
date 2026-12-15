@@ -37,3 +37,17 @@ def test_bounds_and_exit_code(tmp_path, capsys):
     assert "10 words" in capsys.readouterr().out
     assert cw.main([str(f), "--min", "600", "--max", "800"]) == 1
     assert "OUT OF RANGE" in capsys.readouterr().out
+
+
+def test_quarto_front_matter_and_fig_alt_are_not_counted():
+    text = """---
+title: "A project name"
+author:
+  - name: Someone Here
+---
+
+One two three.
+
+![Short caption here.](app.png){fig-alt="A long description for screen readers that must not count."}
+"""
+    assert cw.count(text) == 3

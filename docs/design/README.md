@@ -38,7 +38,7 @@ google-chrome --headless=new --no-pdf-header-footer --print-to-pdf="$PWD/archite
 pdftoppm -png -r 160 -singlefile architecture.pdf architecture
 ```
 
-The PNG is embedded in the root `README.md`, the blog draft (`docs/blog/draft.md`) and `application-design.md`.
+The PNG is embedded in the root `README.md`, the blog page (`docs/blog/claim-ledger/`, a copy) and `application-design.md`.
 
 ## Logo (M5-06.13, group flair C5.9)
 

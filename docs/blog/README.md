@@ -1,0 +1,45 @@
+# Blog post (M5-07.4 to M5-07.6)
+
+The post is published as a page of the course site, [AC215 Student Projects](https://harvard-iacs.github.io/AC215-Projects/), through a
+pull request to [Harvard-IACS/AC215-Projects](https://github.com/Harvard-IACS/AC215-Projects) (Ed post #178; instructions:
+https://harvard-iacs.github.io/AC215-Projects/submit.html). The pull request must be open by 2026-12-15 08:00 ET and merged by
+22:00 ET.
+
+`claim-ledger/` is that page, ready to copy to `projects/ac215-fall-2026/claim-ledger/` in a fork of the course repository: `index.qmd`
+(Quarto; front matter from the course template), `cover.jpg` (1200 x 675, under 1 MB) and the five figures it shows (each under 1 MB,
+each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its history is in git).
+
+## Checks
+- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 712 words on 2026-12-15. It leaves out the
+  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 765 words.
+- `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
+- The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
+  (needs PyYAML). It fails while any `YOUR-...` placeholder is left (the authors' names and the video link, below).
+- Optional preview: `quarto render projects/ac215-fall-2026/claim-ledger/index.qmd` in that clone (Quarto 1.11.9, the course's version).
+
+## Still open before the pull request is merged
+- **Authors:** every member's name as they want it shown, and each member's agreement to publish (the course's pull request
+  checklist; M5-07.6). `github` is filled with the repository handles; `linkedin` is optional.
+- **Demo video:** a public link (no sign-in) to the video; the course requires it in `other-links`. Its check does not test the link,
+  but staff review it.
+- **Who opens the pull request** (one teammate, from a fork; one pull request per team).
+- M5-07.5: the factual check by a team member and two outside readers.
+
+## Review notes (not published)
+- Every number is in `docs/report/numbers.md`: 350 `[D1]`; 88% of 561 `[H2]` `[H1]`; 89% and 73% `[S8]` `[S6]`; 78% `[H5]`; 91% and
+  44 `[P5]` `[P2]`; 46% `[S11]`; 48% to 94% `[S14]`. Claims without a number: the estimate is closer than the guidance midpoint `[H3]`;
+  the early (t0) probability is not better than the historical rate `[H8]`; the weekly model (B2p) is better nearer the release
+  `[H12]`-`[H14]` but not better than the analysts' consensus `[H15]`; trading `[T1]` `[T3]` `[T11]`. "Four in five" is the
+  interval's target coverage `[H5]`, written in words. "Older claims" in the table are development claims (the ladder, `[S6]` `[S8]`).
+- The opening and the dynamic example: 13% to 17% `[X1]` `[X2]` (McCormick's FY2026 guidance, 8-K of 2026-01-22), 28% `[X4]`, 79%
+  `[X5]`, 97% `[X7]`, $2.0 billion `[X8]`, 35% `[X10]`, 9% `[X11]`: two live claims replayed by the served B2p (`dynamic.history`;
+  `docs/evidence/ms5/blog_dynamic/README.md`). It is a replay, not what the app showed at the time; the caption says so. Since the
+  ADR-0051 amendment (PR #327) the claim page shows the replay too, labelled.
+- Screenshots: McCormick's ledger and its FY2022 revenue claim (a development claim, not held out), from the live API's answers of
+  2026-12-15 rendered by the deployed frontend code (`docs/evidence/ms5/blog_screenshots/README.md`). Numbers visible only in a
+  screenshot are not quoted in the text. The cover reuses the ledger screenshot's three cards under the logo mark and the home page's
+  question.
+- The live app link (https://8-233-109-244.sslip.io) works until the GKE teardown after grades (D10 change of 2026-12-14,
+  `docs/deployment.md`); the course page stays up after that, so the link will then break. The repository link stays.
+- The architecture figure (`docs/design/architecture.png`) still shows M5-09's "investment-recommendation LLM" box, labelled future
+  work and research only. The page says "not investment advice"; whether to keep that box in a public figure is the team's call.

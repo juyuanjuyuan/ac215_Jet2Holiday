@@ -1,12 +1,12 @@
 # Blog screenshots of the app (M5-07.4), 2026-12-15
 
-Two screenshots in `docs/blog/draft.md`, taken by ewu18's agent session (`docs/worklog/ewu18/1215.md`, branch
+Two screenshots in the blog page (`docs/blog/claim-ledger/index.qmd`; first in `docs/blog/draft.md`, since removed), taken by ewu18's agent session (`docs/worklog/ewu18/1215.md`, branch
 `ewu18/docs-blog-app-screenshots`). Nothing was deployed or written to the bucket.
 
 | File | Page | Why this page |
 |---|---|---|
-| `docs/blog/screenshots/app_ledger_mkc.png` | `/companies/0000063754` (McCormick's ledger), top of the page | The post's "solution" paragraph: a track record per metric family and horizon next to the peer base rate, with n and an interval. McCormick is the company of the post's dynamic example. |
-| `docs/blog/screenshots/app_claim_mkc_fy2022.png` | `/claims/2d1e043708d923028961%231` (McCormick, FY2022 revenue, 8-K of 2022-10-06; development set), top of the page | The post's "click any verdict to read the sentence it came from": the verdict (fulfilled), the guided range, the reported value and the model's range, the source sentence ("from comparable to 2021 to an increase of 2%", read as 0% to 2%), the link to the filing and how the verdict was checked. |
+| `docs/blog/claim-ledger/app_ledger_mkc.png` | `/companies/0000063754` (McCormick's ledger), top of the page | The post's "solution" paragraph: a track record per metric family and horizon next to the peer base rate, with n and an interval. McCormick is the company of the post's dynamic example. |
+| `docs/blog/claim-ledger/app_claim_mkc_fy2022.png` | `/claims/2d1e043708d923028961%231` (McCormick, FY2022 revenue, 8-K of 2022-10-06; development set), top of the page | The post's "click any verdict to read the sentence it came from": the verdict (fulfilled), the guided range, the reported value and the model's range, the source sentence ("from comparable to 2021 to an increase of 2%", read as 0% to 2%), the link to the filing and how the verdict was checked. |
 
 ## How they were taken
 1. The live app (https://8-233-109-244.sslip.io, `/v1/version` `code_commit` `09a47a45`, label run `labels_20261209_r1`) was opened in
