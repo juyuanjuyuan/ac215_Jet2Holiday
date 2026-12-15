@@ -84,7 +84,7 @@ The probability moves when results arrive, even when the guidance does not. McCo
 probability rose from 28% to 79% after its first-quarter report and reached 97% after the third. Pegasystems never revised its $2.0
 billion revenue target, but after a weak first quarter the probability fell from 35% to 9%.
 
-![Replayed weekly on what was public at the time.](dynamic_examples.png){fig-alt="Line chart of the weekly probability that 2026 revenue guidance is met. McCormick, guidance unchanged all year, jumps from 28% to 79% after its first-quarter report and reaches 97% after the third; Pegasystems, guidance unchanged, falls from 35% to 9% after its first-quarter report and ends near 3%."}
+![The app's charts for both claims, replayed weekly; labels added.](app_probability_replay.png){fig-alt="Two charts from the Claim Ledger app of the weekly probability that 2026 revenue guidance is met, each a grey replayed line ending in gold published points. McCormick, guidance of 13% to 17% kept all year, jumps from 28% to 79% after its first-quarter report, is 84% after the second and 97% after the third, and stays near the top. Pegasystems, guidance of about $2.0 billion never revised, falls from 35% to 9% after its first-quarter report, is 13% after the second and 3% after the third."}
 
 ## The honest part
 

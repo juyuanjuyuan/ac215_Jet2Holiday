@@ -11,7 +11,7 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
 
 ## Checks
 - `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 746 words on 2026-12-15. It leaves out the
-  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 792 words.
+  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 793 words.
 - `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
 - The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
   (needs PyYAML). It fails while any `YOUR-...` placeholder is left (the authors' names and the video link, below).
@@ -33,8 +33,9 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
   interval's target coverage `[H5]`, written in words. "Older claims" in the table are development claims (the ladder, `[S6]` `[S8]`).
 - The opening and the dynamic example: 13% to 17% `[X1]` `[X2]` (McCormick's FY2026 guidance, 8-K of 2026-01-22), 28% `[X4]`, 79%
   `[X5]`, 97% `[X7]`, $2.0 billion `[X8]`, 35% `[X10]`, 9% `[X11]`: two live claims replayed by the served B2p (`dynamic.history`;
-  `docs/evidence/ms5/blog_dynamic/README.md`). It is a replay, not what the app showed at the time; the caption says so. Since the
-  ADR-0051 amendment (PR #327) the claim page shows the replay too, labelled.
+  `docs/evidence/ms5/blog_dynamic/README.md`). It is a replay, not what the app showed at the time; the caption says so. The figure
+  is the app's own claim-page chart for both claims (PR #327, live since 2026-12-15), labelled at the reports
+  (`docs/evidence/ms5/blog_screenshots/README.md`, "The replay figure").
 - Screenshots: McCormick's ledger and its FY2022 revenue claim (a development claim, not held out), from the live API's answers of
   2026-12-15 rendered by the deployed frontend code (`docs/evidence/ms5/blog_screenshots/README.md`). Numbers visible only in a
   screenshot are not quoted in the text. The cover reuses the ledger screenshot's three cards under the logo mark and the home page's
