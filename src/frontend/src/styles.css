@@ -350,7 +350,7 @@ table.selection td, table.selection th { vertical-align: top; }
 @media (max-width: 48rem) { .calib-grid, .ladder-grid { grid-template-columns: minmax(0, 1fr); } }
 .answer .outcome-chart .tick, .answer .outcome-chart .label { font-size: 24px; }
 .answer .outcome-chart .label.strong { font-size: 26px; }
-/* probability over time (contract 1.5.0, ADR-0051): one series on one 0-100% axis */
+/* probability over time (contract 1.5.0, ADR-0051 amended 2026-12-15): the replay (grey line) and the published points (gold) on one 0-100% axis */
 .history { margin: .6rem 0 0; padding: .9rem 1.1rem .7rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .history-chart { width: 100%; }
 .history-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; }
@@ -361,6 +361,13 @@ table.selection td, table.selection th { vertical-align: top; }
 .history-chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; outline: none; }
 .history-chart .dot:focus-visible { stroke: var(--focus); stroke-width: 3; }
 .history-chart .end-label { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.history-chart .replay-line { fill: none; stroke: var(--peer); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.history-chart .replay-t0 { fill: var(--card); stroke: var(--peer); stroke-width: 2; }
+.history-key { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0 0 .4rem; padding: 0; font-size: .82rem; color: var(--ink-2); }
+.history-key li { display: inline-flex; align-items: center; gap: .45rem; }
+.history-key .swatch { display: inline-block; flex: none; }
+.history-key .swatch.replay { width: 1.4rem; height: 0; border-top: 2px solid var(--peer); }
+.history-key .swatch.published { width: .6rem; height: .6rem; border-radius: 50%; background: var(--accent); }
 .history-chart .mark-line { stroke: var(--line-2); stroke-width: 1; }
 .history-chart .mark-text { font-size: 12px; fill: var(--ink-2); font-weight: 500; }
 .history-chart .verdict-dot { stroke: var(--card); stroke-width: 2; fill: var(--grey); }

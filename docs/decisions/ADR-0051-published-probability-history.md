@@ -1,6 +1,6 @@
 # ADR-0051: Contract 1.5.0 serves the probabilities earlier weekly runs published (`dynamic.published`)
 
-- Status: accepted 2026-12-08
+- Status: accepted 2026-12-08; amended 2026-12-15 (decision 5: the frontend also charts `dynamic.history`, labelled as a replay)
 - Date: 2026-12-08
 - Raised by: juyuanjuyuan, in `docs/worklog/juyuanjuyuan/1208.md` (entry "Claim page: chart of the claim's published probability over
   time"), from a teammate's request for a chart on the claim page
@@ -76,3 +76,18 @@ Option 1. Contract **1.5.0**, additive over 1.4.0 (`/v1` stays):
 
 Build the bundle without `--published` (`PUBLISHED_RUNS=`). Every `published` is then `[]` and the chart shows the current value only.
 Removing the field would be a breaking change (contract version 2, ADR-0021 decision 7), so it stays even if unused.
+
+## Amendment (2026-12-15): the replay is charted too, labelled
+
+- Decided by: the team, relayed by ewu18 on 2026-12-15 (`docs/worklog/ewu18/1215.md`): the claim page may chart `dynamic.history`
+  as long as it is clearly labelled. Raised by the blog's example (`docs/evidence/ms5/blog_dynamic/README.md`): the published points
+  start on 2026-11-20, so the page could not show how a claim's probability moved with its quarterly reports earlier in the year.
+- Decision 5 now reads: `dynamic.history` stays in the contract, unchanged; the frontend charts it as a second series, the **replay**,
+  next to the published points (option 3 above). The contract does not change (1.5.0).
+- Labelling (`src/frontend/src/components/ProbabilityHistory.tsx`): a legend names both series ("Replayed: the current model, from the
+  filings public each week (recomputed by every weekly run; not shown at the time)" and "Published: the value the app showed that
+  week"); the replay is a grey line broken where the model horizon changes, the published values gold dots; the caption says the
+  replay was not shown at the time and can move between runs; the hover readout and the two tables keep the series apart.
+- The concern of option 3 stays true and is now stated on the page: the two series can disagree (a published value is never
+  recomputed; the replay is, by up to the differences measured above). Held-out claims still show neither (ADR-0025).
+
