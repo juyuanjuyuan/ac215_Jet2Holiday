@@ -52,19 +52,19 @@ Every verdict links to its source sentence and filing.
 
 ## How it works
 
-**1. Read.** Claude Sonnet, a large language model, reads each earnings release and the management discussion in quarterly and
-annual reports, guided by examples we reviewed by hand. Every extracted statement must quote a sentence found in the filing, and a
+**1. Read.** Claude Sonnet reads each 8-K earnings release and the MD&A section of every 10-Q and 10-K, prompted with few-shot
+examples we reviewed by hand. Every extracted statement must quote a sentence found in the filing, and a
 second model call keeps, fixes or drops each one.
 
 **2. Check.** Each statement becomes a claim with a target, a period and a deadline. After the deadline, it is compared with the
-first figure the company reported in XBRL, the machine-readable financial data inside SEC filings, never a later restatement. Where XBRL has no such figure, we read the company's own earnings release or later filings. The verdict is fulfilled, not fulfilled, withdrawn, or "cannot tell"; we never fill gaps with guesses.
+first-reported XBRL fact, never a later restatement. Where XBRL has no such figure, we read the company's own earnings release or later filings. The verdict is fulfilled, not fulfilled, withdrawn, or "cannot tell"; we never fill gaps with guesses.
 
-**3. Forecast.** For open claims, gradient-boosted quantile models (LightGBM) predict the figure the company will report, and
-conformal calibration sizes the range to cover the intended share of past outcomes. A second model, TabPFN, a network
-pretrained for tables, updates the probability that the target is met every week from the filings public by then. An LLM with
-retrieval explains each probability, citing the filing sentences it used.
+**3. Forecast.** For open claims, LightGBM quantile regressors predict the figure the company will report, and split-conformal
+calibration sizes the interval to cover the intended share of past outcomes. A TabPFN classifier updates the probability that the
+target is met every week, using only information public at that date. An LLM with BM25 retrieval over the company's filings explains
+each probability and cites the sentences it used.
 
-**The system.** The API is a FastAPI service and the web app is written in React; both run in containers on Google Kubernetes Engine.
+**The system.** A FastAPI service and a React frontend run as containers on GKE Autopilot.
 GitHub Actions tests every change and deploys each merge, rolling back if the new version fails its smoke test. Every Monday a
 scheduled job collects new filings, extracts and checks new claims, and publishes new probabilities only if its quality gate passes.
 Retraining runs as a Vertex AI pipeline that promotes a model only through a gate, with every run tracked in Weights & Biases.
