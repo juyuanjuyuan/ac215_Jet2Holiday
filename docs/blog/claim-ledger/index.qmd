@@ -3,16 +3,16 @@ title: "Claim Ledger"
 subtitle: "A scoreboard for what companies promise, checked against what they later reported"
 description: "Public companies tell investors what revenue to expect, and almost nobody checks afterwards. Claim Ledger reads the SEC filings of 350 Nasdaq companies, checks each forecast against the figures reported later, and estimates how likely the open ones are to be met."
 author:
-  - name: YOUR-NAME
-    github: juyuanjuyuan
-  - name: YOUR-NAME
+  - name: Brian Fan
     github: longtimenos
-  - name: YOUR-NAME
-    github: ewu18
-  - name: YOUR-NAME
-    github: paranxia919
-  - name: YOUR-NAME
+  - name: Emily Liu
     github: emilyyyliuu
+  - name: Juyuan Huang
+    github: juyuanjuyuan
+  - name: Mingjun Wu
+    github: ewu18
+  - name: Sylvia Xing
+    github: paranxia919
 categories: [LLM, Forecasting, Machine Learning, Kubernetes]
 image: cover.jpg
 image-alt: "The Claim Ledger logo and the question \"Did companies deliver on their guidance?\" above three track-record cards from the web app, each showing the share of a company's forecasts that came true next to the rate for other companies."
@@ -22,7 +22,7 @@ other-links:
     href: https://github.com/juyuanjuyuan/ac215_Jet2Holiday
   - text: Demo video
     icon: play-btn
-    href: https://www.youtube.com/watch?v=YOUR-VIDEO-ID
+    href: https://drive.google.com/file/d/1c9tYjd9a_puCAYtiICKQoPinLMyBFuZR/view?usp=sharing
 ---
 
 In January 2026, McCormick, the spice company, told investors it expected net sales to grow 13% to 17% that year. Companies make

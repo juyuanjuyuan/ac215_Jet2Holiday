@@ -14,15 +14,16 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
   front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 795 words.
 - `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
 - The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
-  (needs PyYAML). It fails while any `YOUR-...` placeholder is left (the authors' names and the video link, below).
+  (needs PyYAML). 2026-12-15 02:20 ET: "Checked 20 projects in 1 term folders: no problems found." 
 - Optional preview: `quarto render projects/ac215-fall-2026/claim-ledger/index.qmd` in that clone (Quarto 1.11.9, the course's version).
 
 ## Still open before the pull request is merged
-- **Authors:** every member's name as they want it shown, and each member's agreement to publish (the course's pull request
-  checklist; M5-07.6). `github` is filled with the repository handles; `linkedin` is optional.
-- **Demo video:** a public link (no sign-in) to the video; the course requires it in `other-links`. Its check does not test the link,
-  but staff review it.
-- **Who opens the pull request** (one teammate, from a fork; one pull request per team).
+- **Authors:** filled 2026-12-15 by ewu18 (Brian Fan `longtimenos`, Emily Liu `emilyyyliuu`, Juyuan Huang `juyuanjuyuan`, Mingjun
+  Wu `ewu18`, Sylvia Xing `paranxia919`). The course checklist asks that every member agreed to publish the page; confirm before
+  ticking it.
+- **Demo video:** the team's 6-minute video on Google Drive (`Claim Ledger Team Demo Video Presentation.MOV`), filled 2026-12-15.
+  Open it in a private window before submitting: the course requires it to play without signing in.
+- **The pull request:** ewu18 opens it (decided 2026-12-15), not yet opened.
 - M5-07.5: the factual check by a team member and two outside readers.
 
 ## Review notes (not published)
