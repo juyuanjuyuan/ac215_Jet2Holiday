@@ -73,4 +73,6 @@ may differ.
 
 Where it goes: the app header and favicon (in `src/frontend` since #315, merged 2026-12-12; the app's own colours are black and gold
 since #317, and the mark keeps its palette there); the booth card and
-QR print (M5-06, `docs/showcase/`); the video's title and end cards (M5-07, video lead); the blog's header image (M5-07, blog lead).
+QR print (M5-06, `docs/showcase/`); the video's title and end cards (M5-07, video lead); the blog's header image (M5-07, blog lead);
+the blog's cover for the course projects site, `docs/blog/cover.jpg` (1200 x 675 JPG, rendered from `docs/blog/cover.svg`; the
+mark's three bars, large, rising from the bottom edge, with the name in cream; chosen 2026-12-15).
