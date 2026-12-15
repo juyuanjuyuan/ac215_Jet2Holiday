@@ -1,0 +1,10 @@
+PASS GET /v1/companies  (350 companies)
+PASS GET ledger AAPL  (keys ['cik', 'data_version', 'model_version', 'n_rows', 'note', 'notice'])
+PASS GET claims AAPL  (verdicts {'not_scored': 82, 'fulfilled': 14, 'not_fulfilled': 2, 'indeterminate': 2})
+PASS GET a not_fulfilled claim  (source xbrl)
+PASS GET /v1/claims?state=open  (50 rows)
+PASS an open claim has a probability  (dynamic, family_probability)
+PASS GET its explanation  (status available)
+PASS GET /v1/calibration  (keys ['data_version', 'metric_family', 'model_version', 'note', 'notice'])
+PASS GET /v1/ladder  (keys ['by_source', 'data_version', 'metric_family', 'model_version', 'not_falsifiable'])
+0 failed
