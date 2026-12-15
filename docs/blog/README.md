@@ -25,7 +25,8 @@ each with `fig-alt`). It replaces `docs/blog/draft.md`, which since 2026-12-15 o
 - **Demo video:** the team's 6-minute video on Google Drive (`Claim Ledger Team Demo Video Presentation.MOV`), filled 2026-12-15.
   Open it in a private window before submitting: the course requires it to play without signing in.
 - **The pull request:** https://github.com/Harvard-IACS/AC215-Projects/pull/47, opened by ewu18 on 2026-12-15 03:41 ET from
-  `ewu18/AC215-Projects` branch `add-claim-ledger` (commit `15f56de`, the folder as of this branch's `c079e47`). Its *Check pull
+  `ewu18/AC215-Projects` branch `add-claim-ledger` (commit `15f56de`, the folder as of this branch's `c079e47`; then `81e24ff` at 04:15 ET, the folder as of `2e0f4c4`: the logo
+  cover and the home-page screenshot in the body). Its *Check pull
   request* workflow passed. Staff must merge it by 22:00 ET. To change the page: edit here, copy the folder to the fork's
   `projects/ac215-fall-2026/claim-ledger/`, commit and push to the same branch (never a second pull request).
 - M5-07.5: the factual check by a team member and two outside readers.
