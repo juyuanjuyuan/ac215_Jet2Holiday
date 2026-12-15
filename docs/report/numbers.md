@@ -168,6 +168,24 @@ Rules: every number has its n; intervals are company-clustered bootstrap 95% int
 | C16 | VM n2-standard-32, M4-01 group B rerun (2026-11-21) | 6.3 |  |  | `docs/experiments/m4-11-dynamic-probability.md` | b9e9ecfc | estimate at list price, billed to the GCP project |
 | C17 | VM n2-standard-32, M4-01 group B re-freeze (2026-11-23) | 6.7 |  |  | `docs/experiments/m4-11-dynamic-probability.md` | b9e9ecfc | estimate at list price, billed to the GCP project |
 | C18 | VMs of the round of 2026-11-24 to 11-26 (M4-15.10, M5-04, the weekly-run test runs); upper end of the estimate USD 52-54 | 54 |  |  | `docs/worklog/longtimenos/1126.md` | eda54c95 | estimate at list price, billed to the GCP project |
-| C19 | GKE Autopilot, 2026-12-08 to the teardown on 12-16 (with the free-tier credit; USD 36 without) | 15 |  |  | `docs/deployment.md` | fef54f74 | estimate at list price, billed to the GCP project |
-| C20 | Sum of the 11 LLM items above (list price; subscription quota, not money billed to the project) | 6316.88 |  |  | `docs/report/costs.csv` | 987ddd0f |  |
-| C21 | Sum of the 8 GCP items above (estimates at list price) | 89.00 |  |  | `docs/report/costs.csv` | 987ddd0f |  |
+| C19 | GKE Autopilot, 2026-12-08 to 2026-12-16 (with the free-tier credit; USD 36 without; the same per day until the teardown after grades, PR #324) | 15 |  |  | `docs/deployment.md` | 3d7e1e1f | estimate at list price, billed to the GCP project |
+| C20 | Sum of the 11 LLM items above (list price; subscription quota, not money billed to the project) | 6316.88 |  |  | `docs/report/costs.csv` | c2ee8731 |  |
+| C21 | Sum of the 8 GCP items above (estimates at list price) | 89.00 |  |  | `docs/report/costs.csv` | c2ee8731 |  |
+
+## Blog example (M5-07.4): weekly probability that FY2026 revenue guidance is met, replayed by the served B2p from the filings public at each date (dynamic.history, not values shown at the time; ADR-0051); label run labels_20261209_r1; two live claims whose guidance never changed
+
+| Id | Number | Value | 95% interval | n | Source | Commit | Note |
+|---|---|---|---|---|---|---|---|
+| X1 | McCormick (MKC): guided FY2026 net sales growth, low end | 0.13 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 | claim 8d3c1b4fe24794c65672#1, issued 2026-01-22 |
+| X2 | McCormick (MKC): guided FY2026 net sales growth, high end | 0.17 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X3 | MKC probability on the claim date (2026-01-22) | 0.34 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X4 | MKC probability the week before its Q1 report (2026-03-26) | 0.28 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X5 | MKC probability after its Q1 report, outlook reaffirmed (2026-04-02) | 0.79 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X6 | MKC probability after its Q2 report, outlook reaffirmed (2026-06-25) | 0.84 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X7 | MKC probability after its Q3 report, outlook reaffirmed (2026-10-01) | 0.97 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X8 | Pegasystems (PEGA): guided FY2026 revenue, USD billion | 2.0 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 | claim 7192f645d3fc12a5df88#1, issued 2026-02-10 |
+| X9 | PEGA probability on the claim date (2026-02-10) | 0.36 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X10 | PEGA probability the week before its Q1 report (2026-04-14) | 0.35 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X11 | PEGA probability after its Q1 report (2026-04-21) | 0.09 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X12 | PEGA probability after its Q2 report (2026-07-21) | 0.13 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
+| X13 | PEGA probability after its Q3 report (2026-10-20) | 0.03 |  |  | `docs/evidence/ms5/blog_dynamic/api_capture.json` | c2ee8731 |  |
