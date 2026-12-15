@@ -64,3 +64,13 @@ def test_the_smoke_url_is_the_overlays_hostname():
                for p in (yaml.safe_load(patch["patch"]) or []) if isinstance(p, dict) and p.get("path") == "/spec/domains"]
     assert domains and domains[0], "the showcase overlay should patch the ManagedCertificate's domains"
     assert "path: \\/spec\\/domains" in STEPS["before"]["run"]   # the step reads that patch
+
+
+def test_the_smoke_test_waits_for_the_replaced_pods_to_stop():
+    """Run 49461316073: a terminating api pod still answered with the old commit after the new one did, so the smoke test failed."""
+    ids = [s.get("id") for s in JOB["steps"]]
+    assert ids.index("apply") < ids.index("drain") < ids.index("smoke")
+    run = STEPS["drain"]["run"]
+    assert "deletionTimestamp" in run and "app.kubernetes.io/name in (api,frontend)" in run
+    assert "exit 1" not in run   # pods that outlast the wait are a warning: the smoke test then decides
+
