@@ -25,8 +25,8 @@ response per route. How the service is built, configured and deployed: [`src/api
 - **Claim ids** contain `#` in the real data: percent-encode it (`%23`) in a path.
 - No company-level score exists: the ledger is company x metric family x horizon, next to the peer rate, with `n` and an interval.
 - **A probability's past** (1.5.0, ADR-0051): chart `dynamic.published` (each point as an earlier weekly run published it, with its
-  `serving_run`) followed by the current `dynamic` point. `dynamic.history` is recomputed by every run and is not what was shown.
-  Both are empty for held-out claims.
+  `serving_run`) followed by the current `dynamic` point. `dynamic.history` is recomputed by every run and is not what was shown;
+  chart it only as a labelled replay (the claim page does, ADR-0051 amendment of 2026-12-15). Both are empty for held-out claims.
 
 ## Examples
 

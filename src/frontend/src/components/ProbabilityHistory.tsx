@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Claim } from "../api/types";
 import { pct, VERDICT_LABEL } from "../lib/format";
-import { publishedPoints, type Point } from "../lib/history";
+import { publishedPoints, replayPoints, type Point, type ReplayPoint } from "../lib/history";
 import { DISCLAIMER } from "./notice";
 
 const HORIZON: Record<string, string> = {
@@ -58,26 +58,44 @@ function useWidth(fallback: number) {
 const H = 260;
 const M = { top: 34, right: 58, bottom: 34, left: 46 };
 
-export function PublishedChart({ points, t0, resolved }: {
+/** The replay split where the model horizon changes, without the claim-date point (drawn on its own). */
+function replaySegments(replay: ReplayPoint[]): ReplayPoint[][] {
+  const segs: ReplayPoint[][] = [];
+  for (const r of replay) {
+    if (r.horizon === "t0") continue;
+    const last = segs[segs.length - 1];
+    if (last && last[last.length - 1].horizon === r.horizon) last.push(r);
+    else segs.push([r]);
+  }
+  return segs;
+}
+
+export function ProbabilityChart({ points, replay, t0, resolved }: {
   points: Point[];
+  replay: ReplayPoint[];
   t0: string | null;
   resolved: { date: string; label: string; tone: "met" | "missed" | "neutral" } | null;
 }) {
   const [box, width] = useWidth(720);
-  const [active, setActive] = useState<number | null>(null);
+  const [active, setActive] = useState<string | null>(null);
   const W = Math.max(320, width);
-  const days = points.map((p) => day(p.as_of));
+  const dates = [...new Set([...points.map((p) => p.as_of), ...replay.map((r) => r.as_of)])].sort();
   const marks = [t0 ? day(t0) : null, resolved ? day(resolved.date) : null].filter((v): v is number => v !== null);
-  let lo = Math.min(...days, ...marks);
-  let hi = Math.max(...days, ...marks);
+  let lo = Math.min(...dates.map(day), ...marks);
+  let hi = Math.max(...dates.map(day), ...marks);
   const pad = Math.max(3 * DAY, (hi - lo) * 0.03);
   lo -= pad;
   hi += pad;
   const x = (t: number) => M.left + ((t - lo) / (hi - lo)) * (W - M.left - M.right);
   const y = (p: number) => M.top + (1 - p) * (H - M.top - M.bottom);
-  const last = points[points.length - 1];
-  const line = points.map((p, i) => `${i ? "L" : "M"} ${x(day(p.as_of)).toFixed(1)} ${y(p.p).toFixed(1)}`).join(" ");
+  const path = (ps: { as_of: string; p: number }[]) =>
+    ps.map((p, i) => `${i ? "L" : "M"} ${x(day(p.as_of)).toFixed(1)} ${y(p.p).toFixed(1)}`).join(" ");
+  const segs = replaySegments(replay);
+  const replayT0 = replay.find((r) => r.horizon === "t0") ?? null;
+  const last = points[points.length - 1] ?? null;
   const ticks = monthTicks(lo, hi, Math.floor((W - M.left - M.right) / 90));
+  const pubAt = new Map(points.map((p) => [p.as_of, p]));
+  const repAt = new Map(replay.map((r) => [r.as_of, r]));
 
   // a marker's label sits right of its line, or left of it near the right edge, so it never leaves the chart
   const markLabel = (t: number, text: string, cls: string) => {
@@ -93,25 +111,38 @@ export function PublishedChart({ points, t0, resolved }: {
     const r = e.currentTarget.ownerSVGElement?.getBoundingClientRect();
     if (!r || r.width === 0) return;
     const vx = ((e.clientX - r.left) / r.width) * W;
-    let best = 0;
-    days.forEach((d, i) => {
-      if (Math.abs(x(d) - vx) < Math.abs(x(days[best]) - vx)) best = i;
-    });
+    let best = dates[0];
+    for (const d of dates) if (Math.abs(x(day(d)) - vx) < Math.abs(x(day(best)) - vx)) best = d;
     setActive(best);
   };
 
-  const a = active !== null ? points[active] : null;
-  const tip = a ? { cx: x(day(a.as_of)), cy: y(a.p) } : null;
-  const tipW = 210;
+  const ap = active ? pubAt.get(active) ?? null : null;
+  const ar = active ? repAt.get(active) ?? null : null;
+  const tip = active ? { cx: x(day(active)), cy: y((ap ?? ar)!.p) } : null;
+  const tipW = 230;
+  const tipH = 68;
   const tipLeft = tip ? (tip.cx + 12 + tipW <= W ? tip.cx + 12 : tip.cx - 12 - tipW) : 0;
-  const tipTop = tip ? Math.min(Math.max(tip.cy - 26, 2), H - M.bottom - 52) : 0;
+  const tipTop = tip ? Math.min(Math.max(tip.cy - 30, 2), H - M.bottom - tipH) : 0;
 
-  const summary =
-    `Probability the guidance is met, as published each week: ${pct(points[0].p)} on ${points[0].as_of}` +
-    ` to ${pct(last.p)} on ${last.as_of}${t0 ? `; issued ${t0}` : ""}${resolved ? `; ${resolved.label} ${resolved.date}` : ""}`;
+  const parts = ["Probability the guidance is met."];
+  if (replay.length) {
+    parts.push(`Replayed weekly by the current model: ${pct(replay[0].p)} on ${replay[0].as_of} to ${pct(replay[replay.length - 1].p)} on ${replay[replay.length - 1].as_of}.`);
+  }
+  if (points.length) parts.push(`Published: ${pct(points[0].p)} on ${points[0].as_of} to ${pct(last!.p)} on ${last!.as_of}.`);
+  const summary = parts.join(" ") + `${t0 ? ` Issued ${t0}` : ""}${resolved ? `; ${resolved.label} ${resolved.date}` : ""}`;
 
   return (
     <div ref={box} className="history-chart">
+      <ul className="history-key" aria-label="Series">
+        <li>
+          <span className="swatch replay" aria-hidden="true" />
+          Replayed: the current model, from the filings public each week (recomputed by every weekly run; not shown at the time)
+        </li>
+        <li>
+          <span className="swatch published" aria-hidden="true" />
+          Published: the value the app showed that week
+        </li>
+      </ul>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary}>
         {[0, 0.25, 0.5, 0.75, 1].map((g) => (
           <g key={g}>
@@ -140,23 +171,31 @@ export function PublishedChart({ points, t0, resolved }: {
           </g>
         )}
         {tip && <line x1={tip.cx} x2={tip.cx} y1={M.top} y2={H - M.bottom} className="crosshair" />}
-        <path d={line} className="series" />
-        {points.map((p, i) => (
+        <g className="replay">
+          {segs.map((sg) => (
+            <path key={sg[0].as_of} d={path(sg)} className="replay-line" data-horizon={sg[0].horizon ?? ""} />
+          ))}
+          {replayT0 && <circle cx={x(day(replayT0.as_of))} cy={y(replayT0.p)} r={4} className="replay-t0" />}
+        </g>
+        {points.length > 1 && <path d={path(points)} className="series" />}
+        {points.map((p) => (
           <circle
             key={p.as_of}
             cx={x(day(p.as_of))}
             cy={y(p.p)}
-            r={i === active ? 6 : 4.5}
+            r={p.as_of === active ? 6 : 4.5}
             className="dot"
             tabIndex={0}
             aria-label={`${p.as_of}: ${pct(p.p)}, ${horizonLabel(p.horizon)}, ${p.run ? `published by ${p.run}` : "served now"}`}
-            onFocus={() => setActive(i)}
+            onFocus={() => setActive(p.as_of)}
             onBlur={() => setActive(null)}
           />
         ))}
-        <text x={x(day(last.as_of)) + 10} y={y(last.p) + 5} className="end-label">
-          {pct(last.p)}
-        </text>
+        {last && (
+          <text x={x(day(last.as_of)) + 10} y={y(last.p) + 5} className="end-label">
+            {pct(last.p)}
+          </text>
+        )}
         <rect
           x={M.left}
           y={M.top}
@@ -166,14 +205,17 @@ export function PublishedChart({ points, t0, resolved }: {
           onPointerMove={onMove}
           onPointerLeave={() => setActive(null)}
         />
-        {a && tip && (
+        {active && tip && (
           <g className="tooltip" pointerEvents="none">
-            <rect x={tipLeft} y={tipTop} width={tipW} height={50} rx={8} />
-            <text x={tipLeft + 12} y={tipTop + 21} className="tip-value">
-              {pct(a.p)}
+            <rect x={tipLeft} y={tipTop} width={tipW} height={tipH} rx={8} />
+            <text x={tipLeft + 12} y={tipTop + 19} className="tip-text">
+              {active}
             </text>
-            <text x={tipLeft + 12} y={tipTop + 39} className="tip-text">
-              {a.as_of} · {horizonLabel(a.horizon)}
+            <text x={tipLeft + 12} y={tipTop + 38} className="tip-text">
+              Published: {ap ? `${pct(ap.p)} · ${horizonLabel(ap.horizon)}` : "none that week"}
+            </text>
+            <text x={tipLeft + 12} y={tipTop + 56} className="tip-text">
+              Replayed: {ar ? `${pct(ar.p)} · ${horizonLabel(ar.horizon)}` : "none that week"}
             </text>
           </g>
         )}
@@ -190,14 +232,16 @@ function verdictMark(it: Claim): { date: string; label: string; tone: "met" | "m
 }
 
 /**
- * The claim page's "Probability over time": the probability that the guidance is met as each weekly run published it (contract
- * 1.5.0), with the claim's issue date and, once resolved, its verdict and date. A held-out claim shows no prediction (ADR-0025).
+ * The claim page's "Probability over time": the replayed weekly probability (`dynamic.history`, recomputed by the current model from
+ * the filings public at each date) and the values each weekly run published (contract 1.5.0), each labelled as such (ADR-0051, amended
+ * 2026-12-15), with the claim's issue date and, once resolved, its verdict and date. A held-out claim shows no prediction (ADR-0025).
  */
 export function ProbabilityHistory({ it }: { it: Claim }) {
   const d = it.dynamic;
   const t0 = it.source.t0_date;
   const resolved = verdictMark(it);
   const points = publishedPoints(it);
+  const replay = replayPoints(it);
   const dates = (
     <p className="small">
       Issued {t0 ?? "on an unknown date"}
@@ -212,14 +256,14 @@ export function ProbabilityHistory({ it }: { it: Claim }) {
         {dates}
       </>
     );
-  } else if (points.length === 0) {
+  } else if (points.length === 0 && replay.length < 2) {
     body = (
       <>
         <p className="why">No weekly probability was published for this claim{d.reason ? `: ${d.reason}` : ""}.</p>
         {dates}
       </>
     );
-  } else if (points.length === 1) {
+  } else if (points.length === 1 && replay.length < 2) {
     const p = points[0];
     body = (
       <>
@@ -237,36 +281,68 @@ export function ProbabilityHistory({ it }: { it: Claim }) {
     const versions = [...new Set((d.published ?? []).map((s) => s.model_version).concat(d.model_version ?? []))];
     body = (
       <figure className="history">
-        <PublishedChart points={points} t0={t0} resolved={resolved} />
+        <ProbabilityChart points={points} replay={replay} t0={t0} resolved={resolved} />
         <figcaption className="small">
-          Each point is the probability a weekly run published on that date, as it was shown then; no earlier point is recomputed.
-          The vertical lines mark when the claim was issued{resolved ? " and when it was resolved" : ""}.
-          {t0 && day(points[0].as_of) - day(t0) > 14 * DAY ? ` The first value published for this claim is dated ${points[0].as_of}.` : ""}{" "}
-          Model {versions.join(", ") || "not stated"}.
+          {replay.length > 0 && (
+            <>
+              The grey line is a replay: the current model recomputes the probability for every week since the claim was made, using
+              only the filings public at that date. Every weekly run recomputes it, so a past week can move a little, and these values
+              were not shown at the time. A break in the line is a change of model horizon; the open dot is the model at the claim
+              date.{" "}
+            </>
+          )}
+          The gold dots are the values the app published each week, as shown then; they are never recomputed.
+          {t0 && points.length > 0 && day(points[0].as_of) - day(t0) > 14 * DAY ? ` The first value published for this claim is dated ${points[0].as_of}.` : ""}{" "}
+          The vertical lines mark when the claim was issued{resolved ? " and when it was resolved" : ""}. Model {versions.join(", ") || "not stated"}.
         </figcaption>
-        <details className="history-table">
-          <summary>The {points.length} values</summary>
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">Probability</th>
-                <th scope="col">Model</th>
-                <th scope="col">Published by</th>
-              </tr>
-            </thead>
-            <tbody>
-              {points.map((p) => (
-                <tr key={p.as_of}>
-                  <td>{p.as_of}</td>
-                  <td>{pct(p.p)}</td>
-                  <td>{horizonLabel(p.horizon)}</td>
-                  <td>{p.run ?? "served now"}</td>
+        {points.length > 0 && (
+          <details className="history-table">
+            <summary>The {points.length} published values</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Probability</th>
+                  <th scope="col">Model</th>
+                  <th scope="col">Published by</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
+              </thead>
+              <tbody>
+                {points.map((p) => (
+                  <tr key={p.as_of}>
+                    <td>{p.as_of}</td>
+                    <td>{pct(p.p)}</td>
+                    <td>{horizonLabel(p.horizon)}</td>
+                    <td>{p.run ?? "served now"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        )}
+        {replay.length > 0 && (
+          <details className="history-table">
+            <summary>The {replay.length} replayed values (recomputed, not shown at the time)</summary>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Week</th>
+                  <th scope="col">Probability</th>
+                  <th scope="col">Model</th>
+                </tr>
+              </thead>
+              <tbody>
+                {replay.map((r) => (
+                  <tr key={r.as_of}>
+                    <td>{r.as_of}</td>
+                    <td>{pct(r.p)}</td>
+                    <td>{horizonLabel(r.horizon)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        )}
       </figure>
     );
   }
