@@ -1,0 +1,108 @@
+---
+title: "Claim Ledger"
+subtitle: "A scoreboard for what companies promise, checked against what they later reported"
+description: "Public companies tell investors what revenue to expect, and almost nobody checks afterwards. Claim Ledger reads the SEC filings of 350 Nasdaq companies, checks each forecast against the figures reported later, and estimates how likely the open ones are to be met."
+author:
+  - name: Brian Fan
+    github: longtimenos
+  - name: Emily Liu
+    github: emilyyyliuu
+  - name: Juyuan Huang
+    github: juyuanjuyuan
+  - name: Mingjun Wu
+    github: ewu18
+  - name: Sylvia Xing
+    github: paranxia919
+categories: [LLM, Forecasting, Machine Learning, Kubernetes]
+image: cover.jpg
+image-alt: "The name Claim Ledger beside three cream bars of rising height on a dusty blue background, each with a short sand-coloured line above it; the middle line sits far above its bar."
+other-links:
+  - text: Code on GitHub
+    icon: github
+    href: https://github.com/juyuanjuyuan/ac215_Jet2Holiday
+  - text: Demo video
+    icon: play-btn
+    href: https://drive.google.com/file/d/1c9tYjd9a_puCAYtiICKQoPinLMyBFuZR/view?usp=sharing
+---
+
+In January 2026, McCormick told investors it expected net sales to grow 13% to 17% that year. A few months later the real number arrives, and the promise is mostly forgotten: nobody keeps a
+running record of which companies hit their own targets.
+
+We built Claim Ledger to keep that record.
+
+## The problem
+
+Guidance shapes what analysts, journalists and investors expect, yet checking it is tedious: the statements are buried in long legal
+filings, and the results arrive in a different filing months later. Nobody does it by hand for hundreds of companies.
+
+## What we built
+
+Claim Ledger reads the filings that companies send to the US Securities and Exchange Commission (SEC), finds the forward-looking
+statements, and checks each one against what the company later reported. It covers 350 Nasdaq companies, including since-delisted
+ones.
+
+![The home page.](app_home.png){fig-alt="Screenshot of the Claim Ledger web app's home page: the question \"Did companies deliver on their guidance?\", a company search box, counts of companies, claims and open claims, and links to the Companies, Live claim, Calibration and Ladder pages."}
+
+Each company's page shows its track record by topic (revenue, gross margin, capital spending) and horizon, next to the rate for
+comparable companies, with sample sizes and uncertainty ranges. There is no single "trust score".
+
+![McCormick's page: its record on each topic, next to other companies'.](app_ledger_mkc.png){fig-alt="Screenshot of McCormick's page in the Claim Ledger web app: for revenue, capital spending and gross margin guidance over a year, a card shows the share of the company's checked claims that came true beside the rate for all other companies, each with its number of claims and an interval chart comparing the two."}
+
+Every verdict links to its source sentence and filing.
+
+![A claim page: statement, reported figure and check.](app_claim_mkc_fy2022.png){fig-alt="Screenshot of a claim page in the Claim Ledger web app: McCormick's October 2022 statement \"McCormick expects 2022 sales to range from comparable to 2021 to an increase of 2%\", read as revenue growth of 0% to 2% for its 2022 fiscal year and marked fulfilled. A bar shows the guided range with the reported growth inside it and the model's range below, next to the claim as extracted and how the verdict was checked against the first-reported financial data, with a link to the filing."}
+
+## How it works
+
+**1. Read.** Claude Sonnet reads each 8-K earnings release and the MD&A section of every 10-Q and 10-K, with few-shot
+examples reviewed by hand. Every statement must quote a sentence of the filing, and a
+second model call keeps, fixes or drops each one.
+
+**2. Check.** Each statement becomes a claim with a target, a period and a deadline. After the deadline, it is compared with the
+first-reported XBRL fact, never a later restatement. Where XBRL has no such figure, we read the company's own earnings release or later filings. The verdict is fulfilled, not fulfilled, withdrawn, or "cannot tell"; we never fill gaps with guesses.
+
+**3. Forecast.** For open claims, LightGBM quantile regressors predict the figure the company will report, and split-conformal
+calibration sizes the interval to cover the intended share of past outcomes. A TabPFN classifier updates the probability that the
+target is met every week, using only information public at that date. For each probability, Claude writes an explanation from BM25
+retrieval over the company's filings before the claim date: it cites the passages, while the numbers in it are copied in by code and
+checked by validators.
+
+![An explanation with its sources.](app_explanation_mkc.png){fig-alt="Screenshot of the Why this probability panel on McCormick's 2026 revenue claim page: an LLM-written paragraph explaining the model's probability and comparing McCormick's past record with other companies', a table of the probability and both track records, two cited filing sentences with links to the filings, and notes on how the text was written and checked."}
+
+**The system.** A FastAPI service and a React frontend run as containers on GKE Autopilot.
+GitHub Actions tests every change and deploys each merge, rolling back if the new version fails its smoke test. Every Monday a
+scheduled job collects new filings, extracts and checks new claims, and publishes new probabilities only if its quality gate passes.
+Retraining runs as a Vertex AI pipeline that promotes a model only through a gate, with every run tracked in Weights & Biases.
+Every run is written create-only under a new run id with its data version and code commit, so each verdict traces back to its
+filing and code.
+
+![The three steps as they run in production.](architecture_overview.png){fig-alt="Architecture diagram in four lanes. Weekly pipeline, started by Cloud Scheduler every Monday: SEC EDGAR filings, then step 1 Read (Claude Sonnet with few-shot prompts, a quote check and a verifier call), step 2 Check (first-reported XBRL, else the release or later filings), the label store, step 3 Forecast (LightGBM with split conformal, TabPFN weekly probability) and a gate that releases only if every step passes. CI/CD with GitHub Actions: lint and tests, build, deploy, smoke test, and a rollback if it fails. Training as a Vertex AI pipeline: train, evaluate, gate, promote, tracked in Weights and Biases; it reads training rows from the label store and sends the promoted model to the forecast step. Explanations with retrieval: Claude and BM25 over filings from before the claim date, with numbers copied by code and passages cited; they go to Cloud Storage. Serving on GKE Autopilot: readers use the React web app, which calls the FastAPI service; the API serves the released bundle from Cloud Storage."}
+
+The full architecture diagram is in [our repository](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/blob/main/docs/design/architecture.png).
+
+## Results
+
+Most guidance is met. We kept every claim issued from 2025 onward aside until the very end; 88% of the 561 revenue claims we tested on
+came true. Specific promises fare better than vague ones: among claims from before 2025, the most precise kind, with a number and a
+period, was met 89% of the time, well above the vaguer kinds.
+
+![The app's ladder: specific promises are met more often.](app_ladder_revenue.png){fig-alt="Screenshot of the Ladder page of the Claim Ledger web app for revenue claims made before 2025: a dot chart and three cards show how often each tier of specificity came true. Tier 3, a number and a period, came true 89% of the time; tier 2, a direction without a number, and tier 1, vague with no period, came true clearly less often."}
+
+Our revenue estimates are on average closer to the outcome than the company's own guidance midpoint, and their range
+is meant to catch four outcomes out of five; it caught 78% on the claims from 2025, and 91% on 44 newer claims reported this autumn.
+
+The probability moves when results arrive, even when the guidance does not. McCormick never changed its 13% to 17% outlook; our
+probability rose from 28% to 79% after its first-quarter report and reached 97% after the third. Pegasystems never revised its $2.0
+billion revenue target, but after a weak first quarter the probability fell from 35% to 9%.
+
+![The app's charts for both claims, replayed weekly; labels added.](app_probability_replay.png){fig-alt="Two charts from the Claim Ledger app of the weekly probability that 2026 revenue guidance is met, each a grey replayed line ending in gold published points. McCormick, guidance of 13% to 17% kept all year, jumps from 28% to 79% after its first-quarter report, is 84% after the second and 97% after the third, and stays near the top. Pegasystems, guidance of about $2.0 billion never revised, falls from 35% to 9% after its first-quarter report, is 13% after the second and 3% after the third."}
+
+Claim Ledger is not investment advice, and a missed target is not an accusation of bad faith.
+
+## Why it matters
+
+Guidance is one of the few places where companies put a checkable number on their own future. Claim Ledger turns those numbers into a
+public track record: journalists and investors can see whether a company's promises usually hold before weighing its next one, and
+anyone can click a verdict to read the sentence behind it. The same pipeline can check other kinds of promises.
+
+Try the app at [claim ledger](https://8-233-109-244.sslip.io).
