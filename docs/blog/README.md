@@ -10,8 +10,8 @@ https://harvard-iacs.github.io/AC215-Projects/submit.html). The pull request mus
 each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its history is in git).
 
 ## Checks
-- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 745 words on 2026-12-15. It leaves out the
-  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 795 words.
+- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 753 words on 2026-12-15. It leaves out the
+  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 798 words.
 - `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
 - The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
   (needs PyYAML). 2026-12-15 02:20 ET: "Checked 20 projects in 1 term folders: no problems found." 
@@ -28,7 +28,7 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
 
 ## Review notes (not published)
 - Every number is in `docs/report/numbers.md`: 350 `[D1]`; 88% of 561 `[H2]` `[H1]`; 89% `[S8]`; 78% `[H5]`; 91% and
-  44 `[P5]` `[P2]`; 46% `[S11]`; 48% to 94% `[S14]`. Claims without a number: the estimate is closer than the guidance midpoint `[H3]`;
+  44 `[P5]` `[P2]`. Claims without a number: the estimate is closer than the guidance midpoint `[H3]`;
   the early (t0) probability is not better than the historical rate `[H8]`; the weekly model (B2p) is better nearer the release
   `[H12]`-`[H14]` but not better than the analysts' consensus `[H15]`; trading `[T1]` `[T3]` `[T11]`. "Four in five" is the
   interval's target coverage `[H5]`, written in words. "Claims from before 2025" are development claims. The text quotes only tier 3 (89%, `[S8]`): the app's Ladder page (shown) gives
@@ -48,3 +48,13 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
   `docs/deployment.md`); the course page stays up after that, so the link will then break. The repository link stays.
 - The architecture figure (`docs/design/architecture.png`) still shows M5-09's "investment-recommendation LLM" box, labelled future
   work and research only. The page says "not investment advice"; whether to keep that box in a public figure is the team's call.
+- Technical terms in "How it works", checked against the repository on 2026-12-15: extraction with Claude Sonnet on the 8-K release
+  and the 10-K/10-Q MD&A, reviewed few-shot examples, a verifier call (keep / fix / drop) (`src/extract/`, STATUS); verdicts from
+  first-reported XBRL, then the company's release or later filings (ADR-0032); LightGBM quantile regressors with split-conformal
+  calibration (`src/predict/README.md`, ADR-0028); TabPFN for the weekly model (`src/explain/README.md`, the app footer); LLM + BM25
+  retrieval explanations (`src/explain/`); FastAPI, React (`src/api`, `src/frontend`); GKE Autopilot (`docs/deployment.md`);
+  `deploy.yml` with smoke test and rollback; the Monday Scheduler run with its release gate (`docs/runbooks/incremental-update.md`);
+  the Vertex AI pipeline train -> evaluate -> gate -> promote (`ml-workflow.yml`, M5-03); W&B (ADR-0026).
+- "The honest part" was folded into one paragraph at the end of "Results" (ewu18, 2026-12-15: the course asks for problem, solution,
+  technical approach and impact); the selection-bias numbers (46%, 48% to 94%) are no longer quoted. "What we learned" made way for
+  "Why it matters" (impact).
