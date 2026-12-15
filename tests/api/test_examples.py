@@ -4,7 +4,8 @@ Offline, on the SYNTHETIC serving bundle of the other bundle tests: the label st
 test_model_predictions.py, and the dynamic, analyst, combined and family tables of test_dynamic_families.py; since contract 1.4.0
 the label store has the v5 columns and the web evidence file of test_contract_1_4.py, and the calibration tables come from the
 committed M4-01 and M4-02 metric files; since contract 1.5.0 one earlier serving run of test_published.py gives the open claim a
-published point. Every example response validates against
+published point; since contract 1.6.0 `dynamic.events` is in the claim and predict examples (empty: the synthetic company files nothing
+inside the open claim's window; tests/api/test_events.py covers the events). Every example response validates against
 docs/api/openapi.yaml, every contract path has an example, and the README's example section must equal what the code returns now.
 
 To regenerate the section after a deliberate change of the API or the synthetic data:
@@ -49,7 +50,8 @@ EXAMPLES = [
     ("A company's ledger", "Company x metric family x horizon, with the Wilson interval and the peer rate; never one company score "
      "(screen 1).", "get", "/v1/companies/{cik}/ledger", f"/v1/companies/{CIK_A}/ledger", None),
     ("An open (live) claim", "The predictor's value and 80% interval (`prediction.model`), the dynamic probability (`dynamic`, with "
-     "the probabilities earlier weekly runs published in `dynamic.published`, contract 1.5.0), the "
+     "the probabilities earlier weekly runs published in `dynamic.published`, contract 1.5.0, and the filings since the claim date "
+     "in `dynamic.events`, contract 1.6.0; none in this synthetic company), the "
      "analyst and combined probabilities (`analyst_probability`, `combined_probability`; probabilities only, no consensus value) and "
      "the family model (`family_probability`); no `actual` yet (screens 2 and 3).", "get", "/v1/claims/{claim_id}", "/v1/claims/a_open",
      None),

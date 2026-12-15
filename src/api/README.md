@@ -197,6 +197,17 @@ republished values that moved. `deploy/cloudrun/deploy.sh bundle` passes it with
 On `labels_20261207_r1` + `serving_20261207_r1` with the five earlier runs: 1,759 points for 589 live claims
 (`docs/evidence/ms5/probability_history/`). Tests: `tests/api/test_published.py`.
 
+### What became public since the claim date (contract 1.6.0, ADR-0052)
+`dynamic.events` marks the claim page's chart. The API derives it at request time from the bundle it already serves (no new input,
+no serving run): for a live claim with an available `dynamic` probability, in (t0, `as_of`], (1) later scorable claims of the same
+company with the same metric family, target period, comparison, base period and unit, as `guidance_reaffirmed` (same op and
+magnitude) or `guidance_updated`, one per filing and kind; (2) the company's 10-Q and 10-K reports as `quarter_reported`, one per
+accession: the first-reported XBRL fact of a resolved claim (dated by `fact_filed_date`) and the 10-Q / 10-K rows of
+`filings.parquet` (by `filing_date`), with `fiscal_period` (`Q1`-`Q3`, `FY`) counted from `companies.parquet` `fye_month`. Oldest
+first. **Limit:** `filings.parquet` holds only filings that carry a claim, so a report without one is missed (on 2026-12-15 McCormick's
+three 2026 quarters are present, Pegasystems' are not); the model's own inputs (`src/predict/dynamic.py` `events()`) would need a
+serving run and a bundle rebuild (ADR-0052, option 1). Tests: `tests/api/test_events.py`.
+
 ## Inputs in sample mode: what is read from where
 
 - `resolved_v0.parquet` (M2-06, real columns, `src/resolve/README.md`): `proposition_id`, `cik`, `accession`, `t0_date`, `comparison_type`, `unit`, `op`, `conditionality`, `verdict`, `reason`, `quantity`, `guided_low`, `guided_high`, `realized`, `base_revenue`, `fact_accession`, `resolved_at`, `rule_version`. These give the verdict, the reason and the realized number. The unit of `realized` follows `quantity` (`level`, `yoy_usd` in usd; `yoy_pct`, `qoq_pct` in percent).

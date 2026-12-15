@@ -56,7 +56,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .rows import FLAT_COLUMNS, RESOLVER_COLUMNS, FlatRow, flat_row
 
 API_VERSION = "0.6.0"
-CONTRACT_VERSION = "1.5.0"   # info.version of docs/api/openapi.yaml
+CONTRACT_VERSION = "1.6.0"   # info.version of docs/api/openapi.yaml
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -187,9 +187,18 @@ def _companies() -> list[dict[str, Any]]:
 
 def _filings_by_accession() -> dict[str, dict[str, Any]]:
     rows = _rows(_table_path("filings.parquet", "filings.parquet"), ["accession", "cik", "form", "filing_date", "t0_date"]) or []
-    if _filings_cache.get("rows") is not rows:   # the dict is rebuilt only when the cached rows change
-        _filings_cache.update(rows=rows, by_accession={r["accession"]: r for r in rows})
+    if _filings_cache.get("rows") is not rows:   # the dicts are rebuilt only when the cached rows change
+        by_cik: dict[str, list[dict[str, Any]]] = {}
+        for r in rows:
+            by_cik.setdefault(r["cik"], []).append(r)
+        _filings_cache.update(rows=rows, by_accession={r["accession"]: r for r in rows}, by_cik=by_cik)
     return _filings_cache["by_accession"]
+
+
+def _filings_of(cik: str) -> list[dict[str, Any]]:
+    """The served filings of one company (only filings that carry a claim are in the bundle's filings.parquet)."""
+    _filings_by_accession()
+    return _filings_cache["by_cik"].get(cik, [])
 
 
 _filings_cache: dict[str, Any] = {}
@@ -525,7 +534,7 @@ def _dynamic_block(r: dict[str, Any], block: str = "dynamic") -> dict[str, Any]:
     table, key, name = PROBABILITY_BLOCKS[block]
     out = {"status": "not_available", "display": None, "p_fulfilled": None, "horizon": None, "as_of": None, "expected_release": None,
            "model": None, "model_version": None, "previous": None, "changes": [], "history": [],
-           **({"published": []} if block == "dynamic" else {}), "label_run_id": None, "reason": None}
+           **({"published": [], "events": []} if block == "dynamic" else {}), "label_run_id": None, "reason": None}
     split = _split(r)
     if split == "heldout" and _is_scored(r):
         return {**out, "status": "withheld", "reason": WITHHELD_REASON}
@@ -539,6 +548,7 @@ def _dynamic_block(r: dict[str, Any], block: str = "dynamic") -> dict[str, Any]:
                  "label_run_id": d["label_run_id"]}
         if block == "dynamic" and split == "live":     # never for a held-out, purged or development claim (ADR-0025, ADR-0051)
             shown["published"] = _published(r["proposition_id"])
+            shown["events"] = _events(r, d["as_of"])
         return shown
     if d is not None:
         reason = d["reason"] or f"no {name} for this claim"
@@ -551,6 +561,86 @@ def _dynamic_block(r: dict[str, Any], block: str = "dynamic") -> dict[str, Any]:
     else:
         reason = "not predicted by this model version (src/predict/README.md, \"Serving live claims\")"
     return {**out, "reason": reason}
+
+
+# ---- contract 1.6.0 (ADR-0052): what became public for a live claim, the markers of the claim page's chart -------------------
+
+REPORT_FORMS = ("10-Q", "10-K")
+_GUIDANCE_KEY = ("metric_family", "target_period", "comparison", "base_period", "unit")
+
+
+def _close(a: Any, b: Any) -> bool:
+    if a is None or b is None:
+        return a is None and b is None
+    return math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-12)
+
+
+def _same_guidance(m: dict[str, Any], r: dict[str, Any]) -> bool:
+    """Reaffirmed: the same op and magnitude (src/predict/dynamic.py `_same` compares op and both bounds)."""
+    return m["op"] == r["op"] and all(_close(m[k], r[k]) for k in ("value", "low", "high"))
+
+
+def _fiscal_period(date: str, fye_month: Any, form: str | None) -> str | None:
+    """Q1, Q2, Q3 or FY: FY for a 10-K; otherwise the last fiscal quarter that ended before `date`, counted from the company's fiscal
+    year end month. None when the month is unknown, or when a 10-Q would be FY (an unusual filing; better unlabelled than wrong)."""
+    if form == "10-K":
+        return "FY"
+    try:
+        fye = int(fye_month)
+    except (TypeError, ValueError):
+        return None
+    if not 1 <= fye <= 12:
+        return None
+    month = int(date[5:7])
+    for k in range(1, 13):                # months before the filing month: their last day is before the filing date
+        m = (month - k - 1) % 12 + 1
+        if (m - fye) % 3 == 0:
+            n = (m - fye) % 12 // 3
+            period = "FY" if n == 0 else f"Q{n}"
+            return None if period == "FY" and form == "10-Q" else period
+    return None
+
+
+def _events(r: dict[str, Any], as_of: Any) -> list[dict[str, Any]]:
+    """Contract 1.6.0 (ADR-0052): what became public in (t0, as_of] for a live claim, oldest first, derived from the bundle: later
+    served claims with the same guidance key (`guidance_reaffirmed` / `guidance_updated`, one per filing and kind) and the company's
+    10-Q and 10-K filings (`quarter_reported`, one per accession: the first-reported facts of resolved claims, then the served
+    filings). Only filings that carry a claim are in the bundle, so a report without one is missed (ADR-0052, Consequences)."""
+    t0, end = _day(r["t0_date"]), _day(as_of)
+    if not t0 or not end:
+        return []
+    rows = _index(_resolved() or [])["by_cik"].get(r["cik"], [])
+    filings = _filings_by_accession()
+    out: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    if not r["unscorable_reason"]:
+        key = tuple(r[k] for k in _GUIDANCE_KEY)
+        for m in sorted(rows, key=lambda m: (_day(m["t0_date"]) or "", m["proposition_id"])):
+            d = _day(m["t0_date"])
+            if (m["proposition_id"] == r["proposition_id"] or m["unscorable_reason"] or not d or not t0 < d <= end
+                    or tuple(m[k] for k in _GUIDANCE_KEY) != key):
+                continue
+            kind = "guidance_reaffirmed" if _same_guidance(m, r) else "guidance_updated"
+            if (kind, m["accession"]) in seen:
+                continue
+            seen.add((kind, m["accession"]))
+            out.append({"date": d, "kind": kind, "source_id": m["proposition_id"], "filing_url": _filing_url(m["cik"], m["accession"]),
+                        "form": (filings.get(m["accession"] or "") or {}).get("form"), "fiscal_period": None})
+    reports: dict[str, str] = {}
+    for m in rows:                        # the XBRL fact's filing date, as the model dates a reported quarter
+        if m["fact_accession"] and m["fact_filed_date"] and (m["verdict_source"] or "xbrl") == "xbrl":
+            day_ = _day(m["fact_filed_date"])
+            reports[m["fact_accession"]] = min(day_, reports.get(m["fact_accession"], day_))
+    for f in _filings_of(r["cik"]):
+        if f["form"] in REPORT_FORMS and f["filing_date"] is not None:
+            reports.setdefault(f["accession"], _day(f["filing_date"]))
+    fye = next((c["fye_month"] for c in _companies() if c["cik"] == r["cik"]), None)
+    for acc, d in reports.items():
+        if t0 < d <= end:
+            form = (filings.get(acc) or {}).get("form")
+            out.append({"date": d, "kind": "quarter_reported", "source_id": acc, "filing_url": _filing_url(r["cik"], acc),
+                        "form": form, "fiscal_period": _fiscal_period(d, fye, form)})
+    return sorted(out, key=lambda e: (e["date"], e["kind"] != "quarter_reported", e["kind"], e["source_id"]))
 
 
 def _family_block(r: dict[str, Any]) -> dict[str, Any]:
@@ -1294,7 +1384,7 @@ def _typed_blocks() -> dict[str, Any]:
     empty = {"status": "not_available", "display": None, "p_fulfilled": None, "horizon": None, "as_of": None, "expected_release": None,
              "model": None, "model_version": None, "previous": None, "changes": [], "history": [], "label_run_id": None,
              "reason": TYPED_REASON}
-    return {"dynamic": {**empty, "published": []}, "analyst_probability": dict(empty), "combined_probability": dict(empty)}
+    return {"dynamic": {**empty, "published": [], "events": []}, "analyst_probability": dict(empty), "combined_probability": dict(empty)}
 
 
 def _predict_input(body: PredictClaimInput, resolved: list[dict[str, Any]]) -> dict:
