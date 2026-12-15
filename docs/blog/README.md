@@ -10,8 +10,8 @@ https://harvard-iacs.github.io/AC215-Projects/submit.html). The pull request mus
 each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its history is in git).
 
 ## Checks
-- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 732 words on 2026-12-15. It leaves out the
-  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 777 words.
+- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 697 words on 2026-12-15. It leaves out the
+  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 742 words.
 - `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
 - The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
   (needs PyYAML). 2026-12-15 02:20 ET: "Checked 20 projects in 1 term folders: no problems found." 
@@ -55,6 +55,8 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
   retrieval explanations (`src/explain/`); FastAPI, React (`src/api`, `src/frontend`); GKE Autopilot (`docs/deployment.md`);
   `deploy.yml` with smoke test and rollback; the Monday Scheduler run with its release gate (`docs/runbooks/incremental-update.md`);
   the Vertex AI pipeline train -> evaluate -> gate -> promote (`ml-workflow.yml`, M5-03); W&B (ADR-0026).
-- "The honest part" was folded into one paragraph at the end of "Results" (ewu18, 2026-12-15: the course asks for problem, solution,
+- "The honest part" was folded into one paragraph at the end of "Results", then cut to the disclaimer alone (ewu18, 2026-12-15 02:26;
+  the early-probability and trading results stay in the final report; the disclaimer stays because AGENTS.md section 5 requires it
+  wherever results are shown). Before that it was folded (ewu18, 2026-12-15: the course asks for problem, solution,
   technical approach and impact); the selection-bias numbers (46%, 48% to 94%) are no longer quoted. "What we learned" made way for
   "Why it matters" (impact).

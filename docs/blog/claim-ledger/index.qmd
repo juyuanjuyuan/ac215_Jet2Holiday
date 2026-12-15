@@ -88,9 +88,7 @@ billion revenue target, but after a weak first quarter the probability fell from
 
 ![The app's charts for both claims, replayed weekly; labels added.](app_probability_replay.png){fig-alt="Two charts from the Claim Ledger app of the weekly probability that 2026 revenue guidance is met, each a grey replayed line ending in gold published points. McCormick, guidance of 13% to 17% kept all year, jumps from 28% to 79% after its first-quarter report, is 84% after the second and 97% after the third, and stays near the top. Pegasystems, guidance of about $2.0 billion never revised, falls from 35% to 9% after its first-quarter report, is 13% after the second and 3% after the third."}
 
-Two results are negative: our probability on the day guidance is issued is no better than the historical rate, and a test we
-registered in advance found no evidence that it predicts stock returns. Claim Ledger is not investment advice, and a missed target is
-not an accusation of bad faith.
+Claim Ledger is not investment advice, and a missed target is not an accusation of bad faith.
 
 ## Why it matters
 
