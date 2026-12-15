@@ -14,7 +14,7 @@ metric family and horizon, next to a peer rate; there is never a single company-
 
 Licence: MIT ([`LICENSE`](LICENSE)); third-party models, libraries and data keep their own terms ([`docs/licences.md`](docs/licences.md)). **Built with PriorLabs-TabPFN:** the served dynamic and metric-family probabilities come from TabPFN models (Prior Labs License).
 
-**Live app: https://8-233-109-244.sslip.io** (GKE; the API at `/v1`, its contract at `/docs`; until the teardown on 2026-12-16).
+**Live app: https://8-233-109-244.sslip.io** (GKE; the API at `/v1`, its contract at `/docs`; until the teardown after the course grades are final).
 Fallback API on Cloud Run: https://claimledger-api-y4o5dixf6a-uc.a.run.app/docs (contract 1.5.0; the root `/` is not a route).
 
 Documents: [final report](docs/report/final-report.md) (with [`numbers.md`](docs/report/numbers.md), every quoted number and its
@@ -233,7 +233,7 @@ the costs and troubleshooting: [`docs/deployment.md`](docs/deployment.md).
 | Traffic | a GKE Ingress (external Application Load Balancer) on the reserved IP `claimledger-ip` with a Google-managed certificate: `/` to the frontend (nginx and the React build), `/v1/*` and `/docs` to the API |
 | Images | `api-code:<commit>` and `frontend:<commit>` are the code; `api-bundle:<label run>-<hash>` is the served data, copied in by an init container. A code deploy keeps the data, a data release replaces only the bundle |
 | Health | readiness `/ready`, liveness `/health`; rolling updates with `maxUnavailable: 0`; a PodDisruptionBudget for each Deployment |
-| Cost, owner | D10: at most USD 50 in total; about USD 1.7 a day at one replica each (USD 4.1 without GKE's free-tier credit); juyuanjuyuan tears it down on Wed 2026-12-16 ([`docs/deployment.md`](docs/deployment.md) sections 2 and 11) |
+| Cost, owner | D10: at most USD 50 in total; about USD 1.7 a day at one replica each (USD 4.1 without GKE's free-tier credit); juyuanjuyuan tears it down after the course grades are final, earlier if the spend nears the cap ([`docs/deployment.md`](docs/deployment.md) sections 2 and 11) |
 
 Prerequisites: `gcloud` with `gke-gcloud-auth-plugin`, `kubectl` 1.30 or newer, Docker with `buildx` for `linux/amd64`, `uv`,
 `python3`, `make`; in `ac215-508218` the Kubernetes Engine Developer and Artifact Registry Writer roles (section 3 of the runbook).
@@ -381,7 +381,7 @@ skipped test is not a passed test.
   serves the data from a separate bundle image.
 - **TabPFN:** the B2p and family probabilities differ between macOS arm64 and Linux x86-64 (the served tables were computed on Linux),
   and the TabPFN 3.5 weights are under Prior Labs' evaluation licence ([`docs/licences.md`](docs/licences.md)).
-- **GKE is torn down on 2026-12-16** (D10 budget); after that the Cloud Run API remains.
+- **GKE is torn down after the course grades are final** (D10 budget); after that only the Cloud Run API remains (no web app).
 
 ## Layout
 

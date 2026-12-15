@@ -56,7 +56,7 @@ typing `kubectl -n claimledger scale deployment/api --replicas=4`.
 
 - Screen at 1920x1080 or at least 1280x720 (the course limit), browser zoom so the text is readable on a laptop.
 - Do not show: `gcloud auth list` or any screen with the Google account, the billing console, `.env` or any key.
-- The live URL works until the teardown on 2026-12-16; record before then. `gke.sh status` needs `gcloud auth login` and the
+- The live URL works until the GKE teardown after the course grades are final. `gke.sh status` needs `gcloud auth login` and the
   cluster credentials (`deploy/gke/gke.sh credentials`).
 
 ## What the segment does not claim
