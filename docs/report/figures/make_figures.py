@@ -30,8 +30,8 @@ def j(rel: str) -> dict:
     return json.loads((REPO / rel).read_text())
 
 
-def finish(fig, name: str, source: str) -> None:
-    fig.text(0.01, -0.06, f"Source: {source}.\n{FOOT}", fontsize=8, color=MUTED, ha="left", va="top")
+def finish(fig, name: str, source: str, note: str = "") -> None:
+    fig.text(0.01, -0.06, f"{note}Source: {source}.\n{FOOT}", fontsize=8, color=MUTED, ha="left", va="top")
     fig.savefig(OUT / name, dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     print("wrote", (OUT / name).relative_to(REPO))
@@ -126,8 +126,55 @@ def ladder() -> None:
     finish(fig, "ladder.png", src)
 
 
+def dynamic_examples() -> None:
+    """Blog (M5-07.4): two live claims whose guidance never changed, their weekly probability replayed (dynamic.history, ADR-0051)."""
+    from datetime import date
+
+    src = "docs/evidence/ms5/blog_dynamic/api_capture.json"
+    by = {c["ticker"]: c for c in j(src)["claims"]}
+    series = [  # ticker, colour, end label, reports: (week before, week of the report, label, label offset in points)
+        ("MKC", BLUE, "McCormick: net sales\n+13% to +17%, kept\nall year",
+         [("2026-03-26", "2026-04-02", "Q1 report", (4, 10)), ("2026-06-18", "2026-06-25", "Q2", (4, 10)),
+          ("2026-09-24", "2026-10-01", "Q3", (4, 10))]),
+        ("PEGA", ORANGE, "Pegasystems: revenue\nabout $2.0 billion,\nnever revised",
+         [("2026-04-14", "2026-04-21", "Q1 report", (4, -12)), ("2026-07-14", "2026-07-21", "Q2", (4, -12)),
+          ("2026-10-13", "2026-10-20", "Q3", (-8, 14))]),
+    ]
+    fig, ax = plt.subplots(figsize=(8.6, 4.6))
+    for tk, col, name, reports in series:
+        h = [(date.fromisoformat(d), hz, p) for d, hz, p in by[tk]["history"]]
+        for hz, ls in (("90", "-"), ("30", (0, (3, 2)))):
+            seg = [(d, p) for d, z, p in h if z == hz]
+            ax.plot([d for d, _ in seg], [p for _, p in seg], color=col, lw=2, ls=ls, marker="o", ms=3, solid_capstyle="round")
+        d0, _, p0 = h[0]
+        ax.plot(d0, p0, "o", ms=7, mfc="white", mec=col, mew=1.8)
+        get = {d.isoformat(): p for d, _, p in h}
+        for before, after, lab, (dx, dy) in reports:
+            pb, pa = get[before], get[after]
+            ax.plot(date.fromisoformat(after), pa, "o", ms=8, color=col, mec="white", mew=1.5, zorder=3)
+            txt = f"{lab}: {pb:.0%} → {pa:.0%}" if lab == "Q1 report" else f"{lab}: {pa:.0%}"
+            ax.annotate(txt, (date.fromisoformat(after), pa), xytext=(dx, dy), textcoords="offset points", fontsize=9, color=INK,
+                        va="bottom" if dy > 0 else "top", ha="left" if dx >= 0 else "right")
+        de, _, pe = h[-1]
+        ax.annotate(name, (de, pe), xytext=(10, 0), textcoords="offset points", fontsize=9, color=INK, va="center")
+    ax.set_ylim(0, 1.04)
+    ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+    ax.xaxis.set_major_locator(matplotlib.dates.MonthLocator(bymonth=[1, 3, 5, 7, 9, 11]))
+    ax.xaxis.set_major_formatter(matplotlib.dates.DateFormatter("%b %Y"))
+    ax.set_xlim(date(2026, 1, 10), date(2026, 12, 20))
+    ax.set_ylabel("Probability the FY2026\nrevenue guidance is met")
+    ax.set_title("Same guidance, new results: the probability moves with each quarterly report\n(weekly, replayed by the served model "
+                 "from the filings public at each date)", fontsize=12, color=INK, loc="left")
+    note = ("Open dot: the day the guidance was given. Dashed: the 30-day model, used in the last weeks before the company reports "
+            "the year.\nSmaller moves between reports have no news behind them; most come right after a quarter ends.\nThe app's claim page shows this replay too, labelled, next to the "
+            "values it published from 2026-11-20 (ADR-0051, amended 2026-12-15).\n")
+    finish(fig, "dynamic_examples.png", src, note)
+
+
+FIGURES = {"dynamic": dynamic, "reliability": reliability, "coverage": coverage, "ladder": ladder, "dynamic_examples": dynamic_examples}
+
 if __name__ == "__main__":
-    dynamic()
-    reliability()
-    coverage()
-    ladder()
+    import sys
+
+    for name in sys.argv[1:] or list(FIGURES):  # name figures to draw only those
+        FIGURES[name]()
