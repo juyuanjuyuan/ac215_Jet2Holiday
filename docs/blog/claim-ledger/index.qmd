@@ -69,6 +69,8 @@ checked by validators.
 GitHub Actions tests every change and deploys each merge, rolling back if the new version fails its smoke test. Every Monday a
 scheduled job collects new filings, extracts and checks new claims, and publishes new probabilities only if its quality gate passes.
 Retraining runs as a Vertex AI pipeline that promotes a model only through a gate, with every run tracked in Weights & Biases.
+Every run is written create-only under a new run id with its data version and code commit, so each verdict traces back to its
+filing and code.
 
 ![The three steps as they run in production.](architecture_overview.png){fig-alt="Architecture diagram in four lanes. Weekly pipeline, started by Cloud Scheduler every Monday: SEC EDGAR filings, then step 1 Read (Claude Sonnet with few-shot prompts, a quote check and a verifier call), step 2 Check (first-reported XBRL, else the release or later filings), the label store, step 3 Forecast (LightGBM with split conformal, TabPFN weekly probability) and a gate that releases only if every step passes. CI/CD with GitHub Actions: lint and tests, build, deploy, smoke test, and a rollback if it fails. Training as a Vertex AI pipeline: train, evaluate, gate, promote, tracked in Weights and Biases; it reads training rows from the label store and sends the promoted model to the forecast step. Explanations with retrieval: Claude and BM25 over filings from before the claim date, with numbers copied by code and passages cited; they go to Cloud Storage. Serving on GKE Autopilot: readers use the React web app, which calls the FastAPI service; the API serves the released bundle from Cloud Storage."}
 

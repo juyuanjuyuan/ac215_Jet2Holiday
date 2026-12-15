@@ -11,8 +11,8 @@ app, one architecture overview; the full diagram is linked) (each under 1 MB,
 each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its history is in git).
 
 ## Checks
-- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 723 words on 2026-12-15. It leaves out the
-  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 769 words.
+- `python3 scripts/count_words.py docs/blog/claim-ledger/index.qmd --min 600 --max 800`: 750 words on 2026-12-15. It leaves out the
+  front matter, the image captions and `fig-alt`. The captions are shown on the page: with them the page has 796 words.
 - `python3 scripts/check_numbers.py docs/blog/claim-ledger/index.qmd`: every digit in `docs/report/numbers.md`, alt text included.
 - The course's own check: copy the folder into a clone of the course repository and run `python3 scripts/check_projects.py` there
   (needs PyYAML). 2026-12-15 02:20 ET: "Checked 20 projects in 1 term folders: no problems found." 
@@ -61,3 +61,6 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
   wherever results are shown). Before that it was folded (ewu18, 2026-12-15: the course asks for problem, solution,
   technical approach and impact); the selection-bias numbers (46%, 48% to 94%) are no longer quoted. "What we learned" made way for
   "Why it matters" (impact).
+- The reproducibility sentence ("Every run is written create-only under a new run id with its data version and code commit") follows
+  AGENTS.md section 5 (create-only layers, new run ids) and the run records (config, data version, code commit). Costs (C20, C21) and the
+  GKE scaling test are left out (ewu18, 2026-12-15; the scaling figures are not in the numbers table).
