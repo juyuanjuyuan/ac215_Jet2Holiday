@@ -13,7 +13,7 @@ never a single company score; *Not investment advice. A miss is not an accusatio
 | Offline | the local sample stack: `make run`, then http://localhost:3000 (5 companies, sample data; calibration and ladder show "not available") | started in 30 s; page and API 200 |
 
 Both URLs go on the booth card. **Uptime check:** a Cloud Monitoring uptime check on the main URL is a cloud resource (M5-06.2,
-side effect): to be created by juyuanjuyuan (M5-01 owner) with the team's agreement, from 12-12 to the teardown on 12-16. Until then, a
+side effect): to be created by juyuanjuyuan (M5-01 owner) with the team's agreement, from 12-12 to the GKE teardown (after the course grades are final). Until then, a
 laptop probe every minute:
 ```bash
 while true; do printf '%s ' "$(date +%H:%M:%S)"; curl -s -m 10 -o /dev/null -w '%{http_code} %{time_total}s\n' https://8-233-109-244.sslip.io/api/v1/version; sleep 60; done
@@ -104,6 +104,6 @@ note what failed and fix it in this file.
 | 12-13 | | | | |
 
 ## 9. After the event (M5-06.12)
-- Scale back down only if the fallback of section 7 was used (juyuanjuyuan): `deploy/gke/gke.sh scale 1 api`; the teardown on 12-16 is `docs/deployment.md` section 11.
+- Scale back down only if the fallback of section 7 was used (juyuanjuyuan): `deploy/gke/gke.sh scale 1 api`; the teardown (after the course grades are final) is `docs/deployment.md` section 11.
 - Write down the visitors' questions and what broke, here; add real issues to the README's known gaps (M5-08).
 - Remove the uptime check with the teardown list (M5-08.9).

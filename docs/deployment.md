@@ -46,11 +46,11 @@ bakes the bundle in.
 
 | Decision | Value | Where decided |
 |---|---|---|
-| D10, the GKE line (ADR-0039) | **cap USD 50** in total for the cluster, its load balancer and its IP; **teardown Wed 2026-12-16**; owner who tears it down: **juyuanjuyuan** | the owner, 2026-12-08 (`docs/worklog/juyuanjuyuan/1208.md`) |
+| D10, the GKE line (ADR-0039) | **cap USD 50** in total for the cluster, its load balancer and its IP; **teardown after the course grades are final** (no fixed date; earlier if the spend nears the cap); owner who tears it down: **juyuanjuyuan** | the owner, 2026-12-08 (`docs/worklog/juyuanjuyuan/1208.md`); the teardown moved from Wed 2026-12-16 on 2026-12-14, so graders who open the app after the 12-15 deadline still reach it (`docs/worklog/juyuanjuyuan/1214.md`) |
 | Hostname | `<ip-with-dashes>.sslip.io` on the reserved IP (no purchase; stable while the IP is kept). A bought domain can be added later as a second ManagedCertificate without downtime; avoid HSTS-preloaded TLDs (`.app`, `.dev`) | the owner, 2026-12-08 |
 | Cluster type | Autopilot (no nodes to manage; per-pod billing) | plan M5-01, decisions table |
 | D11 | public read-only, as ADR-0024 for MS3; re-confirmation with the TF for MS5 is recorded in STATUS when it comes | ADR-0024 |
-| Billing account | since 2026-12-10 21:38 UTC the project is billed to juyuanjuyuan's "Billing Account for Education" (course credits). Before, "My Billing Account", which closed on 2026-12-10 about 18:25 UTC and stopped every service in the project (section 12). Its credit: USD 50 on 2026-12-10 (the owner, Console > Billing > Credits), against about USD 15-35 for the whole project until the teardown (the estimate above, at USD 1.7-4.1 a day, plus Artifact Registry and the weekly refresh). The resources kept after the teardown (section 13) keep drawing on it; when the credit runs out, the account closes and the project stops again | the owner, 2026-12-10 (`docs/worklog/juyuanjuyuan/1210.md`) |
+| Billing account | since 2026-12-10 21:38 UTC the project is billed to juyuanjuyuan's "Billing Account for Education" (course credits). Before, "My Billing Account", which closed on 2026-12-10 about 18:25 UTC and stopped every service in the project (section 12). Its credit: USD 50 on 2026-12-10 (the owner, Console > Billing > Credits), against about USD 15-35 for the whole project until the teardown (the estimate above, at USD 1.7-4.1 a day, plus Artifact Registry and the weekly refresh); each day GKE runs after 2026-12-16 adds USD 1.7-4.1. The resources kept after the teardown (section 13) keep drawing on it; when the credit runs out, the account closes and the project stops again | the owner, 2026-12-10 (`docs/worklog/juyuanjuyuan/1210.md`) |
 
 Estimate at list price (check https://cloud.google.com/kubernetes-engine/pricing before relying on it; `deploy/gke/gke.sh cost` prints
 the running pods' requests and the same estimate):
@@ -62,8 +62,9 @@ the running pods' requests and the same estimate):
 | Cluster management fee | USD 2.40 | covered by GKE's monthly free-tier credit (USD 74.40 per billing account) when no other zonal or Autopilot cluster uses it |
 | Static IP, managed certificate, Cloud Logging at this volume | about 0 | the IP is billed only while unused |
 
-So about USD 1.7/day (USD 4.1/day without the free tier): about USD 15 (USD 36) from 2026-12-08 to the teardown. The scaling demonstration
-adds cents. Above USD 50: scale both Deployments to 1, stop the scaling work, and tell the team.
+So about USD 1.7/day (USD 4.1/day without the free tier): about USD 15 (USD 36) from 2026-12-08 to 2026-12-16, and the same per day after that until the teardown. The scaling
+demonstration adds cents. Above USD 50: scale both Deployments to 1, stop the scaling work, and tell the team. If the spend nears
+USD 50 before the grades are final (Console > Billing > Reports), tear down early (section 11) and tell the team.
 
 ## 3. Prerequisites (once per machine)
 
@@ -276,7 +277,12 @@ Known behaviour:
 - A rollback leaves both versions answering for up to about 45 s: the old pods keep serving during their `preStop` sleep and the
   load balancer's connection draining. `deploy/loadtest/rollout_demo.sh` waits for 10 answers in a row from the expected commit.
 
-## 11. Teardown (D10: Wed 2026-12-16, owner juyuanjuyuan)
+## 11. Teardown (D10: after the course grades are final, owner juyuanjuyuan)
+
+When: after the course grades are final, or earlier if the spend nears the USD 50 cap (section 2). In the same PR that records the
+teardown: stop deploy on merge from targeting GKE (`deploy.yml` would fail at `get-credentials` once the cluster is gone), and
+replace the teardown date in `deploy/gke/gke.sh` (comments, the `teardown` message and the static IP's `teardown=` label still say
+2026-12-16; that file is in the `deploy.yml` path filter, so it was not edited on 2026-12-14).
 
 `deploy/gke/gke.sh teardown` prints the commands; it runs nothing. In order: delete the namespace (the load balancer, its NEGs and the
 certificate go with the Ingress), delete the cluster, release the static IP, remove the Workload Identity binding, and, once deploy on
@@ -321,7 +327,7 @@ owner's call (AGENTS.md section 6), and the bucket stays.
 
 | Resource | Owner | Cost while it exists (list price) | Remove after | Command (owner runs it) |
 |---|---|---|---|---|
-| GKE cluster `claimledger` (us-central1), its Ingress, certificate and static IP `claimledger-ip` | juyuanjuyuan | section 2 (about USD 1.7/day) | 2026-12-16 (D10) | `deploy/gke/gke.sh teardown` (prints the commands, section 11) |
+| GKE cluster `claimledger` (us-central1), its Ingress, certificate and static IP `claimledger-ip` | juyuanjuyuan | section 2 (about USD 1.7/day) | grades final (D10) | `deploy/gke/gke.sh teardown` (prints the commands, section 11) |
 | Cloud Run service `claimledger-api` (us-central1, min instances 0, 1 GiB) | longtimenos (weekly release target) | none when idle | grades final | `gcloud run services delete claimledger-api --region us-central1` |
 | Cloud Scheduler job `claimledger-refresh` (Mondays 08:00 UTC) and 12 instance templates `claimledger-refresh-*` | longtimenos | each weekly run: one VM that deletes itself, and up to USD 30 of LLM use (cap) | grades final; pause it first if the weekly run must stop earlier | `gcloud scheduler jobs pause claimledger-refresh --location=us-central1`, then `... delete`; `gcloud compute instance-templates delete <name>` |
 | Secret Manager `sec-user-agent`, `claude-code-oauth-token` | longtimenos | cents per month | with the scheduler job | `gcloud secrets delete <name>` (revoke the Claude token in the account too) |
