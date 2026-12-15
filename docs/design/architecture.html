@@ -6,7 +6,8 @@
 <!--
   Source of docs/design/architecture.pdf and architecture.png (render commands: docs/design/README.md "Architecture diagram").
   One SVG in CSS pixels (1340 x 1084). Fonts: Inter and DejaVu Sans Mono, installed locally.
-  Box styles: code = white; model = teal; stored data = light grey; external / human = dashed; baseline (evaluation only) = dotted.
+  Box styles: code = white; model = teal; stored data = light grey; external / human = dashed; baseline (evaluation only) = dotted;
+  future work (not built) = dashed teal.
   Arrows: solid = data flow; dashed = evaluation only or an outside input.
 -->
 <style>
@@ -28,6 +29,7 @@
   .stored { fill: #f3f6f5; stroke: #d3dcd9; stroke-width: 1.2; }
   .ext    { fill: none; stroke: #566866; stroke-width: 1.2; stroke-dasharray: 5 4; }
   .base   { fill: none; stroke: #566866; stroke-width: 1.4; stroke-dasharray: 1.5 3; }
+  .future { fill: none; stroke: #0d6b62; stroke-width: 1.6; stroke-dasharray: 6 4; }
   .group  { fill: none; stroke: #0d6b62; stroke-width: 1.2; }
   .a  { fill: none; stroke: #4e5857; stroke-width: 1.3; marker-end: url(#h); }
   .ad { fill: none; stroke: #4e5857; stroke-width: 1.3; stroke-dasharray: 5 4; marker-end: url(#h); }
@@ -191,6 +193,7 @@
   <rect class="ext"    x="52" y="631" width="34" height="19" rx="5"/><text class="lab" x="96" y="646">external / human</text>
   <rect class="base"   x="52" y="661" width="34" height="19" rx="5"/><text class="lab" x="96" y="676">baseline (evaluation only)</text>
   <path class="ln" d="M260,551 L296,551"/><text class="lab" x="304" y="556">evaluation only</text>
+  <rect class="future" x="260" y="571" width="34" height="19" rx="5"/><text class="lab" x="304" y="586">future work (not built)</text>
 
   <rect class="code" x="622" y="534" width="140" height="59" rx="8"/>
   <text class="t" x="692" y="558">Selection correction</text>
@@ -221,10 +224,12 @@
   <text class="t" x="1215" y="653">Final report</text>
   <text class="s" x="1215" y="672">β₁ · backtest</text>
 
-  <rect class="model" x="1145" y="757" width="140" height="86" rx="8"/>
-  <text class="t" x="1215" y="780">⑨ Recommend LLM</text>
-  <text class="s" x="1215" y="798">M5-09 · stretch</text>
-  <text class="s" x="1215" y="814">research only (D20)</text>
+  <!-- M5-09 stretch: planned, not built (future work); ADR-0008 goal 3, ADR-0037 research only, ADR-0040 no fine-tuning for now -->
+  <rect class="future" x="1145" y="757" width="140" height="86" rx="8"/>
+  <text class="t" x="1215" y="777">⑨ Return signal</text>
+  <text class="s" x="1215" y="794">vs market · M5-09</text>
+  <text class="s" x="1215" y="810">future work, not built</text>
+  <text class="s" x="1215" y="826">research only (D20)</text>
 
   <path class="a" d="M822,563 L764,563"/>
   <path class="a" d="M892,593 L892,626"/>

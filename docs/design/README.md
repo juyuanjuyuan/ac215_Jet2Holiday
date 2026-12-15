@@ -26,7 +26,9 @@ Rules every screen follows (AGENTS.md section 5, `skills/4-service-and-deploy.md
 `architecture.html` is the source (one SVG, 1340 x 1084 CSS px; fonts Inter and DejaVu Sans Mono installed locally). It redraws
 ewu18's picture of 2026-10-28 (a PDF printed from Chromium, whose HTML was never committed) with the changes of 2026-12-14: no status
 dots, the predictors as A0 (quantile GBM + CQR) and B2p / metric family (TabPFN), predictions with drivers (occlusion, ADR-0049) instead of SHAP, the resolver's sources and `label_store_v5`, the
-analyst consensus among the baselines, the audit stage, 350 companies, serving on GKE. Render both files from this directory after
+analyst consensus among the baselines, the audit stage, 350 companies, serving on GKE; the M5-09 box ("Recommend LLM" in 2026-10)
+becomes "Return signal", drawn dashed as future work that is not built; the Research page box becomes "Final report" (the trading
+test's β₁ and backtest are reported there), and the app box lists the Calibration and Ladder pages. Render both files from this directory after
 changing the HTML:
 
 ```bash
