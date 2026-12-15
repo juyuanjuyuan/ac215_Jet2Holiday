@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { companies, makeClaim, mockApi, NOTICE, standard, version } from "./test/fixtures";
+import { claimList, companies, makeClaim, mockApi, NOTICE, standard, version } from "./test/fixtures";
 
 function renderAt(path: string) {
   return render(
@@ -62,6 +62,19 @@ describe("Company ledger", () => {
     const link = await screen.findByRole("link", { name: /Revenue FY2016Q2: not fulfilled/ });
     expect(link).toHaveClass("chip", "not_fulfilled");
     expect(link).toHaveAttribute("href", "/claims/003282994f52de5a4694%231");
+  });
+
+  it("labels an open claim's chip as open and keeps indeterminate for a claim that cannot be decided", async () => {
+    const open = makeClaim({ claim_id: "aaaa#1", verdict: { status: "indeterminate", reason: "not_yet_reported" } });
+    open.claim.target_period = "FY2027";
+    const undecidable = makeClaim({ claim_id: "bbbb#1", verdict: { status: "indeterminate", reason: "fact_missing" } });
+    undecidable.claim.target_period = "FY2019";
+    mockApi((u) => (u.pathname.endsWith("/claims") ? { body: claimList([open, undecidable]) } : undefined), ...standard);
+    renderAt("/companies/0000320193");
+    const openChip = await screen.findByRole("link", { name: /Revenue FY2027: open · not yet reported/ });
+    expect(openChip).toHaveClass("chip", "open");
+    const missing = screen.getByRole("link", { name: /Revenue FY2019: indeterminate/ });
+    expect(missing).toHaveClass("chip", "indeterminate");
   });
 
   it("asks the API again with the metric filter", async () => {

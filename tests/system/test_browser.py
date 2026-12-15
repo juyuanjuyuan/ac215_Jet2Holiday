@@ -34,7 +34,8 @@ REPO = Path(__file__).resolve().parents[2]
 API = os.environ.get("SYSTEM_API_URL", "http://localhost:9000").rstrip("/")
 WEB = os.environ.get("SYSTEM_WEB_URL", "http://localhost:3000").rstrip("/")
 TIMEOUT_MS = 15_000
-VERDICTS = ("fulfilled", "not fulfilled", "withdrawn", "indeterminate", "not scored", "not resolved")
+OPEN_LABEL = "open · not yet reported"   # an open claim (indeterminate, not_yet_reported; the sample data: not_resolved), src/frontend/src/lib/format.ts
+VERDICTS = ("fulfilled", "not fulfilled", "withdrawn", "indeterminate", "not scored", "not resolved", OPEN_LABEL)
 CHIP_NAME = re.compile(r": (" + "|".join(VERDICTS) + r"), made public ")
 
 pytestmark = pytest.mark.skipif(os.environ.get("SYSTEM_STACK") != "1",
@@ -160,7 +161,9 @@ def test_a_claim_opens_its_detail_page_with_the_verdict_the_api_gives(page):
     item = api("/v1/claims/" + urllib.parse.quote(claim_id, safe=""))["item"]
 
     assert item["cik"] == cik
-    verdict = item["verdict"]["status"].replace("_", " ")
+    v = item["verdict"]
+    is_open = v["status"] == "not_resolved" or (v["status"] == "indeterminate" and v.get("reason") == "not_yet_reported")
+    verdict = OPEN_LABEL if is_open else v["status"].replace("_", " ")
     assert f": {verdict}, made public " in label                             # the chip said the same verdict
     expect(page.get_by_role("heading", level=1)).to_contain_text(item["ticker"] or cik)
     expect(page.get_by_text(verdict, exact=True).first).to_be_visible()

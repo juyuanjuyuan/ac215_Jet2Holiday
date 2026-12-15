@@ -151,6 +151,9 @@ describe("Explanation panel", () => {
     expect(within(panel).getByRole("link", { name: "filing 0001018840-26-000052" })).toHaveAttribute("href", "https://www.sec.gov/x");
     expect(panel).toHaveTextContent("does not change it. Not investment advice.");
     expect(screen.getByText("Open: the outcome is not reported yet.")).toBeInTheDocument();
+    const tag = screen.getByText("open · not yet reported");
+    expect(tag).toHaveClass("tag", "open");
+    expect(screen.queryByText("indeterminate")).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ask the model about this open claim" })).toHaveAttribute("href", "/live?claim=fe492c7cf376a3d7a511%231");
   });
 
