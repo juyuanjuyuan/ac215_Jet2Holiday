@@ -43,8 +43,7 @@ each with `fig-alt`). It replaces `docs/blog/draft.md` (removed 2026-12-15; its 
   (`docs/evidence/ms5/blog_screenshots/README.md`, "The replay figure").
 - Screenshots: McCormick's ledger and its FY2022 revenue claim (a development claim, not held out), from the live API's answers of
   2026-12-15 rendered by the deployed frontend code (`docs/evidence/ms5/blog_screenshots/README.md`). Numbers visible only in a
-  screenshot are not quoted in the text. The cover reuses the ledger screenshot's three cards under the logo mark and the home page's
-  question.
+  screenshot are not quoted in the text. The cover is the home page's first screen (`docs/evidence/ms5/blog_screenshots/README.md`, "The cover").
 - The live app link (https://8-233-109-244.sslip.io) works until the GKE teardown after grades (D10 change of 2026-12-14,
   `docs/deployment.md`); the course page stays up after that, so the link will then break. The repository link stays.
 - The architecture figure (`docs/design/architecture.png`) still shows M5-09's "investment-recommendation LLM" box, labelled future

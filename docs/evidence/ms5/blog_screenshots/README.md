@@ -81,3 +81,10 @@ explanations"); GitHub Actions lint, tests, build, deploy, smoke test, rollback 
 Vertex AI pipeline train, evaluate, gate, promote, W&B (`ml-workflow.yml`, ADR-0026); React, FastAPI, GKE Autopilot, Cloud Storage
 (`docs/deployment.md`). "Released bundle" is the data flow: the weekly run releases to the Cloud Run API by itself; GKE takes a new
 bundle through a data redeploy (`docs/deployment.md`).
+
+## The cover: `docs/blog/claim-ledger/cover.jpg` (2026-12-15)
+The home page's first screen, as the course's cover (JPG, 1200 x 675, under 1 MB). `home_cover.py <out_dir>` renders `/` with the
+deployed frontend against `mock.py api_capture_home.json.gz` (the live API's answers of 2026-12-15 08:01 UTC, `/v1/version`
+`671fc324`) at 1200 x 675, 2x, and scales it to 1200 x 675. It replaces an earlier cover composed from the logo mark, the home page's
+question set in Inter and the ledger screenshot's cards (ewu18: the cover should be the real app). The counts it shows (350 companies,
+219,282 claims, 1,361 open claims) match the live home page; only 350 is quoted in the text.
