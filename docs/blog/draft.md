@@ -22,11 +22,11 @@ Claim Ledger reads the official filings that companies send to the US Securities
 forward-looking statements, and checks each one against what the company itself reported later. It covers 350 Nasdaq companies,
 including since-delisted ones, so the record is not limited to today's survivors.
 
-For every company, the web app shows a track record by topic (revenue, gross margin, capital spending) and horizon (a quarter or a
-year), next to the rate for comparable companies, with the number of claims behind it and a range of uncertainty. There is
-deliberately no single "trust score".
+Each company's page in the web app, McCormick's below, shows a track record by topic (revenue, gross margin, capital spending) and
+horizon (a quarter or a year), next to the rate for comparable companies, with the number of claims behind it and an uncertainty
+range. There is no single "trust score".
 
-![Claim Ledger architecture: data, models, product and operations layers](../design/architecture.png)
+![Screenshot of McCormick's page in the Claim Ledger web app: for revenue, capital spending and gross margin guidance over a year, a card shows the share of the company's checked claims that came true beside the rate for all other companies, each with its number of claims and an interval chart comparing the two.](screenshots/app_ledger_mkc.png)
 
 ## How it works, in three steps
 
@@ -43,6 +43,8 @@ arrive.
 
 All of this runs on Google Cloud. Every code change is tested automatically and, once merged, deployed to a Kubernetes cluster within
 minutes; a weekly job collects new filings and updates the ledger.
+
+![Claim Ledger architecture: data, models, product and operations layers](../design/architecture.png)
 
 ## What we found
 
@@ -78,8 +80,11 @@ Claim Ledger is not investment advice, and a missed target is not an accusation 
 ## Why it matters, and what is next
 
 Guidance is one of the few places where companies put a checkable number on their own future. With Claim Ledger, anyone can open a
-company, see how often its past promises came true, and click any verdict to read the sentence it came from. Next, we want more kinds
-of claims and sharper early probabilities.
+company, see how often its past promises came true, and click any verdict to read the sentence it came from.
+
+![Screenshot of a claim page in the Claim Ledger web app: McCormick's October 2022 statement "McCormick expects 2022 sales to range from comparable to 2021 to an increase of 2%", read as revenue growth of 0% to 2% for its 2022 fiscal year and marked fulfilled. A bar shows the guided range with the reported growth inside it and the model's range below, next to the claim as extracted and how the verdict was checked against the first-reported financial data, with a link to the filing.](screenshots/app_claim_mkc_fy2022.png)
+
+Next, we want more kinds of claims and sharper early probabilities.
 
 Try the demo at [the Claim Ledger app](https://8-233-109-244.sslip.io) and read the code and the full report in [our
 repository](https://github.com/juyuanjuyuan/ac215_Jet2Holiday).
@@ -100,4 +105,8 @@ repository](https://github.com/juyuanjuyuan/ac215_Jet2Holiday).
   app stays up until the course grades are final (D10 change of 2026-12-14, `docs/deployment.md`), so the link can stay; (3) the
   platform and account. Images on the platform are uploaded from the paths above; the relative paths only work in the repository.
 - The 2026-12-10 phone screenshot of the ledger was removed: it showed the app before the home page and black-and-gold redesign merged
-  on 2026-12-12. The post now has three figures besides the logo: the architecture, the specificity ladder and the dynamic example.
+  on 2026-12-12. Since 2026-12-15 the post has five figures besides the logo: two screenshots of the app (McCormick's ledger and its
+  FY2022 revenue claim page, `docs/blog/screenshots/`), the architecture, the specificity ladder and the dynamic example. The
+  screenshots show the live API's answers of 2026-12-15 (`/v1/version` `09a47a45`, label run `labels_20261209_r1`) rendered by the
+  deployed frontend code; how they were taken and how to redo them: `docs/evidence/ms5/blog_screenshots/README.md`. Numbers visible
+  only in a screenshot are not quoted in the text. The claim shown was issued in 2022 (development set), not a held-out claim.
