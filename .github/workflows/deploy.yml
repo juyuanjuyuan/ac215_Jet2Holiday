@@ -7,6 +7,7 @@
 #   deploy   deploy/gke/gke.sh build + push (api-code:<commit>, frontend:<commit>), apply (the showcase overlay with those images and the
 #            bundle image the cluster already runs: a data release is a separate, manual step, docs/deployment.md section 6), which waits
 #            for both rollouts.
+#   drain    wait until no replaced api or frontend pod is still terminating (they answer until they stop; run 49461316073).
 #   smoke    scripts/smoke_cloudrun.py against the public hostname of the overlay: waits until /v1/version names this commit, then calls
 #            every /v1 path.
 #   undo     if the apply or the smoke test failed, `kubectl rollout undo` each deployment whose live image is this commit's, so the
@@ -85,6 +86,18 @@ jobs:
       - name: Apply the showcase overlay with these images, keeping the live bundle; wait for both rollouts
         id: apply
         run: deploy/gke/gke.sh apply
+      - name: Wait until the replaced api and frontend pods have stopped
+        id: drain
+        # A replaced pod keeps answering while it shuts down (api: preStop sleep 15 s, grace 45 s), and the load balancer can still
+        # send it a request: run 49461316073 saw this commit, then the old one, and rolled back. So no smoke test until none is left.
+        run: |
+          for i in $(seq 1 60); do
+            left=$(kubectl -n "$NAMESPACE" get pods -l 'app.kubernetes.io/name in (api,frontend)' \
+                     -o jsonpath='{range .items[?(@.metadata.deletionTimestamp)]}{.metadata.name}{" "}{end}')
+            if [ -z "$left" ]; then echo "no api or frontend pod is terminating"; exit 0; fi
+            echo "still terminating: $left"; sleep 5
+          done
+          echo "::warning::pods still terminating after 300 s: $left (the smoke test may reach them)"
       - name: Smoke test the public URL (waits for this commit, then every /v1 path)
         id: smoke
         env:

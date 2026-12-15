@@ -11,6 +11,9 @@ the API, the frontend, the contract, their Dockerfiles or the GKE manifests. Eve
 | [48499845440](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/48499845440) | #299 | `71d94c78` | 2026-12-10 07:55:21 | 07:58:02 | success |
 | [48607973097](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/48607973097) | #297 | `7bf30c25` | 2026-12-10 17:45:13 | 17:48:22 | success |
 | [48649199277](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/48649199277) | #300 | `bf078c9f` | 2026-12-10 21:43:07 | 21:45:54 | success |
+| [48943956539](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/48943956539) | #317 | `a0848fe5` | 2026-12-12 06:53:12 | 06:55:37 | success |
+| [49006150166](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/49006150166) | #315 | `73165a3b` | 2026-12-12 17:49:48 | 17:52:26 | success |
+| [49461316073](https://github.com/juyuanjuyuan/ac215_Jet2Holiday/actions/runs/49461316073) | #325 | `d8fa68fa` | 2026-12-15 04:13:34 | 04:16:35 | **failure, rolled back** (below) |
 
 Merges that change only documentation (for example #302) start no run, by the workflow's path filter.
 
@@ -29,6 +32,10 @@ Related evidence by juyuanjuyuan (M5-01): `../gke/smoke_3578e2075278.txt` and `.
 data redeploy on top of the first run's code), and `../gke/rollout_20261208/summary.md` (rollout, `kubectl rollout undo`, forward,
 restart and scaling under load, 0 errors): the undo that the workflow's rollback step runs.
 
-Not shown: a failing deploy and its automatic rollback. No run has failed, and the failing-smoke demonstration on a scratch namespace was
-cut (M5-02.6 row: `deploy.yml` targets only the showcase namespace, and the code freeze of 2026-12-10 adds no new deploy path). The
-rollback step's guard is checked statically by `tests/scripts/test_deploy_workflow.py`.
+A failing deploy and its automatic rollback, for real: run 49461316073 (merge of #325, 2026-12-15),
+[`deploy_run_49461316073.md`](deploy_run_49461316073.md). The new api pod answered `d8fa68fac45c`, so the smoke test's wait for the
+commit ended; the next `/v1/version` reached the replaced pod, still Terminating (it keeps answering through its `preStop` sleep of
+15 s while the load balancer drains it), which answered `73165a3b5f3f`. That one check failed and every other check passed; the rollback step rolled
+`api` and `frontend` back to `73165a3b5f3f` (both rollouts finished), and the run failed. Between the two rollouts both pods served the site. Fix (ewu18,
+2026-12-15): `deploy.yml` waits until no api or frontend pod is terminating before the smoke test (step `drain`; a test checks its
+place). The merge of that fix redeploys `main`.
