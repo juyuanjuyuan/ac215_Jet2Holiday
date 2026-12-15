@@ -30,6 +30,7 @@
   .ext    { fill: none; stroke: #566866; stroke-width: 1.2; stroke-dasharray: 5 4; }
   .base   { fill: none; stroke: #566866; stroke-width: 1.4; stroke-dasharray: 1.5 3; }
   .future { fill: none; stroke: #0d6b62; stroke-width: 1.6; stroke-dasharray: 6 4; }
+  .app    { fill: none; stroke: #9aa8a5; stroke-width: 1.2; }
   .group  { fill: none; stroke: #0d6b62; stroke-width: 1.2; }
   .a  { fill: none; stroke: #4e5857; stroke-width: 1.3; marker-end: url(#h); }
   .ad { fill: none; stroke: #4e5857; stroke-width: 1.3; stroke-dasharray: 5 4; marker-end: url(#h); }
@@ -212,9 +213,31 @@
   <text class="s" x="1215" y="577">CAR on p · M4-04</text>
 
   <rect class="code" x="764" y="628" width="198" height="65" rx="8"/>
-  <text class="t" x="863" y="648">⑥ API + web app</text>
-  <text class="s" x="863" y="665">ledger · claim · live claim</text>
-  <text class="s" x="863" y="681">calibration · ladder</text>
+  <text class="t" x="863" y="653">⑥ API</text>
+  <text class="s" x="863" y="672">FastAPI · contract 1.5.0</text>
+
+  <!-- the web app (src/frontend): one box per page of src/frontend/src/App.tsx -->
+  <rect class="app" x="52" y="745" width="1058" height="96" rx="10"/>
+  <text class="tl" x="64" y="764" style="font-size:12.5px">⑥ web app · src/frontend</text>
+  <rect class="code" x="62" y="772" width="163" height="58" rx="8"/>
+  <text class="t" x="143.5" y="796">Home</text>
+  <text class="s" x="143.5" y="815">search · ledger size</text>
+  <rect class="code" x="237" y="772" width="163" height="58" rx="8"/>
+  <text class="t" x="318.5" y="796">Company ledger</text>
+  <text class="s" x="318.5" y="815">track record vs peers</text>
+  <rect class="code" x="412" y="772" width="163" height="58" rx="8"/>
+  <text class="t" x="493.5" y="796">Claim detail</text>
+  <text class="s" x="493.5" y="815">verdict · evidence</text>
+  <rect class="code" x="587" y="772" width="163" height="58" rx="8"/>
+  <text class="t" x="668.5" y="796">Live claim</text>
+  <text class="s" x="668.5" y="815">p · interval · explanation</text>
+  <rect class="code" x="762" y="772" width="163" height="58" rx="8"/>
+  <text class="t" x="843.5" y="796">Calibration</text>
+  <text class="s" x="843.5" y="815">error · coverage · reliability</text>
+  <rect class="code" x="937" y="772" width="163" height="58" rx="8"/>
+  <text class="t" x="1018.5" y="796">Resolvability ladder</text>
+  <text class="s" x="1018.5" y="815">rate by tier · IPW</text>
+  <path class="a" d="M863,693 L863,743"/>
 
   <rect class="model" x="1002" y="628" width="114" height="65" rx="8"/>
   <text class="t" x="1059" y="653">⑦ Explain</text>

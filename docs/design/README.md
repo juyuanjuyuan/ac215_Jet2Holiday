@@ -28,7 +28,8 @@ ewu18's picture of 2026-10-28 (a PDF printed from Chromium, whose HTML was never
 dots, the predictors as A0 (quantile GBM + CQR) and B2p / metric family (TabPFN), predictions with drivers (occlusion, ADR-0049) instead of SHAP, the resolver's sources and `label_store_v5`, the
 analyst consensus among the baselines, the audit stage, 350 companies, serving on GKE; the M5-09 box ("Recommend LLM" in 2026-10)
 becomes "Investment-recommendation LLM", drawn dashed as future work; the Research page box becomes "Final report" (the trading
-test's β₁ and backtest are reported there), and the app box lists the Calibration and Ladder pages. Render both files from this directory after
+test's β₁ and backtest are reported there); the API and the web app are separate boxes, the web app with one box per page of
+`src/frontend/src/App.tsx` (Home, Company ledger, Claim detail, Live claim, Calibration, Resolvability ladder). Render both files from this directory after
 changing the HTML:
 
 ```bash
