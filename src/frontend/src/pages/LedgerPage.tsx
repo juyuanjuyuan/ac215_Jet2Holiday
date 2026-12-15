@@ -7,7 +7,7 @@ import { CompanyPicker } from "../components/CompanyPicker";
 import { useNotice } from "../components/notice";
 import { RateCompare } from "../components/RateCompare";
 import { Empty, ErrorState, Loading } from "../components/States";
-import { familyLabel, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL } from "../lib/format";
+import { familyLabel, MIN_SCORED, pct, sortCompanies, VERDICT_LABEL, verdictClass, verdictLabel } from "../lib/format";
 
 const DEFAULT_TICKER = "AAPL";
 
@@ -316,9 +316,9 @@ function ClaimsTimeline({ cik }: { cik: string }) {
                       <li key={c.claim_id}>
                         <Link
                           to={`/claims/${encodeURIComponent(c.claim_id)}`}
-                          className={`chip ${c.verdict.status}`}
-                          title={`${VERDICT_LABEL[c.verdict.status]}, made public ${c.source.t0_date ?? "date unknown"}`}
-                          aria-label={`${familyLabel(c.claim.metric_family)} ${c.claim.target_period ?? ""}: ${VERDICT_LABEL[c.verdict.status]}, made public ${c.source.t0_date ?? "date unknown"}`}
+                          className={`chip ${verdictClass(c.verdict)}`}
+                          title={`${verdictLabel(c.verdict)}, made public ${c.source.t0_date ?? "date unknown"}`}
+                          aria-label={`${familyLabel(c.claim.metric_family)} ${c.claim.target_period ?? ""}: ${verdictLabel(c.verdict)}, made public ${c.source.t0_date ?? "date unknown"}`}
                         >
                           {familyLabel(c.claim.metric_family)} {c.claim.target_period ?? ""}
                         </Link>

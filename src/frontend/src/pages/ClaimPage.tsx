@@ -8,7 +8,7 @@ import { OutcomeChart } from "../components/OutcomeChart";
 import { ProbabilityHistory } from "../components/ProbabilityHistory";
 import { ErrorState, Loading } from "../components/States";
 import { VerdictTag } from "../components/VerdictTag";
-import { familyLabel, guidance, interval, money, pct, VERDICT_LABEL } from "../lib/format";
+import { familyLabel, guidance, interval, isOpen, money, pct, VERDICT_LABEL, verdictClass } from "../lib/format";
 
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
   return (
@@ -50,13 +50,13 @@ export function ClaimView({ it }: { it: Claim }) {
   const { claim: c, source: s, verdict: v, actual: a, prediction: p } = it;
   const m = p.model;
   // an open claim: the label store marks it indeterminate with reason not_yet_reported (the sample data uses not_resolved)
-  const open = v.status === "not_resolved" || v.reason === "not_yet_reported";
+  const open = isOpen(v);
   return (
     <article className="detail">
       <p className="crumbs">
         <Link to={`/companies/${it.cik}`}>← {it.ticker ?? it.cik} ledger</Link>
       </p>
-      <header className={`verdict-banner ${v.status}`}>
+      <header className={`verdict-banner ${verdictClass(v)}`}>
         <div>
           <p className="eyebrow">
             Claim made {s.t0_date ?? "on an unknown date"} · {s.form ?? "filing"}
@@ -70,7 +70,7 @@ export function ClaimView({ it }: { it: Claim }) {
             </div>
             <p className="verdict-side">
               <span className="sr-only">Verdict: </span>
-              <VerdictTag status={v.status} />
+              <VerdictTag status={v.status} reason={v.reason} />
             </p>
           </div>
           {open ? (

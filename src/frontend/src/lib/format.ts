@@ -9,6 +9,30 @@ export const VERDICT_LABEL: Record<VerdictStatus, string> = {
   not_resolved: "not resolved",
 };
 
+/** The resolver's reason for a claim whose outcome is not public yet (ADR-0012; src/resolve/split.py). */
+export const OPEN_REASON = "not_yet_reported";
+
+type VerdictLike = { status: VerdictStatus; reason?: string | null };
+
+/** An open claim: `indeterminate` with reason `not_yet_reported` (the sample data uses `not_resolved`). */
+export function isOpen(v: VerdictLike): boolean {
+  return v.status === "not_resolved" || (v.status === "indeterminate" && v.reason === OPEN_REASON);
+}
+
+/**
+ * The label a reader sees for a verdict. `indeterminate` covers both a claim that is not decided yet and one that cannot be decided
+ * (a fact missing, the company stopped reporting, ...); the reason tells them apart, so an open claim says so.
+ */
+export function verdictLabel(v: VerdictLike): string {
+  if (isOpen(v)) return "open · not yet reported";
+  return VERDICT_LABEL[v.status] ?? v.status;
+}
+
+/** The CSS class for a verdict's tag, chip and banner: `open` for an open claim, else the status. */
+export function verdictClass(v: VerdictLike): string {
+  return isOpen(v) ? "open" : v.status;
+}
+
 export const FAMILY_LABEL: Record<string, string> = {
   revenue: "Revenue",
   gross_margin: "Gross margin",

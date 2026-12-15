@@ -194,6 +194,7 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .chip.fulfilled { background: var(--green-bg); color: var(--green-ink); } .chip.fulfilled::before, .dot.fulfilled { background: var(--green); }
 .chip.not_fulfilled { background: var(--red-bg); color: var(--red-ink); } .chip.not_fulfilled::before, .dot.not_fulfilled { background: var(--red); }
 .chip.withdrawn { background: var(--purple-bg); color: var(--purple-ink); } .chip.withdrawn::before, .dot.withdrawn { background: var(--purple); }
+.chip.open { background: var(--accent-soft); color: var(--accent-strong); } .chip.open::before { background: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .chip { transition: none; } .chip:hover { transform: none; } }
 
 /* claim detail */
@@ -206,6 +207,7 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .verdict-banner.fulfilled { border-left-color: var(--green); }
 .verdict-banner.not_fulfilled { border-left-color: var(--red); }
 .verdict-banner.withdrawn { border-left-color: var(--purple); }
+.verdict-banner.open { border-left-color: var(--accent); }
 .verdict-banner .why { margin: .35rem 0 0; color: var(--ink-2); font-size: .92rem; }
 .guided { margin: .1rem 0 0; font-size: 1rem; color: var(--ink-2); font-weight: 500; }
 .claim-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .9rem; margin: .1rem 0 .2rem; }
@@ -220,6 +222,7 @@ table.ledger { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .tag.fulfilled { background: var(--green-bg); color: var(--green); }
 .tag.not_fulfilled { background: var(--red-bg); color: var(--red-strong); }
 .tag.withdrawn { background: var(--purple-bg); color: var(--purple); }
+.tag.open { background: var(--accent-soft); color: var(--accent-strong); }
 .outcome-chart { margin: 1rem 0 0; padding: .9rem 1.1rem .7rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 .outcome-chart svg { width: 100%; max-width: 62rem; height: auto; display: block; margin: 0 auto; }
 .outcome-chart figcaption { margin-top: .2rem; }
